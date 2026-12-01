@@ -3953,12 +3953,11 @@ compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place)
     if (place.root == (BorrowBinding*)(((void *)0)) || place.root->parameter < 0) {
         return 0;
     }
-    void* value_0 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(S12Array128_u8));
-    S12Array128_u8* type_storage_0 = (S12Array128_u8*)(value_0);
-    zir_foreign_compiler_borrow__memset((void*)(type_storage_0), 0, sizeof(S12Array128_u8));
+    S12Array128_u8 type_storage_0_value = {0};
+    S12Array128_u8* type_storage_0 = &(type_storage_0_value);
     zir_foreign_compiler_borrow__copy_text((uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (uint8_t*)(&(place.root->type.items)));
-    void* value_1 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(S12Array64__BorrowPath));
-    S12Array64__BorrowPath* parts_storage_1 = (S12Array64__BorrowPath*)(value_1);
+    void* value_0 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(S12Array64__BorrowPath));
+    S12Array64__BorrowPath* parts_storage_1 = (S12Array64__BorrowPath*)(value_0);
     zir_foreign_compiler_borrow__memset((void*)(parts_storage_1), 0, sizeof(S12Array64__BorrowPath));
     int32_t count = 0;
     {
@@ -3968,9 +3967,9 @@ compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place)
             if (!check_loop_223) {
                 break;
             }
-            int32_t value_2 = compiler_check_s12_types_S12Post2(&(count));
-            BorrowPath** value_3 = &(((parts_storage_1[0]).items)[value_2]);
-            (*value_3) = part;
+            int32_t value_1 = compiler_check_s12_types_S12Post2(&(count));
+            BorrowPath** value_2 = &(((parts_storage_1[0]).items)[value_1]);
+            (*value_2) = part;
             part = part->parent;
         }
     }
@@ -3981,34 +3980,28 @@ compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place)
             if (!check_loop_224) {
                 break;
             }
-            bool value_4 = (int32_t)((int8_t)(((type_storage_0[0]).items)[0])) == 42;
-            if (value_4 || zir_foreign_compiler_borrow__SliceElementType((uint8_t*)(&((type_storage_0[0]).items)), (void *)0, (size_t)(0LL)) != 0) {
+            bool value_3 = (int32_t)((int8_t)(((type_storage_0[0]).items)[0])) == 42;
+            if (value_3 || zir_foreign_compiler_borrow__SliceElementType((uint8_t*)(&((type_storage_0[0]).items)), (void *)0, (size_t)(0LL)) != 0) {
                 int32_t cleanup_return_0 = 1;
                 zir_foreign_compiler_borrow__CompilerFree((void*)(parts_storage_1));
-                zir_foreign_compiler_borrow__CompilerFree((void*)(type_storage_0));
                 return cleanup_return_0;
             }
             if (i == 0) {
                 int32_t cleanup_return_1 = 0;
                 zir_foreign_compiler_borrow__CompilerFree((void*)(parts_storage_1));
-                zir_foreign_compiler_borrow__CompilerFree((void*)(type_storage_0));
                 return cleanup_return_1;
             }
             BorrowPath* part = ((parts_storage_1[0]).items)[((int32_t)((uint32_t)i - 1u))];
             if (part->index != 0) {
-                void* value_5 = zir_foreign_compiler_borrow__AllocateOrExit(sizeof(S12Array128_u8));
-                S12Array128_u8* element_storage_2 = (S12Array128_u8*)(value_5);
-                zir_foreign_compiler_borrow__memset((void*)(element_storage_2), 0, sizeof(S12Array128_u8));
-                bool value_6 = zir_foreign_compiler_borrow__ArrayElementType((uint8_t*)(&((type_storage_0[0]).items)), (uint8_t*)(&((element_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (void *)0) != 0;
-                if (!value_6) {
+                S12Array128_u8 element_storage_2_value = {0};
+                S12Array128_u8* element_storage_2 = &(element_storage_2_value);
+                bool value_4 = zir_foreign_compiler_borrow__ArrayElementType((uint8_t*)(&((type_storage_0[0]).items)), (uint8_t*)(&((element_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (void *)0) != 0;
+                if (!value_4) {
                     int32_t cleanup_return_2 = 0;
-                    zir_foreign_compiler_borrow__CompilerFree((void*)(element_storage_2));
                     zir_foreign_compiler_borrow__CompilerFree((void*)(parts_storage_1));
-                    zir_foreign_compiler_borrow__CompilerFree((void*)(type_storage_0));
                     return cleanup_return_2;
                 }
                 zir_foreign_compiler_borrow__copy_text((uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (uint8_t*)(&((element_storage_2[0]).items)));
-                zir_foreign_compiler_borrow__CompilerFree((void*)(element_storage_2));
             } else {
                 ZirType* record = zir_foreign_compiler_borrow__FindType(check->current->module, (uint8_t*)(&((type_storage_0[0]).items)), (void *)0);
                 ZirTypeField* field = (void *)0;
@@ -4021,8 +4014,8 @@ compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place)
                             if (!check_loop_225) {
                                 break;
                             }
-                            bool value_7 = zir_foreign_compiler_borrow__strcmp((uint8_t*)(&(field->name)), part->field) != 0;
-                            if (!value_7) {
+                            bool value_5 = zir_foreign_compiler_borrow__strcmp((uint8_t*)(&(field->name)), part->field) != 0;
+                            if (!value_5) {
                                 found = 1;
                                 goto zir_loop_break_3;
                             }
@@ -4034,7 +4027,6 @@ compiler_borrow_reference_parameter(BorrowCheck* check, BorrowPlace place)
                 if (!(found != 0)) {
                     int32_t cleanup_return_3 = 0;
                     zir_foreign_compiler_borrow__CompilerFree((void*)(parts_storage_1));
-                    zir_foreign_compiler_borrow__CompilerFree((void*)(type_storage_0));
                     return cleanup_return_3;
                 }
                 zir_foreign_compiler_borrow__copy_text((uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (uint8_t*)(&(field->type)));

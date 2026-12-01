@@ -594,9 +594,8 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                     result: IR.ZirStmt = (st)[0]
                     value: *u8 = skip_ws(cast(*u8)(cast(usize)((st).text) + cast(usize)(6) * size_of(u8)))
                     if (((value)[0] != 0) && (strcmp(value, ParserCString(";")) != 0)) {
-                        name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                        defer CompilerFree(cast(*void)name_storage_0)
-                        memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+                        name_storage_0_value: ParserArray128_u8
+                        name_storage_0 := *name_storage_0_value
                         collision: s32
                         while loop_146 := true {
                             snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("cleanup_return_%d"), S14ParserPost1(*(serial)))
@@ -832,9 +831,8 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
                     continue loop_154
                 }
                 if ((cast(s32)((statement).kind) == cast(s32)(11)) || (cast(s32)((statement).kind) == cast(s32)(12))) {
-                    target_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)target_storage_0)
-                    memset(cast(*void)target_storage_0, 0, size_of(ParserArray128_u8))
+                    target_storage_0_value: ParserArray128_u8
+                    target_storage_0 := *target_storage_0_value
                     if !(control_name(statement, cast(*u8)(*((target_storage_0[0]).items))) != 0) {
                         fail(statement, ParserCString("invalid named loop control"))
                         break goto_done
@@ -862,12 +860,10 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
                 scope: *LoopScope = cast(*LoopScope)(cast(usize)(scopes) + cast(usize)(S14ParserPost1(*(depth))) * size_of(LoopScope))
                 (scope).kind = (statement).kind
                 if (cast(s32)((statement).kind) == cast(s32)(8)) {
-                    name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)name_storage_1)
-                    memset(cast(*void)name_storage_1, 0, size_of(ParserArray128_u8))
-                    second_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)second_storage_2)
-                    memset(cast(*void)second_storage_2, 0, size_of(ParserArray128_u8))
+                    name_storage_1_value: ParserArray128_u8
+                    name_storage_1 := *name_storage_1_value
+                    second_storage_2_value: ParserArray128_u8
+                    second_storage_2 := *second_storage_2_value
                     reverse: s32
                     pointer: s32
                     if ((range_header(statement, cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*(((buffers).first).items)), cast(*u8)(*(((buffers).last).items)), *(reverse)) != 0) || (collection_header(statement, cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((second_storage_2[0]).items)), cast(*u8)(*(((buffers).first).items)), *(reverse), *(pointer)) != 0)) {
@@ -891,9 +887,8 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
         {
             i: s32 = ((fn).stmt_count - 1)
             while loop_156 := (i >= 0) {
-                name_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                defer CompilerFree(cast(*void)name_storage_3)
-                memset(cast(*void)name_storage_3, 0, size_of(ParserArray128_u8))
+                name_storage_3_value: ParserArray128_u8
+                name_storage_3 := *name_storage_3_value
                 if (((cast(s32)((((fn).stmts)[i]).kind) == cast(s32)(7)) && (named_while_header(cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt)), cast(*u8)(*((name_storage_3[0]).items)), cast(*u8)(*(((buffers).condition).items))) != 0)) && !(lower_named_while(fn, i, cast(*u8)(*((name_storage_3[0]).items)), cast(*u8)(*(((buffers).condition).items))) != 0)) {
                     break goto_done
                 }
@@ -1120,9 +1115,8 @@ body_changes :: (fn: *IR.ZirFunction, index: s32, close: s32, name: *u8) -> s32 
 
 #scope_file
 signed_literal :: (text: *u8, value: *s64) -> s32 {
-    digits_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)digits_storage_0)
-    memset(cast(*void)digits_storage_0, 0, size_of(ParserArray128_u8))
+    digits_storage_0_value: ParserArray128_u8
+    digits_storage_0 := *digits_storage_0_value
     bits: u64
     length: usize
     negative: s32
@@ -1147,9 +1141,8 @@ signed_literal :: (text: *u8, value: *s64) -> s32 {
 
 #scope_file
 literal_bound :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, value: *s64) -> s32 {
-    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+    name_storage_0_value: ParserArray128_u8
+    name_storage_0 := *name_storage_0_value
     length: usize
     while loop_168 := (cast(s32)(cast(s8)((text)[0])) == 32) {
         S14ParserPost5(*(text))
@@ -1197,18 +1190,14 @@ literal_bound :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, value: 
 lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32, buffers: *LowerOneRangeBuffers) -> s32 {
     header: *IR.ZirStmt
     close: s32
-    binder_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)binder_storage_0)
-    memset(cast(*void)binder_storage_0, 0, size_of(ParserArray128_u8))
-    first_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)first_storage_1)
-    memset(cast(*void)first_storage_1, 0, size_of(ParserArray128_u8))
-    last_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)last_storage_2)
-    memset(cast(*void)last_storage_2, 0, size_of(ParserArray128_u8))
-    cursor_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)cursor_storage_3)
-    memset(cast(*void)cursor_storage_3, 0, size_of(ParserArray128_u8))
+    binder_storage_0_value: ParserArray128_u8
+    binder_storage_0 := *binder_storage_0_value
+    first_storage_1_value: ParserArray128_u8
+    first_storage_1 := *first_storage_1_value
+    last_storage_2_value: ParserArray128_u8
+    last_storage_2 := *last_storage_2_value
+    cursor_storage_3_value: ParserArray128_u8
+    cursor_storage_3 := *cursor_storage_3_value
     reverse: s32
     low: s64
     high: s64
@@ -1433,27 +1422,20 @@ literal_collection :: (text: *u8) -> s32 {
 lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32, buffers: *LowerOneCollectionBuffers) -> s32 {
     header: *IR.ZirStmt
     close: s32
-    value_name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)value_name_storage_0)
-    memset(cast(*void)value_name_storage_0, 0, size_of(ParserArray128_u8))
-    index_name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)index_name_storage_1)
-    memset(cast(*void)index_name_storage_1, 0, size_of(ParserArray128_u8))
-    view_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)view_storage_2)
-    memset(cast(*void)view_storage_2, 0, size_of(ParserArray128_u8))
-    items_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)items_storage_3)
-    memset(cast(*void)items_storage_3, 0, size_of(ParserArray128_u8))
-    count_storage_4 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)count_storage_4)
-    memset(cast(*void)count_storage_4, 0, size_of(ParserArray128_u8))
-    cursor_storage_5 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)cursor_storage_5)
-    memset(cast(*void)cursor_storage_5, 0, size_of(ParserArray128_u8))
-    item_index_storage_6 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)item_index_storage_6)
-    memset(cast(*void)item_index_storage_6, 0, size_of(ParserArray128_u8))
+    value_name_storage_0_value: ParserArray128_u8
+    value_name_storage_0 := *value_name_storage_0_value
+    index_name_storage_1_value: ParserArray128_u8
+    index_name_storage_1 := *index_name_storage_1_value
+    view_storage_2_value: ParserArray128_u8
+    view_storage_2 := *view_storage_2_value
+    items_storage_3_value: ParserArray128_u8
+    items_storage_3 := *items_storage_3_value
+    count_storage_4_value: ParserArray128_u8
+    count_storage_4 := *count_storage_4_value
+    cursor_storage_5_value: ParserArray128_u8
+    cursor_storage_5 := *cursor_storage_5_value
+    item_index_storage_6_value: ParserArray128_u8
+    item_index_storage_6 := *item_index_storage_6_value
     reverse: s32
     pointer: s32
     shadows_index: s32

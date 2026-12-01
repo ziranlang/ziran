@@ -58,9 +58,8 @@ named_operation :: (c: *State.Checker, name: *u8) -> *SimdOp {
             module = (c).module
         }
     } else {
-        alias_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-        defer CompilerFree(cast(*void)alias_storage_0)
-        memset(cast(*void)alias_storage_0, 0, size_of(S12Array128_u8))
+        alias_storage_0_value: S12Array128_u8
+        alias_storage_0 := *alias_storage_0_value
         length: usize = cast(usize)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(name))) / cast(s64)size_of(u8))))
         if (((length == cast(usize)(0)) || (cast(u64)(length) >= cast(u64)size_of(S12Array128_u8))) || (strchr(cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)), 46) != null)) {
             return null
@@ -145,9 +144,8 @@ settle_lane :: (c: *State.Checker, child: s32, type: *u8, lane: *u8) -> s32 {
 #scope_file
 fold_constant :: (c: *State.Checker, child: s32, value: s64) {
     operand: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
-    digits_storage_0 := cast(*S12Array32_u8)AllocateOrExit(size_of(S12Array32_u8))
-    defer CompilerFree(cast(*void)digits_storage_0)
-    memset(cast(*void)digits_storage_0, 0, size_of(S12Array32_u8))
+    digits_storage_0_value: S12Array32_u8
+    digits_storage_0 := *digits_storage_0_value
     snprintf(cast(*u8)(*((digits_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array32_u8)), CheckCString("%lld"), cast(s64)(value))
     if (cast(s32)((operand).kind) != 2) {
         (c).conversions_applied = 1
@@ -215,9 +213,8 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
     if (!(checked != 0) && ((S12Set12(*(op), named_operation(c, (e).name))) == cast(*SimdOp)((null)))) {
         return 0
     }
-    display_storage_0 := cast(*S12Array136_u8)AllocateOrExit(size_of(S12Array136_u8))
-    defer CompilerFree(cast(*void)display_storage_0)
-    memset(cast(*void)display_storage_0, 0, size_of(S12Array136_u8))
+    display_storage_0_value: S12Array136_u8
+    display_storage_0 := *display_storage_0_value
     snprintf(cast(*u8)(*((display_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array136_u8)), CheckCString("Simd.%s"), (op).name)
     S12Set10(result_type, CheckCString(""))
     children_storage_1 := cast(*S12Array34_s32)AllocateOrExit(size_of(S12Array34_s32))
@@ -242,9 +239,8 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
     if ((op).shape == 32) {
         return check_simd_count(c, index, op, cast(*s32)(*((children_storage_1[0]).items)), count, checked, cast(*u8)(*((display_storage_0[0]).items)), result_type)
     }
-    result_storage_2 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-    defer CompilerFree(cast(*void)result_storage_2)
-    memset(cast(*void)result_storage_2, 0, size_of(S12Array128_u8))
+    result_storage_2_value: S12Array128_u8
+    result_storage_2 := *result_storage_2_value
     copy_text(cast(*u8)result_storage_2, size_of(S12Array128_u8), CheckCString(""))
     first: s32 = 0
     if (checked != 0) {
@@ -359,9 +355,8 @@ holds_wide_vector :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     if (BuiltinTypeName(type) != 0) {
         return 0
     }
-    element_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(S12Array128_u8))
+    element_storage_0_value: S12Array128_u8
+    element_storage_0 := *element_storage_0_value
     if (ArrayElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), null) != 0) {
         return holds_wide_vector(module, cast(*u8)(*((element_storage_0[0]).items)), (depth + 1))
     }
@@ -388,9 +383,8 @@ native_vector :: (type: *u8) -> s32 {
 
 #scope_file
 check_native_vectors :: (c: *State.Checker, fn: *IR.ZirFunction) {
-    inside_storage_0 := cast(*S12Array122_u8)AllocateOrExit(size_of(S12Array122_u8))
-    defer CompilerFree(cast(*void)inside_storage_0)
-    memset(cast(*void)inside_storage_0, 0, size_of(S12Array122_u8))
+    inside_storage_0_value: S12Array122_u8
+    inside_storage_0 := *inside_storage_0_value
     copy_text(cast(*u8)inside_storage_0, size_of(S12Array122_u8), CheckCString("a native vector, such as s16xN, is a plain value: it cannot be part of an array, record, pointer, slice or procedure type"))
     boundary: s32 = cast(s32)((((fn).is_extern != 0) || ((fn).exported != 0)) || ((fn).simd_target != 0))
     parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))

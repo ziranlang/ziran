@@ -70,9 +70,8 @@ check_foreign_slice_returns :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                         while check_loop_143 := (i < (module).import_count) {
                             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
                             if ((cast(s32)((import_local).kind) == 3) && (SliceElementType(cast(*u8)(*((import_local).return_type)), null, cast(usize)(0)) != 0)) {
-                                element_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                                defer CompilerFree(cast(*void)element_storage_0)
-                                memset(cast(*void)element_storage_0, 0, size_of(S12Array128_u8))
+                                element_storage_0_value: S12Array128_u8
+                                element_storage_0 := *element_storage_0_value
                                 if (((((!(SliceElementType(cast(*u8)(*((import_local).return_type)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !((cast(*u8)(*((element_storage_0[0]).items)))[0] != 0)) || (strchr(cast(*u8)(*((element_storage_0[0]).items)), 91) != null)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("char")) != 0)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("const char")) != 0)) || (!((ScalarType(cast(*u8)(*((element_storage_0[0]).items))))[0] != 0) && (FindType(module, cast(*u8)(*((element_storage_0[0]).items)), null) == cast(*IR.ZirType)((null))))) {
                                     Diagnostic((import_local).span, CheckCString("check.slice_signature"), CheckCString("host slice returns need a supported element type"))
                                     return 0
@@ -261,9 +260,8 @@ TypeApplicationScope :: (module: *IR.ZirModule, arguments: *u8, template_public:
     cursor: *u8 = arguments
     while check_loop_145 := ((cursor != cast(*u8)((null))) && ((cursor)[0] != 0)) {
         if ((isalpha(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
-            name_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-            defer CompilerFree(cast(*void)name_storage_0)
-            memset(cast(*void)name_storage_0, 0, size_of(S12Array128_u8))
+            name_storage_0_value: S12Array128_u8
+            name_storage_0 := *name_storage_0_value
             length: usize = cast(usize)(0)
             while check_loop_146 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
                 (name_storage_0[0]).items[S12Post5(*(length))] = (S12Post1(*(cursor)))[0]
@@ -340,9 +338,8 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                 }
                 length: usize = cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8))))
                 opening: *u8 = skip_ws(cursor)
-                base_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                defer CompilerFree(cast(*void)base_storage_0)
-                memset(cast(*void)base_storage_0, 0, size_of(S12Array128_u8))
+                base_storage_0_value: S12Array128_u8
+                base_storage_0 := *base_storage_0_value
                 generic: *IR.ZirType = null
                 generic_owner: *IR.ZirModule = null
                 if ((cast(u64)(length) < cast(u64)size_of(S12Array128_u8)) && (cast(s32)(cast(s8)((opening)[0])) == 40)) {
@@ -391,9 +388,8 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                     generic = FindType(module, cast(*u8)(*((base_storage_0[0]).items)), *generic_owner)
                     if generic == null || generic_owner == null { return 0 }
                     hash := type_application_hash(generic_owner, generic, cast(*u8)(*((identity_storage[0]).items)))
-                    name_storage_1 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                    defer CompilerFree(cast(*void)name_storage_1)
-                    memset(cast(*void)name_storage_1, 0, size_of(S12Array128_u8))
+                    name_storage_1_value: S12Array128_u8
+                    name_storage_1 := *name_storage_1_value
                     snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), CheckCString("__type_%016llx"), cast(u64)(hash))
                     instance: *IR.ZirType = null
                     {
@@ -1134,9 +1130,8 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             {
                 s: s32 = 0
                 while check_loop_180 := (s < (instance).stmt_count) {
-                    type_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                    defer CompilerFree(cast(*void)type_storage_0)
-                    memset(cast(*void)type_storage_0, 0, size_of(S12Array128_u8))
+                    type_storage_0_value: S12Array128_u8
+                    type_storage_0 := *type_storage_0_value
                     copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (((instance).stmts)[s]).type)
                     if ((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !(substitute_field(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (((instance).stmts)[s]).span) != 0)) {
                         return 0
@@ -1152,12 +1147,10 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                 x: s32 = 0
                 while check_loop_181 := (x < (instance).expr_count) {
                     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((instance).exprs) + cast(usize)(x) * size_of(IR.ZirExpr))
-                    type_storage_1 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                    defer CompilerFree(cast(*void)type_storage_1)
-                    memset(cast(*void)type_storage_1, 0, size_of(S12Array128_u8))
-                    slot_type_storage_2 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                    defer CompilerFree(cast(*void)slot_type_storage_2)
-                    memset(cast(*void)slot_type_storage_2, 0, size_of(S12Array128_u8))
+                    type_storage_1_value: S12Array128_u8
+                    type_storage_1 := *type_storage_1_value
+                    slot_type_storage_2_value: S12Array128_u8
+                    slot_type_storage_2 := *slot_type_storage_2_value
                     copy_text(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).type)
                     copy_text(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).slot_type)
                     if ((((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_field(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).span) != 0)) {
@@ -1166,9 +1159,8 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                     (expression).type = KeepName(cast(*u8)(*((type_storage_1[0]).items)))
                     (expression).slot_type = KeepName(cast(*u8)(*((slot_type_storage_2[0]).items)))
                     if expression.kind == .CAST || expression.kind == .COMPOUND || expression.kind == .SIZE_OF || expression.kind == .TYPE_INFO || expression.kind == .CALL {
-                        name_storage_3 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                        defer CompilerFree(cast(*void)name_storage_3)
-                        memset(cast(*void)name_storage_3, 0, size_of(S12Array128_u8))
+                        name_storage_3_value: S12Array128_u8
+                        name_storage_3 := *name_storage_3_value
                         copy_text(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).name)
                         if ((((cast(s32)((expression).kind) != 5) && !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_field(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || ((cast(s32)((expression).kind) != 5) && !(canonical_field(owner, cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).span) != 0))) {
                             return 0

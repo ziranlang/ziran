@@ -794,9 +794,8 @@ text_detach_call :: (fn: *IR.ZirFunction, index: s32) -> s32 {
     if ((dot == cast(*u8)((null))) || (strcmp(dot, CheckCString(".TextDetach")) != 0)) {
         return 0
     }
-    owner_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)owner_storage_0)
-    memset(cast(*void)owner_storage_0, 0, size_of(CheckArray128_u8))
+    owner_storage_0_value: CheckArray128_u8
+    owner_storage_0 := *owner_storage_0_value
     snprintf(cast(*u8)(*((owner_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%.*s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)((e).name))) / cast(s64)size_of(u8)))), (e).name)
     return StandardModuleName(cast(*u8)(*((owner_storage_0[0]).items)), CheckCString("vec"))
 }
@@ -1078,9 +1077,8 @@ fresh_name :: (fn: *IR.ZirFunction, prefix: *u8, serial: *s32, name: *u8, size: 
 
 #scope_file
 scope_text :: (fn: *IR.ZirFunction, view_node: s32, call: s32, s: s32, serial: *s32) -> s32 {
-    name_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(CheckArray128_u8))
+    name_storage_0_value: CheckArray128_u8
+    name_storage_0 := *name_storage_0_value
     fresh_name(fn, CheckCString("text_scope"), serial, cast(*u8)(*((name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
     local: *IR.ZirExpr = FunctionAddExpr(fn, cast(IR.ZirExprKind)(1), cast(*u8)(*((name_storage_0[0]).items)), (((fn).exprs)[view_node]).span)
     if (local == cast(*IR.ZirExpr)((null))) {
@@ -1118,9 +1116,8 @@ builder_text_module :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32) 
     if ((((((((cast(s32)((e).kind) != 5) || ((e).left >= 0)) || ((e).name == cast(*u8)((null)))) || (strcmp((e).name, CheckCString("BuilderFinish")) != 0)) || ((e).type == cast(*u8)((null)))) || (strcmp((e).type, CheckCString("string")) != 0)) || ((e).first_child < 0)) || ((((fn).exprs)[(e).first_child]).next_sibling >= 0)) {
         return null
     }
-    scoped_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)scoped_storage_0)
-    memset(cast(*void)scoped_storage_0, 0, size_of(CheckArray128_u8))
+    scoped_storage_0_value: CheckArray128_u8
+    scoped_storage_0 := *scoped_storage_0_value
     modules_storage_1 := cast(*CheckArray3__u8)AllocateOrExit(size_of(CheckArray3__u8))
     defer CompilerFree(cast(*void)modules_storage_1)
     memset(cast(*void)modules_storage_1, 0, size_of(CheckArray3__u8))
@@ -1131,9 +1128,8 @@ builder_text_module :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32) 
     {
         i: usize = cast(usize)(0)
         while check_loop_307 := (cast(u64)(i) < (cast(u64)size_of(CheckArray3__u8) / cast(u64)size_of(*u8))) {
-            qualified_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-            defer CompilerFree(cast(*void)qualified_storage_2)
-            memset(cast(*void)qualified_storage_2, 0, size_of(CheckArray128_u8))
+            qualified_storage_2_value: CheckArray128_u8
+            qualified_storage_2 := *qualified_storage_2_value
             owner: *IR.ZirModule = null
             found: *IR.ZirFunction = null
             if !(((modules_storage_1[0]).items[i])[0] != 0) {
@@ -1155,12 +1151,10 @@ builder_text_module :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32) 
         while check_loop_902 := (i < (module).import_count) {
             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
             if (((cast(s32)((import_local).kind) == cast(s32)(2)) && ((import_local).resolved_module != cast(*IR.ZirModule)((null)))) && (cast(*u8)(*((import_local).name)))[0] != 0) {
-                qualified_storage_3 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                defer CompilerFree(cast(*void)qualified_storage_3)
-                memset(cast(*void)qualified_storage_3, 0, size_of(CheckArray128_u8))
-                type_storage_4 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                defer CompilerFree(cast(*void)type_storage_4)
-                memset(cast(*void)type_storage_4, 0, size_of(CheckArray128_u8))
+                qualified_storage_3_value: CheckArray128_u8
+                qualified_storage_3 := *qualified_storage_3_value
+                type_storage_4_value: CheckArray128_u8
+                type_storage_4 := *type_storage_4_value
                 snprintf(cast(*u8)(*((qualified_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.TextFromBuilder"), cast(*u8)(*((import_local).name)))
                 owner: *IR.ZirModule = null
                 found: *IR.ZirFunction = null
@@ -1179,12 +1173,10 @@ builder_text_module :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32) 
 
 #scope_file
 builder_text_call :: (fn: *IR.ZirFunction, finish: s32, vec_module: *u8) -> s32 {
-    name_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(CheckArray128_u8))
-    type_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)type_storage_1)
-    memset(cast(*void)type_storage_1, 0, size_of(CheckArray128_u8))
+    name_storage_0_value: CheckArray128_u8
+    name_storage_0 := *name_storage_0_value
+    type_storage_1_value: CheckArray128_u8
+    type_storage_1 := *type_storage_1_value
     snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.TextFromBuilder"), vec_module)
     snprintf(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.Text"), vec_module)
     made: *IR.ZirExpr = FunctionAddExpr(fn, cast(IR.ZirExprKind)(5), (((fn).exprs)[finish]).text, (((fn).exprs)[finish]).span)
@@ -1299,9 +1291,8 @@ local_read :: (fn: *IR.ZirFunction, name: *u8, type: *u8, span: IR.ZirSourceSpan
 
 #scope_file
 rewrite_arm :: (fn: *IR.ZirFunction, arm: s32, s: s32, serial: *s32) -> s32 {
-    local_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)local_storage_0)
-    memset(cast(*void)local_storage_0, 0, size_of(CheckArray128_u8))
+    local_storage_0_value: CheckArray128_u8
+    local_storage_0 := *local_storage_0_value
     e: IR.ZirExpr = ((fn).exprs)[arm]
     conditional: s32 = cast(s32)(cast(s32)((e).kind) == 14)
     fresh_name(fn, (ifx (conditional != 0) then CheckCString("text_arm") else CheckCString("text_cond")), serial, cast(*u8)(*((local_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
@@ -1734,12 +1725,10 @@ local_record_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunct
 
 #scope_file
 stored_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, parents: *Parents, s: s32, path: *u8) -> s32 {
-    full_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)full_storage_0)
-    memset(cast(*void)full_storage_0, 0, size_of(CheckArray128_u8))
-    joined_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)joined_storage_1)
-    memset(cast(*void)joined_storage_1, 0, size_of(CheckArray128_u8))
+    full_storage_0_value: CheckArray128_u8
+    full_storage_0 := *full_storage_0_value
+    joined_storage_1_value: CheckArray128_u8
+    joined_storage_1 := *joined_storage_1_value
     if (snprintf(cast(*u8)(*((full_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s"), path) >= cast(s32)(cast(u64)size_of(CheckArray128_u8))) {
         return 0
     }
@@ -1973,9 +1962,8 @@ fields_read_only :: (scope: *TextScope, owner: *IR.ZirModule, fn: *IR.ZirFunctio
     field: IR.ZirTypeField
     while check_loop_337 := (TypeNextField(record, *(offset), *(field)) == 1) {
         type: *u8 = skip_ws(cast(*u8)(*((field).type)))
-        at_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-        defer CompilerFree(cast(*void)at_storage_0)
-        memset(cast(*void)at_storage_0, 0, size_of(CheckArray128_u8))
+        at_storage_0_value: CheckArray128_u8
+        at_storage_0 := *at_storage_0_value
         if (snprintf(cast(*u8)(*((at_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), prefix, cast(*u8)(*((field).name))) >= cast(s32)(cast(u64)size_of(CheckArray128_u8))) {
             snprintf(kept, size, CheckCString("%s"), prefix)
             return 0
@@ -2056,9 +2044,8 @@ check_reads_slots :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunct
 
 #scope_file
 holds_reads_slot :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
     owner: *IR.ZirModule = null
     record: *IR.ZirType
     if ((type == cast(*u8)((null))) || (depth > 16)) {
@@ -2087,9 +2074,8 @@ holds_reads_slot :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
 
 #scope_file
 check_reads_initializer :: (scope: *TextScope, scope_module: *IR.ZirModule, types: *IR.ZirModule, probe: *IR.ZirFunction, index: s32, type: *u8, global: *IR.ZirGlobal, depth: s32) -> s32 {
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
     if ((((index < 0) || (index >= (probe).expr_count)) || (type == cast(*u8)((null)))) || (depth > 16)) {
         return 1
     }

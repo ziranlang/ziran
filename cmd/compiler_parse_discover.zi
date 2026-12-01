@@ -523,9 +523,8 @@ normalize_jai_source_line_with_buffers :: (line: *u8, path: *u8, physical_path: 
         length: usize = OperatorTokenLength(op)
         after: *u8 = skip_inline_ws(cast(*u8)(cast(usize)(op) + cast(usize)(length) * size_of(u8)))
         if ((length > cast(usize)(0)) && (strncmp(after, ParserCString("::"), cast(usize)(2)) == 0)) {
-            token_storage_0 := cast(*ParserArray4_u8)AllocateOrExit(size_of(ParserArray4_u8))
-            defer CompilerFree(cast(*void)token_storage_0)
-            memset(cast(*void)token_storage_0, 0, size_of(ParserArray4_u8))
+            token_storage_0_value: ParserArray4_u8
+            token_storage_0 := *token_storage_0_value
             rewritten: *u8 = cast(*u8)(AllocateOrExit(cast(usize)((16384 * 2))))
             memcpy(cast(*void)(cast(*u8)(*((token_storage_0[0]).items))), cast(*void)(op), length)
             (token_storage_0[0]).items[length] = cast(u8)(0)
@@ -590,9 +589,8 @@ is_named_type_header :: (line: *u8) -> s32 {
     if (colons == cast(*u8)((null))) {
         return 0
     }
-    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+    name_storage_0_value: ParserArray128_u8
+    name_storage_0 := *name_storage_0_value
     length: usize = cast(usize)(((cast(isize)(cast(usize)(colons) - cast(usize)(line)) / cast(isize)size_of(u8))))
     if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
         return 0
@@ -853,12 +851,10 @@ discover_function_header_with_buffers :: (source: *u8, path: *u8, rel: *u8, line
     if (!(looks_like_function_header(source) != 0) || ((strchr(source, 123) == cast(*u8)((null))) && (strstr(source, ParserCString("#foreign")) == cast(*u8)((null))))) {
         return
     }
-    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
-    result_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)result_storage_1)
-    memset(cast(*void)result_storage_1, 0, size_of(ParserArray128_u8))
+    name_storage_0_value: ParserArray128_u8
+    name_storage_0 := *name_storage_0_value
+    result_storage_1_value: ParserArray128_u8
+    result_storage_1 := *result_storage_1_value
     copy_text(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray24576_u8), source)
     normalize_jai_source_tokens(cast(*u8)(*(((buffers).line).items)), rel, path, line_no, uses_resizable_arrays)
     if (closing_parenthesis(strchr(cast(*u8)(*(((buffers).line).items)), 40)) == cast(*u8)((null))) {
@@ -1705,9 +1701,8 @@ canonical_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *CanonicalEnu
         while loop_65 := ((isalnum(cast(s32)(((cast(u8)((cursor)[0]))))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
             ParserPost2(*(cursor))
         }
-        name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-        defer CompilerFree(cast(*void)name_storage_0)
-        memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+        name_storage_0_value: ParserArray128_u8
+        name_storage_0 := *name_storage_0_value
         value: s64
         length: usize = cast(usize)(((cast(isize)(cast(usize)(cursor) - cast(usize)(start)) / cast(isize)size_of(u8))))
         if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
@@ -1808,17 +1803,15 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
         }
         return
     }
-    previous_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)previous_storage_0)
-    memset(cast(*void)previous_storage_0, 0, size_of(ParserArray128_u8))
+    previous_storage_0_value: ParserArray128_u8
+    previous_storage_0 := *previous_storage_0_value
     copy_text(cast(*u8)previous_storage_0, size_of(ParserArray128_u8), ParserCString(""))
     emitted: usize = cast(usize)(0)
     {
         p: *u8 = cast(*u8)(*(((buffers).lowered).items))
         while loop_73 := ((p)[0] != 0) {
-            name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)name_storage_1)
-            memset(cast(*void)name_storage_1, 0, size_of(ParserArray128_u8))
+            name_storage_1_value: ParserArray128_u8
+            name_storage_1 := *name_storage_1_value
             end: *u8 = p
             while loop_74 := ((((end)[0] != 0) && (cast(s32)(cast(s8)((end)[0])) != 10)) && (cast(s32)(cast(s8)((end)[0])) != 44)) {
                 ParserPost2(*(end))
@@ -1884,9 +1877,8 @@ lower_enum_values :: (type: *IR.ZirType) {
 parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
     start: *u8 = skip_ws(cast(*u8)(cast(usize)(header) + cast(usize)(((ifx ((type).is_enum_flags != 0) then 10 else 4))) * size_of(u8)))
     end: *u8 = strchr(start, 123)
-    backing_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)backing_storage_0)
-    memset(cast(*void)backing_storage_0, 0, size_of(ParserArray128_u8))
+    backing_storage_0_value: ParserArray128_u8
+    backing_storage_0 := *backing_storage_0_value
     if (end == cast(*u8)((null))) {
         end = cast(*u8)(cast(usize)(start) + cast(usize)(strlen(start)) * size_of(u8))
     }
@@ -1998,12 +1990,10 @@ qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *Parser
             while loop_82 := (((isalnum(cast(s32)(((cast(u8)((p)[0]))))) != 0) || (cast(s32)(cast(s8)((p)[0])) == 95)) || ((cast(s32)(cast(s8)((p)[0])) == 46) && ((isalpha(cast(s32)(((cast(u8)((p)[1]))))) != 0) || (cast(s32)(cast(s8)((p)[1])) == 95)))) {
                 ParserPost2(*(p))
             }
-            name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)name_storage_0)
-            memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
-            qualified_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)qualified_storage_1)
-            memset(cast(*void)qualified_storage_1, 0, size_of(ParserArray128_u8))
+            name_storage_0_value: ParserArray128_u8
+            name_storage_0 := *name_storage_0_value
+            qualified_storage_1_value: ParserArray128_u8
+            qualified_storage_1 := *qualified_storage_1_value
             length: usize = cast(usize)(((cast(isize)(cast(usize)(p) - cast(usize)(start)) / cast(isize)size_of(u8))))
             if (length >= cast(usize)size_of(ParserArray128_u8)) {
                 return 0
@@ -2517,13 +2507,11 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     status: s32
     field: IR.ZirTypeField
     while loop_86 := ((ParserSet1(*(status), TypeNextField(expanded_record, *(offset), *(field)))) == 1) {
-        type_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-        defer CompilerFree(cast(*void)type_storage_2)
-        memset(cast(*void)type_storage_2, 0, size_of(ParserArray128_u8))
+        type_storage_2_value: ParserArray128_u8
+        type_storage_2 := *type_storage_2_value
         if (((owner != cast(*IR.ZirModule)((null))) && (user != cast(*IR.ZirModule)((null)))) && (owner != user)) {
-            qualified_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)qualified_storage_3)
-            memset(cast(*void)qualified_storage_3, 0, size_of(ParserArray128_u8))
+            qualified_storage_3_value: ParserArray128_u8
+            qualified_storage_3 := *qualified_storage_3_value
             if !(qualify_generic_field_type(cast(*u8)(*((field).type)), cast(*u8)(*((qualified_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*ParserArray128_u8)(*((params_storage_0[0]).items)), parameter_count, owner, user) != 0) {
                 return 0
             }
@@ -2687,9 +2675,8 @@ read_lowered_source :: (path: *u8) -> *u8 {
 import_string_source :: (line: *u8, span: IR.ZirSourceSpan) -> *u8 {
     directive: *u8 = skip_ws(line)
     if (!(starts_word(directive, ParserCString("#import")) != 0) && (strncmp(directive, ParserCString("#import,"), cast(usize)(8)) != 0)) {
-        alias_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-        defer CompilerFree(cast(*void)alias_storage_0)
-        memset(cast(*void)alias_storage_0, 0, size_of(ParserArray128_u8))
+        alias_storage_0_value: ParserArray128_u8
+        alias_storage_0 := *alias_storage_0_value
         if !(parse_symbol_before_colons(directive, cast(*u8)(*((alias_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) {
             return null
         }

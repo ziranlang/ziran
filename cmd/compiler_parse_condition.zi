@@ -564,9 +564,8 @@ first_size_of :: (fn: *IR.ZirFunction, include_type_of: s32) -> *IR.ZirExpr {
 
 #scope_file
 replace_size_of_with_buffers :: (source: *u8, capacity: usize, module: *IR.ZirModule, expr: *IR.ZirExpr, span: IR.ZirSourceSpan, buffers: *ReplaceSizeOfBuffers) {
-    inferred_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)inferred_storage_0)
-    memset(cast(*void)inferred_storage_0, 0, size_of(ParserArray128_u8))
+    inferred_storage_0_value: ParserArray128_u8
+    inferred_storage_0 := *inferred_storage_0_value
     size: usize
     alignment: usize
     at: *u8 = find_unquoted(source, (expr).text, cast(bool)(0))

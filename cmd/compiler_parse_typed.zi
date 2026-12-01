@@ -119,9 +119,8 @@ enum_member_spelling :: (enumeration: *IR.ZirType, value: s64, out: *u8, size: u
     }
     cursor = cast(*u8)(*((enumeration).body))
     while loop_62 := ((cursor)[0] != 0) {
-        member_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-        defer CompilerFree(cast(*void)member_storage_0)
-        memset(cast(*void)member_storage_0, 0, size_of(ParserArray128_u8))
+        member_storage_0_value: ParserArray128_u8
+        member_storage_0 := *member_storage_0_value
         length: usize = cast(usize)(0)
         member_value: s64
         while loop_63 := ((cast(s32)(cast(s8)((cursor)[0])) == 44) || (isspace(cast(s32)(((cast(u8)((cursor)[0]))))) != 0)) {
@@ -177,9 +176,8 @@ compile_store_leave_in_state :: (evaluation: *EvaluationState) {
 
 #scope_file
 compile_marker :: (value: *CompileValue, kind: s32, index: s32) -> s32 {
-    text_storage_0 := cast(*ParserArray32_u8)AllocateOrExit(size_of(ParserArray32_u8))
-    defer CompilerFree(cast(*void)text_storage_0)
-    memset(cast(*void)text_storage_0, 0, size_of(ParserArray32_u8))
+    text_storage_0_value: ParserArray32_u8
+    text_storage_0 := *text_storage_0_value
     separator := cast(s32)CompileMarkerSeparator
     marker := ifx kind == 5 then cast(s32)(#char "B") else cast(s32)(#char "P")
     snprintf(cast(*u8)*text_storage_0[0].items, size_of(ParserArray32_u8), ParserCString("\"%c%c%d%c\""),
@@ -405,9 +403,8 @@ compile_compiler_value :: (member: *u8, result: *CompileValue) -> s32 {
                         type = ParserCString("CPU")
                     } else {
                         if !(strcmp(member, ParserCString("Options")) != 0) {
-                            literal_storage_1 := cast(*ParserArray160_u8)AllocateOrExit(size_of(ParserArray160_u8))
-                            defer CompilerFree(cast(*void)literal_storage_1)
-                            memset(cast(*void)literal_storage_1, 0, size_of(ParserArray160_u8))
+                            literal_storage_1_value: ParserArray160_u8
+                            literal_storage_1 := *literal_storage_1_value
                             written: s32 = snprintf(cast(*u8)(*((literal_storage_1[0]).items)), cast(usize)size_of(ParserArray160_u8), ParserCString("\"%s\""), (ifx ((facts_storage_0[0]).options != null) then (facts_storage_0[0]).options else ParserCString("")))
                             if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray160_u8))) {
                                 return 0
@@ -551,9 +548,8 @@ compile_reference_to_in_state :: (evaluation: *EvaluationState, name: *u8, point
                 copy_text(cast(*u8)(*(((result).type).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*(((binding).type).items)))
                 return 1
             }
-            element_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)element_storage_0)
-            memset(cast(*void)element_storage_0, 0, size_of(ParserArray128_u8))
+            element_storage_0_value: ParserArray128_u8
+            element_storage_0 := *element_storage_0_value
             capacity: s32 = 0
             if (!(pointer != 0) && !(ArrayElementType(cast(*u8)(*(((binding).type).items)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), *(capacity)) != 0)) {
                 return 0
@@ -1162,9 +1158,8 @@ evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, prob
             return evaluate_typed_node_in_state(evaluation, probe, (ifx (truth != 0) then (expression).right else (expression).third), module, path, (depth + 1), fuel, result)
         }
         else if choice_77 == cast(IR.ZirExprKind)((5)) {
-            name_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)name_storage_3)
-            memset(cast(*void)name_storage_3, 0, size_of(ParserArray128_u8))
+            name_storage_3_value: ParserArray128_u8
+            name_storage_3 := *name_storage_3_value
             count: s32 = 0
             copy_text(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), (expression).name)
             if !(strcmp(cast(*u8)(*((name_storage_3[0]).items)), ParserCString("defined")) != 0) {
@@ -1595,9 +1590,8 @@ typed_local_index :: (body: *TypedBody, name: *u8) -> s32 {
 
 #scope_file
 zero_array_literal :: (type: *u8, out: *CompileText) -> s32 {
-    element_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(ParserArray128_u8))
+    element_storage_0_value: ParserArray128_u8
+    element_storage_0 := *element_storage_0_value
     capacity: s32 = 0
     if ((!(ArrayElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), *(capacity)) != 0) || (capacity < 1)) || !(eval_integer_type(cast(*u8)(*((element_storage_0[0]).items)), cast(s64)(0)) != 0)) {
         return 0
@@ -1845,9 +1839,8 @@ compile_literal_member_in_state :: (evaluation: *EvaluationState, compound: *Com
 
 #scope_file
 compile_literal_index_in_state :: (evaluation: *EvaluationState, compound: *CompileValue, index: s64, module: *IR.ZirModule, path: *u8, depth: s32, fuel: *s32, result: *CompileValue) -> s32 {
-    element_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(ParserArray128_u8))
+    element_storage_0_value: ParserArray128_u8
+    element_storage_0 := *element_storage_0_value
     capacity: s32 = 0
     if ((!(ArrayElementType(cast(*u8)(*(((compound).type).items)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), *(capacity)) != 0) || (index < cast(s64)(0))) || (index >= cast(s64)(capacity))) {
         return 0
@@ -1885,9 +1878,8 @@ compile_type_value_at :: (module: *IR.ZirModule, type: *u8, value: *CompileValue
 
 #scope_file
 zero_value_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirModule, type: *u8, out: *CompileText, depth: s32) -> s32 {
-    element_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(ParserArray128_u8))
+    element_storage_0_value: ParserArray128_u8
+    element_storage_0 := *element_storage_0_value
     capacity: s32 = 0
     if (depth > 16) {
         return 0
@@ -1960,9 +1952,8 @@ zero_value_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
 
 #scope_file
 record_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirModule, record: *IR.ZirType, type: *u8, literal: *u8, path: *u8, replacement: *u8, out: *CompileText, depth: s32) -> s32 {
-    head_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)head_storage_0)
-    memset(cast(*void)head_storage_0, 0, size_of(ParserArray128_u8))
+    head_storage_0_value: ParserArray128_u8
+    head_storage_0 := *head_storage_0_value
     copy_text(cast(*u8)head_storage_0, size_of(ParserArray128_u8), ParserCString(""))
     rest: *u8 = null
     field: IR.ZirTypeField
@@ -2046,9 +2037,8 @@ canonical_compound_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
 
 #scope_file
 record_path_type :: (module: *IR.ZirModule, record: *IR.ZirType, path: *u8, out: *u8, size: usize) -> s32 {
-    head_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)head_storage_0)
-    memset(cast(*void)head_storage_0, 0, size_of(ParserArray128_u8))
+    head_storage_0_value: ParserArray128_u8
+    head_storage_0 := *head_storage_0_value
     dot: *u8 = strchr(path, 46)
     length: usize = (ifx (dot != cast(*u8)((null))) then cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(path)) / cast(isize)size_of(u8)))) else strlen(path))
     field: IR.ZirTypeField
@@ -2079,9 +2069,8 @@ typed_compound_assignment_in_state :: (evaluation: *EvaluationState, body: *Type
     defer CompilerFree(cast(*void)text_storage_0)
     memset(cast(*void)text_storage_0, 0, size_of(CompileText))
     text_storage_0[0] = .{}
-    spelled_storage_1 := cast(*ParserArray2_u8)AllocateOrExit(size_of(ParserArray2_u8))
-    defer CompilerFree(cast(*void)spelled_storage_1)
-    memset(cast(*void)spelled_storage_1, 0, size_of(ParserArray2_u8))
+    spelled_storage_1_value: ParserArray2_u8
+    spelled_storage_1 := *spelled_storage_1_value
     spelled_storage_1[0] = .{items = .{op, cast(u8)(0)}}
     compile_text_put(*(text_storage_0[0]), ParserCString("("))
     compile_text_put(*(text_storage_0[0]), left)
@@ -2104,9 +2093,8 @@ store_at_path_in_state :: (evaluation: *EvaluationState, module: *IR.ZirModule, 
         compile_text_put(out, compile_literal(value))
         return cast(s32)(!((out).failed != 0))
     }
-    inner_type_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)inner_type_storage_0)
-    memset(cast(*void)inner_type_storage_0, 0, size_of(ParserArray128_u8))
+    inner_type_storage_0_value: ParserArray128_u8
+    inner_type_storage_0 := *inner_type_storage_0_value
     inner_storage_1 := cast(*CompileText)AllocateOrExit(size_of(CompileText))
     defer CompilerFree(cast(*void)inner_storage_1)
     memset(cast(*void)inner_storage_1, 0, size_of(CompileText))
@@ -2155,9 +2143,8 @@ typed_store_path_in_state :: (evaluation: *EvaluationState, body: *TypedBody, ta
     while loop_99 := (is_ident_char(cast(s32)(cast(u8)((cursor)[0]))) != 0) {
         S14ParserPost5(*(cursor))
     }
-    root_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)root_storage_2)
-    memset(cast(*void)root_storage_2, 0, size_of(ParserArray128_u8))
+    root_storage_2_value: ParserArray128_u8
+    root_storage_2 := *root_storage_2_value
     length: usize = cast(usize)(((cast(isize)(cast(usize)(cursor) - cast(usize)(target)) / cast(isize)size_of(u8))))
     if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
         return 0
@@ -3321,9 +3308,8 @@ EvaluateCompileRun_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
     if (strstr(source, ParserCString("size_of")) != cast(*u8)((null))) {
         integer: s64 = cast(s64)(0)
         if (EvaluateCompileExpression_in_state(evaluation, module, source, span, 1, *(integer)) != 0) {
-            digits_storage_1 := cast(*ParserArray32_u8)AllocateOrExit(size_of(ParserArray32_u8))
-            defer CompilerFree(cast(*void)digits_storage_1)
-            memset(cast(*void)digits_storage_1, 0, size_of(ParserArray32_u8))
+            digits_storage_1_value: ParserArray32_u8
+            digits_storage_1 := *digits_storage_1_value
             snprintf(cast(*u8)(*((digits_storage_1[0]).items)), cast(usize)size_of(ParserArray32_u8), ParserCString("%lld"), integer)
             S14ParserSet6(literal, KeepText(cast(*u8)(*((digits_storage_1[0]).items))))
             if (type_owner != cast(**IR.ZirModule)((null))) {
@@ -3337,9 +3323,8 @@ EvaluateCompileRun_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
         return 0
     }
     if (cast(u32)((value_storage_0[0]).kind) == cast(u32)(1)) {
-        digits_storage_2 := cast(*ParserArray32_u8)AllocateOrExit(size_of(ParserArray32_u8))
-        defer CompilerFree(cast(*void)digits_storage_2)
-        memset(cast(*void)digits_storage_2, 0, size_of(ParserArray32_u8))
+        digits_storage_2_value: ParserArray32_u8
+        digits_storage_2 := *digits_storage_2_value
         snprintf(cast(*u8)(*((digits_storage_2[0]).items)), cast(usize)size_of(ParserArray32_u8), ParserCString("%lld"), (value_storage_0[0]).integer)
         S14ParserSet6(literal, KeepText(cast(*u8)(*((digits_storage_2[0]).items))))
     } else {

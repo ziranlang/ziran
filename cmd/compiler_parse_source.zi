@@ -2668,9 +2668,8 @@ parse_file_constant :: (t: *u8, path: *u8, line_no: s32, module: *IR.ZirModule, 
     span := Span(cast(*u8)*buffers.rel.items[0], line_no, 1)
     colons: *u8 = code_colons(t)
     expr: *u8 = cast(*u8)(cast(usize)(cast(*u8)(colons)) + cast(usize)(2) * size_of(u8))
-    cname_storage_37 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)cname_storage_37)
-    memset(cast(*void)cname_storage_37, 0, size_of(ParserArray128_u8))
+    cname_storage_37_value: ParserArray128_u8
+    cname_storage_37 := *cname_storage_37_value
     cn: usize = cast(usize)(0)
     q: *u8 = t
     while loop_120 := (((q < colons) && ((isalnum(cast(s32)(((cast(u8)((q)[0]))))) != 0) || (cast(s32)(cast(s8)((q)[0])) == 95))) && ((cn + cast(usize)(1)) < cast(usize)size_of(ParserArray128_u8))) {

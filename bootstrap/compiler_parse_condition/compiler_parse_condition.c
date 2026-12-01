@@ -1158,54 +1158,52 @@ compiler_parse_condition_first_size_of(ZirFunction* fn, int32_t include_type_of)
 static void
 compiler_parse_condition_replace_size_of_with_buffers(uint8_t* source, size_t capacity, ZirModule* module, ZirExpr* expr, ZirSourceSpan span, ReplaceSizeOfBuffers* buffers)
 {
-    void* value_0 = zir_foreign_compiler_parse_condition__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* inferred_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_condition__memset((void*)(inferred_storage_0), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 inferred_storage_0_value = {0};
+    ParserArray128_u8* inferred_storage_0 = &(inferred_storage_0_value);
     size_t size = 0;
     size_t alignment = 0;
     uint8_t* at = private_parse_find_unquoted(source, (uint8_t*)expr->text, 0LL != 0);
     uint8_t* sized_type = (uint8_t*)expr->name;
     int32_t written = 0;
     if (zir_foreign_compiler_parse_condition__TypeOfOperand((uint8_t*)expr->name, (uint8_t*)(&(buffers->operand.items)), (size_t)(sizeof(ParserArray4096_u8))) != 0) {
-        bool value_1 = zir_foreign_compiler_parse_condition__InferExpressionType(module, (uint8_t*)(&(buffers->operand.items)), span, (uint8_t*)(&((inferred_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
-        if (!value_1) {
-            ZirSourceSpan value_2 = span;
-            zir_foreign_compiler_parse_condition__die_at(value_2, compiler_parse_types_ParserCString(StringLiteral("size_of(type_of(...)) requires a checked expression")));
+        bool value_0 = zir_foreign_compiler_parse_condition__InferExpressionType(module, (uint8_t*)(&(buffers->operand.items)), span, (uint8_t*)(&((inferred_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
+        if (!value_0) {
+            ZirSourceSpan value_1 = span;
+            zir_foreign_compiler_parse_condition__die_at(value_1, compiler_parse_types_ParserCString(StringLiteral("size_of(type_of(...)) requires a checked expression")));
             abort();
         }
         sized_type = (uint8_t*)(&((inferred_storage_0[0]).items));
     } else {
-        bool value_3 = zir_foreign_compiler_parse_condition__JaiTypeSpelling(span, (uint8_t*)expr->name) != 0;
-        if (!value_3) {
+        bool value_2 = zir_foreign_compiler_parse_condition__JaiTypeSpelling(span, (uint8_t*)expr->name) != 0;
+        if (!value_2) {
             zir_foreign_compiler_parse_condition__exit(1);
         }
     }
-    bool value_4 = zir_foreign_compiler_parse_condition__TypeLayout(module, sized_type, &(size), &(alignment)) != 0;
-    if (!value_4 || size > (size_t)(9223372036854775807LL)) {
-        ZirSourceSpan value_5 = span;
-        uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("size_of requires a known sized type: %s"));
-        zir_foreign_compiler_parse_condition__die_at(value_5, value_6, sized_type);
+    bool value_3 = zir_foreign_compiler_parse_condition__TypeLayout(module, sized_type, &(size), &(alignment)) != 0;
+    if (!value_3 || size > (size_t)(9223372036854775807LL)) {
+        ZirSourceSpan value_4 = span;
+        uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("size_of requires a known sized type: %s"));
+        zir_foreign_compiler_parse_condition__die_at(value_4, value_5, sized_type);
         abort();
     }
     if (at == (uint8_t*)(((void *)0))) {
-        ZirSourceSpan value_7 = span;
-        zir_foreign_compiler_parse_condition__die_at(value_7, compiler_parse_types_ParserCString(StringLiteral("cannot locate size_of expression in source")));
+        ZirSourceSpan value_6 = span;
+        zir_foreign_compiler_parse_condition__die_at(value_6, compiler_parse_types_ParserCString(StringLiteral("cannot locate size_of expression in source")));
         abort();
     }
-    uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral("%.*s(%zu)%s"));
-    int32_t value_9 = (int32_t)(((ptrdiff_t)(((size_t)(at) - (size_t)(source))) / (ptrdiff_t)(sizeof(uint8_t))));
-    uint8_t* value_10 = source;
-    size_t value_11 = size;
-    size_t value_12 = (size_t)(at);
-    size_t value_13 = zir_foreign_compiler_parse_condition__strlen((uint8_t*)expr->text);
-    written = zir_foreign_compiler_parse_condition__snprintf((uint8_t*)(&(buffers->rewritten.items)), (size_t)(sizeof(ParserArray4096_u8)), value_8, value_9, value_10, value_11, (uint8_t*)((value_12 + ((size_t)(value_13) * sizeof(uint8_t)))));
+    uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("%.*s(%zu)%s"));
+    int32_t value_8 = (int32_t)(((ptrdiff_t)(((size_t)(at) - (size_t)(source))) / (ptrdiff_t)(sizeof(uint8_t))));
+    uint8_t* value_9 = source;
+    size_t value_10 = size;
+    size_t value_11 = (size_t)(at);
+    size_t value_12 = zir_foreign_compiler_parse_condition__strlen((uint8_t*)expr->text);
+    written = zir_foreign_compiler_parse_condition__snprintf((uint8_t*)(&(buffers->rewritten.items)), (size_t)(sizeof(ParserArray4096_u8)), value_7, value_8, value_9, value_10, (uint8_t*)((value_11 + ((size_t)(value_12) * sizeof(uint8_t)))));
     if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray4096_u8)) || (size_t)(written) >= capacity) {
-        ZirSourceSpan value_14 = span;
-        zir_foreign_compiler_parse_condition__die_at(value_14, compiler_parse_types_ParserCString(StringLiteral("size_of selection exceeds expression limit")));
+        ZirSourceSpan value_13 = span;
+        zir_foreign_compiler_parse_condition__die_at(value_13, compiler_parse_types_ParserCString(StringLiteral("size_of selection exceeds expression limit")));
         abort();
     }
     zir_foreign_compiler_parse_condition__copy_text(source, capacity, (uint8_t*)(&(buffers->rewritten.items)));
-    zir_foreign_compiler_parse_condition__CompilerFree((void*)(inferred_storage_0));
 }
 
 static void

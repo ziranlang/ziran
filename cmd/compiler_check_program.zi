@@ -107,9 +107,8 @@ native_type :: (type: *u8) -> s32 {
 
 #scope_file
 check_native_storage :: (module: *IR.ZirModule) -> s32 {
-    message_storage_0 := cast(*S12Array91_u8)AllocateOrExit(size_of(S12Array91_u8))
-    defer CompilerFree(cast(*void)message_storage_0)
-    memset(cast(*void)message_storage_0, 0, size_of(S12Array91_u8))
+    message_storage_0_value: S12Array91_u8
+    message_storage_0 := *message_storage_0_value
     copy_text(cast(*u8)message_storage_0, size_of(S12Array91_u8), CheckCString("a native vector, such as s16xN, is a plain value: a global or record field cannot hold one"))
     {
         g: s32 = 0
@@ -218,9 +217,8 @@ generated_helper_name :: (name: *u8) -> s32 {
 
 #scope_file
 reserved_declaration :: (module: *IR.ZirModule) -> s32 {
-    prefix_storage_0 := cast(*S12Array12_u8)AllocateOrExit(size_of(S12Array12_u8))
-    defer CompilerFree(cast(*void)prefix_storage_0)
-    memset(cast(*void)prefix_storage_0, 0, size_of(S12Array12_u8))
+    prefix_storage_0_value: S12Array12_u8
+    prefix_storage_0 := *prefix_storage_0_value
     copy_text(cast(*u8)prefix_storage_0, size_of(S12Array12_u8), CheckCString("zi_"))
     at: usize = cast(usize)((cast(u64)(3)))
     {
@@ -587,9 +585,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             if (((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 4)) && (cast(u64)(strlen(((((buffers).raw).exprs)[raw_root]).text)) >= cast(u64)((4096 / 2)))) {
                                 literal_initializer = 1
                             }
-                            constant_name_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                            defer CompilerFree(cast(*void)constant_name_storage_0)
-                            memset(cast(*void)constant_name_storage_0, 0, size_of(S12Array128_u8))
+                            constant_name_storage_0_value: S12Array128_u8
+                            constant_name_storage_0 := *constant_name_storage_0_value
                             copy_text(cast(*u8)constant_name_storage_0, size_of(S12Array128_u8), CheckCString(""))
                             if ((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 1)) {
                                 copy_text(cast(*u8)(*((constant_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), ((((buffers).raw).exprs)[raw_root]).name)
@@ -717,9 +714,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 return 0
                             }
                             if (runtime_initializer != 0) {
-                                name_storage_1 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                                defer CompilerFree(cast(*void)name_storage_1)
-                                memset(cast(*void)name_storage_1, 0, size_of(S12Array128_u8))
+                                name_storage_1_value: S12Array128_u8
+                                name_storage_1 := *name_storage_1_value
                                 serial: s32 = 0
                                 collision: s32
                                 while check_loop_73 := true {
@@ -779,9 +775,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             select_lookup_file(module, (def).span)
                             value: *u8 = skip_ws((def).value)
                             cursor: *u8 = value
-                            base_storage_2 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                            defer CompilerFree(cast(*void)base_storage_2)
-                            memset(cast(*void)base_storage_2, 0, size_of(S12Array128_u8))
+                            base_storage_2_value: S12Array128_u8
+                            base_storage_2 := *base_storage_2_value
                             length: usize = cast(usize)(0)
                             while check_loop_79 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
                                 (base_storage_2[0]).items[S12Post5(*(length))] = (S12Post1(*(cursor)))[0]
@@ -1329,9 +1324,8 @@ lint_character :: (fn: *IR.ZirFunction, index: s32) -> s32 {
     if (((((end == (number).text) || (cast(s32)(cast(s8)((end)[0])) != 0)) || (value < cast(s64)(32))) || (value > cast(s64)(126))) || !(holds_number_token((compare).text, (number).text) != 0)) {
         return 0
     }
-    spelled_storage_0 := cast(*S12Array8_u8)AllocateOrExit(size_of(S12Array8_u8))
-    defer CompilerFree(cast(*void)spelled_storage_0)
-    memset(cast(*void)spelled_storage_0, 0, size_of(S12Array8_u8))
+    spelled_storage_0_value: S12Array8_u8
+    spelled_storage_0 := *spelled_storage_0_value
     if ((value == cast(s64)(34)) || (value == cast(s64)(92))) {
         snprintf(cast(*u8)(*((spelled_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array8_u8)), CheckCString("\\%c"), cast(s32)(value))
     } else {
@@ -1481,9 +1475,8 @@ lint_flags :: (fn: *IR.ZirFunction) -> s32 {
                     S12Post2(*(other))
                 }
             }
-            needle_storage_0 := cast(*S12Array130_u8)AllocateOrExit(size_of(S12Array130_u8))
-            defer CompilerFree(cast(*void)needle_storage_0)
-            memset(cast(*void)needle_storage_0, 0, size_of(S12Array130_u8))
+            needle_storage_0_value: S12Array130_u8
+            needle_storage_0 := *needle_storage_0_value
             snprintf(cast(*u8)(*((needle_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array130_u8)), CheckCString("%s:"), ((decl).names).name)
             if (strstr(FunctionArgs(fn), cast(*u8)(*((needle_storage_0[0]).items))) != cast(*u8)((null))) {
                 ok = 0

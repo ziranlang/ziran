@@ -1062,7 +1062,57 @@ async function Probe(): Promise<void> {
     } catch (error: unknown) {
         if (error === 7) { order += 5; }
     }
+    const completion = await Finally();
+    if (completion !== 129) { throw completion; }
     throw order;
+}
+async function Held(): Promise<number[]> {
+    try { return [47]; } finally { await 0; await 1; }
+}
+async function Override(): Promise<number> {
+    try { return await 2; } finally { await 0; return 3; }
+}
+async function Rethrow(): Promise<number> {
+    try { throw 7; }
+    catch (error: unknown) {
+        await 0;
+        if (error === 7) { throw 8; }
+        return 0;
+    } finally { await 1; }
+}
+async function OverrideThrow(): Promise<number> {
+    try { return 2; } finally { await Bad(); }
+}
+async function Nested(): Promise<number> {
+    let count = 0;
+    try { return await 51; } finally {
+        try {
+            try { await 0; return 99; } finally { await Bad(); }
+        } catch (error: unknown) {
+            if (error === 7) { count += 1; }
+        }
+        if (count !== 1) { return 90; }
+    }
+}
+async function Finally(): Promise<number> {
+    const held = await Held();
+    let value = held[0] === 47 ? 47 : 0;
+    const overridden = await Override();
+    value += overridden;
+    try { await Rethrow(); }
+    catch (error: unknown) { if (error === 8) { value += 8; } }
+    try { await OverrideThrow(); }
+    catch (error: unknown) { if (error === 7) { value += 7; } }
+    const nested = await Nested();
+    value += nested;
+    for (let step = 0; step < 4; step += 1) {
+        try {
+            if (step === 0) { continue; }
+            if (step === 2) { break; }
+            value += 10;
+        } finally { await step; value += step; }
+    }
+    return value;
 }
 TS
     ) { return false }

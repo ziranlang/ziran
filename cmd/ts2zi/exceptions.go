@@ -464,7 +464,10 @@ func (l *lowerer) site(node *ast.Node) string {
 func (l *lowerer) pending(kind pendingKind, value, site string, target int) string {
 	fields := []string{"kind = ." + pendingNames[kind]}
 	if value != "" {
-		fields = append(fields, "value = "+value, "site = "+site)
+		fields = append(fields, "value = "+value)
+	}
+	if site != "" {
+		fields = append(fields, "site = "+site)
 	}
 	if kind == pendingBreak || kind == pendingContinue {
 		fields = append(fields, fmt.Sprintf("target = %d", target))
@@ -625,6 +628,14 @@ func (l *lowerer) routeReturn(node *ast.Node) bool {
 	if l.handler == nil || l.intercepting(pendingReturn) == nil {
 		return false
 	}
+	if l.async != nil {
+		value := l.scalarOperation("Undefined") + "()"
+		if expression := node.Expression(); expression != nil {
+			value = l.closureArgumentValue(expression)
+		}
+		l.asyncReturn(node, value)
+		return true
+	}
 	rootedResult := l.rootedCompletionFrame() && l.handler.slotValue != nil
 	if !rootedResult && l.managedValueType(l.result) {
 		l.fail(node, "lower.exceptions.managed_value", "returning a managed reference through finally requires a rooted result slot")
@@ -673,7 +684,7 @@ func (l *lowerer) exceptionTry(node *ast.Node) bool {
 		return false
 	}
 	statement := node.AsTryStatement()
-	if l.globals != "" && statement.CatchClause == nil && statement.FinallyBlock != nil &&
+	if l.async == nil && l.globals != "" && statement.CatchClause == nil && statement.FinallyBlock != nil &&
 		!endsAbruptly(statement.FinallyBlock) && !l.mayThrow(statement.TryBlock) && !l.containsExit(statement.FinallyBlock) {
 		return false
 	}
@@ -734,7 +745,14 @@ func (l *lowerer) tryStatement(node *ast.Node) {
 		pending: fmt.Sprintf("__ts_pending_%d", id),
 	}
 	l.line(node, "{")
-	l.line(node, r.pending+": "+l.scalarOperation("PendingCompletion"))
+	if l.async != nil && l.async.pending[node] != "" {
+		r.pending = l.async.pending[node]
+		l.line(node, "if !__ts_resuming {")
+		l.line(node, r.pending+" = "+l.scalarOperation("PendingCompletion")+".{}")
+		l.line(node, "}")
+	} else {
+		l.line(node, r.pending+": "+l.scalarOperation("PendingCompletion"))
+	}
 	h.regions = append(h.regions, r)
 	body := l.capture(statement.TryBlock)
 	l.section(statement.TryBlock, r.label, anyKind(r.routed[0]), body)
@@ -745,8 +763,8 @@ func (l *lowerer) tryStatement(node *ast.Node) {
 		r.label = fmt.Sprintf("__ts_catch_%d", id)
 		thrown := r.routed[0][pendingThrow]
 		exclusive := !normal && r.routed[0] == [4]bool{pendingThrow: true}
-		if !exclusive {
-			l.line(clause, "if "+r.pending+".kind == .Throw"+l.asyncCatchEntry(clause)+" {")
+		if !exclusive || l.async != nil {
+			l.line(clause, "if "+l.asyncCatchEntry(clause, r.pending+".kind == .Throw")+" {")
 		} else {
 			l.line(clause, "{")
 		}
@@ -804,7 +822,9 @@ func (l *lowerer) tryStatement(node *ast.Node) {
 		case pendingThrow:
 			l.routeThrow(node, r.pending+".value", r.pending+".site")
 		case pendingReturn:
-			if !l.route(node, pendingReturn, "", "") {
+			if l.async != nil {
+				l.asyncReturn(node, r.pending+".value")
+			} else if !l.route(node, pendingReturn, "", "") {
 				l.returnPending(node)
 			}
 		case pendingBreak:

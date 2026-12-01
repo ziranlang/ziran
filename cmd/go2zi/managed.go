@@ -16,6 +16,7 @@ type managedConversion struct {
 	frames    []string
 	frame     *managedFrame
 	entry     string
+	panics    map[*module]string
 }
 type managedType struct {
 	typ                           types.Type
@@ -75,6 +76,9 @@ func (c *converter) discoverManaged() {
 				if fn, ok := c.info.Uses[ident(call.Fun)].(*types.Func); ok && c.localPackage(fn.Pkg()) {
 					c.managed = &managedConversion{}
 				}
+			}
+			if builtin, ok := c.info.Uses[ident(call.Fun)].(*types.Builtin); ok && builtin.Name() == "panic" {
+				c.managed = &managedConversion{}
 			}
 			pkg, name := c.foreignSymbol(call.Fun)
 			if managedSortSymbol(pkg, name) {
@@ -327,6 +331,9 @@ func (c *converter) managedFormat(call *ast.CallExpr) (string, bool) {
 func (c *converter) managedModule() []byte {
 	var b strings.Builder
 	b.WriteString("#import \"go_runtime\"\n#import \"go_runtime_values\"\n#import \"go_fmt\"\n#import \"go_runtime_platform\"\nGoManagedExecution :: struct {\n gc: GoContext\n")
+	if len(c.managed.panics) > 0 {
+		b.WriteString(" native_panic_printing: bool\n")
+	}
 	if c.nativeStartup != nil && len(c.nativeStartup.orderedGlobals) > 0 {
 		b.WriteString(" native_global_frame: s64\n")
 		for _, global := range c.nativeStartup.orderedGlobals {
@@ -349,6 +356,9 @@ func (c *converter) managedModule() []byte {
 		fmt.Fprintf(&b, " %s: s32\n", f)
 	}
 	b.WriteString("}\nGoManagedBegin :: (execution: *GoManagedExecution) {\n gc := *execution.gc\n GoContextInit(gc)\n")
+	if len(c.managed.panics) > 0 {
+		b.WriteString(" execution.native_panic_printing=false\n")
+	}
 	for _, f := range c.managed.frames {
 		fmt.Fprintf(&b, " execution.%s = -1\n", f)
 	}

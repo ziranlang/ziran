@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Native Go conversion boxes records, arrays and slice views with recursive
+  collector metadata. Type assertions preserve dynamic identity and comma-ok
+  zero values; nonempty interfaces dispatch checked value, pointer and promoted
+  methods and retain method values across frame lifetimes. Generic, variadic and
+  multiple-result interface methods, empty record layouts and complex comma-ok
+  assignment targets remain unsupported.
+
 - TypeScript `number[]` and `Array<number>` use managed JavaScript arrays.
   Indexed writes, sparse slots, length changes, iteration and spread preserve
   array identity and hole behavior. Invalid lengths throw `RangeError`.

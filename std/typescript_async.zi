@@ -1,0 +1,266 @@
+JS :: #import "typescript_values";
+Objects :: #import "typescript_objects";
+Closures :: #import "typescript_closures";
+Exceptions :: #import "typescript_exceptions";
+Process :: #import "guest_process";
+#import "text_tools"
+using Vectors :: #import "vec"
+
+Job :: struct {
+    resume: JobTarget;
+    environment: *void;
+    input: JS.Completion;
+}
+
+JobTarget :: #type (context: *JS.Context, job: *Job, output: *JS.Completion) -> void;
+
+RequestTimer :: #type (realm: u64, request: u64, delayMilliseconds: float64) -> s32;
+CancelTimer :: #type (realm: u64, request: u64) -> s32;
+DeliverTimer :: #type (realm: u64, request: u64, status: s32) -> s32;
+RunTurn :: #type (realm: u64) -> s32;
+
+PromiseState :: enum u8 {
+    Pending;
+    Fulfilled;
+    Rejected;
+}
+
+PromiseData :: struct {
+    object: JS.ObjectHeader;
+    reactions: *Reaction;
+    last: *Reaction;
+    value: JS.Value;
+    site: JS.Site;
+    state: PromiseState;
+    handled: bool;
+}
+
+Reaction :: struct {
+    next: *Reaction;
+    environment: *void;
+    resume: JobTarget;
+}
+
+ActivationHeader :: struct {
+    promise: *PromiseData;
+    environment: *void;
+    state: s32;
+    suspended: bool;
+}
+
+#scope_file
+JobNode :: struct {
+    next: *JobNode;
+    job: Job;
+}
+
+RejectionNode :: struct {
+    next: *RejectionNode;
+    promise: *PromiseData;
+}
+
+QueueRoots :: struct {
+    head: *JobNode;
+    tail: *JobNode;
+    rejections: *RejectionNode;
+}
+
+Layouts :: struct {
+    ready: bool;
+    promise: s32;
+    reaction: s32;
+    job: s32;
+    rejection: s32;
+    roots: s32;
+}
+
+queue: QueueRoots;
+layouts: Layouts;
+promiseShape: JS.Shape;
+
+Offset :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+Prepare :: (context: *JS.Context) {
+    if layouts.ready { return }
+    promise: PromiseData
+    base := cast(*void)*promise
+    promisePointers: [6]s64 = .[
+        Offset(cast(*void)*promise.object.shape, base),
+        Offset(cast(*void)*promise.object.prototype, base),
+        Offset(cast(*void)*promise.object.properties, base),
+        Offset(cast(*void)*promise.reactions, base),
+        Offset(cast(*void)*promise.last, base),
+        Offset(cast(*void)*promise.value.reference, base),
+    ]
+    layouts.promise = Closures.LayoutForPointers(context, cast(s64)type_info(PromiseData).size, cast(s64)type_info(PromiseData).align, promisePointers[:])
+    promiseShape.layout = layouts.promise
+    reaction: Reaction
+    reactionPointers: [2]s64 = .[
+        Offset(cast(*void)*reaction.next, cast(*void)*reaction),
+        Offset(cast(*void)*reaction.environment, cast(*void)*reaction),
+    ]
+    layouts.reaction = Closures.LayoutForPointers(context, cast(s64)type_info(Reaction).size, cast(s64)type_info(Reaction).align, reactionPointers[:])
+    node: JobNode
+    jobPointers: [3]s64 = .[
+        Offset(cast(*void)*node.next, cast(*void)*node),
+        Offset(cast(*void)*node.job.environment, cast(*void)*node),
+        Offset(cast(*void)*node.job.input.value.reference, cast(*void)*node),
+    ]
+    layouts.job = Closures.LayoutForPointers(context, cast(s64)type_info(JobNode).size, cast(s64)type_info(JobNode).align, jobPointers[:])
+    rejection: RejectionNode
+    rejectionPointers: [2]s64 = .[
+        Offset(cast(*void)*rejection.next, cast(*void)*rejection),
+        Offset(cast(*void)*rejection.promise, cast(*void)*rejection),
+    ]
+    layouts.rejection = Closures.LayoutForPointers(context, cast(s64)type_info(RejectionNode).size, cast(s64)type_info(RejectionNode).align, rejectionPointers[:])
+    roots: QueueRoots
+    rootPointers: [3]s64 = .[
+        Offset(cast(*void)*roots.head, cast(*void)*roots),
+        Offset(cast(*void)*roots.tail, cast(*void)*roots),
+        Offset(cast(*void)*roots.rejections, cast(*void)*roots),
+    ]
+    layouts.roots = Closures.LayoutForPointers(context, cast(s64)type_info(QueueRoots).size, cast(s64)type_info(QueueRoots).align, rootPointers[:])
+    Closures.RootGlobals(context, layouts.roots, cast(*void)*queue)
+    layouts.ready = true
+}
+
+Enqueue :: (context: *JS.Context, resume: JobTarget, environment: *void, input: JS.Completion) {
+    node := cast(*JobNode)Closures.AllocRooted(context, layouts.job, environment, input.value.reference, null)
+    node.job = .{resume = resume, environment = environment, input = input}
+    if queue.tail == null {
+        queue.head = node
+    } else {
+        queue.tail.next = node
+    }
+    queue.tail = node
+}
+
+Outcome :: (promise: *PromiseData) -> JS.Completion {
+    if promise.state == .Rejected { return .{kind = .Throw, value = promise.value, site = promise.site} }
+    return .{value = promise.value}
+}
+
+Settle :: (context: *JS.Context, promise: *PromiseData, state: PromiseState, value: JS.Value, site: JS.Site) {
+    if promise.state != .Pending { return }
+    promise.state = state
+    promise.value = value
+    promise.site = site
+    if state == .Rejected && promise.reactions == null && !promise.handled {
+        node := cast(*RejectionNode)Closures.AllocRooted(context, layouts.rejection, cast(*void)promise, null, null)
+        node.promise = promise
+        node.next = queue.rejections
+        queue.rejections = node
+    }
+    reaction := promise.reactions
+    while reaction != null {
+        Enqueue(context, reaction.resume, reaction.environment, Outcome(promise))
+        reaction = reaction.next
+    }
+    promise.reactions = null
+    promise.last = null
+}
+
+#scope_export
+IsPromise :: (value: JS.Value) -> bool {
+    return value.tag == .Object && (cast(*JS.ObjectHeader)value.reference).shape == *promiseShape
+}
+
+PromiseValue :: (promise: *PromiseData) -> JS.Value {
+    return .{tag = .Object, reference = cast(*void)promise}
+}
+
+NewPromise :: (context: *JS.Context, keep: *void) -> *PromiseData {
+    Prepare(context)
+    promise := cast(*PromiseData)Closures.AllocRooted(context, layouts.promise, keep, null, null)
+    promise.object.shape = *promiseShape
+    return promise
+}
+
+Resolve :: (context: *JS.Context, promise: *PromiseData, value: JS.Value) {
+    if IsPromise(value) {
+        inner := cast(*PromiseData)value.reference
+        inner.handled = true
+        if inner.state != .Pending {
+            Settle(context, promise, inner.state, inner.value, inner.site)
+            return
+        }
+    }
+    Settle(context, promise, .Fulfilled, value, .{})
+}
+
+Reject :: (context: *JS.Context, promise: *PromiseData, value: JS.Value, site: JS.Site) {
+    Settle(context, promise, .Rejected, value, site)
+}
+
+Await :: (context: *JS.Context, value: JS.Value, resume: JobTarget, activation: *ActivationHeader) {
+    activation.suspended = true
+    if !IsPromise(value) {
+        Enqueue(context, resume, cast(*void)activation, .{value = value})
+        return
+    }
+    promise := cast(*PromiseData)value.reference
+    promise.handled = true
+    if promise.state != .Pending {
+        Enqueue(context, resume, cast(*void)activation, Outcome(promise))
+        return
+    }
+    reaction := cast(*Reaction)Closures.AllocRooted(context, layouts.reaction, cast(*void)promise, cast(*void)activation, null)
+    reaction.resume = resume
+    reaction.environment = cast(*void)activation
+    if promise.last == null {
+        promise.reactions = reaction
+    } else {
+        promise.last.next = reaction
+    }
+    promise.last = reaction
+}
+
+Drive :: (context: *JS.Context, activation: *ActivationHeader, step: JobTarget, input: JS.Completion) {
+    frame := Objects.OpenProcedureFrame(context, 2)
+    defer Objects.CloseValueFrame(context, frame)
+    Closures.RootPointer(context, frame, 0, cast(*void)activation)
+    Closures.RootPointer(context, frame, 1, input.value.reference)
+    job: Job = .{resume = step, environment = cast(*void)activation, input = input}
+    output: JS.Completion
+    activation.suspended = false
+    step(context, *job, *output)
+    if activation.suspended { return }
+    if output.kind == .Throw {
+        Reject(context, activation.promise, output.value, output.site)
+    } else {
+        Resolve(context, activation.promise, output.value)
+    }
+}
+
+Start :: (context: *JS.Context, activation: *ActivationHeader, step: JobTarget) -> JS.Value {
+    activation.promise = NewPromise(context, cast(*void)activation)
+    Drive(context, activation, step, .{})
+    return PromiseValue(activation.promise)
+}
+
+RunJobs :: (context: *JS.Context) {
+    Prepare(context)
+    while queue.head != null {
+        node := queue.head
+        queue.head = node.next
+        if queue.head == null { queue.tail = null }
+        Drive(context, cast(*ActivationHeader)node.job.environment, node.job.resume, node.job.input)
+    }
+}
+
+ReportUnhandled :: (context: *JS.Context) {
+    node := queue.rejections
+    while node != null {
+        if !node.promise.handled {
+            message: Vec(u8)
+            BuilderAppend(message, "Uncaught (in promise) ")
+            Exceptions.AppendValue(*message, node.promise.value)
+            text := BuilderFinish(message)
+            Process.Fail(TextView(text), 1)
+            return
+        }
+        node = node.next
+    }
+}

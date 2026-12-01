@@ -214,6 +214,9 @@ func (l *lowerer) variables(node *ast.Node, global bool) {
 }
 
 func (l *lowerer) variableList(list *ast.Node, global bool) {
+	if !global && l.asyncVariables(list) {
+		return
+	}
 	if !l.closureValues && !l.varScope(list) {
 		return
 	}
@@ -304,7 +307,7 @@ func (l *lowerer) condition(node *ast.Node) string {
 }
 
 func (l *lowerer) statement(node *ast.Node) {
-	if l.err != nil || l.stageStatement(node) {
+	if l.err != nil || l.asyncStatementHook(node) || l.stageStatement(node) {
 		return
 	}
 	switch node.Kind {

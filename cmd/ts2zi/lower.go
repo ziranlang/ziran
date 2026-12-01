@@ -78,6 +78,8 @@ type lowerer struct {
 	closurePlansCount    int
 	closureRootCount     int
 	closureValues        bool
+	asyncValues          bool
+	async                *asyncActivation
 	closureStages        int
 	closureDefer         bool
 	closureStack         []*closureScope
@@ -307,6 +309,11 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		if l.closureValues {
 			prefix.WriteString("#scope_module\n__ts_closures :: #import \"std/typescript_closures\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
+		if l.asyncValues {
+			prefix.WriteString("#scope_module\n__ts_async :: #import \"std/typescript_async\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}

@@ -43,6 +43,11 @@ func (c *converter) discoverManaged() {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if decl, ok := n.(*ast.TypeSpec); ok {
+				if _, function := c.info.TypeOf(decl.Type).Underlying().(*types.Signature); function {
+					c.managed = &managedConversion{}
+				}
+			}
 			if literal, ok := n.(*ast.CompositeLit); ok {
 				if _, slice := c.info.TypeOf(literal).Underlying().(*types.Slice); slice {
 					c.managed = &managedConversion{}
@@ -110,7 +115,7 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 	switch u := t.Underlying().(type) {
 	case *types.Pointer:
 		return c.managedPointerType(t, node)
-	case *types.Struct, *types.Array, *types.Slice:
+	case *types.Struct, *types.Array, *types.Slice, *types.Signature:
 		return c.managedAggregateType(t, node)
 	case *types.Interface:
 		if !u.Empty() {

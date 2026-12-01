@@ -2041,8 +2041,16 @@ Native `sort.Search(n, predicate)` invokes the checked `func(int) bool` through
 allocating bound methods. Nonpositive bounds return zero without invoking a
 nil predicate; a nil predicate with a positive bound uses the runtime panic
 contract. Target-sized integer bounds, including the maximum value, use an
-overflow-safe midpoint. Function-type aliases work; defined function types
-still need their own managed representation and rooting support.
+overflow-safe midpoint.
+
+Native executable conversion gives function-type aliases and non-recursive
+defined function types traced closure records. Checked conversions preserve
+named Go type identity in interface boxing and assertions. Captured environments
+remain rooted through calls, returns, globals, aggregate storage and methods.
+Recursive function signatures, including `type State func(*T) State`, report
+an unsupported diagnostic naming the signature before publishing output. The
+recursive generic procedure-type compiler issue remains open. Variadic,
+multiple-result and generic function values remain unsupported.
 
 Explicit native Go `panic(value)` uses the portable runtime's process failure
 contract: it prints Go 1.27's panic message to stderr and exits with status 2

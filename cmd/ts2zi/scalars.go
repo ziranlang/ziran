@@ -100,6 +100,9 @@ func (l *lowerer) scalarValue(node *ast.Node) string {
 	case scalarBoolean:
 		name = "Boolean"
 	default:
+		if l.functionValueType(typ) {
+			return l.closureValueExpression(node)
+		}
 		return l.fail(node, "scalar.representation", "no checked scalar representation for "+l.check.TypeToString(typ))
 	}
 	return l.scalarOperation(name) + "(" + l.expression(node) + ")"
@@ -252,9 +255,22 @@ func (l *lowerer) assignment(left, right *ast.Node) string {
 	}
 	if left.Kind == ast.KindIdentifier {
 		symbol := l.check.GetSymbolAtLocation(left)
+		if l.closureValues {
+			if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
+				return l.closureWrite(left, symbol, binding, l.closureArgumentValue(right))
+			}
+		}
 		if l.managedValueType(l.declaredType(symbol)) {
 			return l.assignmentTarget(left) + " = " + l.rootBinding(left, symbol, l.scalarValue(right))
 		}
+		if l.closureValues {
+			if l.functionValueType(l.declaredType(symbol)) {
+				return l.assignmentTarget(left) + " = " + l.closureFrameValue(left, l.closureValueExpression(right))
+			}
+		}
+	}
+	if l.closureValues && left.Kind == ast.KindElementAccessExpression && l.closureArrayElements(l.check.GetTypeAtLocation(left.AsElementAccessExpression().Expression)) != nil {
+		return l.closureArrayWrite(left, right)
 	}
 	if left.Kind == ast.KindPropertyAccessExpression && l.managedValueType(l.check.GetTypeAtLocation(left.Expression())) {
 		return "__ts_objects.SetRecordField(__ts_execution, " + l.scalarValue(left.Expression()) + ", " +

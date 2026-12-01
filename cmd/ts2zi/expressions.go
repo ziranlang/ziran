@@ -23,7 +23,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	if value, ok := l.stagedValue(node); ok {
 		return value
 	}
-	if l.javaScriptArray(l.check.GetTypeAtLocation(node)) {
+	if typ := l.check.GetTypeAtLocation(node); l.javaScriptArray(typ) && !(l.closureValues && l.closureArrayElements(typ) != nil) {
 		return l.arrayLowering(node)
 	}
 	switch node.Kind {
@@ -41,6 +41,18 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 				return l.fail(node, "native.dynamic_type", "undefined requires optional value storage")
 			}
 			return l.scalarOperation("Undefined") + "()"
+		}
+		if l.closureValues {
+			if l.closureIdentityPlans[symbol] != nil && !identifierIsDirectCallee(node) {
+				return l.closureIdentityName(symbol)
+			}
+			if binding := l.capturedBinding(symbol); binding != nil {
+				value := l.closureRead(node, symbol, binding)
+				if keepTag {
+					return value
+				}
+				return l.closureProject(node, value)
+			}
 		}
 		value := l.reference(node)
 		if !keepTag && l.bindingTagged(symbol) {
@@ -95,6 +107,13 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			return l.lowerStringAccess(node, access, keepTag)
 		}
 		p := node.AsPropertyAccessExpression()
+		if l.closureValues && l.closureObjectType(l.check.GetTypeAtLocation(p.Expression)) {
+			value := l.closurePropertyRead(node)
+			if keepTag {
+				return value
+			}
+			return l.closureProject(node, value)
+		}
 		if member := l.managedMember(node); member.node != nil {
 			return l.managedProperty(node, member, keepTag)
 		}
@@ -130,6 +149,13 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		if access := l.stringAccess(node); access.receiver != nil {
 			return l.lowerStringAccess(node, access, keepTag)
 		}
+		if l.closureValues && l.closureArrayElements(l.check.GetTypeAtLocation(node.AsElementAccessExpression().Expression)) != nil {
+			value := l.closureElementRead(node)
+			if keepTag {
+				return value
+			}
+			return l.closureProject(node, value)
+		}
 		if member := l.managedMember(node); member.node != nil {
 			return l.managedProperty(node, member, keepTag)
 		}
@@ -149,6 +175,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.expression(e.Expression) + "[" + l.expression(e.ArgumentExpression) + "]"
 	case ast.KindArrayLiteralExpression:
+		if l.closureArrayElements(l.check.GetContextualType(node, 0)) != nil || l.closureArrayElements(l.check.GetTypeAtLocation(node)) != nil {
+			return l.closureArrayLiteral(node)
+		}
 		typ := l.check.GetContextualType(node, 0)
 		if !l.nativeText && (typ == nil || !typ.IsTupleType()) {
 			return l.arrayLowering(node)
@@ -191,6 +220,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		return l.binary(node, keepTag)
 	case ast.KindConditionalExpression:
 		ternary := node.AsConditionalExpression()
+		if l.closureValues && l.closureConditionalNeedsStatements(node) {
+			return l.closureConditional(node)
+		}
 		condition := l.condition(ternary.Condition)
 		if l.scalarNeedsTag(node) {
 			value := "(ifx " + condition + " then " + l.scalarValue(ternary.WhenTrue) + " else " + l.scalarValue(ternary.WhenFalse) + ")"
@@ -211,9 +243,15 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			return l.lowerSelectedOptionalCall(node, node, nil, keepTag)
 		}
 		return l.call(node)
-	case ast.KindArrowFunction:
+	case ast.KindArrowFunction, ast.KindFunctionExpression:
+		if l.closureValues {
+			return l.closureValueExpression(node)
+		}
 		return l.procedureLiteral(node)
 	case ast.KindObjectLiteralExpression:
+		if l.closureObjectType(l.check.GetTypeAtLocation(node)) {
+			return l.closureObjectLiteral(node)
+		}
 		if l.managedValueType(l.check.GetTypeAtLocation(node)) {
 			return l.managedRecord(node)
 		}
@@ -362,6 +400,14 @@ func (l *lowerer) call(node *ast.Node) string {
 	}
 	if name := l.contractName(call.Expression); name != "" {
 		return l.lowerContractCall(node, name)
+	}
+	if l.closureValues && !l.closureImportedCallee(call.Expression) {
+		if declaredNode := l.closureDeclaredCallee(call.Expression); declaredNode != nil {
+			return l.closureDirectCall(node, l.closurePlans[declaredNode])
+		}
+		if l.functionValueType(l.check.GetTypeAtLocation(call.Expression)) || l.closureCalleeIsClosure(call.Expression) {
+			return l.closureCall(node, l.closureDispatchReference(call.Expression))
+		}
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {
 		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {

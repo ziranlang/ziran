@@ -894,6 +894,65 @@ HTML
     return !test.failed && NativeExpect(test, run[:], expected)
 }
 
+TsxTermClosures :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "term_closures")
+    source := CheckPath(root, "term_closures.ts")
+    if !NativeWrite(test, source, #string TS
+interface Box {
+    get: () => number;
+}
+
+function makeCounter(): () => number {
+    let count = 0;
+    return () => { count += 1; return count; };
+}
+
+let scale = 3;
+const alias = times;
+function times(n: number): number {
+    return n * scale;
+}
+
+export function main(): boolean {
+    const counter = makeCounter();
+    counter();
+    counter();
+    const counterOk = counter() === 3;
+    const lets = [(): number => 0, (): number => 0, (): number => 0];
+    for (let i = 0; i < 3; i++) { lets[i] = () => i; }
+    const vars = [(): number => 0, (): number => 0, (): number => 0];
+    for (var j = 0; j < 3; j++) { vars[j] = () => j; }
+    const loopOk = lets[0]() === 0 && lets[1]() === 1 && lets[2]() === 2 && vars[0]() === 3 && vars[1]() === 3;
+    const box: Box = { get: (): number => 7 };
+    const makers = [(): number => 4, (): number => 9];
+    const storedOk = box.get() === 7 && makers[1]() === 9;
+    scale = 5;
+    const recursionOk = times(2) === 10 && alias(2) === 10;
+    return counterOk && loopOk && storedOk && recursionOk;
+}
+TS
+    ) { return false }
+    expected := string.["node", "--input-type=module", "-e",
+        "const {main} = await import(process.argv[1]); console.log(Number(main()));", source]
+    if !NativeExpect(test, expected[:], "1\n") { return false }
+    image := CheckPath(root, "term_closures.zx")
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "term_closures:main", "-o", image, source]
+    unused NativeRun(test, build[:])
+    tools := PathParent(test.ziran)
+    backends := string.["engine", "native"]
+    for backend: backends {
+        run := string.[CheckPath(tools, "zi2zx"), "run", "--backend", backend, image]
+        if test.failed || !NativeExpect(test, run[:], "1\n") { return false }
+    }
+    wasm := CheckPath(root, "term_closures.wasm")
+    lower := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, image]
+    unused NativeRun(test, lower[:])
+    run_wasm := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
+    if test.failed || !NativeExpect(test, run_wasm[:], "1\n") { return false }
+    return TsxReject(test, root, "term_closure_this", "export function Probe(): boolean { return this === undefined; }", "TS2683") &&
+        TsxReject(test, root, "term_closure_parameter", "export function Probe(left: number = right, right: number = 2): number { return left + right; }", "TS2373")
+}
+
 TsxNestedRecord :: (leaf: string, value: string) -> string {
     source := CheckConcat("import { Scoped } from \"std/callable\";\ntype Action = () => s32;\ninterface Box0 { value: ",
         CheckConcat(leaf, "; }\n"))
@@ -1112,7 +1171,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
        !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
-       !TsxManagedRecords(*test) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
+       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

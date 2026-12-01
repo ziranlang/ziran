@@ -131,7 +131,7 @@ func (l *lowerer) managedValueType(typ *checker.Type) bool {
 }
 
 func (l *lowerer) valueTagged(typ *checker.Type) bool {
-	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ))
+	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ) || l.functionValueType(typ))
 }
 
 func (l *lowerer) managedEntry(decl *ast.Node) bool {

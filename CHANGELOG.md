@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- A global record initialized by a function call no longer fails with
+  "initializer field type mismatch" when the record has a `bool` field.
+- Plain TypeScript modules can call closures that another module exports.
+
 - TypeScript modules initialize in import order: top-level statements and
   declarations run once per module after their dependencies, and an uncaught
   throw during initialization reports its authored line and exits with status 1

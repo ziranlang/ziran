@@ -875,9 +875,14 @@ $(BUILD_DIR)/ts2zi-wasm-exec.js: $(BUILD_DIR)/ts2zi.wasm
 .PHONY: go2zi install-go2zi
 go2zi: $(BIN_DIR)/go2zi
 
-$(BIN_DIR)/go2zi: $(wildcard cmd/go2zi/*.go) | $(BIN_DIR)
+$(BIN_DIR)/go2zi: $(wildcard cmd/go2zi/*.go) $(BUILD_DIR)/.go-toolchain | $(BIN_DIR)
 	@command -v $(GO) >/dev/null || { echo 'go2zi requires a local Go toolchain' >&2; exit 1; }
 	env GOTOOLCHAIN=local GO111MODULE=off CGO_ENABLED=0 $(GO) build -trimpath -o $@ ./cmd/go2zi
+
+$(BUILD_DIR)/.go-toolchain: force-compiler-flags
+	@mkdir -p $(BUILD_DIR)
+	@if command -v $(GO) >/dev/null; then env GOTOOLCHAIN=local $(GO) env GOVERSION GOROOT; fi > $@.tmp
+	@if cmp -s $@.tmp $@; then rm $@.tmp; else mv $@.tmp $@; fi
 
 install-go2zi: go2zi
 	install -D -m 755 $(BIN_DIR)/go2zi $(USER_BIN)/go2zi

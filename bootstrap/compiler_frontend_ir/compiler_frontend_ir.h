@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include "zir_slice.h"
 #ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_CompilerScope
@@ -225,6 +226,12 @@ typedef struct CoreSliceStorage CoreSliceStorage;
 #ifndef ZIRAN_TYPE_FORWARD_ForeignVisit
 #define ZIRAN_TYPE_FORWARD_ForeignVisit
 typedef struct ForeignVisit ForeignVisit;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_ForeignSearch
+#define ZIRAN_TYPE_FORWARD_ForeignSearch
+typedef struct ForeignSearch ForeignSearch;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
@@ -540,7 +547,17 @@ struct CoreSliceStorage {
 struct ForeignVisit {
     ZirModule* module;
     uint8_t* name;
-    struct ForeignVisit* next;
+};
+#endif
+#ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
+
+struct ForeignSearch {
+    ForeignVisit* visits;
+    int64_t count;
+    int64_t capacity;
+    ZirModule* owner;
+    ZirImport* declaration;
+    bool ambiguous;
 };
 #endif
 ZirType* BuiltinType(uint8_t* name);

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- TypeScript `await` works in `if`, `while`, `for` and `do` conditions and in
+  `for` initialization and update clauses, including labeled `continue`, with a
+  fresh captured `let` binding per iteration.
+
 - Locked package artifact builds no longer fail with "selected toolchain changed
   while the provider ran" when another project's build makes the C compiler
   print notices; the toolchain identity reads only the compiler's standard

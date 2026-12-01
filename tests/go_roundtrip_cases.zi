@@ -347,6 +347,99 @@ GO
     if !test.failed { print("Native slice literals passed Go, C, engine and exported Go\n") }
 }
 
+NativeGoPanicMessage :: (test: *NativeTest, command: []string, message: string) {
+    result := NativeRun(test, command, "", 2)
+    if !test.failed { unused NativeAssert(test, result.error == message, CheckConcat("unexpected panic message: ", result.error)) }
+}
+
+RoundtripGoPanics :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-source-panics")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, original, #string GO
+package parity
+import "fmt"
+type Failure struct {Text string}
+func (f Failure) Error() string {return fmt.Sprintf("%s\n%s",f.Text,"details")}
+func (f Failure) String() string {return "wrong method"}
+type Nested struct {Tag int32}
+func (n Nested) String() string {panic("second\nline")}
+type Count int64
+func Value() Failure {return Failure{Text:fmt.Sprintf("%s","once panic")}}
+func Main() int32 {panic(Value())}
+func Named() int32 {var value any=Count(-42);panic(value)}
+func Nil() int32 {var value any;panic(value)}
+func Reentrant() int32 {panic(Nested{1})}
+GO
+)
+    names := string.["Main", "Named", "Nil", "Reentrant"]
+    messages := string.["panic: once panic\n\tdetails\n", "panic: parity.Count(-42)\n", "panic: runtime error: panic called with nil argument\n", "fatal error: panic while printing panic value: second\n\tline\n"]
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    runner := CheckPath(PathParent(test.ziran), "zi2zx")
+    std := CheckPath(test.repo, "std")
+    NativeSet(test, "CGO_ENABLED", "1")
+    defer NativeSet(test, "CGO_ENABLED", "0")
+    for name, index: names {
+        stage := CheckPath(work, name)
+        reference := CheckPath(stage, "reference-bin")
+        launcher := CheckPath(work, "reference/main.go")
+        unused NativeWrite(test, launcher, CheckConcat("package main\nimport p \"./app\"\nfunc main(){p.", CheckConcat(name, "()}\n")))
+        reference_build := string.["go", "build", "-o", reference, launcher]
+        unused NativeRun(test, reference_build[:])
+        if test.failed { return }
+        // GOPATH builds otherwise select legacy panicnil behavior.
+        reference_run := string.["env", "GODEBUG=panicnil=0", reference]
+        original_result := NativeRun(test, reference_run[:], "", 2)
+        unused NativeAssert(test, TextContains(original_result.error, messages[index]), CheckConcat(CheckConcat("original Go panic message differs for ",name),CheckConcat(": ",original_result.error)))
+        recovered := CheckPath(stage, "source")
+        convert := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", name, "-o", recovered, original]
+        unused NativeRun(test, convert[:])
+        if test.failed { return }
+        source := CheckPath(recovered, "input.zi")
+        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "source panic retained a Go-only builtin")
+        document: JsonDocument
+        defer JsonReset(*document)
+        unused NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(recovered, "receipt.json"))), "invalid panic receipt")
+        entry := CheckField(*document, document.root, "entry")
+        if !NativeAssert(test, entry != "", "panic entry missing") { return }
+        c_output := CheckPath(stage, "c")
+        c_build := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", std, "-o", c_output, source]
+        unused NativeRun(test, c_build[:])
+        if test.failed { return }
+        c_run := string.[CheckPath(c_output, "input")]
+        NativeGoPanicMessage(test, c_run[:], messages[index])
+        bundle := CheckPath(stage, "panic.zx")
+        bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
+        unused NativeRun(test, bundle_build[:])
+        if test.failed { return }
+        backends := string.["engine", "native"]
+        for backend: backends {
+            run := string.[runner, "run", "--backend", backend, bundle]
+            NativeGoPanicMessage(test, run[:], messages[index])
+            if test.failed { return }
+        }
+        wasm := CheckPath(stage, "panic.wasm")
+        wasm_build := string.[test.ziran, "build", "--target=wasm", "--entry", entry, "--root", recovered, "--module-path", std, "-o", wasm, source]
+        unused NativeRun(test, wasm_build[:])
+        if test.failed { return }
+        wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
+        NativeGoPanicMessage(test, wasm_run[:], messages[index])
+        if test.failed { return }
+        sources := string.[source]
+        exported := CheckPath(stage, "go")
+        RoundtripExport(test, recovered, exported, "main", entry, sources[:])
+        if test.failed { return }
+        go_binary := CheckPath(stage, "go-bin")
+        go_build := string.["go", "build", "-o", go_binary, "."]
+        unused NativeRun(test, go_build[:], exported)
+        if test.failed { return }
+        go_run := string.[go_binary]
+        NativeGoPanicMessage(test, go_run[:], messages[index])
+        if test.failed { return }
+    }
+    print("Native source panic messages passed Go, C, engine, native ZX, Wasm and exported Go\n")
+}
+
 RoundtripGoArrays :: (test: *NativeTest) {
     names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len", "literal_empty", "literal_sparse", "literal_keyed", "literal_mixed", "literal_order", "literal_named", "literal_global", "literal_nested", "literal_zero"]
     bodies := string.[
@@ -586,6 +679,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoArrays(*test)
     if test.failed { return 1 }
     RoundtripGoSliceLiterals(*test)
+    if test.failed { return 1 }
+    RoundtripGoPanics(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

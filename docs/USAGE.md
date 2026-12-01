@@ -2036,6 +2036,22 @@ slice and element types, inferred or explicit generic calls, duplicate keys,
 NaNs and signed zero follow Go ordering. Both evaluated arguments remain
 rooted while runtime type descriptors are resolved.
 
+Explicit native Go `panic(value)` uses the portable runtime's process failure
+contract: it prints Go 1.27's panic message to stderr and exits with status 2
+on C, Go, ZX and Wasm. Supported checked values retain named scalar formatting,
+multiline string indentation and `Error` before `String` method precedence;
+nil uses Go's modern (`panicnil=0`) `PanicNilError` message; the legacy
+`GODEBUG=panicnil=1` mode is unsupported. An explicit nested source panic
+while an `Error` or `String` method prints uses Go's fatal panic-printing message.
+Arguments and receivers remain rooted through allocating methods. Aggregate
+messages include their checked type and an address, whose value depends on the
+target. Go stack traces, panic unwinding and general `recover` are not synthesized.
+Runtime-generated panics inside `Error`/`String` methods (including nil,
+bounds and type-assertion failures) remain unsupported for the fatal
+panic-printing message: they need a shared runtime hook and currently exit
+through their ordinary runtime panic path. Other unsupported argument types
+retain their checked representation diagnostics.
+
 Scalar and record slice literals use managed backing storage. Keyed and mixed
 literals evaluate elements in source order, zero omitted positions and preserve
 backing identity; empty literals remain non-nil. Named slice types and element

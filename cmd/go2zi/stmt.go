@@ -916,6 +916,11 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		}
 	case *ast.ExprStmt:
 		if call := oneCall(s); call != nil {
+			if fn := ident(call.Fun); !c.active.generated && fn != nil && c.object(fn) == types.Universe.Lookup("panic") {
+				line(c.nativePanic(call) + ";")
+				line("unreachable;")
+				return
+			}
 			// This is the exporter's checked unreachable statement, including
 			// the guard it adds after a non-void procedure's infinite loop.
 			if fn := ident(call.Fun); c.active.generated && fn != nil && c.object(fn) == types.Universe.Lookup("panic") && len(call.Args) == 1 && !call.Ellipsis.IsValid() {

@@ -656,7 +656,12 @@ func (c *converter) builtin(e *ast.CallExpr, name string) string {
 				"Go builtin "+name+" requires Go runtime stderr formatting (including println spacing and runtime-specific float, pointer, and aggregate formats); no exact native Ziran lowering is available")
 		}
 		return ""
-	case "new", "make", "append", "copy", "delete", "clear", "panic":
+	case "panic":
+		if !c.active.generated {
+			return c.nativePanic(e)
+		}
+		fallthrough
+	case "new", "make", "append", "copy", "delete", "clear":
 		if name == "new" && c.active.generated && c.nativeNewAllocation(e) {
 			return "New(" + c.typeExpr(e.Args[0]) + ")"
 		}

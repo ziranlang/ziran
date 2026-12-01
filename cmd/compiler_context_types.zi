@@ -105,22 +105,6 @@ DocumentStore :: struct {
     count: usize
 }
 
-KeptBlock :: struct {
-    next: *KeptBlock
-}
-
-KeptTexts :: struct {
-    texts: **u8
-    hashes: *u64
-    count: usize
-    slot_count: usize
-    blocks: *KeptBlock
-    block: *u8
-    block_used: usize
-    block_size: usize
-    lock: s32
-}
-
 ParameterLists :: struct {
     texts: **u8
     lists: **Check.ZirParameters

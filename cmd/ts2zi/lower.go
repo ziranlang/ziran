@@ -49,6 +49,7 @@ type lowerer struct {
 	imports          map[*ast.Symbol]string
 	bindings         map[*ast.Symbol]string
 	programExports   map[*ast.Node]programExport
+	zeroFactories    map[string]string
 	used             map[string]bool
 	globals          string
 	optionalFields   bool
@@ -390,7 +391,7 @@ func (l *lowerer) declaredName(node *ast.Node) string {
 	name := l.name(node)
 	if l.globals != "" {
 		switch name {
-		case "NativeRef", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
+		case "NativeRef", "NativePtr", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
 			return l.fail(node, "native.reserved_binding", "this identifier is reserved for a native TypeScript intrinsic")
 		}
 	}
@@ -605,7 +606,7 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		}
 		if len(args) == 1 && l.isNative(ref.TypeName) {
 			switch name {
-			case "NativeRef":
+			case "NativeRef", "NativePtr":
 				return "*" + l.typeNode(args[0])
 			case "NativeSlice":
 				return "[]" + l.typeNode(args[0])

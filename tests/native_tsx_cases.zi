@@ -270,6 +270,7 @@ import { Option as Maybe } from "std/option";
 import * as OptionNamespace from "std/option";
 import { Owned, Scoped } from "std/callable";
 import { Text, TextCopy } from "std/vec";
+import {nativeZero} from "ziran:contracts";
 interface Props { value: number; other?: number; }
 interface PartsProps { children: [string, string, string, string, string]; }
 interface EmptyProps {}
@@ -340,10 +341,37 @@ const LOCAL_CAPACITY = 2n;
 const LOCAL_WEIGHT = 0.25;
 type LocalCells = NativeArray<s32, typeof LOCAL_CAPACITY>;
 function FixedCells(): NativeArray<s32, typeof LOCAL_CAPACITY> { return [20n, 22n]; }
+enum EmptyState { Idle, Ready }
+interface ZeroRow { cells: LocalCells; state: EmptyState; buffer: Vec<u8>; }
+function StartsAtZero(): boolean {
+    const row: ZeroRow = nativeZero<ZeroRow>();
+    const cells: LocalCells = nativeZero<LocalCells>();
+    const initialized: ZeroRow = {cells: nativeZero<LocalCells>(), state: EmptyState.Ready, buffer: nativeZero<Vec<u8>>()};
+    return row.cells[1] === 0n && row.state === EmptyState.Idle && row.buffer.count === 0n &&
+        cells.length === 2 && cells[0] === 0n && initialized.cells[1] === 0n && initialized.buffer.count === 0n &&
+        initialized.state === EmptyState.Ready;
+}
+let cleanupCount: s32 = 0n;
+function CleanupReturn(): s32 {
+    let result: s32 = 40n;
+    try { return result; }
+    finally { cleanupCount = cleanupCount + 2n; result = 0n; }
+}
+function CleanupJumps(): s32 {
+    let i: s32 = 0n;
+    let completed: s32 = 0n;
+    while (i < 2n) {
+        i = i + 1n;
+        try { if (i === 1n) { continue; } break; }
+        finally { completed = completed + 1n; }
+    }
+    return completed;
+}
 export function main(): s32 {
     const fixed: LocalCells = [20n, 22n];
     const projected: NativeArray<s32, typeof Domain.FixedCapacity> = fixed;
     const empty: NativeArray<s32, 0n> = [];
+    if (!StartsAtZero() || CleanupReturn() !== 40n || cleanupCount !== 2n || CleanupJumps() !== 2n) { return 61n; }
     { const Domain: s32 = 60n; if (Domain !== 60n) { return 60n; } }
     if (Domain.SumFixed(projected) !== 42n || fixed[0] !== 20n || fixed.length !== 2 ||
         Domain.SumFixed([19n, 23n]) !== 42n || FixedCells()[1] !== 22n || empty.length !== 0 ||
@@ -715,7 +743,50 @@ TS
     return TsxReject(test, root, "native_contract_law", bad_law, "law.gate") &&
         TsxReject(test, root, "native_contract_runtime_condition", "import {nativeDefined} from \"ziran:contracts\"; export function Value(runtime: boolean): s32 { if (nativeDefined(\"FEATURE\") && runtime) { return 1n; } return 0n; }", "ts2zi.contract.condition") &&
         TsxReject(test, root, "native_contract_invalid_define", "import {nativeDefined} from \"ziran:contracts\"; export function Value(): s32 { if (nativeDefined(\"bad flag\")) { return 1n; } return 0n; }", "ts2zi.contract.defined") &&
-        TsxReject(test, root, "native_enum_string_value", "export enum Value { Item = \"non-numeric\" }", "ts2zi.native.enum_value")
+        TsxReject(test, root, "native_enum_string_value", "export enum Value { Item = \"non-numeric\" }", "ts2zi.native.enum_value") &&
+        TsxReject(test, root, "native_zero_reference", "import {nativeZero} from \"ziran:contracts\"; export function Value(): NativeRef<s32> { return nativeZero<NativeRef<s32>>(); }", "ts2zi.native.zero_type") &&
+        TsxReject(test, root, "native_zero_nonzero_enum", "import {nativeZero} from \"ziran:contracts\"; export enum Value { Item = 1 } export function Read(): Value { return nativeZero<Value>(); }", "ts2zi.native.zero_type") &&
+        TsxReject(test, root, "native_untyped_null", "export function Value(): s32 { const value = null; return 0n; }", "ts2zi.native.null") &&
+        TsxReject(test, root, "native_unguarded_pointer", "export function Read(value: NativePtr<s32>): s32 { return nativePtrDeref(value); }", "TS2345") &&
+        TsxReject(test, root, "native_borrow_as_pointer", "export function Read(value: NativeRef<s32>): NativePtr<s32> { return value; }", "TS2322") &&
+        TsxReject(test, root, "native_finally_return", "export function Value(): s32 { try { return 1n; } finally { return 2n; } }", "ts2zi.native.finally_completion")
+}
+
+TsxNativePointers :: (test: *NativeTest, root: string) -> bool {
+    source := CheckPath(root, "native_pointer.ts")
+    shim := CheckPath(root, "pointer_host.zi")
+    image := CheckPath(root, "native_pointer.zx")
+    if !NativeWrite(test, shim, #string ZI
+value: s32 = 0;
+Slot :: (enabled: bool) -> *s32 {
+    if enabled { return *value }
+    return null
+}
+ZI
+        ) { return false }
+    if !NativeWrite(test, source, #string TS
+import type {Foreign} from "ziran:contracts";
+import {nativeZero} from "ziran:contracts";
+export declare const TryAddress: Foreign<(enabled: boolean) => NativePtr<s32>, "host_api", "TryAddress">;
+function Clear(): NativePtr<void> { return null; }
+function IsClear(pointer: NativePtr<void>): boolean { return pointer === null; }
+export function Entry(): s32 {
+    let pointer: NativePtr<s32> = nativeZero<NativePtr<s32>>();
+    if (null !== pointer) { return 1n; }
+    pointer = TryAddress(false);
+    if (pointer !== null || !IsClear(Clear())) { return 2n; }
+    pointer = TryAddress(true);
+    if (pointer === null) { return 3n; }
+    nativePtrSet(pointer, 42n);
+    return nativePtrDeref(pointer);
+}
+TS
+        ) { return false }
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "native_pointer:Entry",
+        "--bind", "native_pointer:TryAddress=pointer_host:Slot", "-o", image, source, shim]
+    unused NativeRun(test, build[:])
+    run := string.[test.ziran, "run", image]
+    return !test.failed && NativeExpect(test, run[:], "42\n")
 }
 
 TsxWorkshopPasses :: (test: *NativeTest) -> bool {
@@ -981,7 +1052,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_arguments", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%\", s64(1), s64(2)); return s32(0); }", "BuilderPrint has more arguments than % in its format") ||
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
-       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
+       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
+       !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

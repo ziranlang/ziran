@@ -32,6 +32,41 @@ func (l *lowerer) moduleStatement(node *ast.Node) {
 	l.line(node, fmt.Sprintf("__ts_run_%d: s32 = %s();", index, name))
 }
 
+func (l *lowerer) nativeFinally(node *ast.Node) {
+	if l.globals == "" {
+		l.unsupported(node, "try_statement")
+		return
+	}
+	statement := node.AsTryStatement()
+	if statement.CatchClause != nil || statement.FinallyBlock == nil {
+		l.fail(node, "native.try_catch", "native cleanup requires try and finally without catch")
+		return
+	}
+	var abrupt *ast.Node
+	var visit func(*ast.Node) bool
+	visit = func(child *ast.Node) bool {
+		if ast.IsFunctionLike(child) {
+			return false
+		}
+		switch child.Kind {
+		case ast.KindReturnStatement, ast.KindThrowStatement, ast.KindBreakStatement, ast.KindContinueStatement:
+			abrupt = child
+			return true
+		}
+		return child.ForEachChild(visit)
+	}
+	if visit(statement.FinallyBlock) {
+		l.fail(abrupt, "native.finally_completion", "native cleanup requires a finally block without an abrupt completion")
+		return
+	}
+	l.line(node, "{")
+	l.line(statement.FinallyBlock, "defer {")
+	l.blockContents(statement.FinallyBlock)
+	l.line(statement.FinallyBlock, "}")
+	l.statement(statement.TryBlock)
+	l.line(node, "}")
+}
+
 func (l *lowerer) coreStatement(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:

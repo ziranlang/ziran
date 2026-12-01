@@ -2257,6 +2257,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             {
                 child: s32 = (e).first_child
                 while check_loop_245 := (child >= 0) {
+                    record = FindType((c).module, (e).name, *(record_owner))
                     entry: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
                     named: s32 = cast(s32)(!(strcmp(cast(*u8)(*((entry).op)), CheckCString("=")) != 0))
                     if ((mode >= 0) && (mode != named)) {
@@ -2294,6 +2295,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     value_type: *u8 = expression_type(c, (entry).right)
                     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                     entry = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
+                    record = FindType((c).module, (e).name, *(record_owner))
                     copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_8[0]).items)))
                     if !(found != 0) {
                         if named != 0 {
@@ -2339,6 +2341,8 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     child = ((((c).fn).exprs)[child]).next_sibling
                 }
             }
+            e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
+            record = FindType((c).module, (e).name, *(record_owner))
             if record.requires_all_fields != 0 {
                 offset: usize = 0
                 field: IR.ZirTypeField

@@ -5073,6 +5073,7 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                             if (!check_loop_245) {
                                 break;
                             }
+                            record = zir_foreign_compiler_check_expr__FindType(c->module, (uint8_t*)e->name, &(record_owner));
                             ZirExpr* entry = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(child) * sizeof(ZirExpr))));
                             bool value_178 = zir_foreign_compiler_check_expr__strcmp((uint8_t*)(&(entry->op)), compiler_check_types_CheckCString(StringLiteral("="))) != 0;
                             int32_t value_179 = 0;
@@ -5146,6 +5147,7 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                             uint8_t* value_type = private_check_expression_type(c, entry->right);
                             e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
                             entry = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(child) * sizeof(ZirExpr))));
+                            record = zir_foreign_compiler_check_expr__FindType(c->module, (uint8_t*)e->name, &(record_owner));
                             zir_foreign_compiler_check_expr__copy_text((uint8_t*)(&(c->expected_type.items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (uint8_t*)(&((saved_expected_storage_8[0]).items)));
                             if (!(found != 0)) {
                                 if (named != 0) {
@@ -5227,6 +5229,8 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                     }
                     zir_loop_break_6: ;
                 }
+                e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
+                record = zir_foreign_compiler_check_expr__FindType(c->module, (uint8_t*)e->name, &(record_owner));
                 if (record->requires_all_fields != 0) {
                     size_t offset = 0;
                     ZirTypeField field = {0};

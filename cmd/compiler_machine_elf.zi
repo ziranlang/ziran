@@ -55,6 +55,7 @@ MachineElfHosts :: struct {
     // archives' loaded members, in archive order.
     statics: []MachineX64HostImport
     objects: []Archive.MachineX64Object
+    callbacks: []MachineX64HostImport
 }
 
 // File offsets, and the data segment's virtual offset from MachineElfBase
@@ -274,6 +275,7 @@ ElfLayout :: (program: MachineProgram, encoded: MachineX64Image, hosts: MachineE
     image.builtins = hosts.builtins
     image.statics = hosts.statics
     image.objects = hosts.objects
+    image.callbacks = hosts.callbacks
     diagnostic := MachineX64ImageMeasure(program, encoded, image)
     if diagnostic.problem != .None { return diagnostic }
     // PT_INTERP, both PT_LOADs, PT_DYNAMIC, PT_GNU_STACK and PT_GNU_EH_FRAME
@@ -641,6 +643,10 @@ EhFrameBuild :: (program: MachineProgram, encoded: MachineX64Image, image: Machi
     for index: cast(s64)0..image.statics.count - 1 {
         end := ifx index + 1 < image.statics.count then image.statics[index + 1].veneer else image.statics_end
         EhFrameVeneer(*state, program, image, image.statics[index], image.statics[index].veneer, end, false)
+    }
+    for index: cast(s64)0..image.callbacks.count - 1 {
+        end := ifx index + 1 < image.callbacks.count then image.callbacks[index + 1].veneer else image.callbacks_end
+        EhFrameVeneer(*state, program, image, image.callbacks[index], image.callbacks[index].veneer, end, false)
     }
     EhFrameLittle(*state, 0, 4)
     return state.at

@@ -100,9 +100,13 @@ assembler, C compiler, or system linker to produce this executable.
   This discovery requires a Linux host; `zx2native` on Darwin rejects C
   imports with `assembly.gap.machine-c-library`.
   Under `--checks`, pointer arguments resolve live checked storage before the
-  call. C code remains responsible for its own accesses. Callbacks, checked
-  pointer results, checked pointer-bearing aggregates or pointees, checked
-  `free`, and PE C imports remain named ABI gaps.
+  call. C code remains responsible for its own accesses. A `#c_call`
+  procedure parameter, such as `qsort`'s comparator, takes a Ziran procedure
+  through a SysV entry veneer when its parameters are bools, integers,
+  pointers or floats and its result is one of those or void. Callbacks with
+  records, callbacks with pointers under `--checks`, checked pointer results,
+  checked pointer-bearing aggregates or pointees, checked `free`, and PE C
+  imports remain named ABI gaps.
 - `#foreign host_api` calls lower to bodiless `Host` functions and explicit
   `host.call` instructions from source and saved IR. A host value is a bool,
   integer, float, pointer, which crosses as an opaque handle, or a record,

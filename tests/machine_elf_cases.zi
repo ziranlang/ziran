@@ -489,6 +489,33 @@ ForeignExecution :: (argc: s32, argv: **u8) -> bool {
         result := NativeRun(*test, run[:], expected = 42)
         if test.failed || !NativeAssert(*test, result.output == "07 1.5", "C variadic stdout flushes at executable exit") { return false }
     }
+    sorter := CheckPath(test.work, "foreign_callback.zi")
+    sorter_wire := CheckPath(test.work, "foreign_callback.zx")
+    sorter_executable := CheckPath(test.work, "foreign_callback")
+    sorter_text := "libc :: #system_library \"libc\";\nCompare :: #type (*void, *void) -> s32 #c_call;\nSort :: (base: *void, count: u64, size: u64, compare: Compare) #foreign libc \"qsort\";\nAscending :: (left: *void, right: *void) -> s32 { return <<cast(*s32)left - <<cast(*s32)right }\nmain :: () -> s32 {\n    values: [4]s32 = .[30, 4, 8, 0]\n    compare: Compare = Ascending\n    Sort(cast(*void)*values[0], 4, 4, compare)\n    print(\"% % % %\\n\", values[0], values[1], values[2], values[3])\n    return values[1] + values[2] + values[3]\n}\n"
+    if !NativeAssert(*test, WriteEntireFile(sorter, sorter_text), "write C callback source") { return false }
+    for checked: 0..1 {
+        arguments: Vec(string)
+        defer VecFree(arguments)
+        unused VecPush(arguments, zi2zx)
+        if checked != 0 { unused VecPush(arguments, "--checks") }
+        options := string.["--root", test.work, "--entry", "foreign_callback:main", "-o", sorter_wire, sorter]
+        for option: options { unused VecPush(arguments, option) }
+        unused NativeRun(*test, arguments[:])
+        if test.failed { return false }
+        build := string.[zx2native, "-o", sorter_executable, sorter_wire]
+        if checked != 0 {
+            refused := NativeInvoke(*test, build[:])
+            if !NativeAssert(*test, refused.code != 0 && TextContains(refused.error, "assembly.gap.machine-c-abi"),
+                CheckConcat("a checked callback with pointer parameters keeps a named gap: ", refused.error)) { return false }
+        } else {
+            unused NativeRun(*test, build[:])
+            if test.failed { return false }
+            run := string.[sorter_executable]
+            result := NativeRun(*test, run[:], expected = 42)
+            if test.failed || !NativeAssert(*test, result.output == "0 4 8 30\n", "qsort calls back into the executable") { return false }
+        }
+    }
     return true
 }
 

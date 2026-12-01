@@ -103,6 +103,7 @@ MachineX64ImageLayout :: struct {
     hosts_end: s64
     builtins_end: s64
     statics_end: s64
+    callbacks_end: s64
     constants: s64
     constants_size: s64
     // Where the linked archives' read-only pieces start within the
@@ -124,6 +125,7 @@ MachineX64ImageLayout :: struct {
     // members, in archive order.
     statics: []MachineX64HostImport
     objects: []Archive.MachineX64Object
+    callbacks: []MachineX64HostImport
 }
 
 #scope_file
@@ -539,6 +541,8 @@ RelocationTarget :: (program: MachineProgram, image: MachineX64Image, layout: Ma
     data := layout.data_layout
     if relocation.kind == .FunctionAddress {
         if relocation.symbol < 0 || relocation.symbol >= image.functions.count { return false }
+        callback := HostIndex(layout.callbacks, relocation.symbol)
+        if callback >= 0 { <<target = layout.callbacks[callback].veneer; return true }
         <<target = Code(layout) + image.functions[relocation.symbol].begin
         return true
     }
@@ -813,6 +817,20 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
     if builtins_diagnostic.problem != .None { return builtins_diagnostic }
     statics_diagnostic := StaticsMeasure(program, layout.statics)
     if statics_diagnostic.problem != .None { return statics_diagnostic }
+    called: s32 = -1
+    for callback: layout.callbacks {
+        if callback.function <= called || callback.function >= program.functions.count ||
+            program.functions[callback.function].calling != .Internal || !callback.archive {
+            return Problem(.Relocation)
+        }
+        called = callback.function
+        measure := X86Writer.{limit = 2147483647}
+        if !Host.MachineX64CallbackVeneer(*measure, program, callback, 0) {
+            diagnostic := Problem(.HostAbi)
+            diagnostic.function = callback.function
+            return diagnostic
+        }
+    }
     layout.needs = ImageNeeds(program, image)
     if layout.c_exit { layout.needs.runtime.exit = true }
     layout.needs.process = Host.MachineX64HostBuiltinProcess(program, layout.builtins)
@@ -902,6 +920,16 @@ MachineX64ImageText :: (program: MachineProgram, image: MachineX64Image,
         end = measure.at
     }
     layout.statics_end = end
+    if layout.callbacks.count > 0 { end = Align(end, 16) }
+    for index: cast(s64)0..layout.callbacks.count - 1 {
+        layout.callbacks[index].veneer = end
+        measure := X86Writer.{at = end, limit = 2147483647 - Page}
+        if !Host.MachineX64CallbackVeneer(*measure, program, layout.callbacks[index], Code(<<layout)) {
+            return Problem(.Limit)
+        }
+        end = measure.at
+    }
+    layout.callbacks_end = end
     // The linked archives' text follows, each at its alignment; its
     // sections keep the offsets they had in the member.
     for index: cast(s64)0..layout.objects.count - 1 {
@@ -1105,6 +1133,13 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
         writer := X86Writer.{output = output, at = host.veneer, limit = layout.text_end}
         following := ifx index + 1 < layout.statics.count then layout.statics[index + 1].veneer else layout.statics_end
         if !MachineX64HostVeneer(*writer, program, host, host.slot, layout.routines.resize, layout.imports) ||
+            writer.at != following { return false }
+    }
+    for index: cast(s64)0..layout.callbacks.count - 1 {
+        callback := layout.callbacks[index]
+        writer := X86Writer.{output = output, at = callback.veneer, limit = layout.text_end}
+        following := ifx index + 1 < layout.callbacks.count then layout.callbacks[index + 1].veneer else layout.callbacks_end
+        if !Host.MachineX64CallbackVeneer(*writer, program, callback, code + image.functions[callback.function].begin) ||
             writer.at != following { return false }
     }
     for index: cast(s64)0..layout.objects.count - 1 {

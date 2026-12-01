@@ -632,11 +632,17 @@ The allocator boundary releases or resizes those pooled blocks through their
 owning instance, preserving live-byte accounting and checked pointer lifetimes.
 Storage returned by C allocators keeps its C allocation ownership.
 
-On Linux x86-64, the host bridge installs the entry's runtime-prefix address in
-reserved R13 on every native invocation and callback. Code uses prefix-relative
-runtime offsets; it never caches a thread's TLS displacement. Packaged native
-runtimes can therefore load after other threads start without requiring static
-TLS space. This calling convention uses runtime ABI 3 and machine image 4.
+On Linux, every thread that calls into an instance has its own runtime block:
+step budget, stack limit and frame arena. The host bridge passes the calling
+thread's block on every native invocation and callback: x86-64 code keeps it
+in reserved R13 and AArch64 code in reserved X28, and ARMv7 code receives it
+in R12 at each call and keeps it in its frame at R11 + 8. Code uses
+block-relative runtime offsets; it never caches a thread's TLS displacement.
+Packaged native runtimes can therefore load after other threads start without
+requiring static TLS space, and a thread other than the instance's creator
+can call it. Checked pointer slots are shared by the instance's threads and
+updated under one lock on every CPU. This calling convention uses runtime
+ABI 3 and machine image 4.
 
 Native support libraries can travel as ordinary bundle assets. The reserved
 asset `ziran/native/libraries.tsv` maps each target, authored library and C

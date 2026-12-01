@@ -1808,6 +1808,28 @@ RuntimeEntry :: (state: *State) {
     if !state.program.executable { RuntimeBase(state, Ip) }
 }
 
+PointerLock :: (state: *State, status: s32) {
+    if state.program.executable { return }
+    DataImmediate(state, OpAdd, false, Ip, Ip, MachinePointerHeaderShared + 8)
+    loop := state.writer.at
+    Emit(state, cast(u32)(cast(u64)0xE1D00F9F | (cast(u64)Ip << 16) | (cast(u64)Link << 12)))
+    DataImmediate(state, OpCmp, true, 0, Link, 0)
+    Branch(state, loop, cond = CondNe)
+    DataImmediate(state, OpMov, false, Link, 0, 1)
+    Emit(state, cast(u32)(cast(u64)0xE1C00F90 | (cast(u64)Ip << 16) | (cast(u64)status << 12) | cast(u64)Link))
+    DataImmediate(state, OpCmp, true, 0, status, 0)
+    Branch(state, loop, cond = CondNe)
+    DataImmediate(state, OpSub, false, Ip, Ip, MachinePointerHeaderShared + 8)
+    Emit(state, 0xF57FF05B)
+}
+
+PointerUnlock :: (state: *State) {
+    if state.program.executable { return }
+    Emit(state, 0xF57FF05B)
+    DataImmediate(state, OpMov, false, Link, 0, 0)
+    WordAccess(state, false, true, Link, .{base = Ip, displacement = MachinePointerHeaderShared + 8})
+}
+
 FuelAddress :: (state: *State, symbol: s32) {
     if state.program.executable { MaterializeRelocated(state, Temp, .FuelCounter, symbol); return }
     RuntimeBase(state, Temp)
@@ -1922,6 +1944,7 @@ CreateSlot :: (state: *State, destination: s32, size: s64, size_register: s32, f
     chain: V7Memory, chained: bool) {
     entry := Low(destination)
     // r10 = a slot off the free list, or the next unused one.
+    PointerLock(state, Temp)
     WordAccess(state, true, false, Temp, .{base = Ip, displacement = MachinePointerHeaderFree})
     DataImmediate(state, OpCmp, true, 0, Temp, 0)
     saved := Probe(state)
@@ -1934,6 +1957,7 @@ CreateSlot :: (state: *State, destination: s32, size: s64, size_register: s32, f
     unused_length := Unprobe(state, saved)
     Branch(state, state.writer.at + 4 + unused_length)
     UnusedSlot(state)
+    PointerUnlock(state)
     WordAccess(state, true, false, Link, .{base = Ip, displacement = MachinePointerHeaderCapacity})
     Data(state, OpCmp, true, 0, Temp, Link)
     TrapUnless(state, CondLo, NativeTrapStorage)
@@ -2009,6 +2033,7 @@ PushWord :: (state: *State, rt: s32) { Emit(state, cast(u32)(cast(u64)0xE52D0008
 // longer live, and unless its versions are used up it goes back on the free
 // list. SPARE is clobbered; r12 holds the header.
 RetireSlot :: (state: *State, entry: s32, spare: s32) {
+    PointerLock(state, spare)
     HalfAccess(state, true, 0xB0, spare, .{base = entry, displacement = MachinePointerEntryVersion})
     DataImmediate(state, OpAdd, false, spare, spare, 1)
     HalfAccess(state, false, 0xB0, spare, .{base = entry, displacement = MachinePointerEntryVersion})
@@ -2020,6 +2045,7 @@ RetireSlot :: (state: *State, entry: s32, spare: s32) {
     length := Unprobe(state, saved)
     Branch(state, state.writer.at + 4 + length, cond = CondHs)
     FreePush(state, entry)
+    PointerUnlock(state)
 }
 
 FreePush :: (state: *State, entry: s32) {

@@ -270,6 +270,46 @@ Artifacts :: (test: *NativeTest) -> bool {
     during := ArtifactBuild(test, app, "linux-x86_64-gnu", true, "Provider:object", commit_options[:])
     NativeUnset(test, "COMMIT_DURING_BUILD")
     if !NativeAssert(test, IsFile(during) && IsFile(CheckPath(PathParent(during), "value.o")), "a commit to the provider during its artifact build failed it") { return false }
+    return ArtifactPinned(test, tool, provider)
+}
+
+ArtifactLastLine :: (text: string) -> string {
+    lines := TextLines(text)
+    if lines.count == 0 { return "" }
+    return TextDetach(TextCopy(TextTrim(lines[lines.count - 1])))
+}
+
+ArtifactPinned :: (test: *NativeTest, tool: string, provider: string) -> bool {
+    app := CheckPath(test.work, "pinned")
+    pieces := string.["[package]\nname = \"pinned\"\n[toolchain]\ngit = ", FixtureQuote(FixtureUri(tool)),
+        "\n[dependencies.Provider]\ngit = ", FixtureQuote(FixtureUri(provider)), "\n"]
+    aliases := string.["Provider"]; paths := string.[provider]
+    lock := string.["lock"]
+    if !NativeWrite(test, CheckPath(app, "ziran.toml"), TextJoin(pieces[:], "")) || !FixtureOverrides(test, app, aliases[:], paths[:]) { return false }
+    unused PackageCommand(test, app, lock[:])
+    where := string.["pkg", "path", "ziran"]
+    checkout := TextDetach(TextCopy(TextTrim(PackageCommand(test, app, where[:]))))
+    if !NativeAssert(test, TextContains(checkout, "/ziran/sources/"), CheckConcat("the toolchain was not pinned to a cache checkout: ", checkout)) { return false }
+    compiler := CheckPath(test.work, "noisy-cc")
+    script := "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'noisy-cc 1'; date +%s%N >&2; exit 0; fi\nexec cc \"$@\"\n"
+    chmod := string.["chmod", "755", compiler]
+    if !NativeWrite(test, compiler, script) { return false }
+    unused NativeRun(test, chmod[:])
+    prior := EnvironmentText("CC")
+    NativeSet(test, "CC", compiler)
+    first := ArtifactLastLine(ArtifactBuild(test, app))
+    second := ArtifactLastLine(ArtifactBuild(test, app))
+    tamper_options := string.["Provider:mode=tamper"]
+    NativeSet(test, "TAMPER_TOOLCHAIN", "1")
+    tampered := ArtifactBuild(test, app, "linux-x86_64-gnu", false, "Provider:object", tamper_options[:])
+    NativeUnset(test, "TAMPER_TOOLCHAIN")
+    if prior == "" { NativeUnset(test, "CC") } else { NativeSet(test, "CC", prior) }
+    restore := string.["git", "-C", checkout, "checkout", "--", "VERSION"]
+    unused NativeRun(test, restore[:])
+    if !NativeAssert(test, IsFile(first) && IsFile(second),
+        CheckConcat("compiler diagnostics on standard error changed a pinned toolchain's identity:\n", first)) ||
+        !NativeAssert(test, TextContains(tampered, "the pinned toolchain checkout at") && TextContains(tampered, "was modified while the provider ran"),
+        CheckConcat("a modified pinned toolchain checkout was not named:\n", tampered)) { return false }
     return !test.failed
 }
 

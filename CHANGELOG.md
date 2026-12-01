@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- `std/go_runtime_maps` adds Go maps on the managed heap: make, len, lookup,
+  assign, delete, clear, clone, copy and insertion-ordered iteration that skips
+  entries deleted before they are reached. Keys hash through their type, and
+  Go's unhashable-key and nil-map panics are kept. `std/go_errors` adds
+  `GoErrorsUnwrap`, `GoErrorsIs`, `GoErrorsAs`, `GoErrorsAsType` and
+  `GoErrorsJoin`. `GoSlice` carries Go slices with their capacity across
+  `Unwrap() []error`, and `go_fmt` prints maps with keys sorted as Go does.
+
 - `zx2native` names every machine pipeline rejection in words, with the
   procedure and source when known, instead of a numeric `problem=` code.
 

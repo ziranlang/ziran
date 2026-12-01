@@ -827,12 +827,20 @@ Globals :: (state: *State) -> string {
     language := #string TS
 // Generated native language declarations. No JavaScript runtime is implied.
 declare const nativeReference: unique symbol;
+declare const nativePointer: unique symbol;
 declare const nativeOpaque: unique symbol;
 declare const nativeInitialization: unique symbol;
+declare const nativeEmptyStorage: unique symbol;
 declare const nativeCallable: unique symbol;
 interface NativeZeroInitialized { readonly [nativeInitialization]?: true; }
 type NativeRef<T> = { readonly [nativeReference]: (value: T) => T } & (T extends object ? T : {});
-interface NativeSlice<T> { readonly count: bigint; [index: number]: T; [Symbol.iterator](): Iterator<T>; }
+type NativePtr<T> = { readonly [nativePointer]: (value: T) => T } | null;
+interface NativeSlice<T> {
+    readonly [nativeEmptyStorage]?: true;
+    readonly count: bigint;
+    [index: number]: T;
+    [Symbol.iterator](): Iterator<T>;
+}
 type NativeArrayLength<N extends bigint> = `${N}` extends `${infer Length extends number}` ? Length : never;
 type NativeArray<T, N extends bigint> = Pick<T[], number | "count" | typeof Symbol.iterator> &
     (N extends 0n ? [] : { 0: T }) & { readonly length: NativeArrayLength<N> };
@@ -853,6 +861,8 @@ type NativeJsxProps<P> = { [K in keyof P]: K extends "children" ? NativeJsxChild
 declare function nativeInit<T = never>(value: NativeInput<NoInfer<T>>): T;
 declare function nativeRef<T>(place: T): NativeRef<T extends boolean ? boolean : T>;
 declare function nativeDeref<T>(reference: NativeRef<T>): T;
+declare function nativePtrDeref<T>(pointer: NonNullable<NativePtr<T>>): T;
+declare function nativePtrSet<T>(pointer: NonNullable<NativePtr<T>>, value: NoInfer<T>): void;
 declare function nativeAt(values: string, index: number | bigint): u8;
 declare function nativeAt<T>(values: T[] | NativeSlice<T>, index: number | bigint): T;
 declare function nativeSet<T>(reference: NativeRef<T>, value: NoInfer<T>): void;
@@ -910,6 +920,7 @@ declare module "ziran:contracts" {
     export function run<T>(value: T): T;
     export function modify(predicate: boolean): void;
     export function nativeDefined(name: string): boolean;
+    export function nativeZero<T = never>(): T;
     export const nativeTarget: TARGET;
     export const nativeOS: OS;
     export type TypeInfo<T> = {

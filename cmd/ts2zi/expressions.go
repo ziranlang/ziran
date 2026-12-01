@@ -54,6 +54,8 @@ func (l *lowerer) expression(node *ast.Node) string {
 		return "true"
 	case ast.KindFalseKeyword:
 		return "false"
+	case ast.KindNullKeyword:
+		return l.nativeNull(node)
 	case ast.KindParenthesizedExpression:
 		return l.expression(node.Expression())
 	case ast.KindAsExpression:
@@ -269,6 +271,12 @@ func (l *lowerer) call(node *ast.Node) string {
 		}
 		return l.typeNode(call.TypeArguments.Nodes[0]) + l.recordValue(call.Arguments.Nodes[0])
 	}
+	if l.isNative(call.Expression) && call.Expression.Text() == "nativePtrDeref" {
+		if len(node.Arguments()) != 1 || l.check.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsVoid != 0 {
+			return l.fail(node, "native.pointer_deref", "dereference requires a non-null pointer to concrete native storage")
+		}
+		return "(<<" + l.expression(node.Arguments()[0]) + ")"
+	}
 	if call.TypeArguments != nil {
 		return l.unsupported(node, "call_type_arguments")
 	}
@@ -303,6 +311,8 @@ func (l *lowerer) call(node *ast.Node) string {
 		switch call.Expression.Text() {
 		case "nativePrint":
 			return "print(" + strings.Join(args, ", ") + ")"
+		case "nativePtrSet":
+			return l.fail(node, "native.pointer_set", "nativePtrSet requires a standalone write statement")
 		case "nativeRef", "nativeDeref":
 			if len(args) != 1 {
 				return l.fail(node, "native.reference_arity", "nativeRef and nativeDeref require exactly one value")

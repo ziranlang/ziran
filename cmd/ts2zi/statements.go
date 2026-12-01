@@ -225,6 +225,8 @@ func (l *lowerer) statement(node *ast.Node) {
 		} else {
 			l.line(node, "return")
 		}
+	case ast.KindTryStatement:
+		l.nativeFinally(node)
 	case ast.KindIfStatement:
 		s := node.AsIfStatement()
 		keyword, condition := "if", ""
@@ -391,6 +393,15 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 	}
 	if node.Kind == ast.KindCallExpression {
 		callee := node.Expression()
+		if l.isNative(callee) && callee.Text() == "nativePtrSet" {
+			args := node.Arguments()
+			if len(args) != 2 || l.check.GetTypeAtLocation(args[1]).Flags()&checker.TypeFlagsVoid != 0 {
+				l.fail(node, "native.pointer_set", "write requires a non-null pointer to concrete native storage and a value")
+				return
+			}
+			l.line(node, "<<"+l.expression(args[0])+" = "+l.expression(args[1]))
+			return
+		}
 		if l.isNative(callee) && callee.Text() == "nativeSet" {
 			args := node.Arguments()
 			switch len(args) {

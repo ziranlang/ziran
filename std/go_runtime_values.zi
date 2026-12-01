@@ -323,6 +323,10 @@ GoFuncCheck :: (gc: *GoContext, value: GoFunc($Invoke)) {
     if value.code == null { GoPanicNil(gc) }
 }
 
+GoPanicString :: (gc: *GoContext, text: string) {
+    PanicText(text)
+}
+
 GoPanicNil :: (gc: *GoContext) {
     PanicText("runtime error: invalid memory address or nil pointer dereference")
 }

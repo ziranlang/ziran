@@ -1376,11 +1376,24 @@ Describe :: () -> bool {
 }
 ```
 
-A failed assertion, a nil interface call or a comparison of uncomparable values
-prints `panic: ` and Go's runtime message and ends the program with status 2,
-through `Fail` on the ZX engine, native ZX and Wasm and through standard error
-and `exit` on C and Go. There is no `recover` yet, and map values are not
-formattable yet.
+`std/go_runtime_maps` holds Go maps on the managed heap. A map value is a
+managed pointer, nil when null, described by a `GoType` of kind `.Map` with its
+key and element types. `GoMapMake`, `GoMapLen`, `GoMapLookup`, `GoMapAssign`,
+`GoMapDelete`, `GoMapClear`, `GoMapClone` and `GoMapCopy` take the key by
+address and hand back the value's slot, and `GoMapIterInit` and
+`GoMapIterNext` range in insertion order: an entry deleted before it is reached
+is skipped and an entry added during the loop may be produced. Keys hash and
+compare through their type's `hash` and `equal`, so a NaN key never matches
+itself. `std/go_errors` adds `GoErrorsUnwrap`, `GoErrorsIs`, `GoErrorsAs`,
+`GoErrorsAsType` and `GoErrorsJoin` with Go's rules for `Is`, `As` and
+`Unwrap` methods; `Unwrap() []error` returns a `GoSlice` of data, length and
+capacity.
+
+A failed assertion, a nil interface call, a comparison of uncomparable values,
+an unhashable map key or an assignment to a nil map prints `panic: ` and Go's
+runtime message and ends the program with status 2, through `Fail` on the ZX
+engine, native ZX and Wasm and through standard error and `exit` on C and Go.
+There is no `recover` yet.
 
 ### Binary fields
 

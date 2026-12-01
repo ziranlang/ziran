@@ -1196,11 +1196,23 @@ Describe :: () -&gt; bool {
     return text == &quot;int=   42&quot;
 }
 </code></pre>
-<p>A failed assertion, a nil interface call or a comparison of uncomparable values
-prints <code>panic:</code> and Go's runtime message and ends the program with status 2,
-through <code>Fail</code> on the ZX engine, native ZX and Wasm and through standard error
-and <code>exit</code> on C and Go. There is no <code>recover</code> yet, and map values are not
-formattable yet.</p>
+<p><code>std/go_runtime_maps</code> holds Go maps on the managed heap. A map value is a
+managed pointer, nil when null, described by a <code>GoType</code> of kind <code>.Map</code> with its
+key and element types. <code>GoMapMake</code>, <code>GoMapLen</code>, <code>GoMapLookup</code>, <code>GoMapAssign</code>,
+<code>GoMapDelete</code>, <code>GoMapClear</code>, <code>GoMapClone</code> and <code>GoMapCopy</code> take the key by
+address and hand back the value's slot, and <code>GoMapIterInit</code> and
+<code>GoMapIterNext</code> range in insertion order: an entry deleted before it is reached
+is skipped and an entry added during the loop may be produced. Keys hash and
+compare through their type's <code>hash</code> and <code>equal</code>, so a NaN key never matches
+itself. <code>std/go_errors</code> adds <code>GoErrorsUnwrap</code>, <code>GoErrorsIs</code>, <code>GoErrorsAs</code>,
+<code>GoErrorsAsType</code> and <code>GoErrorsJoin</code> with Go's rules for <code>Is</code>, <code>As</code> and
+<code>Unwrap</code> methods; <code>Unwrap() []error</code> returns a <code>GoSlice</code> of data, length and
+capacity.</p>
+<p>A failed assertion, a nil interface call, a comparison of uncomparable values,
+an unhashable map key or an assignment to a nil map prints <code>panic:</code> and Go's
+runtime message and ends the program with status 2, through <code>Fail</code> on the ZX
+engine, native ZX and Wasm and through standard error and <code>exit</code> on C and Go.
+There is no <code>recover</code> yet.</p>
 <h3 id="binary-fields">Binary fields</h3>
 <p><code>std/binary.zi</code> reads little-endian numbers from byte text such as file or
 asset contents: <code>ReadU16LE</code>, <code>ReadU32LE</code>, <code>ReadS32LE</code> and <code>ReadF32LE</code> take

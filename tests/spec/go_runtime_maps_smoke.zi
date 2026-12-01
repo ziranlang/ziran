@@ -1,0 +1,495 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Maps :: #import "go_runtime_maps"
+Fmt :: #import "go_fmt"
+
+Node :: struct {
+    next: *Node
+    value: s64
+}
+
+Pair :: struct {
+    a: s64
+    b: string
+}
+
+Empty :: struct {
+}
+
+TextBox :: struct {
+    value: string
+}
+
+Layouts :: struct {
+    word: s32
+    node: s32
+    pair: s32
+    empty: s32
+    roots: s32
+}
+
+StressRounds :: 80;
+StressKeep :: 24;
+
+failures: s32 = 0;
+zero: float64 = 0.0;
+layouts: Layouts;
+
+intType: Runtime.GoType;
+intAgain: Runtime.GoType;
+stringType: Runtime.GoType;
+floatType: Runtime.GoType;
+nodeType: Runtime.GoType;
+nodePointer: Runtime.GoType;
+pairType: Runtime.GoType;
+emptyType: Runtime.GoType;
+anyType: Runtime.GoType;
+stringIntMap: Runtime.GoType;
+intNodeMap: Runtime.GoType;
+anyIntMap: Runtime.GoType;
+pairStringMap: Runtime.GoType;
+stringSetMap: Runtime.GoType;
+floatIntMap: Runtime.GoType;
+intIntMap: Runtime.GoType;
+
+nodeFields: [2]Runtime.GoField;
+pairFields: [2]Runtime.GoField;
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+        print("check % failed\n", id)
+    }
+}
+
+OffsetOf :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+Pin :: (gc: *Runtime.GoContext, frame: s64, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+PairEqual :: (gc: *Runtime.GoContext, left: *void, right: *void) -> bool {
+    a := cast(*Pair)left
+    b := cast(*Pair)right
+    return a.a == b.a && Values.GoEqualString(gc, cast(*void)*a.b, cast(*void)*b.b)
+}
+
+PairHash :: (gc: *Runtime.GoContext, value: *void, seed: u64) -> u64 {
+    pair := cast(*Pair)value
+    hash := Values.GoHashBits64(gc, cast(*void)*pair.a, seed)
+    return Values.GoHashString(gc, cast(*void)*pair.b, hash)
+}
+
+EmptyEqual :: (gc: *Runtime.GoContext, left: *void, right: *void) -> bool {
+    return true
+}
+
+EmptyHash :: (gc: *Runtime.GoContext, value: *void, seed: u64) -> u64 {
+    return seed
+}
+
+Basic :: (type: *Runtime.GoType, key: string, kind: Runtime.GoKind, size: s64, layout: s32) {
+    type.key = key
+    type.name = key
+    type.kind = kind
+    type.size = size
+    type.layout = layout
+}
+
+MapOf :: (type: *Runtime.GoType, key: string, keyType: *Runtime.GoType, elem: *Runtime.GoType) {
+    Basic(type, key, .Map, cast(s64)size_of(usize), cast(s32)-1)
+    type.direct = true
+    type.mapKey = keyType
+    type.elem = elem
+}
+
+Define :: (gc: *Runtime.GoContext) {
+    word := cast(s64)size_of(usize)
+    layouts.word = Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.word), 1000)
+    nodeProbe: Node
+    layouts.node = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Node), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.node, OffsetOf(cast(*void)*nodeProbe.next, cast(*void)*nodeProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.node), 1000)
+    pairProbe: Pair
+    layouts.pair = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Pair), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.pair, OffsetOf(cast(*void)*pairProbe.b, cast(*void)*pairProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.pair), 1000)
+    layouts.empty = Runtime.GoLayoutBegin(*gc.registry, 0, 1)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.empty), 1000)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 8, word)
+    for slot: cast(s64)0..7 {
+        Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word * slot)
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1000)
+
+    Basic(*intType, "int", .Int, 8, layouts.word)
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    Basic(*intAgain, "int", .Int, 8, layouts.word)
+    intAgain.equal = Values.GoEqualBits64
+    intAgain.hash = Values.GoHashBits64
+    Basic(*stringType, "string", .String, cast(s64)size_of(string), Values.GoLayoutString(gc))
+    stringType.equal = Values.GoEqualString
+    stringType.hash = Values.GoHashString
+    Basic(*floatType, "float64", .Float64, 8, layouts.word)
+    floatType.equal = Values.GoEqualFloat64
+    floatType.hash = Values.GoHashFloat64
+    nodeFields[0] = .{name = "Next", type = *nodePointer, offset = OffsetOf(cast(*void)*nodeProbe.next, cast(*void)*nodeProbe)}
+    nodeFields[1] = .{name = "Value", type = *intType, offset = OffsetOf(cast(*void)*nodeProbe.value, cast(*void)*nodeProbe)}
+    Basic(*nodeType, "example.com/main.Node", .Struct, cast(s64)size_of(Node), layouts.node)
+    nodeType.name = "main.Node"
+    nodeType.fields = nodeFields[:]
+    Basic(*nodePointer, "*example.com/main.Node", .Pointer, word, cast(s32)-1)
+    nodePointer.name = "*main.Node"
+    nodePointer.direct = true
+    nodePointer.equal = Values.GoEqualWord
+    nodePointer.hash = Values.GoHashWord
+    nodePointer.elem = *nodeType
+    pairFields[0] = .{name = "A", type = *intType, offset = OffsetOf(cast(*void)*pairProbe.a, cast(*void)*pairProbe)}
+    pairFields[1] = .{name = "B", type = *stringType, offset = OffsetOf(cast(*void)*pairProbe.b, cast(*void)*pairProbe)}
+    Basic(*pairType, "example.com/main.Pair", .Struct, cast(s64)size_of(Pair), layouts.pair)
+    pairType.name = "main.Pair"
+    pairType.fields = pairFields[:]
+    pairType.equal = PairEqual
+    pairType.hash = PairHash
+    Basic(*emptyType, "struct {}", .Struct, 0, layouts.empty)
+    emptyType.equal = EmptyEqual
+    emptyType.hash = EmptyHash
+    Basic(*anyType, "interface {}", .Interface, cast(s64)size_of(Runtime.GoAny), Values.GoLayoutAny(gc))
+    anyType.equal = Values.GoEqualAny
+    anyType.hash = Values.GoHashAny
+    MapOf(*stringIntMap, "map[string]int", *stringType, *intType)
+    MapOf(*intNodeMap, "map[int]*example.com/main.Node", *intType, *nodePointer)
+    intNodeMap.name = "map[int]*main.Node"
+    MapOf(*anyIntMap, "map[interface {}]int", *anyType, *intType)
+    MapOf(*pairStringMap, "map[example.com/main.Pair]string", *pairType, *stringType)
+    pairStringMap.name = "map[main.Pair]string"
+    MapOf(*stringSetMap, "map[string]struct {}", *stringType, *emptyType)
+    MapOf(*floatIntMap, "map[float64]int", *floatType, *intType)
+    MapOf(*intIntMap, "map[int]int", *intType, *intType)
+
+    Values.GoTypeRegister(gc, *intType)
+    Values.GoTypeRegister(gc, *intAgain)
+    Values.GoTypeRegister(gc, *stringType)
+    Values.GoTypeRegister(gc, *floatType)
+    Values.GoTypeRegister(gc, *nodeType)
+    Values.GoTypeRegister(gc, *nodePointer)
+    Values.GoTypeRegister(gc, *pairType)
+    Values.GoTypeRegister(gc, *emptyType)
+    Values.GoTypeRegister(gc, *anyType)
+    Values.GoTypeRegister(gc, *stringIntMap)
+    Values.GoTypeRegister(gc, *intNodeMap)
+    Values.GoTypeRegister(gc, *anyIntMap)
+    Values.GoTypeRegister(gc, *pairStringMap)
+    Values.GoTypeRegister(gc, *stringSetMap)
+    Values.GoTypeRegister(gc, *floatIntMap)
+    Values.GoTypeRegister(gc, *intIntMap)
+}
+
+SetInt :: (gc: *Runtime.GoContext, map: *void, key: *void, value: s64) {
+    slot := Maps.GoMapAssign(gc, map, key)
+    (cast(*s64)slot).* = value
+}
+
+GetInt :: (gc: *Runtime.GoContext, type: *Runtime.GoType, map: *void, key: *void, missing: s64) -> s64 {
+    slot := Maps.GoMapLookup(gc, type, map, key)
+    if slot == null { return missing }
+    return (cast(*s64)slot).*
+}
+
+IntKey :: (gc: *Runtime.GoContext, map: *void, key: s64, value: s64) {
+    local := key
+    SetInt(gc, map, cast(*void)*local, value)
+}
+
+IntGet :: (gc: *Runtime.GoContext, type: *Runtime.GoType, map: *void, key: s64, missing: s64) -> s64 {
+    local := key
+    return GetInt(gc, type, map, cast(*void)*local, missing)
+}
+
+IntDelete :: (gc: *Runtime.GoContext, type: *Runtime.GoType, map: *void, key: s64) {
+    local := key
+    Maps.GoMapDelete(gc, type, map, cast(*void)*local)
+}
+
+StrKey :: (gc: *Runtime.GoContext, map: *void, key: string, value: s64) {
+    box: Pair
+    box.b = key
+    SetInt(gc, map, cast(*void)*box.b, value)
+}
+
+StrGet :: (gc: *Runtime.GoContext, map: *void, key: string, missing: s64) -> s64 {
+    box: Pair
+    box.b = key
+    return GetInt(gc, *stringIntMap, map, cast(*void)*box.b, missing)
+}
+
+Basics :: (gc: *Runtime.GoContext, frame: s64) {
+    map := Maps.GoMapMake(gc, *stringIntMap, 0)
+    Pin(gc, frame, 0, map)
+    StrKey(gc, map, "a", 1)
+    StrKey(gc, map, "b", 2)
+    StrKey(gc, map, "a", 3)
+    Expect(Maps.GoMapLen(map) == 2 && StrGet(gc, map, "a", -1) == 3 && StrGet(gc, map, "b", -1) == 2 && StrGet(gc, map, "c", -1) == -1, 1)
+    box: Pair
+    box.b = "a"
+    Maps.GoMapDelete(gc, *stringIntMap, map, cast(*void)*box.b)
+    Expect(Maps.GoMapLen(map) == 1 && StrGet(gc, map, "a", -1) == -1, 2)
+    Maps.GoMapDelete(gc, *stringIntMap, map, cast(*void)*box.b)
+    Expect(Maps.GoMapLen(map) == 1, 2)
+    none: *void = null
+    Expect(Maps.GoMapLen(none) == 0 && StrGet(gc, none, "a", -1) == -1, 3)
+    Maps.GoMapDelete(gc, *stringIntMap, none, cast(*void)*box.b)
+    Maps.GoMapClear(gc, none)
+    iter: Runtime.GoMapIter
+    Maps.GoMapIterInit(none, *iter)
+    key: *void = null
+    value: *void = null
+    Expect(!Maps.GoMapIterNext(gc, *iter, *key, *value), 3)
+    Expect(Maps.GoMapClone(gc, none) == null, 3)
+    Maps.GoMapCopy(gc, map, none)
+    Expect(Maps.GoMapLen(map) == 1, 3)
+
+    numbers := Maps.GoMapMake(gc, *intIntMap, 4)
+    Pin(gc, frame, 1, numbers)
+    for index: cast(s64)0..299 { IntKey(gc, numbers, index, index * 3) }
+    Expect(Maps.GoMapLen(numbers) == 300, 4)
+    ok := true
+    for index: cast(s64)0..299 {
+        if IntGet(gc, *intIntMap, numbers, index, -1) != index * 3 { ok = false }
+    }
+    Expect(ok, 4)
+    for index: cast(s64)0..149 { IntDelete(gc, *intIntMap, numbers, index * 2) }
+    Expect(Maps.GoMapLen(numbers) == 150 && IntGet(gc, *intIntMap, numbers, 10, -1) == -1 && IntGet(gc, *intIntMap, numbers, 11, -1) == 33, 5)
+    for index: cast(s64)300..499 { IntKey(gc, numbers, index, index) }
+    Expect(Maps.GoMapLen(numbers) == 350 && IntGet(gc, *intIntMap, numbers, 499, -1) == 499 && IntGet(gc, *intIntMap, numbers, 299, -1) == 897, 6)
+    expected: s64 = 1
+    ordered := true
+    seen: s64 = 0
+    Maps.GoMapIterInit(numbers, *iter)
+    while Maps.GoMapIterNext(gc, *iter, *key, *value) {
+        current := (cast(*s64)key).*
+        if current != expected { ordered = false }
+        seen += 1
+        expected = ifx current == 299 then 300 else current + 2
+        if current >= 300 { expected = current + 1 }
+    }
+    Expect(ordered && seen == 350, 7)
+    Maps.GoMapClear(gc, numbers)
+    Expect(Maps.GoMapLen(numbers) == 0 && IntGet(gc, *intIntMap, numbers, 11, -1) == -1, 8)
+    IntKey(gc, numbers, 5, 50)
+    Expect(Maps.GoMapLen(numbers) == 1 && IntGet(gc, *intIntMap, numbers, 5, -1) == 50, 8)
+}
+
+RangeRules :: (gc: *Runtime.GoContext, frame: s64) {
+    map := Maps.GoMapMake(gc, *intIntMap, 0)
+    Pin(gc, frame, 2, map)
+    for index: cast(s64)0..9 { IntKey(gc, map, index, index) }
+    iter: Runtime.GoMapIter
+    key: *void = null
+    value: *void = null
+    produced: [64]s64
+    count: s64 = 0
+    Maps.GoMapIterInit(map, *iter)
+    while Maps.GoMapIterNext(gc, *iter, *key, *value) {
+        current := (cast(*s64)key).*
+        produced[count] = current
+        count += 1
+        if current == 2 {
+            IntDelete(gc, *intIntMap, map, 7)
+            IntDelete(gc, *intIntMap, map, 1)
+            for extra: cast(s64)100..139 { IntKey(gc, map, extra, extra) }
+        }
+    }
+    ok := true
+    for index: cast(s64)0..count - 1 {
+        if produced[index] == 7 { ok = false }
+        for other: index + 1..count - 1 {
+            if produced[other] == produced[index] { ok = false }
+        }
+    }
+    hasNine := false
+    for index: cast(s64)0..count - 1 { if produced[index] == 9 { hasNine = true } }
+    Expect(ok && hasNine && produced[0] == 0 && produced[1] == 1 && produced[2] == 2 && produced[3] == 3, 9)
+    count = 0
+    Maps.GoMapIterInit(map, *iter)
+    while Maps.GoMapIterNext(gc, *iter, *key, *value) {
+        count += 1
+        if count == 3 { Maps.GoMapClear(gc, map) }
+    }
+    Expect(count == 3 && Maps.GoMapLen(map) == 0, 10)
+}
+
+Box :: (gc: *Runtime.GoContext, type: *Runtime.GoType) -> Runtime.GoAny {
+    return .{type = type, data = Values.GoBox(gc, type)}
+}
+
+AnyKeys :: (gc: *Runtime.GoContext, frame: s64) {
+    map := Maps.GoMapMake(gc, *anyIntMap, 0)
+    Pin(gc, frame, 3, map)
+    keys := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 6)
+    Pin(gc, frame, 4, cast(*void)keys)
+    keys[0] = Box(gc, *intType)
+    (cast(*s64)keys[0].data).* = 1
+    keys[1] = Box(gc, *stringType)
+    (cast(*TextBox)keys[1].data).value = "1"
+    keys[2] = Box(gc, *floatType)
+    (cast(*float64)keys[2].data).* = zero / zero
+    keys[3] = Box(gc, *intAgain)
+    (cast(*s64)keys[3].data).* = 1
+    keys[4] = Box(gc, *floatType)
+    (cast(*float64)keys[4].data).* = -zero
+    keys[5] = Box(gc, *floatType)
+    (cast(*float64)keys[5].data).* = zero
+    SetInt(gc, map, cast(*void)*keys[0], 10)
+    SetInt(gc, map, cast(*void)*keys[1], 20)
+    SetInt(gc, map, cast(*void)*keys[2], 30)
+    SetInt(gc, map, cast(*void)*keys[2], 40)
+    SetInt(gc, map, cast(*void)*keys[4], 50)
+    Expect(Maps.GoMapLen(map) == 5, 11)
+    Expect(GetInt(gc, *anyIntMap, map, cast(*void)*keys[3], -1) == 10, 12)
+    Expect(GetInt(gc, *anyIntMap, map, cast(*void)*keys[1], -1) == 20, 12)
+    Expect(GetInt(gc, *anyIntMap, map, cast(*void)*keys[2], -1) == -1, 13)
+    Expect(GetInt(gc, *anyIntMap, map, cast(*void)*keys[5], -1) == 50, 14)
+    Maps.GoMapDelete(gc, *anyIntMap, map, cast(*void)*keys[2])
+    Expect(Maps.GoMapLen(map) == 5, 13)
+    Maps.GoMapClear(gc, map)
+    Expect(Maps.GoMapLen(map) == 0, 13)
+    none: Runtime.GoAny
+    SetInt(gc, map, cast(*void)*none, 7)
+    Expect(GetInt(gc, *anyIntMap, map, cast(*void)*none, -1) == 7, 15)
+}
+
+StructKeys :: (gc: *Runtime.GoContext, frame: s64) {
+    map := Maps.GoMapMake(gc, *pairStringMap, 0)
+    Pin(gc, frame, 3, map)
+    key: Pair
+    key.a = 1
+    key.b = "x"
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*key)
+    (cast(*TextBox)slot).value = "one"
+    key.b = "y"
+    slot = Maps.GoMapAssign(gc, map, cast(*void)*key)
+    (cast(*TextBox)slot).value = "two"
+    probe: Pair
+    probe.a = 1
+    probe.b = "x"
+    found := Maps.GoMapLookup(gc, *pairStringMap, map, cast(*void)*probe)
+    Expect(found != null && Maps.GoMapLen(map) == 2, 16)
+    set := Maps.GoMapMake(gc, *stringSetMap, 0)
+    Pin(gc, frame, 4, set)
+    member: Pair
+    member.b = "k"
+    unused Maps.GoMapAssign(gc, set, cast(*void)*member.b)
+    unused Maps.GoMapAssign(gc, set, cast(*void)*member.b)
+    Expect(Maps.GoMapLen(set) == 1 && Maps.GoMapLookup(gc, *stringSetMap, set, cast(*void)*member.b) != null, 17)
+    clone := Maps.GoMapClone(gc, map)
+    Pin(gc, frame, 5, clone)
+    key.b = "z"
+    unused Maps.GoMapAssign(gc, clone, cast(*void)*key)
+    Expect(Maps.GoMapLen(clone) == 3 && Maps.GoMapLen(map) == 2 && Maps.GoMapLookup(gc, *pairStringMap, clone, cast(*void)*probe) != null, 18)
+    target := Maps.GoMapMake(gc, *pairStringMap, 0)
+    Pin(gc, frame, 6, target)
+    Maps.GoMapCopy(gc, target, clone)
+    Maps.GoMapCopy(gc, target, map)
+    Expect(Maps.GoMapLen(target) == 3, 19)
+}
+
+Stress :: (gc: *Runtime.GoContext) {
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.word, 10000)
+    handle := Runtime.GoKeep(gc, ballast)
+    Runtime.GoHeapSetPressure(gc, 65536)
+    startEpoch := gc.heap.epoch
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    words := Maps.GoMapMake(gc, *stringIntMap, 0)
+    Pin(gc, frame, 0, words)
+    nodes := Maps.GoMapMake(gc, *intNodeMap, 0)
+    Pin(gc, frame, 1, nodes)
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 1)
+    Pin(gc, frame, 2, cast(*void)pack)
+    for round: cast(s64)0..StressRounds - 1 {
+        Runtime.GoHeapSetPressure(gc, 65536)
+        pack[0] = Box(gc, *intType)
+        (cast(*s64)pack[0].data).* = round
+        holder: Pair
+        holder.b = Fmt.GoSprintf(gc, "key-%d", pack[0:1])
+        Pin(gc, frame, 3, Values.GoStringData(holder.b))
+        Runtime.GoHeapSetPressure(gc, 65536)
+        SetInt(gc, words, cast(*void)*holder.b, round)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        node := cast(*Node)Runtime.GoNew(gc, layouts.node)
+        node.value = round
+        Pin(gc, frame, 4, cast(*void)node)
+        local := round
+        Runtime.GoHeapSetPressure(gc, 65536)
+        slot := Maps.GoMapAssign(gc, nodes, cast(*void)*local)
+        (cast(**Node)slot).* = node
+        if round > 0 {
+            back := round - 1
+            prevSlot := Maps.GoMapLookup(gc, *intNodeMap, nodes, cast(*void)*back)
+            if prevSlot != null { node.next = (cast(**Node)prevSlot).* }
+        }
+        if round >= StressKeep {
+            old := round - StressKeep
+            IntDelete(gc, *intNodeMap, nodes, old)
+            pack[0] = Box(gc, *intType)
+            (cast(*s64)pack[0].data).* = old
+            gone: Pair
+            gone.b = Fmt.GoSprintf(gc, "key-%d", pack[0:1])
+            Maps.GoMapDelete(gc, *stringIntMap, words, cast(*void)*gone.b)
+        }
+        Pin(gc, frame, 3, null)
+        Pin(gc, frame, 4, null)
+    }
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 20)
+    Expect(Maps.GoMapLen(words) == StressKeep && Maps.GoMapLen(nodes) == StressKeep, 21)
+    ok := true
+    for round: StressRounds - StressKeep..StressRounds - 1 {
+        pack[0] = Box(gc, *intType)
+        (cast(*s64)pack[0].data).* = round
+        holder: Pair
+        holder.b = Fmt.GoSprintf(gc, "key-%d", pack[0:1])
+        if StrGet(gc, words, holder.b, -1) != round { ok = false }
+        local := round
+        slot := Maps.GoMapLookup(gc, *intNodeMap, nodes, cast(*void)*local)
+        if slot == null {
+            ok = false
+        } else {
+            node := (cast(**Node)slot).*
+            if node.value != round { ok = false }
+            if round > StressRounds - StressKeep && (node.next == null || node.next.value != round - 1) { ok = false }
+        }
+    }
+    Expect(ok, 22)
+    pack[0] = .{type = *intNodeMap, data = nodes}
+    text := Fmt.GoSprintf(gc, "%d", pack[0:1])
+    Expect(text.count > 4 && text[0] == 109, 23)
+    Pin(gc, frame, 0, null)
+    Pin(gc, frame, 1, null)
+    Pin(gc, frame, 2, null)
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 24)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    Define(gc)
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    Basics(gc, frame)
+    RangeRules(gc, frame)
+    AnyKeys(gc, frame)
+    StructKeys(gc, frame)
+    Runtime.GoFrameClose(gc, frame)
+    Stress(gc)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

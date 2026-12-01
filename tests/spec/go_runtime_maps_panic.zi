@@ -1,0 +1,40 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Maps :: #import "go_runtime_maps"
+
+intType: Runtime.GoType;
+sliceType: Runtime.GoType;
+anyType: Runtime.GoType;
+mapType: Runtime.GoType;
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    word := cast(s64)size_of(usize)
+    scalar := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    unused Runtime.GoLayoutEnd(*gc.registry, scalar)
+    slice := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Runtime.GoSlice), word)
+    Runtime.GoLayoutPointer(*gc.registry, slice, 0)
+    unused Runtime.GoLayoutEnd(*gc.registry, slice)
+    intType = .{key = "int", name = "int", kind = .Int, size = 8, layout = scalar}
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    sliceType = .{key = "[]int", name = "[]int", kind = .Slice, size = cast(s64)size_of(Runtime.GoSlice), layout = slice}
+    sliceType.elem = *intType
+    anyType = .{key = "interface {}", name = "interface {}", kind = .Interface, size = cast(s64)size_of(Runtime.GoAny), layout = Values.GoLayoutAny(gc)}
+    anyType.equal = Values.GoEqualAny
+    anyType.hash = Values.GoHashAny
+    mapType = .{key = "map[interface {}]int", name = "map[interface {}]int", kind = .Map, size = word, layout = cast(s32)-1, direct = true}
+    mapType.mapKey = *anyType
+    mapType.elem = *intType
+    Values.GoTypeRegister(gc, *intType)
+    Values.GoTypeRegister(gc, *sliceType)
+    Values.GoTypeRegister(gc, *anyType)
+    Values.GoTypeRegister(gc, *mapType)
+    key: Runtime.GoAny = .{type = *sliceType, data = Values.GoBox(gc, *sliceType)}
+    none: *void = null
+    unused Maps.GoMapLookup(gc, *mapType, none, cast(*void)*key)
+    Runtime.GoContextEnd(gc)
+    return 0
+}

@@ -1,0 +1,297 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Errors :: #import "go_errors"
+Fmt :: #import "go_fmt"
+
+MyErr :: struct {
+    code: s64
+}
+
+Level :: struct {
+    depth: s64
+}
+
+TextThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
+IsThunk :: #type (gc: *Runtime.GoContext, recv: *void, target: Runtime.GoIface) -> bool;
+AsThunk :: #type (gc: *Runtime.GoContext, recv: *void, target: Runtime.GoAny) -> bool;
+UnwrapThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> Runtime.GoIface;
+
+Layouts :: struct {
+    word: s32
+    roots: s32
+}
+
+StressRounds :: 6;
+ChainDepth :: 4;
+
+failures: s32 = 0;
+layouts: Layouts;
+deepTarget: Runtime.GoIface;
+staticMine: *MyErr;
+
+intType: Runtime.GoType;
+myType: Runtime.GoType;
+myPointer: Runtime.GoType;
+myPointerPointer: Runtime.GoType;
+asType: Runtime.GoType;
+asPointer: Runtime.GoType;
+levelType: Runtime.GoType;
+levelPointer: Runtime.GoType;
+errorPointer: Runtime.GoType;
+
+myMethods: [2]Runtime.GoMethod;
+asMethods: [2]Runtime.GoMethod;
+levelMethods: [2]Runtime.GoMethod;
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+        print("check % failed\n", id)
+    }
+}
+
+Pin :: (gc: *Runtime.GoContext, frame: s64, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+MyError :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "my"
+}
+
+MyIs :: (gc: *Runtime.GoContext, recv: *void, target: Runtime.GoIface) -> bool {
+    if target.tab == null || !Values.GoSameType(target.tab.type, *myPointer) { return false }
+    return (cast(*MyErr)recv).code == (cast(*MyErr)target.data).code
+}
+
+AsError :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "as"
+}
+
+AsAs :: (gc: *Runtime.GoContext, recv: *void, target: Runtime.GoAny) -> bool {
+    if !Values.GoSameType(target.type, *myPointerPointer) { return false }
+    (cast(**MyErr)target.data).* = staticMine
+    return true
+}
+
+LevelError :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "level"
+}
+
+LevelUnwrap :: (gc: *Runtime.GoContext, recv: *void) -> Runtime.GoIface {
+    level := cast(*Level)recv
+    if level.depth == 0 { return deepTarget }
+    Runtime.GoHeapSetPressure(gc, 65536)
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    next := cast(*Level)Runtime.GoNew(gc, layouts.word)
+    Pin(gc, frame, 0, cast(*void)next)
+    next.depth = level.depth - 1
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+    Pin(gc, frame, 1, cast(*void)pack)
+    Runtime.GoHeapSetPressure(gc, 65536)
+    pack[0] = .{type = *intType, data = Values.GoBox(gc, *intType)}
+    (cast(*s64)pack[0].data).* = level.depth
+    pack[1] = .{type = *levelPointer, data = cast(*void)next}
+    Runtime.GoHeapSetPressure(gc, 65536)
+    result := Fmt.GoErrorf(gc, "fresh %d: %w", pack[0:2])
+    Runtime.GoFrameClose(gc, frame)
+    return result
+}
+
+Pointer :: (type: *Runtime.GoType, key: string, name: string, elem: *Runtime.GoType, methods: []Runtime.GoMethod) {
+    type.key = key
+    type.name = name
+    type.kind = .Pointer
+    type.size = cast(s64)size_of(usize)
+    type.layout = cast(s32)-1
+    type.direct = true
+    type.equal = Values.GoEqualWord
+    type.hash = Values.GoHashWord
+    type.elem = elem
+    type.methods = methods
+}
+
+Define :: (gc: *Runtime.GoContext) {
+    word := cast(s64)size_of(usize)
+    layouts.word = Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.word), 1000)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 16, word)
+    for slot: cast(s64)0..15 {
+        Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word * slot)
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1000)
+    intType = .{key = "int", name = "int", kind = .Int, size = 8, layout = layouts.word}
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    myType = .{key = "example.com/main.MyErr", name = "main.MyErr", kind = .Struct, size = 8, layout = layouts.word}
+    myType.equal = Values.GoEqualBits64
+    myType.hash = Values.GoHashBits64
+    myMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*myMethods[0].code).* = MyError
+    myMethods[1] = .{name = "Is", signature = "func(error) bool"}
+    (cast(*IsThunk)*myMethods[1].code).* = MyIs
+    Pointer(*myPointer, "*example.com/main.MyErr", "*main.MyErr", *myType, myMethods[:])
+    empty: []Runtime.GoMethod
+    Pointer(*myPointerPointer, "**example.com/main.MyErr", "**main.MyErr", *myPointer, empty)
+    asType = .{key = "example.com/main.AsErr", name = "main.AsErr", kind = .Struct, size = 8, layout = layouts.word}
+    asMethods[0] = .{name = "As", signature = "func(any) bool"}
+    (cast(*AsThunk)*asMethods[0].code).* = AsAs
+    asMethods[1] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*asMethods[1].code).* = AsError
+    Pointer(*asPointer, "*example.com/main.AsErr", "*main.AsErr", *asType, asMethods[:])
+    levelType = .{key = "example.com/main.Level", name = "main.Level", kind = .Struct, size = 8, layout = layouts.word}
+    levelMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*levelMethods[0].code).* = LevelError
+    levelMethods[1] = .{name = "Unwrap", signature = "func() error"}
+    (cast(*UnwrapThunk)*levelMethods[1].code).* = LevelUnwrap
+    Pointer(*levelPointer, "*example.com/main.Level", "*main.Level", *levelType, levelMethods[:])
+    Pointer(*errorPointer, "*error", "*error", Values.GoErrorType(gc), empty)
+    Values.GoTypeRegister(gc, *intType)
+    Values.GoTypeRegister(gc, *myType)
+    Values.GoTypeRegister(gc, *myPointer)
+    Values.GoTypeRegister(gc, *myPointerPointer)
+    Values.GoTypeRegister(gc, *asType)
+    Values.GoTypeRegister(gc, *asPointer)
+    Values.GoTypeRegister(gc, *levelType)
+    Values.GoTypeRegister(gc, *levelPointer)
+    Values.GoTypeRegister(gc, *errorPointer)
+}
+
+Wrap :: (gc: *Runtime.GoContext, frame: s64, slot: s64, format: string, a: Runtime.GoIface, b: Runtime.GoIface, count: s64) -> Runtime.GoIface {
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+    Pin(gc, frame, slot, cast(*void)pack)
+    pack[0] = Values.GoAnyOf(a)
+    pack[1] = Values.GoAnyOf(b)
+    result := Fmt.GoErrorf(gc, format, pack[0:count])
+    Pin(gc, frame, slot, result.data)
+    return result
+}
+
+Mine :: (gc: *Runtime.GoContext, frame: s64, slot: s64, code: s64) -> Runtime.GoIface {
+    record := cast(*MyErr)Runtime.GoNew(gc, layouts.word)
+    record.code = code
+    Pin(gc, frame, slot, cast(*void)record)
+    return Values.GoIfaceOf(gc, Values.GoErrorType(gc), *myPointer, cast(*void)record)
+}
+
+Message :: (gc: *Runtime.GoContext, frame: s64, err: Runtime.GoIface) -> string {
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 1)
+    Pin(gc, frame, 15, cast(*void)pack)
+    pack[0] = Values.GoAnyOf(err)
+    return Fmt.GoSprintf(gc, "%v", pack[0:1])
+}
+
+Same :: (a: Runtime.GoIface, b: Runtime.GoIface) -> bool {
+    return a.tab == b.tab && a.data == b.data
+}
+
+Basics :: (gc: *Runtime.GoContext) {
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    none: Runtime.GoIface
+    base := Fmt.GoErrorsNew(gc, "base")
+    Pin(gc, frame, 0, base.data)
+    first := Wrap(gc, frame, 1, "w1: %w", base, none, 1)
+    second := Wrap(gc, frame, 2, "w2: %w", first, none, 1)
+    other := Fmt.GoErrorsNew(gc, "base")
+    Pin(gc, frame, 3, other.data)
+    Expect(Errors.GoErrorsIs(gc, second, base) && Errors.GoErrorsIs(gc, second, first) && !Errors.GoErrorsIs(gc, second, other), 1)
+    Expect(Errors.GoErrorsIs(gc, none, none) && !Errors.GoErrorsIs(gc, base, none) && !Errors.GoErrorsIs(gc, none, base), 2)
+    Expect(Same(Errors.GoErrorsUnwrap(gc, first), base) && Errors.GoErrorsUnwrap(gc, base).tab == null && Errors.GoErrorsUnwrap(gc, none).tab == null, 3)
+
+    mineA := Mine(gc, frame, 4, 1)
+    mineB := Mine(gc, frame, 5, 1)
+    mineC := Mine(gc, frame, 6, 2)
+    wrappedA := Wrap(gc, frame, 7, "%w", mineA, none, 1)
+    Expect(Errors.GoErrorsIs(gc, wrappedA, mineB) && !Errors.GoErrorsIs(gc, wrappedA, mineC), 4)
+
+    list := cast(*Runtime.GoIface)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 4)
+    Pin(gc, frame, 8, cast(*void)list)
+    list[1] = base
+    list[3] = mineA
+    joined := Errors.GoErrorsJoin(gc, list[0:4])
+    Pin(gc, frame, 9, joined.data)
+    Expect(Message(gc, frame, joined) == "base\nmy", 5)
+    Expect(Errors.GoErrorsIs(gc, joined, mineB) && Errors.GoErrorsIs(gc, joined, base) && !Errors.GoErrorsIs(gc, joined, first), 6)
+    Expect(Errors.GoErrorsUnwrap(gc, joined).tab == null, 7)
+    empty := cast(*Runtime.GoIface)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+    Expect(Errors.GoErrorsJoin(gc, empty[0:2]).tab == null, 8)
+    single := Errors.GoErrorsJoin(gc, list[1:2])
+    Pin(gc, frame, 10, single.data)
+    Expect(Message(gc, frame, single) == "base", 8)
+    both := Wrap(gc, frame, 11, "%w|%w", base, mineA, 2)
+    Expect(Errors.GoErrorsIs(gc, both, base) && Errors.GoErrorsIs(gc, both, mineB) && Message(gc, frame, both) == "base|my", 9)
+
+    target: *MyErr = null
+    Expect(Errors.GoErrorsAs(gc, wrappedA, .{type = *myPointerPointer, data = cast(*void)*target}) && target == cast(*MyErr)mineA.data, 10)
+    target = null
+    Expect(!Errors.GoErrorsAs(gc, base, .{type = *myPointerPointer, data = cast(*void)*target}) && target == null, 11)
+    found: Runtime.GoIface
+    Expect(Errors.GoErrorsAs(gc, second, .{type = *errorPointer, data = cast(*void)*found}) && Same(found, second), 12)
+    staticMine = cast(*MyErr)mineC.data
+    asRecord := Runtime.GoNew(gc, layouts.word)
+    Pin(gc, frame, 12, asRecord)
+    asErr := Values.GoIfaceOf(gc, Values.GoErrorType(gc), *asPointer, asRecord)
+    viaAs := Wrap(gc, frame, 13, "via: %w", asErr, none, 1)
+    target = null
+    Expect(Errors.GoErrorsAs(gc, viaAs, .{type = *myPointerPointer, data = cast(*void)*target}) && target == staticMine, 13)
+    out: *MyErr = null
+    Expect(Errors.GoErrorsAsType(gc, both, *myPointer, *myPointerPointer, cast(*void)*out) && out == cast(*MyErr)mineA.data, 14)
+    out = null
+    Expect(Errors.GoErrorsAsType(gc, viaAs, *myPointer, *myPointerPointer, cast(*void)*out) && out == staticMine, 15)
+    out = null
+    Expect(!Errors.GoErrorsAsType(gc, base, *myPointer, *myPointerPointer, cast(*void)*out) && out == null, 16)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+Stress :: (gc: *Runtime.GoContext) {
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.word, 10000)
+    handle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    deep := cast(*MyErr)Runtime.GoNew(gc, layouts.word)
+    deep.code = 77
+    Pin(gc, frame, 0, cast(*void)deep)
+    deepTarget = Values.GoIfaceOf(gc, Values.GoErrorType(gc), *myPointer, cast(*void)deep)
+    probe := cast(*MyErr)Runtime.GoNew(gc, layouts.word)
+    probe.code = 77
+    Pin(gc, frame, 1, cast(*void)probe)
+    probeErr := Values.GoIfaceOf(gc, Values.GoErrorType(gc), *myPointer, cast(*void)probe)
+    for round: cast(s64)0..StressRounds - 1 {
+        Runtime.GoHeapSetPressure(gc, 65536)
+        top := cast(*Level)Runtime.GoNew(gc, layouts.word)
+        top.depth = ChainDepth + round % 3
+        Pin(gc, frame, 2, cast(*void)top)
+        topErr := Values.GoIfaceOf(gc, Values.GoErrorType(gc), *levelPointer, cast(*void)top)
+        Expect(Errors.GoErrorsIs(gc, topErr, probeErr), 17)
+        target: *MyErr = null
+        Expect(Errors.GoErrorsAs(gc, topErr, .{type = *myPointerPointer, data = cast(*void)*target}) && target == deep, 18)
+        list := cast(*Runtime.GoIface)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+        Pin(gc, frame, 3, cast(*void)list)
+        list[0] = topErr
+        list[1] = topErr
+        joined := Errors.GoErrorsJoin(gc, list[0:2])
+        Pin(gc, frame, 3, joined.data)
+        Expect(Message(gc, frame, joined) == "level\nlevel", 19)
+        Expect(Errors.GoErrorsIs(gc, joined, probeErr), 20)
+    }
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 21)
+    for slot: cast(s64)0..15 { Pin(gc, frame, slot, null) }
+    cleared: Runtime.GoIface
+    deepTarget = cleared
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 22)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    Define(gc)
+    Basics(gc)
+    Stress(gc)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

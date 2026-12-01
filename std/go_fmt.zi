@@ -1,6 +1,7 @@
 #import "go_runtime_types"
 #import "go_runtime_gc"
 #import "go_runtime_values"
+#import "go_runtime_maps"
 #import "go_runtime_platform"
 #import "option"
 UnicodeData :: #import "unicode_data"
@@ -8,7 +9,7 @@ UnicodeData :: #import "unicode_data"
 #scope_file
 TextThunk :: #type (gc: *GoContext, recv: *void) -> string;
 UnwrapThunk :: #type (gc: *GoContext, recv: *void) -> GoIface;
-UnwrapAllThunk :: #type (gc: *GoContext, recv: *void) -> []GoIface;
+UnwrapAllThunk :: #type (gc: *GoContext, recv: *void) -> GoSlice;
 
 ErrorString :: struct {
     s: string
@@ -21,7 +22,7 @@ WrapError :: struct {
 
 WrapErrors :: struct {
     msg: string
-    errs: []GoIface
+    errs: GoSlice
 }
 
 Printer :: struct {
@@ -1249,6 +1250,177 @@ PrintElements :: (p: *Printer, type: *GoType, name: string, base: *void, count: 
     VecPush(p.out.bytes, 93)
 }
 
+Order :: (left: s64, right: s64) -> s64 {
+    if left < right { return -1 }
+    if left > right { return 1 }
+    return 0
+}
+
+OrderUnsigned :: (left: u64, right: u64) -> s64 {
+    if left < right { return -1 }
+    if left > right { return 1 }
+    return 0
+}
+
+OrderFloat :: (left: float64, right: float64) -> s64 {
+    leftNan := left != left
+    rightNan := right != right
+    if leftNan && rightNan { return 0 }
+    if leftNan { return -1 }
+    if rightNan { return 1 }
+    if left < right { return -1 }
+    if left > right { return 1 }
+    return 0
+}
+
+OrderText :: (left: *void, right: *void) -> s64 {
+    leftText := cast(*string)left
+    rightText := cast(*string)right
+    leftCount := (<<leftText).count
+    rightCount := (<<rightText).count
+    a := (cast(**u8)left).*
+    b := (cast(**u8)right).*
+    count := leftCount
+    if rightCount < count { count = rightCount }
+    for index: cast(s64)0..count - 1 {
+        if a[index] < b[index] { return -1 }
+        if a[index] > b[index] { return 1 }
+    }
+    return Order(leftCount, rightCount)
+}
+
+Dynamic :: (type: *GoType, at: *void) -> *GoType {
+    if type.methods.count == 0 { return (cast(*GoAny)at).type }
+    tab := (cast(*GoIface)at).tab
+    if tab == null { return null }
+    return tab.type
+}
+
+Compare :: (type: *GoType, a: *void, b: *void) -> s64 {
+    kind := type.kind
+    if kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 {
+        return Order(ReadSigned(a, type.size), ReadSigned(b, type.size))
+    }
+    if kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr {
+        return OrderUnsigned(ReadUnsigned(a, type.size), ReadUnsigned(b, type.size))
+    }
+    if kind == .String { return OrderText(a, b) }
+    if kind == .Float32 { return OrderFloat(cast(float64)(cast(*float32)a).*, cast(float64)(cast(*float32)b).*) }
+    if kind == .Float64 { return OrderFloat((cast(*float64)a).*, (cast(*float64)b).*) }
+    if kind == .Complex64 {
+        first := OrderFloat(cast(float64)(cast(*float32)a).*, cast(float64)(cast(*float32)b).*)
+        if first != 0 { return first }
+        return OrderFloat(cast(float64)(cast(*float32)Offset(a, 4)).*, cast(float64)(cast(*float32)Offset(b, 4)).*)
+    }
+    if kind == .Complex128 {
+        first := OrderFloat((cast(*float64)a).*, (cast(*float64)b).*)
+        if first != 0 { return first }
+        return OrderFloat((cast(*float64)Offset(a, 8)).*, (cast(*float64)Offset(b, 8)).*)
+    }
+    if kind == .Bool { return Order(cast(s64)(cast(*u8)a).*, cast(s64)(cast(*u8)b).*) }
+    if kind == .Pointer || kind == .UnsafePointer || kind == .Chan { return OrderUnsigned(cast(u64)Word(a), cast(u64)Word(b)) }
+    if kind == .Struct {
+        for index: cast(s64)0..type.fields.count - 1 {
+            field := type.fields[index]
+            result := Compare(field.type, Offset(a, field.offset), Offset(b, field.offset))
+            if result != 0 { return result }
+        }
+        return 0
+    }
+    if kind == .Array {
+        for index: cast(s64)0..type.length - 1 {
+            result := Compare(type.elem, Offset(a, index * type.elem.size), Offset(b, index * type.elem.size))
+            if result != 0 { return result }
+        }
+        return 0
+    }
+    if kind == .Interface {
+        left := Dynamic(type, a)
+        right := Dynamic(type, b)
+        if left == null || right == null { return Order(ifx left == null then 0 else 1, ifx right == null then 0 else 1) }
+        typeOrder := Order(left.canonical.index, right.canonical.index)
+        if typeOrder != 0 { return typeOrder }
+        word := cast(s64)size_of(*void)
+        return Compare(left, ValueAddress(left, Word(Offset(a, word)), Offset(a, word)), ValueAddress(right, Word(Offset(b, word)), Offset(b, word)))
+    }
+    GoFatalAbort("Go fmt: bad type in compare")
+    return 0
+}
+
+SortKeys :: (order: *Vec(s64), keys: *Vec(*void), type: *GoType) {
+    count := order.count
+    scratch: Vec(s64)
+    for index: cast(s64)0..count - 1 { VecPush(scratch, 0) }
+    width: s64 = 1
+    while width < count {
+        start: s64 = 0
+        while start < count {
+            middle := start + width
+            if middle > count { middle = count }
+            end := start + width * 2
+            if end > count { end = count }
+            left := start
+            right := middle
+            at := start
+            while at < end {
+                takeLeft := left < middle && (right >= end || Compare(type, (<<keys)[(<<order)[right]], (<<keys)[(<<order)[left]]) >= 0)
+                if takeLeft {
+                    scratch[at] = (<<order)[left]
+                    left += 1
+                } else {
+                    scratch[at] = (<<order)[right]
+                    right += 1
+                }
+                at += 1
+            }
+            start = end
+        }
+        for index: cast(s64)0..count - 1 { (<<order)[index] = scratch[index] }
+        width *= 2
+    }
+    VecFree(scratch)
+}
+
+PrintMap :: (p: *Printer, type: *GoType, at: *void, verb: s64, depth: s64, readOnly: bool) {
+    map := Word(at)
+    if p.sharpV {
+        BuilderAppend(p.out.bytes, type.name)
+        if map == null {
+            BuilderAppend(p.out.bytes, "(nil)")
+            return
+        }
+        VecPush(p.out.bytes, 123)
+    } else {
+        BuilderAppend(p.out.bytes, "map[")
+    }
+    keys: Vec(*void)
+    values: Vec(*void)
+    iter: GoMapIter
+    GoMapIterInit(map, *iter)
+    key: *void = null
+    value: *void = null
+    while GoMapIterNext(p.gc, *iter, *key, *value) {
+        VecPush(keys, key)
+        VecPush(values, value)
+    }
+    order: Vec(s64)
+    for index: cast(s64)0..keys.count - 1 { VecPush(order, index) }
+    SortKeys(*order, *keys, type.mapKey)
+    for index: cast(s64)0..order.count - 1 {
+        if index > 0 {
+            if p.sharpV { BuilderAppend(p.out.bytes, ", ") } else { VecPush(p.out.bytes, 32) }
+        }
+        entry := order[index]
+        PrintValue(p, type.mapKey, keys[entry], verb, depth + 1, readOnly)
+        VecPush(p.out.bytes, 58)
+        PrintValue(p, type.elem, values[entry], verb, depth + 1, readOnly)
+    }
+    VecPush(p.out.bytes, ifx p.sharpV then cast(u8)125 else cast(u8)93)
+    VecFree(keys)
+    VecFree(values)
+    VecFree(order)
+}
+
 PrintValue :: (p: *Printer, type: *GoType, at: *void, verb: s64, depth: s64, readOnly: bool) {
     if depth > 0 && !readOnly && type.kind != .Interface {
         SetCurrent(p, type, at)
@@ -1273,7 +1445,7 @@ PrintValue :: (p: *Printer, type: *GoType, at: *void, verb: s64, depth: s64, rea
     } else if kind == .String {
         FmtString(p, (cast(*string)at).*, verb)
     } else if kind == .Map {
-        GoFatalAbort("Go fmt: map values are not formattable yet")
+        PrintMap(p, type, at, verb, depth, readOnly)
     } else if kind == .Struct {
         if p.sharpV { BuilderAppend(p.out.bytes, type.name) }
         VecPush(p.out.bytes, 123)
@@ -1614,18 +1786,8 @@ WrapErrorsError :: (gc: *GoContext, recv: *void) -> string {
     return GoStringAt(cast(*void)*(cast(*WrapErrors)recv).msg)
 }
 
-Elements :: (items: []GoIface) -> []GoIface {
-    return items
-}
-
-WrapErrorsUnwrap :: (gc: *GoContext, recv: *void) -> []GoIface {
-    errs := cast(*void)*(cast(*WrapErrors)recv).errs
-    count := SliceCount(errs)
-    if count == 0 {
-        empty: []GoIface
-        return empty
-    }
-    return Elements((cast(*GoIface)Word(errs))[0:count])
+WrapErrorsUnwrap :: (gc: *GoContext, recv: *void) -> GoSlice {
+    return (cast(*WrapErrors)recv).errs
 }
 
 WrapErrorEqual :: (gc: *GoContext, left: *void, right: *void) -> bool {
@@ -1680,14 +1842,14 @@ FmtTypes :: (gc: *GoContext) -> *GoFmtTypes {
     GoLayoutPointer(*gc.registry, types.wrapsLayout, OffsetOf(cast(*void)*wrapsProbe.msg, wrapsBase))
     GoLayoutPointer(*gc.registry, types.wrapsLayout, OffsetOf(cast(*void)*wrapsProbe.errs, wrapsBase))
     unused EndLayout(gc, types.wrapsLayout)
-    types.sliceLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of([]GoIface), word)
+    types.sliceLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoSlice), word)
     GoLayoutPointer(*gc.registry, types.sliceLayout, 0)
     unused EndLayout(gc, types.sliceLayout)
 
     Describe(*types.stringType, "string", .String, cast(s64)size_of(string), stringLayout)
     types.stringType.equal = GoEqualString
     types.stringType.hash = GoHashString
-    Describe(*types.errorSlice, "[]error", .Slice, cast(s64)size_of([]GoIface), types.sliceLayout)
+    Describe(*types.errorSlice, "[]error", .Slice, cast(s64)size_of(GoSlice), types.sliceLayout)
     types.errorSlice.elem = GoErrorType(gc)
 
     types.errorStringFields[0] = .{name = "s", type = *types.stringType, offset = 0}
@@ -1797,7 +1959,7 @@ GoErrorf :: (gc: *GoContext, format: string, args: []GoAny) -> GoIface {
         }
         if count > 0 {
             errs := cast(*GoIface)GoNewElements(gc, GoLayoutAny(gc), count)
-            record.errs = errs[0:count]
+            record.errs = .{data = cast(*void)errs, count = count, capacity = count}
             at: s64 = 0
             for index: cast(s64)0..p.wrapped.count - 1 {
                 if index > 0 && p.wrapped[index - 1] == p.wrapped[index] { continue }

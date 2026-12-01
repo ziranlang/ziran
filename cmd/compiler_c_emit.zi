@@ -556,7 +556,7 @@ TargetBindingName :: (fn: *IR.ZirFunction, target: Native.ZirTarget, name: *u8, 
 
 #program_export
 TargetFieldName :: (record: *IR.ZirType, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) {
-    if IsCReservedName(target, name) {
+    if target == .ZIR_GO || IsCReservedName(target, name) {
         copy_text(out, size, name)
         return
     }

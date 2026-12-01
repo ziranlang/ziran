@@ -1397,21 +1397,25 @@ void
 TargetFieldName(ZirType* record, ZirTarget target, uint8_t* name, uint8_t* out, size_t size)
 {
     (void)sizeof("ziran.c.export-root");
-    ZirTarget value_0 = (ZirTarget)(target);
-    uint8_t* value_1 = name;
-    bool value_2 = false;
-    {
-        ZirTarget value_4 = (ZirTarget)(value_0);
-        uint8_t* value_5 = value_1;
-        value_2 = value_4 == ((ZirTarget)(0)) && value_5[0] == 95 && value_5[1] == 95;
+    bool value_0 = target == ((ZirTarget)(1));
+    if (!value_0) {
+        ZirTarget value_1 = (ZirTarget)(target);
+        uint8_t* value_2 = name;
+        bool value_3 = false;
+        {
+            ZirTarget value_5 = (ZirTarget)(value_1);
+            uint8_t* value_6 = value_2;
+            value_3 = value_5 == ((ZirTarget)(0)) && value_6[0] == 95 && value_6[1] == 95;
+        }
+        value_0 = value_3;
     }
-    if (value_2) {
+    if (value_0) {
         zir_foreign_compiler_c_emit__copy_text(out, size, name);
         return;
     }
     TargetBindingName((void *)0, target, name, out, size);
-    bool value_6 = zir_foreign_compiler_c_emit__strcmp(out, name) == 0;
-    if (value_6 || record == ((void *)0)) {
+    bool value_7 = zir_foreign_compiler_c_emit__strcmp(out, name) == 0;
+    if (value_7 || record == ((void *)0)) {
         return;
     }
     int32_t serial = 0;
@@ -1419,16 +1423,16 @@ TargetFieldName(ZirType* record, ZirTarget target, uint8_t* name, uint8_t* out, 
         size_t offset = 0;
         ZirTypeField field = {0};
         bool collision = false;
-        String value_7 = StringLiteral("ziran_keyword_%s_%d");
-        uint8_t* value_8 = (void *)0;
+        String value_8 = StringLiteral("ziran_keyword_%s_%d");
+        uint8_t* value_9 = (void *)0;
         {
-            String value_10 = value_7;
-            value_8 = ((compiler_c_emit_StaticText*)(&(value_10)))->data;
+            String value_11 = value_8;
+            value_9 = ((compiler_c_emit_StaticText*)(&(value_11)))->data;
         }
-        compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(out, size, value_8, name, serial), size);
+        compiler_c_emit_CheckFormat(zir_foreign_compiler_c_emit__snprintf(out, size, value_9, name, serial), size);
         while (zir_foreign_compiler_c_emit__CTypeNextField(record, &(offset), &(field)) == 1) {
-            bool value_11 = zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), name) != 0;
-            if (value_11 && zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), out) == 0) {
+            bool value_12 = zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), name) != 0;
+            if (value_12 && zir_foreign_compiler_c_emit__strcmp(&(field.name[0]), out) == 0) {
                 collision = true;
                 break;
             }

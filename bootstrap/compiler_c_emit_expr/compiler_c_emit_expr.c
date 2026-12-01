@@ -8363,13 +8363,14 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
                 compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1095, &(buffers->a[0]), &(expr->op[0])), 4096);
             } else {
+                zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
                 String value_1098 = StringLiteral("%s.call %s NULL");
                 uint8_t* value_1099 = (void *)0;
                 {
                     String value_1101 = value_1098;
                     value_1099 = ((compiler_c_emit_expr_StaticText*)(&(value_1101)))->data;
                 }
-                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1099, &(buffers->a[0]), &(expr->op[0])), 4096);
+                compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1099, &(buffers->source[0]), &(expr->op[0])), 4096);
             }
             atom = 0;
             pure = e->pure;

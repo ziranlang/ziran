@@ -11,6 +11,7 @@ static bool compiler_scan_Digit(uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static bool compiler_scan_Letter(uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static bool compiler_scan_Identifier(uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static void compiler_scan_Advance(Cursor* cursor, String source) ZIRAN_MAYBE_UNUSED;
+static bool compiler_scan_Punctuation(uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static bool compiler_scan_Contains(String bytes, uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static bool compiler_scan_Exponent(uint8_t byte, bool hexadecimal) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_scan_OperatorLength(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
@@ -91,6 +92,12 @@ compiler_scan_Advance(Cursor* cursor, String source)
     }
     int64_t* value_9 = &(cursor->at);
     (*value_9) = (int64_t)((uint64_t)((*value_9)) + UINT64_C(1));
+}
+
+static bool
+compiler_scan_Punctuation(uint8_t byte)
+{
+    return byte == 123 || byte == 125 || byte == 40 || byte == 41 || byte == 91 || byte == 93 || byte == 44 || byte == 59;
 }
 
 static bool
@@ -203,84 +210,93 @@ compiler_scan_NextToken(String source, int64_t at, int32_t line, int32_t column)
             value_6 = value_8 == 32 || (value_8 >= 9 && value_8 <= 13);
         }
         if (!value_6) { break; }
-        Cursor* value_9 = &(cursor);
-        String value_10 = source;
-        {
-            Cursor* value_12 = value_9;
-            String value_13 = value_10;
-            int64_t value_14 = value_12->at;
-            uint8_t value_15 = 0;
-            {
-                String value_17 = value_13;
-                int64_t value_18 = value_14;
-                if (value_18 < 0LL || value_18 >= (int64_t)(value_17).length) {
-                    value_15 = 0;
-                    goto value_16;
-                }
-                value_15 = (uint8_t)value_17.data[value_18];
-            value_16: ;
-            }
-            if (value_15 == 10) {
-                int32_t* value_19 = &(value_12->line);
-                (*value_19) = (int32_t)((uint32_t)((*value_19)) + 1u);
-                int32_t* value_20 = &(value_12->column);
-                (*value_20) = 1;
-            } else {
-                int32_t* value_21 = &(value_12->column);
-                (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
-            }
-            int64_t* value_22 = &(value_12->at);
-            (*value_22) = (int64_t)((uint64_t)((*value_22)) + UINT64_C(1));
+        if ((uint8_t)source.data[cursor.at] == 10) {
+            int32_t* value_9 = &(cursor.line);
+            (*value_9) = (int32_t)((uint32_t)((*value_9)) + 1u);
+            int32_t* value_10 = &(cursor.column);
+            (*value_10) = 1;
+        } else {
+            int32_t* value_11 = &(cursor.column);
+            (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
         }
+        int64_t* value_12 = &(cursor.at);
+        (*value_12) = (int64_t)((uint64_t)((*value_12)) + UINT64_C(1));
     }
     Scan token = {0};
-    int64_t* value_23 = &(token.begin);
-    (*value_23) = cursor.at;
-    int32_t* value_24 = &(token.line);
-    (*value_24) = cursor.line;
-    int32_t* value_25 = &(token.column);
-    (*value_25) = cursor.column;
-    String value_26 = source;
-    int64_t value_27 = cursor.at;
-    uint8_t value_28 = 0;
+    int64_t* value_13 = &(token.begin);
+    (*value_13) = cursor.at;
+    int32_t* value_14 = &(token.line);
+    (*value_14) = cursor.line;
+    int32_t* value_15 = &(token.column);
+    (*value_15) = cursor.column;
+    String value_16 = source;
+    int64_t value_17 = cursor.at;
+    uint8_t value_18 = 0;
     {
-        String value_30 = value_26;
-        int64_t value_31 = value_27;
-        if (value_31 < 0LL || value_31 >= (int64_t)(value_30).length) {
-            value_28 = 0;
-            goto value_29;
+        String value_20 = value_16;
+        int64_t value_21 = value_17;
+        if (value_21 < 0LL || value_21 >= (int64_t)(value_20).length) {
+            value_18 = 0;
+            goto value_19;
         }
-        value_28 = (uint8_t)value_30.data[value_31];
-    value_29: ;
+        value_18 = (uint8_t)value_20.data[value_21];
+    value_19: ;
     }
-    uint8_t byte = value_28;
+    uint8_t byte = value_18;
     if (byte == 0) {
-        TokenKind* value_32 = &(token.kind);
-        (*value_32) = TokenKind_Eof;
+        TokenKind* value_22 = &(token.kind);
+        (*value_22) = TokenKind_Eof;
     } else {
-        bool value_33 = byte == 35;
-        if (!value_33) {
-            uint8_t value_34 = byte;
-            bool value_35 = false;
+        bool value_23 = byte == 35;
+        if (!value_23) {
+            uint8_t value_24 = byte;
+            bool value_25 = false;
             {
-                uint8_t value_37 = value_34;
-                value_35 = (value_37 >= 65 && value_37 <= 90) || (value_37 >= 97 && value_37 <= 122) || value_37 == 95;
+                uint8_t value_27 = value_24;
+                value_25 = (value_27 >= 65 && value_27 <= 90) || (value_27 >= 97 && value_27 <= 122) || value_27 == 95;
             }
-            value_33 = value_35;
+            value_23 = value_25;
         }
-        if (value_33) {
-            TokenKind* value_38 = &(token.kind);
-            (*value_38) = TokenKind_Ident;
+        if (value_23) {
+            TokenKind* value_28 = &(token.kind);
+            (*value_28) = TokenKind_Ident;
             if (byte == 35) {
-                TokenKind* value_39 = &(token.kind);
-                (*value_39) = TokenKind_Directive;
+                TokenKind* value_29 = &(token.kind);
+                (*value_29) = TokenKind_Directive;
             }
-            Cursor* value_40 = &(cursor);
-            String value_41 = source;
+            Cursor* value_30 = &(cursor);
+            String value_31 = source;
             {
-                Cursor* value_43 = value_40;
-                String value_44 = value_41;
-                int64_t value_45 = value_43->at;
+                Cursor* value_33 = value_30;
+                String value_34 = value_31;
+                int64_t value_35 = value_33->at;
+                uint8_t value_36 = 0;
+                {
+                    String value_38 = value_34;
+                    int64_t value_39 = value_35;
+                    if (value_39 < 0LL || value_39 >= (int64_t)(value_38).length) {
+                        value_36 = 0;
+                        goto value_37;
+                    }
+                    value_36 = (uint8_t)value_38.data[value_39];
+                value_37: ;
+                }
+                if (value_36 == 10) {
+                    int32_t* value_40 = &(value_33->line);
+                    (*value_40) = (int32_t)((uint32_t)((*value_40)) + 1u);
+                    int32_t* value_41 = &(value_33->column);
+                    (*value_41) = 1;
+                } else {
+                    int32_t* value_42 = &(value_33->column);
+                    (*value_42) = (int32_t)((uint32_t)((*value_42)) + 1u);
+                }
+                int64_t* value_43 = &(value_33->at);
+                (*value_43) = (int64_t)((uint64_t)((*value_43)) + UINT64_C(1));
+            }
+            int64_t start = cursor.at;
+            while (true) {
+                String value_44 = source;
+                int64_t value_45 = cursor.at;
                 uint8_t value_46 = 0;
                 {
                     String value_48 = value_44;
@@ -292,404 +308,406 @@ compiler_scan_NextToken(String source, int64_t at, int32_t line, int32_t column)
                     value_46 = (uint8_t)value_48.data[value_49];
                 value_47: ;
                 }
-                if (value_46 == 10) {
-                    int32_t* value_50 = &(value_43->line);
-                    (*value_50) = (int32_t)((uint32_t)((*value_50)) + 1u);
-                    int32_t* value_51 = &(value_43->column);
-                    (*value_51) = 1;
-                } else {
-                    int32_t* value_52 = &(value_43->column);
-                    (*value_52) = (int32_t)((uint32_t)((*value_52)) + 1u);
-                }
-                int64_t* value_53 = &(value_43->at);
-                (*value_53) = (int64_t)((uint64_t)((*value_53)) + UINT64_C(1));
-            }
-            while (true) {
-                String value_54 = source;
-                int64_t value_55 = cursor.at;
-                uint8_t value_56 = 0;
+                bool value_50 = false;
                 {
-                    String value_58 = value_54;
-                    int64_t value_59 = value_55;
-                    if (value_59 < 0LL || value_59 >= (int64_t)(value_58).length) {
-                        value_56 = 0;
-                        goto value_57;
-                    }
-                    value_56 = (uint8_t)value_58.data[value_59];
-                value_57: ;
-                }
-                bool value_60 = false;
-                {
-                    uint8_t value_62 = value_56;
-                    bool value_63 = false;
+                    uint8_t value_52 = value_46;
+                    bool value_53 = false;
                     {
-                        uint8_t value_65 = value_62;
-                        value_63 = (value_65 >= 65 && value_65 <= 90) || (value_65 >= 97 && value_65 <= 122) || value_65 == 95;
+                        uint8_t value_55 = value_52;
+                        value_53 = (value_55 >= 65 && value_55 <= 90) || (value_55 >= 97 && value_55 <= 122) || value_55 == 95;
                     }
-                    bool value_66 = value_63;
-                    if (!value_66) {
-                        bool value_67 = false;
+                    bool value_56 = value_53;
+                    if (!value_56) {
+                        bool value_57 = false;
                         {
-                            uint8_t value_69 = value_62;
-                            value_67 = value_69 >= 48 && value_69 <= 57;
+                            uint8_t value_59 = value_52;
+                            value_57 = value_59 >= 48 && value_59 <= 57;
                         }
-                        value_66 = value_67;
+                        value_56 = value_57;
                     }
-                    value_60 = value_66;
+                    value_50 = value_56;
                 }
-                if (!value_60) { break; }
-                Cursor* value_70 = &(cursor);
-                String value_71 = source;
-                {
-                    Cursor* value_73 = value_70;
-                    String value_74 = value_71;
-                    int64_t value_75 = value_73->at;
-                    uint8_t value_76 = 0;
-                    {
-                        String value_78 = value_74;
-                        int64_t value_79 = value_75;
-                        if (value_79 < 0LL || value_79 >= (int64_t)(value_78).length) {
-                            value_76 = 0;
-                            goto value_77;
-                        }
-                        value_76 = (uint8_t)value_78.data[value_79];
-                    value_77: ;
-                    }
-                    if (value_76 == 10) {
-                        int32_t* value_80 = &(value_73->line);
-                        (*value_80) = (int32_t)((uint32_t)((*value_80)) + 1u);
-                        int32_t* value_81 = &(value_73->column);
-                        (*value_81) = 1;
-                    } else {
-                        int32_t* value_82 = &(value_73->column);
-                        (*value_82) = (int32_t)((uint32_t)((*value_82)) + 1u);
-                    }
-                    int64_t* value_83 = &(value_73->at);
-                    (*value_83) = (int64_t)((uint64_t)((*value_83)) + UINT64_C(1));
-                }
+                if (!value_50) { break; }
+                int64_t* value_60 = &(cursor.at);
+                (*value_60) = (int64_t)((uint64_t)((*value_60)) + UINT64_C(1));
             }
+            int32_t* value_61 = &(cursor.column);
+            (*value_61) = (int32_t)((uint32_t)((*value_61)) + (uint32_t)(((int64_t)((uint64_t)(cursor.at) - (uint64_t)start))));
         } else {
-            uint8_t value_84 = byte;
-            bool value_85 = false;
+            uint8_t value_62 = byte;
+            bool value_63 = false;
             {
-                uint8_t value_87 = value_84;
-                value_85 = value_87 >= 48 && value_87 <= 57;
+                uint8_t value_65 = value_62;
+                value_63 = value_65 >= 48 && value_65 <= 57;
             }
-            bool value_88 = value_85;
-            if (!value_88) {
-                bool value_89 = byte == 46;
-                if (value_89) {
-                    String value_90 = source;
-                    int64_t value_91 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
-                    uint8_t value_92 = 0;
+            bool value_66 = value_63;
+            if (!value_66) {
+                bool value_67 = byte == 46;
+                if (value_67) {
+                    String value_68 = source;
+                    int64_t value_69 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
+                    uint8_t value_70 = 0;
                     {
-                        String value_94 = value_90;
-                        int64_t value_95 = value_91;
-                        if (value_95 < 0LL || value_95 >= (int64_t)(value_94).length) {
-                            value_92 = 0;
-                            goto value_93;
+                        String value_72 = value_68;
+                        int64_t value_73 = value_69;
+                        if (value_73 < 0LL || value_73 >= (int64_t)(value_72).length) {
+                            value_70 = 0;
+                            goto value_71;
                         }
-                        value_92 = (uint8_t)value_94.data[value_95];
-                    value_93: ;
+                        value_70 = (uint8_t)value_72.data[value_73];
+                    value_71: ;
                     }
-                    bool value_96 = false;
+                    bool value_74 = false;
                     {
-                        uint8_t value_98 = value_92;
-                        value_96 = value_98 >= 48 && value_98 <= 57;
+                        uint8_t value_76 = value_70;
+                        value_74 = value_76 >= 48 && value_76 <= 57;
                     }
-                    value_89 = value_96;
+                    value_67 = value_74;
                 }
-                value_88 = value_89;
+                value_66 = value_67;
             }
-            if (value_88) {
+            if (value_66) {
                 bool real = byte == 46;
-                bool value_99 = byte == 48;
-                if (value_99) {
-                    String value_100 = source;
-                    int64_t value_101 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
-                    uint8_t value_102 = 0;
+                bool value_77 = byte == 48;
+                if (value_77) {
+                    String value_78 = source;
+                    int64_t value_79 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
+                    uint8_t value_80 = 0;
                     {
-                        String value_104 = value_100;
-                        int64_t value_105 = value_101;
-                        if (value_105 < 0LL || value_105 >= (int64_t)(value_104).length) {
-                            value_102 = 0;
-                            goto value_103;
+                        String value_82 = value_78;
+                        int64_t value_83 = value_79;
+                        if (value_83 < 0LL || value_83 >= (int64_t)(value_82).length) {
+                            value_80 = 0;
+                            goto value_81;
                         }
-                        value_102 = (uint8_t)value_104.data[value_105];
-                    value_103: ;
+                        value_80 = (uint8_t)value_82.data[value_83];
+                    value_81: ;
                     }
-                    bool value_106 = value_102 == 120;
-                    if (!value_106) {
-                        String value_107 = source;
-                        int64_t value_108 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
-                        uint8_t value_109 = 0;
+                    bool value_84 = value_80 == 120;
+                    if (!value_84) {
+                        String value_85 = source;
+                        int64_t value_86 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
+                        uint8_t value_87 = 0;
                         {
-                            String value_111 = value_107;
-                            int64_t value_112 = value_108;
-                            if (value_112 < 0LL || value_112 >= (int64_t)(value_111).length) {
-                                value_109 = 0;
-                                goto value_110;
+                            String value_89 = value_85;
+                            int64_t value_90 = value_86;
+                            if (value_90 < 0LL || value_90 >= (int64_t)(value_89).length) {
+                                value_87 = 0;
+                                goto value_88;
                             }
-                            value_109 = (uint8_t)value_111.data[value_112];
-                        value_110: ;
+                            value_87 = (uint8_t)value_89.data[value_90];
+                        value_88: ;
                         }
-                        value_106 = (value_109 == 88);
+                        value_84 = (value_87 == 88);
                     }
-                    value_99 = value_106;
+                    value_77 = value_84;
                 }
-                bool hexadecimal = value_99;
-                Cursor* value_113 = &(cursor);
-                String value_114 = source;
+                bool hexadecimal = value_77;
+                Cursor* value_91 = &(cursor);
+                String value_92 = source;
                 {
-                    Cursor* value_116 = value_113;
-                    String value_117 = value_114;
-                    int64_t value_118 = value_116->at;
-                    uint8_t value_119 = 0;
+                    Cursor* value_94 = value_91;
+                    String value_95 = value_92;
+                    int64_t value_96 = value_94->at;
+                    uint8_t value_97 = 0;
                     {
-                        String value_121 = value_117;
-                        int64_t value_122 = value_118;
-                        if (value_122 < 0LL || value_122 >= (int64_t)(value_121).length) {
-                            value_119 = 0;
-                            goto value_120;
+                        String value_99 = value_95;
+                        int64_t value_100 = value_96;
+                        if (value_100 < 0LL || value_100 >= (int64_t)(value_99).length) {
+                            value_97 = 0;
+                            goto value_98;
                         }
-                        value_119 = (uint8_t)value_121.data[value_122];
-                    value_120: ;
+                        value_97 = (uint8_t)value_99.data[value_100];
+                    value_98: ;
                     }
-                    if (value_119 == 10) {
-                        int32_t* value_123 = &(value_116->line);
-                        (*value_123) = (int32_t)((uint32_t)((*value_123)) + 1u);
-                        int32_t* value_124 = &(value_116->column);
-                        (*value_124) = 1;
+                    if (value_97 == 10) {
+                        int32_t* value_101 = &(value_94->line);
+                        (*value_101) = (int32_t)((uint32_t)((*value_101)) + 1u);
+                        int32_t* value_102 = &(value_94->column);
+                        (*value_102) = 1;
                     } else {
-                        int32_t* value_125 = &(value_116->column);
-                        (*value_125) = (int32_t)((uint32_t)((*value_125)) + 1u);
+                        int32_t* value_103 = &(value_94->column);
+                        (*value_103) = (int32_t)((uint32_t)((*value_103)) + 1u);
                     }
-                    int64_t* value_126 = &(value_116->at);
-                    (*value_126) = (int64_t)((uint64_t)((*value_126)) + UINT64_C(1));
+                    int64_t* value_104 = &(value_94->at);
+                    (*value_104) = (int64_t)((uint64_t)((*value_104)) + UINT64_C(1));
                 }
                 while (true) {
-                    String value_127 = source;
-                    int64_t value_128 = cursor.at;
-                    uint8_t value_129 = 0;
+                    String value_105 = source;
+                    int64_t value_106 = cursor.at;
+                    uint8_t value_107 = 0;
                     {
-                        String value_131 = value_127;
-                        int64_t value_132 = value_128;
-                        if (value_132 < 0LL || value_132 >= (int64_t)(value_131).length) {
-                            value_129 = 0;
-                            goto value_130;
+                        String value_109 = value_105;
+                        int64_t value_110 = value_106;
+                        if (value_110 < 0LL || value_110 >= (int64_t)(value_109).length) {
+                            value_107 = 0;
+                            goto value_108;
                         }
-                        value_129 = (uint8_t)value_131.data[value_132];
-                    value_130: ;
+                        value_107 = (uint8_t)value_109.data[value_110];
+                    value_108: ;
                     }
-                    uint8_t current = value_129;
-                    bool value_133 = false;
+                    uint8_t current = value_107;
+                    bool value_111 = false;
                     {
-                        uint8_t value_135 = current;
-                        bool value_136 = false;
+                        uint8_t value_113 = current;
+                        bool value_114 = false;
                         {
-                            uint8_t value_138 = value_135;
-                            value_136 = (value_138 >= 65 && value_138 <= 90) || (value_138 >= 97 && value_138 <= 122) || value_138 == 95;
+                            uint8_t value_116 = value_113;
+                            value_114 = (value_116 >= 65 && value_116 <= 90) || (value_116 >= 97 && value_116 <= 122) || value_116 == 95;
                         }
-                        bool value_139 = value_136;
-                        if (!value_139) {
-                            bool value_140 = false;
+                        bool value_117 = value_114;
+                        if (!value_117) {
+                            bool value_118 = false;
                             {
-                                uint8_t value_142 = value_135;
-                                value_140 = value_142 >= 48 && value_142 <= 57;
+                                uint8_t value_120 = value_113;
+                                value_118 = value_120 >= 48 && value_120 <= 57;
                             }
-                            value_139 = value_140;
+                            value_117 = value_118;
                         }
-                        value_133 = value_139;
+                        value_111 = value_117;
                     }
-                    bool value_143 = !value_133 && current != 46;
-                    if (value_143) {
-                        bool value_144 = current == 43 || current == 45;
-                        if (value_144) {
-                            String value_145 = source;
-                            int64_t value_146 = (int64_t)((uint64_t)(cursor.at) - UINT64_C(1));
-                            uint8_t value_147 = 0;
+                    bool value_121 = !value_111 && current != 46;
+                    if (value_121) {
+                        bool value_122 = current == 43 || current == 45;
+                        if (value_122) {
+                            String value_123 = source;
+                            int64_t value_124 = (int64_t)((uint64_t)(cursor.at) - UINT64_C(1));
+                            uint8_t value_125 = 0;
                             {
-                                String value_149 = value_145;
-                                int64_t value_150 = value_146;
-                                if (value_150 < 0LL || value_150 >= (int64_t)(value_149).length) {
-                                    value_147 = 0;
-                                    goto value_148;
+                                String value_127 = value_123;
+                                int64_t value_128 = value_124;
+                                if (value_128 < 0LL || value_128 >= (int64_t)(value_127).length) {
+                                    value_125 = 0;
+                                    goto value_126;
                                 }
-                                value_147 = (uint8_t)value_149.data[value_150];
-                            value_148: ;
+                                value_125 = (uint8_t)value_127.data[value_128];
+                            value_126: ;
                             }
-                            bool value_151 = hexadecimal;
-                            bool value_152 = false;
+                            bool value_129 = hexadecimal;
+                            bool value_130 = false;
                             {
-                                uint8_t value_154 = value_147;
-                                bool value_155 = value_151;
-                                if (value_155) {
-                                    value_152 = value_154 == 112 || value_154 == 80;
-                                    goto value_153;
+                                uint8_t value_132 = value_125;
+                                bool value_133 = value_129;
+                                if (value_133) {
+                                    value_130 = value_132 == 112 || value_132 == 80;
+                                    goto value_131;
                                 }
-                                value_152 = value_154 == 101 || value_154 == 69;
-                            value_153: ;
+                                value_130 = value_132 == 101 || value_132 == 69;
+                            value_131: ;
                             }
-                            value_144 = value_152;
+                            value_122 = value_130;
                         }
-                        value_143 = !value_144;
+                        value_121 = !value_122;
                     }
-                    if (value_143) {
+                    if (value_121) {
                         break;
                     }
-                    bool value_156 = current == 46;
-                    if (!value_156) {
-                        bool value_157 = hexadecimal;
-                        bool value_158 = false;
+                    bool value_134 = current == 46;
+                    if (!value_134) {
+                        bool value_135 = hexadecimal;
+                        bool value_136 = false;
                         {
-                            uint8_t value_160 = current;
-                            bool value_161 = value_157;
-                            if (value_161) {
-                                value_158 = value_160 == 112 || value_160 == 80;
-                                goto value_159;
+                            uint8_t value_138 = current;
+                            bool value_139 = value_135;
+                            if (value_139) {
+                                value_136 = value_138 == 112 || value_138 == 80;
+                                goto value_137;
                             }
-                            value_158 = value_160 == 101 || value_160 == 69;
-                        value_159: ;
+                            value_136 = value_138 == 101 || value_138 == 69;
+                        value_137: ;
                         }
-                        value_156 = value_158;
+                        value_134 = value_136;
                     }
-                    if (value_156) {
+                    if (value_134) {
                         real = true;
                     }
-                    Cursor* value_162 = &(cursor);
-                    String value_163 = source;
-                    {
-                        Cursor* value_165 = value_162;
-                        String value_166 = value_163;
-                        int64_t value_167 = value_165->at;
-                        uint8_t value_168 = 0;
-                        {
-                            String value_170 = value_166;
-                            int64_t value_171 = value_167;
-                            if (value_171 < 0LL || value_171 >= (int64_t)(value_170).length) {
-                                value_168 = 0;
-                                goto value_169;
-                            }
-                            value_168 = (uint8_t)value_170.data[value_171];
-                        value_169: ;
-                        }
-                        if (value_168 == 10) {
-                            int32_t* value_172 = &(value_165->line);
-                            (*value_172) = (int32_t)((uint32_t)((*value_172)) + 1u);
-                            int32_t* value_173 = &(value_165->column);
-                            (*value_173) = 1;
-                        } else {
-                            int32_t* value_174 = &(value_165->column);
-                            (*value_174) = (int32_t)((uint32_t)((*value_174)) + 1u);
-                        }
-                        int64_t* value_175 = &(value_165->at);
-                        (*value_175) = (int64_t)((uint64_t)((*value_175)) + UINT64_C(1));
-                    }
+                    int64_t* value_140 = &(cursor.at);
+                    (*value_140) = (int64_t)((uint64_t)((*value_140)) + UINT64_C(1));
+                    int32_t* value_141 = &(cursor.column);
+                    (*value_141) = (int32_t)((uint32_t)((*value_141)) + 1u);
                 }
-                TokenKind* value_176 = &(token.kind);
-                (*value_176) = TokenKind_Int;
+                TokenKind* value_142 = &(token.kind);
+                (*value_142) = TokenKind_Int;
                 if (real) {
-                    TokenKind* value_177 = &(token.kind);
-                    (*value_177) = TokenKind_Float;
+                    TokenKind* value_143 = &(token.kind);
+                    (*value_143) = TokenKind_Float;
                 }
             } else if (byte == 34 || byte == 39) {
-                TokenKind* value_178 = &(token.kind);
-                (*value_178) = TokenKind_String;
+                TokenKind* value_144 = &(token.kind);
+                (*value_144) = TokenKind_String;
                 if (byte == 39) {
-                    TokenKind* value_179 = &(token.kind);
-                    (*value_179) = TokenKind_Char;
+                    TokenKind* value_145 = &(token.kind);
+                    (*value_145) = TokenKind_Char;
                 }
-                Cursor* value_180 = &(cursor);
-                String value_181 = source;
+                Cursor* value_146 = &(cursor);
+                String value_147 = source;
                 {
-                    Cursor* value_183 = value_180;
-                    String value_184 = value_181;
-                    int64_t value_185 = value_183->at;
-                    uint8_t value_186 = 0;
+                    Cursor* value_149 = value_146;
+                    String value_150 = value_147;
+                    int64_t value_151 = value_149->at;
+                    uint8_t value_152 = 0;
                     {
-                        String value_188 = value_184;
-                        int64_t value_189 = value_185;
-                        if (value_189 < 0LL || value_189 >= (int64_t)(value_188).length) {
-                            value_186 = 0;
-                            goto value_187;
+                        String value_154 = value_150;
+                        int64_t value_155 = value_151;
+                        if (value_155 < 0LL || value_155 >= (int64_t)(value_154).length) {
+                            value_152 = 0;
+                            goto value_153;
                         }
-                        value_186 = (uint8_t)value_188.data[value_189];
-                    value_187: ;
+                        value_152 = (uint8_t)value_154.data[value_155];
+                    value_153: ;
                     }
-                    if (value_186 == 10) {
-                        int32_t* value_190 = &(value_183->line);
-                        (*value_190) = (int32_t)((uint32_t)((*value_190)) + 1u);
-                        int32_t* value_191 = &(value_183->column);
-                        (*value_191) = 1;
+                    if (value_152 == 10) {
+                        int32_t* value_156 = &(value_149->line);
+                        (*value_156) = (int32_t)((uint32_t)((*value_156)) + 1u);
+                        int32_t* value_157 = &(value_149->column);
+                        (*value_157) = 1;
                     } else {
-                        int32_t* value_192 = &(value_183->column);
-                        (*value_192) = (int32_t)((uint32_t)((*value_192)) + 1u);
+                        int32_t* value_158 = &(value_149->column);
+                        (*value_158) = (int32_t)((uint32_t)((*value_158)) + 1u);
                     }
-                    int64_t* value_193 = &(value_183->at);
-                    (*value_193) = (int64_t)((uint64_t)((*value_193)) + UINT64_C(1));
+                    int64_t* value_159 = &(value_149->at);
+                    (*value_159) = (int64_t)((uint64_t)((*value_159)) + UINT64_C(1));
                 }
                 while (true) {
-                    String value_194 = source;
-                    int64_t value_195 = cursor.at;
-                    uint8_t value_196 = 0;
+                    String value_160 = source;
+                    int64_t value_161 = cursor.at;
+                    uint8_t value_162 = 0;
                     {
-                        String value_198 = value_194;
-                        int64_t value_199 = value_195;
-                        if (value_199 < 0LL || value_199 >= (int64_t)(value_198).length) {
-                            value_196 = 0;
-                            goto value_197;
+                        String value_164 = value_160;
+                        int64_t value_165 = value_161;
+                        if (value_165 < 0LL || value_165 >= (int64_t)(value_164).length) {
+                            value_162 = 0;
+                            goto value_163;
                         }
-                        value_196 = (uint8_t)value_198.data[value_199];
-                    value_197: ;
+                        value_162 = (uint8_t)value_164.data[value_165];
+                    value_163: ;
                     }
-                    if (!(value_196 != 0)) { break; }
-                    String value_200 = source;
-                    int64_t value_201 = cursor.at;
-                    uint8_t value_202 = 0;
+                    if (!(value_162 != 0)) { break; }
+                    String value_166 = source;
+                    int64_t value_167 = cursor.at;
+                    uint8_t value_168 = 0;
                     {
-                        String value_204 = value_200;
-                        int64_t value_205 = value_201;
-                        if (value_205 < 0LL || value_205 >= (int64_t)(value_204).length) {
-                            value_202 = 0;
-                            goto value_203;
+                        String value_170 = value_166;
+                        int64_t value_171 = value_167;
+                        if (value_171 < 0LL || value_171 >= (int64_t)(value_170).length) {
+                            value_168 = 0;
+                            goto value_169;
                         }
-                        value_202 = (uint8_t)value_204.data[value_205];
-                    value_203: ;
+                        value_168 = (uint8_t)value_170.data[value_171];
+                    value_169: ;
                     }
-                    uint8_t current = value_202;
-                    Cursor* value_206 = &(cursor);
-                    String value_207 = source;
+                    uint8_t current = value_168;
+                    Cursor* value_172 = &(cursor);
+                    String value_173 = source;
                     {
-                        Cursor* value_209 = value_206;
-                        String value_210 = value_207;
-                        int64_t value_211 = value_209->at;
-                        uint8_t value_212 = 0;
+                        Cursor* value_175 = value_172;
+                        String value_176 = value_173;
+                        int64_t value_177 = value_175->at;
+                        uint8_t value_178 = 0;
                         {
-                            String value_214 = value_210;
-                            int64_t value_215 = value_211;
-                            if (value_215 < 0LL || value_215 >= (int64_t)(value_214).length) {
-                                value_212 = 0;
-                                goto value_213;
+                            String value_180 = value_176;
+                            int64_t value_181 = value_177;
+                            if (value_181 < 0LL || value_181 >= (int64_t)(value_180).length) {
+                                value_178 = 0;
+                                goto value_179;
                             }
-                            value_212 = (uint8_t)value_214.data[value_215];
-                        value_213: ;
+                            value_178 = (uint8_t)value_180.data[value_181];
+                        value_179: ;
                         }
-                        if (value_212 == 10) {
-                            int32_t* value_216 = &(value_209->line);
-                            (*value_216) = (int32_t)((uint32_t)((*value_216)) + 1u);
-                            int32_t* value_217 = &(value_209->column);
-                            (*value_217) = 1;
+                        if (value_178 == 10) {
+                            int32_t* value_182 = &(value_175->line);
+                            (*value_182) = (int32_t)((uint32_t)((*value_182)) + 1u);
+                            int32_t* value_183 = &(value_175->column);
+                            (*value_183) = 1;
                         } else {
-                            int32_t* value_218 = &(value_209->column);
-                            (*value_218) = (int32_t)((uint32_t)((*value_218)) + 1u);
+                            int32_t* value_184 = &(value_175->column);
+                            (*value_184) = (int32_t)((uint32_t)((*value_184)) + 1u);
                         }
-                        int64_t* value_219 = &(value_209->at);
-                        (*value_219) = (int64_t)((uint64_t)((*value_219)) + UINT64_C(1));
+                        int64_t* value_185 = &(value_175->at);
+                        (*value_185) = (int64_t)((uint64_t)((*value_185)) + UINT64_C(1));
                     }
-                    bool value_220 = current == 92;
+                    bool value_186 = current == 92;
+                    if (value_186) {
+                        String value_187 = source;
+                        int64_t value_188 = cursor.at;
+                        uint8_t value_189 = 0;
+                        {
+                            String value_191 = value_187;
+                            int64_t value_192 = value_188;
+                            if (value_192 < 0LL || value_192 >= (int64_t)(value_191).length) {
+                                value_189 = 0;
+                                goto value_190;
+                            }
+                            value_189 = (uint8_t)value_191.data[value_192];
+                        value_190: ;
+                        }
+                        value_186 = (value_189 != 0);
+                    }
+                    if (value_186) {
+                        Cursor* value_193 = &(cursor);
+                        String value_194 = source;
+                        {
+                            Cursor* value_196 = value_193;
+                            String value_197 = value_194;
+                            int64_t value_198 = value_196->at;
+                            uint8_t value_199 = 0;
+                            {
+                                String value_201 = value_197;
+                                int64_t value_202 = value_198;
+                                if (value_202 < 0LL || value_202 >= (int64_t)(value_201).length) {
+                                    value_199 = 0;
+                                    goto value_200;
+                                }
+                                value_199 = (uint8_t)value_201.data[value_202];
+                            value_200: ;
+                            }
+                            if (value_199 == 10) {
+                                int32_t* value_203 = &(value_196->line);
+                                (*value_203) = (int32_t)((uint32_t)((*value_203)) + 1u);
+                                int32_t* value_204 = &(value_196->column);
+                                (*value_204) = 1;
+                            } else {
+                                int32_t* value_205 = &(value_196->column);
+                                (*value_205) = (int32_t)((uint32_t)((*value_205)) + 1u);
+                            }
+                            int64_t* value_206 = &(value_196->at);
+                            (*value_206) = (int64_t)((uint64_t)((*value_206)) + UINT64_C(1));
+                        }
+                    } else if (current == byte) {
+                        break;
+                    }
+                }
+            } else {
+                uint8_t value_207 = byte;
+                bool value_208 = false;
+                {
+                    uint8_t value_210 = value_207;
+                    bool value_211 = value_210 == 123 || value_210 == 125 || value_210 == 40 || value_210 == 41 || value_210 == 91 || value_210 == 93;
+                    value_208 = value_211 || value_210 == 44 || value_210 == 59;
+                }
+                bool value_212 = value_208;
+                if (!value_212) {
+                    bool value_213 = byte == 58;
+                    if (value_213) {
+                        String value_214 = source;
+                        int64_t value_215 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
+                        uint8_t value_216 = 0;
+                        {
+                            String value_218 = value_214;
+                            int64_t value_219 = value_215;
+                            if (value_219 < 0LL || value_219 >= (int64_t)(value_218).length) {
+                                value_216 = 0;
+                                goto value_217;
+                            }
+                            value_216 = (uint8_t)value_218.data[value_219];
+                        value_217: ;
+                        }
+                        value_213 = (value_216 != 58);
+                    }
+                    bool value_220 = value_213;
                     if (value_220) {
                         String value_221 = source;
-                        int64_t value_222 = cursor.at;
+                        int64_t value_222 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
                         uint8_t value_223 = 0;
                         {
                             String value_225 = value_221;
@@ -701,153 +719,81 @@ compiler_scan_NextToken(String source, int64_t at, int32_t line, int32_t column)
                             value_223 = (uint8_t)value_225.data[value_226];
                         value_224: ;
                         }
-                        value_220 = (value_223 != 0);
+                        value_220 = (value_223 != 61);
                     }
-                    if (value_220) {
-                        Cursor* value_227 = &(cursor);
-                        String value_228 = source;
-                        {
-                            Cursor* value_230 = value_227;
-                            String value_231 = value_228;
-                            int64_t value_232 = value_230->at;
-                            uint8_t value_233 = 0;
-                            {
-                                String value_235 = value_231;
-                                int64_t value_236 = value_232;
-                                if (value_236 < 0LL || value_236 >= (int64_t)(value_235).length) {
-                                    value_233 = 0;
-                                    goto value_234;
-                                }
-                                value_233 = (uint8_t)value_235.data[value_236];
-                            value_234: ;
-                            }
-                            if (value_233 == 10) {
-                                int32_t* value_237 = &(value_230->line);
-                                (*value_237) = (int32_t)((uint32_t)((*value_237)) + 1u);
-                                int32_t* value_238 = &(value_230->column);
-                                (*value_238) = 1;
-                            } else {
-                                int32_t* value_239 = &(value_230->column);
-                                (*value_239) = (int32_t)((uint32_t)((*value_239)) + 1u);
-                            }
-                            int64_t* value_240 = &(value_230->at);
-                            (*value_240) = (int64_t)((uint64_t)((*value_240)) + UINT64_C(1));
-                        }
-                    } else if (current == byte) {
-                        break;
-                    }
+                    value_212 = value_220;
                 }
-            } else {
-                bool value_241 = compiler_scan_Contains(StringLiteral("{}()[],;"), byte);
-                bool value_242 = value_241;
-                if (!value_242) {
-                    bool value_243 = byte == 58;
-                    if (value_243) {
-                        String value_244 = source;
-                        int64_t value_245 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
-                        uint8_t value_246 = 0;
-                        {
-                            String value_248 = value_244;
-                            int64_t value_249 = value_245;
-                            if (value_249 < 0LL || value_249 >= (int64_t)(value_248).length) {
-                                value_246 = 0;
-                                goto value_247;
-                            }
-                            value_246 = (uint8_t)value_248.data[value_249];
-                        value_247: ;
-                        }
-                        value_243 = (value_246 != 58);
-                    }
-                    bool value_250 = value_243;
-                    if (value_250) {
-                        String value_251 = source;
-                        int64_t value_252 = (int64_t)((uint64_t)(cursor.at) + UINT64_C(1));
-                        uint8_t value_253 = 0;
-                        {
-                            String value_255 = value_251;
-                            int64_t value_256 = value_252;
-                            if (value_256 < 0LL || value_256 >= (int64_t)(value_255).length) {
-                                value_253 = 0;
-                                goto value_254;
-                            }
-                            value_253 = (uint8_t)value_255.data[value_256];
-                        value_254: ;
-                        }
-                        value_250 = (value_253 != 61);
-                    }
-                    value_242 = value_250;
-                }
-                if (value_242) {
-                    TokenKind* value_257 = &(token.kind);
-                    (*value_257) = TokenKind_Punct;
-                    Cursor* value_258 = &(cursor);
-                    String value_259 = source;
+                if (value_212) {
+                    TokenKind* value_227 = &(token.kind);
+                    (*value_227) = TokenKind_Punct;
+                    Cursor* value_228 = &(cursor);
+                    String value_229 = source;
                     {
-                        Cursor* value_261 = value_258;
-                        String value_262 = value_259;
-                        int64_t value_263 = value_261->at;
-                        uint8_t value_264 = 0;
+                        Cursor* value_231 = value_228;
+                        String value_232 = value_229;
+                        int64_t value_233 = value_231->at;
+                        uint8_t value_234 = 0;
                         {
-                            String value_266 = value_262;
-                            int64_t value_267 = value_263;
-                            if (value_267 < 0LL || value_267 >= (int64_t)(value_266).length) {
-                                value_264 = 0;
-                                goto value_265;
+                            String value_236 = value_232;
+                            int64_t value_237 = value_233;
+                            if (value_237 < 0LL || value_237 >= (int64_t)(value_236).length) {
+                                value_234 = 0;
+                                goto value_235;
                             }
-                            value_264 = (uint8_t)value_266.data[value_267];
-                        value_265: ;
+                            value_234 = (uint8_t)value_236.data[value_237];
+                        value_235: ;
                         }
-                        if (value_264 == 10) {
-                            int32_t* value_268 = &(value_261->line);
-                            (*value_268) = (int32_t)((uint32_t)((*value_268)) + 1u);
-                            int32_t* value_269 = &(value_261->column);
-                            (*value_269) = 1;
+                        if (value_234 == 10) {
+                            int32_t* value_238 = &(value_231->line);
+                            (*value_238) = (int32_t)((uint32_t)((*value_238)) + 1u);
+                            int32_t* value_239 = &(value_231->column);
+                            (*value_239) = 1;
                         } else {
-                            int32_t* value_270 = &(value_261->column);
-                            (*value_270) = (int32_t)((uint32_t)((*value_270)) + 1u);
+                            int32_t* value_240 = &(value_231->column);
+                            (*value_240) = (int32_t)((uint32_t)((*value_240)) + 1u);
                         }
-                        int64_t* value_271 = &(value_261->at);
-                        (*value_271) = (int64_t)((uint64_t)((*value_271)) + UINT64_C(1));
+                        int64_t* value_241 = &(value_231->at);
+                        (*value_241) = (int64_t)((uint64_t)((*value_241)) + UINT64_C(1));
                     }
                 } else {
                     int64_t length = compiler_scan_OperatorLength(source, cursor.at);
-                    TokenKind* value_272 = &(token.kind);
-                    (*value_272) = TokenKind_Operator;
+                    TokenKind* value_242 = &(token.kind);
+                    (*value_242) = TokenKind_Operator;
                     if (length == 0LL) {
-                        TokenKind* value_273 = &(token.kind);
-                        (*value_273) = TokenKind_Unknown;
+                        TokenKind* value_243 = &(token.kind);
+                        (*value_243) = TokenKind_Unknown;
                         length = 1LL;
                     }
                     int64_t index = 0LL;
                     while (index < length) {
-                        Cursor* value_274 = &(cursor);
-                        String value_275 = source;
+                        Cursor* value_244 = &(cursor);
+                        String value_245 = source;
                         {
-                            Cursor* value_277 = value_274;
-                            String value_278 = value_275;
-                            int64_t value_279 = value_277->at;
-                            uint8_t value_280 = 0;
+                            Cursor* value_247 = value_244;
+                            String value_248 = value_245;
+                            int64_t value_249 = value_247->at;
+                            uint8_t value_250 = 0;
                             {
-                                String value_282 = value_278;
-                                int64_t value_283 = value_279;
-                                if (value_283 < 0LL || value_283 >= (int64_t)(value_282).length) {
-                                    value_280 = 0;
-                                    goto value_281;
+                                String value_252 = value_248;
+                                int64_t value_253 = value_249;
+                                if (value_253 < 0LL || value_253 >= (int64_t)(value_252).length) {
+                                    value_250 = 0;
+                                    goto value_251;
                                 }
-                                value_280 = (uint8_t)value_282.data[value_283];
-                            value_281: ;
+                                value_250 = (uint8_t)value_252.data[value_253];
+                            value_251: ;
                             }
-                            if (value_280 == 10) {
-                                int32_t* value_284 = &(value_277->line);
-                                (*value_284) = (int32_t)((uint32_t)((*value_284)) + 1u);
-                                int32_t* value_285 = &(value_277->column);
-                                (*value_285) = 1;
+                            if (value_250 == 10) {
+                                int32_t* value_254 = &(value_247->line);
+                                (*value_254) = (int32_t)((uint32_t)((*value_254)) + 1u);
+                                int32_t* value_255 = &(value_247->column);
+                                (*value_255) = 1;
                             } else {
-                                int32_t* value_286 = &(value_277->column);
-                                (*value_286) = (int32_t)((uint32_t)((*value_286)) + 1u);
+                                int32_t* value_256 = &(value_247->column);
+                                (*value_256) = (int32_t)((uint32_t)((*value_256)) + 1u);
                             }
-                            int64_t* value_287 = &(value_277->at);
-                            (*value_287) = (int64_t)((uint64_t)((*value_287)) + UINT64_C(1));
+                            int64_t* value_257 = &(value_247->at);
+                            (*value_257) = (int64_t)((uint64_t)((*value_257)) + UINT64_C(1));
                         }
                         index = (int64_t)((uint64_t)index + UINT64_C(1));
                     }
@@ -855,12 +801,12 @@ compiler_scan_NextToken(String source, int64_t at, int32_t line, int32_t column)
             }
         }
     }
-    int64_t* value_288 = &(token.end);
-    (*value_288) = cursor.at;
-    int32_t* value_289 = &(token.after_line);
-    (*value_289) = cursor.line;
-    int32_t* value_290 = &(token.after_column);
-    (*value_290) = cursor.column;
+    int64_t* value_258 = &(token.end);
+    (*value_258) = cursor.at;
+    int32_t* value_259 = &(token.after_line);
+    (*value_259) = cursor.line;
+    int32_t* value_260 = &(token.after_column);
+    (*value_260) = cursor.column;
     return token;
 }
 

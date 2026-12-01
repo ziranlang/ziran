@@ -40,6 +40,10 @@ Advance :: (cursor: *Cursor, source: string) {
     cursor.at += 1
 }
 
+Punctuation :: (byte: u8) -> bool {
+    return byte == 123 || byte == 125 || byte == 40 || byte == 41 || byte == 91 || byte == 93 || byte == 44 || byte == 59
+}
+
 Contains :: (bytes: string, byte: u8) -> bool {
     for value: bytes { if value == byte { return true } }
     return false
@@ -72,7 +76,13 @@ OperatorLength :: (source: string, at: s64) -> s64 {
 #scope_export
 NextToken :: (source: string, at: s64, line: s32, column: s32) -> Scan {
     cursor: Cursor = .{at, line, column}
-    while Space(Byte(source, cursor.at)) { Advance(*cursor, source) }
+    while Space(Byte(source, cursor.at)) {
+        if source[cursor.at] == 10 {
+            cursor.line += 1
+            cursor.column = 1
+        } else { cursor.column += 1 }
+        cursor.at += 1
+    }
     token: Scan
     token.begin = cursor.at
     token.line = cursor.line
@@ -83,7 +93,9 @@ NextToken :: (source: string, at: s64, line: s32, column: s32) -> Scan {
         token.kind = .Ident
         if byte == 35 { token.kind = .Directive }
         Advance(*cursor, source)
-        while Identifier(Byte(source, cursor.at)) { Advance(*cursor, source) }
+        start := cursor.at
+        while Identifier(Byte(source, cursor.at)) { cursor.at += 1 }
+        cursor.column += cast(s32)(cursor.at - start)
     } else if Digit(byte) || (byte == 46 && Digit(Byte(source, cursor.at + 1))) {
         real := byte == 46
         hexadecimal := byte == 48 &&
@@ -96,7 +108,8 @@ NextToken :: (source: string, at: s64, line: s32, column: s32) -> Scan {
             !((current == 43 || current == 45) &&
                 Exponent(Byte(source, cursor.at - 1), hexadecimal)) { break }
             if current == 46 || Exponent(current, hexadecimal) { real = true }
-            Advance(*cursor, source)
+            cursor.at += 1
+            cursor.column += 1
         }
         token.kind = .Int
         if real { token.kind = .Float }
@@ -111,7 +124,7 @@ NextToken :: (source: string, at: s64, line: s32, column: s32) -> Scan {
                 Advance(*cursor, source)
             } else if current == byte { break }
         }
-    } else if Contains("{}()[],;", byte) ||
+    } else if Punctuation(byte) ||
     (byte == 58 && Byte(source, cursor.at + 1) != 58 && Byte(source, cursor.at + 1) != 61) {
         token.kind = .Punct
         Advance(*cursor, source)

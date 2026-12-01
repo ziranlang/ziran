@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native Go conversion supports ordered `slices.BinarySearch`, preserving
+  duplicate insertion indexes, floating-point NaN ordering and managed string
+  targets through the existing runtime.
+- A procedure-typed field or value can be initialized or assigned `null`, as
+  it could already be compared with `null`.
 - Native Go conversion supports scalar and record slice literals, including
   keyed placement, named slices and empty non-nil slices, with managed backing
   storage retained across allocating element initializers.

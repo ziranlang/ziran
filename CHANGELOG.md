@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Programs without TypeScript imports no longer pay for a separate TypeScript
+  discovery pass: the compiler reports the TypeScript files native modules
+  import during its own load, and `ziran` converts them and runs it once more.
+
 - TypeScript `await` works inside larger expressions: arithmetic, call
   arguments, `&&`, `||`, `??` and `?:`, `throw`, assignments, initializers and
   numeric array literals, keeping JavaScript's evaluation order.

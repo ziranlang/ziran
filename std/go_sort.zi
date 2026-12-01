@@ -1,0 +1,585 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+GoSortCompare :: #type (gc: *GoContext, env: *void, left: *void, right: *void) -> s64;
+GoSortTarget :: #type (gc: *GoContext, env: *void, element: *void, target: *void) -> s64;
+GoSortLess :: #type (gc: *GoContext, env: *void, i: s64, j: s64) -> bool;
+GoSortSwap :: #type (gc: *GoContext, env: *void, i: s64, j: s64) -> void;
+GoSortPredicate :: #type (gc: *GoContext, env: *void, i: s64) -> bool;
+
+#scope_file
+ModeCompare :: 0;
+ModeOrdered :: 1;
+ModeSlice :: 2;
+ModeInterface :: 3;
+
+UnknownHint :: 0;
+IncreasingHint :: 1;
+DecreasingHint :: 2;
+
+Sorter :: struct {
+    gc: *GoContext
+    mode: s64
+    data: *void
+    size: s64
+    elem: *GoType
+    compare: GoFunc(GoSortCompare)
+    less: GoFunc(GoSortLess)
+    swap: GoFunc(GoSortSwap)
+}
+
+Slot :: (s: *Sorter, index: s64) -> *void {
+    return cast(*void)(cast(u64)s.data + cast(u64)(index * s.size))
+}
+
+IsNan :: (type: *GoType, at: *void) -> bool {
+    if type.kind == .Float64 {
+        value := (cast(*float64)at).*
+        return value != value
+    }
+    if type.kind == .Float32 {
+        value := (cast(*float32)at).*
+        return value != value
+    }
+    return false
+}
+
+ReadSigned :: (at: *void, size: s64) -> s64 {
+    if size == 1 { return cast(s64)(cast(*s8)at).* }
+    if size == 2 { return cast(s64)(cast(*s16)at).* }
+    if size == 4 { return cast(s64)(cast(*s32)at).* }
+    return (cast(*s64)at).*
+}
+
+ReadUnsigned :: (at: *void, size: s64) -> u64 {
+    if size == 1 { return cast(u64)(cast(*u8)at).* }
+    if size == 2 { return cast(u64)(cast(*u16)at).* }
+    if size == 4 { return cast(u64)(cast(*u32)at).* }
+    return (cast(*u64)at).*
+}
+
+ReadFloat :: (type: *GoType, at: *void) -> float64 {
+    if type.kind == .Float32 { return cast(float64)(cast(*float32)at).* }
+    return (cast(*float64)at).*
+}
+
+CompareText :: (left: *void, right: *void) -> s64 {
+    leftText := cast(*string)left
+    rightText := cast(*string)right
+    leftCount := (<<leftText).count
+    rightCount := (<<rightText).count
+    a := (cast(**u8)left).*
+    b := (cast(**u8)right).*
+    count := leftCount
+    if rightCount < count { count = rightCount }
+    for index: cast(s64)0..count - 1 {
+        if a[index] < b[index] { return -1 }
+        if a[index] > b[index] { return 1 }
+    }
+    if leftCount < rightCount { return -1 }
+    if leftCount > rightCount { return 1 }
+    return 0
+}
+
+OrderedLess :: (type: *GoType, left: *void, right: *void) -> bool {
+    kind := type.kind
+    if kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 {
+        return ReadSigned(left, type.size) < ReadSigned(right, type.size)
+    }
+    if kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr {
+        return ReadUnsigned(left, type.size) < ReadUnsigned(right, type.size)
+    }
+    if kind == .Float32 || kind == .Float64 {
+        a := ReadFloat(type, left)
+        b := ReadFloat(type, right)
+        return a < b || (a != a && b == b)
+    }
+    if kind == .String { return CompareText(left, right) < 0 }
+    GoFatalAbort("Go runtime: slices.Sort element type is not ordered")
+    return false
+}
+
+OrderedEqual :: (type: *GoType, left: *void, right: *void) -> bool {
+    kind := type.kind
+    if kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 {
+        return ReadSigned(left, type.size) == ReadSigned(right, type.size)
+    }
+    if kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr {
+        return ReadUnsigned(left, type.size) == ReadUnsigned(right, type.size)
+    }
+    if kind == .Float32 || kind == .Float64 { return ReadFloat(type, left) == ReadFloat(type, right) }
+    if kind == .String { return CompareText(left, right) == 0 }
+    GoFatalAbort("Go runtime: slices.Sort element type is not ordered")
+    return false
+}
+
+Less :: (s: *Sorter, i: s64, j: s64) -> bool {
+    if s.mode == ModeCompare {
+        GoFuncCheck(s.gc, s.compare)
+        return s.compare.code(s.gc, s.compare.env, Slot(s, i), Slot(s, j)) < 0
+    }
+    if s.mode == ModeOrdered { return OrderedLess(s.elem, Slot(s, i), Slot(s, j)) }
+    GoFuncCheck(s.gc, s.less)
+    return s.less.code(s.gc, s.less.env, i, j)
+}
+
+Swap :: (s: *Sorter, i: s64, j: s64) {
+    if s.mode == ModeInterface {
+        GoFuncCheck(s.gc, s.swap)
+        s.swap.code(s.gc, s.swap.env, i, j)
+        return
+    }
+    if i == j { return }
+    left := Slot(s, i)
+    right := Slot(s, j)
+    if s.size % 8 == 0 {
+        a := cast(*u64)left
+        b := cast(*u64)right
+        for index: cast(s64)0..s.size / 8 - 1 {
+            held := a[index]
+            a[index] = b[index]
+            b[index] = held
+        }
+        return
+    }
+    a := cast(*u8)left
+    b := cast(*u8)right
+    for index: cast(s64)0..s.size - 1 {
+        held := a[index]
+        a[index] = b[index]
+        b[index] = held
+    }
+}
+
+BitsLen :: (value: s64) -> s64 {
+    count: s64 = 0
+    rest := cast(u64)value
+    while rest != 0 {
+        count += 1
+        rest = rest >> 1
+    }
+    return count
+}
+
+InsertionSort :: (s: *Sorter, a: s64, b: s64) {
+    for i: a + 1..b - 1 {
+        j := i
+        while j > a && Less(s, j, j - 1) {
+            Swap(s, j, j - 1)
+            j -= 1
+        }
+    }
+}
+
+SiftDown :: (s: *Sorter, lo: s64, hi: s64, first: s64) {
+    root := lo
+    while true {
+        child := 2 * root + 1
+        if child >= hi { return }
+        if child + 1 < hi && Less(s, first + child, first + child + 1) { child += 1 }
+        if !Less(s, first + root, first + child) { return }
+        Swap(s, first + root, first + child)
+        root = child
+    }
+}
+
+HeapSort :: (s: *Sorter, a: s64, b: s64) {
+    first := a
+    hi := b - a
+    i := (hi - 1) / 2
+    while i >= 0 {
+        SiftDown(s, i, hi, first)
+        i -= 1
+    }
+    i = hi - 1
+    while i >= 0 {
+        Swap(s, first, first + i)
+        SiftDown(s, 0, i, first)
+        i -= 1
+    }
+}
+
+Partition :: (s: *Sorter, a: s64, b: s64, pivot: s64, alreadyPartitioned: *bool) -> s64 {
+    Swap(s, a, pivot)
+    i := a + 1
+    j := b - 1
+    while i <= j && Less(s, i, a) { i += 1 }
+    while i <= j && !Less(s, j, a) { j -= 1 }
+    if i > j {
+        Swap(s, j, a)
+        <<alreadyPartitioned = true
+        return j
+    }
+    Swap(s, i, j)
+    i += 1
+    j -= 1
+    while true {
+        while i <= j && Less(s, i, a) { i += 1 }
+        while i <= j && !Less(s, j, a) { j -= 1 }
+        if i > j { break }
+        Swap(s, i, j)
+        i += 1
+        j -= 1
+    }
+    Swap(s, j, a)
+    <<alreadyPartitioned = false
+    return j
+}
+
+PartitionEqual :: (s: *Sorter, a: s64, b: s64, pivot: s64) -> s64 {
+    Swap(s, a, pivot)
+    i := a + 1
+    j := b - 1
+    while true {
+        while i <= j && !Less(s, a, i) { i += 1 }
+        while i <= j && Less(s, a, j) { j -= 1 }
+        if i > j { break }
+        Swap(s, i, j)
+        i += 1
+        j -= 1
+    }
+    return i
+}
+
+PartialInsertionSort :: (s: *Sorter, a: s64, b: s64) -> bool {
+    i := a + 1
+    for step: cast(s64)0..4 {
+        while i < b && !Less(s, i, i - 1) { i += 1 }
+        if i == b { return true }
+        if b - a < 50 { return false }
+        Swap(s, i, i - 1)
+        if i - a >= 2 {
+            j := i - 1
+            while j >= 1 {
+                if !Less(s, j, j - 1) { break }
+                Swap(s, j, j - 1)
+                j -= 1
+            }
+        }
+        if b - i >= 2 {
+            j := i + 1
+            while j < b {
+                if !Less(s, j, j - 1) { break }
+                Swap(s, j, j - 1)
+                j += 1
+            }
+        }
+    }
+    return false
+}
+
+BreakPatterns :: (s: *Sorter, a: s64, b: s64) {
+    length := b - a
+    if length >= 8 {
+        random := cast(u64)length
+        modulus := cast(u64)1 << cast(u64)BitsLen(length)
+        index := a + (length / 4) * 2 - 1
+        for i: cast(s64)0..2 {
+            random = random ^ (random << 13)
+            random = random ^ (random >> 7)
+            random = random ^ (random << 17)
+            other := cast(s64)(random & (modulus - 1))
+            if other >= length { other -= length }
+            Swap(s, index + i, a + other)
+        }
+    }
+}
+
+Order2 :: (s: *Sorter, a: s64, b: s64, swaps: *s64, low: *s64, high: *s64) {
+    if Less(s, b, a) {
+        <<swaps += 1
+        <<low = b
+        <<high = a
+        return
+    }
+    <<low = a
+    <<high = b
+}
+
+Median :: (s: *Sorter, a: s64, b: s64, c: s64, swaps: *s64) -> s64 {
+    x := a
+    y := b
+    z := c
+    Order2(s, x, y, swaps, *x, *y)
+    Order2(s, y, z, swaps, *y, *z)
+    Order2(s, x, y, swaps, *x, *y)
+    return y
+}
+
+ChoosePivot :: (s: *Sorter, a: s64, b: s64, hint: *s64) -> s64 {
+    l := b - a
+    swaps: s64 = 0
+    i := a + l / 4 * 1
+    j := a + l / 4 * 2
+    k := a + l / 4 * 3
+    if l >= 8 {
+        if l >= 50 {
+            i = Median(s, i - 1, i, i + 1, *swaps)
+            j = Median(s, j - 1, j, j + 1, *swaps)
+            k = Median(s, k - 1, k, k + 1, *swaps)
+        }
+        j = Median(s, i, j, k, *swaps)
+    }
+    if swaps == 0 {
+        <<hint = IncreasingHint
+    } else if swaps == 12 {
+        <<hint = DecreasingHint
+    } else {
+        <<hint = UnknownHint
+    }
+    return j
+}
+
+ReverseRange :: (s: *Sorter, a: s64, b: s64) {
+    i := a
+    j := b - 1
+    while i < j {
+        Swap(s, i, j)
+        i += 1
+        j -= 1
+    }
+}
+
+Pdqsort :: (s: *Sorter, start: s64, end: s64, bad: s64) {
+    a := start
+    b := end
+    limit := bad
+    wasBalanced := true
+    wasPartitioned := true
+    while true {
+        length := b - a
+        if length <= 12 {
+            InsertionSort(s, a, b)
+            return
+        }
+        if limit == 0 {
+            HeapSort(s, a, b)
+            return
+        }
+        if !wasBalanced {
+            BreakPatterns(s, a, b)
+            limit -= 1
+        }
+        hint: s64 = UnknownHint
+        pivot := ChoosePivot(s, a, b, *hint)
+        if hint == DecreasingHint {
+            ReverseRange(s, a, b)
+            pivot = (b - 1) - (pivot - a)
+            hint = IncreasingHint
+        }
+        if wasBalanced && wasPartitioned && hint == IncreasingHint {
+            if PartialInsertionSort(s, a, b) { return }
+        }
+        if a > 0 && !Less(s, a - 1, pivot) {
+            a = PartitionEqual(s, a, b, pivot)
+            continue
+        }
+        alreadyPartitioned := false
+        mid := Partition(s, a, b, pivot, *alreadyPartitioned)
+        wasPartitioned = alreadyPartitioned
+        leftLength := mid - a
+        rightLength := b - mid
+        balanceThreshold := length / 8
+        if leftLength < rightLength {
+            wasBalanced = leftLength >= balanceThreshold
+            Pdqsort(s, a, mid, limit)
+            a = mid + 1
+        } else {
+            wasBalanced = rightLength >= balanceThreshold
+            Pdqsort(s, mid + 1, b, limit)
+            b = mid
+        }
+    }
+}
+
+SwapRange :: (s: *Sorter, a: s64, b: s64, n: s64) {
+    for i: cast(s64)0..n - 1 { Swap(s, a + i, b + i) }
+}
+
+Rotate :: (s: *Sorter, a: s64, m: s64, b: s64) {
+    i := m - a
+    j := b - m
+    while i != j {
+        if i > j {
+            SwapRange(s, m - i, m, j)
+            i -= j
+        } else {
+            SwapRange(s, m - i, m + j - i, i)
+            j -= i
+        }
+    }
+    SwapRange(s, m - i, m, i)
+}
+
+SymMerge :: (s: *Sorter, a: s64, m: s64, b: s64) {
+    if m - a == 1 {
+        i := m
+        j := b
+        while i < j {
+            h := (i + j) / 2
+            if Less(s, h, a) { i = h + 1 } else { j = h }
+        }
+        k := a
+        while k < i - 1 {
+            Swap(s, k, k + 1)
+            k += 1
+        }
+        return
+    }
+    if b - m == 1 {
+        i := a
+        j := m
+        while i < j {
+            h := (i + j) / 2
+            if !Less(s, m, h) { i = h + 1 } else { j = h }
+        }
+        k := m
+        while k > i {
+            Swap(s, k, k - 1)
+            k -= 1
+        }
+        return
+    }
+    mid := (a + b) / 2
+    n := mid + m
+    start: s64 = 0
+    r: s64 = 0
+    if m > mid {
+        start = n - b
+        r = mid
+    } else {
+        start = a
+        r = m
+    }
+    p := n - 1
+    while start < r {
+        c := (start + r) / 2
+        if !Less(s, p - c, c) { start = c + 1 } else { r = c }
+    }
+    end := n - start
+    if start < m && m < end { Rotate(s, start, m, end) }
+    if a < start && start < mid { SymMerge(s, a, start, mid) }
+    if mid < end && end < b { SymMerge(s, mid, end, b) }
+}
+
+Stable :: (s: *Sorter, n: s64) {
+    blockSize: s64 = 20
+    a: s64 = 0
+    b := blockSize
+    while b <= n {
+        InsertionSort(s, a, b)
+        a = b
+        b += blockSize
+    }
+    InsertionSort(s, a, n)
+    while blockSize < n {
+        a = 0
+        b = 2 * blockSize
+        while b <= n {
+            SymMerge(s, a, a + blockSize, b)
+            a = b
+            b += 2 * blockSize
+        }
+        m := a + blockSize
+        if m < n { SymMerge(s, a, m, n) }
+        blockSize *= 2
+    }
+}
+
+ElementSorter :: (gc: *GoContext, x: GoSlice, elem: *GoType, mode: s64) -> Sorter {
+    result: Sorter
+    result.gc = gc
+    result.mode = mode
+    result.data = x.data
+    result.size = elem.size
+    result.elem = elem
+    return result
+}
+
+#scope_export
+GoSlicesSortFunc :: (gc: *GoContext, x: GoSlice, elem: *GoType, cmp: GoFunc(GoSortCompare)) {
+    s := ElementSorter(gc, x, elem, ModeCompare)
+    s.compare = cmp
+    Pdqsort(*s, 0, x.count, BitsLen(x.count))
+}
+
+GoSlicesSortStableFunc :: (gc: *GoContext, x: GoSlice, elem: *GoType, cmp: GoFunc(GoSortCompare)) {
+    s := ElementSorter(gc, x, elem, ModeCompare)
+    s.compare = cmp
+    Stable(*s, x.count)
+}
+
+GoSlicesSort :: (gc: *GoContext, x: GoSlice, elem: *GoType) {
+    s := ElementSorter(gc, x, elem, ModeOrdered)
+    Pdqsort(*s, 0, x.count, BitsLen(x.count))
+}
+
+GoSlicesBinarySearch :: (gc: *GoContext, x: GoSlice, elem: *GoType, target: *void) -> (index: s64, found: bool) {
+    s := ElementSorter(gc, x, elem, ModeOrdered)
+    i: s64 = 0
+    j := x.count
+    while i < j {
+        h := (i + j) / 2
+        if OrderedLess(elem, Slot(*s, h), target) { i = h + 1 } else { j = h }
+    }
+    if i >= x.count { return i, false }
+    at := Slot(*s, i)
+    return i, OrderedEqual(elem, at, target) || (IsNan(elem, at) && IsNan(elem, target))
+}
+
+GoSlicesBinarySearchFunc :: (gc: *GoContext, x: GoSlice, elem: *GoType, target: *void, cmp: GoFunc(GoSortTarget)) -> (index: s64, found: bool) {
+    s := ElementSorter(gc, x, elem, ModeCompare)
+    i: s64 = 0
+    j := x.count
+    while i < j {
+        h := (i + j) / 2
+        GoFuncCheck(gc, cmp)
+        if cmp.code(gc, cmp.env, Slot(*s, h), target) < 0 { i = h + 1 } else { j = h }
+    }
+    if i >= x.count { return i, false }
+    return i, cmp.code(gc, cmp.env, Slot(*s, i), target) == 0
+}
+
+GoSortSlice :: (gc: *GoContext, x: GoSlice, elem: *GoType, less: GoFunc(GoSortLess)) {
+    s := ElementSorter(gc, x, elem, ModeSlice)
+    s.less = less
+    Pdqsort(*s, 0, x.count, BitsLen(x.count))
+}
+
+GoSortSliceStable :: (gc: *GoContext, x: GoSlice, elem: *GoType, less: GoFunc(GoSortLess)) {
+    s := ElementSorter(gc, x, elem, ModeSlice)
+    s.less = less
+    Stable(*s, x.count)
+}
+
+GoSortSort :: (gc: *GoContext, n: s64, less: GoFunc(GoSortLess), swap: GoFunc(GoSortSwap)) {
+    if n <= 1 { return }
+    s: Sorter
+    s.gc = gc
+    s.mode = ModeInterface
+    s.less = less
+    s.swap = swap
+    Pdqsort(*s, 0, n, BitsLen(n))
+}
+
+GoSortStable :: (gc: *GoContext, n: s64, less: GoFunc(GoSortLess), swap: GoFunc(GoSortSwap)) {
+    s: Sorter
+    s.gc = gc
+    s.mode = ModeInterface
+    s.less = less
+    s.swap = swap
+    Stable(*s, n)
+}
+
+GoSortSearch :: (gc: *GoContext, n: s64, predicate: GoFunc(GoSortPredicate)) -> s64 {
+    i: s64 = 0
+    j := n
+    while i < j {
+        h := (i + j) / 2
+        GoFuncCheck(gc, predicate)
+        if !predicate.code(gc, predicate.env, h) { i = h + 1 } else { j = h }
+    }
+    return i
+}

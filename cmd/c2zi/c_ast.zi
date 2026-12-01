@@ -25,6 +25,7 @@ CTranslation :: struct {
     locals: Vec(CLocal)
     expression_values: Vec(CExpressionValue)
     address_taken: Vec(string)
+    record_aliases: Vec(CRecordAlias)
     slice_types: Vec(CSliceType)
     external_bindings: []CExternalBinding
     imports: Vec(s32)
@@ -76,6 +77,7 @@ CProcedureType :: struct {
     declaration: string
 }
 
+CRecordAlias :: struct { key: string; base: string }
 CForeignImport :: struct { symbol: string; library: string; name: string; declaration: string }
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
 

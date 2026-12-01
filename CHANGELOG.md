@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- `std/go_bits` and `std/go_math` add Go's `math/bits` and `math` for
+  converted code. `math` is Go's portable implementation, the code Go runs on
+  wasm, and matches it bit for bit: elementary, trigonometric, hyperbolic,
+  error, gamma and Bessel functions, `FMA`, `Frexp`/`Ldexp`, rounding and the
+  float bit conversions. `bits.Div` and `bits.Rem` panic like Go on a zero
+  divisor or an overflowing quotient.
+- c2zi converts static locals and static const tables (including records with string fields) to file-private globals, inverts the module startup zi2c and zi2go emit for runtime global initializers, and names anonymous records reached through arrays consistently.
+
 - Native Go executables initialize packages in Go's order: variable
   initializers, then `init` functions, imported packages first, with managed
   package globals in per-session storage.

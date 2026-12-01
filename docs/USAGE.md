@@ -70,9 +70,20 @@ identities, including packages with the same file and declaration names.
 Native aliases use their checked target types; defined scalar storage uses its
 underlying representation while boxed values retain their Go type identity.
 Addressed record and array literals use traced private storage. Dependency
-packages with runtime variable initializers or `init` functions still report
-unsupported diagnostics, including type-only imports. Managed package globals
-require per-session storage and remain unsupported.
+module identities use compact internal names reserved against authored names,
+so generic specialization names remain within backend limits.
+
+Native executables evaluate package variable initializers in Go's checked
+order, then run each package's `init` functions in source order. Imported
+packages initialize first, including blank imports, type-only imports and
+import-only intermediate packages. Managed executables allocate and root all
+supported global storage in the execution session before initialization;
+closures, interfaces and pointer-bearing global values remain traced until
+the session ends. Each session starts with zeroed storage and runs its own
+initializers. Statically initialized value literals keep their ordinary native
+bindings when the package needs no managed session. Zero-size global storage and initializers using unsupported Go
+features still report diagnostics. Tooling-only `go:generate` comments do not
+affect conversion and their commands are never executed.
 
 Native Go conversion also boxes named records, fixed arrays and slice views
 with session-owned recursive type metadata. Assertions preserve defined-type
@@ -99,8 +110,7 @@ conversions, including calls through supported function values and interface
 methods. Map assignment targets and named results remain unsupported.
 
 Generic, variadic and multiple-result closure calls, named closure results,
-managed globals and captured three-clause loop initializer variables remain
-unsupported and report a diagnostic at the Go source. Ordinary Go library
+and captured three-clause loop initializer variables remain unsupported and report a diagnostic at the Go source. Ordinary Go library
 exports over managed code report `go2zi.managed_export`: native bindings need
 an explicit caller-owned execution session, and returned managed values must
 remain within that session's lifetime. The session binding adapter is not yet

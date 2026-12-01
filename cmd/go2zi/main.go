@@ -331,6 +331,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		c.uses[ref]++
 	}
 	c.pkg, c.files = pkg, astFiles
+	c.nativeInitOrder = append([]*types.Initializer(nil), c.info.InitOrder...)
 	c.dependencies, _ = resolver.(*checkedSourceImporter)
 	return c, nil
 }
@@ -428,7 +429,7 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 		return os.Open(file)
 	})
 	if nativeSources {
-		return &checkedSourceImporter{compiled: compiled, packages: sources, checked: make(map[string]*types.Package), files: make(map[*types.Package][]*ast.File), loading: make(map[string]bool), fset: fset, info: info, sizes: types.SizesFor("gc", profile.GOARCH)}, nil
+		return &checkedSourceImporter{compiled: compiled, packages: sources, checked: make(map[string]*types.Package), files: make(map[*types.Package][]*ast.File), initializers: make(map[*types.Package][]*types.Initializer), loading: make(map[string]bool), fset: fset, info: info, sizes: types.SizesFor("gc", profile.GOARCH)}, nil
 	}
 	return compiled, nil
 }

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- TypeScript and TSX checks project the native API visible to each importer.
+  Unused file-private imports no longer block conversion when they contain an
+  unsupported native type.
+
+- `CPU` has a `.ARMV7` value: `--target-cpu armv7` selects it, an ARMv7 host
+  reports it as `Compiler.HostCPU`, std's ARM code paths use it, and the
+  Android ARMv7 build passes it. Before, plain Linux ARMv7 reported `.NONE`.
+
+- Native variadic parameters (`..T`) project to TypeScript rest parameters
+  (`...name: T[]`), and `..any` to `...name: unknown[]`.
+
 - `ziran build --target=ts` exports a project to TypeScript through `zi2ts`,
   loading packages from the project's package map as the other build targets
   do; `--export`, `--entry`, `--checks` and `--roundtrip` pass through. A

@@ -90,6 +90,16 @@ runs natively.
   checker uses go2zi's precise tracing GC within the converted Go heap.
   Require equivalent resolution, diagnostics and generated artifacts from both
   builds before shipping the native build with no Go dependency.
+- **Per-symbol native projection.** Project native APIs from requested
+  TypeScript symbols and their checked signature dependencies. Named imports
+  request their bindings; namespace member uses request resolved members,
+  while namespace reflection or escape requests the visible namespace. Carry
+  requester package identity through re-exports and deduplicate declarations
+  by native symbol and view. Keep a precise authored diagnostic when a
+  requested dependency cannot be represented. Fixture: a desktop TypeScript
+  import of a module with an unrelated public `#program_export` taking
+  `*JniEnv` does not project that callback, while explicitly requesting a
+  signature that reaches an unsupported native union still reports it.
 - **Complete TypeScript semantics.** Keep full upstream TypeScript semantics
   in ordinary TypeScript modules and explicit ownership and borrow checks at
   typed native boundaries. Represent optional members and `T | null |

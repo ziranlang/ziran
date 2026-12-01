@@ -191,6 +191,7 @@
   <url><loc>https://ziran-lang.org/std/timer_linux</loc></url>
   <url><loc>https://ziran-lang.org/std/toml_document</loc></url>
   <url><loc>https://ziran-lang.org/std/tuple</loc></url>
+  <url><loc>https://ziran-lang.org/std/typescript_async</loc></url>
   <url><loc>https://ziran-lang.org/std/typescript_classes</loc></url>
   <url><loc>https://ziran-lang.org/std/typescript_closures</loc></url>
   <url><loc>https://ziran-lang.org/std/typescript_exceptions</loc></url>

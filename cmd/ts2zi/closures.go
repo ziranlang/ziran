@@ -666,6 +666,9 @@ func (l *lowerer) closureMissingParameter(parameter *ast.Node, index int) string
 }
 
 func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool) {
+	if l.asyncEntry(plan, name, public) {
+		return
+	}
 	plan.emittedEntry = name
 	scope := l.closureScopes[plan.node]
 	l.closureStack = append(l.closureStack, scope)
@@ -1205,7 +1208,7 @@ func (l *lowerer) finishClosureAnalysis(file *ast.SourceFile) bool {
 		if len(plan.fields) != 0 {
 			plan.valueUsed = true
 		}
-		if plan.valueUsed {
+		if plan.valueUsed || asyncFunction(plan.node) {
 			l.closureValues = true
 		}
 	}
@@ -1386,7 +1389,22 @@ func (l *lowerer) emitClosureMainWrapper(node *ast.Node, name string) {
 	}
 	l.closureLine("#scope_export")
 	l.closureLine(name + " :: ()" + resultType + " {")
-	l.closureLine("    return " + name + "_body(EnsureRealm())")
+	if drain := l.asyncDrain("__ts_context"); drain != nil {
+		l.closureLine("    __ts_context := EnsureRealm()")
+		if resultType != "" {
+			l.closureLine("    __ts_result := " + name + "_body(__ts_context)")
+		} else {
+			l.closureLine("    " + name + "_body(__ts_context)")
+		}
+		for _, line := range drain {
+			l.closureLine(line)
+		}
+		if resultType != "" {
+			l.closureLine("    return __ts_result")
+		}
+	} else {
+		l.closureLine("    return " + name + "_body(EnsureRealm())")
+	}
 	l.closureLine("}")
 	priorBody, priorFrame, priorEntry, priorPending := l.body, l.frame, l.closureEntry, l.closurePending
 	mainSlots := 0

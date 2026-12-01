@@ -742,7 +742,7 @@ func (l *lowerer) tryStatement(node *ast.Node) {
 		thrown := r.routed[0][pendingThrow]
 		exclusive := !normal && r.routed[0] == [4]bool{pendingThrow: true}
 		if !exclusive {
-			l.line(clause, "if "+r.pending+".kind == .Throw {")
+			l.line(clause, "if "+r.pending+".kind == .Throw"+l.asyncCatchEntry(clause)+" {")
 		} else {
 			l.line(clause, "{")
 		}
@@ -752,7 +752,9 @@ func (l *lowerer) tryStatement(node *ast.Node) {
 				return
 			}
 			l.exceptions.catches[l.check.GetSymbolAtLocation(decl.Name())] = true
-			l.line(decl, l.binding(decl.Name())+": "+l.scalarOperation("Value")+" = "+r.pending+".value")
+			if !l.asyncCatchBinding(decl, r.pending+".value") {
+				l.line(decl, l.binding(decl.Name())+": "+l.scalarOperation("Value")+" = "+r.pending+".value")
+			}
 		}
 		l.line(clause, r.pending+" = "+l.scalarOperation("PendingCompletion")+".{}")
 		if h.completion != "<<__ts_output" {

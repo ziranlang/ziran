@@ -1,0 +1,466 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_platform"
+#import "hash_map"
+
+#scope_file
+UnregisteredText :: "Go runtime: type descriptor is not registered in this context";
+
+StringView :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+Concat :: (parts: []string) -> string {
+    text: Vec(u8)
+    for parts { BuilderAppend(text, it) }
+    return BuilderFinish(text)
+}
+
+CompareText :: (left: string, right: string) -> s64 {
+    count := left.count
+    if right.count < count { count = right.count }
+    for index: cast(s64)0..count - 1 {
+        a := left[index]
+        b := right[index]
+        if a < b { return -1 }
+        if a > b { return 1 }
+    }
+    if left.count < right.count { return -1 }
+    if left.count > right.count { return 1 }
+    return 0
+}
+
+MethodDisplay :: (name: string) -> string {
+    cut: s64 = -1
+    for index: cast(s64)0..name.count - 1 {
+        if name[index] == 46 { cut = index }
+    }
+    if cut < 0 { return name }
+    return name[cut + 1:name.count]
+}
+
+Mix :: (value: u64) -> u64 {
+    z := value + 11400714819323198485
+    z = (z ^ (z >> 30)) * 13787848793156543929
+    z = (z ^ (z >> 27)) * 10723151780598845931
+    return z ^ (z >> 31)
+}
+
+HashBits :: (bits: u64, seed: u64) -> u64 {
+    return Mix(seed ^ Mix(bits))
+}
+
+NanHash :: (gc: *GoContext, seed: u64) -> u64 {
+    gc.values.nanState = Mix(gc.values.nanState + 1)
+    return Mix(seed ^ gc.values.nanState)
+}
+
+RequireValues :: (gc: *GoContext) {
+    if gc == null || !gc.heap.ready || gc.heap.dead { GoFatalAbort("Go collector: runtime invariant failed") }
+    if !gc.values.ready { ValuesBegin(gc) }
+}
+
+Bound :: (gc: *GoContext, type: *GoType) {
+    if type == null || type.owner != gc || type.canonical == null { GoFatalAbort(UnregisteredText) }
+}
+
+Canon :: (type: *GoType) -> *GoType {
+    if type.canonical == null { GoFatalAbort(UnregisteredText) }
+    return type.canonical
+}
+
+FirstMissing :: (inter: *GoType, type: *GoType) -> s64 {
+    have := type.methods
+    at: s64 = 0
+    for index: cast(s64)0..inter.methods.count - 1 {
+        want := inter.methods[index]
+        while at < have.count && CompareText(have[at].name, want.name) < 0 { at += 1 }
+        if at >= have.count { return index }
+        if have[at].name != want.name || have[at].signature != want.signature { return index }
+    }
+    return -1
+}
+
+BuildItab :: (gc: *GoContext, inter: *GoType, type: *GoType) -> *GoItab {
+    if FirstMissing(inter, type) >= 0 { return null }
+    slot := cast(s64)size_of(GoMethodCode)
+    bytes := cast(s64)size_of(GoItab) + inter.methods.count * slot
+    block: Vec(u64)
+    if !VecResize(block, (bytes + 7) / 8) { GoFatalAbort("Go collector: allocation failed") }
+    if !VecPush(gc.values.itabBlocks, block) { GoFatalAbort("Go collector: allocation failed") }
+    last := gc.values.itabBlocks.count - 1
+    base := cast(u64)*gc.values.itabBlocks[last][0]
+    tab := cast(*GoItab)base
+    tab.inter = inter
+    tab.type = type
+    codes := cast(*GoMethodCode)(base + cast(u64)size_of(GoItab))
+    have := type.methods
+    at: s64 = 0
+    for index: cast(s64)0..inter.methods.count - 1 {
+        while have[at].name != inter.methods[index].name { at += 1 }
+        codes[index] = have[at].code
+    }
+    return tab
+}
+
+PanicText :: (text: string) {
+    parts := string.["panic: ", text]
+    GoPanicExit(Concat(parts[:]))
+}
+
+ConversionPanic :: (source: string, have: *GoType, want: *GoType) {
+    if have == null {
+        parts := string.["interface conversion: ", source, " is nil, not ", want.name]
+        PanicText(Concat(parts[:]))
+    }
+    parts := string.["interface conversion: ", source, " is ", have.name, ", not ", want.name]
+    PanicText(Concat(parts[:]))
+}
+
+MissingPanic :: (inter: *GoType, have: *GoType) {
+    if have == null {
+        parts := string.["interface conversion: interface is nil, not ", inter.name]
+        PanicText(Concat(parts[:]))
+    }
+    missing := FirstMissing(Canon(inter), Canon(have))
+    parts := string.["interface conversion: ", have.name, " is not ", inter.name, ": missing method ", MethodDisplay(inter.methods[missing].name)]
+    PanicText(Concat(parts[:]))
+}
+
+NotImplemented :: (inter: *GoType, type: *GoType) {
+    parts := string.["Go runtime: ", type.name, " does not implement ", inter.name]
+    GoFatalAbort(Concat(parts[:]))
+}
+
+EndLayout :: (gc: *GoContext, layout: s32) -> s32 {
+    if !GoLayoutEnd(*gc.registry, layout) { GoFatalAbort("Go collector: invalid layout") }
+    return layout
+}
+
+InterfaceType :: (type: *GoType, key: string, methods: []GoMethod, layout: s32) {
+    type.key = key
+    type.name = key
+    type.kind = .Interface
+    type.size = cast(s64)size_of(GoIface)
+    type.layout = layout
+    type.direct = false
+    type.equal = GoEqualIface
+    type.hash = GoHashIface
+    type.methods = methods
+}
+
+ValuesBegin :: (gc: *GoContext) {
+    values := *gc.values
+    word := cast(s64)size_of(*void)
+    values.bytesLayout = EndLayout(gc, GoLayoutBegin(*gc.registry, 1, 1))
+    values.stringLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(string), word)
+    GoLayoutPointer(*gc.registry, values.stringLayout, 0)
+    unused EndLayout(gc, values.stringLayout)
+    values.anyLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoAny), word)
+    GoLayoutPointer(*gc.registry, values.anyLayout, word)
+    unused EndLayout(gc, values.anyLayout)
+    values.funcLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoFunc(GoMethodCode)), word)
+    GoLayoutPointer(*gc.registry, values.funcLayout, cast(s64)size_of(GoMethodCode))
+    unused EndLayout(gc, values.funcLayout)
+    values.ready = true
+    values.errorMethods[0] = .{name = "Error", signature = "func() string"}
+    InterfaceType(*values.errorType, "error", values.errorMethods[:], values.anyLayout)
+    GoTypeRegister(gc, *values.errorType)
+    values.stringerMethods[0] = .{name = "String", signature = "func() string"}
+    InterfaceType(*values.stringerType, "fmt.Stringer", values.stringerMethods[:], values.anyLayout)
+    GoTypeRegister(gc, *values.stringerType)
+}
+
+#scope_export
+GoLayoutBytes :: (gc: *GoContext) -> s32 {
+    RequireValues(gc)
+    return gc.values.bytesLayout
+}
+
+GoLayoutString :: (gc: *GoContext) -> s32 {
+    RequireValues(gc)
+    return gc.values.stringLayout
+}
+
+GoLayoutAny :: (gc: *GoContext) -> s32 {
+    RequireValues(gc)
+    return gc.values.anyLayout
+}
+
+GoLayoutFunc :: (gc: *GoContext) -> s32 {
+    RequireValues(gc)
+    return gc.values.funcLayout
+}
+
+GoErrorType :: (gc: *GoContext) -> *GoType {
+    RequireValues(gc)
+    return *gc.values.errorType
+}
+
+GoStringerType :: (gc: *GoContext) -> *GoType {
+    RequireValues(gc)
+    return *gc.values.stringerType
+}
+
+GoStringData :: (text: string) -> *void {
+    return (cast(**void)*text).*
+}
+
+GoStringAt :: (at: *void) -> string {
+    source := cast(*string)at
+    count := (<<source).count
+    if count == 0 { return "" }
+    data := (cast(**u8)at).*
+    return StringView(data[0:count])
+}
+
+GoTypeRegister :: (gc: *GoContext, type: *GoType) {
+    RequireValues(gc)
+    if type == null { GoFatalAbort(UnregisteredText) }
+    values := *gc.values
+    existing: *GoType
+    if HashMapGet(*values.types, type.key, *existing) {
+        if existing == type { return }
+        if existing.kind != type.kind || existing.size != type.size {
+            parts := string.["Go runtime: conflicting type descriptors for ", type.key]
+            GoFatalAbort(Concat(parts[:]))
+        }
+        type.canonical = existing
+        type.owner = gc
+        type.index = existing.index
+        return
+    }
+    type.canonical = type
+    type.owner = gc
+    type.index = values.typeCount
+    values.typeCount += 1
+    HashMapSet(*values.types, type.key, type)
+}
+
+GoSameType :: (a: *GoType, b: *GoType) -> bool {
+    if a == b { return true }
+    if a == null || b == null { return false }
+    return Canon(a) == Canon(b)
+}
+
+GoItabOf :: (gc: *GoContext, inter: *GoType, type: *GoType) -> *GoItab {
+    RequireValues(gc)
+    Bound(gc, inter)
+    Bound(gc, type)
+    if inter.kind != .Interface { GoFatalAbort("Go runtime: itab target is not an interface") }
+    if type.kind == .Interface { GoFatalAbort("Go runtime: interface type used as a dynamic type") }
+    key := (cast(u64)inter.index << 32) | cast(u64)type.index
+    found: *GoItab
+    if HashMapGet(*gc.values.itabs, key, *found) { return found }
+    tab := BuildItab(gc, inter.canonical, type.canonical)
+    HashMapSet(*gc.values.itabs, key, tab)
+    return tab
+}
+
+GoBox :: (gc: *GoContext, type: *GoType) -> *void {
+    RequireValues(gc)
+    Bound(gc, type)
+    if type.kind == .Interface { GoFatalAbort("Go runtime: interface type used as a dynamic type") }
+    if type.direct { GoFatalAbort("Go runtime: direct type boxed") }
+    return GoNew(gc, type.layout)
+}
+
+GoIfaceOf :: (gc: *GoContext, inter: *GoType, type: *GoType, data: *void) -> GoIface {
+    tab := GoItabOf(gc, inter, type)
+    if tab == null { NotImplemented(inter, type) }
+    return .{tab = tab, data = data}
+}
+
+GoAnyOf :: (value: GoIface) -> GoAny {
+    result: GoAny
+    if value.tab == null { return result }
+    result.type = value.tab.type
+    result.data = value.data
+    return result
+}
+
+GoIfaceConvert :: (gc: *GoContext, inter: *GoType, value: GoAny) -> GoIface {
+    result: GoIface
+    if value.type == null { return result }
+    return GoIfaceOf(gc, inter, value.type, value.data)
+}
+
+GoIsType :: (value: GoAny, want: *GoType) -> bool {
+    if value.type == null { return false }
+    return GoSameType(value.type, want)
+}
+
+GoMustType :: (gc: *GoContext, value: GoAny, source: *GoType, want: *GoType) -> *void {
+    if !GoIsType(value, want) { ConversionPanic(source.name, value.type, want) }
+    return value.data
+}
+
+GoAssertIface :: (gc: *GoContext, inter: *GoType, value: GoAny, ok: *bool) -> GoIface {
+    result: GoIface
+    <<ok = false
+    if value.type == null { return result }
+    tab := GoItabOf(gc, inter, value.type)
+    if tab == null { return result }
+    <<ok = true
+    result.tab = tab
+    result.data = value.data
+    return result
+}
+
+GoMustIface :: (gc: *GoContext, inter: *GoType, value: GoAny) -> GoIface {
+    ok := false
+    result := GoAssertIface(gc, inter, value, *ok)
+    if !ok { MissingPanic(inter, value.type) }
+    return result
+}
+
+GoIfaceTab :: (gc: *GoContext, value: GoIface) -> *GoItab {
+    if value.tab == null { GoPanicNil(gc) }
+    return value.tab
+}
+
+GoFuncCheck :: (gc: *GoContext, value: GoFunc($Invoke)) {
+    if value.code == null { GoPanicNil(gc) }
+}
+
+GoPanicNil :: (gc: *GoContext) {
+    PanicText("runtime error: invalid memory address or nil pointer dereference")
+}
+
+GoAnyEqual :: (gc: *GoContext, a: GoAny, b: GoAny) -> bool {
+    if a.type == null || b.type == null { return a.type == b.type }
+    left := Canon(a.type)
+    if left != Canon(b.type) { return false }
+    if left.equal == null {
+        parts := string.["runtime error: comparing uncomparable type ", left.name]
+        PanicText(Concat(parts[:]))
+    }
+    return left.equal(gc, a.data, b.data)
+}
+
+GoAnyHash :: (gc: *GoContext, value: GoAny, seed: u64) -> u64 {
+    if value.type == null { return seed }
+    type := Canon(value.type)
+    if type.hash == null {
+        parts := string.["runtime error: hash of unhashable type ", type.name]
+        PanicText(Concat(parts[:]))
+    }
+    return Mix(type.hash(gc, value.data, seed ^ 3274737278470985117))
+}
+
+GoEqualWord :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return left == right
+}
+
+GoHashWord :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return HashBits(cast(u64)value, seed)
+}
+
+GoEqualBits8 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*u8)left).* == (cast(*u8)right).*
+}
+
+GoHashBits8 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return HashBits(cast(u64)(cast(*u8)value).*, seed)
+}
+
+GoEqualBits16 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*u16)left).* == (cast(*u16)right).*
+}
+
+GoHashBits16 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return HashBits(cast(u64)(cast(*u16)value).*, seed)
+}
+
+GoEqualBits32 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*u32)left).* == (cast(*u32)right).*
+}
+
+GoHashBits32 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return HashBits(cast(u64)(cast(*u32)value).*, seed)
+}
+
+GoEqualBits64 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*u64)left).* == (cast(*u64)right).*
+}
+
+GoHashBits64 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return HashBits((cast(*u64)value).*, seed)
+}
+
+GoEqualFloat32 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*float32)left).* == (cast(*float32)right).*
+}
+
+GoHashFloat32 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    number := (cast(*float32)value).*
+    if number != number { return NanHash(gc, seed) }
+    if number == 0 { return HashBits(0, seed) }
+    return HashBits(cast(u64)(cast(*u32)value).*, seed)
+}
+
+GoEqualFloat64 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*float64)left).* == (cast(*float64)right).*
+}
+
+GoHashFloat64 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    number := (cast(*float64)value).*
+    if number != number { return NanHash(gc, seed) }
+    if number == 0 { return HashBits(0, seed) }
+    return HashBits((cast(*u64)value).*, seed)
+}
+
+GoEqualComplex64 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    imaginary := cast(u64)size_of(float32)
+    if !GoEqualFloat32(gc, left, right) { return false }
+    return GoEqualFloat32(gc, cast(*void)(cast(u64)left + imaginary), cast(*void)(cast(u64)right + imaginary))
+}
+
+GoHashComplex64 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    imaginary := cast(u64)size_of(float32)
+    real := GoHashFloat32(gc, value, seed)
+    return GoHashFloat32(gc, cast(*void)(cast(u64)value + imaginary), real)
+}
+
+GoEqualComplex128 :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    imaginary := cast(u64)size_of(float64)
+    if !GoEqualFloat64(gc, left, right) { return false }
+    return GoEqualFloat64(gc, cast(*void)(cast(u64)left + imaginary), cast(*void)(cast(u64)right + imaginary))
+}
+
+GoHashComplex128 :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    imaginary := cast(u64)size_of(float64)
+    real := GoHashFloat64(gc, value, seed)
+    return GoHashFloat64(gc, cast(*void)(cast(u64)value + imaginary), real)
+}
+
+GoEqualString :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return (cast(*string)left).* == (cast(*string)right).*
+}
+
+GoHashString :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    text := cast(*string)value
+    count := (<<text).count
+    bytes := (cast(**u8)value).*
+    hash: u64 = seed ^ 14695981039346656037
+    for index: cast(s64)0..count - 1 {
+        hash = (hash ^ bytes[index]) * 1099511628211
+    }
+    return HashBits(hash, cast(u64)count)
+}
+
+GoEqualAny :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return GoAnyEqual(gc, (cast(*GoAny)left).*, (cast(*GoAny)right).*)
+}
+
+GoHashAny :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return GoAnyHash(gc, (cast(*GoAny)value).*, seed)
+}
+
+GoEqualIface :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    return GoAnyEqual(gc, GoAnyOf((cast(*GoIface)left).*), GoAnyOf((cast(*GoIface)right).*))
+}
+
+GoHashIface :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    return GoAnyHash(gc, GoAnyOf((cast(*GoIface)value).*), seed)
+}

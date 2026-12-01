@@ -1312,9 +1312,75 @@ Allocation never returns null. An invalid layout, exhausted memory, or a call
 on a finished context ends the program with `Go collector: invalid layout`,
 `Go collector: allocation failed` or `Go collector: runtime invariant failed`:
 through `std/guest_process` `Fail` with status 1 on the ZX engine, native ZX
-and Wasm, and through `abort` on C and Go. `GoContextEnd` releases every object
-and the runtime's own storage. The collector runs on C, Go, Wasm, the ZX engine
-and native ZX, for one mutator thread.
+and Wasm, and on standard error followed by `abort` on C and Go. `GoContextEnd`
+releases every object and the runtime's own storage. The collector runs on C,
+Go, Wasm, the ZX engine and native ZX, for one mutator thread.
+
+Go interface and func values live in the same context and come from
+`std/go_runtime_values`. Each Go type is a `GoType` that converted code fills
+in and registers with `GoTypeRegister` at startup: a `key` naming the type
+across modules, a display `name`, its `kind`, `size` and box `layout`, `equal`
+and `hash` for comparable types, the element, key, length and fields that
+formatting reads, and its methods sorted by name. Descriptors with one key
+share one identity. An empty interface is a `GoAny` and any other interface a
+`GoIface`; both pair a type or method table with a data word that holds a
+pointer-shaped value itself or a box from `GoBox`. `GoItabOf` builds a method
+table from the two method lists on first use, and `GoIfaceTab` hands it out for
+dispatch. A typed nil pointer is a non-nil interface. `GoIsType`, `GoMustType`,
+`GoAssertIface` and `GoMustIface` make assertions and type switches, and
+`GoAnyEqual` and `GoAnyHash` follow Go: different types are unequal,
+uncomparable types panic, and NaN never equals itself. A func value is a
+`GoFunc`, a code slot and a traced environment pointer, and it is nil when the
+code slot is null.
+
+`std/go_fmt` formats these values the way Go's `fmt` does. `GoSprintf`,
+`GoSprint`, `GoSprintln`, `GoErrorf` with `%w` wrapping and `GoErrorsNew` take
+Go's verbs, flags, widths, precisions and argument indexes, write Go's
+`%!verb(type=value)` forms for mistakes, and call `Error` and `String` methods
+through their method tables. Results are managed strings; `GoStringData` gives
+the word to root:
+
+```zi
+using Runtime :: #import "std/go_runtime"
+Values :: #import "std/go_runtime_values"
+Fmt :: #import "std/go_fmt"
+
+intType: Runtime.GoType;
+
+Describe :: () -> bool {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    defer Runtime.GoContextEnd(gc)
+    word := cast(s64)size_of(usize)
+    roots := Runtime.GoLayoutBegin(*gc.registry, word * 2, word)
+    Runtime.GoLayoutPointer(*gc.registry, roots, 0)
+    Runtime.GoLayoutPointer(*gc.registry, roots, word)
+    scalar := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    if !Runtime.GoLayoutEnd(*gc.registry, scalar) || !Runtime.GoLayoutEnd(*gc.registry, roots) { return false }
+    intType = .{key = "int", name = "int", kind = .Int, size = 8, layout = scalar}
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    Values.GoTypeRegister(gc, *intType)
+    frame := Runtime.GoFrameOpen(gc, roots)
+    defer Runtime.GoFrameClose(gc, frame)
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)pack)
+    box := Values.GoBox(gc, *intType)
+    (cast(*s64)box).* = 42
+    pack[0] = .{type = *intType, data = box}
+    pack[1] = pack[0]
+    text := Fmt.GoSprintf(gc, "%T=%5d", pack[0:2])
+    Runtime.GoFrameSet(gc, frame, word, Values.GoStringData(text))
+    return text == "int=   42"
+}
+```
+
+A failed assertion, a nil interface call or a comparison of uncomparable values
+prints `panic: ` and Go's runtime message and ends the program with status 2,
+through `Fail` on the ZX engine, native ZX and Wasm and through standard error
+and `exit` on C and Go. There is no `recover` yet, and map values are not
+formattable yet.
 
 ### Binary fields
 

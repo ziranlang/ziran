@@ -1137,9 +1137,70 @@ at once. A pointer into the middle of an object keeps the whole object alive.</p
 on a finished context ends the program with <code>Go collector: invalid layout</code>,
 <code>Go collector: allocation failed</code> or <code>Go collector: runtime invariant failed</code>:
 through <code>std/guest_process</code> <code>Fail</code> with status 1 on the ZX engine, native ZX
-and Wasm, and through <code>abort</code> on C and Go. <code>GoContextEnd</code> releases every object
-and the runtime's own storage. The collector runs on C, Go, Wasm, the ZX engine
-and native ZX, for one mutator thread.</p>
+and Wasm, and on standard error followed by <code>abort</code> on C and Go. <code>GoContextEnd</code>
+releases every object and the runtime's own storage. The collector runs on C,
+Go, Wasm, the ZX engine and native ZX, for one mutator thread.</p>
+<p>Go interface and func values live in the same context and come from
+<code>std/go_runtime_values</code>. Each Go type is a <code>GoType</code> that converted code fills
+in and registers with <code>GoTypeRegister</code> at startup: a <code>key</code> naming the type
+across modules, a display <code>name</code>, its <code>kind</code>, <code>size</code> and box <code>layout</code>, <code>equal</code>
+and <code>hash</code> for comparable types, the element, key, length and fields that
+formatting reads, and its methods sorted by name. Descriptors with one key
+share one identity. An empty interface is a <code>GoAny</code> and any other interface a
+<code>GoIface</code>; both pair a type or method table with a data word that holds a
+pointer-shaped value itself or a box from <code>GoBox</code>. <code>GoItabOf</code> builds a method
+table from the two method lists on first use, and <code>GoIfaceTab</code> hands it out for
+dispatch. A typed nil pointer is a non-nil interface. <code>GoIsType</code>, <code>GoMustType</code>,
+<code>GoAssertIface</code> and <code>GoMustIface</code> make assertions and type switches, and
+<code>GoAnyEqual</code> and <code>GoAnyHash</code> follow Go: different types are unequal,
+uncomparable types panic, and NaN never equals itself. A func value is a
+<code>GoFunc</code>, a code slot and a traced environment pointer, and it is nil when the
+code slot is null.</p>
+<p><code>std/go_fmt</code> formats these values the way Go's <code>fmt</code> does. <code>GoSprintf</code>,
+<code>GoSprint</code>, <code>GoSprintln</code>, <code>GoErrorf</code> with <code>%w</code> wrapping and <code>GoErrorsNew</code> take
+Go's verbs, flags, widths, precisions and argument indexes, write Go's
+<code>%!verb(type=value)</code> forms for mistakes, and call <code>Error</code> and <code>String</code> methods
+through their method tables. Results are managed strings; <code>GoStringData</code> gives
+the word to root:</p>
+<pre><code class="language-zi">using Runtime :: #import &quot;std/go_runtime&quot;
+Values :: #import &quot;std/go_runtime_values&quot;
+Fmt :: #import &quot;std/go_fmt&quot;
+
+intType: Runtime.GoType;
+
+Describe :: () -&gt; bool {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    defer Runtime.GoContextEnd(gc)
+    word := cast(s64)size_of(usize)
+    roots := Runtime.GoLayoutBegin(*gc.registry, word * 2, word)
+    Runtime.GoLayoutPointer(*gc.registry, roots, 0)
+    Runtime.GoLayoutPointer(*gc.registry, roots, word)
+    scalar := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    if !Runtime.GoLayoutEnd(*gc.registry, scalar) || !Runtime.GoLayoutEnd(*gc.registry, roots) { return false }
+    intType = .{key = &quot;int&quot;, name = &quot;int&quot;, kind = .Int, size = 8, layout = scalar}
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    Values.GoTypeRegister(gc, *intType)
+    frame := Runtime.GoFrameOpen(gc, roots)
+    defer Runtime.GoFrameClose(gc, frame)
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), 2)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)pack)
+    box := Values.GoBox(gc, *intType)
+    (cast(*s64)box).* = 42
+    pack[0] = .{type = *intType, data = box}
+    pack[1] = pack[0]
+    text := Fmt.GoSprintf(gc, &quot;%T=%5d&quot;, pack[0:2])
+    Runtime.GoFrameSet(gc, frame, word, Values.GoStringData(text))
+    return text == &quot;int=   42&quot;
+}
+</code></pre>
+<p>A failed assertion, a nil interface call or a comparison of uncomparable values
+prints <code>panic:</code> and Go's runtime message and ends the program with status 2,
+through <code>Fail</code> on the ZX engine, native ZX and Wasm and through standard error
+and <code>exit</code> on C and Go. There is no <code>recover</code> yet, and map values are not
+formattable yet.</p>
 <h3 id="binary-fields">Binary fields</h3>
 <p><code>std/binary.zi</code> reads little-endian numbers from byte text such as file or
 asset contents: <code>ReadU16LE</code>, <code>ReadU32LE</code>, <code>ReadS32LE</code> and <code>ReadF32LE</code> take

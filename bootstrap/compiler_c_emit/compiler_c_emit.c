@@ -364,7 +364,8 @@ static void compiler_c_emit_CNumberHelpers(HelperEntry array_result_0_0[23]) ZIR
 static void compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[10]) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_SimdIdentifier(uint8_t* start, size_t length) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_WordByte(uint8_t c) ZIRAN_MAYBE_UNUSED;
-static uint32_t compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd) ZIRAN_MAYBE_UNUSED;
+static uint32_t compiler_c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes) ZIRAN_MAYBE_UNUSED;
+static uint32_t compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wanted) ZIRAN_MAYBE_UNUSED;
 
 static void
 compiler_c_emit_DestroyScratch(void* memory)
@@ -6419,12 +6420,25 @@ compiler_c_emit_WordByte(uint8_t c)
 }
 
 static uint32_t
-compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd)
+compiler_c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes)
+{
+    uint32_t lengths = 0;
+    for (int64_t i = 0LL; i <= 36LL; i++) {
+        if (((uint32_t)((uint32_t)includes & (uint32_t)((uses[i]).include))) == 0) {
+            lengths = (uint32_t)((uint32_t)lengths | (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)((int64_t)((uses[i]).name).length)), 32))));
+        }
+    }
+    return lengths;
+}
+
+static uint32_t
+compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wanted)
 {
     RuntimeUse uses[37] = {{.name = StringLiteral("BoundsCheck"), .include = 1}, {.name = StringLiteral("EmptyArrayIndex"), .include = 1}, {.name = StringLiteral("ZIRAN_INDEX"), .include = 1}, {.name = StringLiteral("ZIRAN_EMPTY_INDEX"), .include = 1}, {.name = StringLiteral("StringRange"), .include = 2}, {.name = StringLiteral("StringRangeAt"), .include = 2}, {.name = StringLiteral("StringEqual"), .include = 2}, {.name = StringLiteral("print_float"), .include = 2}, {.name = StringLiteral("printf"), .include = 4}, {.name = StringLiteral("fwrite"), .include = 4}, {.name = StringLiteral("stdout"), .include = 4}, {.name = StringLiteral("calloc"), .include = 8}, {.name = StringLiteral("free"), .include = 8}, {.name = StringLiteral("abort"), .include = 8}, {.name = StringLiteral("memcpy"), .include = 16}, {.name = StringLiteral("memmove"), .include = 16}, {.name = StringLiteral("ZI_NATIVE_BLOCKS"), .include = 64}, {.name = StringLiteral("String"), .include = 128}, {.name = StringLiteral("Source_Code_Location"), .include = 128}, {.name = StringLiteral("StringView"), .include = 128}, {.name = StringLiteral("StringLiteral"), .include = 128}, {.name = StringLiteral("int8_t"), .include = 256}, {.name = StringLiteral("uint8_t"), .include = 256}, {.name = StringLiteral("int16_t"), .include = 256}, {.name = StringLiteral("uint16_t"), .include = 256}, {.name = StringLiteral("int32_t"), .include = 256}, {.name = StringLiteral("uint32_t"), .include = 256}, {.name = StringLiteral("int64_t"), .include = 256}, {.name = StringLiteral("uint64_t"), .include = 256}, {.name = StringLiteral("intptr_t"), .include = 256}, {.name = StringLiteral("uintptr_t"), .include = 256}, {.name = StringLiteral("size_t"), .include = 512}, {.name = StringLiteral("ptrdiff_t"), .include = 512}, {.name = StringLiteral("NULL"), .include = 512}, {.name = StringLiteral("bool"), .include = 1024}, {.name = StringLiteral("true"), .include = 1024}, {.name = StringLiteral("false"), .include = 1024}};
     HelperEntry helpers[23];
     compiler_c_emit_CNumberHelpers(helpers);
     uint32_t includes = 0;
+    uint32_t lengths = compiler_c_emit_RuntimeUseLengths(&(uses[0]), includes);
     uint8_t* p = text;
     while (p[0] != 0) {
         if (p[0] == 47 && p[1] == 47) {
@@ -6566,7 +6580,7 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd)
             continue;
         }
         if (start[0] == 122) {
-            if (((uint32_t)((uint32_t)includes & 32u)) == 0) {
+            if (wanted && ((uint32_t)((uint32_t)includes & 32u)) == 0) {
                 uint32_t value_65 = includes;
                 uint32_t value_66 = compiler_c_emit_SimdIdentifier(start, length);
                 includes = (uint32_t)((uint32_t)value_65 | (uint32_t)value_66);
@@ -6575,31 +6589,40 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd)
                 zir_foreign_compiler_c_emit__SimdUsesNote(simd, start, length);
             }
         }
-        for (int64_t i = 0LL; i <= 36LL; i++) {
-            RuntimeUse u = (uses)[i];
-            bool value_67 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0 && (size_t)((int64_t)(u.name).length) == length;
-            bool value_68 = value_67 && start[0] == (uint8_t)u.name.data[0];
-            bool value_69 = value_68;
-            if (value_69) {
-                String value_70 = u.name;
-                uint8_t* value_71 = (void *)0;
-                {
-                    String value_73 = value_70;
-                    value_71 = ((compiler_c_emit_StaticText*)(&(value_73)))->data;
+        if (!wanted) {
+            continue;
+        }
+        if (length < 32 && ((uint32_t)((uint32_t)lengths & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(length)), 32))))) != 0) {
+            uint32_t before = includes;
+            for (int64_t i = 0LL; i <= 36LL; i++) {
+                RuntimeUse u = (uses)[i];
+                bool value_67 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0 && (size_t)((int64_t)(u.name).length) == length;
+                bool value_68 = value_67 && start[0] == (uint8_t)u.name.data[0];
+                bool value_69 = value_68;
+                if (value_69) {
+                    String value_70 = u.name;
+                    uint8_t* value_71 = (void *)0;
+                    {
+                        String value_73 = value_70;
+                        value_71 = ((compiler_c_emit_StaticText*)(&(value_73)))->data;
+                    }
+                    bool value_74 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_71), length) == 0;
+                    value_69 = value_74;
                 }
-                bool value_74 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_71), length) == 0;
-                value_69 = value_74;
+                if (value_69) {
+                    includes = (uint32_t)((uint32_t)includes | (uint32_t)(u.include));
+                }
             }
-            if (value_69) {
-                includes = (uint32_t)((uint32_t)includes | (uint32_t)(u.include));
+            if (includes != before) {
+                lengths = compiler_c_emit_RuntimeUseLengths(&(uses[0]), includes);
             }
         }
         if (calls != ((void *)0) && word == start && p[0] == 40) {
             {
-                int64_t range_first_66 = 0LL;
-                int64_t range_last_66 = 22LL;
-                int64_t i = range_first_66;
-                if (i <= range_last_66) for (;;) {
+                int64_t range_first_76 = 0LL;
+                int64_t range_last_76 = 22LL;
+                int64_t i = range_first_76;
+                if (i <= range_last_76) for (;;) {
                     bool value_75 = (size_t)((int64_t)((helpers[i]).name).length) == length;
                     if (value_75) {
                         String value_76 = (helpers[i]).name;
@@ -6615,7 +6638,7 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd)
                         int32_t* value_81 = &(calls[i]);
                         (*value_81) = 1;
                     }
-                    if (i == range_last_66) {
+                    if (i == range_last_76) {
                         break;
                     }
                     i = (int64_t)((uint64_t)i + UINT64_C(1));
@@ -6630,7 +6653,7 @@ void
 CollectNativeSimdUses(uint8_t* text, void* simd)
 {
     (void)sizeof("ziran.c.export-root");
-    compiler_c_emit_NativeRuntimeIncludes(text, (void *)0, simd);
+    compiler_c_emit_NativeRuntimeIncludes(text, (void *)0, simd, false);
 }
 
 int32_t
@@ -6663,7 +6686,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
     } else {
         value_8 = (void *)0;
     }
-    uint32_t includes = compiler_c_emit_NativeRuntimeIncludes(text, value_8, simd);
+    uint32_t includes = compiler_c_emit_NativeRuntimeIncludes(text, value_8, simd, true);
     int32_t* value_9 = &(needed[0]);
     (*value_9) = (int32_t)((uint32_t)((*value_9)) | (uint32_t)((needed)[1]));
     int32_t* value_10 = &(needed[7]);

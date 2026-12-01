@@ -2304,7 +2304,15 @@ RuntimeUse :: struct {
     include: u32
 }
 
-NativeRuntimeIncludes :: (text: *u8, calls: *s32, simd: *void) -> u32 {
+RuntimeUseLengths :: (uses: *RuntimeUse, includes: u32) -> u32 {
+    lengths: u32 = 0
+    for i: 0..36 {
+        if (includes & uses[i].include) == 0 { lengths |= cast(u32)1 << cast(u32)uses[i].name.count }
+    }
+    return lengths
+}
+
+NativeRuntimeIncludes :: (text: *u8, calls: *s32, simd: *void, wanted: bool) -> u32 {
     uses: [37]RuntimeUse = .{
         .{"BoundsCheck", NATIVE_BOUNDS}, .{"EmptyArrayIndex", NATIVE_BOUNDS},
         .{"ZIRAN_INDEX", NATIVE_BOUNDS}, .{"ZIRAN_EMPTY_INDEX", NATIVE_BOUNDS},
@@ -2327,6 +2335,7 @@ NativeRuntimeIncludes :: (text: *u8, calls: *s32, simd: *void) -> u32 {
     }
     helpers := CNumberHelpers()
     includes: u32 = 0
+    lengths := RuntimeUseLengths(*uses[0], includes)
     p := text
     while p[0] != 0 {
         if p[0] == #char "/" && p[1] == #char "/" {
@@ -2357,19 +2366,24 @@ NativeRuntimeIncludes :: (text: *u8, calls: *s32, simd: *void) -> u32 {
         length := cast(usize)p - cast(usize)start
         if length == 0 { continue }
         if start[0] == #char "z" {
-            if (includes & cast(u32)NATIVE_SIMD) == 0 {
+            if wanted && (includes & cast(u32)NATIVE_SIMD) == 0 {
                 includes |= SimdIdentifier(start, length)
             }
             if simd != null {
                 SimdUsesNote(simd, start, length)
             }
         }
-        for i: 0..36 {
-            u := uses[i]
-            if (includes & u.include) == 0 && cast(usize)u.name.count == length &&
-               start[0] == u.name[0] && memcmp(cast(*void)start, cast(*void)CStr(u.name), length) == 0 {
-                includes |= u.include
+        if !wanted { continue }
+        if length < 32 && (lengths & (cast(u32)1 << cast(u32)length)) != 0 {
+            before := includes
+            for i: 0..36 {
+                u := uses[i]
+                if (includes & u.include) == 0 && cast(usize)u.name.count == length &&
+                   start[0] == u.name[0] && memcmp(cast(*void)start, cast(*void)CStr(u.name), length) == 0 {
+                    includes |= u.include
+                }
             }
+            if includes != before { lengths = RuntimeUseLengths(*uses[0], includes) }
         }
         if calls != null && word == start && p[0] == #char "(" {
             for i: 0..C_NUMBER_HELPER_COUNT - 1 {
@@ -2387,7 +2401,7 @@ NativeRuntimeIncludes :: (text: *u8, calls: *s32, simd: *void) -> u32 {
 
 #program_export
 CollectNativeSimdUses :: (text: *u8, simd: *void) {
-    NativeRuntimeIncludes(text, null, simd)
+    NativeRuntimeIncludes(text, null, simd, false)
 }
 
 #program_export
@@ -2398,7 +2412,7 @@ EmitNativeHelpers :: (file: *void, text: *u8, simd: *void) -> s32 {
     mark := strstr(text, runtime_mark)
     numbers := strstr(text, numbers_mark)
     if mark == null || (numbers != null && cast(usize)numbers < cast(usize)mark) { return -1 }
-    includes := NativeRuntimeIncludes(text, ifx numbers != null then *needed[0] else null, simd)
+    includes := NativeRuntimeIncludes(text, ifx numbers != null then *needed[0] else null, simd, true)
     needed[0] |= needed[1]
     needed[7] |= needed[8]
     any: s32 = 0

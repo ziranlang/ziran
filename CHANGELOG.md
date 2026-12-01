@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- c2zi renames C identifiers that clash with Ziran type spellings and builtins,
+  folds sizeof on records and unions to their C layout size, treats whole-object
+  memcpy/memset as initialization, and converts ctime.
+- The frontend cache hashes each toolchain executable once per build instead of
+  on every run, keeping the same cache keys.
+
 - TypeScript `async` functions and arrows convert natively. `await` works as
   a statement, a declaration initializer, an assignment or a returned value,
   including inside `if`, `while`, `for`, `try` and `catch`. Async functions

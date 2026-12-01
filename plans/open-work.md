@@ -33,6 +33,13 @@ line when the work lands. Keep detail in the referenced plan.
   `assembly.gap.checked-indirect-c-abi`; port the x86-64 ForeignIndirect
   bridge (`cmd/compiler_machine_lower.zi`, `zir_host_native_x86_64.c`) to both
   and test with `make android-parity` on the Pixel and Moto.
+- C imports for AArch64 and ARMv7 executables: the ARM ELF writers emit
+  static images only, and the in-memory ARM route cannot call foreign C
+  functions. Add dynamic imports and AAPCS64/AAPCS32 call veneers, including
+  variadic and float rules, then procedure-typed callback arguments such as
+  `qsort` comparators, which x86-64 executables get first.
+- Concurrent `--checks` slot creation from two ARM threads: port the x86-64
+  spin lock to ARMv7 and AArch64.
 - Explicit gaps kept as named diagnostics: resizable-collection ownership,
   reentrant callbacks, general native string and arbitrary-host instructions
   (ASSEMBLY/gap-policy.md).
@@ -83,22 +90,6 @@ runs natively.
   checker uses go2zi's precise tracing GC within the converted Go heap.
   Require equivalent resolution, diagnostics and generated artifacts from both
   builds before shipping the native build with no Go dependency.
-- **Typed native contracts.** Ship an importable `ziran:contracts` declaration
-  module. Unique-symbol brands and checked ambient descriptors carry type
-  arguments, literal operands and stable symbol identity. Law descriptors
-  express typed predicates over target procedures and lower to `#law` with
-  certificate obligations handled by the normal proof checker. `Owned<T>`,
-  `Scoped<T>` and native reference/view descriptors carry ownership and
-  lifetime intent. A check descriptor binds a typed predicate or checks-only
-  block to `#checks`. `Run<Expr>` and `TypeInfo<T>` bind typed compile-time
-  expressions to `#run` and `type_info`. A `Modify<T, Predicate>` descriptor
-  maps to the existing generic `#modify` predicate. `CCall<Signature>` and
-  `Foreign<Signature, Library, Symbol>` carry the checked callback ABI and
-  explicit external target. Resolve metadata by imported symbol, require typed
-  descriptors and statically evaluable operands, and emit named authored
-  diagnostics for forged, malformed, unsupported or target-incompatible
-  contracts. The common Ziran checker remains responsible for compile-time
-  execution, proofs, ABI, capabilities and borrow/ownership rules.
 - **Complete TypeScript semantics.** Keep full upstream TypeScript semantics
   in ordinary TypeScript modules and explicit ownership and borrow checks at
   typed native boundaries. Represent optional members and `T | null |

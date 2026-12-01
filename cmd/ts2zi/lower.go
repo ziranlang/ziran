@@ -407,6 +407,8 @@ func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
 		return l.fail(node, "lower.enum", "enum values require an explicit native type")
 	case flags&checker.TypeFlagsNumberLike != 0:
 		return "float64"
+	case l.globals != "" && flags&checker.TypeFlagsBigIntLike != 0:
+		return l.fail(node, "native.integer_width", "specify the native integer type with its width and signedness")
 	case flags&checker.TypeFlagsBooleanLike != 0:
 		return "bool"
 	case flags&checker.TypeFlagsStringLike != 0:
@@ -427,7 +429,7 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 			return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 		}
 		return l.unsupported(node, "literal_type")
-	case ast.KindNumberKeyword, ast.KindBooleanKeyword, ast.KindStringKeyword, ast.KindVoidKeyword:
+	case ast.KindNumberKeyword, ast.KindBigIntKeyword, ast.KindBooleanKeyword, ast.KindStringKeyword, ast.KindVoidKeyword:
 		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 	case ast.KindTypeReference:
 		ref := node.AsTypeReferenceNode()

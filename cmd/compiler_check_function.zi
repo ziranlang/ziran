@@ -46,6 +46,7 @@ copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text"
 discarded_must_call :: (c: *State.Checker, index: s32) -> s32 #foreign compiler "private_check_discarded_must_call";
 error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
 expression_type :: (c: *State.Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
+check_contextual_integer :: (c: *State.Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_integer";
 global_binding :: (c: *State.Checker, name: *u8) -> *IR.ZirGlobal #foreign compiler "private_check_global_binding";
 global_owned_place :: (c: *State.Checker, index: s32) -> s32 #foreign compiler "private_check_global_owned_place";
 go_field_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "go_field_ident";
@@ -558,6 +559,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                     (c).text_owner = ((st).expr_root + 1)
                 }
                 type = expression_type(c, (st).expr_root)
+                check_contextual_integer(c, st.expr_root, *c.expected_type.items[0])
                 (c).text_owner = 0
                 ((c).expected_type).items[0] = cast(u8)(0)
                 errors_at_statement = (c).errors
@@ -651,6 +653,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                     }
                     if !(((st).type)[0] != 0) {
                         (st).type = KeepName((ifx !(strcmp(type, CheckCString("integer")) != 0) then CheckCString("s64") else (ifx !(strcmp(type, CheckCString("real")) != 0) then CheckCString("float64") else type)))
+                        check_contextual_integer(c, st.expr_root, st.type)
                     } else {
                         if !(compatible_checked(c, (st).type, type) != 0) {
                             converted: *u8 = try_conversion(c, (st).expr_root, (st).type, (st).span)

@@ -297,8 +297,8 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
     if scalar.count > 0 {
         if scalar == "bool" { return "boolean" }
         if scalar == "string" { return "string" }
-        if scalar == "s64" || scalar == "u64" || scalar == "isize" || scalar == "usize" { return "bigint" }
-        if scalar == "s8" || scalar == "u8" || scalar == "s16" || scalar == "u16" || scalar == "s32" || scalar == "u32" || scalar == "float32" || scalar == "float64" { return "number" }
+        if scalar == "float32" || scalar == "float64" { return "number" }
+        return "bigint"
     }
     owner: *IR.ZirModule = null
     record := FindType(module, Services.KeepName(text), *owner)
@@ -421,9 +421,7 @@ ConstantType :: (state: *State, module: *IR.ZirModule, definition: *IR.ZirDefine
         native_type := IR.CText(*value.type.items[0])
         if value.kind == 1 {
             if native_type.count > 0 { return Type(state, ifx value.type_owner != null then value.type_owner else module, native_type) }
-            literal := Number(value.integer)
-            if value.integer >= -9007199254740991 && value.integer <= 9007199254740991 { return literal }
-            return Join(literal, "n")
+            return Join(Number(value.integer), "n")
         }
         if value.kind == 2 { return "number" }
         if value.kind == 3 { return "string" }
@@ -440,9 +438,7 @@ ConstantType :: (state: *State, module: *IR.ZirModule, definition: *IR.ZirDefine
     defer CompilerFree(cast(*void)checker.enum_names)
     if checker.failed != 0 || checker.errors != 0 { return Fail(state, "cannot project checked constant:", IR.CText(*definition.name[0])) }
     if checked == "integer" {
-        node := function.exprs[root]; text := IR.CText(node.text); value, valid := TextInteger(text)
-        if valid && value >= -9007199254740991 && value <= 9007199254740991 { return text }
-        return Join(text, "n")
+        return Join(IR.CText(function.exprs[root].text), "n")
     }
     if checked == "real" { return "number" }; return Type(state, module, checked)
 }
@@ -851,8 +847,8 @@ declare function nativeCallerLocation(): Source_Code_Location;
 interface String { readonly count: bigint; }
 interface Array<T> { readonly count: bigint; }
 interface ReadonlyArray<T> { readonly count: bigint; }
-type s8 = number; type s16 = number; type s32 = number;
-type u8 = number; type u16 = number; type u32 = number;
+type s8 = bigint; type s16 = bigint; type s32 = bigint;
+type u8 = bigint; type u16 = bigint; type u32 = bigint;
 type s64 = bigint; type u64 = bigint; type isize = bigint; type usize = bigint;
 type float32 = number; type float64 = number;
 declare function s8(value: number | bigint): s8;

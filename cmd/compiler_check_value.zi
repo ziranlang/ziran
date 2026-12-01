@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 Services :: #import "compiler_services"
+Text :: #import "compiler_text"
 using Vectors :: #import "std/vec"
 
 #scope_file
@@ -1350,6 +1351,60 @@ integer_bits :: (type: *u8, is_signed: *s32, as_target: s32) -> s32 {
         return (ifx (as_target != 0) then 32 else 64)
     }
     return 0
+}
+
+#scope_export
+#program_export "private_check_contextual_integer"
+check_contextual_integer :: (c: *Checker, index: s32, expected: *u8) {
+    if index < 0 || expected == null || expected[0] == 0 || c.inference_only != 0 { return }
+    expr := *c.fn.exprs[index]
+    if expr.type == null || strcmp(expr.type, CheckCString("integer")) != 0 { return }
+    signed: s32 = 0
+    width := integer_bits(expected, *signed, 0)
+    if width == 0 { return }
+
+    if expr.kind == .CONDITIONAL {
+        check_contextual_integer(c, expr.right, expected)
+        check_contextual_integer(c, expr.third, expected)
+        return
+    }
+    if expr.kind == .BINARY {
+        check_contextual_integer(c, expr.left, expected)
+        op := IR.CText(*expr.op[0])
+        right_type := ifx op == "<<" || op == ">>" then CheckCString("s32") else expected
+        check_contextual_integer(c, expr.right, right_type)
+        return
+    }
+
+    literal := expr
+    negative := false
+    if expr.kind == .UNARY && expr.right >= 0 {
+        op := IR.CText(*expr.op[0])
+        if op != "-" && op != "+" { return }
+        negative = op == "-"
+        literal = *c.fn.exprs[expr.right]
+    }
+    if literal.kind != .INT || literal.type == null || strcmp(literal.type, CheckCString("integer")) != 0 { return }
+
+    text := IR.CText(literal.text)
+    first: s64 = 0
+    last := text.count
+    if last > 0 && text[0] == #char "-" {
+        negative = !negative
+        first = 1
+    }
+    while last > first {
+        suffix := text[last - 1]
+        if suffix != #char "u" && suffix != #char "U" && suffix != #char "l" && suffix != #char "L" { break }
+        last -= 1
+    }
+    bits := Text.IntegerLiteral(text[first:last])
+    max := ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
+    if signed != 0 { max = (max >> 1) + cast(u64)negative }
+    if !bits.valid || bits.value > max || (negative && signed == 0 && bits.value != 0) {
+        Diagnostic(expr.span, CheckCString("check.integer_literal_range"), CheckCString("integer literal does not fit %s"), expected)
+        c.errors += 1
+    }
 }
 
 #scope_export

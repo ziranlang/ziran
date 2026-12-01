@@ -8,6 +8,7 @@ import (
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"github.com/microsoft/TypeScript/tsc/internal/jsnum"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
 )
 
@@ -26,6 +27,15 @@ func (l *lowerer) expression(node *ast.Node) string {
 		text := strconv.FormatFloat(number, 'f', -1, 64)
 		if !strings.Contains(text, ".") {
 			text += ".0"
+		}
+		return text
+	case ast.KindBigIntLiteral:
+		if l.globals == "" {
+			return l.unsupported(node, "bigint_literal")
+		}
+		text := jsnum.ParsePseudoBigInt(node.Text())
+		if _, err := strconv.ParseUint(text, 10, 64); err != nil {
+			return l.fail(node, "native.integer_literal_range", "integer literal exceeds the largest native integer width")
 		}
 		return text
 	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
@@ -97,7 +107,8 @@ func (l *lowerer) expression(node *ast.Node) string {
 		unary := node.AsPrefixUnaryExpression()
 		switch unary.Operator {
 		case ast.KindMinusToken:
-			if l.check.GetTypeAtLocation(unary.Operand).Flags()&checker.TypeFlagsNumberLike != 0 {
+			flags := l.check.GetTypeAtLocation(unary.Operand).Flags()
+			if flags&checker.TypeFlagsNumberLike != 0 || l.globals != "" && flags&checker.TypeFlagsBigIntLike != 0 {
 				return "(-" + l.expression(unary.Operand) + ")"
 			}
 		case ast.KindExclamationToken:
@@ -169,6 +180,7 @@ func (l *lowerer) binary(node *ast.Node) string {
 	operator := scanner.TokenToString(kind)
 	left := l.check.GetTypeAtLocation(binary.Left).Flags()
 	right := l.check.GetTypeAtLocation(binary.Right).Flags()
+	integers := l.globals != "" && left&checker.TypeFlagsBigIntLike != 0 && right&checker.TypeFlagsBigIntLike != 0
 	switch kind {
 	case ast.KindQuestionQuestionToken:
 		return l.coalesce(node, binary.Left, binary.Right)
@@ -187,13 +199,16 @@ func (l *lowerer) binary(node *ast.Node) string {
 		if l.globals == "" {
 			return l.unsupported(node, "bitwise")
 		}
+	case ast.KindPercentToken:
+		if !integers {
+			return l.unsupported(node, "binary_operator")
+		}
 	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindSlashToken,
 		ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
-		numeric := checker.TypeFlagsNumberLike
-		if l.globals != "" {
-			numeric |= checker.TypeFlagsBigIntLike
-		}
-		if left&numeric == 0 || right&numeric == 0 {
+		if !integers && (left&checker.TypeFlagsNumberLike == 0 || right&checker.TypeFlagsNumberLike == 0) {
+			if l.globals != "" && (left|right)&checker.TypeFlagsBigIntLike != 0 {
+				return l.fail(node, "native.mixed_numeric", "use an explicit conversion between native integers and TypeScript number")
+			}
 			return l.unsupported(node, "binary_operands")
 		}
 	default:
@@ -233,19 +248,7 @@ func (l *lowerer) call(node *ast.Node) string {
 		if len(call.Arguments.Nodes) != 1 {
 			return l.fail(node, "native.cast_arity", "native scalar cast requires one argument")
 		}
-		arg := call.Arguments.Nodes[0]
-		value := ""
-		if arg.Kind == ast.KindBigIntLiteral {
-			text := strings.TrimSuffix(arg.Text(), "n")
-			integer, err := strconv.ParseUint(text, 0, 64)
-			if err != nil {
-				return l.unsupported(arg, "integer_literal")
-			}
-			value = strconv.FormatUint(integer, 10)
-		} else {
-			value = l.expression(arg)
-		}
-		return "cast(" + castType + ")(" + value + ")"
+		return "cast(" + castType + ")(" + l.expression(call.Arguments.Nodes[0]) + ")"
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeCallerLocation" {
 		if node.Parent.Kind != ast.KindParameter || node.Parent.Initializer() != node {

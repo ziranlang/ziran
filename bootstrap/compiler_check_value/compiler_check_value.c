@@ -2754,6 +2754,107 @@ compiler_check_value_integer_bits(uint8_t* type, int32_t* is_signed, int32_t as_
     return 0;
 }
 
+void
+private_check_contextual_integer(Checker* c, int32_t index, uint8_t* expected)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (index < 0 || expected == ((void *)0) || expected[0] == 0 || c->inference_only != 0) {
+        return;
+    }
+    ZirExpr* expr = &(c->fn->exprs[index]);
+    bool value_0 = ((uint8_t*)expr->type) == ((void *)0);
+    bool value_1 = value_0;
+    if (!value_1) {
+        uint8_t* value_2 = (uint8_t*)expr->type;
+        bool value_3 = zir_foreign_compiler_check_value__strcmp(value_2, compiler_check_types_CheckCString(StringLiteral("integer"))) != 0;
+        value_1 = value_3;
+    }
+    if (value_1) {
+        return;
+    }
+    int32_t ziran_keyword_signed_0 = 0;
+    int32_t width = compiler_check_value_integer_bits(expected, &(ziran_keyword_signed_0), 0);
+    if (width == 0) {
+        return;
+    }
+    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
+        private_check_contextual_integer(c, expr->right, expected);
+        private_check_contextual_integer(c, expr->third, expected);
+        return;
+    }
+    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6))) {
+        private_check_contextual_integer(c, expr->left, expected);
+        String op = compiler_ir_CText(&(expr->op[0]));
+        uint8_t* value_4 = (void *)0;
+        if (StringEqual(op, StringLiteral("<<")) || StringEqual(op, StringLiteral(">>"))) {
+            uint8_t* value_5 = compiler_check_types_CheckCString(StringLiteral("s32"));
+            value_4 = value_5;
+        } else {
+            value_4 = expected;
+        }
+        uint8_t* right_type = value_4;
+        private_check_contextual_integer(c, expr->right, right_type);
+        return;
+    }
+    ZirExpr* literal = expr;
+    bool negative = false;
+    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7)) && expr->right >= 0) {
+        String op = compiler_ir_CText(&(expr->op[0]));
+        if (!StringEqual(op, StringLiteral("-")) && !StringEqual(op, StringLiteral("+"))) {
+            return;
+        }
+        negative = StringEqual(op, StringLiteral("-"));
+        literal = &(c->fn->exprs[expr->right]);
+    }
+    bool value_6 = ((ZirExprKind)(literal->kind)) != ((ZirExprKind)(2)) || ((uint8_t*)literal->type) == ((void *)0);
+    bool value_7 = value_6;
+    if (!value_7) {
+        uint8_t* value_8 = (uint8_t*)literal->type;
+        bool value_9 = zir_foreign_compiler_check_value__strcmp(value_8, compiler_check_types_CheckCString(StringLiteral("integer"))) != 0;
+        value_7 = value_9;
+    }
+    if (value_7) {
+        return;
+    }
+    String text = compiler_ir_CText((uint8_t*)literal->text);
+    int64_t first = 0LL;
+    int64_t last = (int64_t)(text).length;
+    if (last > 0LL && (uint8_t)text.data[0] == 45) {
+        negative = !negative;
+        first = 1LL;
+    }
+    while (last > first) {
+        uint8_t suffix = (uint8_t)text.data[((int64_t)((uint64_t)last - UINT64_C(1)))];
+        if (suffix != 117 && suffix != 85 && suffix != 108 && suffix != 76) {
+            break;
+        }
+        last = (int64_t)((uint64_t)last - UINT64_C(1));
+    }
+    LiteralBits bits = compiler_text_IntegerLiteral(StringRangeAt(text, (int64_t)first, (int64_t)last));
+    uint64_t value_10 = 0;
+    if (width == 64) {
+        value_10 = 18446744073709551615ULL;
+    } else {
+        value_10 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
+    }
+    uint64_t max = value_10;
+    if (ziran_keyword_signed_0 != 0) {
+        uint64_t value_11 = 0;
+        if (negative) {
+            value_11 = 1;
+        }
+        max = (uint64_t)((uint64_t)((max >> 1)) + (uint64_t)value_11);
+    }
+    if (!bits.valid || bits.value > max || (negative && ziran_keyword_signed_0 == 0 && bits.value != 0ULL)) {
+        ZirSourceSpan value_12 = expr->span;
+        uint8_t* value_13 = compiler_check_types_CheckCString(StringLiteral("check.integer_literal_range"));
+        uint8_t* value_14 = compiler_check_types_CheckCString(StringLiteral("integer literal does not fit %s"));
+        zir_foreign_compiler_check_value__Diagnostic(value_12, value_13, value_14, expected);
+        int32_t* value_15 = &(c->errors);
+        (*value_15) = (int32_t)((uint32_t)((*value_15)) + 1u);
+    }
+}
+
 uint8_t*
 private_check_mismatch_detail(uint8_t* out, size_t size, uint8_t* subject, uint8_t* expected, uint8_t* found)
 {

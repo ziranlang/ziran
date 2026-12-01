@@ -71,6 +71,7 @@ copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text"
 error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
 evaluate_global_startup_literal :: (module: *IR.ZirModule, before: s32, source: *u8, span: IR.ZirSourceSpan, literal: **u8, type_owner: **IR.ZirModule) -> s32 #foreign compiler "private_check_evaluate_global_startup_literal";
 expression_type :: (c: *State.Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
+check_contextual_integer :: (c: *State.Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_integer";
 instantiate_enum_names :: (c: *State.Checker) -> s32 #foreign compiler "private_check_instantiate_enum_names";
 instantiate_specializations :: (checker: *State.Checker) -> s32 #foreign compiler "private_check_instantiate_specializations";
 integer_type :: (type: *u8) -> s32 #foreign compiler "private_check_integer_type";
@@ -665,6 +666,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                     return 0
                                 }
                                 actual: *u8 = expression_type(*((buffers).initializer), root)
+                                check_contextual_integer(*buffers.initializer, root, *global.type[0])
                                 if (((buffers).initializer).errors == 0) {
                                     if !((actual)[0] != 0) {
                                         error(*((buffers).initializer), (global).span, CheckCString("cannot infer initializer type"), cast(*u8)(*((global).name)))

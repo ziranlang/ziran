@@ -16,6 +16,7 @@ typedef struct __type_9f828aa1372cb21a __type_9f828aa1372cb21a;
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
 #include "compiler_services.h"
+#include "compiler_text.h"
 #include "vec.h"
 
 #ifdef __cplusplus
@@ -70,6 +71,7 @@ int32_t private_check_array_capacity(ZirModule* module, uint8_t* type, int32_t* 
 void private_check_normalize_array(ZirModule* module, uint8_t* type, size_t size);
 void private_check_normalize_template_array(ZirModule* module, uint8_t* type, size_t size, uint8_t* parameters);
 uint8_t* private_check_normalized_array(ZirModule* module, uint8_t* type);
+void private_check_contextual_integer(Checker* c, int32_t index, uint8_t* expected);
 uint8_t* private_check_mismatch_detail(uint8_t* out, size_t size, uint8_t* subject, uint8_t* expected, uint8_t* found);
 int32_t private_check_widens_losslessly(uint8_t* to, uint8_t* from);
 int32_t private_check_compatible(uint8_t* to, uint8_t* from);

@@ -237,7 +237,10 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
         parameter := parameters.items.items[index]
         name := IR.CText(parameter.binding_name)
         if !Identifier(name) { return Fail(state, "unrepresentable procedure parameter:", name) }
+        source_type := IR.CText(parameter.value_type)
+        rest := TextHasPrefix(source_type, "..")
         if index > skip { Append(*out, ", ") }
+        if rest { Append(*out, "...") }
         Append(*out, ParameterName(parameters, index, name))
         optional := false
         if index < default_parameters.count {
@@ -253,11 +256,19 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
         }
         if optional { Append(*out, "?") }
         Append(*out, ": ")
-        projected := Type(state, module, IR.CText(parameter.value_type), templates, depth + 1)
-        source_type := IR.CText(parameter.value_type); record := FindType(module, parameter.value_type, null)
-        if construction && templates.count == 0 && record != null && record.is_procedure_type == 0 &&
-            record.is_owned_callable == 0 && record.is_scoped_callable == 0 && record.is_results == 0 && !TextHasPrefix(source_type, "*") {
-            projected = Join("NativeInput<", projected, ">")
+        projected := ""
+        if rest {
+            element := source_type[2:]
+            projected = "unknown"
+            if element != "any" { projected = Type(state, module, element, templates, depth + 1) }
+            projected = Join(projected, "[]")
+        } else {
+            projected = Type(state, module, source_type, templates, depth + 1)
+            record := FindType(module, parameter.value_type, null)
+            if construction && templates.count == 0 && record != null && record.is_procedure_type == 0 &&
+                record.is_owned_callable == 0 && record.is_scoped_callable == 0 && record.is_results == 0 && !TextHasPrefix(source_type, "*") {
+                projected = Join("NativeInput<", projected, ">")
+            }
         }
         Append(*out, projected)
         index += 1

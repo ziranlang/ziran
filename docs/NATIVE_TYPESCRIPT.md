@@ -38,6 +38,8 @@ including pointers, arrays and generic storage, across different import aliases.
 Reading or updating that storage uses the same native ownership checks.
 
 Exported native foreign procedures use the same checked calls as Ziran actions.
+Native variadic parameters (`..T`) project to TypeScript rest parameters
+(`...name: T[]`); `..any` projects to `...name: unknown[]`.
 Namespace imports, named aliases and native re-exports preserve their signatures,
 ownership annotations and external ABI. Host capabilities retain the declaration
 module's identity and normal `--bind`/`--bind-host` behavior through saved IR.

@@ -11,6 +11,11 @@ import (
 
 func (l *lowerer) function(node *ast.Node) {
 	decl := node.AsFunctionDeclaration()
+	if l.closurePlanFor(node) != nil && node.Name() != nil && decl.Body != nil {
+		exported := ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0
+		l.beginClosureEntry(l.closurePlans[node], l.declaredName(node.Name()), exported)
+		return
+	}
 	if node.Name() == nil || decl.Body == nil || decl.AsteriskToken != nil || node.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
 		l.unsupported(node, "function")
 		return
@@ -160,6 +165,9 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 }
 
 func (l *lowerer) procedureLiteral(node *ast.Node) string {
+	if l.closurePlanFor(node) != nil {
+		return l.closureArrow(node)
+	}
 	if l.managed != nil {
 		return l.unsupported(node, "managed_closure")
 	}
@@ -206,12 +214,17 @@ func (l *lowerer) variables(node *ast.Node, global bool) {
 }
 
 func (l *lowerer) variableList(list *ast.Node, global bool) {
-	if !l.varScope(list) {
+	if !l.closureValues && !l.varScope(list) {
 		return
 	}
 	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
 		if l.lowerRunBinding(decl, global && list.Flags&ast.NodeFlagsConst != 0) {
 			continue
+		}
+		if l.closureValues {
+			if l.closureVariableDeclaration(list, decl) {
+				continue
+			}
 		}
 		if decl.Initializer() == nil {
 			l.uninitializedBinding(decl, global)
@@ -284,7 +297,7 @@ func (l *lowerer) condition(node *ast.Node) string {
 	if kind == scalarBoolean && !l.scalarNeedsTag(node) {
 		return l.expression(node)
 	}
-	if kind != 0 || l.managedValueType(l.check.GetTypeAtLocation(node)) {
+	if kind != 0 || l.managedValueType(l.check.GetTypeAtLocation(node)) || l.functionValueType(l.check.GetTypeAtLocation(node)) {
 		return l.scalarOperation("ScalarTruthy") + "(" + l.scalarValue(node) + ")"
 	}
 	return l.fail(node, "lower.truthiness", "condition has no native truthiness representation")
@@ -296,12 +309,31 @@ func (l *lowerer) statement(node *ast.Node) {
 	}
 	switch node.Kind {
 	case ast.KindBlock:
+		if l.closureValues {
+			l.closureBlockPrologue(node)
+		}
 		l.line(node, "{")
 		l.blockContents(node)
 		l.line(node, "}")
 	case ast.KindVariableStatement:
 		l.variables(node, false)
+	case ast.KindFunctionDeclaration:
+		if l.closureValues {
+			if plan := l.closurePlanFor(node); plan != nil && node.Name() != nil {
+				symbol := l.check.GetSymbolAtLocation(node.Name())
+				name := l.binding(node.Name())
+				value := l.closureArrow(node)
+				l.line(node, name+": "+l.closureValueType()+" = "+l.closureFrameValue(node, value))
+				_ = symbol
+				return
+			}
+		}
+		l.unsupported(node, "statement")
 	case ast.KindReturnStatement:
+		if l.closureEntry != nil {
+			l.closureReturnStatement(node, node.Expression())
+			return
+		}
 		if l.routeReturn(node) {
 			return
 		}
@@ -332,10 +364,18 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 		l.line(node, "}")
 	case ast.KindWhileStatement:
+		if l.closureValues && l.closureConditionHasCaptures(node.Expression()) {
+			l.closureWhileStatement(node)
+			return
+		}
 		l.line(node, "while "+l.loopLabel()+l.condition(node.Expression())+" {")
 		l.loopBody(node.Statement(), loopStep{})
 		l.line(node, "}")
 	case ast.KindForStatement:
+		if l.closureValues && l.closurePerIterationFor(node) {
+			l.closureForStatement(node)
+			return
+		}
 		l.forStatement(node)
 	case ast.KindForOfStatement:
 		l.forOfStatement(node)
@@ -392,6 +432,19 @@ func (l *lowerer) forStatement(node *ast.Node) {
 		} else {
 			l.expressionStatement(s.Initializer)
 		}
+	}
+	if l.closureValues && s.Condition != nil && l.closureConditionHasCaptures(s.Condition) {
+		l.line(node, "while true {")
+		condition := l.closureDeferredCondition(s.Condition)
+		l.flushClosurePending()
+		l.line(node, "if !("+condition+") { break }")
+		l.line(s.Statement, "{")
+		l.loopBody(s.Statement, loopStep{expression: s.Incrementor})
+		l.line(s.Statement, "}")
+		l.emitLoopStep(loopStep{expression: s.Incrementor}, node)
+		l.line(node, "}")
+		l.line(node, "}")
+		return
 	}
 	condition := "true"
 	if s.Condition != nil {
@@ -462,9 +515,15 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 		}
 		switch operator {
 		case ast.KindPlusPlusToken:
+			if l.closureValues && l.closureCompoundUpdate(node, operand, "+", nil) {
+				return
+			}
 			l.line(node, l.expression(operand)+" += 1")
 			return
 		case ast.KindMinusMinusToken:
+			if l.closureValues && l.closureCompoundUpdate(node, operand, "-", nil) {
+				return
+			}
 			l.line(node, l.expression(operand)+" -= 1")
 			return
 		}
@@ -476,6 +535,10 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 			l.line(node, l.assignment(b.Left, b.Right))
 			return
 		case ast.KindPlusEqualsToken, ast.KindMinusEqualsToken, ast.KindAsteriskEqualsToken, ast.KindSlashEqualsToken:
+			operator := scanner.TokenToString(b.OperatorToken.Kind)[:1]
+			if l.closureValues && l.closureCompoundUpdate(node, b.Left, operator, b.Right) {
+				return
+			}
 			l.line(node, l.expression(b.Left)+" "+scanner.TokenToString(b.OperatorToken.Kind)+" "+l.expression(b.Right))
 			return
 		}
@@ -504,7 +567,9 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 			return
 		}
 		text := l.expression(node)
-		if l.check.GetTypeAtLocation(node).Flags()&checker.TypeFlagsVoid == 0 {
+		if l.closureValues && node.Kind == ast.KindCallExpression {
+			text = "unused " + text
+		} else if l.check.GetTypeAtLocation(node).Flags()&checker.TypeFlagsVoid == 0 {
 			text = "unused " + text
 		}
 		l.line(node, text)

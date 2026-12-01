@@ -33,42 +33,65 @@ type importPosition struct {
 }
 
 type lowerer struct {
-	aliases          []emittedAlias
-	recordAliases    map[string]int
-	activeRecords    map[*ast.Symbol]bool
-	projectRecords   map[*ast.Node]string
-	bodies           [][]emittedLine
-	body             *[]emittedLine
-	core             coreState
-	steps            []loopStep
-	rewrites         sourceRewrites
-	file             *ast.SourceFile
-	check            *checker.Checker
-	program          *compiler.Program
-	outputs          map[tspath.RootedFilePath]string
-	imports          map[*ast.Symbol]string
-	bindings         map[*ast.Symbol]string
-	programExports   map[*ast.Node]programExport
-	zeroFactories    map[string]string
-	used             map[string]bool
-	globals          string
-	nativeText       bool
-	stringLiterals   map[string]string
-	stringUnits      []uint16
-	stringIndex      bool
-	managed          *managedProject
-	frame            *managedFrame
-	optionalFields   bool
-	optionalBindings map[*ast.Symbol]bool
-	scalarValues     bool
-	result           *checker.Type
-	exceptions       *exceptionProject
-	handler          *exceptionFunction
-	genericTypes     map[*ast.Symbol]bool
-	genericInputs    bool
-	output           *moduleOutput
-	text             strings.Builder
-	err              error
+	aliases              []emittedAlias
+	recordAliases        map[string]int
+	activeRecords        map[*ast.Symbol]bool
+	projectRecords       map[*ast.Node]string
+	bodies               [][]emittedLine
+	body                 *[]emittedLine
+	core                 coreState
+	steps                []loopStep
+	rewrites             sourceRewrites
+	file                 *ast.SourceFile
+	check                *checker.Checker
+	program              *compiler.Program
+	outputs              map[tspath.RootedFilePath]string
+	imports              map[*ast.Symbol]string
+	bindings             map[*ast.Symbol]string
+	programExports       map[*ast.Node]programExport
+	zeroFactories        map[string]string
+	used                 map[string]bool
+	globals              string
+	nativeText           bool
+	stringLiterals       map[string]string
+	stringUnits          []uint16
+	stringIndex          bool
+	managed              *managedProject
+	frame                *managedFrame
+	optionalFields       bool
+	optionalBindings     map[*ast.Symbol]bool
+	scalarValues         bool
+	result               *checker.Type
+	exceptions           *exceptionProject
+	handler              *exceptionFunction
+	genericTypes         map[*ast.Symbol]bool
+	genericInputs        bool
+	output               *moduleOutput
+	text                 strings.Builder
+	err                  error
+	closurePlans         map[*ast.Node]*closurePlan
+	closureScopes        map[*ast.Node]*closureScope
+	symbolClosures       map[*ast.Symbol]*closureScope
+	capturedSymbols      map[*ast.Symbol]*bindingCell
+	capturedCells        map[*ast.Symbol]int
+	assignedSymbols      map[*ast.Symbol]bool
+	closurePlansCount    int
+	closureRootCount     int
+	closureValues        bool
+	closureStages        int
+	closureDefer         bool
+	closureStack         []*closureScope
+	closureEntry         *closurePlan
+	closurePending       []emittedLine
+	closureMainBuffer    []emittedLine
+	closureEnvPlans      []*closurePlan
+	closureIdentityPlans map[*ast.Symbol]*closurePlan
+	closureIdentityOrder []closureIdentityEntry
+	functionDeclarations map[*ast.Symbol]*ast.Node
+	closureMainNode      *ast.Node
+	closureMainName      string
+	entryModule          tspath.RootedFilePath
+	entryName            string
 }
 
 type emittedLine struct {
@@ -157,7 +180,24 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 				}
 			}
 		}
-		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed)
+		entryModule, entryName := tspath.RootedFilePath(""), ""
+		for _, entry := range entries {
+			module, name, ok := strings.Cut(entry, ":")
+			if !ok {
+				continue
+			}
+			for source, path := range paths {
+				if strings.TrimSuffix(path, ".zi") == module {
+					entryModule = source
+					entryName = name
+					break
+				}
+			}
+			if entryModule != "" {
+				break
+			}
+		}
+		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed, entryModule, entryName)
 		if err != nil {
 			return err
 		}
@@ -174,7 +214,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	return outputs, nil
 }
 
-func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeText bool, stringUnits []uint16, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string, managed *managedProject) (moduleOutput, error) {
+func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeText bool, stringUnits []uint16, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (moduleOutput, error) {
 	output := moduleOutput{Source: file.FileName().AsString(), Path: paths[file.FileName()]}
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
@@ -183,6 +223,17 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
 		globals: globals, nativeText: nativeText, stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
+		entryModule: entryModule, entryName: entryName,
+	}
+	if !nativeText {
+		l.analyzeClosures(file)
+		l.finishClosureAnalysis(file)
+	}
+	if l.closureValues {
+		l.emitClosureModulePrelude()
+		l.emitClosureDeclarations()
+		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+		l.body = &l.closureMainBuffer
 	}
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
@@ -208,8 +259,25 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
 			scope = "#scope_export"
 		}
+		if l.closureValues {
+			l.routeClosureDeclaration(node, scope)
+			continue
+		}
 		l.line(node, scope)
 		l.declaration(node)
+	}
+	if l.closureValues {
+		l.body = nil
+		if l.closureEntryModule() {
+			if l.closureMainName == "" {
+				l.fail(file.AsNode(), "closure.entry_missing", "closure programs require a main procedure")
+			}
+		}
+		l.emitClosureModuleInit()
+		if l.closureEntryModule() && l.closureMainName != "" {
+			l.emitClosureMainWrapper(l.closureMainNode, l.closureMainName)
+			l.frame = nil
+		}
 	}
 	if len(l.aliases) > 0 || l.optionalFields || l.scalarValues || l.managed != nil {
 		var prefix strings.Builder
@@ -224,12 +292,20 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if l.managed != nil {
+		if l.managed != nil || l.closureValues {
 			prefix.WriteString("#scope_module\n__ts_objects :: #import \"std/typescript_objects\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
+		if l.closureValues {
+			prefix.WriteString("#scope_module\n__ts_closures :: #import \"std/typescript_closures\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
 		for _, alias := range l.aliases {
+			if len(alias.lines) == 0 {
+				continue
+			}
 			scope := "#scope_file"
 			if alias.public {
 				scope = "#scope_export"
@@ -271,6 +347,7 @@ func (l *lowerer) line(node *ast.Node, text string) {
 	if l.err != nil {
 		return
 	}
+	l.flushClosurePending()
 	line := emittedLine{l.span(node), text}
 	if l.body != nil {
 		*l.body = append(*l.body, line)
@@ -622,6 +699,12 @@ func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
 
 func (l *lowerer) typeNode(node *ast.Node) string {
 	typ := l.check.GetTypeAtLocation(node)
+	if l.functionValueType(typ) {
+		return l.closureValueType()
+	}
+	if l.closureValues && l.closureArrayElements(typ) != nil {
+		return l.closureValueType()
+	}
 	if l.javaScriptArray(typ) {
 		return l.arrayLowering(node)
 	}
@@ -882,4 +965,19 @@ func (l *lowerer) record(node *ast.Node) {
 		l.line(member, l.recordField(member))
 	}
 	l.line(node, "}")
+}
+
+func (l *lowerer) flushClosurePending() {
+	if l.closureDefer || len(l.closurePending) == 0 {
+		return
+	}
+	pending := l.closurePending
+	l.closurePending = nil
+	for _, line := range pending {
+		if l.body != nil {
+			*l.body = append(*l.body, line)
+			continue
+		}
+		l.writeLine(line)
+	}
 }

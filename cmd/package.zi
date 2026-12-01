@@ -1766,9 +1766,82 @@ PkgArtifactOptions :: (root: string, locked: *PkgLock, selected: s32,
     return PkgResolveOptionsWithOverrides(root, alias, locked.packages[selected].path, values[0:count])
 }
 
+PkgArtifactCompilerIdentity :: (state: *string) -> bool {
+    cc := PkgGetenv("CC")
+    if cc.count == 0 { cc = "cc" }
+    cc_args: [2]string = .[cc, "--version"]
+    version := PkgCapture(cc_args[:], "")
+    if version.code != 0 { PkgFail("cannot identify artifact compiler (CC must be one executable)"); return false }
+    PkgArtifactMix(state, cc)
+    PkgArtifactMix(state, version.text)
+    locate: [2]string = .["which", cc]
+    location := PkgCapture(locate[:], "")
+    if location.code != 0 { PkgFail("cannot locate artifact compiler"); return false }
+    compiler_hash := PkgArtifactHashFile(PkgTrim(location.text))
+    if compiler_hash.count == 0 { PkgFail("cannot hash artifact compiler"); return false }
+    PkgArtifactMix(state, compiler_hash)
+    return true
+}
+
+PkgArtifactBuildVariables :: (state: *string) {
+    flags: [15]string = .["CFLAGS", "CPPFLAGS", "CXX", "CXXFLAGS", "LDFLAGS", "LDLIBS", "AR", "LD", "RANLIB", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR", "SYSROOT", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET"]
+    for flag: flags { PkgArtifactMix(state, PkgGetenv(flag)) }
+}
+
+PkgArtifactEnvironmentPath :: (toolchain_bin: string, launcher_dir: string) -> string {
+    raw := PkgGetenv("PATH")
+    kept: [64]string
+    count: s32 = 0
+    start: s64 = 0
+    index: s64 = 0
+    while index <= cast(s64)raw.count {
+        if index == cast(s64)raw.count || raw[index] == cast(u8)58 {
+            entry := raw[start:index]
+            if entry.count > 0 {
+                canonical := PkgCanonical(entry)
+                if canonical.count == 0 { canonical = entry }
+                duplicate := false
+                if toolchain_bin.count > 0 && canonical == toolchain_bin { duplicate = true }
+                if launcher_dir.count > 0 && canonical == launcher_dir { duplicate = true }
+                for i: 0..count - 1 {
+                    if kept[i] == canonical { duplicate = true }
+                }
+                if !duplicate {
+                    if count >= cast(s32)kept.count {
+                        PkgFail("too many PATH entries for the artifact identity")
+                        return ""
+                    }
+                    kept[count] = canonical
+                    count += 1
+                }
+            }
+            start = index + 1
+        }
+        index += 1
+    }
+    result := ""
+    for i: 0..count - 1 {
+        if i > 0 { result = PkgJoin3(result, ":", kept[i]) } else { result = PkgJoin("", kept[i]) }
+    }
+    return result
+}
+
 PkgArtifactToolchainKey :: (toolchain: string, launcher: string,
-    current_toolchain: bool) -> string {
-    state := PkgDigest("ziran-artifact-toolchain-v2")
+    current_toolchain: bool, locked: *PkgLock) -> string {
+    if !current_toolchain && locked.valid {
+        canonical := PkgCanonical(toolchain)
+        pinned := PkgCanonical(locked.tool_path)
+        if canonical.count > 0 && canonical == pinned &&
+            PkgCheckoutAt(locked.tool_path, locked.tool_commit) {
+            state := PkgDigest("ziran-artifact-toolchain-v3")
+            PkgArtifactMix(*state, locked.tool_url)
+            PkgArtifactMix(*state, locked.tool_commit)
+            if !PkgArtifactCompilerIdentity(*state) { return "" }
+            PkgArtifactBuildVariables(*state)
+            return state
+        }
+    }
+    state := PkgDigest("ziran-artifact-toolchain-v3")
     launcher_hash := "absent"
     if PathExists(launcher) {
         launcher_hash = PkgArtifactHashFile(launcher)
@@ -1834,34 +1907,24 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
         }
         return options
     }
-    state := PkgDigest("ziran-artifact-v1")
+    state := PkgDigest("ziran-artifact-v2")
     PkgArtifactMix(*state, identity)
     PkgArtifactMix(*state, target)
     PkgArtifactMix(*state, PkgRead(options).text)
     reusable := true
     if !PkgArtifactGraphKey(locked, *state, *reusable) { return "" }
     graph_before := state
-    tool_identity := PkgArtifactToolchainKey(toolchain, launcher, current_toolchain)
+    tool_identity := PkgArtifactToolchainKey(toolchain, launcher, current_toolchain, locked)
     if tool_identity.count == 0 { return "" }
     PkgArtifactMix(*state, tool_identity)
-    cc := PkgGetenv("CC")
-    if cc.count == 0 { cc = "cc" }
-    cc_args: [2]string = .[cc, "--version"]
-    version := PkgCapture(cc_args[:], "")
-    if version.code != 0 { PkgFail("cannot identify artifact compiler (CC must be one executable)"); return "" }
-    PkgArtifactMix(*state, cc)
-    PkgArtifactMix(*state, version.text)
-    locate: [2]string = .["which", cc]
-    location := PkgCapture(locate[:], "")
-    if location.code != 0 { PkgFail("cannot locate artifact compiler"); return "" }
-    compiler_hash := PkgArtifactHashFile(PkgTrim(location.text))
-    if compiler_hash.count == 0 { PkgFail("cannot hash artifact compiler"); return "" }
-    PkgArtifactMix(*state, compiler_hash)
+    if !PkgArtifactCompilerIdentity(*state) { return "" }
     // The entire recipe declaration and relevant native build environment.
     recipe_hash := PkgArtifactHashFile(PkgJoin(item.path, "/ziran.toml"))
     PkgArtifactMix(*state, recipe_hash)
-    flags: [16]string = .["PATH", "CFLAGS", "CPPFLAGS", "CXX", "CXXFLAGS", "LDFLAGS", "LDLIBS", "AR", "LD", "RANLIB", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR", "SYSROOT", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET"]
-    for flag: flags { PkgArtifactMix(*state, PkgGetenv(flag)) }
+    PkgArtifactMix(*state, PkgArtifactEnvironmentPath(
+        PkgCanonical(PkgJoin(toolchain, "/build/bin")),
+        PkgLauncherDirectory(launcher)))
+    PkgArtifactBuildVariables(*state)
     input_hashes: [PKG_ARTIFACT_INPUT_LIMIT]string
     for i: 0..recipe.input_count - 1 {
         path := PkgJoin3(item.path, "/", recipe.inputs[i])
@@ -1918,7 +1981,7 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
             if changed == "" { changed = PkgJoin("recipe input ", recipe.inputs[i]) }
         }
     }
-    graph_after := PkgDigest("ziran-artifact-v1")
+    graph_after := PkgDigest("ziran-artifact-v2")
     PkgArtifactMix(*graph_after, identity)
     PkgArtifactMix(*graph_after, target)
     PkgArtifactMix(*graph_after, PkgRead(options).text)
@@ -1927,7 +1990,7 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
         unused PkgArtifactFinish(*transaction, *recipe, 2)
         return ""
     }
-    if PkgArtifactToolchainKey(toolchain, launcher, current_toolchain) != tool_identity {
+    if PkgArtifactToolchainKey(toolchain, launcher, current_toolchain, locked) != tool_identity {
         code = 2
         changed = "selected toolchain"
     }

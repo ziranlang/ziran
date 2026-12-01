@@ -1896,7 +1896,11 @@ zero_value_literal_in_state :: (evaluation: *EvaluationState, module: *IR.ZirMod
         compile_text_put(out, ParserCString("0.0"))
         return cast(s32)(!((out).failed != 0))
     }
-    if ((ScalarWidth(type) != 0) || !(strcmp(type, ParserCString("bool")) != 0)) {
+    if !(strcmp(type, ParserCString("bool")) != 0) {
+        compile_text_put(out, ParserCString("false"))
+        return cast(s32)(!((out).failed != 0))
+    }
+    if ScalarWidth(type) != 0 {
         compile_text_put(out, ParserCString("0"))
         return cast(s32)(!((out).failed != 0))
     }

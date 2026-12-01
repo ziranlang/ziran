@@ -950,6 +950,9 @@ ScalarStored :: (bits: u64, type: *u8) -> s64 {
 
 #scope_file
 compile_literal :: (value: *CompileValue) -> *u8 {
+    if value.kind == 1 && strcmp(*value.type.items[0], ParserCString("bool")) == 0 {
+        return ifx value.integer != 0 then ParserCString("true") else ParserCString("false")
+    }
     return (ifx ((value).kept != cast(*u8)((null))) then (value).kept else cast(*u8)(*(((value).spelling).items)))
 }
 

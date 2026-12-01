@@ -21,6 +21,11 @@ ZirSourceSpan zir_foreign_compiler_converted_sources__Span(uint8_t* path, int32_
 ZirSourceSpan zir_foreign_compiler_converted_sources__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
 #endif
 #ifdef __APPLE__
+uint8_t* zir_foreign_compiler_converted_sources__SpanPath(ZirSourceSpan span) __asm__("_SpanPath");
+#else
+uint8_t* zir_foreign_compiler_converted_sources__SpanPath(ZirSourceSpan span) __asm__("SpanPath");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_converted_sources__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_converted_sources__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
@@ -31,31 +36,47 @@ void* zir_foreign_compiler_converted_sources__memcpy(void* dst, void* src, size_
 void* zir_foreign_compiler_converted_sources__memcpy(void* dst, void* src, size_t count) __asm__("memcpy");
 #endif
 #ifdef __APPLE__
-void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9(void* memory) __asm__("_CompilerFree");
+void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10(void* memory) __asm__("_CompilerFree");
 #else
-void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9(void* memory) __asm__("CompilerFree");
+void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10(void* memory) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10(size_t size) __asm__("_CompilerMalloc");
+void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11(size_t size) __asm__("_CompilerMalloc");
 #else
-void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10(size_t size) __asm__("CompilerMalloc");
+void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11(size_t size) __asm__("CompilerMalloc");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11(uint8_t* s, int32_t c) __asm__("_strrchr");
+uint8_t* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(uint8_t* s, int32_t c) __asm__("_strrchr");
 #else
-uint8_t* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11(uint8_t* s, int32_t c) __asm__("strrchr");
+uint8_t* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(uint8_t* s, int32_t c) __asm__("strrchr");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(uint8_t* path) __asm__("_CompilerPathIsRegular");
+int32_t zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_13(uint8_t* path) __asm__("_CompilerPathIsRegular");
 #else
-int32_t zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(uint8_t* path) __asm__("CompilerPathIsRegular");
+int32_t zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_13(uint8_t* path) __asm__("CompilerPathIsRegular");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_14(void) __asm__("_CompilerMemoryPause");
+#else
+void* zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_14(void) __asm__("CompilerMemoryPause");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_15(void* memory) __asm__("_CompilerMemoryResume");
+#else
+void zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_15(void* memory) __asm__("CompilerMemoryResume");
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_converted_sources_CString(String text, String prefix) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_converted_sources_HexDigit(uint8_t byte) ZIRAN_MAYBE_UNUSED;
-static uint8_t* compiler_converted_sources_DecodePath(String text, int64_t* position, String prefix) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_converted_sources_DecodePath(String text, int64_t* position, uint8_t end, String prefix) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_converted_sources_Coordinate(String text, int64_t* position) ZIRAN_MAYBE_UNUSED;
+static bool compiler_converted_sources_Expect(String text, int64_t* position, uint8_t byte) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_converted_sources_AuthoredPath(String text, int64_t* position, uint8_t end) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_converted_sources_ReadSources(SourceMap* sources, String text, int64_t* position, uint8_t* authored) ZIRAN_MAYBE_UNUSED;
 static bool compiler_converted_sources_ReadImports(SourceMap* sources, String text, int64_t* position) ZIRAN_MAYBE_UNUSED;
+static bool compiler_converted_sources_ReadLines(SourceMap* sources, String text, int64_t* position, int32_t first_source) ZIRAN_MAYBE_UNUSED;
+static SourceMap diagnostic_sources = {0};
+static bool diagnostic_ready = {0};
 
 Entry*
 compiler_converted_sources_Find(SourceMap* sources, uint8_t* path)
@@ -66,8 +87,14 @@ compiler_converted_sources_Find(SourceMap* sources, uint8_t* path)
         int64_t index = range_first_0;
         if (index <= range_last_0) for (;;) {
             Entry* entry = &(ZIRAN_VEC_INDEX((sources->entries).data, (sources->entries).count, index));
-            bool value_0 = zir_foreign_compiler_converted_sources__strcmp(path, entry->authored) == 0;
-            if (value_0 || zir_foreign_compiler_converted_sources__strcmp(path, entry->generated) == 0) {
+            bool value_0 = entry->identity;
+            bool value_1 = value_0;
+            if (value_1) {
+                bool value_2 = zir_foreign_compiler_converted_sources__strcmp(path, entry->authored) == 0;
+                bool value_3 = value_2 || zir_foreign_compiler_converted_sources__strcmp(path, entry->generated) == 0;
+                value_1 = value_3;
+            }
+            if (value_1) {
                 return entry;
             }
             if (index == range_last_0) {
@@ -137,9 +164,20 @@ compiler_converted_sources_Free(SourceMap* sources)
         while (loop_cursor_0 < loop_count_0) {
             int64_t loop_index_0 = loop_cursor_0;
             Entry entry = ((Entry *)(loop_view_0).data)[loop_index_0];
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(entry.authored));
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(entry.generated));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(entry.generated));
             loop_cursor_0 = (int64_t)((uint64_t)loop_cursor_0 + UINT64_C(1));
+        }
+    }
+    {
+        Slice value_1 = {(sources->paths).data, (sources->paths).count};
+        Slice loop_view_3 = SliceRangeAt(value_1, 0LL, sources->paths.count, sizeof(*(sources->paths).data));
+        int64_t loop_count_3 = (int64_t)(loop_view_3).length;
+        int64_t loop_cursor_3 = 0LL;
+        while (loop_cursor_3 < loop_count_3) {
+            int64_t loop_index_3 = loop_cursor_3;
+            uint8_t* path = ((uint8_t* *)(loop_view_3).data)[loop_index_3];
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(path));
+            loop_cursor_3 = (int64_t)((uint64_t)loop_cursor_3 + UINT64_C(1));
         }
     }
     free((sources->entries).data);
@@ -150,16 +188,24 @@ compiler_converted_sources_Free(SourceMap* sources)
     (sources->imports).data = NULL;
     sources->imports.capacity = 0;
     sources->imports.count = 0;
-    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(sources->root));
-    uint8_t** value_1 = &(sources->root);
-    (*value_1) = (void *)0;
+    free((sources->paths).data);
+    (sources->paths).data = NULL;
+    sources->paths.capacity = 0;
+    sources->paths.count = 0;
+    free((sources->lines).data);
+    (sources->lines).data = NULL;
+    sources->lines.capacity = 0;
+    sources->lines.count = 0;
+    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(sources->root));
+    uint8_t** value_2 = &(sources->root);
+    (*value_2) = (void *)0;
 }
 
 static uint8_t*
 compiler_converted_sources_CString(String text, String prefix)
 {
     int64_t value_0 = (int64_t)(((uint64_t)((int64_t)(prefix).length) + (uint64_t)((int64_t)(text).length)) + UINT64_C(1));
-    void* value_1 = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((size_t)(value_0));
+    void* value_1 = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11((size_t)(value_0));
     uint8_t* bytes = (uint8_t*)(value_1);
     if (bytes == ((void *)0)) {
         return (void *)0;
@@ -192,13 +238,13 @@ compiler_converted_sources_HexDigit(uint8_t byte)
 }
 
 static uint8_t*
-compiler_converted_sources_DecodePath(String text, int64_t* position, String prefix)
+compiler_converted_sources_DecodePath(String text, int64_t* position, uint8_t end, String prefix)
 {
     int64_t start = *(position);
     while (true) {
         int64_t value_0 = *(position);
         int64_t value_1 = (int64_t)(text).length;
-        if (!(value_0 < value_1 && (uint8_t)text.data[*(position)] != 10)) { break; }
+        if (!(value_0 < value_1 && (uint8_t)text.data[*(position)] != end && (uint8_t)text.data[*(position)] != 10)) { break; }
         int64_t* value_2 = &((*(position)));
         (*value_2) = (int64_t)((uint64_t)((*value_2)) + UINT64_C(1));
     }
@@ -213,69 +259,67 @@ compiler_converted_sources_DecodePath(String text, int64_t* position, String pre
     if (value_5) {
         return (void *)0;
     }
-    int64_t* value_7 = &((*(position)));
-    (*value_7) = (int64_t)((uint64_t)((*value_7)) + UINT64_C(1));
-    void* value_8 = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((size_t)(((int64_t)(((uint64_t)((int64_t)(prefix).length) + (uint64_t)((length / 2LL))) + UINT64_C(1)))));
-    uint8_t* buffer = (uint8_t*)(value_8);
+    void* value_7 = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11((size_t)(((int64_t)(((uint64_t)((int64_t)(prefix).length) + (uint64_t)((length / 2LL))) + UINT64_C(1)))));
+    uint8_t* buffer = (uint8_t*)(value_7);
     if (buffer == ((void *)0)) {
         return (void *)0;
     }
     for (int64_t index = 0LL; index < (int64_t)(prefix).length; index++) {
         uint8_t byte = (uint8_t)prefix.data[index];
-        uint8_t* value_9 = &(buffer[index]);
-        (*value_9) = byte;
+        uint8_t* value_8 = &(buffer[index]);
+        (*value_8) = byte;
     }
     {
-        int64_t range_first_16 = 0LL;
-        int64_t range_last_16 = (int64_t)((uint64_t)((length / 2LL)) - UINT64_C(1));
-        int64_t index = range_first_16;
-        if (index <= range_last_16) for (;;) {
-            uint8_t value_10 = (uint8_t)text.data[((int64_t)((uint64_t)start + (uint64_t)(UINT64_C(2) * (uint64_t)index)))];
-            int32_t value_11 = 0;
+        int64_t range_first_15 = 0LL;
+        int64_t range_last_15 = (int64_t)((uint64_t)((length / 2LL)) - UINT64_C(1));
+        int64_t index = range_first_15;
+        if (index <= range_last_15) for (;;) {
+            uint8_t value_9 = (uint8_t)text.data[((int64_t)((uint64_t)start + (uint64_t)(UINT64_C(2) * (uint64_t)index)))];
+            int32_t value_10 = 0;
             {
-                uint8_t value_13 = value_10;
-                if (value_13 >= 48 && value_13 <= 57) {
-                    value_11 = (int32_t)((uint32_t)(value_13) - 48u);
-                    goto value_12;
+                uint8_t value_12 = value_9;
+                if (value_12 >= 48 && value_12 <= 57) {
+                    value_10 = (int32_t)((uint32_t)(value_12) - 48u);
+                    goto value_11;
                 }
-                if (value_13 >= 97 && value_13 <= 102) {
-                    value_11 = (int32_t)(((uint32_t)(value_13) - 97u) + 10u);
-                    goto value_12;
+                if (value_12 >= 97 && value_12 <= 102) {
+                    value_10 = (int32_t)(((uint32_t)(value_12) - 97u) + 10u);
+                    goto value_11;
                 }
-                value_11 = -1;
-            value_12: ;
+                value_10 = -1;
+            value_11: ;
             }
-            int32_t high = value_11;
-            uint8_t value_14 = (uint8_t)text.data[((int64_t)(((uint64_t)start + (uint64_t)(UINT64_C(2) * (uint64_t)index)) + UINT64_C(1)))];
-            int32_t value_15 = 0;
+            int32_t high = value_10;
+            uint8_t value_13 = (uint8_t)text.data[((int64_t)(((uint64_t)start + (uint64_t)(UINT64_C(2) * (uint64_t)index)) + UINT64_C(1)))];
+            int32_t value_14 = 0;
             {
-                uint8_t value_17 = value_14;
-                if (value_17 >= 48 && value_17 <= 57) {
-                    value_15 = (int32_t)((uint32_t)(value_17) - 48u);
-                    goto value_16;
+                uint8_t value_16 = value_13;
+                if (value_16 >= 48 && value_16 <= 57) {
+                    value_14 = (int32_t)((uint32_t)(value_16) - 48u);
+                    goto value_15;
                 }
-                if (value_17 >= 97 && value_17 <= 102) {
-                    value_15 = (int32_t)(((uint32_t)(value_17) - 97u) + 10u);
-                    goto value_16;
+                if (value_16 >= 97 && value_16 <= 102) {
+                    value_14 = (int32_t)(((uint32_t)(value_16) - 97u) + 10u);
+                    goto value_15;
                 }
-                value_15 = -1;
-            value_16: ;
+                value_14 = -1;
+            value_15: ;
             }
-            int32_t low = value_15;
+            int32_t low = value_14;
             if (high < 0 || low < 0 || (int32_t)((uint32_t)high + (uint32_t)low) == 0) {
-                zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(buffer));
+                zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(buffer));
                 return (void *)0;
             }
-            uint8_t* value_18 = &(buffer[((int64_t)((uint64_t)((int64_t)(prefix).length) + (uint64_t)index))]);
-            (*value_18) = (uint8_t)(((int32_t)(((uint32_t)high * 16u) + (uint32_t)low)));
-            if (index == range_last_16) {
+            uint8_t* value_17 = &(buffer[((int64_t)((uint64_t)((int64_t)(prefix).length) + (uint64_t)index))]);
+            (*value_17) = (uint8_t)(((int32_t)(((uint32_t)high * 16u) + (uint32_t)low)));
+            if (index == range_last_15) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
         }
     }
-    uint8_t* value_19 = &(buffer[((int64_t)((uint64_t)((int64_t)(prefix).length) + (uint64_t)((length / 2LL))))]);
-    (*value_19) = 0;
+    uint8_t* value_18 = &(buffer[((int64_t)((uint64_t)((int64_t)(prefix).length) + (uint64_t)((length / 2LL))))]);
+    (*value_18) = 0;
     return buffer;
 }
 
@@ -302,6 +346,99 @@ compiler_converted_sources_Coordinate(String text, int64_t* position)
 }
 
 static bool
+compiler_converted_sources_Expect(String text, int64_t* position, uint8_t byte)
+{
+    int64_t value_0 = *(position);
+    int64_t value_1 = (int64_t)(text).length;
+    if (value_0 >= value_1 || (uint8_t)text.data[*(position)] != byte) {
+        return false;
+    }
+    int64_t* value_2 = &((*(position)));
+    (*value_2) = (int64_t)((uint64_t)((*value_2)) + UINT64_C(1));
+    return true;
+}
+
+static uint8_t*
+compiler_converted_sources_AuthoredPath(String text, int64_t* position, uint8_t end)
+{
+    uint8_t* decoded = compiler_converted_sources_DecodePath(text, position, end, StringLiteral(""));
+    if (decoded == ((void *)0)) {
+        return (void *)0;
+    }
+    if (zir_foreign_compiler_converted_sources__PathIsAbsolute(decoded) == 0) {
+        uint8_t* cleanup_return_0 = (void *)0;
+        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(decoded));
+        return cleanup_return_0;
+    }
+    uint8_t* cleanup_return_1 = zir_foreign_compiler_converted_sources__CanonicalPath(decoded);
+    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(decoded));
+    return cleanup_return_1;
+}
+
+static int32_t
+compiler_converted_sources_ReadSources(SourceMap* sources, String text, int64_t* position, uint8_t* authored)
+{
+    int32_t first = (int32_t)(sources->paths.count);
+    uint8_t* value_0 = authored;
+    bool value_1 = false;
+    void *value_2 = ZirVecGrow((void *)(sources->paths).data, &(sources->paths).capacity, (sources->paths).count, sizeof(*(sources->paths).data));
+    if (value_2 != NULL) {
+        (sources->paths).data = value_2;
+        (sources->paths).data[(sources->paths).count++] = value_0;
+        value_1 = true;
+    }
+    if (!value_1) {
+        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(authored));
+        return -1;
+    }
+    while (true) {
+        int64_t value_3 = *(position);
+        int64_t value_4 = (int64_t)(text).length;
+        if (!(value_3 < value_4 && (uint8_t)text.data[*(position)] == 32)) { break; }
+        int64_t* value_5 = &((*(position)));
+        (*value_5) = (int64_t)((uint64_t)((*value_5)) + UINT64_C(1));
+        uint8_t* extra = compiler_converted_sources_AuthoredPath(text, position, 32);
+        if (extra == ((void *)0)) {
+            return -1;
+        }
+        uint8_t* value_6 = extra;
+        bool value_7 = false;
+        void *value_8 = ZirVecGrow((void *)(sources->paths).data, &(sources->paths).capacity, (sources->paths).count, sizeof(*(sources->paths).data));
+        if (value_8 != NULL) {
+            (sources->paths).data = value_8;
+            (sources->paths).data[(sources->paths).count++] = value_6;
+            value_7 = true;
+        }
+        if (!value_7) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(extra));
+            return -1;
+        }
+    }
+    String value_9 = text;
+    int64_t* value_10 = position;
+    bool value_11 = false;
+    {
+        String value_13 = value_9;
+        int64_t* value_14 = value_10;
+        uint8_t value_15 = 10;
+        int64_t value_16 = *(value_14);
+        int64_t value_17 = (int64_t)(value_13).length;
+        if (value_16 >= value_17 || (uint8_t)value_13.data[*(value_14)] != value_15) {
+            value_11 = false;
+            goto value_12;
+        }
+        int64_t* value_18 = &((*(value_14)));
+        (*value_18) = (int64_t)((uint64_t)((*value_18)) + UINT64_C(1));
+        value_11 = true;
+    value_12: ;
+    }
+    if (!value_11) {
+        return -1;
+    }
+    return first;
+}
+
+static bool
 compiler_converted_sources_ReadImports(SourceMap* sources, String text, int64_t* position)
 {
     int32_t previous = 0;
@@ -312,75 +449,259 @@ compiler_converted_sources_ReadImports(SourceMap* sources, String text, int64_t*
         int32_t generated = compiler_converted_sources_Coordinate(text, position);
         bool value_2 = generated <= previous;
         if (!value_2) {
-            int64_t value_3 = *(position);
-            int64_t value_4 = (int64_t)(text).length;
-            value_2 = (value_3 >= value_4);
-        }
-        if (value_2 || (uint8_t)text.data[*(position)] != 32) {
-            return false;
-        }
-        int64_t* value_5 = &((*(position)));
-        (*value_5) = (int64_t)((uint64_t)((*value_5)) + UINT64_C(1));
-        int32_t line = compiler_converted_sources_Coordinate(text, position);
-        bool value_6 = line <= 0;
-        if (!value_6) {
-            int64_t value_7 = *(position);
-            int64_t value_8 = (int64_t)(text).length;
-            value_6 = (value_7 >= value_8);
-        }
-        if (value_6 || (uint8_t)text.data[*(position)] != 32) {
-            return false;
-        }
-        int64_t* value_9 = &((*(position)));
-        (*value_9) = (int64_t)((uint64_t)((*value_9)) + UINT64_C(1));
-        int32_t column = compiler_converted_sources_Coordinate(text, position);
-        bool value_10 = column <= 0;
-        if (!value_10) {
-            int64_t value_11 = *(position);
-            int64_t value_12 = (int64_t)(text).length;
-            value_10 = (value_11 >= value_12);
-        }
-        bool value_13 = value_10;
-        bool value_14 = value_13;
-        if (!value_14) {
-            ImportPosition value_15 = (ImportPosition){.generated_line = generated, .authored_line = line, .authored_column = column};
-            bool value_16 = false;
-            void *value_17 = ZirVecGrow((void *)(sources->imports).data, &(sources->imports).capacity, (sources->imports).count, sizeof(*(sources->imports).data));
-            if (value_17 != NULL) {
-                (sources->imports).data = value_17;
-                (sources->imports).data[(sources->imports).count++] = value_15;
-                value_16 = true;
+            String value_3 = text;
+            int64_t* value_4 = position;
+            bool value_5 = false;
+            {
+                String value_7 = value_3;
+                int64_t* value_8 = value_4;
+                uint8_t value_9 = 32;
+                int64_t value_10 = *(value_8);
+                int64_t value_11 = (int64_t)(value_7).length;
+                if (value_10 >= value_11 || (uint8_t)value_7.data[*(value_8)] != value_9) {
+                    value_5 = false;
+                    goto value_6;
+                }
+                int64_t* value_12 = &((*(value_8)));
+                (*value_12) = (int64_t)((uint64_t)((*value_12)) + UINT64_C(1));
+                value_5 = true;
+            value_6: ;
             }
-            value_14 = !value_16;
+            value_2 = !value_5;
         }
-        if (value_14) {
+        if (value_2) {
+            return false;
+        }
+        int32_t line = compiler_converted_sources_Coordinate(text, position);
+        bool value_13 = line <= 0;
+        if (!value_13) {
+            String value_14 = text;
+            int64_t* value_15 = position;
+            bool value_16 = false;
+            {
+                String value_18 = value_14;
+                int64_t* value_19 = value_15;
+                uint8_t value_20 = 32;
+                int64_t value_21 = *(value_19);
+                int64_t value_22 = (int64_t)(value_18).length;
+                if (value_21 >= value_22 || (uint8_t)value_18.data[*(value_19)] != value_20) {
+                    value_16 = false;
+                    goto value_17;
+                }
+                int64_t* value_23 = &((*(value_19)));
+                (*value_23) = (int64_t)((uint64_t)((*value_23)) + UINT64_C(1));
+                value_16 = true;
+            value_17: ;
+            }
+            value_13 = !value_16;
+        }
+        if (value_13) {
+            return false;
+        }
+        int32_t column = compiler_converted_sources_Coordinate(text, position);
+        bool value_24 = column <= 0;
+        if (!value_24) {
+            int64_t value_25 = *(position);
+            int64_t value_26 = (int64_t)(text).length;
+            value_24 = (value_25 >= value_26);
+        }
+        bool value_27 = value_24;
+        bool value_28 = value_27;
+        if (!value_28) {
+            ImportPosition value_29 = (ImportPosition){.generated_line = generated, .authored_line = line, .authored_column = column};
+            bool value_30 = false;
+            void *value_31 = ZirVecGrow((void *)(sources->imports).data, &(sources->imports).capacity, (sources->imports).count, sizeof(*(sources->imports).data));
+            if (value_31 != NULL) {
+                (sources->imports).data = value_31;
+                (sources->imports).data[(sources->imports).count++] = value_29;
+                value_30 = true;
+            }
+            value_28 = !value_30;
+        }
+        if (value_28) {
             return false;
         }
         previous = generated;
         if ((uint8_t)text.data[*(position)] == 10) {
             break;
         }
-        if ((uint8_t)text.data[*(position)] != 32) {
+        String value_32 = text;
+        int64_t* value_33 = position;
+        bool value_34 = false;
+        {
+            String value_36 = value_32;
+            int64_t* value_37 = value_33;
+            uint8_t value_38 = 32;
+            int64_t value_39 = *(value_37);
+            int64_t value_40 = (int64_t)(value_36).length;
+            if (value_39 >= value_40 || (uint8_t)value_36.data[*(value_37)] != value_38) {
+                value_34 = false;
+                goto value_35;
+            }
+            int64_t* value_41 = &((*(value_37)));
+            (*value_41) = (int64_t)((uint64_t)((*value_41)) + UINT64_C(1));
+            value_34 = true;
+        value_35: ;
+        }
+        if (!value_34) {
             return false;
         }
-        int64_t* value_18 = &((*(position)));
-        (*value_18) = (int64_t)((uint64_t)((*value_18)) + UINT64_C(1));
     }
-    int64_t value_19 = *(position);
-    int64_t value_20 = (int64_t)(text).length;
-    if (value_19 >= value_20) {
-        return false;
+    String value_42 = text;
+    int64_t* value_43 = position;
+    bool value_44 = false;
+    {
+        String value_46 = value_42;
+        int64_t* value_47 = value_43;
+        uint8_t value_48 = 10;
+        int64_t value_49 = *(value_47);
+        int64_t value_50 = (int64_t)(value_46).length;
+        if (value_49 >= value_50 || (uint8_t)value_46.data[*(value_47)] != value_48) {
+            value_44 = false;
+            goto value_45;
+        }
+        int64_t* value_51 = &((*(value_47)));
+        (*value_51) = (int64_t)((uint64_t)((*value_51)) + UINT64_C(1));
+        value_44 = true;
+    value_45: ;
     }
-    int64_t* value_21 = &((*(position)));
-    (*value_21) = (int64_t)((uint64_t)((*value_21)) + UINT64_C(1));
-    return true;
+    return value_44;
+}
+
+static bool
+compiler_converted_sources_ReadLines(SourceMap* sources, String text, int64_t* position, int32_t first_source)
+{
+    while (true) {
+        int64_t value_0 = *(position);
+        int64_t value_1 = (int64_t)(text).length;
+        if (!(value_0 < value_1 && (uint8_t)text.data[*(position)] != 10)) { break; }
+        LinePosition mapped = {.source = -1};
+        if ((uint8_t)text.data[*(position)] == 45) {
+            int64_t* value_2 = &((*(position)));
+            (*value_2) = (int64_t)((uint64_t)((*value_2)) + UINT64_C(1));
+        } else {
+            int32_t source = compiler_converted_sources_Coordinate(text, position);
+            String value_3 = text;
+            int64_t* value_4 = position;
+            bool value_5 = false;
+            {
+                String value_7 = value_3;
+                int64_t* value_8 = value_4;
+                uint8_t value_9 = 58;
+                int64_t value_10 = *(value_8);
+                int64_t value_11 = (int64_t)(value_7).length;
+                if (value_10 >= value_11 || (uint8_t)value_7.data[*(value_8)] != value_9) {
+                    value_5 = false;
+                    goto value_6;
+                }
+                int64_t* value_12 = &((*(value_8)));
+                (*value_12) = (int64_t)((uint64_t)((*value_12)) + UINT64_C(1));
+                value_5 = true;
+            value_6: ;
+            }
+            if (!value_5) {
+                return false;
+            }
+            int32_t line = compiler_converted_sources_Coordinate(text, position);
+            bool value_13 = line <= 0;
+            if (!value_13) {
+                String value_14 = text;
+                int64_t* value_15 = position;
+                bool value_16 = false;
+                {
+                    String value_18 = value_14;
+                    int64_t* value_19 = value_15;
+                    uint8_t value_20 = 58;
+                    int64_t value_21 = *(value_19);
+                    int64_t value_22 = (int64_t)(value_18).length;
+                    if (value_21 >= value_22 || (uint8_t)value_18.data[*(value_19)] != value_20) {
+                        value_16 = false;
+                        goto value_17;
+                    }
+                    int64_t* value_23 = &((*(value_19)));
+                    (*value_23) = (int64_t)((uint64_t)((*value_23)) + UINT64_C(1));
+                    value_16 = true;
+                value_17: ;
+                }
+                value_13 = !value_16;
+            }
+            if (value_13) {
+                return false;
+            }
+            int32_t column = compiler_converted_sources_Coordinate(text, position);
+            if (column <= 0 || (int32_t)((uint32_t)first_source + (uint32_t)source) >= (int32_t)(sources->paths.count)) {
+                return false;
+            }
+            mapped = (LinePosition){.source = (int32_t)((uint32_t)first_source + (uint32_t)source), .line = line, .column = column};
+        }
+        LinePosition value_24 = mapped;
+        bool value_25 = false;
+        void *value_26 = ZirVecGrow((void *)(sources->lines).data, &(sources->lines).capacity, (sources->lines).count, sizeof(*(sources->lines).data));
+        if (value_26 != NULL) {
+            (sources->lines).data = value_26;
+            (sources->lines).data[(sources->lines).count++] = value_24;
+            value_25 = true;
+        }
+        bool value_27 = !value_25;
+        if (!value_27) {
+            int64_t value_28 = *(position);
+            int64_t value_29 = (int64_t)(text).length;
+            value_27 = (value_28 >= value_29);
+        }
+        if (value_27) {
+            return false;
+        }
+        if ((uint8_t)text.data[*(position)] == 10) {
+            break;
+        }
+        String value_30 = text;
+        int64_t* value_31 = position;
+        bool value_32 = false;
+        {
+            String value_34 = value_30;
+            int64_t* value_35 = value_31;
+            uint8_t value_36 = 32;
+            int64_t value_37 = *(value_35);
+            int64_t value_38 = (int64_t)(value_34).length;
+            if (value_37 >= value_38 || (uint8_t)value_34.data[*(value_35)] != value_36) {
+                value_32 = false;
+                goto value_33;
+            }
+            int64_t* value_39 = &((*(value_35)));
+            (*value_39) = (int64_t)((uint64_t)((*value_39)) + UINT64_C(1));
+            value_32 = true;
+        value_33: ;
+        }
+        if (!value_32) {
+            return false;
+        }
+    }
+    String value_40 = text;
+    int64_t* value_41 = position;
+    bool value_42 = false;
+    {
+        String value_44 = value_40;
+        int64_t* value_45 = value_41;
+        uint8_t value_46 = 10;
+        int64_t value_47 = *(value_45);
+        int64_t value_48 = (int64_t)(value_44).length;
+        if (value_47 >= value_48 || (uint8_t)value_44.data[*(value_45)] != value_46) {
+            value_42 = false;
+            goto value_43;
+        }
+        int64_t* value_49 = &((*(value_45)));
+        (*value_49) = (int64_t)((uint64_t)((*value_49)) + UINT64_C(1));
+        value_42 = true;
+    value_43: ;
+    }
+    return value_42;
 }
 
 bool
 compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* contents)
 {
     String text = compiler_ir_CText(contents);
-    String header = StringLiteral("ts2zi-sources-v2\n");
+    String header = StringLiteral("ziran-sources-v3\n");
     if ((int64_t)(text).length <= (int64_t)(header).length || !StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)(int64_t)(header).length), header)) {
         return false;
     }
@@ -388,10 +709,10 @@ compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* 
     if (absolute == ((void *)0)) {
         return false;
     }
-    uint8_t* slash = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_11(absolute, 47);
+    uint8_t* slash = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(absolute, 47);
     if (slash == ((void *)0)) {
         bool cleanup_return_0 = false;
-        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(absolute));
+        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
         return cleanup_return_0;
     }
     int64_t separator = (int64_t)(((size_t)(slash) - (size_t)(absolute)));
@@ -404,88 +725,243 @@ compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* 
     (*value_1) = value_4;
     if (sources->root == ((void *)0)) {
         bool cleanup_return_1 = false;
-        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(absolute));
+        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
         return cleanup_return_1;
     }
     int64_t position = (int64_t)(header).length;
     while (position < (int64_t)(text).length) {
-        uint8_t* authored_path = compiler_converted_sources_DecodePath(text, &(position), StringLiteral(""));
-        uint8_t* generated_path = compiler_converted_sources_DecodePath(text, &(position), prefix);
-        if (authored_path == ((void *)0) || generated_path == ((void *)0)) {
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(authored_path));
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(generated_path));
+        uint8_t* authored = compiler_converted_sources_AuthoredPath(text, &(position), 10);
+        bool value_5 = authored == ((void *)0);
+        bool value_6 = value_5;
+        if (!value_6) {
+            String value_7 = text;
+            int64_t* value_8 = &(position);
+            bool value_9 = false;
+            {
+                String value_11 = value_7;
+                int64_t* value_12 = value_8;
+                uint8_t value_13 = 10;
+                int64_t value_14 = *(value_12);
+                int64_t value_15 = (int64_t)(value_11).length;
+                if (value_14 >= value_15 || (uint8_t)value_11.data[*(value_12)] != value_13) {
+                    value_9 = false;
+                    goto value_10;
+                }
+                int64_t* value_16 = &((*(value_12)));
+                (*value_16) = (int64_t)((uint64_t)((*value_16)) + UINT64_C(1));
+                value_9 = true;
+            value_10: ;
+            }
+            value_6 = !value_9;
+        }
+        if (value_6) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(authored));
             bool cleanup_return_2 = false;
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(absolute));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
             return cleanup_return_2;
         }
-        bool absolute_source = zir_foreign_compiler_converted_sources__PathIsAbsolute(authored_path) != 0;
-        uint8_t* value_5 = (void *)0;
-        if (absolute_source) {
-            uint8_t* value_6 = zir_foreign_compiler_converted_sources__CanonicalPath(authored_path);
-            value_5 = value_6;
-        } else {
-            value_5 = (void *)0;
-        }
-        uint8_t* authored = value_5;
-        uint8_t* generated = zir_foreign_compiler_converted_sources__CanonicalPath(generated_path);
-        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(authored_path));
-        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(generated_path));
-        String value_7 = StringView(NULL, 0);
-        if (generated != ((void *)0)) {
-            String value_8 = compiler_ir_CText(generated);
-            value_7 = value_8;
-        } else {
-            value_7 = StringLiteral("");
-        }
-        String generated_text = value_7;
-        bool value_9 = authored != ((void *)0) && (int64_t)(generated_text).length > (int64_t)((uint64_t)((int64_t)(prefix).length) + UINT64_C(3));
-        bool value_10 = value_9 && StringEqual(StringRangeAt(generated_text, (int64_t)0, (int64_t)(int64_t)(prefix).length), prefix);
-        bool value_11 = value_10 && StringEqual(StringRangeAt(generated_text, (int64_t)((int64_t)((uint64_t)((int64_t)(generated_text).length) - UINT64_C(3))), (int64_t)generated_text.length), StringLiteral(".zi"));
-        bool value_12 = value_11;
-        bool value_13 = value_12 && zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_12(generated) != 0;
-        bool value_14 = value_13;
-        bool value_15 = value_14 && zir_foreign_compiler_converted_sources__strcmp(authored, generated) != 0;
-        bool value_16 = value_15;
-        bool value_17 = value_16;
-        if (value_17) {
-            Entry* value_18 = compiler_converted_sources_Find(sources, authored);
-            value_17 = (value_18 == ((void *)0));
-        }
-        bool value_19 = value_17;
-        bool value_20 = value_19;
-        if (value_20) {
-            Entry* value_21 = compiler_converted_sources_Find(sources, generated);
-            value_20 = (value_21 == ((void *)0));
-        }
-        bool valid = value_20;
-        int64_t first_import = sources->imports.count;
-        bool value_22 = !valid;
-        if (!value_22) {
-            bool value_23 = compiler_converted_sources_ReadImports(sources, text, &(position));
-            value_22 = !value_23;
-        }
-        bool value_24 = value_22;
-        if (!value_24) {
-            Entry value_25 = (Entry){.authored = authored, .generated = generated, .first_import = first_import, .import_count = (int64_t)((uint64_t)(sources->imports.count) - (uint64_t)first_import)};
-            bool value_26 = false;
-            void *value_27 = ZirVecGrow((void *)(sources->entries).data, &(sources->entries).capacity, (sources->entries).count, sizeof(*(sources->entries).data));
-            if (value_27 != NULL) {
-                (sources->entries).data = value_27;
-                (sources->entries).data[(sources->entries).count++] = value_25;
-                value_26 = true;
+        uint8_t* generated_path = compiler_converted_sources_DecodePath(text, &(position), 10, prefix);
+        bool value_17 = generated_path == ((void *)0);
+        bool value_18 = value_17;
+        if (!value_18) {
+            String value_19 = text;
+            int64_t* value_20 = &(position);
+            bool value_21 = false;
+            {
+                String value_23 = value_19;
+                int64_t* value_24 = value_20;
+                uint8_t value_25 = 10;
+                int64_t value_26 = *(value_24);
+                int64_t value_27 = (int64_t)(value_23).length;
+                if (value_26 >= value_27 || (uint8_t)value_23.data[*(value_24)] != value_25) {
+                    value_21 = false;
+                    goto value_22;
+                }
+                int64_t* value_28 = &((*(value_24)));
+                (*value_28) = (int64_t)((uint64_t)((*value_28)) + UINT64_C(1));
+                value_21 = true;
+            value_22: ;
             }
-            value_24 = !value_26;
+            value_18 = !value_21;
         }
-        if (value_24) {
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(authored));
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(generated));
+        if (value_18) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(authored));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(generated_path));
             bool cleanup_return_3 = false;
-            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(absolute));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
             return cleanup_return_3;
         }
+        uint8_t* generated = zir_foreign_compiler_converted_sources__CanonicalPath(generated_path);
+        zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(generated_path));
+        if (position >= (int64_t)(text).length || ((uint8_t)text.data[position] != 48 && (uint8_t)text.data[position] != 49)) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(authored));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(generated));
+            bool cleanup_return_4 = false;
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
+            return cleanup_return_4;
+        }
+        bool identity = (uint8_t)text.data[position] == 49;
+        position = (int64_t)((uint64_t)position + UINT64_C(1));
+        String value_29 = StringView(NULL, 0);
+        if (generated != ((void *)0)) {
+            String value_30 = compiler_ir_CText(generated);
+            value_29 = value_30;
+        } else {
+            value_29 = StringLiteral("");
+        }
+        String generated_text = value_29;
+        bool value_31 = (int64_t)(generated_text).length > (int64_t)((uint64_t)((int64_t)(prefix).length) + UINT64_C(3)) && StringEqual(StringRangeAt(generated_text, (int64_t)0, (int64_t)(int64_t)(prefix).length), prefix);
+        bool value_32 = value_31 && StringEqual(StringRangeAt(generated_text, (int64_t)((int64_t)((uint64_t)((int64_t)(generated_text).length) - UINT64_C(3))), (int64_t)generated_text.length), StringLiteral(".zi"));
+        bool value_33 = value_32;
+        bool value_34 = value_33 && zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_13(generated) != 0;
+        bool value_35 = value_34;
+        bool value_36 = value_35 && zir_foreign_compiler_converted_sources__strcmp(authored, generated) != 0;
+        bool value_37 = value_36;
+        bool value_38 = value_37;
+        if (value_38) {
+            Entry* value_39 = compiler_converted_sources_Find(sources, generated);
+            value_38 = (value_39 == ((void *)0));
+        }
+        bool value_40 = value_38;
+        bool value_41 = value_40;
+        if (value_41) {
+            bool value_42 = !identity;
+            if (!value_42) {
+                Entry* value_43 = compiler_converted_sources_Find(sources, authored);
+                value_42 = (value_43 == ((void *)0));
+            }
+            value_41 = value_42;
+        }
+        bool valid = value_41;
+        if (!valid) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(authored));
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(generated));
+            bool cleanup_return_5 = false;
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
+            return cleanup_return_5;
+        }
+        int32_t first_source = compiler_converted_sources_ReadSources(sources, text, &(position), authored);
+        int64_t first_import = sources->imports.count;
+        int64_t first_line = sources->lines.count;
+        bool value_44 = first_source < 0;
+        if (!value_44) {
+            bool value_45 = compiler_converted_sources_ReadImports(sources, text, &(position));
+            value_44 = !value_45;
+        }
+        bool value_46 = value_44;
+        if (!value_46) {
+            bool value_47 = compiler_converted_sources_ReadLines(sources, text, &(position), first_source);
+            value_46 = !value_47;
+        }
+        bool value_48 = value_46;
+        if (!value_48) {
+            Entry value_49 = (Entry){.authored = (sources->paths).data[first_source], .generated = generated, .identity = identity, .first_import = first_import, .import_count = (int64_t)((uint64_t)(sources->imports.count) - (uint64_t)first_import), .first_line = first_line, .line_count = (int64_t)((uint64_t)(sources->lines.count) - (uint64_t)first_line)};
+            bool value_50 = false;
+            void *value_51 = ZirVecGrow((void *)(sources->entries).data, &(sources->entries).capacity, (sources->entries).count, sizeof(*(sources->entries).data));
+            if (value_51 != NULL) {
+                (sources->entries).data = value_51;
+                (sources->entries).data[(sources->entries).count++] = value_49;
+                value_50 = true;
+            }
+            value_48 = !value_50;
+        }
+        if (value_48) {
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(generated));
+            bool cleanup_return_6 = false;
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
+            return cleanup_return_6;
+        }
     }
-    int64_t value_28 = sources->entries.count;
-    bool cleanup_return_4 = value_28 > 0LL;
-    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_9((void*)(absolute));
-    return cleanup_return_4;
+    int64_t value_52 = sources->entries.count;
+    bool cleanup_return_7 = value_52 > 0LL;
+    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(absolute));
+    return cleanup_return_7;
+}
+
+bool
+compiler_converted_sources_Activate(uint8_t* map_path, uint8_t* contents)
+{
+    if (diagnostic_ready) {
+        return true;
+    }
+    void* memory = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_14();
+    diagnostic_ready = compiler_converted_sources_Read(&(diagnostic_sources), map_path, contents);
+    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_15(memory);
+    return diagnostic_ready;
+}
+
+ZirSourceSpan
+ConvertedSourceSpan(ZirSourceSpan span)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (!diagnostic_ready || span.line <= 0) {
+        return span;
+    }
+    uint8_t* path = zir_foreign_compiler_converted_sources__SpanPath(span);
+    uint8_t joined[4096] = {0};
+    if (zir_foreign_compiler_converted_sources__PathIsAbsolute(path) == 0) {
+        String root = compiler_ir_CText(diagnostic_sources.root);
+        String relative = compiler_ir_CText(path);
+        int64_t value_0 = (int64_t)(((uint64_t)((int64_t)(root).length) + (uint64_t)((int64_t)(relative).length)) + UINT64_C(2));
+        if (value_0 > 4096) {
+            return span;
+        }
+        for (int64_t index = 0LL; index < (int64_t)(root).length; index++) {
+            uint8_t byte = (uint8_t)root.data[index];
+            uint8_t* value_1 = &(joined[index]);
+            (*value_1) = byte;
+        }
+        uint8_t* value_2 = &(joined[(int64_t)(root).length]);
+        (*value_2) = 47;
+        for (int64_t index = 0LL; index < (int64_t)(relative).length; index++) {
+            uint8_t byte = (uint8_t)relative.data[index];
+            uint8_t* value_3 = &(joined[((int64_t)(((uint64_t)((int64_t)(root).length) + UINT64_C(1)) + (uint64_t)index))]);
+            (*value_3) = byte;
+        }
+        int64_t value_4 = (int64_t)(((uint64_t)((int64_t)(root).length) + UINT64_C(1)) + (uint64_t)((int64_t)(relative).length));
+        uint8_t* value_5 = &(joined[value_4]);
+        (*value_5) = 0;
+        path = &(joined[0]);
+    }
+    uint8_t* canonical = zir_foreign_compiler_converted_sources__CanonicalPath(path);
+    if (canonical == ((void *)0)) {
+        return span;
+    }
+    {
+        Slice value_6 = {(diagnostic_sources.entries).data, (diagnostic_sources.entries).count};
+        Slice loop_view_25 = SliceRangeAt(value_6, 0LL, diagnostic_sources.entries.count, sizeof(*(diagnostic_sources.entries).data));
+        int64_t loop_count_25 = (int64_t)(loop_view_25).length;
+        int64_t loop_cursor_25 = 0LL;
+        while (loop_cursor_25 < loop_count_25) {
+            int64_t loop_index_25 = loop_cursor_25;
+            Entry entry = ((Entry *)(loop_view_25).data)[loop_index_25];
+            bool value_7 = zir_foreign_compiler_converted_sources__strcmp(canonical, entry.generated) != 0;
+            bool value_8 = value_7;
+            if (value_8) {
+                bool value_9 = entry.identity && zir_foreign_compiler_converted_sources__strcmp(canonical, entry.authored) == 0;
+                value_8 = !value_9;
+            }
+            if (value_8) {
+                loop_cursor_25 = (int64_t)((uint64_t)loop_cursor_25 + UINT64_C(1));
+                continue;
+            }
+            if ((int64_t)(span.line) > entry.line_count) {
+                ZirSourceSpan cleanup_return_0 = span;
+                zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(canonical));
+                return cleanup_return_0;
+            }
+            LinePosition mapped = (diagnostic_sources.lines).data[((int64_t)(((uint64_t)(entry.first_line) + (uint64_t)(span.line)) - UINT64_C(1)))];
+            if (mapped.source < 0) {
+                ZirSourceSpan cleanup_return_1 = span;
+                zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(canonical));
+                return cleanup_return_1;
+            }
+            ZirSourceSpan cleanup_return_2 = zir_foreign_compiler_converted_sources__Span((diagnostic_sources.paths).data[mapped.source], mapped.line, mapped.column);
+            zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(canonical));
+            return cleanup_return_2;
+        }
+    }
+    ZirSourceSpan cleanup_return_3 = span;
+    zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_10((void*)(canonical));
+    return cleanup_return_3;
 }

@@ -29,6 +29,9 @@ CTranslation :: struct {
     external_bindings: []CExternalBinding
     imports: Vec(s32)
     header_declarations: Vec(CHeaderDeclaration)
+    declaration_lines: Vec(CDeclarationLine)
+    output_scanned: s64
+    output_lines: s64
     string_literals: Vec(s32)
     format_conversions: Vec(CFormatConversion)
     signed_bits_helper: string
@@ -83,6 +86,7 @@ CFormatConversion :: struct { node: s32; bits: s32; signed: bool }
 CLocal :: struct { id: string; name: string }
 
 CHeaderDeclaration :: struct { node: s32; file: string; source: string }
+CDeclarationLine :: struct { line: s64; offset: s64; file: string; source: string }
 
 CIdentifier :: (name: string) -> bool {
     if name.count == 0 { return false }
@@ -156,8 +160,7 @@ COffset :: (c: *CTranslation, location: s32) -> s64 {
     return -1
 }
 
-CFail :: (c: *CTranslation, node: s32, code: string, detail: string) {
-    if c.diagnostic.code != "" { return }
+CDeclarationLocation :: (c: *CTranslation, node: s32, declaration: s32) -> (offset: s64, file: string) {
     location := CActualLocation(c, CMember(c, CMember(c, node, "range"), "begin"))
     offset := COffset(c, location)
     if offset < 0 {
@@ -167,10 +170,36 @@ CFail :: (c: *CTranslation, node: s32, code: string, detail: string) {
     file := ""
     if CMember(c, location, "includedFrom") >= 0 {
         for header: c.header_declarations {
-            if header.node == c.declaration { file = header.file; break }
+            if header.node == declaration { file = header.file; break }
         }
         if file == "" { offset = -1 }
     }
+    return offset, file
+}
+
+COffsetPosition :: (source: string, offset: s64, start: s64 = 0, start_line: s64 = 1, start_column: s64 = 1) -> (line: s64, column: s64) {
+    if offset < 0 || offset > source.count || start > offset { return 0, 0 }
+    line := start_line
+    column := start_column
+    for i: start..offset - 1 {
+        if source[i] == 10 { line += 1; column = 1 }
+        else { column += 1 }
+    }
+    return line, column
+}
+
+CMarkDeclaration :: (c: *CTranslation, declaration: s32) {
+    while c.output_scanned < c.output.count {
+        if c.output[c.output_scanned] == 10 { c.output_lines += 1 }
+        c.output_scanned += 1
+    }
+    offset, file := CDeclarationLocation(c, declaration, declaration)
+    unused VecPush(c.declaration_lines, .{line = c.output_lines, offset = offset, file = file, source = c.source})
+}
+
+CFail :: (c: *CTranslation, node: s32, code: string, detail: string) {
+    if c.diagnostic.code != "" { return }
+    offset, file := CDeclarationLocation(c, node, c.declaration)
     c.diagnostic = .{code = code, detail = TextDetach(TextCopy(detail)), offset = offset, file = file}
 }
 

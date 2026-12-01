@@ -131,7 +131,7 @@ func (l *lowerer) managedValueType(typ *checker.Type) bool {
 }
 
 func (l *lowerer) valueTagged(typ *checker.Type) bool {
-	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ) || l.functionValueType(typ))
+	return !l.nativeText && (taggedScalar(typ) || l.managedValueType(typ) || l.functionValueType(typ) || l.classValueType(typ))
 }
 
 func (l *lowerer) managedEntry(decl *ast.Node) bool {
@@ -356,6 +356,9 @@ func dataKeyType(typ *checker.Type) bool {
 }
 
 func (l *lowerer) instanceOf(node, value, constructor *ast.Node) string {
+	if l.classValueType(l.check.GetTypeAtLocation(constructor)) {
+		return l.classInstanceOf(node, value, constructor)
+	}
 	target := unwrapParens(constructor)
 	if l.managed == nil || !l.managedValueType(l.check.GetTypeAtLocation(value)) || target.Kind != ast.KindIdentifier || target.Text() != "Object" {
 		return l.unsupported(node, "instanceof_constructor")

@@ -733,6 +733,7 @@ func (c *converter) inlineReturnTemporary(first, second ast.Stmt) bool {
 }
 
 func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.Stmt) {
+	c.position = c.fset.Position(stmt.Pos())
 	line := func(text string) { writeLine(out, depth, text) }
 	switch s := stmt.(type) {
 	case *ast.BlockStmt:

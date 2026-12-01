@@ -13,6 +13,10 @@ typedef struct Entry Entry;
 #define ZIRAN_TYPE_FORWARD_ImportPosition
 typedef struct ImportPosition ImportPosition;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_LinePosition
+#define ZIRAN_TYPE_FORWARD_LinePosition
+typedef struct LinePosition LinePosition;
+#endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_77b89b386098b9f8
 #define ZIRAN_CONCRETE_FORWARD___type_77b89b386098b9f8
 typedef struct __type_77b89b386098b9f8 __type_77b89b386098b9f8;
@@ -20,6 +24,14 @@ typedef struct __type_77b89b386098b9f8 __type_77b89b386098b9f8;
 #ifndef ZIRAN_CONCRETE_FORWARD___type_76c6ec0f346a8a4e
 #define ZIRAN_CONCRETE_FORWARD___type_76c6ec0f346a8a4e
 typedef struct __type_76c6ec0f346a8a4e __type_76c6ec0f346a8a4e;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_6897586eed124d12
+#define ZIRAN_CONCRETE_FORWARD___type_6897586eed124d12
+typedef struct __type_6897586eed124d12 __type_6897586eed124d12;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_38547700eb53f151
+#define ZIRAN_CONCRETE_FORWARD___type_38547700eb53f151
+typedef struct __type_38547700eb53f151 __type_38547700eb53f151;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_SourceMap
 #define ZIRAN_TYPE_FORWARD_SourceMap
@@ -36,14 +48,23 @@ extern "C" {
 struct Entry {
     uint8_t* authored;
     uint8_t* generated;
+    bool identity;
     int64_t first_import;
     int64_t import_count;
+    int64_t first_line;
+    int64_t line_count;
 };
 
 struct ImportPosition {
     int32_t generated_line;
     int32_t authored_line;
     int32_t authored_column;
+};
+
+struct LinePosition {
+    int32_t source;
+    int32_t line;
+    int32_t column;
 };
 #ifndef ZIRAN_CONCRETE___type_77b89b386098b9f8
 #define ZIRAN_CONCRETE___type_77b89b386098b9f8
@@ -63,16 +84,38 @@ struct __type_76c6ec0f346a8a4e {
     int64_t capacity;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_6897586eed124d12
+#define ZIRAN_CONCRETE___type_6897586eed124d12
+
+struct __type_6897586eed124d12 {
+    uint8_t** data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_38547700eb53f151
+#define ZIRAN_CONCRETE___type_38547700eb53f151
+
+struct __type_38547700eb53f151 {
+    LinePosition* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
 
 struct SourceMap {
     __type_77b89b386098b9f8 entries;
     __type_76c6ec0f346a8a4e imports;
+    __type_6897586eed124d12 paths;
+    __type_38547700eb53f151 lines;
     uint8_t* root;
 };
 Entry* compiler_converted_sources_Find(SourceMap* sources, uint8_t* path);
 void compiler_converted_sources_RestoreImports(SourceMap* sources, Entry* entry, ZirProgram* program);
 void compiler_converted_sources_Free(SourceMap* sources);
 bool compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* contents);
+bool compiler_converted_sources_Activate(uint8_t* map_path, uint8_t* contents);
+ZirSourceSpan ConvertedSourceSpan(ZirSourceSpan span);
 
 #ifdef __cplusplus
 }

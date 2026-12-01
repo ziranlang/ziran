@@ -1768,7 +1768,8 @@ ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_pa
         (context_local).define_count = define_count
         if source_map != null && source_map[0] != 0 {
             bytes := cache_read_text(source_map, cast(usize)64 * 1024 * 1024)
-            parsed := bytes != null && Converted.Read(*context_local.converted, source_map, bytes)
+            parsed := bytes != null && Converted.Read(*context_local.converted, source_map, bytes) &&
+                Converted.Activate(source_map, bytes)
             CompilerFree(cast(*void)bytes)
             if !parsed {
                 Diagnostic(Span(source_map, 1, 1), ParserCString("module.converted_manifest"), ParserCString("invalid converted source manifest: %s"), source_map)

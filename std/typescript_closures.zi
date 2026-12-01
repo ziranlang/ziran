@@ -10,7 +10,7 @@ ArrayData :: struct {
 
 ProgramRealm :: struct {
     objects: Objects.ObjectRealm;
-    functionLayout: s32;
+    functionShape: Values.Shape;
     cellLayout: s32;
     elementsLayout: s32;
     unitsLayout: s32;
@@ -62,10 +62,10 @@ Offset :: (field: *void, base: *void) -> s64 {
 
 AllocateFunction :: (context: *Values.Context, invoke: Values.CallTarget, environment: *void) -> *Values.FunctionObject {
     realm := Realm(context)
-    function := cast(*Values.FunctionObject)AllocRooted(context, realm.functionLayout, environment, null, null)
+    function := cast(*Values.FunctionObject)AllocRooted(context, realm.functionShape.layout, environment, null, null)
     function.invoke = invoke
     function.environment = environment
-    function.object.shape = *realm.objects.objectShape
+    function.object.shape = *realm.functionShape
     return function
 }
 
@@ -107,6 +107,11 @@ MakeClosure :: (context: *Values.Context, invoke: Values.CallTarget, environment
     return .{tag = .Function, reference = cast(*void)function}
 }
 
+FunctionFromHeader :: (object: *Values.ObjectHeader) -> *Values.FunctionObject {
+    if object == null || object.shape == null || !object.shape.isFunction { return null }
+    return cast(*Values.FunctionObject)object
+}
+
 InvokeFunction :: (context: *Values.Context, function: *Values.FunctionObject, receiver: Values.Value, arguments: *Values.Value, argumentCount: s64, output: *Values.Completion) -> Values.Value {
     call := Values.CallFrame.{callee = function, receiver = receiver, arguments = arguments, argumentCount = argumentCount}
     return DispatchFunction(context, function.invoke, *call, output)
@@ -142,13 +147,17 @@ InitRealm :: (context: *Values.Context, gc: *Runtime.GoContext, realm: *ProgramR
     if !Objects.InitObjects(context, gc, cast(*Objects.ObjectRealm)realm) { return false }
     probe: Values.FunctionObject
     base := cast(*void)*probe
-    functionPointers: [4]s64 = .[
+    functionPointers: [7]s64 = .[
         Offset(cast(*void)*probe.object.shape, base),
         Offset(cast(*void)*probe.object.prototype, base),
         Offset(cast(*void)*probe.object.properties, base),
+        Offset(cast(*void)*probe.object.privateFields, base),
         Offset(cast(*void)*probe.environment, base),
+        Offset(cast(*void)*probe.homeObject, base),
+        Offset(cast(*void)*probe.classOwner, base),
     ]
-    realm.functionLayout = LayoutForPointers(context, cast(s64)type_info(Values.FunctionObject).size, cast(s64)type_info(Values.FunctionObject).align, functionPointers[:])
+    realm.functionShape.isFunction = true
+    realm.functionShape.layout = LayoutForPointers(context, cast(s64)type_info(Values.FunctionObject).size, cast(s64)type_info(Values.FunctionObject).align, functionPointers[:])
     cellProbe: Values.ValueCell
     cellPointers: [1]s64 = .[Offset(cast(*void)*cellProbe.value.reference, cast(*void)*cellProbe)]
     realm.cellLayout = LayoutForPointers(context, cast(s64)type_info(Values.ValueCell).size, cast(s64)type_info(Values.ValueCell).align, cellPointers[:])
@@ -165,7 +174,7 @@ InitRealm :: (context: *Values.Context, gc: *Runtime.GoContext, realm: *ProgramR
     arrayPointers: [1]s64 = .[Offset(cast(*void)*arrayProbe.elements, cast(*void)*arrayProbe)]
     realm.arrayDataLayout = LayoutForPointers(context, cast(s64)type_info(ArrayData).size, cast(s64)type_info(ArrayData).align, arrayPointers[:])
     realm.rootsLayout = Objects.RegisterValueFrame(context, 3)
-    return realm.functionLayout >= 0 && realm.cellLayout >= 0 && realm.elementsLayout >= 0
+    return realm.functionShape.layout >= 0 && realm.cellLayout >= 0 && realm.elementsLayout >= 0
         && realm.unitsLayout >= 0 && realm.stringDataLayout >= 0 && realm.arrayDataLayout >= 0 && realm.rootsLayout >= 0
 }
 
@@ -333,11 +342,11 @@ ArrayResize :: (context: *Values.Context, array: Values.Value, length: s64) {
 }
 
 SetProperty :: (context: *Values.Context, object: Values.Value, key: Values.Value, value: Values.Value) {
-    Objects.DefineOwnData(context, cast(*Values.ObjectHeader)object.reference, cast(*Values.StringData)key.reference, value)
+    Objects.DefineOwnData(context, cast(*Values.ObjectHeader)object.reference, Values.StringRef(key), value)
 }
 
 GetProperty :: (object: Values.Value, key: Values.Value) -> Values.Value {
-    slot := Objects.LookupDataSlot(cast(*Values.ObjectHeader)object.reference, cast(*Values.StringData)key.reference)
+    slot := Objects.LookupDataSlot(cast(*Values.ObjectHeader)object.reference, Values.StringRef(key))
     if slot.present { return slot.value }
     return Values.Undefined()
 }

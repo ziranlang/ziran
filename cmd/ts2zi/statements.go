@@ -330,11 +330,11 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 		l.unsupported(node, "statement")
 	case ast.KindReturnStatement:
-		if l.closureEntry != nil {
-			l.closureReturnStatement(node, node.Expression())
+		if l.routeReturn(node) {
 			return
 		}
-		if l.routeReturn(node) {
+		if l.closureEntry != nil {
+			l.closureReturnStatement(node, node.Expression())
 			return
 		}
 		if value := node.Expression(); value != nil {
@@ -434,7 +434,7 @@ func (l *lowerer) forStatement(node *ast.Node) {
 		}
 	}
 	if l.closureValues && s.Condition != nil && l.closureConditionHasCaptures(s.Condition) {
-		l.line(node, "while true {")
+		l.line(node, "while "+l.loopLabel()+"true {")
 		condition := l.closureDeferredCondition(s.Condition)
 		l.flushClosurePending()
 		l.line(node, "if !("+condition+") { break }")
@@ -573,6 +573,10 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 			text = "unused " + text
 		}
 		l.line(node, text)
+		return
+	}
+	if l.closureValues && l.classNeedsStatements(node) {
+		l.line(node, "unused "+l.expression(node))
 		return
 	}
 	if l.discardedValue(node) {

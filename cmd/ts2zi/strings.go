@@ -57,14 +57,24 @@ func fileUsesNativeText(ctx context.Context, program *compiler.Program, file *as
 			if nativeModules[resolution.ResolvedFileName.AsString()] != "" {
 				return true
 			}
-		case ast.KindIdentifier:
+		case ast.KindIdentifier, ast.KindStringLiteral:
 			symbol := check.GetSymbolAtLocation(node)
-			if symbol != nil {
-				for _, declaration := range symbol.Declarations() {
-					if ast.GetSourceFileOfNode(declaration).FileName().AsString() == globals {
-						return true
-					}
+			if symbol == nil {
+				break
+			}
+			declarations := symbol.Declarations()
+			for _, declaration := range declarations {
+				source := ast.GetSourceFileOfNode(declaration)
+				if source == nil || source.FileName().AsString() != globals {
+					continue
 				}
+				if declaration.Kind == ast.KindInterfaceDeclaration && slices.ContainsFunc(declarations, func(candidate *ast.Node) bool {
+					file := ast.GetSourceFileOfNode(candidate)
+					return candidate.Kind == ast.KindInterfaceDeclaration && file != nil && program.IsSourceFileDefaultLibrary(file.PathKey())
+				}) {
+					continue
+				}
+				return true
 			}
 		}
 		return node.ForEachChild(visit)

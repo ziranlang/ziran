@@ -27,6 +27,17 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		return l.arrayLowering(node)
 	}
 	switch node.Kind {
+	case ast.KindClassExpression:
+		return l.classEvaluation(node)
+	case ast.KindNewExpression:
+		return l.constructClass(node)
+	case ast.KindThisKeyword:
+		return l.classThis(node)
+	case ast.KindMetaProperty:
+		if node.AsMetaProperty().KeywordToken == ast.KindNewKeyword && l.activeClassConstructor() != nil {
+			return "__ts_values.Value.{tag = .Function, reference = cast(*void)frame.newTarget}"
+		}
+		return l.unsupported(node, "meta_property")
 	case ast.KindIdentifier:
 		switch l.contractName(node) {
 		case "nativeDefined", "nativeTarget", "nativeOS":
@@ -103,6 +114,13 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.unsupported(node, "type_assertion")
 	case ast.KindPropertyAccessExpression:
+		if l.classMember(node) {
+			value := l.classMemberReference(node).callee
+			if keepTag {
+				return value
+			}
+			return l.closureProject(node, value)
+		}
 		if access := l.stringAccess(node); access.receiver != nil {
 			return l.lowerStringAccess(node, access, keepTag)
 		}
@@ -221,7 +239,11 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	case ast.KindConditionalExpression:
 		ternary := node.AsConditionalExpression()
 		if l.closureValues && l.closureConditionalNeedsStatements(node) {
-			return l.closureConditional(node)
+			value := l.closureConditional(node)
+			if keepTag && l.classNeedsStatements(node) {
+				return l.closureBox(node, value)
+			}
+			return value
 		}
 		condition := l.condition(ternary.Condition)
 		if l.scalarNeedsTag(node) {
@@ -330,12 +352,25 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 	case ast.KindQuestionQuestionToken:
 		return l.coalesce(node, binary.Left, binary.Right, keepTag)
 	case ast.KindInKeyword:
+		if binary.Left.Kind == ast.KindPrivateIdentifier {
+			return l.classPrivatePresence(node, binary.Left, binary.Right)
+		}
+		if l.classValueType(l.check.GetTypeAtLocation(binary.Right)) {
+			value := l.classPropertyPresence(node, binary.Left, binary.Right)
+			if keepTag {
+				return l.scalarOperation("Boolean") + "(" + value + ")"
+			}
+			return value
+		}
 		return l.propertyPresence(node, binary.Left, binary.Right)
 	case ast.KindInstanceOfKeyword:
 		return l.instanceOf(node, binary.Left, binary.Right)
 	case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken:
 		return l.fail(node, "lower.coercive_equality", "coercive equality is unsupported")
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
+		if l.classValueType(leftType) || l.classValueType(rightType) {
+			return l.classIdentityComparison(binary.Left, binary.Right, kind == ast.KindExclamationEqualsEqualsToken)
+		}
 		if l.nativeText {
 			if text, matched := l.undefinedComparison(node, binary); matched {
 				return text
@@ -358,6 +393,16 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 		}
 		operator = operator[:2]
 	case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
+		if l.classNeedsStatements(binary.Left) || l.classNeedsStatements(binary.Right) {
+			if scalarKinds(leftType) != scalarBoolean || scalarKinds(rightType) != scalarBoolean {
+				return l.fail(node, "class.logical_value", "short-circuit class expressions require boolean operands")
+			}
+			value := l.classBooleanChain(node, binary.Left, binary.Right, kind == ast.KindAmpersandAmpersandToken)
+			if keepTag {
+				return l.scalarOperation("Boolean") + "(" + value + ")"
+			}
+			return value
+		}
 		if l.scalarLogicalOperands(binary.Left, binary.Right) && l.checkedValueType(l.check.GetTypeAtLocation(node)) {
 			operation := "And"
 			if kind == ast.KindBarBarToken {
@@ -391,6 +436,9 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 
 func (l *lowerer) call(node *ast.Node) string {
 	call := node.AsCallExpression()
+	if call.Expression.Kind == ast.KindSuperKeyword {
+		return l.classSuperCall(node)
+	}
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 && !l.knownOptionalCall(node) {
 		return l.unsupported(node, "optional_chain")
 	}

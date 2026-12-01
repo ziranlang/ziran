@@ -43,16 +43,7 @@ CReport :: (options: COptions, source: string, diagnostic: CDiagnostic) -> s32 {
         input = diagnostic.file
         bytes, _ = ReadEntireFile(input)
     }
-    line: s64 = 0
-    column: s64 = 0
-    if diagnostic.offset >= 0 && diagnostic.offset <= bytes.count {
-        line = 1
-        column = 1
-        for i: 0..diagnostic.offset - 1 {
-            if bytes[i] == 10 { line += 1; column = 1 }
-            else { column += 1 }
-        }
-    }
+    line, column := COffsetPosition(bytes, diagnostic.offset)
     if options.json {
         report: Json.JsonDocument
         root := Json.JsonNewObject(*report)
@@ -221,11 +212,15 @@ CResolveEnumTypes :: (options: COptions, stage: string, c: *CTranslation) -> s32
 CCheck :: (options: COptions, root: string, files: []string) -> s32 {
     args: Vec(string)
     base := string.[options.checker, "check", "--publish-to", options.output, "--root", root]
+    environment: Text = JoinPath(root, "sources.map")
+    variable: Vec(u8)
+    BuilderPrint(*variable, "ZIRAN_CONVERTED_SOURCES=%", TextView(environment))
+    environments := string.[TextView(variable[:])]
     for word: base { unused VecPush(args, word) }
     if options.std != "" { unused VecPush(args, "--module-path"); unused VecPush(args, options.std) }
     for file: files { unused VecPush(args, TextDetach(JoinPath(root, file))) }
     result: ProcessRun
-    if RunProcess(.{arguments = args[:], capture_output = true, merge_error = true}, *result) && result.code == 0 { return 0 }
+    if RunProcess(.{arguments = args[:], environment = environments[:], capture_output = true, merge_error = true}, *result) && result.code == 0 { return 0 }
     message := TextTrim(TextView(result.output[:]))
     if message == "" { return CError(options, "convert.check", options.checker) }
     return CError(options, "convert.check", message)
@@ -247,6 +242,68 @@ CReceipt :: (stage: string, names: []string, package_name: string, entry: string
     return WriteEntireFile(TextView(path), TextView(encoded))
 }
 
+CSourceMapEntry :: (authored: string, file: string, output: []u8, prelude: s64, c: *CTranslation, sources: *Vec(u8)) {
+    headers: Vec(string)
+    defer VecFree(headers)
+    CPutHex(sources, authored)
+    BuilderPrint(sources, "\n")
+    CPutHex(sources, file)
+    BuilderPrint(sources, "\n0")
+    for mark: c.declaration_lines {
+        if mark.file == "" || mark.offset < 0 { continue }
+        seen := false
+        for header: headers { if header == mark.file { seen = true } }
+        if seen { continue }
+        unused VecPush(headers, mark.file)
+        BuilderPrint(sources, " ")
+        CPutHex(sources, mark.file)
+    }
+    BuilderPrint(sources, "\n\n")
+    prelude_lines := CLineCount(output[:prelude])
+    total := CLineCount(output)
+    if output.count > 0 && output[output.count - 1] != 10 { total += 1 }
+    mark: s64 = -1
+    line: s64 = 0
+    column: s64 = 0
+    source: s64 = 0
+    scanned: s64 = 0
+    scanned_file := ""
+    for generated: 0..total - 1 {
+        if generated > 0 { BuilderPrint(sources, " ") }
+        if generated < prelude_lines { BuilderPrint(sources, "-"); continue }
+        body := generated - prelude_lines
+        while mark + 1 < c.declaration_lines.count && c.declaration_lines[mark + 1].line <= body {
+            mark += 1
+            position := c.declaration_lines[mark]
+            if position.offset >= 0 && position.file == scanned_file && position.offset >= scanned && line > 0 {
+                line, column = COffsetPosition(position.source, position.offset, scanned, line, column)
+            } else {
+                line, column = COffsetPosition(position.source, position.offset)
+            }
+            if line > 0 { scanned = position.offset; scanned_file = position.file }
+            source = 0
+            for header, index: headers { if header == position.file { source = index + 1 } }
+        }
+        if line > 0 { BuilderPrint(sources, "%:%:%", source, line, column) }
+        else { BuilderPrint(sources, "-") }
+    }
+    BuilderPrint(sources, "\n")
+}
+
+CPutHex :: (out: *Vec(u8), text: string) {
+    digits := "0123456789abcdef"
+    for i: 0..text.count - 1 {
+        unused VecPush(<<out, digits[text[i] >> 4])
+        unused VecPush(<<out, digits[text[i] & 15])
+    }
+}
+
+CLineCount :: (bytes: []u8) -> s64 {
+    count: s64 = 0
+    for bytes { if it == 10 { count += 1 } }
+    return count
+}
+
 CInputs :: (options: COptions, inputs: []string, files: *Vec(string)) -> s32 {
     if inputs.count == 1 && IsDirectory(inputs[0]) {
         directory := inputs[0]
@@ -263,14 +320,16 @@ CInputs :: (options: COptions, inputs: []string, files: *Vec(string)) -> s32 {
     return 0
 }
 
-CWriteUnit :: (options: COptions, stage: string, file: string, c: *CTranslation) -> s32 {
+CWriteUnit :: (options: COptions, stage: string, file: string, c: *CTranslation, sources: *Vec(u8)) -> s32 {
     output: Vec(u8)
     for index: c.imports {
         symbol := *c.external_bindings[index]
         BuilderPrint(*output, "% :: #import \"%\"\n", symbol.alias, symbol.module_name)
     }
     if output.count > 0 { unused VecPush(output, cast(u8)10) }
+    prelude := output.count
     unused BuilderAppend(output, TextView(c.output[:]))
+    CSourceMapEntry(options.input, file, output[:], prelude, c, sources)
     translated: Text = JoinPath(stage, file)
     if !WriteEntireFile(TextView(translated), TextView(output[:])) { return CError(options, "c2zi.output.write", file) }
     return 0
@@ -292,6 +351,8 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
     units: Vec(CUnit)
     symbols: Vec(CExternalBinding)
     emitted: Vec(string)
+    source_map: Vec(u8)
+    unused BuilderAppend(source_map, "ziran-sources-v3\n")
     each := options
     for input: files {
         file := TextDetach(ResolvePath(input))
@@ -334,7 +395,7 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
         if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
         CConvert(*c)
         if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
-        written := CWriteUnit(each, stage, unit.file, *c)
+        written := CWriteUnit(each, stage, unit.file, *c, *source_map)
         if written != 0 { return written }
         unused VecPush(emitted, unit.file)
         if c.has_main {
@@ -346,6 +407,8 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
     }
     library_name := units[0].name
     if !CReceipt(stage, emitted[:], ifx entry == "" then library_name else "main", entry) { return CError(options, "c2zi.output.receipt", options.output) }
+    map_path: Text = JoinPath(stage, "sources.map")
+    if !WriteEntireFile(TextView(map_path), TextView(source_map[:])) { return CError(options, "c2zi.output.write", "sources.map") }
     checked := CCheck(options, stage, emitted[:])
     if checked != 0 { return checked }
     published = true

@@ -90,6 +90,9 @@ type lowerer struct {
 	functionDeclarations map[*ast.Symbol]*ast.Node
 	closureMainNode      *ast.Node
 	closureMainName      string
+	classes              []*classPlan
+	classPlans           map[*ast.Node]*classPlan
+	classEntryBody       []emittedLine
 	entryModule          tspath.RootedFilePath
 	entryName            string
 }
@@ -227,6 +230,9 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	}
 	if !nativeText {
 		l.analyzeClosures(file)
+		if containsClass(file.AsNode()) {
+			l.analyzeClasses()
+		}
 		l.finishClosureAnalysis(file)
 	}
 	if l.closureValues {
@@ -241,6 +247,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 	}
 	l.collectProgramExports()
+	l.emitClassEntries()
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration || l.nativeText && roundTripDeclaration(node) {
 			continue
@@ -275,6 +282,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		l.emitClosureModuleInit()
 		if l.closureEntryModule() && l.closureMainName != "" {
+			l.closureMainBuffer = append(l.closureMainBuffer, l.classEntryBody...)
 			l.emitClosureMainWrapper(l.closureMainNode, l.closureMainName)
 			l.frame = nil
 		}
@@ -299,6 +307,11 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		if l.closureValues {
 			prefix.WriteString("#scope_module\n__ts_closures :: #import \"std/typescript_closures\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
+		if len(l.classes) > 0 {
+			prefix.WriteString("#scope_module\n__ts_classes :: #import \"std/typescript_classes\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
@@ -699,7 +712,7 @@ func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
 
 func (l *lowerer) typeNode(node *ast.Node) string {
 	typ := l.check.GetTypeAtLocation(node)
-	if l.functionValueType(typ) {
+	if l.functionValueType(typ) || l.classValueType(typ) {
 		return l.closureValueType()
 	}
 	if l.closureValues && l.closureArrayElements(typ) != nil {

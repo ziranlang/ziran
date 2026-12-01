@@ -234,15 +234,40 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 
 func encodeSourceMap(modules []moduleOutput) string {
 	var sourceMap strings.Builder
-	sourceMap.WriteString("ts2zi-sources-v2\n")
+	sourceMap.WriteString("ziran-sources-v3\n")
 	for _, module := range modules {
 		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Source)))
 		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Path)))
+		sources := map[string]int{module.Source: 0}
+		sourceMap.WriteByte('1')
+		for _, line := range module.Lines {
+			if _, seen := sources[line.Path]; line.Line > 0 && !seen {
+				sources[line.Path] = len(sources)
+				sourceMap.WriteByte(' ')
+				sourceMap.WriteString(hex.EncodeToString([]byte(line.Path)))
+			}
+		}
+		sourceMap.WriteByte('\n')
+		specifiers := make(map[int]importPosition, len(module.imports))
 		for index, position := range module.imports {
 			if index > 0 {
 				sourceMap.WriteByte(' ')
 			}
 			fmt.Fprintf(&sourceMap, "%d %d %d", position.generatedLine, position.authoredLine, position.authoredCol)
+			specifiers[position.generatedLine] = position
+		}
+		sourceMap.WriteByte('\n')
+		for index, line := range module.Lines {
+			if index > 0 {
+				sourceMap.WriteByte(' ')
+			}
+			if specifier, ok := specifiers[index+1]; ok {
+				fmt.Fprintf(&sourceMap, "0:%d:%d", specifier.authoredLine, specifier.authoredCol)
+			} else if line.Line > 0 {
+				fmt.Fprintf(&sourceMap, "%d:%d:%d", sources[line.Path], line.Line, line.Column)
+			} else {
+				sourceMap.WriteByte('-')
+			}
 		}
 		sourceMap.WriteByte('\n')
 	}
@@ -267,75 +292,20 @@ func checkModules(ctx context.Context, checker []string, root, publish string, m
 	scanner := bufio.NewScanner(bytes.NewReader(output))
 	for scanner.Scan() {
 		line := scanner.Text()
-		if item, ok := checkedDiagnostic(line, root, modules); ok {
-			line = item.Error()
-		} else {
-			line = checkedLawEvidence(line, root, modules)
+		var diagnostic struct {
+			Path    string `json:"path"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+			Line    int    `json:"line"`
+			Column  int    `json:"column"`
+		}
+		if json.Unmarshal([]byte(line), &diagnostic) == nil && diagnostic.Code != "" {
+			line = frontendError{sourceSpan{Path: diagnostic.Path, Line: diagnostic.Line, Column: diagnostic.Column}, diagnostic.Code, diagnostic.Message}.Error()
 		}
 		if text.Len() != 0 {
 			text.WriteByte('\n')
 		}
 		text.WriteString(line)
 	}
-	if scanner.Err() != nil {
-		return scanner.Err()
-	}
 	return fmt.Errorf("%s", text.String())
-}
-
-func checkedDiagnostic(line, root string, modules []moduleOutput) (frontendError, bool) {
-	var diagnostic struct {
-		Path    string `json:"path"`
-		Code    string `json:"code"`
-		Message string `json:"message"`
-		Line    int    `json:"line"`
-	}
-	if json.Unmarshal([]byte(line), &diagnostic) != nil || diagnostic.Code == "" {
-		return frontendError{}, false
-	}
-	span, ok := checkedSourceSpan(diagnostic.Path, diagnostic.Line, root, modules)
-	return frontendError{span, diagnostic.Code, diagnostic.Message}, ok
-}
-
-func checkedLawEvidence(line, root string, modules []moduleOutput) string {
-	var evidence map[string]json.RawMessage
-	var location struct {
-		File   string `json:"file"`
-		Line   int    `json:"line"`
-		Column int    `json:"column"`
-	}
-	if json.Unmarshal([]byte(line), &evidence) != nil || evidence["law"] == nil || json.Unmarshal(evidence["span"], &location) != nil {
-		return line
-	}
-	span, ok := checkedSourceSpan(location.File, location.Line, root, modules)
-	if !ok {
-		return line
-	}
-	location.File, location.Line, location.Column = span.Path, span.Line, span.Column
-	locationJSON, err := json.Marshal(location)
-	if err != nil {
-		return line
-	}
-	evidence["span"] = locationJSON
-	mapped, err := json.Marshal(evidence)
-	if err != nil {
-		return line
-	}
-	return string(mapped)
-}
-
-func checkedSourceSpan(path string, line int, root string, modules []moduleOutput) (sourceSpan, bool) {
-	if filepath.IsAbs(path) {
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return sourceSpan{}, false
-		}
-		path = relative
-	}
-	for _, module := range modules {
-		if path == module.Path && line > 0 && line <= len(module.Lines) {
-			return module.Lines[line-1], true
-		}
-	}
-	return sourceSpan{}, false
 }

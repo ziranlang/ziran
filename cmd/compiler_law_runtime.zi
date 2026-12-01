@@ -32,6 +32,7 @@ ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fun
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
+ConvertedSourceSpan :: (span: IR.ZirSourceSpan) -> IR.ZirSourceSpan #foreign compiler "ConvertedSourceSpan";
 TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
@@ -1067,8 +1068,9 @@ PrintLawResults :: (programs: **IR.ZirProgram, count: s32, out: *void) {
                             fprintf(out, ParserCString(",\"kind\":"))
                             print_json_string(out, cast(*u8)(*((law).kind)))
                             fprintf(out, ParserCString(",\"span\":{\"file\":"))
-                            print_json_string(out, SpanPath((law).span))
-                            fprintf(out, ParserCString(",\"line\":%d,\"column\":%d},"), ((law).span).line, ((law).span).column)
+                            law_span := ConvertedSourceSpan((law).span)
+                            print_json_string(out, SpanPath(law_span))
+                            fprintf(out, ParserCString(",\"line\":%d,\"column\":%d},"), law_span.line, law_span.column)
                             fprintf(out, ParserCString("\"status\":\"%s\",\"detail\":"), law_status_name(cast(s32)(status)))
                             print_json_string(out, cast(*u8)(*((detail).items)))
                             fprintf(out, ParserCString(",\"module\":"))
@@ -1088,8 +1090,9 @@ PrintLawResults :: (programs: **IR.ZirProgram, count: s32, out: *void) {
                             fprintf(out, ParserCString("{\"law\":"))
                             print_json_string(out, cast(*u8)(*((waiver).name)))
                             fprintf(out, ParserCString(",\"kind\":\"waiver\",\"span\":{\"file\":"))
-                            print_json_string(out, SpanPath((waiver).span))
-                            fprintf(out, ParserCString(",\"line\":%d,\"column\":%d},"), ((waiver).span).line, ((waiver).span).column)
+                            waiver_span := ConvertedSourceSpan((waiver).span)
+                            print_json_string(out, SpanPath(waiver_span))
+                            fprintf(out, ParserCString(",\"line\":%d,\"column\":%d},"), waiver_span.line, waiver_span.column)
                             fprintf(out, ParserCString("\"status\":\"waived\",\"detail\":"))
                             print_json_string(out, cast(*u8)(*((waiver).reason)))
                             fprintf(out, ParserCString("}\n"))

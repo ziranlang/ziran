@@ -168,8 +168,25 @@ GoMapInfo :: struct {
     valueOffset: s64
 }
 
+GoStrconvTypes :: struct {
+    ready: bool
+    numLayout: s32
+    errRange: GoIface
+    errSyntax: GoIface
+    stringType: GoType
+    numError: GoType
+    numErrorPointer: GoType
+    numFields: [3]GoField
+    numMethods: [2]GoMethod
+}
+
 GoErrorTypes :: struct {
     ready: bool
+    stringType: GoType
+    errorString: GoType
+    errorStringPointer: GoType
+    errorStringFields: [1]GoField
+    errorStringMethods: [1]GoMethod
     frameLayout: s32
     sliceLayout: s32
     errorSlice: GoType
@@ -194,16 +211,12 @@ GoFmtTypes :: struct {
     sliceLayout: s32
     stringType: GoType
     errorSlice: GoType
-    errorString: GoType
-    errorStringPointer: GoType
     wrapError: GoType
     wrapErrorPointer: GoType
     wrapErrors: GoType
     wrapErrorsPointer: GoType
-    errorStringFields: [1]GoField
     wrapErrorFields: [2]GoField
     wrapErrorsFields: [2]GoField
-    errorStringMethods: [1]GoMethod
     wrapErrorMethods: [2]GoMethod
     wrapErrorsMethods: [2]GoMethod
 }
@@ -217,6 +230,7 @@ GoValues :: struct {
     stringLayout: s32
     anyLayout: s32
     funcLayout: s32
+    sliceLayout: s32
     nanState: u64
     errorMethods: [1]GoMethod
     stringerMethods: [1]GoMethod
@@ -224,6 +238,7 @@ GoValues :: struct {
     stringerType: GoType
     printing: GoFmtTypes
     errorTypes: GoErrorTypes
+    strconvTypes: GoStrconvTypes
     maps: Vec(GoMapInfo)
     mapIndex: HashMap(u64, s64)
     mapLayout: s32

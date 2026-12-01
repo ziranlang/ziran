@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `zx2native` names every machine pipeline rejection in words, with the
+  procedure and source when known, instead of a numeric `problem=` code.
+
 - Indexing a string through a dereferenced pointer, as in `(<<text)[i]`,
   compiles on C and Go.
 

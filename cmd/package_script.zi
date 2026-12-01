@@ -95,6 +95,17 @@ Ends :: (value: string, suffix: string) -> bool {
     return value.count >= suffix.count && value[value.count - suffix.count:] == suffix
 }
 
+FingerprintTool :: (path: string, state: *string) -> bool {
+    info := Trees.PathStatus(path)
+    if info.kind != .File || !info.identity_valid { return false }
+    identity: Vec(u8)
+    BuilderPrint(*identity, "%:%:%:%:%:%:%:%:%", info.device_major, info.device_minor, info.inode, info.mode, info.size,
+        info.modified, info.modified_nanoseconds, info.changed, info.changed_nanoseconds)
+    <<state = Hash(PkgJoin3(<<state, Hash(path), Hash(TextView(identity[:]))))
+    VecFree(identity)
+    return (<<state).count > 0
+}
+
 FingerprintFile :: (path: string, state: *string) -> bool {
     // A compiler can outgrow ordinary project files, most of all instrumented.
     content := PkgReadLimited(path, 1073741824)
@@ -164,12 +175,12 @@ CacheKey :: (binary: string, source: string, root: string, entry: string,
     state = Hash(PkgJoin3(state, Hash(PkgGetenv("ZIRAN_STD")), Hash(libraries)))
     for option: options { state = Hash(PkgJoin(state, Hash(option))) }
     seen: Vec(string)
-    <<valid = FingerprintFile(binary, *state) && FingerprintFile(source, *state)
+    <<valid = FingerprintTool(binary, *state) && FingerprintFile(source, *state)
     tools := ParentDirectory(binary)
     if PathExists(PkgJoin(tools, "/ts2zi")) {
         available := string.["ts2zi", "zi-api", "zi2zir"]
         for tool: available {
-            <<valid = <<valid && FingerprintFile(PkgJoin3(tools, "/", tool), *state)
+            <<valid = <<valid && FingerprintTool(PkgJoin3(tools, "/", tool), *state)
         }
     }
     if map.count > 0 { <<valid = <<valid && FingerprintFile(map, *state) }

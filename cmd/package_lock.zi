@@ -1114,7 +1114,6 @@ PkgResolveLock :: (root: string, refresh: string, offline: bool = false,
     if refresh == "ziran" {
         if !old.valid || current.name != old.root_name ||
            !PkgSameSource(current.tool_git, old.tool_url) ||
-           current.tool_ref != old.tool_ref ||
            current.dependency_count != old.root_edge_count {
             PkgFail("toolchain update needs a matching ziran.lock")
             return false
@@ -1135,11 +1134,12 @@ PkgResolveLock :: (root: string, refresh: string, offline: bool = false,
             }
             index += 1
         }
-        old.tool_commit = PkgRemoteCommit(old.tool_url, old.tool_ref)
+        old.tool_commit = PkgRemoteCommit(old.tool_url, current.tool_ref)
         if !PkgValidCommit(old.tool_commit) {
             PkgFail("cannot resolve Ziran toolchain ref")
             return false
         }
+        old.tool_ref = current.tool_ref
         tool := PkgLockId(old.tool_url, old.tool_commit, false)
         for index: 0..old.count - 1 {
             item := *old.packages[index]

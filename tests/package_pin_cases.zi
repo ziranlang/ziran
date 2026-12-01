@@ -208,19 +208,46 @@ OverrideMirrors :: (test: *NativeTest, root: string) -> bool {
         !NativeWrite(test, CheckPath(library, "src/Grid.zi"), "#import \"Box\"\nGridSize :: () -> s32 { return BoxSize() + 1 }\n") ||
         !NativeWrite(test, CheckPath(library, "src/Box.zi"), "BoxSize :: () -> s32 { return 41 }\n") { return false }
     unused FixtureCommit(test, library, "local widgets fixture")
-    manifest := "[package]\nname = \"MirrorConsumer\"\nmodule_roots = [\"src\"]\n[toolchain]\ngit = \"https://compiler.example/ziran.git\"\nref = \"master\"\n[dependencies.legacy]\ngit = \"https://legacy.example/widgets.git\"\nref = \"master\"\n[dependencies.current]\ngit = \"https://current.example/widgets.git\"\nref = \"master\"\n"
-    if !NativeWrite(test, CheckPath(app, "ziran.toml"), manifest) ||
+    tool := CheckPath(root, "compiler"); version := CheckPath(tool, "VERSION")
+    if !FixtureInit(test, tool) || !NativeWrite(test, version, "1\n") { return false }
+    tool_ref := FixtureCommit(test, tool, "initial toolchain")
+    if !NativeWrite(test, version, "2\n") { return false }
+    next_ref := FixtureCommit(test, tool, "updated toolchain")
+    sections := string.["[package]\nname = \"MirrorConsumer\"\nmodule_roots = [\"src\"]\n[toolchain]\ngit = ", FixtureQuote(FixtureUri(tool)), "\nref = ", FixtureQuote(tool_ref),
+        "\n[dependencies.legacy]\ngit = \"https://legacy.example/widgets.git\"\nref = \"master\"\n[dependencies.current]\ngit = \"https://current.example/widgets.git\"\nref = \"master\"\n"]
+    manifest := TextDetach(TextJoin(sections[:], "")); manifest_path := CheckPath(app, "ziran.toml")
+    if !NativeWrite(test, manifest_path, manifest) ||
         !NativeWrite(test, CheckPath(app, "src/app.zi"), "Old :: #import \"legacy/Box\"\nNew :: #import \"current/Grid\"\n#program_export\nmain :: () -> s32 { return Old.BoxSize() + New.GridSize() - 83 }\n") { return false }
-    aliases := string.["ziran", "legacy", "current"]; paths := string.[test.repo, library, library]
-    if !FixtureOverrides(test, app, aliases[:], paths[:]) { return false }
+    mirrors := string.["legacy", "current"]; sources := string.[library, library]
+    if !FixtureOverrides(test, app, mirrors[:], sources[:]) { return false }
     lock := string.["lock", "--offline"]; unused PackageCommand(test, app, lock[:])
     lock_path := CheckPath(app, "ziran.lock"); saved := NativeRead(test, lock_path)
     document: JsonDocument
     if !NativeAssert(test, JsonRead(*document, saved) && JsonCount(*document, JsonMember(*document, document.root, "packages")) == 2,
         "mirror URLs lost their separate saved pins") { return false }
+    aliases := string.["ziran", "legacy", "current"]; paths := string.[test.repo, library, library]
+    if !FixtureOverrides(test, app, aliases[:], paths[:]) { return false }
     run := string.["run", "--project", "--offline", "--target=c", "src/app.zi"]
     unused PackageCommand(test, app, run[:])
-    return NativeAssert(test, NativeRead(test, lock_path) == saved, "using an override rewrote the saved lock") && !test.failed
+    if !NativeAssert(test, NativeRead(test, lock_path) == saved, "using an override rewrote the saved lock") { return false }
+    toolchain := JsonMember(*document, document.root, "toolchain")
+    if !NativeAssert(test, tool_ref.count == 40 && next_ref.count == 40 && tool_ref != next_ref &&
+        CheckField(*document, toolchain, "commit") == tool_ref, "exact-ref refresh needs two toolchain commits") { return false }
+    artifact := JsonNewObject(*document)
+    CheckPut(*document, artifact, "profile", "default")
+    CheckPut(*document, artifact, "sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    CheckPut(*document, artifact, "toolchain", CheckConcat("compiler_", tool_ref[:12]))
+    packages := JsonMember(*document, document.root, "packages")
+    JsonSet(*document, JsonElement(*document, packages, 0), "checked", artifact)
+    if !NativeWrite(test, lock_path, JsonWrite(*document, document.root, JsonCompactStyle())) ||
+        !NativeWrite(test, manifest_path, TextReplace(manifest, tool_ref, next_ref)) { return false }
+    update := string.["update", "ziran"]
+    unused PackageCommand(test, app, update[:])
+    if !NativeAssert(test, NativeRead(test, lock_path) == TextReplace(saved, tool_ref, next_ref),
+        "exact toolchain refresh changed package selection or kept old checked metadata") { return false }
+    build := string.["build", "--project", "--offline", "--target=c", "-o", CheckPath(root, "refreshed-c"), "src/app.zi"]
+    unused PackageCommand(test, app, build[:])
+    return !test.failed
 }
 
 #program_export

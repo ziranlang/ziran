@@ -317,7 +317,7 @@ ziran build --project --target=c --entry app:main -o build/c
 `ziran update` refreshes every package and the toolchain to their current refs.
 `ziran update plot` refreshes Plot and its transitive dependencies while
 keeping unrelated packages pinned. `ziran update ziran` refreshes only the
-compiler toolchain.
+compiler toolchain. It also picks up a changed `[toolchain]` ref in `ziran.toml`.
 
 To generate a normal lock directly from local Git objects, set
 `ZIRAN_LOCK_GIT_OBJECTS` for `ziran lock`:

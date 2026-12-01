@@ -58,6 +58,11 @@ func (c *converter) selectedReceiver(value string, sel *types.Selection, node as
 }
 
 func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string {
+	if c.managed != nil && !c.active.generated && sel.Kind() == types.MethodExpr {
+		if _, ok := sel.Recv().Underlying().(*types.Interface); ok {
+			return c.managedInterfaceMethodValue(e, sel)
+		}
+	}
 	if sel.Kind() == types.FieldVal {
 		value, _ := c.selectedPath(c.expr(e.X), sel.Recv(), sel.Index(), e)
 		return value
@@ -105,6 +110,11 @@ func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string 
 }
 
 func (c *converter) methodCall(e *ast.SelectorExpr, sel *types.Selection, call *ast.CallExpr) string {
+	if c.managed != nil && !c.active.generated {
+		if _, ok := sel.Recv().Underlying().(*types.Interface); ok {
+			return c.managedInterfaceCall(e, sel, call)
+		}
+	}
 	fn := sel.Obj().(*types.Func)
 	if fn.Pkg() != c.pkg {
 		return c.fail(call, "external method %s requires a typed native method binding", fn.Name())
@@ -183,7 +193,7 @@ func (c *converter) bindMethodValue(stmt *ast.AssignStmt, out io.Writer, depth i
 }
 
 func (c *converter) promotedMethods(obj types.Object, node ast.Node) {
-	if c.active.generated {
+	if c.active.generated || c.managed != nil {
 		return
 	}
 	named, ok := obj.Type().(*types.Named)

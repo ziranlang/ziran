@@ -206,6 +206,8 @@ func (c *converter) expr(exp ast.Expr) string {
 				}
 			}
 		}
+	case *ast.TypeAssertExpr:
+		return c.managedAssertion(e, false)
 	case *ast.FuncLit:
 		return c.managedLiteral(e)
 	case *ast.CompositeLit:

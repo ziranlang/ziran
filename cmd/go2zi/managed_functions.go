@@ -222,6 +222,9 @@ func (c *converter) managedNamedFunction(fn *types.Func, node ast.Node) string {
 }
 
 func (c *converter) managedMethodValue(e *ast.SelectorExpr, sel *types.Selection) string {
+	if _, ok := sel.Recv().Underlying().(*types.Interface); ok {
+		return c.managedInterfaceMethodValue(e, sel)
+	}
 	fn := sel.Obj().(*types.Func)
 	if fn.Pkg() != c.pkg {
 		return c.fail(e, "external method value requires a checked native invocation adapter")

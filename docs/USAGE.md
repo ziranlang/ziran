@@ -63,6 +63,15 @@ variables declared with `:=` get a fresh cell on each iteration. Managed `fmt`
 string construction and empty-interface argument packs use the Go runtime
 values layer.
 
+Native Go conversion also boxes named records, fixed arrays and slice views
+with session-owned recursive type metadata. Assertions preserve defined-type
+identity, typed nil and comma-ok zero values. Nonempty interfaces support checked
+value, pointer and promoted methods, including retained method values and method
+expressions, for nonvariadic methods with at most one result. Empty record
+layouts, complex comma-ok assignment targets and broader method signatures still
+report unsupported diagnostics. Slice capacity and nonempty native slice literals
+remain unfinished.
+
 Generic, variadic and multiple-result closure calls, named closure results,
 managed globals and captured three-clause loop initializer variables remain
 unsupported and report a diagnostic at the Go source. Ordinary Go library

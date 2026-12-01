@@ -20,6 +20,12 @@ type managedType struct {
 	name, base, kind, equal, hash string
 	elem                          string
 	direct                        bool
+	owner                         *module
+	init                          string
+	lazy                          bool
+	fields                        []string
+	length                        int64
+	methods                       []*types.Selection
 }
 type managedFrame struct {
 	name     string
@@ -74,12 +80,16 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 			return d.name
 		}
 	}
-	if pointer, ok := t.Underlying().(*types.Pointer); ok {
-		if _, ok := pointer.Elem().Underlying().(*types.Basic); !ok {
-			return c.fail(node, "managed pointer %s needs a traced aggregate descriptor", t)
+	switch u := t.Underlying().(type) {
+	case *types.Pointer:
+		return c.managedPointerType(t, node)
+	case *types.Struct, *types.Array, *types.Slice:
+		return c.managedAggregateType(t, node)
+	case *types.Interface:
+		if !u.Empty() {
+			return c.managedInterfaceType(t, node)
 		}
-		elem := c.managedType(pointer.Elem(), node)
-		d := managedType{typ: t, name: fmt.Sprintf("type_%d", len(c.managed.types)), base: "*void", kind: "Pointer", equal: "Word", hash: "Word", elem: elem, direct: true}
+		d := managedType{typ: t, name: fmt.Sprintf("type_%d", len(c.managed.types)), base: "GoAny", kind: "Interface", equal: "Any", hash: "Any"}
 		c.managed.types = append(c.managed.types, d)
 		return d.name
 	}
@@ -135,7 +145,19 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 		return c.fail(node, "managed scalar boxing for %s is not implemented", t)
 	}
 	d.hash = d.equal
+	d.methods = managedMethodSet(t)
+	if len(d.methods) > 0 {
+		d.owner = c.active
+		d.init = c.fresh("GoManagedDescribe_")
+	}
 	c.managed.types = append(c.managed.types, d)
+	if d.init != "" {
+		var b strings.Builder
+		fmt.Fprintf(&b, "%s :: (execution: *GoManagedExecution) -> *GoType {\n if execution.%s_state != 0 {return *execution.%s}\n execution.%s_state=1\n", d.init, d.name, d.name, d.name)
+		c.managedFillMethods(&b, d, node)
+		fmt.Fprintf(&b, " execution.%s_state=2\n return *execution.%s\n}\n", d.name, d.name)
+		c.active.externs = append(c.active.externs, b.String())
+	}
 	return d.name
 }
 func (c *converter) managedSlot() int { return c.managedReserve(1) }
@@ -216,6 +238,11 @@ func (c *converter) managedFormat(call *ast.CallExpr) (string, bool) {
 	}
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s :: (%s) -> %s {\n gc := *__go_execution.gc\n", helper, strings.Join(params, ", "), result)
+	for _, d := range desc {
+		if d != "@any" && d != "@iface" {
+			fmt.Fprintf(&body, " unused %s\n", c.managedDescriptor(d, "__go_execution"))
+		}
+	}
 	n := len(desc)
 	layoutField := c.fresh("fmt_layout_")
 	c.managed.frames = append(c.managed.frames, layoutField)
@@ -279,6 +306,15 @@ func (c *converter) managedModule() []byte {
 	b.WriteString("#import \"go_runtime\"\n#import \"go_runtime_values\"\n#import \"go_fmt\"\n#import \"go_runtime_platform\"\nGoManagedExecution :: struct {\n gc: GoContext\n")
 	for _, d := range c.managed.types {
 		fmt.Fprintf(&b, " %s: GoType\n", d.name)
+		if d.init != "" {
+			fmt.Fprintf(&b, " %s_state: s32\n", d.name)
+		}
+		if len(d.methods) > 0 {
+			fmt.Fprintf(&b, " %s_methods: [%d]GoMethod\n", d.name, len(d.methods))
+		}
+		if len(d.fields) > 0 {
+			fmt.Fprintf(&b, " %s_fields: [%d]GoField\n", d.name, len(d.fields))
+		}
 	}
 	for _, f := range c.managed.frames {
 		fmt.Fprintf(&b, " %s: s32\n", f)
@@ -288,11 +324,22 @@ func (c *converter) managedModule() []byte {
 		fmt.Fprintf(&b, " execution.%s = -1\n", f)
 	}
 	for _, d := range c.managed.types {
+		if d.init != "" {
+			fmt.Fprintf(&b, " execution.%s_state=0\n", d.name)
+		}
+	}
+	for _, d := range c.managed.types {
+		if d.lazy {
+			continue
+		}
 		key := types.TypeString(d.typ, func(p *types.Package) string { return p.Path() })
 		name := types.TypeString(d.typ, func(p *types.Package) string { return p.Name() })
+		name = strings.ReplaceAll(name, "interface{}", "interface {}")
 		fmt.Fprintf(&b, " execution.%s.key = %s\n execution.%s.name = %s\n execution.%s.kind = .%s\n execution.%s.size = cast(s64)size_of(%s)\n", d.name, quote(key), d.name, quote(name), d.name, d.kind, d.name, d.base)
 		if d.direct {
 			fmt.Fprintf(&b, " execution.%s.layout = GoLayoutBegin(*gc.registry, cast(s64)size_of(*void), cast(s64)size_of(*void))\n GoLayoutPointer(*gc.registry, execution.%s.layout, 0)\n if !GoLayoutEnd(*gc.registry, execution.%s.layout) { GoFatalAbort(\"Go collector: invalid generated pointer storage\") }\n execution.%s.direct = true\n execution.%s.elem = *execution.%s\n", d.name, d.name, d.name, d.name, d.name, d.elem)
+		} else if d.kind == "Interface" {
+			fmt.Fprintf(&b, " execution.%s.layout=GoLayoutAny(gc)\n", d.name)
 		} else if d.kind == "String" {
 			fmt.Fprintf(&b, " execution.%s.layout = GoLayoutString(gc)\n", d.name)
 		} else {
@@ -304,7 +351,7 @@ func (c *converter) managedModule() []byte {
 		}
 		fmt.Fprintf(&b, " GoTypeRegister(gc, *execution.%s)\n", d.name)
 	}
-	b.WriteString("}\nGoManagedCopy :: (output: *void, input: *void, count: s64) {\n target := cast(*u8)output\n source := cast(*u8)input\n for i: cast(s64)0..count - 1 { target[i] = source[i] }\n}\nGoManagedRootString :: (execution: *GoManagedExecution, frame: s64, slot: s64, value: string) -> string {\n GoFrameSet(*execution.gc, frame, slot * cast(s64)size_of(usize), GoStringData(value))\n return value\n}\n")
+	b.WriteString("}\nGoEqualManagedWordStorage :: (gc: *GoContext,a: *void,b: *void) -> bool {return (cast(*usize)a).* == (cast(*usize)b).*}\nGoHashManagedWordStorage :: (gc: *GoContext,value: *void,seed:u64) -> u64 { if size_of(usize)==4 {return GoHashBits32(gc,value,seed)}; return GoHashBits64(gc,value,seed) }\nGoManagedCopy :: (output: *void, input: *void, count: s64) {\n target := cast(*u8)output\n source := cast(*u8)input\n for i: cast(s64)0..count - 1 { target[i] = source[i] }\n}\nGoManagedRootString :: (execution: *GoManagedExecution, frame: s64, slot: s64, value: string) -> string {\n GoFrameSet(*execution.gc, frame, slot * cast(s64)size_of(usize), GoStringData(value))\n return value\n}\n")
 	return []byte(b.String())
 }
 
@@ -317,7 +364,7 @@ func (c *converter) managedPack(call *ast.CallExpr, slice types.Type, values []a
 	if inter, ok := element.Underlying().(*types.Interface); ok && inter.Empty() {
 		layout = "GoLayoutAny(*__go_execution.gc)"
 	} else {
-		layout = "__go_execution." + c.managedType(element, call) + ".layout"
+		layout = "(" + c.managedDescriptor(c.managedType(element, call), "__go_execution") + ").layout"
 	}
 	typ := c.typename(element, call)
 	helper := c.fresh("GoManagedPack_")

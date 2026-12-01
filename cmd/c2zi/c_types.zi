@@ -54,6 +54,8 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     if TextHasSuffix(name, "*const") { return CType(c, name[:name.count - 5]) }
     if TextHasSuffix(name, "*volatile") { return CType(c, name[:name.count - 8]) }
     if TextHasSuffix(name, "*") {
+        stream := TextTrim(name[:name.count - 1])
+        if stream == "FILE" || stream == "struct _IO_FILE" || stream == "const FILE" { return "*void" }
         base := CType(c, name[:name.count - 1])
         if base != "" {
             out: Vec(u8)

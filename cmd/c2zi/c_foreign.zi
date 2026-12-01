@@ -51,6 +51,24 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
         return "libc", BuilderFinish(signature)
     }
     if name == "atoll" { return "libc", "s64(*s8)" }
+    if name == "fopen" { return "libc", "*void(*s8,*s8)" }
+    if name == "fclose" || name == "fgetc" || name == "getc" || name == "feof" || name == "ferror" || name == "fflush" { return "libc", "s32(*void)" }
+    if name == "fputs" { return "libc", "s32(*s8,*void)" }
+    if name == "fgets" { return "libc", "*s8(*s8,s32,*void)" }
+    if name == "fputc" || name == "putc" || name == "ungetc" { return "libc", "s32(s32,*void)" }
+    if name == "rewind" { return "libc", "void(*void)" }
+    if name == "tmpfile" { return "libc", "*void()" }
+    if name == "ftell" || name == "fseek" {
+        signature: Vec(u8)
+        if name == "ftell" { BuilderPrint(*signature, "%(*void)", long) }
+        else { BuilderPrint(*signature, "s32(*void,%,s32)", long) }
+        return "libc", BuilderFinish(signature)
+    }
+    if name == "fread" || name == "fwrite" {
+        signature: Vec(u8)
+        BuilderPrint(*signature, "%(*void,%,%,*void)", size, size, size)
+        return "libc", BuilderFinish(signature)
+    }
     if name == "strtoll" { return "libc", "s64(*s8,**s8,s32)" }
     if name == "strtoull" { return "libc", "u64(*s8,**s8,s32)" }
     if name == "strtod" { return "libc", "float64(*s8,**s8)" }

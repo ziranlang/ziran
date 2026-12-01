@@ -108,7 +108,10 @@ arrow functions and procedure type signatures are currently rejected.</p>
   Use <code>TextView(text)</code> to borrow an explicitly owned binding during its lifetime;
   returning that view from the owning scope is rejected at the authored source.</li>
 <li>A homogeneous tuple such as <code>[string, string]</code> is a fixed native array.
-  <code>T[]</code> names a borrowed native slice. Slice literals need backing storage;
+  Name a borrowed native slice <code>NativeSlice&lt;T&gt;</code>, in declarations and props
+  too. <code>T[]</code> is TypeScript's array type: tsgo checks it as a JavaScript
+  array, so it does not accept a <code>NativeSlice&lt;T&gt;</code>, and JavaScript arrays are
+  on the roadmap. Slice literals need backing storage;
   <code>nativeSlice(values)</code> borrows the whole backing array, vector, string or
   slice. <code>nativeSlice(values, s32(start), s32(end))</code> borrows a checked subrange
   with explicit native integer bounds. Omitting the end borrows through the

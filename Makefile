@@ -1008,6 +1008,10 @@ GO_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_native_names.zi
 $(eval $(call compiler-port-rules,check_types,$(IR_READY),cmd/compiler_ir.zi))
 $(foreach module,$(CHECK_CORE_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS))))
+$(call compiler-port-object,check_value): $(TEXT_READY)
+ifneq ($(BOOTSTRAP),1)
+$(call compiler-port-dir,check_value)/.generated: cmd/compiler_text.zi
+endif
 $(eval $(call compiler-port-rules,check_s12_types,$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS)))
 $(foreach module,$(CHECK_PROGRAM_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_s12_types),$(CHECK_PORT_IMPORTS) cmd/compiler_check_s12_types.zi)))

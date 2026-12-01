@@ -49,6 +49,9 @@ Numbers :: () -> Vec(float64) {
     return values
 }
 Increment :: (id: u64) -> float64 { return ifx id == 18446744073709551615 then 1 else -1 }
+NativeIntegers :: (narrow: s32, wide: s64, small: u8) -> s64 {
+    return cast(s64)narrow + wide + cast(s64)small
+}
 Action :: #type (value: float64) -> float64;
 Invoke :: (action: Action, value: float64) -> float64 { return action(value) }
 InvokeOwned :: (action: Owned(Action), value: float64) -> float64 { return action(value) }
@@ -440,7 +443,15 @@ export function main(): s32 {
     if (aliasedBox.local.value !== snapshot.value || Domain.PrivateA() !== s32(11) || Domain.PrivateB() !== s32(12)) { return s32(19); }
     if (localBox.local !== 8 || logicBox.other !== 9 || reverseBox.value.local !== 8) { return s32(18); }
     if (nestedBox.value.local.value !== 6) { return s32(15); }
-    if (Domain.Increment(u64(18446744073709551615n)) !== 1) { return s32(5); }
+    const narrow: s32 = 7n;
+    const wide: s64 = 9_007_199_254_740_993n;
+    const small: u8 = 0x01n;
+    const negative: s32 = -7n;
+    if (Domain.Increment(18446744073709551615n) !== 1 ||
+        Domain.NativeIntegers(5n, 7n, 1n) !== 13n ||
+        narrow / 2n !== 3n || narrow % 2n !== 1n ||
+        negative / 2n !== -3n || negative % 2n !== -1n ||
+        u64(37n) % 10n !== 7n || wide + 2n !== 9007199254740995n || small !== 1n) { return s32(5); }
     if (Divide(5) !== 2.5) { return s32(6); }
     const half: Domain.Action = (value: number): number => value / 2;
     const nested: Transform = (value: number): number => {
@@ -731,6 +742,11 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "generic_nested_identity", "import * as Domain from \"domain\"; interface Box<T> { value: T; } interface Holder<T> { value: T; } export function main(): s32 { const native: Holder<Domain.Box<number>> = {value: Domain.Wrapped()}; const local: Holder<Box<number>> = native; return s32(0); }", "type") ||
         !TsxReject(*test, root, "generic_type", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {value: true}; return s32(box.value); }", "TS2322") ||
         !TsxReject(*test, root, "action", "import * as Domain from \"domain\"; export function main(): s32 { Domain.Increment(true); return s32(0); }", "TS2345") ||
+        !TsxReject(*test, root, "integer_float_mixing", "export function main(): s32 { return s32(7) / 2; }", "TS2365") ||
+        !TsxReject(*test, root, "integer_comparison_mixing", "export function main(): s32 { if (s32(7) < 2) { return 1n; } return 0n; }", "ts2zi.native.mixed_numeric") ||
+        !TsxReject(*test, root, "integer_outside_native_width", "export function main(): u64 { return 18446744073709551616n; }", "ts2zi.native.integer_literal_range") ||
+        !TsxReject(*test, root, "integer_outside_context", "export function TooWide(): u8 {\n    return 256n;\n}", "integer literal does not fit u8") ||
+        !TsxReject(*test, root, "negative_unsigned_literal", "function Read(value: u8): u8 { return value; } export function TooSmall(): u8 { return Read(-1n); }", "integer literal does not fit u8") ||
         !TsxReject(*test, root, "visibility", "import { HalfImpl } from \"logic\"; export function main(): s32 { return s32(HalfImpl(0)); }", "TS2459") ||
         !TsxReject(*test, root, "capture", "type Action = () => number; export function main(): s32 { const value = 1; const action: Action = (): number => value; return s32(action()); }", "requires an Owned(Signature) context") ||
         !TsxReject(*test, root, "capture_view", "import { Owned } from \"std/callable\"; type Action = () => number; export function main(): s32 { const text: string = \"borrowed\"; const action: Owned<Action> = (): number => number(text.count); return s32(0); }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
@@ -745,6 +761,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "missing_generic_field", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {}; return s32(box.value); }", "TS2741") ||
         !TsxReject(*test, root, "local_view", "import { Text, TextCopy } from \"std/vec\"; export function Leak(): string { const owned: Text = TextCopy(\"temporary\"); return TextView(owned); }", "returned text view borrows local or temporary storage") ||
         !LiteralReject(*test, root, "literal_capture", "main :: () -> s32 { value: float64 = 1; action: Action = () -> float64 { return value }; return 0 }", "requires an Owned(Signature) context") ||
+        !LiteralReject(*test, root, "integer_literal_return", "Answer :: () -> u8 { return 256; }", "integer literal does not fit u8") ||
         !LiteralReject(*test, root, "literal_capture_view", "main :: () -> s32 { text := \"borrowed\"; action: Owned(Action) = () -> float64 { return cast(float64)text.count }; return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
         !LiteralReject(*test, root, "literal_scoped_escape", "Leak :: () -> Scoped(Action) { value: float64 = 1; action: Scoped(Action) = () -> float64 { return value }; return action }", "Scoped callable cannot be returned or retained") ||
         !LiteralReject(*test, root, "literal_capture_record_view", "main :: () -> s32 { record := Borrowed.{text = \"borrowed\"}; action: Owned(Action) = () -> float64 { return cast(float64)record.text.count }; return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||

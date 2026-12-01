@@ -66,15 +66,22 @@ async function main() {
   }
   const tsx = 'interface Props { value: s32; }\n' +
     'function Double(props: Props): s32 { return props.value + props.value; }\n' +
-    'export function Answer(): s32 { return <Double value={s32(21)} />; }\n';
+    'export function Answer(): s32 { return <Double value={21n} />; }\n';
   const typed = await runTypeScript(tsx);
   assert.equal(typed.status, 0, typed.diagnostics);
   assert.equal(typed.output, '42');
   assert.deepEqual(typed.stages, ['check', 'build', 'run']);
-  const badType = await runTypeScript(tsx.replace('s32(21)', '"21"'));
+  const badType = await runTypeScript(tsx.replace('21n', '21'));
   assert.notEqual(badType.status, 0);
   assert.match(badType.diagnostics, /playground\.tsx:3:\d+: TS\d+/);
-  assert.equal((await runTypeScript(tsx.replace('s32(21)', 's32(12)'))).output, '24');
+  assert.equal((await runTypeScript(tsx.replace('21n', '12n'))).output, '24');
+  const integer = await runTypeScript('export function Answer(): s32 { const value: s32 = -7n; return value / 2n + value % 2n; }');
+  assert.equal(integer.status, 0, integer.diagnostics);
+  assert.equal(integer.output, '-4');
+  const overflow = await runTypeScript('export function Answer(): u8 {\n    return 256n;\n}');
+  assert.notEqual(overflow.status, 0);
+  assert.match(overflow.diagnostics, /playground\.tsx:2:5:.*integer literal does not fit u8/);
+  assert.deepEqual(overflow.stages, ['check']);
   assert.equal(run('Answer :: () -> s32 { return 18; }').output, '18');
   console.log('Playground runtime: examples, imports, 64-bit integers, compile-time values, UTF-8, floats, diagnostics, execution limits, and recovery passed');
 }

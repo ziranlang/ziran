@@ -219,6 +219,11 @@ uint8_t* zir_foreign_compiler_check_function__expression_type(Checker* c, int32_
 uint8_t* zir_foreign_compiler_check_function__expression_type(Checker* c, int32_t index) __asm__("private_check_expression_type");
 #endif
 #ifdef __APPLE__
+void zir_foreign_compiler_check_function__check_contextual_integer(Checker* c, int32_t index, uint8_t* expected) __asm__("_private_check_contextual_integer");
+#else
+void zir_foreign_compiler_check_function__check_contextual_integer(Checker* c, int32_t index, uint8_t* expected) __asm__("private_check_contextual_integer");
+#endif
+#ifdef __APPLE__
 ZirGlobal* zir_foreign_compiler_check_function__global_binding(Checker* c, uint8_t* name) __asm__("_private_check_global_binding");
 #else
 ZirGlobal* zir_foreign_compiler_check_function__global_binding(Checker* c, uint8_t* name) __asm__("private_check_global_binding");
@@ -1401,6 +1406,7 @@ compiler_check_function_check_function_with_buffers(Checker* c, ZirFunction* fn,
                             (*value_95) = (int32_t)((uint32_t)(st->expr_root) + 1u);
                         }
                         type = zir_foreign_compiler_check_function__expression_type(c, st->expr_root);
+                        zir_foreign_compiler_check_function__check_contextual_integer(c, st->expr_root, &(c->expected_type.items[0]));
                         int32_t* value_96 = &(c->text_owner);
                         (*value_96) = 0;
                         uint8_t* value_97 = &(c->expected_type.items[0]);
@@ -1639,6 +1645,7 @@ compiler_check_function_check_function_with_buffers(Checker* c, ZirFunction* fn,
                                 }
                                 uint8_t* value_183 = zir_foreign_compiler_check_function__KeepName(value_177);
                                 (*value_174) = (const char *)(value_183);
+                                zir_foreign_compiler_check_function__check_contextual_integer(c, st->expr_root, (uint8_t*)st->type);
                             } else {
                                 bool value_184 = zir_foreign_compiler_check_function__compatible_checked(c, (uint8_t*)st->type, type) != 0;
                                 if (!value_184) {

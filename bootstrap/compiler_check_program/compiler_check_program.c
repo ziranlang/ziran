@@ -332,6 +332,11 @@ uint8_t* zir_foreign_compiler_check_program__expression_type(Checker* c, int32_t
 uint8_t* zir_foreign_compiler_check_program__expression_type(Checker* c, int32_t index) __asm__("private_check_expression_type");
 #endif
 #ifdef __APPLE__
+void zir_foreign_compiler_check_program__check_contextual_integer(Checker* c, int32_t index, uint8_t* expected) __asm__("_private_check_contextual_integer");
+#else
+void zir_foreign_compiler_check_program__check_contextual_integer(Checker* c, int32_t index, uint8_t* expected) __asm__("private_check_contextual_integer");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_check_program__instantiate_enum_names(Checker* c) __asm__("_private_check_instantiate_enum_names");
 #else
 int32_t zir_foreign_compiler_check_program__instantiate_enum_names(Checker* c) __asm__("private_check_instantiate_enum_names");
@@ -1548,6 +1553,7 @@ compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t
                                         return cleanup_return_4;
                                     }
                                     uint8_t* actual = zir_foreign_compiler_check_program__expression_type(&(buffers->initializer), root);
+                                    zir_foreign_compiler_check_program__check_contextual_integer(&(buffers->initializer), root, &(global->type[0]));
                                     if (buffers->initializer.errors == 0) {
                                         if (!(actual[0] != 0)) {
                                             ZirSourceSpan value_106 = global->span;

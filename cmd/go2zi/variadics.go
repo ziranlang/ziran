@@ -19,6 +19,9 @@ func (c *converter) variadicCall(call *ast.CallExpr, fn *types.Func) string {
 		return c.fail(call, "variadic call requires a checked local concrete procedure")
 	}
 	args := c.variadicArguments(call, sig)
+	if c.managed != nil {
+		args = append([]string{"__go_execution"}, args...)
+	}
 	return c.ref(fn) + "(" + strings.Join(args, ", ") + ")"
 }
 
@@ -26,7 +29,7 @@ func (c *converter) variadicArguments(call *ast.CallExpr, sig *types.Signature) 
 	fixed := sig.Params().Len() - 1
 	slice := sig.Params().At(fixed).Type()
 	element := slice.(*types.Slice).Elem()
-	if _, ok := element.Underlying().(*types.Interface); ok {
+	if _, ok := element.Underlying().(*types.Interface); ok && c.managed == nil {
 		c.fail(call, "interface variadic arguments require managed interface values")
 		return nil
 	}
@@ -44,8 +47,7 @@ func (c *converter) variadicArguments(call *ast.CallExpr, sig *types.Signature) 
 	} else if len(call.Args) == fixed {
 		args = append(args, c.nilVariadic(slice, call))
 	} else {
-		c.fail(call, "variadic argument packs require checked managed backing storage")
-		return nil
+		args = append(args, c.managedPack(call, slice, call.Args[fixed:]))
 	}
 	return args
 }

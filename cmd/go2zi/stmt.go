@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"go/ast"
 	"go/format"
 	"go/token"
@@ -136,6 +137,10 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 	}
 	for i, id := range s.Names {
 		obj := c.object(id)
+		if c.managed != nil && !c.active.generated && kind == token.VAR && obj.Parent() == c.pkg.Scope() && c.managedRootWords(obj.Type()) > 0 {
+			c.fail(id, "managed global %s needs per-session storage and roots", obj.Name())
+			return
+		}
 		if c.tables[obj] != nil {
 			continue
 		}
@@ -176,6 +181,17 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 			typ = c.typeExpr(s.Type)
 		} else {
 			typ = c.typename(obj.Type(), id)
+		}
+		if c.managed != nil && c.managed.frame != nil && c.managed.frame.heap[obj] {
+			value := ""
+			if initial := c.startups[obj]; initial != nil {
+				value = c.exprAs(initial, obj.Type())
+			} else if len(s.Values) > 0 {
+				value = c.exprAs(s.Values[i], obj.Type())
+			}
+			if c.managedHeapBind(obj, value, out, depth) {
+				continue
+			}
 		}
 		text := name + ": " + typ
 		if initial := c.startups[obj]; initial != nil {
@@ -225,6 +241,9 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		return
 	}
 	var params []string
+	if c.managed != nil {
+		params = append(params, "__go_execution: *GoManagedExecution")
+	}
 	if d.Recv != nil {
 		name := c.localName(sig.Recv())
 		if name == "_" || name == "" {
@@ -257,6 +276,10 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	if !c.active.generated && d.Recv == nil && d.Name.IsExported() && obj != c.entry {
 		adapter.export = d.Name.Name
+	}
+	if c.managed != nil {
+		adapter.export = ""
+		adapter.method = ""
 	}
 	if adapter.export != "" {
 		writeLine(out, 0, "#program_export "+quote(adapter.export))
@@ -298,9 +321,61 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	c.indexVectorCleanups(d.Body)
 	c.indexAutomaticUnused(d.Body)
-	c.block(d.Body.List, out, 1, nil)
+	if c.managed == nil {
+		c.block(d.Body.List, out, 1, nil)
+	} else {
+		frame := &managedFrame{name: c.fresh("frame_layout_"), bindings: make(map[types.Object]int), heap: c.managedFindHeap(d.Body)}
+		c.managed.frame = frame
+		c.managed.frames = append(c.managed.frames, frame.name)
+		body := positionBuffer{at: &c.position}
+		if sig.Recv() != nil {
+			c.managedBinding(sig.Recv(), &body)
+		}
+		for i := 0; i < sig.Params().Len(); i++ {
+			c.managedBinding(sig.Params().At(i), &body)
+		}
+		if sig.Recv() != nil {
+			c.managedHeapBind(sig.Recv(), c.ref(sig.Recv()), &body, 1)
+		}
+		for i := 0; i < sig.Params().Len(); i++ {
+			obj := sig.Params().At(i)
+			c.managedHeapBind(obj, c.ref(obj), &body, 1)
+		}
+
+		c.block(d.Body.List, &body, 1, nil)
+		writeLine(out, 1, "if __go_execution."+frame.name+" < 0 {")
+		writeLine(out, 2, fmt.Sprintf("layout := GoLayoutBegin(*__go_execution.gc.registry, %d * cast(s64)size_of(usize), cast(s64)size_of(usize))", frame.slots))
+		for i := 0; i < frame.slots; i++ {
+			writeLine(out, 2, fmt.Sprintf("GoLayoutPointer(*__go_execution.gc.registry, layout, %d * cast(s64)size_of(usize))", i))
+		}
+		writeLine(out, 2, "unused GoLayoutEnd(*__go_execution.gc.registry, layout)")
+		writeLine(out, 2, "__go_execution."+frame.name+" = layout")
+		writeLine(out, 1, "}")
+		writeLine(out, 1, "__go_frame := GoFrameOpen(*__go_execution.gc, __go_execution."+frame.name+")")
+		writeLine(out, 1, "defer GoFrameClose(*__go_execution.gc, __go_frame)")
+		writePositioned(out, &body)
+		c.managed.frame = nil
+	}
 	c.resultType = nil
 	writeLine(out, 0, "}\n")
+	if c.managed != nil && obj == c.entry {
+		if sig.Params().Len() != 0 || sig.Results().Len() == 1 && !entryScalar(sig.Results().At(0).Type()) {
+			c.fail(d, "managed entry requires no parameters and no escaping managed result")
+			return
+		}
+		ret := ""
+		invoke := ""
+		if sig.Results().Len() == 1 {
+			ret = " -> " + c.typename(sig.Results().At(0).Type(), d)
+			invoke = "return "
+		}
+		writeLine(out, 0, c.managed.entry+" :: ()"+ret+" {")
+		writeLine(out, 1, "execution: GoManagedExecution")
+		writeLine(out, 1, "GoManagedBegin(*execution)")
+		writeLine(out, 1, "defer GoContextEnd(*execution.gc)")
+		writeLine(out, 1, invoke+c.ref(obj)+"(*execution)")
+		writeLine(out, 0, "}\n")
+	}
 }
 
 func (c *converter) floatHelper(d *ast.FuncDecl) bool {
@@ -751,6 +826,13 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		line("}")
 	case *ast.AssignStmt:
 		c.assignment(s, out, depth)
+		if c.managed != nil && c.managed.frame != nil {
+			var roots bytes.Buffer
+			for _, lhs := range s.Lhs {
+				c.managedBinding(c.managedAssignmentRoot(lhs), &roots)
+			}
+			out.Write(roots.Bytes())
+		}
 	case *ast.IncDecStmt:
 		operator := "+="
 		if s.Tok == token.DEC {
@@ -759,6 +841,18 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		line(c.expr(s.X) + " " + operator + " 1;")
 	case *ast.DeclStmt:
 		c.declaration(s.Decl, out, depth)
+		if c.managed != nil && c.managed.frame != nil {
+			var roots bytes.Buffer
+			ast.Inspect(s.Decl, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok {
+					if obj, ok := c.info.Defs[id].(*types.Var); ok {
+						c.managedBinding(obj, &roots)
+					}
+				}
+				return true
+			})
+			out.Write(roots.Bytes())
+		}
 	case *ast.ExprStmt:
 		if call := oneCall(s); call != nil {
 			// This is the exporter's checked unreachable statement, including
@@ -936,19 +1030,38 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 			return
 		}
 	}
+	if s.Tok == token.DEFINE && c.managed != nil && c.managed.frame != nil {
+		if id := ident(lhs); id != nil && c.managed.frame.heap[c.object(id)] {
+			if c.managedHeapBind(c.object(id), c.exprAs(rhs, c.info.TypeOf(lhs)), out, depth) {
+				return
+			}
+		}
+	}
 	if s.Tok == token.DEFINE && (!c.active.generated || c.ownedTextType(c.info.TypeOf(lhs))) {
 		typ := c.typename(c.info.TypeOf(lhs), lhs)
 		if c.active.generated {
 			typ = c.ownedTextInitializerType(rhs, c.info.TypeOf(lhs))
 		}
-		writeLine(out, depth, c.expr(lhs)+": "+typ+" = "+c.expr(rhs)+";")
+		var value string
+		if c.managed != nil {
+			value = c.exprAs(rhs, c.info.TypeOf(lhs))
+		} else {
+			value = c.expr(rhs)
+		}
+		writeLine(out, depth, c.expr(lhs)+": "+typ+" = "+value+";")
 		return
 	}
 	if s.Tok == token.AND_NOT_ASSIGN {
 		c.fail(s, "Go &^= needs a checked bit-clear assignment")
 		return
 	}
-	writeLine(out, depth, c.expr(lhs)+" "+s.Tok.String()+" "+c.expr(rhs)+";")
+	var value string
+	if c.managed != nil && s.Tok == token.ASSIGN {
+		value = c.exprAs(rhs, c.info.TypeOf(lhs))
+	} else {
+		value = c.expr(rhs)
+	}
+	writeLine(out, depth, c.expr(lhs)+" "+s.Tok.String()+" "+value+";")
 }
 
 func (c *converter) ifStatement(s *ast.IfStmt, out io.Writer, depth int, post ast.Stmt) {
@@ -989,6 +1102,16 @@ func (c *converter) forStatement(s *ast.ForStmt, out io.Writer, depth int) {
 	if prefix != "" {
 		c.fail(s, "exported parallel loop needs a recognized checked range")
 		return
+	}
+	if s.Init != nil && c.managed != nil && !c.active.generated {
+		if init, ok := s.Init.(*ast.AssignStmt); ok && init.Tok == token.DEFINE {
+			for _, lhs := range init.Lhs {
+				if id := ident(lhs); id != nil && c.managed.frame.heap[c.object(id)] {
+					c.fail(id, "captured or address-taken for-clause variable %s needs per-iteration cell transitions", id.Name)
+					return
+				}
+			}
+		}
 	}
 	if s.Init != nil {
 		writeLine(out, depth, "{")
@@ -1131,6 +1254,9 @@ func (c *converter) collectionBound(storage, bound ast.Expr) bool {
 
 func (c *converter) rangeStatement(s *ast.RangeStmt, out io.Writer, depth int) {
 	defer c.enterLoop(nil)()
+	if c.nativeRange(s, out, depth) {
+		return
+	}
 	_, isArray := c.info.TypeOf(s.X).Underlying().(*types.Array)
 	_, isSlice := c.info.TypeOf(s.X).Underlying().(*types.Slice)
 	if !isSlice && !isArray || s.Tok != token.DEFINE || s.Value == nil || ident(s.Value) == nil || ident(s.Value).Name == "_" {

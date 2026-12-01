@@ -8,6 +8,7 @@ import (
 	"go/types"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 func (c *converter) expr(exp ast.Expr) string {
@@ -45,6 +46,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		if literal := c.tables[obj]; literal != nil {
 			return c.literal(literal)
 		}
+		if fn, ok := obj.(*types.Func); ok && c.managed != nil && !c.active.generated && fn.Pkg() == c.pkg {
+			return c.managedNamedFunction(fn, e)
+		}
 		if obj != nil {
 			return c.ref(obj)
 		}
@@ -70,10 +74,25 @@ func (c *converter) expr(exp ast.Expr) string {
 				return integer.ExactString()
 			}
 		}
+		if value.Kind() == constant.String && !c.active.generated && !utf8.ValidString(constant.StringVal(value)) {
+			return c.byteStringLiteral(constant.StringVal(value))
+		}
 		if text := constText(value); text != "" {
 			return text
 		}
 	case *ast.BinaryExpr:
+		if c.managed != nil && (e.Op == token.EQL || e.Op == token.NEQ) {
+			value := e.X
+			if c.info.TypeOf(value) == types.Typ[types.UntypedNil] {
+				value = e.Y
+			}
+			if _, ok := c.info.TypeOf(value).Underlying().(*types.Signature); ok {
+				return "(" + c.expr(value) + ").code " + e.Op.String() + " null"
+			}
+		}
+		if text, ok := c.managedEquality(e); ok {
+			return text
+		}
 		left, right := c.binaryOperand(e.X, e.Op), c.binaryOperand(c.checkedShift(e), e.Op)
 		if e.Op == token.AND_NOT {
 			return "(" + left + " & ~(" + right + "))"
@@ -187,10 +206,12 @@ func (c *converter) expr(exp ast.Expr) string {
 				}
 			}
 		}
+	case *ast.FuncLit:
+		return c.managedLiteral(e)
 	case *ast.CompositeLit:
 		return c.literal(e)
 	case *ast.CallExpr:
-		return c.call(e)
+		return c.managedRoot(c.call(e), c.info.TypeOf(e))
 	}
 	return c.fail(exp, "Go expression %T has no supported checked lowering", exp)
 }
@@ -296,9 +317,21 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 				if !ok {
 					return c.fail(id, "unresolved record field")
 				}
-				values = append(values, c.field(obj)+" = "+c.expr(kv.Value))
+				value := ""
+				if c.managed != nil {
+					value = c.exprAs(kv.Value, obj.Type())
+				} else {
+					value = c.expr(kv.Value)
+				}
+				values = append(values, c.field(obj)+" = "+value)
 			} else {
-				values = append(values, c.field(u.Field(i))+" = "+c.expr(element))
+				value := ""
+				if c.managed != nil {
+					value = c.exprAs(element, u.Field(i).Type())
+				} else {
+					value = c.expr(element)
+				}
+				values = append(values, c.field(u.Field(i))+" = "+value)
 			}
 		}
 		return c.typename(t, e) + ".{" + strings.Join(values, ", ") + "}"
@@ -343,6 +376,9 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.managedFormat(e); ok {
+		return text
+	}
 	if id := ident(e.Fun); id != nil {
 		if fn, ok := c.object(id).(*types.Func); ok && fn.Pkg() == c.pkg && fn.Type().(*types.Signature).Variadic() {
 			return c.variadicCall(e, fn)
@@ -351,6 +387,9 @@ func (c *converter) call(e *ast.CallExpr) string {
 	if id := ident(e.Fun); id != nil {
 		if method, ok := c.boundMethods[c.object(id)]; ok {
 			args := []string{method.receiver}
+			if c.managed != nil {
+				args = append([]string{"__go_execution"}, args...)
+			}
 			sig := method.function.Type().(*types.Signature)
 			for i, arg := range e.Args {
 				args = append(args, c.exprAs(arg, sig.Params().At(i).Type()))
@@ -397,6 +436,11 @@ func (c *converter) call(e *ast.CallExpr) string {
 		}
 	}
 	if c.info.Types[e.Fun].IsType() {
+		if len(e.Args) == 1 {
+			if text, ok := c.managedConvert(e.Args[0], c.info.TypeOf(e.Fun)); ok {
+				return text
+			}
+		}
 		if text, ok := c.checkedIntegerCast(e); ok {
 			return text
 		}
@@ -457,7 +501,55 @@ func (c *converter) call(e *ast.CallExpr) string {
 		if c.skippedObject(c.object(id)) {
 			return c.fail(e, "generated helper %s is used outside its recognized lowering", id.Name)
 		}
-		return c.expr(id) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+		var args []string
+		localManaged := false
+		if c.managed != nil {
+			if fn, ok := c.object(id).(*types.Func); ok && fn.Pkg() == c.pkg {
+				localManaged = true
+				sig := fn.Type().(*types.Signature)
+				for i, arg := range e.Args {
+					if i >= sig.Params().Len() {
+						return c.fail(e, "tuple call arguments require explicit checked result binding")
+					}
+					args = append(args, c.exprAs(arg, sig.Params().At(i).Type()))
+				}
+				args = append([]string{"__go_execution"}, args...)
+			}
+		}
+		if !localManaged && c.managed != nil && c.object(id) != nil {
+			if _, direct := c.object(id).(*types.Func); !direct {
+				if sig, ok := c.object(id).Type().Underlying().(*types.Signature); ok {
+					return c.managedInvokeValue(e, c.expr(id), sig)
+				}
+			}
+
+			if sig, ok := c.object(id).Type().Underlying().(*types.Signature); ok {
+				if sig.Variadic() {
+					return c.fail(e, "indirect variadic calls need a managed invocation ABI")
+				}
+				localManaged = true
+				args = []string{"__go_execution"}
+				for i, arg := range e.Args {
+					if i >= sig.Params().Len() {
+						return c.fail(e, "indirect tuple arguments need checked result binding")
+					}
+					args = append(args, c.exprAs(arg, sig.Params().At(i).Type()))
+				}
+			}
+		}
+		if !localManaged {
+			args = c.args(e.Args)
+		}
+		callee := ""
+		if fn, ok := c.object(id).(*types.Func); ok && c.managed != nil && fn.Pkg() == c.pkg {
+			callee = c.ref(fn)
+		} else {
+			callee = c.expr(id)
+		}
+		return callee + "(" + strings.Join(args, ", ") + ")"
+	}
+	if literal, ok := ast.Unparen(e.Fun).(*ast.FuncLit); ok && c.managed != nil {
+		return c.managedInvokeValue(e, c.managedLiteral(literal), c.info.TypeOf(literal).(*types.Signature))
 	}
 	pkg, name := c.foreignSymbol(e.Fun)
 	if pkg != "" {
@@ -465,7 +557,25 @@ func (c *converter) call(e *ast.CallExpr) string {
 	}
 	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok {
 		if sel := c.info.Selections[selector]; sel != nil && sel.Kind() == types.MethodExpr {
-			return c.selection(selector, sel) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+			if c.managed != nil {
+				return c.managedInvokeValue(e, c.selection(selector, sel), sel.Type().(*types.Signature))
+			}
+			var args []string
+			if c.managed != nil {
+				args = []string{"__go_execution"}
+				sig := sel.Type().(*types.Signature)
+				for i, arg := range e.Args {
+					args = append(args, c.exprAs(arg, sig.Params().At(i).Type()))
+				}
+			} else {
+				args = c.args(e.Args)
+			}
+			return c.selection(selector, sel) + "(" + strings.Join(args, ", ") + ")"
+		}
+	}
+	if c.managed != nil && !c.active.generated {
+		if sig, ok := c.info.TypeOf(e.Fun).Underlying().(*types.Signature); ok {
+			return c.managedInvokeValue(e, c.expr(e.Fun), sig)
 		}
 	}
 	return c.fail(e, "Go call needs a supported checked procedure or native binding")
@@ -641,6 +751,14 @@ func (c *converter) foreignCall(e *ast.CallExpr, pkg, symbol string) string {
 }
 
 func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
+	if text, ok := c.managedConvert(exp, expected); ok {
+		return text
+	}
+	if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
+		if text, ok := c.managedFormat(call); ok {
+			return c.managedRoot(text, c.info.TypeOf(exp))
+		}
+	}
 	if c.active.generated && (expected == types.Typ[types.Float32] || expected == types.Typ[types.Float64]) && c.negativeZeroCall(exp) != nil {
 		return c.negativeZeroReference(exp)
 	}
@@ -651,18 +769,25 @@ func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
 	}
 	if expected != nil {
 		if call, ok := ast.Unparen(exp).(*ast.CallExpr); ok {
-			if pkg, symbol := c.foreignSymbol(call.Fun); pkg != "" {
+			if pkg, symbol := c.foreignSymbol(call.Fun); pkg != "" && !c.info.Types[call.Fun].IsType() {
 				return c.foreignCallAs(call, pkg, symbol, expected)
 			}
 		}
 	}
-	return c.expr(exp)
+	return c.managedRoot(c.managedRead(exp, c.expr(exp)), c.info.TypeOf(exp))
 }
 
 func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 || len(e.Args) != sig.Params().Len() {
 		return c.fail(e, "Go call %s.%s needs checked variadic, generic, or multiple-result bindings", pkg, symbol)
+	}
+	if c.managed != nil && !c.active.generated {
+		for i := 0; i < sig.Params().Len(); i++ {
+			if _, ok := sig.Params().At(i).Type().Underlying().(*types.Signature); ok {
+				return c.fail(e, "Go callback to %s.%s requires a managed native invocation adapter", pkg, symbol)
+			}
+		}
 	}
 	var params []string
 	for i := 0; i < sig.Params().Len(); i++ {
@@ -683,6 +808,13 @@ func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string)
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 {
 		return c.fail(e, "Go call %s.%s needs a typed variadic or generic binding", pkg, symbol)
+	}
+	if c.managed != nil && !c.active.generated {
+		for i := 0; i < sig.Params().Len(); i++ {
+			if _, ok := sig.Params().At(i).Type().Underlying().(*types.Signature); ok {
+				return c.fail(e, "Go callback to %s.%s requires a managed native invocation adapter", pkg, symbol)
+			}
+		}
 	}
 	var params []string
 	fixed := sig.Params().Len()

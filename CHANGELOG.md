@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+- Managed TypeScript supports class constructors, inherited and static methods,
+  public fields and private field brands. Class instances keep their identity
+  through exception handling. Explicit standard `Array` types keep managed
+  closure lowering when native declaration projections are present.
+- `std/go_strings` and `std/go_strconv` add the `strings` and `strconv`
+  functions converted Go code calls, matching Go 1.27 output: search, cut,
+  trim, split, join, replace, Go's per-rune case mapping and `EqualFold`,
+  `Replacer`, `strings.Builder` as `GoBuilder` with Go's growth and copy
+  check, integer and float parsing with `*strconv.NumError`, `Unquote` and
+  `IsPrint`. `errors.New` moves to `std/go_errors`, and `go_fmt` formats floats
+  and quotes through `std/go_strconv`.
+- `ts2zi`, `go2zi` and `c2zi` write `sources.map` version 3 with the authored
+  file, line and column of every generated line, so `ziran check` and the other
+  tools report converted Go and C at the `.go` or `.c` position, as TypeScript
+  already was. Earlier map versions are rejected as `module.converted_manifest`.
+- The optimizer's CompactPass deduplicates origins through a hash index instead
+  of a quadratic scan, removing most of its time on large bundles.
+
 - Foreign data declarations (`name: T #foreign lib "symbol";`) read C data
   symbols such as `stdout` and `optind` on C, Go and native ZX; the engine and
   Wasm reject them by name. Saved ZIR is format 77.

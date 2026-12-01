@@ -998,6 +998,34 @@ ProjectionPath :: (state: *State, module: *IR.ZirModule) -> string {
     }
     return ""
 }
+ResolutionImports :: (document: *JsonDocument, resolutions: s32, path: string) -> s32 {
+    row := JsonFirst(document, resolutions)
+    while row >= 0 {
+        if JsonIs(document, JsonMember(document, row, "source"), path) {
+            return JsonMember(document, row, "imports")
+        }
+        row = JsonNext(document, row)
+    }
+    row = JsonNewObject(document)
+    entries := JsonNewObject(document)
+    unused JsonSet(document, row, "source", JsonNewString(document, path))
+    unused JsonSet(document, row, "imports", entries)
+    unused JsonAppend(document, resolutions, row)
+    return entries
+}
+AddResolution :: (state: *State, document: *JsonDocument, entries: s32, spelling: string, module: *IR.ZirModule) {
+    target := ProjectionIndex(state, module)
+    if target < 0 { return }
+    existing := JsonMember(document, entries, spelling)
+    file := ModuleFile(target)
+    if existing >= 0 {
+        if !JsonIs(document, existing, file) {
+            unused Fail(state, "one authored import resolves to different checked modules:", spelling)
+        }
+        return
+    }
+    unused JsonSet(document, entries, spelling, JsonNewString(document, file))
+}
 RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, views_path: *u8) {
     if views_path == null { return }
     data, okay := ReadEntireFile(IR.CText(views_path))
@@ -1031,11 +1059,7 @@ RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, vie
             unused VecPush(state.requesters, viewer)
         }
         state.viewer = viewer
-        row := JsonNewObject(document)
-        entries := JsonNewObject(document)
-        unused JsonSet(document, row, "source", JsonNewString(document, path))
-        unused JsonSet(document, row, "imports", entries)
-        unused JsonAppend(document, resolutions, row)
+        entries := ResolutionImports(document, resolutions, path)
         edge := JsonFirst(*request, source)
         while edge >= 0 && !state.failed {
             specifier := JsonKey(*request, edge)
@@ -1050,9 +1074,7 @@ RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, vie
                 }
             }
             if module == null { unused Fail(state, "declaration target is absent from the checked graph:", target_path); break }
-            number := ProjectionIndex(state, module)
-            if number < 0 { break }
-            unused JsonSet(document, entries, spelling, JsonNewString(document, ModuleFile(number)))
+            AddResolution(state, document, entries, spelling, module)
             edge = JsonNext(*request, edge)
         }
         source = JsonNext(*request, source)
@@ -1067,7 +1089,7 @@ Manifest :: (state: *State, document: *JsonDocument, views_path: *u8) -> s32 {
     unused JsonSet(document, root, "schema_version", JsonNewInteger(document, 1))
     globals := JsonNewArray(document); unused JsonAppend(document, globals, JsonNewString(document, "native.d.ts"))
     unused JsonSet(document, root, "globals", globals); resolutions := JsonNewArray(document)
-    paths: Vec(string); imports: Vec(s32); index: s32 = 0
+    index: s32 = 0
     while index < state.module_count && !state.failed {
         module := state.modules[index]; edge: s32 = 0
         while edge < module.import_count && !state.failed {
@@ -1085,20 +1107,11 @@ Manifest :: (state: *State, document: *JsonDocument, views_path: *u8) -> s32 {
             // source documents are intentionally not serialized. Recreate only
             // the byte-offset index from the exact recorded source path.
             if authored == null { authored = DocumentRecord(Services.Keep(path), Services.Keep(source), cast(usize)source.count) }
-            spelling := ImportSpelling(state, item, authored, source); slot: s64 = -1
-            for saved, position: paths { if saved == path { slot = position; break } }
-            if slot < 0 {
-                row := JsonNewObject(document); entries := JsonNewObject(document)
-                unused JsonSet(document, row, "source", JsonNewString(document, path))
-                unused JsonSet(document, row, "imports", entries); unused JsonAppend(document, resolutions, row)
-                slot = paths.count; unused VecPush(paths, path); unused VecPush(imports, entries)
-            }
+            spelling := ImportSpelling(state, item, authored, source)
+            if state.failed { break }
             state.viewer = module
-            target := ProjectionIndex(state, item.resolved_module)
-            if target < 0 { unused Fail(state, "manifest import is absent from the checked graph"); break }
-            existing := JsonMember(document, imports[slot], spelling); file := ModuleFile(target)
-            if existing >= 0 && !JsonIs(document, existing, file) { unused Fail(state, "one authored import resolves to different checked modules:", spelling); break }
-            unused JsonSet(document, imports[slot], spelling, JsonNewString(document, file))
+            entries := ResolutionImports(document, resolutions, path)
+            AddResolution(state, document, entries, spelling, item.resolved_module)
         }
         index += 1
     }

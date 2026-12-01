@@ -1429,11 +1429,16 @@ export function main(): s32 {
 }
 TS
     if !NativeWrite(test, source, consumer) ||
-        !NativeWrite(test, CheckPath(root, "chart.ts"), "export interface Chart { width: s32 }\n") ||
+        !NativeWrite(test, CheckPath(root, "chart.ts"), #string TS
+import { Scale } from "./units.zi";
+export interface Chart { width: s32 }
+export function Scaled(chart: Chart): s32 { return Scale(chart.width); }
+TS
+        ) || !NativeWrite(test, CheckPath(root, "units.zi"), "Scale :: (width: s32) -> s32 { return width * 2 }\n") ||
         !NativeWrite(test, CheckPath(root, "holder.zi"), #string ZI
 #import, file "chart.ts";
 Holder :: struct { chart: Chart }
-Read :: (holder: Holder) -> s32 { return holder.chart.width }
+Read :: (holder: Holder) -> s32 { return Scaled(holder.chart) }
 ZI
         ) || !NativeWrite(test, CheckPath(root, "boxed.zi"), #string ZI
 Shapes :: #import, file "chart.ts";
@@ -1448,7 +1453,7 @@ ZI
     build := string.[test.ziran, "bundle", "--root", root, "--entry", "consumer:main", "-o", output, source]
     unused NativeRun(test, build[:])
     run := string.[test.ziran, "run", output]
-    if test.failed || !NativeExpect(test, run[:], "14\n") { return false }
+    if test.failed || !NativeExpect(test, run[:], "21\n") { return false }
     invalid := "import { NewBoxed } from \"./boxed.zi\";\nexport function Invalid(): void { NewBoxed({width: false}); }\n"
     return TsxReject(test, root, "storage_type_mismatch", invalid, "storage_type_mismatch.tsx:2:45: TS2322")
 }

@@ -1,0 +1,364 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+#scope_file
+TextThunk :: #type (gc: *GoContext, recv: *void) -> string;
+UnwrapThunk :: #type (gc: *GoContext, recv: *void) -> GoIface;
+UnwrapAllThunk :: #type (gc: *GoContext, recv: *void) -> GoSlice;
+IsThunk :: #type (gc: *GoContext, recv: *void, target: GoIface) -> bool;
+AsThunk :: #type (gc: *GoContext, recv: *void, target: GoAny) -> bool;
+
+JoinError :: struct {
+    errs: GoSlice
+}
+
+Offset :: (at: *void, bytes: s64) -> *void {
+    return cast(*void)(cast(u64)at + cast(u64)bytes)
+}
+
+Slot :: (tab: *GoItab) -> *void {
+    return Offset(cast(*void)tab, cast(s64)size_of(GoItab))
+}
+
+StringView :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+NewString :: (gc: *GoContext, text: string) -> string {
+    if text.count == 0 { return "" }
+    data := cast(*u8)GoNewElements(gc, GoLayoutBytes(gc), text.count)
+    for index: cast(s64)0..text.count - 1 { data[index] = text[index] }
+    return StringView(data[0:text.count])
+}
+
+CopyBytes :: (target: *void, source: *void, count: s64) {
+    to := cast(*u8)target
+    from := cast(*u8)source
+    for index: cast(s64)0..count - 1 { to[index] = from[index] }
+}
+
+ErrorText :: (gc: *GoContext, err: GoIface) -> string {
+    code := (cast(*TextThunk)Slot(err.tab)).*
+    return code(gc, err.data)
+}
+
+JoinErrorError :: (gc: *GoContext, recv: *void) -> string {
+    record := cast(*JoinError)recv
+    errs := cast(*GoIface)record.errs.data
+    if record.errs.count == 1 { return ErrorText(gc, errs[0]) }
+    text: Text
+    for index: cast(s64)0..record.errs.count - 1 {
+        if index > 0 { VecPush(text.bytes, 10) }
+        BuilderAppend(text.bytes, ErrorText(gc, errs[index]))
+    }
+    return NewString(gc, TextView(text))
+}
+
+JoinErrorUnwrap :: (gc: *GoContext, recv: *void) -> GoSlice {
+    return (cast(*JoinError)recv).errs
+}
+
+EndLayout :: (gc: *GoContext, layout: s32) -> s32 {
+    if !GoLayoutEnd(*gc.registry, layout) { GoFatalAbort("Go collector: invalid layout") }
+    return layout
+}
+
+Interface :: (gc: *GoContext, type: *GoType, key: string, name: string, methods: []GoMethod) {
+    type.key = key
+    type.name = name
+    type.kind = .Interface
+    type.size = cast(s64)size_of(GoIface)
+    type.layout = GoLayoutAny(gc)
+    type.equal = GoEqualIface
+    type.hash = GoHashIface
+    type.methods = methods
+    GoTypeRegister(gc, type)
+}
+
+Types :: (gc: *GoContext) -> *GoErrorTypes {
+    unused GoLayoutString(gc)
+    types := *gc.values.errorTypes
+    if types.ready { return types }
+    word := cast(s64)size_of(*void)
+    types.sliceLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoSlice), word)
+    GoLayoutPointer(*gc.registry, types.sliceLayout, 0)
+    unused EndLayout(gc, types.sliceLayout)
+    types.frameLayout = GoLayoutBegin(*gc.registry, word * 3, word)
+    GoLayoutPointer(*gc.registry, types.frameLayout, 0)
+    GoLayoutPointer(*gc.registry, types.frameLayout, word)
+    GoLayoutPointer(*gc.registry, types.frameLayout, word * 2)
+    unused EndLayout(gc, types.frameLayout)
+
+    types.errorSlice.key = "[]error"
+    types.errorSlice.name = "[]error"
+    types.errorSlice.kind = .Slice
+    types.errorSlice.size = cast(s64)size_of(GoSlice)
+    types.errorSlice.layout = types.sliceLayout
+    types.errorSlice.elem = GoErrorType(gc)
+    GoTypeRegister(gc, *types.errorSlice)
+
+    types.joinFields[0] = .{name = "errs", type = *types.errorSlice, offset = 0}
+    types.joinError.key = "errors.joinError"
+    types.joinError.name = "errors.joinError"
+    types.joinError.kind = .Struct
+    types.joinError.size = cast(s64)size_of(JoinError)
+    types.joinError.layout = types.sliceLayout
+    types.joinError.fields = types.joinFields[:]
+    GoTypeRegister(gc, *types.joinError)
+
+    types.joinMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*types.joinMethods[0].code).* = JoinErrorError
+    types.joinMethods[1] = .{name = "Unwrap", signature = "func() []error"}
+    (cast(*UnwrapAllThunk)*types.joinMethods[1].code).* = JoinErrorUnwrap
+    types.joinErrorPointer.key = "*errors.joinError"
+    types.joinErrorPointer.name = "*errors.joinError"
+    types.joinErrorPointer.kind = .Pointer
+    types.joinErrorPointer.size = word
+    types.joinErrorPointer.layout = cast(s32)-1
+    types.joinErrorPointer.direct = true
+    types.joinErrorPointer.equal = GoEqualWord
+    types.joinErrorPointer.hash = GoHashWord
+    types.joinErrorPointer.elem = *types.joinError
+    types.joinErrorPointer.methods = types.joinMethods[:]
+    GoTypeRegister(gc, *types.joinErrorPointer)
+
+    types.unwrapMethods[0] = .{name = "Unwrap", signature = "func() error"}
+    Interface(gc, *types.unwrapType, "interface{Unwrap() error}", "interface { Unwrap() error }", types.unwrapMethods[:])
+    types.unwrapAllMethods[0] = .{name = "Unwrap", signature = "func() []error"}
+    Interface(gc, *types.unwrapAllType, "interface{Unwrap() []error}", "interface { Unwrap() []error }", types.unwrapAllMethods[:])
+    types.isMethods[0] = .{name = "Is", signature = "func(error) bool"}
+    Interface(gc, *types.isType, "interface{Is(error) bool}", "interface { Is(error) bool }", types.isMethods[:])
+    types.asMethods[0] = .{name = "As", signature = "func(any) bool"}
+    Interface(gc, *types.asType, "interface{As(any) bool}", "interface { As(any) bool }", types.asMethods[:])
+    types.ready = true
+    return types
+}
+
+Unwrap :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, ok: *bool) -> GoIface {
+    tab := GoItabOf(gc, *types.unwrapType, err.tab.type)
+    if tab == null {
+        <<ok = false
+        empty: GoIface
+        return empty
+    }
+    <<ok = true
+    code := (cast(*UnwrapThunk)Slot(tab)).*
+    return code(gc, err.data)
+}
+
+UnwrapAll :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, ok: *bool) -> GoSlice {
+    tab := GoItabOf(gc, *types.unwrapAllType, err.tab.type)
+    if tab == null {
+        <<ok = false
+        empty: GoSlice
+        return empty
+    }
+    <<ok = true
+    code := (cast(*UnwrapAllThunk)Slot(tab)).*
+    return code(gc, err.data)
+}
+
+IsChain :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, target: GoIface, comparable: bool) -> bool {
+    word := cast(s64)size_of(*void)
+    frame := GoFrameOpen(gc, types.frameLayout)
+    current := err
+    result := false
+    while current.tab != null {
+        GoFrameSet(gc, frame, 0, current.data)
+        if comparable && GoAnyEqual(gc, GoAnyOf(current), GoAnyOf(target)) {
+            result = true
+            break
+        }
+        isTab := GoItabOf(gc, *types.isType, current.tab.type)
+        if isTab != null {
+            code := (cast(*IsThunk)Slot(isTab)).*
+            if code(gc, current.data, target) {
+                result = true
+                break
+            }
+        }
+        ok := false
+        next := Unwrap(gc, types, current, *ok)
+        if ok {
+            current = next
+            continue
+        }
+        list := UnwrapAll(gc, types, current, *ok)
+        if ok {
+            GoFrameSet(gc, frame, word, list.data)
+            items := cast(*GoIface)list.data
+            for index: cast(s64)0..list.count - 1 {
+                if IsChain(gc, types, items[index], target, comparable) {
+                    result = true
+                    break
+                }
+            }
+        }
+        break
+    }
+    GoFrameClose(gc, frame)
+    return result
+}
+
+Assign :: (gc: *GoContext, dynamic: *GoType, data: *void, want: *GoType, out: *void) -> bool {
+    if want.kind == .Interface {
+        if want.methods.count == 0 {
+            (cast(*GoAny)out).* = .{type = dynamic, data = data}
+            return true
+        }
+        tab := GoItabOf(gc, want, dynamic)
+        if tab == null { return false }
+        (cast(*GoIface)out).* = .{tab = tab, data = data}
+        return true
+    }
+    if !GoSameType(dynamic, want) { return false }
+    if want.direct {
+        (cast(**void)out).* = data
+    } else {
+        CopyBytes(out, data, want.size)
+    }
+    return true
+}
+
+AsChain :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, target: GoAny, want: *GoType) -> bool {
+    word := cast(s64)size_of(*void)
+    frame := GoFrameOpen(gc, types.frameLayout)
+    current := err
+    result := false
+    while current.tab != null {
+        GoFrameSet(gc, frame, 0, current.data)
+        if Assign(gc, current.tab.type, current.data, want, target.data) {
+            result = true
+            break
+        }
+        asTab := GoItabOf(gc, *types.asType, current.tab.type)
+        if asTab != null {
+            code := (cast(*AsThunk)Slot(asTab)).*
+            if code(gc, current.data, target) {
+                result = true
+                break
+            }
+        }
+        ok := false
+        next := Unwrap(gc, types, current, *ok)
+        if ok {
+            current = next
+            continue
+        }
+        list := UnwrapAll(gc, types, current, *ok)
+        if ok {
+            GoFrameSet(gc, frame, word, list.data)
+            items := cast(*GoIface)list.data
+            for index: cast(s64)0..list.count - 1 {
+                if items[index].tab != null && AsChain(gc, types, items[index], target, want) {
+                    result = true
+                    break
+                }
+            }
+        }
+        break
+    }
+    GoFrameClose(gc, frame)
+    return result
+}
+
+CellLayout :: (gc: *GoContext, types: *GoErrorTypes, want: *GoType) -> s32 {
+    if want.kind == .Interface { return GoLayoutAny(gc) }
+    if want.direct { return types.sliceLayout }
+    return want.layout
+}
+
+AsTypeChain :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, want: *GoType, wantPointer: *GoType, out: *void, cell: **void, frame: s64) -> bool {
+    current := err
+    while current.tab != null {
+        GoFrameSet(gc, frame, 0, current.data)
+        if Assign(gc, current.tab.type, current.data, want, out) { return true }
+        asTab := GoItabOf(gc, *types.asType, current.tab.type)
+        if asTab != null {
+            if <<cell == null {
+                <<cell = GoNew(gc, CellLayout(gc, types, want))
+                GoFrameSet(gc, frame, cast(s64)size_of(*void) * 2, <<cell)
+            }
+            code := (cast(*AsThunk)Slot(asTab)).*
+            if code(gc, current.data, .{type = wantPointer, data = <<cell}) {
+                CopyBytes(out, <<cell, want.size)
+                return true
+            }
+        }
+        ok := false
+        next := Unwrap(gc, types, current, *ok)
+        if ok {
+            current = next
+            continue
+        }
+        list := UnwrapAll(gc, types, current, *ok)
+        if !ok { return false }
+        GoFrameSet(gc, frame, cast(s64)size_of(*void), list.data)
+        items := cast(*GoIface)list.data
+        for index: cast(s64)0..list.count - 1 {
+            if items[index].tab != null && AsTypeChain(gc, types, items[index], want, wantPointer, out, cell, frame) { return true }
+            GoFrameSet(gc, frame, cast(s64)size_of(*void), list.data)
+        }
+        return false
+    }
+    return false
+}
+
+#scope_export
+GoErrorsUnwrap :: (gc: *GoContext, err: GoIface) -> GoIface {
+    empty: GoIface
+    if err.tab == null { return empty }
+    ok := false
+    return Unwrap(gc, Types(gc), err, *ok)
+}
+
+GoErrorsIs :: (gc: *GoContext, err: GoIface, target: GoIface) -> bool {
+    if err.tab == null || target.tab == null { return err.tab == null && target.tab == null }
+    comparable := target.tab.type.equal != null
+    return IsChain(gc, Types(gc), err, target, comparable)
+}
+
+GoErrorsAs :: (gc: *GoContext, err: GoIface, target: GoAny) -> bool {
+    if err.tab == null { return false }
+    if target.type == null { GoPanicString(gc, "errors: target cannot be nil") }
+    pointer := target.type
+    if pointer.kind != .Pointer || target.data == null || pointer.elem == null { GoPanicString(gc, "errors: target must be a non-nil pointer") }
+    want := pointer.elem
+    if want.kind != .Interface && GoItabOf(gc, GoErrorType(gc), want) == null { GoPanicString(gc, "errors: *target must be interface or implement error") }
+    return AsChain(gc, Types(gc), err, target, want)
+}
+
+GoErrorsAsType :: (gc: *GoContext, err: GoIface, want: *GoType, wantPointer: *GoType, out: *void) -> bool {
+    if err.tab == null { return false }
+    types := Types(gc)
+    frame := GoFrameOpen(gc, types.frameLayout)
+    cell: *void = null
+    result := AsTypeChain(gc, types, err, want, wantPointer, out, *cell, frame)
+    GoFrameClose(gc, frame)
+    return result
+}
+
+GoErrorsJoin :: (gc: *GoContext, errs: []GoIface) -> GoIface {
+    result: GoIface
+    count: s64 = 0
+    for errs { if it.tab != null { count += 1 } }
+    if count == 0 { return result }
+    types := Types(gc)
+    frame := GoFrameOpen(gc, types.frameLayout)
+    record := cast(*JoinError)GoNew(gc, types.sliceLayout)
+    GoFrameSet(gc, frame, 0, cast(*void)record)
+    items := cast(*GoIface)GoNewElements(gc, GoLayoutAny(gc), count)
+    record.errs = .{data = cast(*void)items, count = count, capacity = count}
+    at: s64 = 0
+    for errs {
+        if it.tab != null {
+            items[at] = it
+            at += 1
+        }
+    }
+    result = GoIfaceOf(gc, GoErrorType(gc), *types.joinErrorPointer, cast(*void)record)
+    GoFrameClose(gc, frame)
+    return result
+}

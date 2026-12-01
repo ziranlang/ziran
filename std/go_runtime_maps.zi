@@ -1,0 +1,432 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+#import "hash_map"
+
+#scope_file
+GoMap :: struct {
+    type: *GoType
+    entries: *void
+    slots: *void
+    count: s64
+    used: s64
+    capacity: s64
+    mask: s64
+    seed: u64
+    generation: u64
+    nextSeq: u64
+    info: s64
+}
+
+EntryHeader :: struct {
+    seq: u64
+    hash: u64
+    live: u64
+}
+
+EmptySlot :: 0;
+DeletedSlot :: -1;
+MinimumCapacity :: 8;
+
+Offset :: (at: *void, bytes: s64) -> *void {
+    return cast(*void)(cast(u64)at + cast(u64)bytes)
+}
+
+Word :: (at: *void) -> *void {
+    return (cast(**void)at).*
+}
+
+CopyBytes :: (target: *void, source: *void, count: s64) {
+    words := count / 8
+    to := cast(*u64)target
+    from := cast(*u64)source
+    for index: cast(s64)0..words - 1 { to[index] = from[index] }
+    bytesTo := cast(*u8)target
+    bytesFrom := cast(*u8)source
+    for index: words * 8..count - 1 { bytesTo[index] = bytesFrom[index] }
+}
+
+ZeroBytes :: (target: *void, count: s64) {
+    words := count / 8
+    to := cast(*u64)target
+    for index: cast(s64)0..words - 1 { to[index] = 0 }
+    bytes := cast(*u8)target
+    for index: words * 8..count - 1 { bytes[index] = 0 }
+}
+
+AlignUp :: (value: s64, align: s64) -> s64 {
+    if align <= 1 { return value }
+    return (value + align - 1) / align * align
+}
+
+EndLayout :: (gc: *GoContext, layout: s32) -> s32 {
+    if !GoLayoutEnd(*gc.registry, layout) { GoFatalAbort("Go collector: invalid layout") }
+    return layout
+}
+
+Ready :: (gc: *GoContext) {
+    unused GoLayoutString(gc)
+    values := *gc.values
+    if values.mapLayout > 0 { return }
+    word := cast(s64)size_of(*void)
+    probe: GoMap
+    base := cast(u64)*probe
+    layout := GoLayoutBegin(*gc.registry, cast(s64)size_of(GoMap), word)
+    GoLayoutPointer(*gc.registry, layout, cast(s64)(cast(u64)*probe.entries - base))
+    GoLayoutPointer(*gc.registry, layout, cast(s64)(cast(u64)*probe.slots - base))
+    values.mapLayout = EndLayout(gc, layout)
+    values.slotLayout = EndLayout(gc, GoLayoutBegin(*gc.registry, 8, 8))
+    pair := GoLayoutBegin(*gc.registry, word * 2, word)
+    GoLayoutPointer(*gc.registry, pair, 0)
+    GoLayoutPointer(*gc.registry, pair, word)
+    values.pairLayout = EndLayout(gc, pair)
+}
+
+Align :: (gc: *GoContext, type: *GoType) -> s64 {
+    if type.direct { return cast(s64)size_of(*void) }
+    align := GoLayoutAlign(*gc.registry, type.layout)
+    if align <= 0 { return 1 }
+    return align
+}
+
+AddSlot :: (gc: *GoContext, layout: s32, type: *GoType, offset: s64) {
+    if type.direct {
+        GoLayoutPointer(*gc.registry, layout, offset)
+        return
+    }
+    if type.size > 0 { GoLayoutInlineStruct(*gc.registry, layout, offset, type.layout) }
+}
+
+Info :: (gc: *GoContext, mapType: *GoType) -> s64 {
+    Ready(gc)
+    type := MapType(gc, mapType)
+    values := *gc.values
+    found: s64 = -1
+    if HashMapGet(*values.mapIndex, cast(u64)type.index, *found) { return found }
+    key := type.mapKey
+    elem := type.elem
+    if key.hash == null || key.equal == null { GoFatalAbort("Go runtime: map key type is not comparable") }
+    keyAlign := Align(gc, key)
+    valueAlign := Align(gc, elem)
+    align: s64 = 8
+    if keyAlign > align { align = keyAlign }
+    if valueAlign > align { align = valueAlign }
+    keyOffset := AlignUp(cast(s64)size_of(EntryHeader), keyAlign)
+    valueOffset := AlignUp(keyOffset + key.size, valueAlign)
+    entrySize := AlignUp(valueOffset + elem.size, align)
+    layout := GoLayoutBegin(*gc.registry, entrySize, align)
+    AddSlot(gc, layout, key, keyOffset)
+    AddSlot(gc, layout, elem, valueOffset)
+    info: GoMapInfo = .{type = type, entryLayout = EndLayout(gc, layout), entrySize = entrySize, keyOffset = keyOffset, valueOffset = valueOffset}
+    if !VecPush(values.maps, info) { GoFatalAbort("Go collector: allocation failed") }
+    found = values.maps.count - 1
+    HashMapSet(*values.mapIndex, cast(u64)type.index, found)
+    return found
+}
+
+MapInfo :: (gc: *GoContext, map: *GoMap) -> GoMapInfo {
+    return gc.values.maps[map.info]
+}
+
+Entry :: (map: *GoMap, info: GoMapInfo, index: s64) -> *EntryHeader {
+    return cast(*EntryHeader)Offset(map.entries, index * info.entrySize)
+}
+
+KeyArg :: (type: *GoType, key: *void) -> *void {
+    if type.direct { return Word(key) }
+    return key
+}
+
+KeyHash :: (gc: *GoContext, map: *GoMap, info: GoMapInfo, key: *void) -> u64 {
+    type := info.type.mapKey
+    return type.hash(gc, KeyArg(type, key), map.seed)
+}
+
+Find :: (gc: *GoContext, map: *GoMap, info: GoMapInfo, key: *void, hash: u64) -> s64 {
+    type := info.type.mapKey
+    slots := cast(*s64)map.slots
+    at := cast(s64)(hash & cast(u64)map.mask)
+    probes: s64 = 0
+    while probes <= map.mask {
+        stored := slots[at]
+        if stored == EmptySlot { return -1 }
+        if stored > 0 {
+            entry := Entry(map, info, stored - 1)
+            if entry.hash == hash {
+                other := Offset(cast(*void)entry, info.keyOffset)
+                if type.equal(gc, KeyArg(type, other), KeyArg(type, key)) { return stored - 1 }
+            }
+        }
+        at = (at + 1) & map.mask
+        probes += 1
+    }
+    return -1
+}
+
+FindSlot :: (map: *GoMap, hash: u64, index: s64) -> s64 {
+    slots := cast(*s64)map.slots
+    at := cast(s64)(hash & cast(u64)map.mask)
+    while slots[at] != index + 1 { at = (at + 1) & map.mask }
+    return at
+}
+
+PlaceSlot :: (map: *GoMap, hash: u64, index: s64) {
+    slots := cast(*s64)map.slots
+    at := cast(s64)(hash & cast(u64)map.mask)
+    while slots[at] > 0 { at = (at + 1) & map.mask }
+    slots[at] = index + 1
+}
+
+SlotCount :: (capacity: s64) -> s64 {
+    count: s64 = 8
+    while count * 3 < capacity * 4 + 4 { count *= 2 }
+    return count
+}
+
+Rebuild :: (gc: *GoContext, map: *GoMap, info: GoMapInfo, capacity: s64) {
+    values := *gc.values
+    frame := GoFrameOpen(gc, values.pairLayout)
+    entries := GoNewElements(gc, info.entryLayout, capacity)
+    GoFrameSet(gc, frame, 0, entries)
+    slotCount := SlotCount(capacity)
+    slots := GoNewElements(gc, values.slotLayout, slotCount)
+    GoFrameSet(gc, frame, cast(s64)size_of(*void), slots)
+    old := map.entries
+    oldUsed := map.used
+    map.entries = entries
+    map.slots = slots
+    map.capacity = capacity
+    map.mask = slotCount - 1
+    map.used = 0
+    for index: cast(s64)0..oldUsed - 1 {
+        source := cast(*EntryHeader)Offset(old, index * info.entrySize)
+        if source.live != 0 {
+            CopyBytes(Offset(entries, map.used * info.entrySize), cast(*void)source, info.entrySize)
+            PlaceSlot(map, source.hash, map.used)
+            map.used += 1
+        }
+    }
+    map.generation += 1
+    GoFrameClose(gc, frame)
+}
+
+MapType :: (gc: *GoContext, mapType: *GoType) -> *GoType {
+    type := mapType.canonical
+    if type == null || mapType.owner != gc { GoFatalAbort("Go runtime: type descriptor is not registered in this context") }
+    if type.kind != .Map || type.mapKey == null || type.elem == null { GoFatalAbort("Go runtime: map type descriptor is incomplete") }
+    return type
+}
+
+UnhashablePanic :: (gc: *GoContext, type: *GoType) {
+    parts: Text
+    BuilderAppend(parts.bytes, "hash of unhashable type: ")
+    BuilderAppend(parts.bytes, type.name)
+    GoPanicString(gc, TextView(parts))
+}
+
+KeyCheck :: (gc: *GoContext, type: *GoType, at: *void) {
+    kind := type.kind
+    if kind == .Interface {
+        dynamic: *GoType = null
+        if type.methods.count == 0 {
+            dynamic = (cast(*GoAny)at).type
+        } else {
+            tab := (cast(*GoIface)at).tab
+            if tab != null { dynamic = tab.type }
+        }
+        if dynamic == null { return }
+        if dynamic.equal == null { UnhashablePanic(gc, dynamic) }
+        data := Offset(at, cast(s64)size_of(*void))
+        if dynamic.direct {
+            KeyCheck(gc, dynamic, data)
+        } else {
+            KeyCheck(gc, dynamic, Word(data))
+        }
+    } else if kind == .Struct {
+        for index: cast(s64)0..type.fields.count - 1 {
+            field := type.fields[index]
+            if field.name != "_" { KeyCheck(gc, field.type, Offset(at, field.offset)) }
+        }
+    } else if kind == .Array {
+        for index: cast(s64)0..type.length - 1 {
+            KeyCheck(gc, type.elem, Offset(at, index * type.elem.size))
+        }
+    }
+}
+
+NilMapPanic :: (gc: *GoContext) {
+    GoPanicString(gc, "assignment to entry in nil map")
+}
+
+Insert :: (gc: *GoContext, map: *GoMap, info: GoMapInfo, key: *void, hash: u64) -> *void {
+    if map.used == map.capacity {
+        capacity := map.capacity
+        if map.count * 2 >= map.used { capacity = map.capacity * 2 }
+        Rebuild(gc, map, info, capacity)
+    }
+    index := map.used
+    entry := Entry(map, info, index)
+    entry.seq = map.nextSeq
+    entry.hash = hash
+    entry.live = 1
+    map.nextSeq += 1
+    CopyBytes(Offset(cast(*void)entry, info.keyOffset), key, info.type.mapKey.size)
+    PlaceSlot(map, hash, index)
+    map.used += 1
+    map.count += 1
+    return Offset(cast(*void)entry, info.valueOffset)
+}
+
+Make :: (gc: *GoContext, mapType: *GoType, capacity: s64) -> *GoMap {
+    values := *gc.values
+    infoIndex := Info(gc, mapType)
+    frame := GoFrameOpen(gc, values.pairLayout)
+    map := cast(*GoMap)GoNew(gc, values.mapLayout)
+    GoFrameSet(gc, frame, 0, cast(*void)map)
+    map.type = mapType.canonical
+    map.info = infoIndex
+    values.mapSeed = values.mapSeed * 6364136223846793005 + 1442695040888963407
+    map.seed = values.mapSeed ^ (cast(u64)map >> 4)
+    map.nextSeq = 1
+    size := MinimumCapacity
+    while size < capacity { size *= 2 }
+    Rebuild(gc, map, values.maps[infoIndex], size)
+    GoFrameClose(gc, frame)
+    return map
+}
+
+FirstAfter :: (map: *GoMap, info: GoMapInfo, seq: u64) -> s64 {
+    low: s64 = 0
+    high := map.used
+    while low < high {
+        middle := low + (high - low) / 2
+        if Entry(map, info, middle).seq <= seq { low = middle + 1 } else { high = middle }
+    }
+    return low
+}
+
+#scope_export
+GoMapMake :: (gc: *GoContext, mapType: *GoType, hint: s64) -> *void {
+    capacity := hint
+    if capacity < 0 { capacity = 0 }
+    return cast(*void)Make(gc, mapType, capacity)
+}
+
+GoMapLen :: (map: *void) -> s64 {
+    if map == null { return 0 }
+    return (cast(*GoMap)map).count
+}
+
+GoMapLookup :: (gc: *GoContext, mapType: *GoType, map: *void, key: *void) -> *void {
+    if map == null || (cast(*GoMap)map).count == 0 {
+        KeyCheck(gc, MapType(gc, mapType).mapKey, key)
+        return null
+    }
+    target := cast(*GoMap)map
+    info := MapInfo(gc, target)
+    found := Find(gc, target, info, key, KeyHash(gc, target, info, key))
+    if found < 0 { return null }
+    return Offset(cast(*void)Entry(target, info, found), info.valueOffset)
+}
+
+GoMapAssign :: (gc: *GoContext, map: *void, key: *void) -> *void {
+    if map == null { NilMapPanic(gc) }
+    target := cast(*GoMap)map
+    info := MapInfo(gc, target)
+    hash := KeyHash(gc, target, info, key)
+    found := Find(gc, target, info, key, hash)
+    if found >= 0 { return Offset(cast(*void)Entry(target, info, found), info.valueOffset) }
+    return Insert(gc, target, info, key, hash)
+}
+
+GoMapDelete :: (gc: *GoContext, mapType: *GoType, map: *void, key: *void) {
+    if map == null || (cast(*GoMap)map).count == 0 {
+        KeyCheck(gc, MapType(gc, mapType).mapKey, key)
+        return
+    }
+    target := cast(*GoMap)map
+    info := MapInfo(gc, target)
+    hash := KeyHash(gc, target, info, key)
+    found := Find(gc, target, info, key, hash)
+    if found < 0 { return }
+    slots := cast(*s64)target.slots
+    slots[FindSlot(target, hash, found)] = DeletedSlot
+    entry := Entry(target, info, found)
+    entry.live = 0
+    entry.hash = 0
+    ZeroBytes(Offset(cast(*void)entry, info.keyOffset), info.entrySize - info.keyOffset)
+    target.count -= 1
+}
+
+GoMapClear :: (gc: *GoContext, map: *void) {
+    if map == null { return }
+    target := cast(*GoMap)map
+    info := MapInfo(gc, target)
+    ZeroBytes(target.entries, target.used * info.entrySize)
+    ZeroBytes(target.slots, (target.mask + 1) * 8)
+    target.used = 0
+    target.count = 0
+    target.generation += 1
+}
+
+GoMapIterInit :: (map: *void, iter: *GoMapIter) {
+    iter.map = map
+    iter.position = 0
+    iter.seq = 0
+    iter.generation = 0
+    if map != null { iter.generation = (cast(*GoMap)map).generation }
+}
+
+GoMapIterNext :: (gc: *GoContext, iter: *GoMapIter, key: **void, value: **void) -> bool {
+    if iter.map == null { return false }
+    target := cast(*GoMap)iter.map
+    info := MapInfo(gc, target)
+    if iter.generation != target.generation {
+        iter.position = FirstAfter(target, info, iter.seq)
+        iter.generation = target.generation
+    }
+    while iter.position < target.used {
+        entry := Entry(target, info, iter.position)
+        iter.position += 1
+        if entry.live != 0 {
+            iter.seq = entry.seq
+            <<key = Offset(cast(*void)entry, info.keyOffset)
+            <<value = Offset(cast(*void)entry, info.valueOffset)
+            return true
+        }
+    }
+    return false
+}
+
+GoMapClone :: (gc: *GoContext, map: *void) -> *void {
+    if map == null { return null }
+    source := cast(*GoMap)map
+    info := MapInfo(gc, source)
+    clone := Make(gc, source.type, source.count)
+    for index: cast(s64)0..source.used - 1 {
+        entry := Entry(source, info, index)
+        if entry.live != 0 {
+            slot := Insert(gc, clone, info, Offset(cast(*void)entry, info.keyOffset), KeyHash(gc, clone, info, Offset(cast(*void)entry, info.keyOffset)))
+            CopyBytes(slot, Offset(cast(*void)entry, info.valueOffset), info.type.elem.size)
+        }
+    }
+    return cast(*void)clone
+}
+
+GoMapCopy :: (gc: *GoContext, target: *void, source: *void) {
+    if source == null || (cast(*GoMap)source).count == 0 { return }
+    if target == null { NilMapPanic(gc) }
+    from := cast(*GoMap)source
+    info := MapInfo(gc, from)
+    index: s64 = 0
+    while index < from.used {
+        entry := Entry(from, info, index)
+        if entry.live != 0 {
+            slot := GoMapAssign(gc, target, Offset(cast(*void)entry, info.keyOffset))
+            entry = Entry(from, info, index)
+            CopyBytes(slot, Offset(cast(*void)entry, info.valueOffset), info.type.elem.size)
+        }
+        index += 1
+    }
+}

@@ -147,6 +147,46 @@ GoFunc :: struct($Invoke: Type) {
     env: *void
 }
 
+GoSlice :: struct {
+    data: *void
+    count: s64
+    capacity: s64
+}
+
+GoMapIter :: struct {
+    map: *void
+    position: s64
+    seq: u64
+    generation: u64
+}
+
+GoMapInfo :: struct {
+    type: *GoType
+    entryLayout: s32
+    entrySize: s64
+    keyOffset: s64
+    valueOffset: s64
+}
+
+GoErrorTypes :: struct {
+    ready: bool
+    frameLayout: s32
+    sliceLayout: s32
+    errorSlice: GoType
+    joinError: GoType
+    joinErrorPointer: GoType
+    unwrapType: GoType
+    unwrapAllType: GoType
+    isType: GoType
+    asType: GoType
+    joinFields: [1]GoField
+    joinMethods: [2]GoMethod
+    unwrapMethods: [1]GoMethod
+    unwrapAllMethods: [1]GoMethod
+    isMethods: [1]GoMethod
+    asMethods: [1]GoMethod
+}
+
 GoFmtTypes :: struct {
     ready: bool
     wrapLayout: s32
@@ -183,6 +223,13 @@ GoValues :: struct {
     errorType: GoType
     stringerType: GoType
     printing: GoFmtTypes
+    errorTypes: GoErrorTypes
+    maps: Vec(GoMapInfo)
+    mapIndex: HashMap(u64, s64)
+    mapLayout: s32
+    slotLayout: s32
+    pairLayout: s32
+    mapSeed: u64
     ready: bool
 }
 
@@ -615,6 +662,8 @@ GoContextEnd :: (gc: *GoContext) {
     VecFree(gc.values.itabBlocks)
     HashMapFree(*gc.values.types)
     HashMapFree(*gc.values.itabs)
+    VecFree(gc.values.maps)
+    HashMapFree(*gc.values.mapIndex)
     gc.values.ready = false
     block := gc.stack.headBlock
     while block != null {

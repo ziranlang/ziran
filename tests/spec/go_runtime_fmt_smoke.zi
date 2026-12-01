@@ -1,5 +1,6 @@
 using Runtime :: #import "go_runtime"
 Values :: #import "go_runtime_values"
+Maps :: #import "go_runtime_maps"
 Fmt :: #import "go_fmt"
 
 Point :: struct {
@@ -26,7 +27,7 @@ Label :: struct {
 
 TextThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
 UnwrapThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> Runtime.GoIface;
-UnwrapAllThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> []Runtime.GoIface;
+UnwrapAllThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> Runtime.GoSlice;
 AddInvoke :: #type (gc: *Runtime.GoContext, env: *void, x: s64) -> s64;
 
 UnwrapTab :: struct {
@@ -83,6 +84,13 @@ labelType: Runtime.GoType;
 labelPointer: Runtime.GoType;
 unwrapType: Runtime.GoType;
 unwrapAllType: Runtime.GoType;
+mapStringInt: Runtime.GoType;
+mapIntString: Runtime.GoType;
+mapBoolInt: Runtime.GoType;
+mapPointString: Runtime.GoType;
+mapFloatString: Runtime.GoType;
+mapAnyInt: Runtime.GoType;
+pointerMap: Runtime.GoType;
 
 pointFields: [2]Runtime.GoField;
 wrapFields: [2]Runtime.GoField;
@@ -217,7 +225,7 @@ Define :: (gc: *Runtime.GoContext) {
     pointProbe: Point
     pointFields[0] = .{name = "X", type = *intType, offset = OffsetOf(cast(*void)*pointProbe.x, cast(*void)*pointProbe)}
     pointFields[1] = .{name = "Y", type = *intType, offset = OffsetOf(cast(*void)*pointProbe.y, cast(*void)*pointProbe)}
-    Basic(*pointType, "example.com/main.Point", .Struct, cast(s64)size_of(Point), layouts.pair, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    Basic(*pointType, "example.com/main.Point", .Struct, cast(s64)size_of(Point), layouts.pair, PointEqual, PointHash)
     pointType.name = "main.Point"
     pointType.fields = pointFields[:]
     Basic(*pointPointer, "*example.com/main.Point", .Pointer, word, cast(s32)-1, Values.GoEqualWord, Values.GoHashWord)
@@ -296,6 +304,22 @@ Define :: (gc: *Runtime.GoContext) {
     Values.GoTypeRegister(gc, *labelPointer)
     Values.GoTypeRegister(gc, *unwrapType)
     Values.GoTypeRegister(gc, *unwrapAllType)
+    MapOf(*mapStringInt, "map[string]int", "map[string]int", *stringType, *intType)
+    MapOf(*mapIntString, "map[int]string", "map[int]string", *intType, *stringType)
+    MapOf(*mapBoolInt, "map[bool]int", "map[bool]int", *boolType, *intType)
+    MapOf(*mapPointString, "map[example.com/main.Point]string", "map[main.Point]string", *pointType, *stringType)
+    MapOf(*mapFloatString, "map[float64]string", "map[float64]string", *float64Type, *stringType)
+    MapOf(*mapAnyInt, "map[interface {}]int", "map[interface {}]int", *anyType, *intType)
+    Basic(*pointerMap, "*map[string]int", .Pointer, word, cast(s32)-1, Values.GoEqualWord, Values.GoHashWord)
+    pointerMap.direct = true
+    pointerMap.elem = *mapStringInt
+    Values.GoTypeRegister(gc, *mapStringInt)
+    Values.GoTypeRegister(gc, *mapIntString)
+    Values.GoTypeRegister(gc, *mapBoolInt)
+    Values.GoTypeRegister(gc, *mapPointString)
+    Values.GoTypeRegister(gc, *mapFloatString)
+    Values.GoTypeRegister(gc, *mapAnyInt)
+    Values.GoTypeRegister(gc, *pointerMap)
 }
 
 NewPack :: (gc: *Runtime.GoContext, frame: s64, count: s64) -> *Runtime.GoAny {
@@ -367,6 +391,88 @@ Complex :: (gc: *Runtime.GoContext, real: float64, imaginary: float64) -> Runtim
     parts[0] = real
     parts[1] = imaginary
     return result
+}
+
+PointEqual :: (gc: *Runtime.GoContext, left: *void, right: *void) -> bool {
+    a := cast(*Point)left
+    b := cast(*Point)right
+    return a.x == b.x && a.y == b.y
+}
+
+PointHash :: (gc: *Runtime.GoContext, value: *void, seed: u64) -> u64 {
+    point := cast(*Point)value
+    hash := Values.GoHashBits64(gc, cast(*void)*point.x, seed)
+    return Values.GoHashBits64(gc, cast(*void)*point.y, hash)
+}
+
+MapOf :: (type: *Runtime.GoType, key: string, name: string, keyType: *Runtime.GoType, elem: *Runtime.GoType) {
+    type.key = key
+    type.name = name
+    type.kind = .Map
+    type.size = cast(s64)size_of(usize)
+    type.layout = cast(s32)-1
+    type.direct = true
+    type.mapKey = keyType
+    type.elem = elem
+}
+
+NewMap :: (gc: *Runtime.GoContext, type: *Runtime.GoType) -> Runtime.GoAny {
+    return .{type = type, data = Maps.GoMapMake(gc, type, 0)}
+}
+
+PutStringInt :: (gc: *Runtime.GoContext, map: *void, key: string, value: s64) {
+    box: StringBox
+    box.value = key
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*box.value)
+    (cast(*s64)slot).* = value
+}
+
+PutIntString :: (gc: *Runtime.GoContext, map: *void, key: s64, value: string) {
+    local := key
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*local)
+    (cast(*StringBox)slot).value = value
+}
+
+PutBoolInt :: (gc: *Runtime.GoContext, map: *void, key: bool, value: s64) {
+    local: u8 = ifx key then cast(u8)1 else cast(u8)0
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*local)
+    (cast(*s64)slot).* = value
+}
+
+PutPointString :: (gc: *Runtime.GoContext, map: *void, x: s64, y: s64, value: string) {
+    key: Point
+    key.x = x
+    key.y = y
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*key)
+    (cast(*StringBox)slot).value = value
+}
+
+PutFloatString :: (gc: *Runtime.GoContext, map: *void, key: float64, value: string) {
+    local := key
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*local)
+    (cast(*StringBox)slot).value = value
+}
+
+PutStringKeyInt :: (gc: *Runtime.GoContext, frame: s64, map: *void, key: string, value: s64) {
+    boxed := Box(gc, *stringType)
+    (cast(*StringBox)boxed.data).value = key
+    Pin(gc, frame, 1, boxed.data)
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*boxed)
+    (cast(*s64)slot).* = value
+}
+
+PutNilInt :: (gc: *Runtime.GoContext, map: *void, value: s64) {
+    none: Runtime.GoAny
+    slot := Maps.GoMapAssign(gc, map, cast(*void)*none)
+    (cast(*s64)slot).* = value
+}
+
+MapPointer :: (gc: *Runtime.GoContext, frame: s64, pack: *Runtime.GoAny, index: s64) {
+    cell := Runtime.GoNew(gc, layouts.slice)
+    pack[index] = .{type = *pointerMap, data = cell}
+    map := Maps.GoMapMake(gc, *mapStringInt, 0)
+    (cast(**void)cell).* = map
+    PutStringInt(gc, map, "p", 1)
 }
 
 StringBox :: struct {
@@ -507,7 +613,7 @@ UnwrapOne :: (gc: *Runtime.GoContext, err: Runtime.GoIface) -> Runtime.GoIface {
     return (cast(*UnwrapTab)Values.GoIfaceTab(gc, view)).Unwrap(gc, view.data)
 }
 
-UnwrapAll :: (gc: *Runtime.GoContext, err: Runtime.GoIface) -> []Runtime.GoIface {
+UnwrapAll :: (gc: *Runtime.GoContext, err: Runtime.GoIface) -> Runtime.GoSlice {
     view := Values.GoMustIface(gc, *unwrapAllType, Values.GoAnyOf(err))
     return (cast(*UnwrapAllTab)Values.GoIfaceTab(gc, view)).Unwrap(gc, view.data)
 }
@@ -784,6 +890,55 @@ Cases :: (gc: *Runtime.GoContext) {
     pack[1] = Int(gc, 2)
     pack[2] = Int(gc, 3)
     Check(gc, "%[2]v %v", pack, 3, "2 3", 36)
+    pack = NewPack(gc, frame, 7)
+    pack[0] = NewMap(gc, *mapStringInt)
+    PutStringInt(gc, pack[0].data, "b", 2)
+    PutStringInt(gc, pack[0].data, "a", 1)
+    PutStringInt(gc, pack[0].data, "c", 3)
+    pack[1] = NewMap(gc, *mapStringInt)
+    PutStringInt(gc, pack[1].data, "b", 2)
+    PutStringInt(gc, pack[1].data, "a", 1)
+    pack[2] = NewMap(gc, *mapStringInt)
+    PutStringInt(gc, pack[2].data, "b", 2)
+    PutStringInt(gc, pack[2].data, "a", 1)
+    pack[3] = NewMap(gc, *mapStringInt)
+    PutStringInt(gc, pack[3].data, "k", 3)
+    pack[4] = NewMap(gc, *mapStringInt)
+    PutStringInt(gc, pack[4].data, "k", 3)
+    pack[5] = .{type = *mapStringInt, data = null}
+    pack[6] = .{type = *mapStringInt, data = null}
+    Check(gc, "%v|%+v|%#v|%d|%s|%v|%#v", pack, 7, "map[a:1 b:2 c:3]|map[a:1 b:2]|map[string]int{\"a\":1, \"b\":2}|map[%!d(string=k):3]|map[k:%!s(int=3)]|map[]|map[string]int(nil)", 37)
+    pack = NewPack(gc, frame, 5)
+    pack[0] = NewMap(gc, *mapIntString)
+    PutIntString(gc, pack[0].data, 3, "c")
+    PutIntString(gc, pack[0].data, -1, "m")
+    PutIntString(gc, pack[0].data, 2, "b")
+    pack[1] = NewMap(gc, *mapBoolInt)
+    PutBoolInt(gc, pack[1].data, true, 1)
+    PutBoolInt(gc, pack[1].data, false, 0)
+    pack[2] = NewMap(gc, *mapPointString)
+    PutPointString(gc, pack[2].data, 2, 1, "x")
+    PutPointString(gc, pack[2].data, 1, 2, "y")
+    PutPointString(gc, pack[2].data, 1, -2, "z")
+    pack[3] = NewMap(gc, *mapPointString)
+    PutPointString(gc, pack[3].data, 2, 1, "x")
+    PutPointString(gc, pack[3].data, 1, 2, "y")
+    pack[4] = NewMap(gc, *mapFloatString)
+    PutFloatString(gc, pack[4].data, 2.0, "b")
+    PutFloatString(gc, pack[4].data, Infinity(-1.0), "n")
+    PutFloatString(gc, pack[4].data, 0.0, "z")
+    PutFloatString(gc, pack[4].data, 1.5, "c")
+    Check(gc, "%v|%v|%v|%#v|%v", pack, 5, "map[-1:m 2:b 3:c]|map[false:0 true:1]|map[{1 -2}:z {1 2}:y {2 1}:x]|map[main.Point]string{main.Point{X:1, Y:2}:\"y\", main.Point{X:2, Y:1}:\"x\"}|map[-Inf:n 0:z 1.5:c 2:b]", 38)
+    pack = NewPack(gc, frame, 3)
+    pack[0] = NewMap(gc, *mapAnyInt)
+    PutStringKeyInt(gc, frame, pack[0].data, "b", 1)
+    PutNilInt(gc, pack[0].data, 3)
+    PutStringKeyInt(gc, frame, pack[0].data, "a", 2)
+    pack[1] = NewMap(gc, *mapIntString)
+    PutIntString(gc, pack[1].data, 255, "ff")
+    PutIntString(gc, pack[1].data, 16, "g")
+    MapPointer(gc, frame, pack, 2)
+    Check(gc, "%v|%x|%v", pack, 3, "map[<nil>:3 a:2 b:1]|map[10:67 ff:6666]|&map[p:1]", 39)
     pack = NewPack(gc, frame, 8)
     pack[0] = Str(gc, "a")
     pack[1] = Int(gc, 1)
@@ -793,18 +948,18 @@ Cases :: (gc: *Runtime.GoContext) {
     pack[5] = Nil()
     pack[6] = PointValue(gc, 1, 2)
     pack[7] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
-    CheckPrint(gc, 1, pack, 8, "a1 2b3.5 <nil> {1 2} boom", 37)
+    CheckPrint(gc, 1, pack, 8, "a1 2b3.5 <nil> {1 2} boom", 40)
     pack = NewPack(gc, frame, 5)
     pack[0] = Str(gc, "a")
     pack[1] = Int(gc, 1)
     pack[2] = Bool(gc, true)
     pack[3] = Nil()
     pack[4] = Celsius(gc, -5)
-    CheckPrint(gc, 2, pack, 5, "a 1 true <nil> cold\x0a", 38)
+    CheckPrint(gc, 2, pack, 5, "a 1 true <nil> cold\x0a", 41)
     pack = NewPack(gc, frame, 1)
-    CheckPrint(gc, 1, pack, 0, "", 39)
+    CheckPrint(gc, 1, pack, 0, "", 42)
     pack = NewPack(gc, frame, 1)
-    CheckPrint(gc, 2, pack, 0, "\x0a", 40)
+    CheckPrint(gc, 2, pack, 0, "\x0a", 43)
     Runtime.GoFrameClose(gc, frame)
 }
 
@@ -858,13 +1013,15 @@ Errors :: (gc: *Runtime.GoContext) {
     errs[5] = made
     Expect(Same(UnwrapOne(gc, errs[0]), base), 120)
     all := UnwrapAll(gc, errs[1])
-    Expect(all.count == 2 && Same(all[0], base) && Same(all[1], first), 121)
+    items := cast(*Runtime.GoIface)all.data
+    Expect(all.count == 2 && Same(items[0], base) && Same(items[1], first), 121)
     ok := true
     unused Values.GoAssertIface(gc, *unwrapType, Values.GoAnyOf(errs[2]), *ok)
     Expect(!ok, 122)
     Expect(UnwrapOne(gc, errs[3]).tab == null && UnwrapOne(gc, errs[4]).tab == null, 123)
     again := UnwrapAll(gc, errs[5])
-    Expect(again.count == 2 && Same(again[0], base) && Same(again[1], first), 124)
+    others := cast(*Runtime.GoIface)again.data
+    Expect(again.count == 2 && Same(others[0], base) && Same(others[1], first), 124)
     Expect(Values.GoAnyEqual(gc, Values.GoAnyOf(first), Values.GoAnyOf(errs[0])), 125)
     Expect(!Values.GoAnyEqual(gc, Values.GoAnyOf(first), Values.GoAnyOf(errs[2])), 125)
     Runtime.GoFrameClose(gc, frame)
@@ -931,7 +1088,8 @@ Records :: (gc: *Runtime.GoContext, frame: s64) {
         Expect(Fmt.GoSprintf(gc, "%v", check[2:3]) == TextView(withBoth), 137)
         Expect(Same(UnwrapOne(gc, wrapped), second), 138)
         all := UnwrapAll(gc, both)
-        Expect(all.count == 2 && Same(all[0], second) && Same(all[1], second), 139)
+        items := cast(*Runtime.GoIface)all.data
+        Expect(all.count == 2 && Same(items[0], second) && Same(items[1], second), 139)
     }
     Pin(gc, frame, 4, null)
     Pin(gc, frame, 5, null)

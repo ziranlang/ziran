@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include <stdlib.h>
+#include <string.h>
 #include "zir_vec.h"
 #include "file.h"
 #include "result.h"
@@ -148,34 +149,58 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
             ((result).value).bytes.count = 0;
             return value_23;
         }
-        int64_t i = 0LL;
-        while (i < count) {
-            uint8_t value_24 = (chunk)[i];
-            bool value_25 = false;
-            void *value_26 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-            if (value_26 != NULL) {
-                (bytes).data = value_26;
-                (bytes).data[(bytes).count++] = value_24;
-                value_25 = true;
+        Slice value_24 = {chunk, 4096};
+        Slice value_25 = SliceRangeAt(value_24, (int64_t)0LL, (int64_t)count, sizeof(uint8_t));
+        bool value_26 = false;
+        if ((StringView((const char *)(value_25).data, (size_t)(value_25).length)).length == 0) {
+            value_26 = true;
+        } else {
+            void *value_27 = ZirVecReserve((void *)(bytes).data, &(bytes).capacity, (bytes).count, (int64_t)(StringView((const char *)(value_25).data, (size_t)(value_25).length)).length, sizeof(*(bytes).data));
+            if (value_27 != NULL) {
+                (bytes).data = (uint8_t *)value_27;
+                memcpy((bytes).data + (bytes).count, (StringView((const char *)(value_25).data, (size_t)(value_25).length)).data, (size_t)(StringView((const char *)(value_25).data, (size_t)(value_25).length)).length);
+                (bytes).count += (int64_t)(StringView((const char *)(value_25).data, (size_t)(value_25).length)).length;
+                value_26 = true;
             }
-            (void)value_25;
-            i = (int64_t)((uint64_t)i + UINT64_C(1));
+        }
+        if (!value_26) {
+            CloseFile(file);
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+            FileReadFailure* value_28 = &(result.error);
+            (*value_28) = FileReadFailure_ReadError;
+            __type_9a52da67a9847d60 value_29 = result;
+            ((result).value).bytes.data = NULL;
+            ((result).value).bytes.capacity = 0;
+            ((result).value).bytes.count = 0;
+            __type_9a52da67a9847d60 value_30 = value_29;
+            free((*value_15).data);
+            (*value_15).data = NULL;
+            (*value_15).capacity = 0;
+            (*value_15).count = 0;
+            free(((result).value).bytes.data);
+            ((result).value).bytes.data = NULL;
+            ((result).value).bytes.capacity = 0;
+            ((result).value).bytes.count = 0;
+            return value_30;
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
-    bool value_27 = CloseFile(file);
-    if (!value_27) {
+    bool value_31 = CloseFile(file);
+    if (!value_31) {
         free((bytes).data);
         (bytes).data = NULL;
         bytes.capacity = 0;
         bytes.count = 0;
-        FileReadFailure* value_28 = &(result.error);
-        (*value_28) = FileReadFailure_ReadError;
-        __type_9a52da67a9847d60 value_29 = result;
+        FileReadFailure* value_32 = &(result.error);
+        (*value_32) = FileReadFailure_ReadError;
+        __type_9a52da67a9847d60 value_33 = result;
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        __type_9a52da67a9847d60 value_30 = value_29;
+        __type_9a52da67a9847d60 value_34 = value_33;
         free((*value_15).data);
         (*value_15).data = NULL;
         (*value_15).capacity = 0;
@@ -184,27 +209,27 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
         ((result).value).bytes.data = NULL;
         ((result).value).bytes.capacity = 0;
         ((result).value).bytes.count = 0;
-        return value_30;
+        return value_34;
     }
-    bool* value_31 = &(result.is_ok);
-    (*value_31) = true;
-    Text* value_32 = &(result.value);
-    __type_131eebaaeb761e42 value_33 = bytes;
+    bool* value_35 = &(result.is_ok);
+    (*value_35) = true;
+    Text* value_36 = &(result.value);
+    __type_131eebaaeb761e42 value_37 = bytes;
     bytes.data = NULL;
     bytes.capacity = 0;
     bytes.count = 0;
-    Text value_34 = vec_TextFromBuilder(value_33);
-    Text value_35 = value_34;
-    free(((*value_32)).bytes.data);
-    ((*value_32)).bytes.data = NULL;
-    ((*value_32)).bytes.capacity = 0;
-    ((*value_32)).bytes.count = 0;
-    (*value_32) = value_35;
-    __type_9a52da67a9847d60 value_36 = result;
+    Text value_38 = vec_TextFromBuilder(value_37);
+    Text value_39 = value_38;
+    free(((*value_36)).bytes.data);
+    ((*value_36)).bytes.data = NULL;
+    ((*value_36)).bytes.capacity = 0;
+    ((*value_36)).bytes.count = 0;
+    (*value_36) = value_39;
+    __type_9a52da67a9847d60 value_40 = result;
     ((result).value).bytes.data = NULL;
     ((result).value).bytes.capacity = 0;
     ((result).value).bytes.count = 0;
-    __type_9a52da67a9847d60 value_37 = value_36;
+    __type_9a52da67a9847d60 value_41 = value_40;
     free((*value_15).data);
     (*value_15).data = NULL;
     (*value_15).capacity = 0;
@@ -213,7 +238,7 @@ file_ReadOwnedFileCapped(String path, int64_t maximum)
     ((result).value).bytes.data = NULL;
     ((result).value).bytes.capacity = 0;
     ((result).value).bytes.count = 0;
-    return value_37;
+    return value_41;
 }
 
 __type_03752d993185c042
@@ -270,60 +295,54 @@ ReadFileIntoCapped(String path, int64_t maximum, __type_131eebaaeb761e42* bytes)
         return value_2;
     }
     int64_t start = (*(bytes)).count;
-    {
-        Slice value_3 = {(read.value.bytes).data, (read.value.bytes).count};
-        Slice value_4 = SliceRangeAt(value_3, 0LL, read.value.bytes.count, sizeof(*(read.value.bytes).data));
-        Slice loop_view_11 = value_4;
-        int64_t loop_count_11 = (int64_t)(loop_view_11).length;
-        int64_t loop_cursor_11 = 0LL;
-        while (loop_cursor_11 < loop_count_11) {
-            int64_t loop_index_11 = loop_cursor_11;
-            uint8_t byte = ((uint8_t *)(loop_view_11).data)[loop_index_11];
-            uint8_t value_5 = byte;
-            bool value_6 = false;
-            void *value_7 = ZirVecGrow((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, sizeof(*((*(bytes))).data));
-            if (value_7 != NULL) {
-                ((*(bytes))).data = value_7;
-                ((*(bytes))).data[((*(bytes))).count++] = value_5;
-                value_6 = true;
-            }
-            if (!value_6) {
-                int64_t value_9 = start;
-                bool value_10 = false;
-                if (value_9 >= 0) {
-                    value_10 = value_9 <= ((*(bytes))).capacity;
-                    if (!value_10) {
-                        void *value_11 = ZirVecReserve((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, value_9 - ((*(bytes))).count, sizeof(*((*(bytes))).data));
-                        if (value_11 != NULL) { ((*(bytes))).data = value_11; value_10 = true; }
-                    }
-                    if (value_10) {
-                        if (value_9 > ((*(bytes))).count) memset(((*(bytes))).data + ((*(bytes))).count, 0, (size_t)(value_9 - ((*(bytes))).count) * sizeof(*((*(bytes))).data));
-                        ((*(bytes))).count = value_9;
-                    }
-                }
-                (void)value_10;
-                FileReadFailure* value_13 = &(result.error);
-                (*value_13) = FileReadFailure_ReadError;
-                __type_be05e2c4104bacce value_14 = result;
-                free(((read).value).bytes.data);
-                ((read).value).bytes.data = NULL;
-                ((read).value).bytes.capacity = 0;
-                ((read).value).bytes.count = 0;
-                return value_14;
-            }
-            loop_cursor_11 = (int64_t)((uint64_t)loop_cursor_11 + UINT64_C(1));
+    Slice value_3 = {(read.value.bytes).data, (read.value.bytes).count};
+    Slice value_4 = SliceRangeAt(value_3, 0LL, read.value.bytes.count, sizeof(*(read.value.bytes).data));
+    bool value_5 = false;
+    if ((StringView((const char *)(value_4).data, (size_t)(value_4).length)).length == 0) {
+        value_5 = true;
+    } else {
+        void *value_6 = ZirVecReserve((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, (int64_t)(StringView((const char *)(value_4).data, (size_t)(value_4).length)).length, sizeof(*((*(bytes))).data));
+        if (value_6 != NULL) {
+            ((*(bytes))).data = (uint8_t *)value_6;
+            memcpy(((*(bytes))).data + ((*(bytes))).count, (StringView((const char *)(value_4).data, (size_t)(value_4).length)).data, (size_t)(StringView((const char *)(value_4).data, (size_t)(value_4).length)).length);
+            ((*(bytes))).count += (int64_t)(StringView((const char *)(value_4).data, (size_t)(value_4).length)).length;
+            value_5 = true;
         }
     }
-    bool* value_15 = &(result.is_ok);
-    (*value_15) = true;
-    int64_t* value_16 = &(result.value);
-    (*value_16) = read.value.bytes.count;
-    __type_be05e2c4104bacce value_17 = result;
+    if (!value_5) {
+        int64_t value_8 = start;
+        bool value_9 = false;
+        if (value_8 >= 0) {
+            value_9 = value_8 <= ((*(bytes))).capacity;
+            if (!value_9) {
+                void *value_10 = ZirVecReserve((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, value_8 - ((*(bytes))).count, sizeof(*((*(bytes))).data));
+                if (value_10 != NULL) { ((*(bytes))).data = value_10; value_9 = true; }
+            }
+            if (value_9) {
+                if (value_8 > ((*(bytes))).count) memset(((*(bytes))).data + ((*(bytes))).count, 0, (size_t)(value_8 - ((*(bytes))).count) * sizeof(*((*(bytes))).data));
+                ((*(bytes))).count = value_8;
+            }
+        }
+        (void)value_9;
+        FileReadFailure* value_12 = &(result.error);
+        (*value_12) = FileReadFailure_ReadError;
+        __type_be05e2c4104bacce value_13 = result;
+        free(((read).value).bytes.data);
+        ((read).value).bytes.data = NULL;
+        ((read).value).bytes.capacity = 0;
+        ((read).value).bytes.count = 0;
+        return value_13;
+    }
+    bool* value_14 = &(result.is_ok);
+    (*value_14) = true;
+    int64_t* value_15 = &(result.value);
+    (*value_15) = read.value.bytes.count;
+    __type_be05e2c4104bacce value_16 = result;
     free(((read).value).bytes.data);
     ((read).value).bytes.data = NULL;
     ((read).value).bytes.capacity = 0;
     ((read).value).bytes.count = 0;
-    return value_17;
+    return value_16;
 }
 
 file_Results__string__bool
@@ -335,59 +354,81 @@ file_ReadEntireFile(String path)
     }
     __type_131eebaaeb761e42 bytes = {0};
     __type_131eebaaeb761e42* value_2 = &bytes;
+    int64_t size = FileSize(file);
+    if (size > 0LL) {
+        int64_t value_4 = size;
+        bool value_5 = false;
+        if (value_4 >= 0) {
+            value_5 = value_4 <= (bytes).capacity;
+            if (!value_5) {
+                void *value_6 = ZirVecReserve((void *)(bytes).data, &(bytes).capacity, (bytes).count, value_4 - (bytes).count, sizeof(*(bytes).data));
+                if (value_6 != NULL) { (bytes).data = value_6; value_5 = true; }
+            }
+        }
+        (void)value_5;
+    }
     uint8_t chunk[4096] = {0};
     int64_t offset = 0LL;
     while (true) {
-        Slice value_3 = {chunk, 4096};
-        int64_t count = ReadAt(file, value_3, offset);
-        if (count < 0LL) {
+        Slice value_8 = {chunk, 4096};
+        int64_t count = ReadAt(file, value_8, offset);
+        bool value_9 = count < 0LL;
+        if (!value_9) {
+            bool value_10 = count > 0LL;
+            if (value_10) {
+                Slice value_11 = {chunk, 4096};
+                Slice value_12 = SliceRangeAt(value_11, (int64_t)0LL, (int64_t)count, sizeof(uint8_t));
+                bool value_13 = false;
+                if ((StringView((const char *)(value_12).data, (size_t)(value_12).length)).length == 0) {
+                    value_13 = true;
+                } else {
+                    void *value_14 = ZirVecReserve((void *)(bytes).data, &(bytes).capacity, (bytes).count, (int64_t)(StringView((const char *)(value_12).data, (size_t)(value_12).length)).length, sizeof(*(bytes).data));
+                    if (value_14 != NULL) {
+                        (bytes).data = (uint8_t *)value_14;
+                        memcpy((bytes).data + (bytes).count, (StringView((const char *)(value_12).data, (size_t)(value_12).length)).data, (size_t)(StringView((const char *)(value_12).data, (size_t)(value_12).length)).length);
+                        (bytes).count += (int64_t)(StringView((const char *)(value_12).data, (size_t)(value_12).length)).length;
+                        value_13 = true;
+                    }
+                }
+                value_10 = !value_13;
+            }
+            value_9 = value_10;
+        }
+        if (value_9) {
             CloseFile(file);
             free((bytes).data);
             (bytes).data = NULL;
             bytes.capacity = 0;
             bytes.count = 0;
-            file_Results__string__bool value_4 = (file_Results__string__bool){.value_0 = StringLiteral(""), .value_1 = false};
+            file_Results__string__bool value_15 = (file_Results__string__bool){.value_0 = StringLiteral(""), .value_1 = false};
             free((*value_2).data);
             (*value_2).data = NULL;
             (*value_2).capacity = 0;
             (*value_2).count = 0;
-            return value_4;
+            return value_15;
         }
         if (count == 0LL) {
             break;
         }
-        int64_t i = 0LL;
-        while (i < count) {
-            uint8_t value_5 = (chunk)[i];
-            bool value_6 = false;
-            void *value_7 = ZirVecGrow((void *)(bytes).data, &(bytes).capacity, (bytes).count, sizeof(*(bytes).data));
-            if (value_7 != NULL) {
-                (bytes).data = value_7;
-                (bytes).data[(bytes).count++] = value_5;
-                value_6 = true;
-            }
-            (void)value_6;
-            i = (int64_t)((uint64_t)i + UINT64_C(1));
-        }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }
     CloseFile(file);
-    file_Results__string__bool value_8 = {0};
-    String value_9 = {NULL, 0};
-    value_9.data = (bytes).count > 0 ? (const char *)(bytes).data : "";
-    value_9.length = (size_t)(bytes).count;
+    file_Results__string__bool value_16 = {0};
+    String value_17 = {NULL, 0};
+    value_17.data = (bytes).count > 0 ? (const char *)(bytes).data : "";
+    value_17.length = (size_t)(bytes).count;
     if ((bytes).count == 0) free((bytes).data);
     (bytes).data = NULL;
     bytes.capacity = 0;
     bytes.count = 0;
-    value_8.value_0 = value_9;
-    value_8.value_1 = true;
-    file_Results__string__bool value_10 = value_8;
+    value_16.value_0 = value_17;
+    value_16.value_1 = true;
+    file_Results__string__bool value_18 = value_16;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_10;
+    return value_18;
 }
 
 bool
@@ -397,30 +438,52 @@ file_ReadFileInto(String path, __type_131eebaaeb761e42* bytes)
     if (!file.valid) {
         return false;
     }
+    int64_t size = FileSize(file);
+    if (size > 0LL) {
+        int64_t value_1 = (int64_t)((uint64_t)((*(bytes)).count) + (uint64_t)size);
+        bool value_2 = false;
+        if (value_1 >= 0) {
+            value_2 = value_1 <= ((*(bytes))).capacity;
+            if (!value_2) {
+                void *value_3 = ZirVecReserve((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, value_1 - ((*(bytes))).count, sizeof(*((*(bytes))).data));
+                if (value_3 != NULL) { ((*(bytes))).data = value_3; value_2 = true; }
+            }
+        }
+        (void)value_2;
+    }
     uint8_t chunk[4096] = {0};
     int64_t offset = 0LL;
     while (true) {
-        Slice value_0 = {chunk, 4096};
-        int64_t count = ReadAt(file, value_0, offset);
-        if (count < 0LL) {
+        Slice value_5 = {chunk, 4096};
+        int64_t count = ReadAt(file, value_5, offset);
+        bool value_6 = count < 0LL;
+        if (!value_6) {
+            bool value_7 = count > 0LL;
+            if (value_7) {
+                Slice value_8 = {chunk, 4096};
+                Slice value_9 = SliceRangeAt(value_8, (int64_t)0LL, (int64_t)count, sizeof(uint8_t));
+                bool value_10 = false;
+                if ((StringView((const char *)(value_9).data, (size_t)(value_9).length)).length == 0) {
+                    value_10 = true;
+                } else {
+                    void *value_11 = ZirVecReserve((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, (int64_t)(StringView((const char *)(value_9).data, (size_t)(value_9).length)).length, sizeof(*((*(bytes))).data));
+                    if (value_11 != NULL) {
+                        ((*(bytes))).data = (uint8_t *)value_11;
+                        memcpy(((*(bytes))).data + ((*(bytes))).count, (StringView((const char *)(value_9).data, (size_t)(value_9).length)).data, (size_t)(StringView((const char *)(value_9).data, (size_t)(value_9).length)).length);
+                        ((*(bytes))).count += (int64_t)(StringView((const char *)(value_9).data, (size_t)(value_9).length)).length;
+                        value_10 = true;
+                    }
+                }
+                value_7 = !value_10;
+            }
+            value_6 = value_7;
+        }
+        if (value_6) {
             CloseFile(file);
             return false;
         }
         if (count == 0LL) {
             break;
-        }
-        int64_t i = 0LL;
-        while (i < count) {
-            uint8_t value_1 = (chunk)[i];
-            bool value_2 = false;
-            void *value_3 = ZirVecGrow((void *)((*(bytes))).data, &((*(bytes))).capacity, ((*(bytes))).count, sizeof(*((*(bytes))).data));
-            if (value_3 != NULL) {
-                ((*(bytes))).data = value_3;
-                ((*(bytes))).data[((*(bytes))).count++] = value_1;
-                value_2 = true;
-            }
-            (void)value_2;
-            i = (int64_t)((uint64_t)i + UINT64_C(1));
         }
         offset = (int64_t)((uint64_t)offset + (uint64_t)count);
     }

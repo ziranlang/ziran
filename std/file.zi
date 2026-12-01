@@ -68,8 +68,12 @@ ReadOwnedFileCapped :: (path: string, maximum: s64) -> Result(Text, FileReadFail
             result.error = .TooLarge
             return result
         }
-        i: s64 = 0
-        while i < count { VecPush(bytes, chunk[i]); i += 1 }
+        if !BuilderAppend(bytes, TextView(chunk[0:count])) {
+            CloseFile(file)
+            VecFree(bytes)
+            result.error = .ReadError
+            return result
+        }
         offset += count
     }
     if !CloseFile(file) {
@@ -105,12 +109,10 @@ ReadFileIntoCapped :: (path: string, maximum: s64,
     read := ReadOwnedFileCapped(path, maximum)
     if !read.is_ok { result.error = read.error; return result }
     start := (<<bytes).count
-    for byte: read.value.bytes[:] {
-        if !VecPush(<<bytes, byte) {
-            unused VecResize(<<bytes, start)
-            result.error = .ReadError
-            return result
-        }
+    if !BuilderAppend(<<bytes, TextView(read.value.bytes[:])) {
+        unused VecResize(<<bytes, start)
+        result.error = .ReadError
+        return result
     }
     result.is_ok = true
     result.value = read.value.bytes.count
@@ -122,18 +124,18 @@ ReadEntireFile :: (path: string) -> (text: string, ok: bool) {
     file := OpenRead(path)
     if !file.valid { return "", false }
     bytes: Vec(u8)
+    size := FileSize(file)
+    if size > 0 { unused VecReserve(bytes, size) }
     chunk: [4096]u8
     offset: s64 = 0
     while true {
         count := ReadAt(file, chunk[:], offset)
-        if count < 0 {
+        if count < 0 || (count > 0 && !BuilderAppend(bytes, TextView(chunk[0:count]))) {
             CloseFile(file)
             VecFree(bytes)
             return "", false
         }
         if count == 0 { break }
-        i: s64 = 0
-        while i < count { VecPush(bytes, chunk[i]); i += 1; }
         offset += count
     }
     CloseFile(file)
@@ -148,17 +150,17 @@ ReadEntireFile :: (path: string) -> (text: string, ok: bool) {
 ReadFileInto :: (path: string, bytes: *Vec(u8)) -> bool {
     file := OpenRead(path)
     if !file.valid { return false }
+    size := FileSize(file)
+    if size > 0 { unused VecReserve(<<bytes, (<<bytes).count + size) }
     chunk: [4096]u8
     offset: s64 = 0
     while true {
         count := ReadAt(file, chunk[:], offset)
-        if count < 0 {
+        if count < 0 || (count > 0 && !BuilderAppend(<<bytes, TextView(chunk[0:count]))) {
             CloseFile(file)
             return false
         }
         if count == 0 { break }
-        i: s64 = 0
-        while i < count { VecPush(<<bytes, chunk[i]); i += 1; }
         offset += count
     }
     CloseFile(file)

@@ -78,6 +78,16 @@ void zir_foreign_compiler_sha256__S15FlagClear(void* lock) __asm__("_S15FlagClea
 #else
 void zir_foreign_compiler_sha256__S15FlagClear(void* lock) __asm__("S15FlagClear");
 #endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_sha256__S15IntLoad(void* slot) __asm__("_S15IntLoad");
+#else
+int32_t zir_foreign_compiler_sha256__S15IntLoad(void* slot) __asm__("S15IntLoad");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_sha256__S15IntStore(void* slot, int32_t value) __asm__("_S15IntStore");
+#else
+void zir_foreign_compiler_sha256__S15IntStore(void* slot, int32_t value) __asm__("S15IntStore");
+#endif
 #include "ziran_compiler.h"
 static uint32_t compiler_sha256_rotate(uint32_t value, int32_t bits) ZIRAN_MAYBE_UNUSED;
 static void compiler_sha256_portable_round(uint32_t a, uint32_t b, uint32_t c, uint32_t* d, uint32_t e, uint32_t f, uint32_t g, uint32_t* h, uint32_t word) ZIRAN_MAYBE_UNUSED;
@@ -212,27 +222,28 @@ compiler_sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks
 static S15Callback1
 compiler_sha256_compressor(void)
 {
-    while (zir_foreign_compiler_sha256__S15FlagTake((void*)(&(choice_lock))) != 0) {
-    }
-    if (choice_ready == 0) {
-        uint8_t* portable = zir_foreign_compiler_sha256__getenv(compiler_parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
-        bool value_0 = zir_foreign_compiler_sha256__S15ShaHardwareAvailable() != 0;
-        bool value_1 = value_0;
-        if (value_1) {
-            bool value_2 = portable == ((void *)0);
-            bool value_3 = value_2 || zir_foreign_compiler_sha256__strcmp(portable, compiler_parse_types_ParserCString(StringLiteral("1"))) != 0;
-            value_1 = value_3;
+    if (zir_foreign_compiler_sha256__S15IntLoad((void*)(&(choice_ready))) == 0) {
+        while (zir_foreign_compiler_sha256__S15FlagTake((void*)(&(choice_lock))) != 0) {
         }
-        int32_t value_4 = 0;
-        if (value_1) {
-            value_4 = 1;
+        if (choice_ready == 0) {
+            uint8_t* portable = zir_foreign_compiler_sha256__getenv(compiler_parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
+            bool value_0 = zir_foreign_compiler_sha256__S15ShaHardwareAvailable() != 0;
+            bool value_1 = value_0;
+            if (value_1) {
+                bool value_2 = portable == ((void *)0);
+                bool value_3 = value_2 || zir_foreign_compiler_sha256__strcmp(portable, compiler_parse_types_ParserCString(StringLiteral("1"))) != 0;
+                value_1 = value_3;
+            }
+            int32_t value_4 = 0;
+            if (value_1) {
+                value_4 = 1;
+            }
+            choice_hardware = value_4;
+            zir_foreign_compiler_sha256__S15IntStore((void*)(&(choice_ready)), 1);
         }
-        choice_hardware = value_4;
-        choice_ready = 1;
+        zir_foreign_compiler_sha256__S15FlagClear((void*)(&(choice_lock)));
     }
-    int32_t hardware = choice_hardware;
-    zir_foreign_compiler_sha256__S15FlagClear((void*)(&(choice_lock)));
-    if (hardware != 0) {
+    if (choice_hardware != 0) {
         return compiler_sha256_hardware_blocks;
     }
     return compiler_sha256_compress_portable;

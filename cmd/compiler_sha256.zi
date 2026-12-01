@@ -90,15 +90,16 @@ compress_portable :: (state: *u32, block: *u8, blocks: usize) {
 
 #scope_file
 compressor :: () -> S15Callback1 {
-    while S15FlagTake(cast(*void)*choice_lock) != 0 {}
-    if choice_ready == 0 {
-        portable := getenv(ParserCString("ZIRAN_SHA256_PORTABLE"))
-        choice_hardware = cast(s32)(S15ShaHardwareAvailable() != 0 && (portable == null || strcmp(portable, ParserCString("1")) != 0))
-        choice_ready = 1
+    if S15IntLoad(cast(*void)*choice_ready) == 0 {
+        while S15FlagTake(cast(*void)*choice_lock) != 0 {}
+        if choice_ready == 0 {
+            portable := getenv(ParserCString("ZIRAN_SHA256_PORTABLE"))
+            choice_hardware = cast(s32)(S15ShaHardwareAvailable() != 0 && (portable == null || strcmp(portable, ParserCString("1")) != 0))
+            S15IntStore(cast(*void)*choice_ready, 1)
+        }
+        S15FlagClear(cast(*void)*choice_lock)
     }
-    hardware := choice_hardware
-    S15FlagClear(cast(*void)*choice_lock)
-    if hardware != 0 { return hardware_blocks }
+    if choice_hardware != 0 { return hardware_blocks }
     return compress_portable
 }
 
@@ -180,3 +181,5 @@ choice_ready: s32;
 choice_hardware: s32;
 S15FlagTake :: (lock: *void) -> s32 #foreign compiler "S15FlagTake";
 S15FlagClear :: (lock: *void) #foreign compiler "S15FlagClear";
+S15IntLoad :: (slot: *void) -> s32 #foreign compiler "S15IntLoad";
+S15IntStore :: (slot: *void, value: s32) #foreign compiler "S15IntStore";

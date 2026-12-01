@@ -40,6 +40,60 @@ func spanAt(file *ast.SourceFile, start, end int) sourceSpan {
 	}
 }
 
+func sourceLocationPath(program *compiler.Program, source string) string {
+	root := program.GetCurrentDirectory().AsString()
+	relative, err := filepath.Rel(root, source)
+	underRoot := err == nil && filepath.IsLocal(relative)
+	for directory := filepath.Dir(source); ; directory = filepath.Dir(directory) {
+		manifest := tspath.ToRootedFilePath(filepath.ToSlash(filepath.Join(directory, "ziran.toml")), "")
+		if text, ok := program.Host().FS().ReadFile(manifest); ok {
+			if name := manifestPackageName(text); name != "" {
+				rootInPackage, err := filepath.Rel(directory, root)
+				if !underRoot || (err == nil && filepath.IsLocal(rootInPackage) && rootInPackage != ".") {
+					path, _ := filepath.Rel(directory, source)
+					return name + "/" + filepath.ToSlash(path)
+				}
+				break
+			}
+		}
+		if filepath.Dir(directory) == directory {
+			break
+		}
+	}
+	if underRoot {
+		return filepath.ToSlash(relative)
+	}
+	return source
+}
+
+func manifestPackageName(text string) string {
+	inPackage := false
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			inPackage = strings.HasPrefix(line, "[package]")
+			continue
+		}
+		if !inPackage {
+			continue
+		}
+		key, value, assigned := strings.Cut(line, "=")
+		if !assigned || strings.TrimSpace(key) != "name" {
+			continue
+		}
+		value, quoted := strings.CutPrefix(strings.TrimSpace(value), `"`)
+		if !quoted {
+			return ""
+		}
+		name, _, quoted := strings.Cut(value, `"`)
+		if quoted {
+			return name
+		}
+		return ""
+	}
+	return ""
+}
+
 func nodeSpan(file *ast.SourceFile, node *ast.Node) sourceSpan {
 	return spanAt(file, astnav.GetStartOfNode(node, file, false), node.End())
 }

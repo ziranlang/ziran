@@ -12,6 +12,9 @@ func (c *converter) managedRootWords(t types.Type) int {
 	if t == nil {
 		return 0
 	}
+	if managedBuilderType(t) {
+		return 2
+	}
 	switch u := t.Underlying().(type) {
 	case *types.Basic:
 		if u.Info()&types.IsString != 0 {
@@ -59,6 +62,11 @@ func (c *converter) managedRootWords(t types.Type) int {
 }
 
 func (c *converter) managedRootFields(out io.Writer, t types.Type, value, slot, execution, frame string) {
+	if managedBuilderType(t) {
+		fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s)*cast(s64)size_of(usize),(%s).addr)\n", execution, frame, slot, value)
+		fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s+1)*cast(s64)size_of(usize),(%s).buf.data)\n", execution, frame, slot, value)
+		return
+	}
 	word := ""
 	switch u := t.Underlying().(type) {
 	case *types.Basic:

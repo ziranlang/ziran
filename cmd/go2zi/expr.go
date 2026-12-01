@@ -403,6 +403,9 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.managedBuilderCall(e); ok {
+		return text
+	}
 	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && c.info.Selections[selector] == nil {
 		if obj := c.object(selector.Sel); obj != nil && c.bindings[obj].module != nil {
 			c.info.Types[selector.Sel] = c.info.Types[selector]
@@ -866,6 +869,15 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 }
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	if text, ok := c.managedBuilderCall(e); ok {
+		if attrs != "" {
+			return c.fail(e, "deferred Go Builder method requires checked defer lowering")
+		}
+		if sig, ok := c.info.TypeOf(e.Fun).(*types.Signature); ok && sig.Results().Len() != 0 {
+			return "unused " + text
+		}
+		return text
+	}
 	if text, ok := c.managedSort(e, pkg, symbol); ok {
 		return text
 	}

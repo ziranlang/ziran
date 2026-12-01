@@ -2052,6 +2052,18 @@ remain rooted. Assignments, forwarding returns, tuple arguments and discarded
 results use the existing multiple-result lowering. Deferred calls and taking
 this multiple-result procedure as a function value remain unsupported.
 
+Native executable conversion maps checked direct `strings.Builder` calls to
+`std/go_strings`: `Grow`, `WriteString`, `WriteByte`, `WriteRune`, `Write`,
+`String`, `Len`, `Cap` and `Reset`. Direct method expressions work too. Receiver
+and argument evaluation retain Go order, while stable receiver cells and traced
+backing storage preserve copy checks and existing string views through growth
+and reset. Writes return their byte counts and nil errors; invalid runes encode
+as `RuneError`. Negative growth, copied nonzero receivers on mutation and nil
+receivers use portable panic messages. Aliases, fields, fixed arrays and globals
+use the same representation. Read methods and `Reset` do not copy-check.
+Promoted calls, method values, deferred calls and interface boxing of Builders
+remain unsupported.
+
 Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve
 named Go type identity in interface boxing and assertions. Captured environments

@@ -1045,6 +1045,10 @@ func intValue(c *converter, exp ast.Expr) (int64, bool) {
 }
 
 func (c *converter) typename(t types.Type, node ast.Node) string {
+	if c.managed != nil && !c.active.generated && managedBuilderType(t) {
+		c.active.stdlib["go_strings"] = true
+		return "GoBuilder"
+	}
 	switch t := t.(type) {
 	case *types.Basic:
 		switch t.Kind() {

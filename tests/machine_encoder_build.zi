@@ -45,6 +45,7 @@ Builder :: struct {
     entry: s32
     stage: MachineStage
     target: TargetDescription
+    checks: bool
 }
 
 

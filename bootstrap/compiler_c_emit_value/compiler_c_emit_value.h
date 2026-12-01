@@ -92,6 +92,10 @@ struct Emitter {
     ZirModule* value_names_module;
     int32_t value_names_counts[5];
     bool value_names_module_mentions;
+    ZirFunction* value_names_functions[2];
+    int32_t value_names_function_counts[4];
+    bool value_names_function_mentions[2];
+    int32_t value_names_function_next;
 };
 #ifdef ZIRAN_COMPILER_C_EMIT_VALUE_H_PRIVATE
 

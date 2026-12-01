@@ -8,7 +8,7 @@ repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 build=$(CDPATH= cd -- "$(dirname -- "$ziran")/.." && pwd)
 work=$build/tests/zx-web-lifecycle
 # The library build is kept between runs and rebuilt incrementally.
-library=$build/tests/zx-web-lifecycle-lib
+library=$build/tests/zx-wasm-lib
 rm -rf "$work"
 mkdir -p "$work/fixtures"
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
@@ -120,9 +120,9 @@ for name in old new wrong init unrelated; do
 done
 test "$("$ziran" run "$work/fixtures/unrelated.zx")" = 101
 
-make -C "$repo" -j2 BUILD_DIR="$library" \
+flock "$library.lock" make -C "$repo" -j2 BUILD_DIR="$library" \
     CC="$emcc" AR="$emar" OBJCOPY=true CFLAGS='-O2' SANITIZE_FLAGS= \
-    FRAMEFLAGS='-Wframe-larger-than=16384' \
+    FRAMEFLAGS='-Wframe-larger-than=16384' BOOTSTRAP_BIN="$build/bootstrap/bin/zi2c" \
     WASM_PRIVATE_HEADERS="$library/private" \
     "$library/libziran.a" > "$work/lib.log" 2>&1 || {
         tail -20 "$work/lib.log"

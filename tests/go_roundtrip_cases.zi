@@ -115,7 +115,13 @@ RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string
     if test.failed { return }
     saved := NativeFiles(saved_root, ".zir", true)
     if !NativeAssert(test, saved.count > 0, "no saved IR for roundtrip") { return }
-    RoundtripCaseForm(test, saved_root, saved[:], CheckConcat(name, "_saved"), package, entry, probe, host, success)
+    saved_name := CheckConcat(name, "_saved")
+    saved_work := CheckPath(test.work, saved_name)
+    exported := CheckPath(saved_work, "before")
+    RoundtripExport(test, saved_root, exported, package, entry, saved[:])
+    if test.failed { return }
+    RoundtripCompare(test, CheckPath(CheckPath(test.work, name), "after"), exported, saved_work)
+    if !test.failed { print("roundtrip %\n", saved_name) }
 }
 
 RoundtripVectorPointers :: (test: *NativeTest) {
@@ -159,7 +165,7 @@ ZI)
     if test.failed { return }
     RoundtripCase(test, root, input[:], "private_scopes_entry", "main", "visibility:main")
     if test.failed { return }
-    forms := string.["private_scopes_library", "private_scopes_library_saved", "private_scopes_entry", "private_scopes_entry_saved"]
+    forms := string.["private_scopes_library", "private_scopes_entry"]
     for form: forms {
         work := CheckPath(test.work, form)
         recovered := CheckPath(work, "reconstructed")

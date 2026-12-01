@@ -240,7 +240,7 @@ func (c *converter) startupRuntime(expression ast.Expr) bool {
 			obj := c.object(id)
 			switch obj.(type) {
 			case *types.Var, *types.Func:
-				if obj.Parent() == c.pkg.Scope() {
+				if c.packageObject(obj) {
 					runtime = true
 				}
 			}

@@ -18,7 +18,7 @@ func (c *converter) selectedPath(value string, typ types.Type, path []int, node 
 			return c.fail(node, "checked selection has no record field path"), typ
 		}
 		field := record.Field(index)
-		if field.Pkg() != c.pkg {
+		if !c.localPackage(field.Pkg()) {
 			return c.fail(node, "external field %s requires a typed #go_field binding", field.Name()), typ
 		}
 		value = "(" + value + ")." + c.field(field)
@@ -72,7 +72,7 @@ func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string 
 	}
 	if sel.Kind() == types.MethodExpr {
 		fn := sel.Obj().(*types.Func)
-		if fn.Pkg() != c.pkg {
+		if !c.localPackage(fn.Pkg()) {
 			return c.fail(e, "external method expression needs a checked native binding")
 		}
 		sig := sel.Type().(*types.Signature)
@@ -116,7 +116,7 @@ func (c *converter) methodCall(e *ast.SelectorExpr, sel *types.Selection, call *
 		}
 	}
 	fn := sel.Obj().(*types.Func)
-	if fn.Pkg() != c.pkg {
+	if !c.localPackage(fn.Pkg()) {
 		return c.fail(call, "external method %s requires a typed native method binding", fn.Name())
 	}
 	sig := fn.Type().(*types.Signature)
@@ -160,7 +160,7 @@ func (c *converter) bindMethodValue(stmt *ast.AssignStmt, out io.Writer, depth i
 	}
 	fn := sel.Obj().(*types.Func)
 	sig := fn.Type().(*types.Signature)
-	if fn.Pkg() != c.pkg || sig.Variadic() || sig.Results().Len() > 1 {
+	if !c.localPackage(fn.Pkg()) || sig.Variadic() || sig.Results().Len() > 1 {
 		c.fail(stmt, "bound method requires a checked local nonvariadic procedure")
 		return true
 	}
@@ -193,7 +193,7 @@ func (c *converter) bindMethodValue(stmt *ast.AssignStmt, out io.Writer, depth i
 }
 
 func (c *converter) promotedMethods(obj types.Object, node ast.Node) {
-	if c.active.generated || c.managed != nil {
+	if c.active.generated || c.managed != nil || c.dependencyPaths[c.active.file] != "" {
 		return
 	}
 	named, ok := obj.Type().(*types.Named)
@@ -215,7 +215,7 @@ func (c *converter) promotedMethods(obj types.Object, node ast.Node) {
 			if receiver != named && valueSet.Lookup(fn.Pkg(), fn.Name()) != nil {
 				continue
 			}
-			if fn.Pkg() != c.pkg {
+			if !c.localPackage(fn.Pkg()) {
 				c.fail(node, "promoted external method %s needs a checked native binding", fn.Name())
 				return
 			}

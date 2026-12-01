@@ -48,7 +48,7 @@ func (c *converter) managedCaptures(e *ast.FuncLit) []types.Object {
 	seen := make(map[types.Object]bool)
 	ast.Inspect(e.Body, func(n ast.Node) bool {
 		if id, ok := n.(*ast.Ident); ok {
-			if obj, ok := c.info.Uses[id].(*types.Var); ok && !obj.IsField() && obj.Parent() != c.pkg.Scope() && (obj.Pos() < e.Pos() || obj.Pos() > e.End()) && !seen[obj] {
+			if obj, ok := c.info.Uses[id].(*types.Var); ok && !obj.IsField() && !c.packageObject(obj) && (obj.Pos() < e.Pos() || obj.Pos() > e.End()) && !seen[obj] {
 				seen[obj] = true
 				found = append(found, obj)
 			}
@@ -226,7 +226,7 @@ func (c *converter) managedMethodValue(e *ast.SelectorExpr, sel *types.Selection
 		return c.managedInterfaceMethodValue(e, sel)
 	}
 	fn := sel.Obj().(*types.Func)
-	if fn.Pkg() != c.pkg {
+	if !c.localPackage(fn.Pkg()) {
 		return c.fail(e, "external method value requires a checked native invocation adapter")
 	}
 	sig := sel.Type().(*types.Signature)

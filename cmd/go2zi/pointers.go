@@ -63,7 +63,7 @@ func (c *converter) pointerIndex(index *ast.IndexExpr) (ast.Expr, ast.Expr) {
 		return nil, nil
 	}
 	variable, ok := c.object(id).(*types.Var)
-	if !ok || variable.Parent() == nil || variable.Parent() == c.pkg.Scope() || variable.IsField() {
+	if !ok || variable.Parent() == nil || c.packageObject(variable) || variable.IsField() {
 		return nil, nil
 	}
 	return view.Args[0], index.Index
@@ -177,7 +177,7 @@ func (c *converter) pointerOffset(value *ast.StarExpr) (ast.Expr, ast.Expr) {
 		return nil, nil
 	}
 	variable, ok := c.object(id).(*types.Var)
-	if !ok || variable.Parent() == nil || variable.Parent() == c.pkg.Scope() || variable.IsField() {
+	if !ok || variable.Parent() == nil || c.packageObject(variable) || variable.IsField() {
 		return nil, nil
 	}
 	basic, ok := variable.Type().Underlying().(*types.Basic)

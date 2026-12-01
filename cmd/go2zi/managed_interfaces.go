@@ -57,7 +57,7 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 		if _, inter := d.typ.Underlying().(*types.Interface); inter {
 			continue
 		}
-		if fn.Pkg() != c.pkg {
+		if !c.localPackage(fn.Pkg()) {
 			c.fail(node, "interface method %s needs a checked local implementation", fn.Name())
 			return
 		}

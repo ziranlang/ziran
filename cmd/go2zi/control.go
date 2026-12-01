@@ -234,7 +234,7 @@ func (c *converter) stableScalarRead(exp ast.Expr) bool {
 	switch e := ast.Unparen(exp).(type) {
 	case *ast.Ident:
 		obj, ok := c.object(e).(*types.Var)
-		if !ok || obj.IsField() || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() {
+		if !ok || obj.IsField() || obj.Parent() == nil || c.packageObject(obj) {
 			return false
 		}
 		basic, ok := obj.Type().Underlying().(*types.Basic)
@@ -738,7 +738,7 @@ func (c *converter) localAddress(exp ast.Expr) bool {
 	switch e := ast.Unparen(exp).(type) {
 	case *ast.Ident:
 		obj, ok := c.object(e).(*types.Var)
-		return ok && !obj.IsField() && obj.Parent() != nil && obj.Parent() != c.pkg.Scope()
+		return ok && !obj.IsField() && obj.Parent() != nil && !c.packageObject(obj)
 	case *ast.SelectorExpr:
 		selection := c.info.Selections[e]
 		return selection != nil && selection.Kind() == types.FieldVal && !selection.Indirect() && c.localAddress(e.X)
@@ -795,7 +795,7 @@ func (c *converter) unstagedArgument(exp ast.Expr) bool {
 // A local variable whose address is never taken and that no closure uses.
 func (c *converter) stableLocal(id *ast.Ident) bool {
 	obj, ok := c.object(id).(*types.Var)
-	if !ok || obj.IsField() || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() {
+	if !ok || obj.IsField() || obj.Parent() == nil || c.packageObject(obj) {
 		return false
 	}
 	if _, pointer := obj.Type().Underlying().(*types.Pointer); pointer {

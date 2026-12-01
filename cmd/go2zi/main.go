@@ -310,7 +310,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		}
 	}
 	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
-	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile)
+	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile, c.info)
 	if err != nil {
 		return nil, err
 	}
@@ -331,10 +331,11 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		c.uses[ref]++
 	}
 	c.pkg, c.files = pkg, astFiles
+	c.dependencies, _ = resolver.(*checkedSourceImporter)
 	return c, nil
 }
 
-func packageImporter(fset *token.FileSet, input string, files []*ast.File, profile build.Context) (types.Importer, error) {
+func packageImporter(fset *token.FileSet, input string, files []*ast.File, profile build.Context, info *types.Info) (types.Importer, error) {
 	imports := make(map[string]bool)
 	for _, file := range files {
 		for _, spec := range file.Imports {
@@ -377,8 +378,16 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 	list := append(args, names...)
 	environment := append(os.Environ(), "GOOS="+profile.GOOS, "GOARCH="+profile.GOARCH,
 		"GO111MODULE="+mode, "GOTOOLCHAIN=local", "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOFLAGS=", "CGO_ENABLED=0")
+	nativeSources := false
+	for _, file := range files {
+		nativeSources = nativeSources || sourceOf(file) == ""
+	}
 	cache := exportCachePath(directory, mode, list, environment)
 	exports := readExportCache(cache)
+	if nativeSources {
+		exports = nil
+	}
+	sources := make(map[string]nativePackageSource)
 	if exports == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -395,20 +404,14 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 		fixed := true
 		decoder := json.NewDecoder(bytes.NewReader(output))
 		for {
-			var pkg struct {
-				ImportPath, Export string
-				Standard           bool
-				Module             *struct {
-					Main    bool
-					Replace *struct{ Path string }
-				}
-			}
+			var pkg nativePackageSource
 			if err := decoder.Decode(&pkg); errors.Is(err, io.EOF) {
 				break
 			} else if err != nil {
 				return nil, err
 			}
 			exports[pkg.ImportPath] = pkg.Export
+			sources[pkg.ImportPath] = pkg
 			if !pkg.Standard && (pkg.Module == nil || pkg.Module.Main || pkg.Module.Replace != nil) {
 				fixed = false
 			}
@@ -417,13 +420,17 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 			writeExportCache(cache, exports)
 		}
 	}
-	return importer.ForCompiler(fset, "gc", func(name string) (io.ReadCloser, error) {
+	compiled := importer.ForCompiler(fset, "gc", func(name string) (io.ReadCloser, error) {
 		file := exports[name]
 		if file == "" {
 			return nil, fmt.Errorf("Go build profile has no export data for %q", name)
 		}
 		return os.Open(file)
-	}), nil
+	})
+	if nativeSources {
+		return &checkedSourceImporter{compiled: compiled, packages: sources, checked: make(map[string]*types.Package), files: make(map[*types.Package][]*ast.File), loading: make(map[string]bool), fset: fset, info: info, sizes: types.SizesFor("gc", profile.GOARCH)}, nil
+	}
+	return compiled, nil
 }
 
 func exportCachePath(directory, mode string, list, environment []string) string {

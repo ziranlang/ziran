@@ -362,7 +362,7 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 				continue
 			}
 			owner := c.object(ident(address.X))
-			if owner == nil || owner.Parent() == c.pkg.Scope() {
+			if owner == nil || c.packageObject(owner) {
 				continue
 			}
 			adjacent := false
@@ -405,7 +405,7 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 			}
 		case *ast.Ident:
 			obj, ok := c.object(root).(*types.Var)
-			if !ok || obj.Parent() == nil || obj.Parent() == c.pkg.Scope() || c.vectorType(obj.Type()) {
+			if !ok || obj.Parent() == nil || c.packageObject(obj) || c.vectorType(obj.Type()) {
 				return nil, 0, nil
 			}
 		default:

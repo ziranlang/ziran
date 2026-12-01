@@ -844,6 +844,8 @@ declare function nativeSlice<T>(values: T[] | NativeSlice<T>): NativeSlice<T>;
 declare function nativeSlice<T>(values: T[] | NativeSlice<T>, begin: number | bigint): NativeSlice<T>;
 declare function nativeSlice<T>(values: T[] | NativeSlice<T>, begin: number | bigint, end: number | bigint): NativeSlice<T>;
 declare function nativeCallerLocation(): Source_Code_Location;
+declare function nativePrint<Values extends readonly unknown[]>(format: string,
+    ...values: Values & { [I in keyof Values]: NativePrintable<Values[I]> }): void;
 interface String { readonly count: bigint; }
 interface Array<T> { readonly count: bigint; }
 interface ReadonlyArray<T> { readonly count: bigint; }

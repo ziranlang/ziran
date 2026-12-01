@@ -265,6 +265,8 @@ func (l *lowerer) call(node *ast.Node) string {
 	}
 	if l.isNative(call.Expression) {
 		switch call.Expression.Text() {
+		case "nativePrint":
+			return "print(" + strings.Join(args, ", ") + ")"
 		case "nativeRef", "nativeDeref":
 			if len(args) != 1 {
 				return l.fail(node, "native.reference_arity", "nativeRef and nativeDeref require exactly one value")

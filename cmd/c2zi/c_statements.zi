@@ -485,8 +485,9 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
         computed := CType(c, CField(c, CMember(c, node, "computeResultType"), "qualType"))
         if left_type != computed || left_type != right_type || TextHasPrefix(left_type, "*") {
             lhs := CType(c, CField(c, CMember(c, node, "computeLHSType"), "qualType"))
-            if CNodeKind(c, CTransparent(c, left)) != "DeclRefExpr" ||
-                !CIsInteger(left_type) || !CIsInteger(computed) || lhs != computed || right_type != computed {
+            integral := CIsInteger(left_type) && CIsInteger(computed)
+            floating := (left_type == "float32" || left_type == "float64") && (computed == "float32" || computed == "float64")
+            if CEffect(c, left) || !(integral || floating) || lhs != computed || right_type != computed {
                 CFail(c, node, "c2zi.assignment.promotion", op)
                 return true
             }
@@ -1056,7 +1057,8 @@ CGeneratedRange :: (c: *CTranslation, node: s32, outer: *CLoop) -> bool {
 
 CNeedsValueStage :: (c: *CTranslation, node: s32) -> bool {
     kind := CNodeKind(c, node)
-    if kind == "UnaryExprOrTypeTraitExpr" || kind == "StmtExpr" { return false }
+    if kind == "UnaryExprOrTypeTraitExpr" { return false }
+    if kind == "StmtExpr" { return !c.generated }
     op := CField(c, node, "opcode")
     if kind == "CompoundAssignOperator" || (kind == "BinaryOperator" && (op == "," || op == "=")) ||
         (kind == "UnaryOperator" && (op == "++" || op == "--")) { return true }
@@ -1122,6 +1124,45 @@ CStageValue :: (c: *CTranslation, node: s32) -> string {
         result := CStageValue(c, second)
         if CTypeName(c, value) != "void" { CStageRemember(c, value, result) }
         return result
+    }
+    if kind == "StmtExpr" && !c.generated {
+        body := CTransparent(c, first)
+        name := CStageName(c, value)
+        returns_value := CTypeName(c, value) != "void"
+        if returns_value {
+            CIndent(c)
+            BuilderPrint(*c.output, "%: %\n", name, CNodeType(c, value))
+        }
+        CLine(c, "{")
+        c.depth += 1
+        count := c.expression_values.count
+        last: s32 = -1
+        scan := CChild(c, body)
+        while scan >= 0 {
+            last = scan
+            scan = CNext(c, scan)
+        }
+        scan = CChild(c, body)
+        while scan >= 0 {
+            if scan == last && returns_value { break }
+            CStatement(c, scan, null)
+            scan = CNext(c, scan)
+        }
+        if returns_value {
+            if CNeedsValueStage(c, last) { unused CStageValue(c, last) }
+            CIndent(c)
+            BuilderPrint(*c.output, "% = ", name)
+            CExpr(c, last)
+            CPut(c, "\n")
+        }
+        unused VecResize(c.expression_values, count)
+        c.depth -= 1
+        CLine(c, "}")
+        if returns_value {
+            CStageRemember(c, value, name)
+            return name
+        }
+        return ""
     }
     if kind == "BinaryOperator" && CLogical(op) {
         unused CStageValue(c, first)
@@ -1260,7 +1301,9 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         child := first
         while child >= 0 {
             if CNodeKind(c, child) != "VarDecl" { CUnsupported(c, child, "c2zi.declaration.local"); return }
-            CVariable(c, child, false, CInitializedBeforeUse(c, node, child) || CRecordInitializedBeforeUse(c, node, child) || CGeneratedArrayInitialization(c, node, child) || CArrayInitializationProof(c, child))
+            initializer := CChild(c, child)
+            if !c.generated && initializer >= 0 && CNeedsValueStage(c, initializer) { unused CStageValue(c, initializer) }
+            CVariable(c, child, false, CInitializedBeforeUse(c, node, child) || CRecordInitializedBeforeUse(c, node, child) || CUnionInitializedBeforeUse(c, node, child) || CGeneratedArrayInitialization(c, node, child) || CArrayInitializationProof(c, child))
             child = CNext(c, child)
         }
     } else if kind == "ParenExpr" || (kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid") {
@@ -1439,6 +1482,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             CLine(c, "unreachable")
             return
         }
+        argument := CChild(c, node, 1)
+        while argument >= 0 {
+            if CNeedsValueStage(c, argument) { unused CStageValue(c, argument) }
+            argument = CNext(c, argument)
+        }
         CIndent(c)
         destination := CArrayResultDestination(c, node)
         if destination >= 0 {
@@ -1450,6 +1498,8 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             CExpr(c, node)
         }
         CPut(c, "\n")
+    } else if kind == "StmtExpr" && !c.generated {
+        unused CStageValue(c, node)
     } else if CTypeName(c, node) != "" {
         CIndent(c)
         CPut(c, "unused ")

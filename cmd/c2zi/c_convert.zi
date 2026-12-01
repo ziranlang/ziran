@@ -90,28 +90,80 @@ CRegisterFunction :: (c: *CTranslation, node: s32) {
     unused VecPush(c.bindings, .{c_name = original, name = name, kind = "FunctionDecl", node = node})
 }
 
-CRegisterRecord :: (c: *CTranslation, node: s32) {
+CRecordTypedefName :: (c: *CTranslation, node: s32, keyword: string) -> string {
+    following := CNext(c, node)
+    if CNodeKind(c, following) != "TypedefDecl" { return "" }
+    name := CField(c, following, "name")
+    if !CIdentifier(name) { return "" }
+    spelling := CField(c, CMember(c, following, "type"), "qualType")
+    if !TextHasPrefix(spelling, keyword) || TextView(spelling[keyword.count:]) != TextView(name) { return "" }
+    return name
+}
+
+CRecordNaming :: (c: *CTranslation, node: s32, keyword: string) -> (name: string, identity: string) {
     name := CField(c, node, "name")
-    if CField(c, node, "tagUsed") == "union" {
-        CFail(c, node, "c2zi.record.union-layout", "union storage requires overlapping members and C object-representation semantics")
-        return
+    if name != "" { return name, "" }
+    name = CRecordTypedefName(c, node, keyword)
+    if name != "" { return name, "" }
+    following := CNext(c, node)
+    kind := CNodeKind(c, following)
+    if kind != "VarDecl" && kind != "FieldDecl" { return "", "" }
+    spelling := CTypeSpelling(c, CMember(c, following, "type"))
+    if !TextHasPrefix(spelling, keyword) || !TextContains(spelling, "(unnamed") { return "", "" }
+    member := CField(c, following, "name")
+    if !CIdentifier(member) { return "", "" }
+    return member, TextView(spelling[keyword.count:])
+}
+
+CRegisterRecord :: (c: *CTranslation, node: s32, outer: string = "") -> string {
+    tag := CField(c, node, "tagUsed")
+    if tag != "struct" && tag != "union" { CUnsupported(c, node, "c2zi.record.kind"); return "" }
+    keyword := ifx tag == "union" then "union " else "struct "
+    name, identity := CRecordNaming(c, node, keyword)
+    if name == "" {
+        if tag == "union" {
+            CFail(c, node, "c2zi.record.union-layout", "unnamed union without a naming declaration has no identity")
+        } else {
+            CFail(c, node, "c2zi.record.anonymous", "anonymous struct identity and typedef association are not supported")
+        }
+        return ""
     }
-    if CField(c, node, "tagUsed") == "struct" && name == "" {
-        CFail(c, node, "c2zi.record.anonymous", "anonymous struct identity and typedef association are not supported")
-        return
+    if !CIdentifier(name) { CUnsupported(c, node, "c2zi.record.kind"); return "" }
+    if identity == "" { identity = name }
+    short := name
+    if outer != "" {
+        qualified: Vec(u8)
+        BuilderPrint(*qualified, "%_%", outer, name)
+        short = BuilderFinish(qualified)
     }
-    if CField(c, node, "tagUsed") != "struct" || !CIdentifier(name) {
-        CUnsupported(c, node, "c2zi.record.kind")
-        return
-    }
-    translated := CSourceName(c, name)
-    if c.generated && TextHasPrefix(name, "c2zi_record_") { translated = name }
+    translated := CSourceName(c, short)
+    if c.generated && TextHasPrefix(short, "c2zi_record_") { translated = short }
     if !c.generated {
         buffer: Vec(u8)
-        BuilderPrint(*buffer, "c2zi_record_%", name)
+        BuilderPrint(*buffer, "c2zi_record_%", short)
         translated = BuilderFinish(buffer)
     }
-    unused VecPush(c.bindings, .{c_name = name, name = translated, kind = "RecordDecl", node = node})
+    for index: 0..c.bindings.count - 1 {
+        held := c.bindings[index]
+        if held.kind == "RecordDecl" && (held.c_name == identity || held.name == translated) {
+            CFail(c, node, "c2zi.record.shadow", name)
+            return ""
+        }
+    }
+    unused VecPush(c.bindings, .{c_name = identity, name = translated, kind = "RecordDecl", node = node})
+    return short
+}
+
+CRegisterNested :: (c: *CTranslation, node: s32, outer: string) {
+    child := CChild(c, node)
+    while child >= 0 {
+        if CNodeKind(c, child) == "RecordDecl" && CFlag(c, child, "completeDefinition") {
+            short := CRegisterRecord(c, child, outer)
+            if c.diagnostic.code != "" { return }
+            if short != "" { CRegisterNested(c, child, short) }
+        }
+        child = CNext(c, child)
+    }
 }
 
 CRegisterAlias :: (c: *CTranslation, node: s32) {
@@ -146,21 +198,31 @@ CRecord :: (c: *CTranslation, node: s32) {
         if c.bindings[index].node == node { translated = c.bindings[index].name; break }
     }
     if translated == "" { CFail(c, node, "c2zi.record.definition", name); return }
-    CPut(c, translated)
-    CPut(c, " :: struct {\n")
-    c.depth += 1
     child := CChild(c, node)
     while child >= 0 {
+        if CNodeKind(c, child) == "RecordDecl" && CFlag(c, child, "completeDefinition") { CRecord(c, child) }
+        child = CNext(c, child)
+    }
+    if c.diagnostic.code != "" { return }
+    CPut(c, translated)
+    CPut(c, ifx CField(c, node, "tagUsed") == "union" then " :: union {\n" else " :: struct {\n")
+    c.depth += 1
+    child = CChild(c, node)
+    while child >= 0 {
         field := CField(c, child, "name")
-        if CNodeKind(c, child) != "FieldDecl" || CFlag(c, child, "isBitfield") || CChild(c, child) >= 0 || !CIdentifier(field) {
-            CUnsupported(c, child, "c2zi.record.field")
-            return
+        if CNodeKind(c, child) == "RecordDecl" {
+            if !CFlag(c, child, "completeDefinition") { CUnsupported(c, child, "c2zi.record.field"); return }
+        } else {
+            if CNodeKind(c, child) != "FieldDecl" || CFlag(c, child, "isBitfield") || CChild(c, child) >= 0 || !CIdentifier(field) {
+                CUnsupported(c, child, "c2zi.record.field")
+                return
+            }
+            CIndent(c)
+            CPut(c, CSourceName(c, field))
+            CPut(c, ": ")
+            CPut(c, CNodeType(c, child))
+            CPut(c, "\n")
         }
-        CIndent(c)
-        CPut(c, CSourceName(c, field))
-        CPut(c, ": ")
-        CPut(c, CNodeType(c, child))
-        CPut(c, "\n")
         child = CNext(c, child)
     }
     c.depth -= 1
@@ -358,7 +420,8 @@ CConvert :: (c: *CTranslation) {
         c.declaration = declaration
         CDeclarationSource(c, declaration, source)
         if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
-            CRegisterRecord(c, declaration)
+            short := CRegisterRecord(c, declaration)
+            if c.diagnostic.code == "" && short != "" { CRegisterNested(c, declaration, short) }
         }
         declaration = CNext(c, declaration)
     }

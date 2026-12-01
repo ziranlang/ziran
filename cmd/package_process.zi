@@ -19,6 +19,8 @@ Read :: (fd: s32, output: *u8, count: usize) -> isize #foreign libc "read";
 Flush :: (stream: *void) -> s32 #foreign libc "fflush";
 #if #defined(__APPLE__) {
     LastError :: () -> *s32 #foreign libc "__error";
+} else #if OS == .ANDROID {
+    LastError :: () -> *s32 #foreign libc "__errno";
 } else {
     LastError :: () -> *s32 #foreign libc "__errno_location";
 }

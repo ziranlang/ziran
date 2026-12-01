@@ -911,7 +911,7 @@ ZI2ZX_SUPPORT_C := $(addprefix $(ZI2ZX_C)/,$(addsuffix .c,$(ZI2ZX_SUPPORT_MODULE
 $(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembly-core.o \
     $(BUILD_DIR)/libziran.a | $(BIN_DIR)
 	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZX_C) -I$(BUILD_DIR)/compiler-assembly -o $@ $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) \
-	    $(BUILD_DIR)/obj/assembly-core.o $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS) $(if $(DARWIN_TARGET),,-lcrypto)
+	    $(BUILD_DIR)/obj/assembly-core.o $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS) $(if $(DARWIN_TARGET)$(findstring android,$(TARGET_MACHINE)),,-lcrypto)
 	chmod 755 $@
 
 # zx2wasm accepts only verified revision-30 ZX and uses the same lowerer object
@@ -1351,6 +1351,7 @@ ANDROID_TRIPLE_aarch64 = aarch64-linux-android
 ANDROID_TRIPLE_armv7 = armv7a-linux-androideabi
 ANDROID_DEFINE_aarch64 = __aarch64__
 ANDROID_DEFINE_armv7 = __arm__
+ANDROID_CPU_aarch64 = --target-cpu arm64
 ANDROID_OUT = $(abspath $(ANDROID_BUILD_DIR))
 # Real-device streaming PCM test, separate from native ZX parity.
 .PHONY: audio-android-test
@@ -1365,7 +1366,7 @@ android-build: $(BIN_DIR)/zi2c
 	@test -n "$(ANDROID_TRIPLE_$(ANDROID_ARCH))" || { echo 'ANDROID_ARCH is aarch64 or armv7' >&2; exit 1; }
 	$(MAKE) BUILD_DIR=$(ANDROID_OUT) CC=$(ANDROID_TOOLCHAIN)/$(ANDROID_TRIPLE_$(ANDROID_ARCH))$(ANDROID_API)-clang \
 	    AR=$(ANDROID_TOOLCHAIN)/llvm-ar OBJCOPY=$(ANDROID_TOOLCHAIN)/llvm-objcopy \
-	    ZIRAN_DEFINES='--define __ANDROID__ --define $(ANDROID_DEFINE_$(ANDROID_ARCH))' \
+	    ZIRAN_DEFINES='--define __ANDROID__ --define $(ANDROID_DEFINE_$(ANDROID_ARCH)) --target-os android $(ANDROID_CPU_$(ANDROID_ARCH))' \
 	    GEN_ZI2C=$(abspath $(BIN_DIR)/zi2c) $(ANDROID_OUT)/libziran.a $(ANDROID_OUT)/bin/zi2zx
 
 android-parity: $(BIN_DIR)/ziran $(BIN_DIR)/zi2zx android-build

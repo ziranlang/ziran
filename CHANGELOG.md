@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- `ziran build --target=ts` exports a project to TypeScript through `zi2ts`,
+  loading packages from the project's package map as the other build targets
+  do; `--export`, `--entry`, `--checks` and `--roundtrip` pass through. A
+  module whose file resolves outside its module path, such as through a
+  symlink, fails with `module.package_path`, naming both paths. Before, the
+  package's names did not match and the export failed to link.
+
 ## [0.10.2] - 2026-12-01
 
 - Narrow optional native TypeScript and TSX record fields and procedure

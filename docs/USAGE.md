@@ -1664,6 +1664,13 @@ storage. Typed `ZiHost` callbacks bind through `ziRun(host)` for programs or
 and aliases across callback cleanup. Unsupported native bindings and assembly
 stop with a diagnostic before the exporter publishes the file.
 
+In a project, `ziran build --target=ts -o FILE.ts --export module:procedure`
+runs `zi2ts` with the project's package map, as the other build targets do, so
+dependencies' exported modules resolve under their package names; `--entry`,
+`--checks` and `--roundtrip` pass through. A package module path whose files
+resolve outside it, such as a folder of links to another checkout, stops with
+`module.package_path`.
+
 Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
 behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`
 runs the scalar library round-trip gate.

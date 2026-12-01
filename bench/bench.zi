@@ -146,7 +146,7 @@ Capture :: (arguments: []string, directory: string) -> (output: string, code: s3
 }
 
 List :: (list: []Benchmark) -> s32 {
-    print("benchmarks (run with: build/bin/ziran run --target=c bench/bench.zi -- NAME [ARGS])\n")
+    print("benchmarks (run with: build/bin/ziran run --target=c bench/bench.zi -- [--build-dir DIR] NAME [ARGS])\n")
     for item: list { print("  % % %\n", Pad(item.name, 21), Pad(PlaceName(item.place), 6), item.summary) }
     return 0
 }
@@ -186,7 +186,11 @@ Check :: (repo: string, list: []Benchmark) -> s32 {
     return 0
 }
 
-Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
+Run :: (repo: string, build: string, item: Benchmark, extra: []string, local: bool) -> s32 {
+    ziran := TextDetach(JoinPath(build, "bin/ziran"))
+    library := TextDetach(JoinPath(build, "libziran.a"))
+    if item.runner == .Ziran && !IsFile(ziran) { print("missing benchmark launcher: %\n", ziran); return 2 }
+    if (item.runner == .Ziran || item.compiler_library) && !IsFile(library) { print("missing benchmark compiler library: %\n", library); return 2 }
     evidence := BenchmarkHostRead()
     host := evidence.hostname
     virtualization := evidence.virtualization
@@ -212,8 +216,6 @@ Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
     defer { UnlockPath(lock) }
     command: Vec(string)
     if item.runner == .Ziran {
-        ziran := TextDetach(JoinPath(repo, "build/bin/ziran"))
-        if !IsFile(ziran) { print("build the toolchain first: make\n"); return 2 }
         modules := ifx item.module_path == "" then repo else TextDetach(JoinPath(repo, item.module_path))
         prefix := string.[ziran, "run", "--target=c", "--root", TextDetach(JoinPath(repo, "bench")), "--module-path", modules,
             TextDetach(JoinPath(repo, item.file)), "--"]
@@ -230,7 +232,7 @@ Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
     for variable: BENCH_ENVIRONMENT { unused VecPush(environment, variable) }
     if lock >= 0 { unused VecPush(environment, "ZIRAN_BENCHMARK_LOCK_HELD=1") }
     if item.compiler_library {
-        libraries := Concat(Concat(EnvironmentText("LDLIBS"), " "), TextDetach(JoinPath(repo, "build/libziran.a")))
+        libraries := Concat(Concat(EnvironmentText("LDLIBS"), " "), library)
         unused VecPush(environment, Concat("LDLIBS=", libraries))
     }
     options: ProcessOptions = .{arguments = VecSlice(command, 0, command.count), directory = repo,
@@ -252,7 +254,19 @@ main :: (argc: s32, argv: **u8) -> s32 {
     list := VecSlice(registry, 0, registry.count)
     index: s32 = 1
     local := false
-    if index < argc && TextFromCString(argv[index]) == "--local" { local = true; index += 1 }
+    build: string = "build"
+    while index < argc {
+        option := TextFromCString(argv[index])
+        if option == "--local" { local = true; index += 1 }
+        else if option == "--build-dir" {
+            index += 1
+            if index >= argc || TextFromCString(argv[index]) == "" {
+                print("--build-dir requires a directory\n"); return 2
+            }
+            build = TextFromCString(argv[index]); index += 1
+        } else { break }
+    }
+    if build[0] != #char "/" { build = TextDetach(JoinPath(repo, build)) }
     if index >= argc { return List(list) }
     name := TextFromCString(argv[index])
     if name == "list" || name == "--help" || name == "-h" { return List(list) }
@@ -265,5 +279,5 @@ main :: (argc: s32, argv: **u8) -> s32 {
     extra: Vec(string)
     index += 1
     while index < argc { unused VecPush(extra, TextFromCString(argv[index])); index += 1 }
-    return Run(repo, list[found], VecSlice(extra, 0, extra.count), local)
+    return Run(repo, build, list[found], VecSlice(extra, 0, extra.count), local)
 }

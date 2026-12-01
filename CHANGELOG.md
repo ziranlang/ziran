@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Package checkouts share one object store per source, so each pinned revision
+  adds only its new objects. An hourly sweep and `ziran pkg cache prune
+  [--older-than DAYS] [--dry-run]` remove idle clean checkouts and name any they
+  keep, and the script and artifact caches stay within 8 GiB each.
+
 ## [0.10.6] - 2026-12-01
 
 - `zi2ts --module NAME` writes a checked module as authored native

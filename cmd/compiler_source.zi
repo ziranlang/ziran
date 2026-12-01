@@ -233,9 +233,10 @@ NormalizeRecordSeparators :: (body: []u8, split_commas: bool) {
 ContainsDirective :: (source: string, directive: string) -> bool {
     at: s64 = 0
     while at < source.count {
-        if source[at] == #char "\"" { at = AfterQuote(source, at) }
-        else if Matches(source, at, "//") { return false }
-        else if Matches(source, at, directive) &&
+        byte := source[at]
+        if byte == #char "\"" { at = AfterQuote(source, at) }
+        else if byte == #char "/" && Matches(source, at, "//") { return false }
+        else if (directive.count == 0 || byte == directive[0]) && Matches(source, at, directive) &&
         !SourceIdentifier(Byte(source, at + directive.count)) { return true }
         else { at += 1 }
     }

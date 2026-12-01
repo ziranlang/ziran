@@ -98,17 +98,29 @@ func discoverManaged(ctx context.Context, program *compiler.Program, files []*as
 		if !ok {
 			continue
 		}
+		var nested tspath.RootedFilePath
 		for _, file := range files {
-			if strings.TrimSuffix(paths[file.FileName()], ".zi") != module {
+			path := strings.TrimSuffix(paths[file.FileName()], ".zi")
+			if path != module && !strings.HasSuffix(path, "/"+module) {
 				continue
 			}
 			for _, declaration := range file.Statements.Nodes {
 				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil &&
 					declaration.Name() != nil && declaration.Name().Text() == name {
-					info.entryFile, info.entryName = file.FileName(), name
-					return info
+					if path == module {
+						info.entryFile, info.entryName = file.FileName(), name
+						return info
+					}
+					if nested == "" {
+						nested = file.FileName()
+					}
+					break
 				}
 			}
+		}
+		if nested != "" {
+			info.entryFile, info.entryName = nested, name
+			return info
 		}
 	}
 	return info

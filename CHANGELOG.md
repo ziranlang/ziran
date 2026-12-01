@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native Go executables initialize packages in Go's order: variable
+  initializers, then `init` functions, imported packages first, with managed
+  package globals in per-session storage.
+
 - `std/go_utf8`, `std/go_unicode` and `std/go_utf16` add Go's `unicode/utf8`,
   `unicode` and `unicode/utf16` for converted code, matching Go 1.27 for every
   rune. Go's predefined category and `White_Space` tables come out range for

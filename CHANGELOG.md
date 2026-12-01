@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native TypeScript spells compile-time conditions as `nativeDefined("NAME")`,
+  `nativeTarget` and `nativeOS`, the program export marker as
+  `ProgramExport<typeof Entry, "name">`, and supports numeric enums; namespace
+  aliases keep their name in the generated Ziran.
+
 - Native TypeScript lowers inferred module-level `bigint` and number literals,
   such as `const CAP = 64n`, as native constants, and `NativeArray<T, N>`
   takes its length from a literal or a `typeof` constant that tsgo checks,

@@ -1,0 +1,373 @@
+using Runtime :: #import "go_runtime"
+Math :: #import "go_math"
+Bits :: #import "go_bits"
+
+Hash :: struct {
+    value: u64
+}
+
+
+fullMode: bool = false;
+failures: s32 = 0;
+state: u64 = 2463534242;
+inputs: Vec(float64);
+words: Vec(u64);
+Expected: [51]u64 = .[
+    5812739776080921614, 15236033430597041128, 15807004628022483650, 12734641192809036270,
+    5410665291814810591, 7155048004890160549, 3861586619607519462, 15190160340271398465,
+    5635201681803190409, 7423832844628123974, 231962816994348204, 13312585449737068241,
+    4433487668144126089, 5497664284019927962, 5574584871231625845, 16231290141564819841,
+    4105844050982787889, 13232915056898563890, 15812696468861067181, 6683243740181489343,
+    7845442690608615446, 1964046855377455779, 544152779422211019, 10623869852942889833,
+    5255676606104456620, 7449702275843389222, 3577877944622524820, 3265193660504141777,
+    431968785992572801, 12630497730778205929, 10524185143101712611, 752997568260823011,
+    2543944373607920753, 16020278178304856135, 4569133769207414277, 12923926971363778588,
+    6337521748830402892, 369791771324731482, 12166357157043667958, 16436555342053904528,
+    2509802757710481481, 6482838568922235617, 8035264913410395398, 9829238943926143888,
+    7046749375285088497, 12396747426649214944, 12312723541643023811, 15058551710779093682,
+    6528393395557869913, 7177602984697189373, 11015808060316907715
+];
+SpecialCount :: 268;
+Specials: [268]u64 = .[
+    0, 9223372036854775808, 9218868437227405312, 18442240474082181120,
+    9221120237041090561, 9218868437227405311, 18442240474082181119, 1,
+    9223372036854775809, 4503599627370496, 9227875636482146304, 4607182418800017408,
+    13830554455654793216, 4602678819172646912, 13826050856027422720, 4611686018427387904,
+    13835058055282163712, 4613937818241073152, 4598175219545276416, 4604930618986332160,
+    4609434218613702656, 13832806255468478464, 4612811918334230528, 13836183955189006336,
+    4614256656552045848, 13837628693406821656, 4609753056924675352, 4605249457297304856,
+    4612488097114038738, 4841369599423283200, 4845873199050653696, 4890909195324358656,
+    14114281232179134464, 9094988921128908188, 18318360957983683996, 118622047889322841,
+    4737786807993761792, 4737786808002150400, 4756540486875873280, 4936209963552724370,
+    4950912855330343670, 4649454506724284170, 4649454594685214392, 13873137485467395031,
+    13873137573428325253, 4652218415073722368, 13875814752300564480, 4605775043916464128,
+    4608308318706860032, 4618441417868443648, 4628574517030027264, 4629841154425225216,
+    4629911523169402880, 13853283560024178688, 4639252973958987776, 4640241654814683955,
+    4640245173251892838, 4641258483168051200, 4472406533629990549, 13695778570484766357,
+    4606281698874543309, 4609261425156079167, 4613616036047697530, 4616803683863950367,
+    4620693217682128896, 4741671816366391296, 4607182418800017409, 4607182418800017407,
+    4604480259023595110, 4604480259023595111, 4604480259023595109, 13827852295878370918,
+    4604119971053405471, 4604119971053405472, 4604119971053405470, 13827492007908181279,
+    4612618744449965542, 4612618744449965543, 4612618744449965541, 13835990781304741350,
+    4836865999795912705, 4836865999795912706, 4836865999795912704, 14060238036650688513,
+    4841369599423283199, 4841369599423283200, 4841369599423283198, 14064741636278059007,
+    4832362400168542209, 4832362400168542210, 4832362400168542208, 14055734437023318017,
+    4604765176056180002, 4604765176056180003, 4604765176056180001, 13828137212910955810,
+    4596072295943909225, 4596072295943909226, 4596072295943909224, 13819444332798685033,
+    4610477397055469201, 4610477397055469202, 4610477397055469200, 13833849433910245009,
+    4608045453256689133, 4608045453256689134, 4608045453256689132, 13831417490111464941,
+    4606281698874543309, 4606281698874543310, 4606281698874543308, 13829653735729319117,
+    4620693217682128896, 4620693217682128897, 4620693217682128895, 13844065254536904704,
+    4613616132553403831, 4613616132553403832, 4613616132553403830, 13836988169408179639,
+    4605775043916464128, 4605775043916464129, 4605775043916464127, 13829147080771239936,
+    4608308318706860032, 4608308318706860033, 4608308318706860031, 13831680355561635840,
+    4618441417868443648, 4618441417868443649, 4618441417868443647, 13841813454723219456,
+    4628574517030027264, 4628574517030027265, 4628574517030027263, 13851946553884803072,
+    4598175219545276416, 4598175219545276417, 4598175219545276415, 13821547256400052224,
+    4605831338911806259, 4605831338911806260, 4605831338911806258, 13829203375766582067,
+    4607182418800008401, 4607182418800008402, 4607182418800008400, 13830554455654784209,
+    4599914934686071279, 4599914934686071280, 4599914934686071278, 13823286971540847087,
+    4607361305248770931, 4607361305248770932, 4607361305248770930, 13830733342103546739,
+    4630659717731644081, 4630659717731644082, 4630659717731644080, 13854031754586419889,
+    4601133428098527026, 4601133428098527027, 4601133428098527025, 13824505464953302834,
+    13822319951937112166, 13822319951937112165, 13822319951937112167, 4598947915082336358,
+    4476578029606273024, 4476578029606273025, 4476578029606273023, 13699950066461048832,
+    4363988038922010624, 4363988038922010625, 4363988038922010623, 13587360075776786432,
+    4481081629233643520, 4481081629233643521, 4481081629233643519, 13704453666088419328,
+    4733283208366391296, 4733283208366391297, 4733283208366391295, 13956655245221167104,
+    4626604192193052672, 4626604192193052673, 4626604192193052671, 13849976229047828480,
+    4603804719079489536, 4603804719079489537, 4603804719079489535, 13827176755934265344,
+    4631391356181038459, 4631391356181038460, 4631391356181038458, 13854763393035814267,
+    4737786807993761792, 4737786807993761793, 4737786807993761791, 13961158844848537600,
+    4629841154425225216, 4629841154425225217, 4629841154425225215, 13853213191280001024,
+    4639235947537646548, 4639235947537646549, 4639235947537646547, 13862607984392422356,
+    4641240890982006784, 4641240890982006785, 4641240890982006783, 13864612927836782592,
+    4613616036047697530, 4613616036047697531, 4613616036047697529, 13836988072902473338,
+    4616803683863950367, 4616803683863950368, 4616803683863950366, 13840175720718726175,
+    5188146770730811392, 5188146770730811393, 5188146770730811391, 14411518807585587200,
+    5967269506265907200, 5967269506265907201, 5967269506265907199, 15190641543120683008,
+    4649454530587146735, 4649454530587146736, 4649454530587146734, 13872826567441922543,
+    13873137513782915153, 13873137513782915152, 13873137513782915154, 4649765476928139345,
+    4652218415073722367, 4652218415073722368, 4652218415073722366, 13875590451928498175,
+    13875810354254053376, 13875810354254053375, 13875810354254053377, 4652438317399277568,
+    4503599627370496, 4503599627370497, 4503599627370495, 9227875636482146304,
+    4548635623644200960, 4548635623644200961, 4548635623644200959, 13772007660498976768,
+    4485585228861014016, 4485585228861014017, 4485585228861014015, 13708957265715789824,
+    9214871658872686752, 9214871658872686753, 9214871658872686751, 18438243695727462560,
+    4601987645342152955, 4601987645342152956, 4601987645342152954, 13825359682196928763,
+    4397347889687374747, 4397347889687374748, 4397347889687374746, 13620719926542150555
+];
+
+Start :: () -> Hash {
+    return .{value = 14695981039346656037}
+}
+
+Add :: (h: *Hash, value: u64) {
+    h.value = (h.value ^ value) * 1099511628211
+}
+
+F :: (h: *Hash, value: float64) {
+    if value != value {
+        Add(h, 1)
+        return
+    }
+    Add(h, Math.GoMathFloat64bits(value))
+}
+
+F32 :: (h: *Hash, value: float32) {
+    if value != value {
+        Add(h, 1)
+        return
+    }
+    Add(h, cast(u64)Math.GoMathFloat32bits(value))
+}
+
+I :: (h: *Hash, value: s64) {
+    Add(h, cast(u64)value)
+}
+
+B :: (h: *Hash, value: bool) {
+    Add(h, ifx value then cast(u64)1 else cast(u64)0)
+}
+
+Check :: (row: s64, value: u64) {
+    if Expected[row] != value {
+        failures = cast(s32)(row + 1)
+        print("row % got % want %\n", row, value, Expected[row])
+    }
+}
+
+Next :: () -> u64 {
+    state = state * 6364136223846793005 + 1442695040888963407
+    return state
+}
+
+Unit :: () -> float64 {
+    return cast(float64)(Next() >> 11) / 9007199254740992.0
+}
+
+Inputs :: () {
+    for index: cast(s64)0..SpecialCount - 1 { VecPush(inputs, Math.GoMathFloat64frombits(Specials[index])) }
+    n: s64 = ifx fullMode then cast(s64)6000 else cast(s64)30
+    for index: cast(s64)0..n - 1 {
+        VecPush(inputs, Math.GoMathFloat64frombits(Next()))
+        VecPush(inputs, (Unit() - 0.5) * 20.0)
+        VecPush(inputs, (Unit() - 0.5) * 2000.0)
+        VecPush(inputs, (Unit() - 0.5) * 2e-10)
+        VecPush(inputs, cast(float64)(cast(s64)(Next() % 101) - 50) / 2.0)
+        VecPush(inputs, 1.0 + (Unit() - 0.5) * 1e-6)
+        u := Unit()
+        e := cast(s64)(Next() % 2200) - 1100
+        VecPush(inputs, Math.GoMathLdexp(u, e))
+    }
+}
+
+UnaryAt :: (which: s64, x: float64) -> float64 {
+    if which == 0 { return Math.GoMathAbs(x) }
+    if which == 1 { return Math.GoMathAcos(x) }
+    if which == 2 { return Math.GoMathAcosh(x) }
+    if which == 3 { return Math.GoMathAsin(x) }
+    if which == 4 { return Math.GoMathAsinh(x) }
+    if which == 5 { return Math.GoMathAtan(x) }
+    if which == 6 { return Math.GoMathAtanh(x) }
+    if which == 7 { return Math.GoMathCbrt(x) }
+    if which == 8 { return Math.GoMathCeil(x) }
+    if which == 9 { return Math.GoMathCos(x) }
+    if which == 10 { return Math.GoMathCosh(x) }
+    if which == 11 { return Math.GoMathErf(x) }
+    if which == 12 { return Math.GoMathErfc(x) }
+    if which == 13 { return Math.GoMathErfcinv(x) }
+    if which == 14 { return Math.GoMathErfinv(x) }
+    if which == 15 { return Math.GoMathExp(x) }
+    if which == 16 { return Math.GoMathExp2(x) }
+    if which == 17 { return Math.GoMathExpm1(x) }
+    if which == 18 { return Math.GoMathFloor(x) }
+    if which == 19 { return Math.GoMathGamma(x) }
+    if which == 20 { return Math.GoMathJ0(x) }
+    if which == 21 { return Math.GoMathJ1(x) }
+    if which == 22 { return Math.GoMathLog(x) }
+    if which == 23 { return Math.GoMathLog10(x) }
+    if which == 24 { return Math.GoMathLog1p(x) }
+    if which == 25 { return Math.GoMathLog2(x) }
+    if which == 26 { return Math.GoMathLogb(x) }
+    if which == 27 { return Math.GoMathRound(x) }
+    if which == 28 { return Math.GoMathRoundToEven(x) }
+    if which == 29 { return Math.GoMathSin(x) }
+    if which == 30 { return Math.GoMathSinh(x) }
+    if which == 31 { return Math.GoMathSqrt(x) }
+    if which == 32 { return Math.GoMathTan(x) }
+    if which == 33 { return Math.GoMathTanh(x) }
+    if which == 34 { return Math.GoMathTrunc(x) }
+    if which == 35 { return Math.GoMathY0(x) }
+    return Math.GoMathY1(x)
+}
+
+BinaryAt :: (which: s64, x: float64, y: float64) -> float64 {
+    if which == 0 { return Math.GoMathAtan2(x, y) }
+    if which == 1 { return Math.GoMathCopysign(x, y) }
+    if which == 2 { return Math.GoMathDim(x, y) }
+    if which == 3 { return Math.GoMathHypot(x, y) }
+    if which == 4 { return Math.GoMathMax(x, y) }
+    if which == 5 { return Math.GoMathMin(x, y) }
+    if which == 6 { return Math.GoMathMod(x, y) }
+    if which == 7 { return Math.GoMathNextafter(x, y) }
+    if which == 8 { return Math.GoMathPow(x, y) }
+    return Math.GoMathRemainder(x, y)
+}
+
+Multi :: (h: *Hash, x: float64) {
+    count := inputs.count
+    fr, e := Math.GoMathFrexp(x)
+    F(h, fr)
+    I(h, e)
+    ip, fp := Math.GoMathModf(x)
+    F(h, ip)
+    F(h, fp)
+    s, c := Math.GoMathSincos(x)
+    F(h, s)
+    F(h, c)
+    lg, sg := Math.GoMathLgamma(x)
+    F(h, lg)
+    I(h, sg)
+    I(h, Math.GoMathIlogb(x))
+    B(h, Math.GoMathSignbit(x))
+    B(h, Math.GoMathIsNaN(x))
+    B(h, Math.GoMathIsInf(x, -1))
+    B(h, Math.GoMathIsInf(x, 0))
+    B(h, Math.GoMathIsInf(x, 1))
+    Add(h, Math.GoMathFloat64bits(x))
+    F32(h, cast(float32)x)
+    Add(h, 0)
+    ks: [12]s64 = .[-1080, -1074, -1022, -60, -1, 0, 1, 7, 60, 1023, 1024, 2000]
+    for k: cast(s64)0..11 { F(h, Math.GoMathLdexp(x, ks[k])) }
+    F(h, Math.GoMathFMA(x, inputs[(count / 2 + 1) % count], inputs[(count / 3 + 2) % count]))
+}
+
+BitsWord :: (h: *Hash, gc: *Runtime.GoContext, index: s64) {
+    x := words[index]
+    y := words[(index * 7 + 3) % words.count]
+    k := cast(s64)(Next() % 141) - 70
+    I(h, Bits.GoBitsLeadingZeros(x))
+    I(h, Bits.GoBitsLeadingZeros8(cast(u8)x) + Bits.GoBitsLeadingZeros16(cast(u16)x) * 3 + Bits.GoBitsLeadingZeros32(cast(u32)x) * 7)
+    I(h, Bits.GoBitsTrailingZeros(x))
+    I(h, Bits.GoBitsTrailingZeros8(cast(u8)x) + Bits.GoBitsTrailingZeros16(cast(u16)x) * 3 + Bits.GoBitsTrailingZeros32(cast(u32)x) * 7)
+    I(h, Bits.GoBitsOnesCount(x))
+    I(h, Bits.GoBitsOnesCount8(cast(u8)x) + Bits.GoBitsOnesCount16(cast(u16)x) * 3 + Bits.GoBitsOnesCount32(cast(u32)x) * 7)
+    I(h, Bits.GoBitsLen(x))
+    I(h, Bits.GoBitsLen8(cast(u8)x) + Bits.GoBitsLen16(cast(u16)x) * 3 + Bits.GoBitsLen32(cast(u32)x) * 7)
+    Add(h, Bits.GoBitsRotateLeft(x, k))
+    Add(h, cast(u64)Bits.GoBitsRotateLeft8(cast(u8)x, k) | (cast(u64)Bits.GoBitsRotateLeft16(cast(u16)x, k) << 8) | (cast(u64)Bits.GoBitsRotateLeft32(cast(u32)x, k) << 24))
+    Add(h, Bits.GoBitsReverse(x))
+    Add(h, cast(u64)Bits.GoBitsReverse8(cast(u8)x) | (cast(u64)Bits.GoBitsReverse16(cast(u16)x) << 8) | (cast(u64)Bits.GoBitsReverse32(cast(u32)x) << 24))
+    Add(h, Bits.GoBitsReverseBytes(x))
+    Add(h, cast(u64)Bits.GoBitsReverseBytes16(cast(u16)x) | (cast(u64)Bits.GoBitsReverseBytes32(cast(u32)x) << 16))
+    for carry: cast(u64)0..1 {
+        s, co := Bits.GoBitsAdd(x, y, carry)
+        Add(h, s)
+        Add(h, co)
+        s32, co32 := Bits.GoBitsAdd32(cast(u32)x, cast(u32)y, cast(u32)carry)
+        Add(h, (cast(u64)s32 << 1) | cast(u64)co32)
+        d, bo := Bits.GoBitsSub(x, y, carry)
+        Add(h, d)
+        Add(h, bo)
+        d32, bo32 := Bits.GoBitsSub32(cast(u32)x, cast(u32)y, cast(u32)carry)
+        Add(h, (cast(u64)d32 << 1) | cast(u64)bo32)
+    }
+    hi, lo := Bits.GoBitsMul(x, y)
+    Add(h, hi)
+    Add(h, lo)
+    h32, l32 := Bits.GoBitsMul32(cast(u32)x, cast(u32)y)
+    Add(h, (cast(u64)h32 << 32) | cast(u64)l32)
+    if y != 0 {
+        q, rem := Bits.GoBitsDiv(gc, x % y, Next(), y)
+        Add(h, q)
+        Add(h, rem)
+        Add(h, Bits.GoBitsRem(gc, x, Next(), y))
+    }
+    if cast(u32)y != 0 {
+        q32, rem32 := Bits.GoBitsDiv32(gc, cast(u32)x % cast(u32)y, cast(u32)Next(), cast(u32)y)
+        Add(h, (cast(u64)q32 << 32) | cast(u64)rem32)
+        Add(h, cast(u64)Bits.GoBitsRem32(gc, cast(u32)x, cast(u32)Next(), cast(u32)y))
+    }
+}
+
+Rows :: (gc: *Runtime.GoContext) {
+    row: s64 = 0
+    count := inputs.count
+    for which: cast(s64)0..36 {
+        h := Start()
+        for index: cast(s64)0..count - 1 { F(*h, UnaryAt(which, inputs[index])) }
+        Check(row, h.value)
+        row += 1
+    }
+    for which: cast(s64)0..9 {
+        h := Start()
+        for index: cast(s64)0..count - 1 {
+            a := inputs[index]
+            F(*h, BinaryAt(which, a, inputs[(index * 7 + 3) % count]))
+            F(*h, BinaryAt(which, a, inputs[(index * 13 + 11) % count]))
+            F(*h, BinaryAt(which, inputs[(index * 5 + 1) % count], a))
+        }
+        Check(row, h.value)
+        row += 1
+    }
+    h := Start()
+    for index: cast(s64)0..count - 1 { Multi(*h, inputs[index]) }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    for index: cast(s64)0..count - 1 {
+        a := inputs[index]
+        b := inputs[(index * 7 + 3) % count]
+        c := inputs[(index * 11 + 5) % count]
+        F(*h, Math.GoMathFMA(a, b, c))
+        F(*h, Math.GoMathFMA(a, a, -a * a))
+        F32(*h, Math.GoMathNextafter32(cast(float32)a, cast(float32)b))
+        F32(*h, Math.GoMathFloat32frombits(cast(u32)Math.GoMathFloat64bits(a)))
+    }
+    n: s64 = -330
+    while n <= 330 {
+        F(*h, Math.GoMathPow10(n))
+        n += 1
+    }
+    F(*h, Math.GoMathInf(1))
+    F(*h, Math.GoMathInf(-1))
+    F(*h, Math.GoMathInf(0))
+    Add(*h, Math.GoMathFloat64bits(Math.GoMathNaN()))
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    limit: s64 = ifx fullMode then count else cast(s64)40
+    orders: [11]s64 = .[-5, -3, -2, -1, 0, 1, 2, 3, 7, 12, 40]
+    for index: cast(s64)0..limit - 1 {
+        for o: cast(s64)0..10 {
+            F(*h, Math.GoMathJn(orders[o], inputs[index]))
+            F(*h, Math.GoMathYn(orders[o], inputs[index]))
+        }
+    }
+    Check(row, h.value)
+    row += 1
+    h = Start()
+    edges: [13]u64 = .[0, 1, 2, 3, 128, 255, 32768, 65535, 2147483648, 4294967295, 9223372036854775808, 18446744073709551615, 81985529216486895]
+    for index: cast(s64)0..12 { VecPush(words, edges[index]) }
+    total: s64 = ifx fullMode then cast(s64)20000 else cast(s64)100
+    for index: cast(s64)0..total - 1 {
+        VecPush(words, Next())
+        shifted := Next()
+        VecPush(words, shifted >> (Next() % 64))
+    }
+    for index: cast(s64)0..words.count - 1 { BitsWord(*h, gc, index) }
+    Check(row, h.value)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    Inputs()
+    Rows(gc)
+    VecFree(inputs)
+    VecFree(words)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

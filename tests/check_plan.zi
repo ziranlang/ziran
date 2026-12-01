@@ -125,7 +125,7 @@ check_programs: [77]CheckProgram = .[
     .{name = "go_exports", source = "go_exports_cases.zi", cost = 25},
     .{name = "go_roundtrip", source = "go_roundtrip_cases.zi", cost = 25},
     .{name = "go_semantics", source = "go_semantics_cases.zi", cost = 20},
-    .{name = "go_runtime_heap", source = "go_runtime_cases.zi", cost = 32},
+    .{name = "go_runtime_heap", source = "go_runtime_cases.zi", cost = 34},
     .{name = "install_user", source = "install_user_cases.zi"},
     .{name = "lowered_exec", source = "lowered_exec_cases.zi", cost = 80, module_path = "cmd"},
     .{name = "module_root_capacity", source = "module_root_capacity_cases.zi"},

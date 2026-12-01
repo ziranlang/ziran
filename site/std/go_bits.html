@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="API reference for the Ziran std/go_bits module."><title>std/go_bits · Ziran</title><link rel="canonical" href="https://ziran-lang.org/std/go_bits"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html" aria-current="page">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
+<main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../modules.html#std">Modules</a> / Standard library</p><h1>std/go_bits</h1><p class="module-meta"><span class="status-badge is-in-progress">In progress</span> <span class="module-target">Needs: Host capability.</span> Available on master (Unreleased).</p></div>
+<div class="article-grid"><aside class="page-toc"><strong>Declarations</strong><a href="#GoBitsLen64">GoBitsLen64</a><a href="#GoBitsLen">GoBitsLen</a><a href="#GoBitsLen32">GoBitsLen32</a><a href="#GoBitsLen16">GoBitsLen16</a><a href="#GoBitsLen8">GoBitsLen8</a><a href="#GoBitsLeadingZeros">GoBitsLeadingZeros</a><a href="#GoBitsLeadingZeros64">GoBitsLeadingZeros64</a><a href="#GoBitsLeadingZeros32">GoBitsLeadingZeros32</a><a href="#GoBitsLeadingZeros16">GoBitsLeadingZeros16</a><a href="#GoBitsLeadingZeros8">GoBitsLeadingZeros8</a><a href="#GoBitsTrailingZeros64">GoBitsTrailingZeros64</a><a href="#GoBitsTrailingZeros">GoBitsTrailingZeros</a><a href="#GoBitsTrailingZeros32">GoBitsTrailingZeros32</a><a href="#GoBitsTrailingZeros16">GoBitsTrailingZeros16</a><a href="#GoBitsTrailingZeros8">GoBitsTrailingZeros8</a><a href="#GoBitsOnesCount64">GoBitsOnesCount64</a><a href="#GoBitsOnesCount">GoBitsOnesCount</a><a href="#GoBitsOnesCount32">GoBitsOnesCount32</a><a href="#GoBitsOnesCount16">GoBitsOnesCount16</a><a href="#GoBitsOnesCount8">GoBitsOnesCount8</a><a href="#GoBitsRotateLeft">GoBitsRotateLeft</a><a href="#GoBitsRotateLeft64">GoBitsRotateLeft64</a><a href="#GoBitsRotateLeft32">GoBitsRotateLeft32</a><a href="#GoBitsRotateLeft16">GoBitsRotateLeft16</a><a href="#GoBitsRotateLeft8">GoBitsRotateLeft8</a><a href="#GoBitsReverseBytes64">GoBitsReverseBytes64</a><a href="#GoBitsReverseBytes">GoBitsReverseBytes</a><a href="#GoBitsReverseBytes32">GoBitsReverseBytes32</a><a href="#GoBitsReverseBytes16">GoBitsReverseBytes16</a><a href="#GoBitsReverse64">GoBitsReverse64</a><a href="#GoBitsReverse">GoBitsReverse</a><a href="#GoBitsReverse32">GoBitsReverse32</a><a href="#GoBitsReverse16">GoBitsReverse16</a><a href="#GoBitsReverse8">GoBitsReverse8</a><a href="#GoBitsAdd64">GoBitsAdd64</a><a href="#GoBitsAdd">GoBitsAdd</a><a href="#GoBitsAdd32">GoBitsAdd32</a><a href="#GoBitsSub64">GoBitsSub64</a><a href="#GoBitsSub">GoBitsSub</a><a href="#GoBitsSub32">GoBitsSub32</a><a href="#GoBitsMul64">GoBitsMul64</a><a href="#GoBitsMul">GoBitsMul</a><a href="#GoBitsMul32">GoBitsMul32</a><a href="#GoBitsDiv64">GoBitsDiv64</a><a href="#GoBitsDiv">GoBitsDiv</a><a href="#GoBitsDiv32">GoBitsDiv32</a><a href="#GoBitsRem64">GoBitsRem64</a><a href="#GoBitsRem">GoBitsRem</a><a href="#GoBitsRem32">GoBitsRem32</a></aside><div class="article-body api-body">
+<section><p>Import with <code>#import "std/go_bits"</code>.</p><div class="api-list">
+<div id="GoBitsLen64"><code>GoBitsLen64 :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsLen"><code>GoBitsLen :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsLen32"><code>GoBitsLen32 :: (x: u32) -&gt; s64</code></div>
+<div id="GoBitsLen16"><code>GoBitsLen16 :: (x: u16) -&gt; s64</code></div>
+<div id="GoBitsLen8"><code>GoBitsLen8 :: (x: u8) -&gt; s64</code></div>
+<div id="GoBitsLeadingZeros"><code>GoBitsLeadingZeros :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsLeadingZeros64"><code>GoBitsLeadingZeros64 :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsLeadingZeros32"><code>GoBitsLeadingZeros32 :: (x: u32) -&gt; s64</code></div>
+<div id="GoBitsLeadingZeros16"><code>GoBitsLeadingZeros16 :: (x: u16) -&gt; s64</code></div>
+<div id="GoBitsLeadingZeros8"><code>GoBitsLeadingZeros8 :: (x: u8) -&gt; s64</code></div>
+<div id="GoBitsTrailingZeros64"><code>GoBitsTrailingZeros64 :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsTrailingZeros"><code>GoBitsTrailingZeros :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsTrailingZeros32"><code>GoBitsTrailingZeros32 :: (x: u32) -&gt; s64</code></div>
+<div id="GoBitsTrailingZeros16"><code>GoBitsTrailingZeros16 :: (x: u16) -&gt; s64</code></div>
+<div id="GoBitsTrailingZeros8"><code>GoBitsTrailingZeros8 :: (x: u8) -&gt; s64</code></div>
+<div id="GoBitsOnesCount64"><code>GoBitsOnesCount64 :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsOnesCount"><code>GoBitsOnesCount :: (x: u64) -&gt; s64</code></div>
+<div id="GoBitsOnesCount32"><code>GoBitsOnesCount32 :: (x: u32) -&gt; s64</code></div>
+<div id="GoBitsOnesCount16"><code>GoBitsOnesCount16 :: (x: u16) -&gt; s64</code></div>
+<div id="GoBitsOnesCount8"><code>GoBitsOnesCount8 :: (x: u8) -&gt; s64</code></div>
+<div id="GoBitsRotateLeft"><code>GoBitsRotateLeft :: (x: u64, k: s64) -&gt; u64</code></div>
+<div id="GoBitsRotateLeft64"><code>GoBitsRotateLeft64 :: (x: u64, k: s64) -&gt; u64</code></div>
+<div id="GoBitsRotateLeft32"><code>GoBitsRotateLeft32 :: (x: u32, k: s64) -&gt; u32</code></div>
+<div id="GoBitsRotateLeft16"><code>GoBitsRotateLeft16 :: (x: u16, k: s64) -&gt; u16</code></div>
+<div id="GoBitsRotateLeft8"><code>GoBitsRotateLeft8 :: (x: u8, k: s64) -&gt; u8</code></div>
+<div id="GoBitsReverseBytes64"><code>GoBitsReverseBytes64 :: (x: u64) -&gt; u64</code></div>
+<div id="GoBitsReverseBytes"><code>GoBitsReverseBytes :: (x: u64) -&gt; u64</code></div>
+<div id="GoBitsReverseBytes32"><code>GoBitsReverseBytes32 :: (x: u32) -&gt; u32</code></div>
+<div id="GoBitsReverseBytes16"><code>GoBitsReverseBytes16 :: (x: u16) -&gt; u16</code></div>
+<div id="GoBitsReverse64"><code>GoBitsReverse64 :: (x: u64) -&gt; u64</code></div>
+<div id="GoBitsReverse"><code>GoBitsReverse :: (x: u64) -&gt; u64</code></div>
+<div id="GoBitsReverse32"><code>GoBitsReverse32 :: (x: u32) -&gt; u32</code></div>
+<div id="GoBitsReverse16"><code>GoBitsReverse16 :: (x: u16) -&gt; u16</code></div>
+<div id="GoBitsReverse8"><code>GoBitsReverse8 :: (x: u8) -&gt; u8</code></div>
+<div id="GoBitsAdd64"><code>GoBitsAdd64 :: (x: u64, y: u64, carry: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsAdd"><code>GoBitsAdd :: (x: u64, y: u64, carry: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsAdd32"><code>GoBitsAdd32 :: (x: u32, y: u32, carry: u32) -&gt; (u32, u32)</code></div>
+<div id="GoBitsSub64"><code>GoBitsSub64 :: (x: u64, y: u64, borrow: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsSub"><code>GoBitsSub :: (x: u64, y: u64, borrow: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsSub32"><code>GoBitsSub32 :: (x: u32, y: u32, borrow: u32) -&gt; (u32, u32)</code></div>
+<div id="GoBitsMul64"><code>GoBitsMul64 :: (x: u64, y: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsMul"><code>GoBitsMul :: (x: u64, y: u64) -&gt; (u64, u64)</code></div>
+<div id="GoBitsMul32"><code>GoBitsMul32 :: (x: u32, y: u32) -&gt; (u32, u32)</code></div>
+<div id="GoBitsDiv64"><code>GoBitsDiv64 :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -&gt; (u64, u64)</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBitsDiv"><code>GoBitsDiv :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -&gt; (u64, u64)</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBitsDiv32"><code>GoBitsDiv32 :: (gc: *GoContext, hi: u32, lo: u32, y: u32) -&gt; (u32, u32)</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBitsRem64"><code>GoBitsRem64 :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -&gt; u64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBitsRem"><code>GoBitsRem :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -&gt; u64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBitsRem32"><code>GoBitsRem32 :: (gc: *GoContext, hi: u32, lo: u32, y: u32) -&gt; u32</code><p class="api-note">Needs a host capability.</p></div>
+</div><p><a class="text-link" href="https://github.com/ziranlang/ziran/blob/master/std/go_bits.zi">Source ↗</a> · <a class="text-link" href="../modules.html#std">All modules</a></p></section>
+</div></div></main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

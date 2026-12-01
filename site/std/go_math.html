@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="API reference for the Ziran std/go_math module."><title>std/go_math · Ziran</title><link rel="canonical" href="https://ziran-lang.org/std/go_math"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html" aria-current="page">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
+<main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../modules.html#std">Modules</a> / Standard library</p><h1>std/go_math</h1><p class="module-meta"><span class="status-badge is-in-progress">In progress</span> Available on master (Unreleased).</p></div>
+<div class="article-grid"><aside class="page-toc"><strong>Declarations</strong><a href="#GoMathFloat64bits">GoMathFloat64bits</a><a href="#GoMathFloat64frombits">GoMathFloat64frombits</a><a href="#GoMathFloat32bits">GoMathFloat32bits</a><a href="#GoMathFloat32frombits">GoMathFloat32frombits</a><a href="#GoMathAbs">GoMathAbs</a><a href="#GoMathCopysign">GoMathCopysign</a><a href="#GoMathSignbit">GoMathSignbit</a><a href="#GoMathInf">GoMathInf</a><a href="#GoMathNaN">GoMathNaN</a><a href="#GoMathIsNaN">GoMathIsNaN</a><a href="#GoMathIsInf">GoMathIsInf</a><a href="#GoMathSqrt">GoMathSqrt</a><a href="#GoMathTrunc">GoMathTrunc</a><a href="#GoMathModf">GoMathModf</a><a href="#GoMathFloor">GoMathFloor</a><a href="#GoMathCeil">GoMathCeil</a><a href="#GoMathRound">GoMathRound</a><a href="#GoMathRoundToEven">GoMathRoundToEven</a><a href="#GoMathFrexp">GoMathFrexp</a><a href="#GoMathLdexp">GoMathLdexp</a><a href="#GoMathMod">GoMathMod</a><a href="#GoMathRemainder">GoMathRemainder</a><a href="#GoMathDim">GoMathDim</a><a href="#GoMathMax">GoMathMax</a><a href="#GoMathMin">GoMathMin</a><a href="#GoMathNextafter">GoMathNextafter</a><a href="#GoMathNextafter32">GoMathNextafter32</a><a href="#GoMathPow10">GoMathPow10</a><a href="#GoMathLogb">GoMathLogb</a><a href="#GoMathIlogb">GoMathIlogb</a><a href="#GoMathExp">GoMathExp</a><a href="#GoMathExp2">GoMathExp2</a><a href="#GoMathExpm1">GoMathExpm1</a><a href="#GoMathLog">GoMathLog</a><a href="#GoMathLog10">GoMathLog10</a><a href="#GoMathLog2">GoMathLog2</a><a href="#GoMathLog1p">GoMathLog1p</a><a href="#GoMathPow">GoMathPow</a><a href="#GoMathHypot">GoMathHypot</a><a href="#GoMathCbrt">GoMathCbrt</a><a href="#GoMathCos">GoMathCos</a><a href="#GoMathSin">GoMathSin</a><a href="#GoMathSincos">GoMathSincos</a><a href="#GoMathTan">GoMathTan</a><a href="#GoMathAsin">GoMathAsin</a><a href="#GoMathAcos">GoMathAcos</a><a href="#GoMathAtan">GoMathAtan</a><a href="#GoMathAtan2">GoMathAtan2</a><a href="#GoMathSinh">GoMathSinh</a><a href="#GoMathCosh">GoMathCosh</a><a href="#GoMathTanh">GoMathTanh</a><a href="#GoMathAsinh">GoMathAsinh</a><a href="#GoMathAcosh">GoMathAcosh</a><a href="#GoMathAtanh">GoMathAtanh</a><a href="#GoMathFMA">GoMathFMA</a><a href="#ErfTail">ErfTail</a><a href="#ErfExp">ErfExp</a><a href="#GoMathErf">GoMathErf</a><a href="#GoMathErfc">GoMathErfc</a><a href="#GoMathErfinv">GoMathErfinv</a><a href="#GoMathErfcinv">GoMathErfcinv</a><a href="#GoMathGamma">GoMathGamma</a><a href="#GoMathLgamma">GoMathLgamma</a><a href="#GoMathJ0">GoMathJ0</a><a href="#GoMathY0">GoMathY0</a><a href="#GoMathJ1">GoMathJ1</a><a href="#GoMathY1">GoMathY1</a><a href="#GoMathJn">GoMathJn</a><a href="#GoMathYn">GoMathYn</a></aside><div class="article-body api-body">
+<section><p>Import with <code>#import "std/go_math"</code>.</p><div class="api-list">
+<div id="GoMathFloat64bits"><code>GoMathFloat64bits :: (f: float64) -&gt; u64</code></div>
+<div id="GoMathFloat64frombits"><code>GoMathFloat64frombits :: (b: u64) -&gt; float64</code></div>
+<div id="GoMathFloat32bits"><code>GoMathFloat32bits :: (f: float32) -&gt; u32</code></div>
+<div id="GoMathFloat32frombits"><code>GoMathFloat32frombits :: (b: u32) -&gt; float32</code></div>
+<div id="GoMathAbs"><code>GoMathAbs :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathCopysign"><code>GoMathCopysign :: (f: float64, sign: float64) -&gt; float64</code></div>
+<div id="GoMathSignbit"><code>GoMathSignbit :: (x: float64) -&gt; bool</code></div>
+<div id="GoMathInf"><code>GoMathInf :: (sign: s64) -&gt; float64</code></div>
+<div id="GoMathNaN"><code>GoMathNaN :: () -&gt; float64</code></div>
+<div id="GoMathIsNaN"><code>GoMathIsNaN :: (f: float64) -&gt; bool</code></div>
+<div id="GoMathIsInf"><code>GoMathIsInf :: (f: float64, sign: s64) -&gt; bool</code></div>
+<div id="GoMathSqrt"><code>GoMathSqrt :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathTrunc"><code>GoMathTrunc :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathModf"><code>GoMathModf :: (f: float64) -&gt; (float64, float64)</code></div>
+<div id="GoMathFloor"><code>GoMathFloor :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathCeil"><code>GoMathCeil :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathRound"><code>GoMathRound :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathRoundToEven"><code>GoMathRoundToEven :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathFrexp"><code>GoMathFrexp :: (f: float64) -&gt; (float64, s64)</code></div>
+<div id="GoMathLdexp"><code>GoMathLdexp :: (frac: float64, exp: s64) -&gt; float64</code></div>
+<div id="GoMathMod"><code>GoMathMod :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathRemainder"><code>GoMathRemainder :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathDim"><code>GoMathDim :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathMax"><code>GoMathMax :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathMin"><code>GoMathMin :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathNextafter"><code>GoMathNextafter :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathNextafter32"><code>GoMathNextafter32 :: (x: float32, y: float32) -&gt; float32</code></div>
+<div id="GoMathPow10"><code>GoMathPow10 :: (n: s64) -&gt; float64</code></div>
+<div id="GoMathLogb"><code>GoMathLogb :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathIlogb"><code>GoMathIlogb :: (x: float64) -&gt; s64</code></div>
+<div id="GoMathExp"><code>GoMathExp :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathExp2"><code>GoMathExp2 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathExpm1"><code>GoMathExpm1 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathLog"><code>GoMathLog :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathLog10"><code>GoMathLog10 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathLog2"><code>GoMathLog2 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathLog1p"><code>GoMathLog1p :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathPow"><code>GoMathPow :: (x: float64, y: float64) -&gt; float64</code></div>
+<div id="GoMathHypot"><code>GoMathHypot :: (p: float64, q: float64) -&gt; float64</code></div>
+<div id="GoMathCbrt"><code>GoMathCbrt :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathCos"><code>GoMathCos :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathSin"><code>GoMathSin :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathSincos"><code>GoMathSincos :: (x: float64) -&gt; (float64, float64)</code></div>
+<div id="GoMathTan"><code>GoMathTan :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAsin"><code>GoMathAsin :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAcos"><code>GoMathAcos :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAtan"><code>GoMathAtan :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAtan2"><code>GoMathAtan2 :: (y: float64, x: float64) -&gt; float64</code></div>
+<div id="GoMathSinh"><code>GoMathSinh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathCosh"><code>GoMathCosh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathTanh"><code>GoMathTanh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAsinh"><code>GoMathAsinh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAcosh"><code>GoMathAcosh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathAtanh"><code>GoMathAtanh :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathFMA"><code>GoMathFMA :: (x: float64, y: float64, z: float64) -&gt; float64</code></div>
+<div id="ErfTail"><code>ErfTail :: (x: float64) -&gt; (float64, float64)</code></div>
+<div id="ErfExp"><code>ErfExp :: (x: float64, R: float64, S: float64) -&gt; float64</code></div>
+<div id="GoMathErf"><code>GoMathErf :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathErfc"><code>GoMathErfc :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathErfinv"><code>GoMathErfinv :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathErfcinv"><code>GoMathErfcinv :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathGamma"><code>GoMathGamma :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathLgamma"><code>GoMathLgamma :: (x: float64) -&gt; (float64, s64)</code></div>
+<div id="GoMathJ0"><code>GoMathJ0 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathY0"><code>GoMathY0 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathJ1"><code>GoMathJ1 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathY1"><code>GoMathY1 :: (x: float64) -&gt; float64</code></div>
+<div id="GoMathJn"><code>GoMathJn :: (n: s64, x: float64) -&gt; float64</code></div>
+<div id="GoMathYn"><code>GoMathYn :: (n: s64, x: float64) -&gt; float64</code></div>
+</div><p><a class="text-link" href="https://github.com/ziranlang/ziran/blob/master/std/go_math.zi">Source ↗</a> · <a class="text-link" href="../modules.html#std">All modules</a></p></section>
+</div></div></main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

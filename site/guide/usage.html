@@ -1291,6 +1291,14 @@ are not included. <code>AppendRune</code>, <code>utf16.Encode</code> and <code>u
 managed slices with Go's capacities. <code>GoSliceGrow</code> in <code>std/go_runtime_values</code>
 is Go's <code>append</code> growth for any element layout; the old slice must stay rooted
 while it runs.</p>
+<p><code>std/go_bits</code> and <code>std/go_math</code> carry Go's <code>math/bits</code> and <code>math</code> behind a
+<code>GoBits</code> or <code>GoMath</code> prefix. <code>go_math</code> is Go's portable implementation, the
+code Go runs on wasm, so every result matches that code bit for bit on every
+target. Go on amd64 uses assembly for <code>Exp</code> and <code>Log</code>, and through them <code>Pow</code>,
+<code>Log10</code>, the hyperbolic functions, <code>Erf</code>, <code>Erfc</code>, <code>Gamma</code>, <code>Lgamma</code> and the
+Bessel functions; those results can differ from it in the last bit. <code>GoBitsDiv</code>,
+<code>GoBitsRem</code> and their 32- and 64-bit forms take the context for Go's divide
+and overflow panics.</p>
 <p>A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints <code>panic:</code> and Go's
 runtime message and ends the program with status 2, through <code>Fail</code> on the ZX
@@ -1862,7 +1870,12 @@ functions keep their C symbol through <code>#program_export</code>.
 Array fields in record initializers convert to element-typed literals such as
 <code>s32.[30, 1]</code>, padded with zeros to the field length as C does.
 Structs and unions declared inside a function, named or anonymous, convert to
-module records named after the function, such as <code>c2zi_record_main_item</code>.</p>
+module records named after the function, such as <code>c2zi_record_main_item</code>.
+<code>static</code> locals convert to file-private globals named after the function, such
+as <code>c2zi_static_counter_calls</code>, and <code>static const</code> tables, including records with
+string fields, convert to file-private globals with typed initializers. The
+module startup that zi2c and zi2go emit for such initializers converts back to
+the global's initializer.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions

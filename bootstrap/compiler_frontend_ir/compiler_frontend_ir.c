@@ -4626,6 +4626,20 @@ SymbolLookupsChanged(void)
     compiler_frontend_ir_CompilerAtomicFlagClear(&(symbol_lookup_lock));
 }
 
+size_t
+SymbolLookupsGeneration(void)
+{
+    (void)sizeof("ziran.c.export-root");
+    while (true) {
+        bool value_0 = compiler_frontend_ir_CompilerAtomicFlagTestAndSet(&(symbol_lookup_lock));
+        if (!(value_0 != false)) { break; }
+    }
+    SymbolLookups* value_1 = compiler_frontend_ir_thread_symbol_lookups(zir_foreign_compiler_frontend_ir__CompilerThreadStateAddress());
+    size_t generation = value_1->generation;
+    compiler_frontend_ir_CompilerAtomicFlagClear(&(symbol_lookup_lock));
+    return generation;
+}
+
 static size_t
 compiler_frontend_ir_symbol_lookup_slot(SymbolLookup* items, size_t slots, ZirModule* module, uint8_t* name, uint8_t* path, int32_t kind)
 {

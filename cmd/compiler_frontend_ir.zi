@@ -1774,6 +1774,15 @@ SymbolLookupsChanged :: () {
     CompilerAtomicFlagClear(*symbol_lookup_lock)
 }
 
+#program_export "SymbolLookupsGeneration"
+SymbolLookupsGeneration :: () -> usize {
+    while CompilerAtomicFlagTestAndSet(*symbol_lookup_lock) != false {
+    }
+    generation: usize = (thread_symbol_lookups(CompilerThreadStateAddress())).generation
+    CompilerAtomicFlagClear(*symbol_lookup_lock)
+    return generation
+}
+
 
 #scope_file
 symbol_lookup_slot :: (items: *SymbolLookup, slots: usize, module: *IR.ZirModule, name: *u8, path: *u8, kind: s32) -> usize {

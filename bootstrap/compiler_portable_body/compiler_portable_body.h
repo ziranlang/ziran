@@ -9,6 +9,10 @@
 #define ZIRAN_TYPE_FORWARD_BodyMemoSlot
 typedef struct BodyMemoSlot BodyMemoSlot;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_BodyAnswer
+#define ZIRAN_TYPE_FORWARD_BodyAnswer
+typedef struct BodyAnswer BodyAnswer;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_BodyMemo
 #define ZIRAN_TYPE_FORWARD_BodyMemo
 typedef struct BodyMemo BodyMemo;
@@ -62,9 +66,20 @@ struct BodyMemoSlot {
     int32_t answer;
 };
 
+struct BodyAnswer {
+    ZirModule* module;
+    ZirFunction* fn;
+    uint64_t context;
+    size_t generation;
+    int32_t stmt_count;
+    int32_t expr_count;
+    int32_t answer;
+};
+
 struct BodyMemo {
     uint32_t pass;
     BodyMemoSlot slots[512];
+    BodyAnswer bodies[1024];
 };
 #ifdef ZIRAN_COMPILER_PORTABLE_BODY_H_PRIVATE
 

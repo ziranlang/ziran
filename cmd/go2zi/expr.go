@@ -638,6 +638,10 @@ func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
 
 func (c *converter) builtin(e *ast.CallExpr, name string) string {
 	switch name {
+	case "min", "max":
+		if !c.active.generated {
+			return c.nativeMinMax(e, name)
+		}
 	case "len", "cap":
 		return c.collectionSize(e, name)
 	case "print", "println":

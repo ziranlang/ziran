@@ -2019,6 +2019,11 @@ escaping closures, direct channel operations, labels, Go generics, cgo and assem
 conversion gaps. See [implementation status](IMPLEMENTATION_STATUS.md#go-source-conversion)
 for the tested scope and target contracts.
 
+Native Go integer `min` and `max` calls use the checked operand type,
+evaluate every operand once, and preserve signed and unsigned comparisons.
+Constant calls are folded by the Go checker. Runtime float extrema (including
+NaN and signed zero) and string extrema still report unsupported diagnostics.
+
 ## Convert C source and translate between C and Go
 
 Build the converters with `make c2zi c2go go2c`. The matching install targets

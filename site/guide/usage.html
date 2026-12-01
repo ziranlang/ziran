@@ -1800,6 +1800,10 @@ template, compile-time declarations, checks and source locations. General
 escaping closures, direct channel operations, labels, Go generics, cgo and assembly have
 conversion gaps. See <a href="implementation-status.html#go-source-conversion">implementation status</a>
 for the tested scope and target contracts.</p>
+<p>Native Go integer <code>min</code> and <code>max</code> calls use the checked operand type,
+evaluate every operand once, and preserve signed and unsigned comparisons.
+Constant calls are folded by the Go checker. Runtime float extrema (including
+NaN and signed zero) and string extrema still report unsupported diagnostics.</p>
 <h2 id="convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</h2>
 <p>Build the converters with <code>make c2zi c2go go2c</code>. The matching install targets
 are <code>install-c2zi</code>, <code>install-c2go</code> and <code>install-go2c</code>. Install <code>go2zi</code> as well

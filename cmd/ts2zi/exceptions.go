@@ -615,7 +615,7 @@ func (l *lowerer) scalarCarrier(node *ast.Node) bool {
 }
 
 func (l *lowerer) rootedCompletionFrame() bool {
-	return (len(l.classes) != 0 || l.numericArrays) && l.frame != nil
+	return l.closureValues && l.frame != nil
 }
 
 func (l *lowerer) routeReturn(node *ast.Node) bool {

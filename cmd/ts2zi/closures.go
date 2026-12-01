@@ -35,11 +35,12 @@ type closureScope struct {
 }
 
 type bindingCell struct {
-	cell        bool
-	root        bool
-	rootIndex   int
-	variable    string
-	initialized bool
+	cell          bool
+	root          bool
+	rootIndex     int
+	variable      string
+	initialized   bool
+	moduleLexical bool
 }
 
 func (l *lowerer) closuresOperation(name string) string {
@@ -52,9 +53,16 @@ func (l *lowerer) closureTemp(prefix string) string {
 	return fmt.Sprintf("%s_%d", prefix, l.closureStages)
 }
 
-func (l *lowerer) closureSite(node *ast.Node) string {
-	span := l.span(node)
-	return fmt.Sprintf(".{moduleIndex = 0, start = %d, end = %d}", span.Start, span.End)
+func (l *lowerer) closureCellGet(node *ast.Node, cell string, binding *bindingCell) string {
+	args := "(__ts_execution, " + cell + ", " + l.site(node) + ", " + l.closureCompletionPtr() + ")"
+	if binding == nil || !binding.moduleLexical {
+		return l.closuresOperation("CellGet") + args
+	}
+	if !l.core.plan.tdzSeen[node] {
+		l.core.plan.tdzSeen[node] = true
+		l.core.plan.tdzNodes = append(l.core.plan.tdzNodes, node)
+	}
+	return "__ts_classes.GetModuleCell(__ts_execution, " + cell + ", " + classIntrinsics + ", " + l.site(node) + ", " + l.closureCompletionPtr() + ")"
 }
 
 func functionTypeOf(l *lowerer, typ *checker.Type) *checker.Signature {
@@ -469,10 +477,10 @@ func (l *lowerer) closureGuard(node *ast.Node) {
 	l.line(node, l.closureGuardText(node))
 }
 
-func (l *lowerer) closureCellRead(node *ast.Node, cell string) string {
+func (l *lowerer) closureCellRead(node *ast.Node, cell string, binding *bindingCell) string {
 	stage := l.closureTemp("__ts_stage")
 	l.closurePending = append(l.closurePending,
-		emittedLine{l.span(node), stage + " := " + l.closuresOperation("CellGet") + "(__ts_execution, " + cell + ", " + l.closureSite(node) + ", " + l.closureCompletionPtr() + ")"},
+		emittedLine{l.span(node), stage + " := " + l.closureCellGet(node, cell, binding)},
 		emittedLine{l.span(node), l.closureGuardText(node)},
 	)
 	return stage
@@ -493,7 +501,7 @@ func (l *lowerer) closureRead(node *ast.Node, symbol *ast.Symbol, binding *bindi
 				return ""
 			}
 			if field.cell {
-				return l.closureCellRead(node, "__ts_env."+field.name)
+				return l.closureCellRead(node, "__ts_env."+field.name, l.capturedBinding(symbol))
 			}
 			return "__ts_env." + field.name
 		}
@@ -501,7 +509,7 @@ func (l *lowerer) closureRead(node *ast.Node, symbol *ast.Symbol, binding *bindi
 	if binding == nil || !binding.cell {
 		return l.reference(node)
 	}
-	return l.closureCellRead(node, binding.variable)
+	return l.closureCellRead(node, binding.variable, binding)
 }
 
 func (l *lowerer) closureCellRef(node *ast.Node, symbol *ast.Symbol, binding *bindingCell) string {
@@ -530,6 +538,15 @@ func (l *lowerer) closureWrite(node *ast.Node, symbol *ast.Symbol, binding *bind
 	cell := l.closureCellRef(node, symbol, binding)
 	if cell == "" {
 		return ""
+	}
+	if binding != nil && binding.moduleLexical {
+		stage := l.closureTemp("__ts_assignment")
+		l.closurePending = append(l.closurePending, emittedLine{l.span(node), stage + " := " + l.closureFrameValue(node, value)})
+		l.closurePending = append(l.closurePending,
+			emittedLine{l.span(node), "unused " + l.closureCellGet(node, cell, binding)},
+			emittedLine{l.span(node), l.closureGuardText(node)},
+		)
+		value = stage
 	}
 	return l.closuresOperation("CellSet") + "(" + cell + ", " + value + ")"
 }
@@ -773,14 +790,14 @@ func (l *lowerer) closureCurrentValue(node *ast.Node, symbol *ast.Symbol) string
 				return ""
 			}
 			if field.cell {
-				return l.closureCellRead(node, "__ts_env."+field.name)
+				return l.closureCellRead(node, "__ts_env."+field.name, l.capturedBinding(symbol))
 			}
 			return "__ts_env." + field.name
 		}
 	}
 	binding := l.capturedSymbols[symbol]
 	if binding != nil && binding.cell {
-		return l.closureCellRead(node, binding.variable)
+		return l.closureCellRead(node, binding.variable, binding)
 	}
 	for _, declaration := range symbol.Declarations() {
 		if declaration.Kind == ast.KindVariableDeclaration || declaration.Kind == ast.KindParameter {
@@ -815,6 +832,9 @@ func (l *lowerer) closureEnvironment(plan *closurePlan) string {
 		}
 		l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), environment + "." + field.name + " = " + value})
 	}
+	if len(plan.fields) != 0 {
+		return "cast(*void)" + environment
+	}
 	return environment
 }
 
@@ -824,7 +844,7 @@ func (l *lowerer) closureCreation(plan *closurePlan) string {
 		return ""
 	}
 	closure := l.closureTemp("__ts_closure")
-	l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), closure + " := " + l.closuresOperation("MakeClosure") + "(__ts_execution, " + l.closureEmittedName(plan) + ", cast(*void)" + environment + ")"})
+	l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), closure + " := " + l.closuresOperation("MakeClosure") + "(__ts_execution, " + l.closureEmittedName(plan) + ", " + environment + ")"})
 	l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), "unused " + l.closureFrameValue(plan.node, closure)})
 	return closure
 }
@@ -1242,6 +1262,60 @@ func (l *lowerer) finishClosureAnalysis(file *ast.SourceFile) bool {
 	return true
 }
 
+func (l *lowerer) prepareClosureModuleBindings() {
+	moduleBindings := make(map[*ast.Symbol]bool)
+	for _, node := range l.file.Statements.Nodes {
+		if node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
+			continue
+		}
+		list := node.AsVariableStatement().DeclarationList
+		for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+			if decl.Name().Kind != ast.KindIdentifier {
+				l.fail(decl, "closure.module_destructuring", "module cells require identifier bindings")
+				return
+			}
+			if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
+				l.fail(decl, "closure.module_export_binding", "exporting a module cell requires live bindings across modules")
+				return
+			}
+			symbol := l.check.GetSymbolAtLocation(decl.Name())
+			if moduleBindings[symbol] {
+				continue
+			}
+			typ := l.declaredType(symbol)
+			if typ != nil && typ.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
+				site := decl.Type()
+				if site == nil {
+					site = decl.Name()
+				}
+				l.fail(site, "native.dynamic_type", l.check.TypeToString(typ)+" has no native checked representation")
+				return
+			}
+			moduleBindings[symbol] = true
+			binding := l.capturedSymbols[symbol]
+			if binding == nil {
+				index := l.closureRootCount
+				l.closureRootCount++
+				binding = &bindingCell{root: true, rootIndex: index, variable: fmt.Sprintf("__ts_roots.c%d", index)}
+				l.capturedSymbols[symbol] = binding
+			}
+			binding.cell = true
+			binding.initialized = list.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0
+			binding.moduleLexical = !binding.initialized
+			l.moduleLexicalCells = l.moduleLexicalCells || binding.moduleLexical
+		}
+	}
+	for _, plan := range l.closurePlans {
+		fields := plan.fields[:0]
+		for _, field := range plan.fields {
+			if !moduleBindings[field.symbol] {
+				fields = append(fields, field)
+			}
+		}
+		plan.fields = fields
+	}
+}
+
 func (l *lowerer) emitClosureModulePrelude() {
 	l.closureLine("#scope_module")
 	for _, node := range l.file.Statements.Nodes {
@@ -1309,9 +1383,10 @@ func (l *lowerer) emitClosureDeclarations() {
 func (l *lowerer) emitClosureModuleInit() {
 	span := l.span(l.file.AsNode())
 	var lines []emittedLine
-	lines = append(lines, emittedLine{span, "__ts_init_module :: () -> bool {"})
+	lines = append(lines, emittedLine{span, "__ts_prepare_module :: () -> bool {"})
 	lines = append(lines, emittedLine{span, "    __ts_execution := EnsureRealm()"})
-	if len(l.classes) > 0 || l.numericArrays {
+	lines = append(lines, emittedLine{span, "    if !__ts_realm_ready { return false }"})
+	if l.needsClassRealm() {
 		lines = append(lines, emittedLine{span, "    if !__ts_classes.InitializeClassRealm(__ts_execution, *__ts_class_realm) { return false }"})
 	}
 	if l.closureRootCount > 0 || len(l.closureIdentityOrder) > 0 {
@@ -1346,10 +1421,32 @@ func (l *lowerer) emitClosureModuleInit() {
 		lines = append(lines, emittedLine{span, "    __ts_env_layout_" + fmt.Sprint(plan.id) + " = " + l.closuresOperation("LayoutForPointers") + "(__ts_execution, cast(s64)type_info(" + plan.env + ").size, cast(s64)type_info(" + plan.env + ").align, __ts_field_offsets_" + fmt.Sprint(plan.id) + "[:])"})
 		lines = append(lines, emittedLine{span, "    if __ts_env_layout_" + fmt.Sprint(plan.id) + " < 0 { return false }"})
 	}
+	priorBody, priorFrame := l.body, l.frame
+	var bindings []emittedLine
+	l.body = &bindings
+	l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+	for index := 0; index < l.closureRootCount; index++ {
+		binding := l.capturedRootBinding(index)
+		l.closureCellAlloc(binding, l.file.AsNode(), l.scalarOperation("Undefined")+"()", binding.initialized)
+	}
+	for _, identity := range l.closureIdentityOrder {
+		closure := l.closuresOperation("MakeClosure") + "(__ts_execution, " + l.closureEmittedName(identity.plan) + ", null)"
+		if len(identity.plan.fields) != 0 {
+			closure = l.closureCreation(identity.plan)
+		}
+		l.line(identity.plan.node, fmt.Sprintf("__ts_roots.v%d = ", identity.index)+closure)
+	}
+	if l.frame.slots != 0 {
+		lines = append(lines, emittedLine{span, "    __ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, " + fmt.Sprint(l.frame.slots) + ")"})
+		lines = append(lines, emittedLine{span, "    defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)"})
+	}
+	l.body, l.frame = priorBody, priorFrame
+	lines = append(lines, bindings...)
 	lines = append(lines, emittedLine{span, "    return true"})
 	lines = append(lines, emittedLine{span, "}"})
-	lines = append(lines, emittedLine{span, ""})
-	lines = append(lines, emittedLine{span, "__ts_module_ready: bool = __ts_init_module();"})
+	if !l.core.ordered {
+		lines = append(lines, emittedLine{span, "__ts_module_ready: bool = __ts_prepare_module();"})
+	}
 	l.writeAliasBlock(lines)
 }
 
@@ -1424,55 +1521,17 @@ func (l *lowerer) emitClosureMainWrapper(node *ast.Node, name string) {
 		l.closureLine("    return " + name + "_body(EnsureRealm())")
 	}
 	l.closureLine("}")
-	priorBody, priorFrame, priorEntry, priorPending := l.body, l.frame, l.closureEntry, l.closurePending
-	mainSlots := 0
-	if priorFrame != nil {
-		mainSlots = priorFrame.slots
-	}
-	var lines []emittedLine
-	l.body = &lines
-	l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
-	l.closurePending = nil
-	l.closureEntry = nil
-	l.used = make(map[string]bool)
 	span := l.span(node)
-	for index := 0; index < l.closureRootCount; index++ {
-		binding := l.capturedRootBinding(index)
-		l.closureCellAlloc(binding, node, l.scalarOperation("Undefined")+"()", binding.initialized)
-	}
-	for _, identity := range l.closureIdentityOrder {
-		if len(identity.plan.fields) != 0 {
-			closure := l.closureCreation(identity.plan)
-			l.line(identity.plan.node, fmt.Sprintf("__ts_roots.v%d = ", identity.index)+closure)
-			continue
-		}
-		l.line(identity.plan.node, fmt.Sprintf("__ts_roots.v%d = ", identity.index)+l.closuresOperation("MakeClosure")+"(__ts_execution, "+l.closureEmittedName(identity.plan)+", null)")
-	}
-	l.writeBufferLines(l.closureMainBuffer)
-	l.closureMainBuffer = nil
-	mainSlots += l.frame.slots
-	l.closureEntry = priorEntry
-	l.body, l.frame, l.closurePending = priorBody, priorFrame, priorPending
 	var alias []emittedLine
 	alias = append(alias, emittedLine{span, "#scope_export"})
 	alias = append(alias, emittedLine{span, name + "_body :: (context: *" + l.scalarOperation("Context") + ")" + resultType + " {"})
 	alias = append(alias, emittedLine{span, "__ts_execution := context"})
 	alias = append(alias, emittedLine{span, "__ts_completion: __ts_values.Completion"})
-	alias = append(alias, emittedLine{span, "__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, " + fmt.Sprint(mainSlots) + ")"})
+	alias = append(alias, emittedLine{span, "__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, " + fmt.Sprint(l.frame.slots) + ")"})
 	alias = append(alias, emittedLine{span, "defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)"})
-	alias = append(alias, l.spliceClosureBodies(lines)...)
+	alias = append(alias, l.closureMainBuffer...)
 	alias = append(alias, emittedLine{span, "}"})
 	l.writeAliasBlock(alias)
-}
-
-func (l *lowerer) writeBufferLines(buffer []emittedLine) {
-	for _, line := range buffer {
-		if l.body != nil {
-			*l.body = append(*l.body, line)
-			continue
-		}
-		l.writeLine(line)
-	}
 }
 
 func (l *lowerer) capturedRootBinding(index int) *bindingCell {
@@ -1521,9 +1580,20 @@ func (l *lowerer) closureEntryModule() bool {
 }
 
 func (l *lowerer) routeClosureDeclaration(node *ast.Node, scope string) {
+	if moduleWork(node) {
+		l.moduleStatement(node)
+		return
+	}
 	switch node.Kind {
 	case ast.KindClassDeclaration:
-		l.classDeclaration(node)
+		l.inModuleBody(node, func() { l.classDeclaration(node) })
+	case ast.KindVariableStatement:
+		if node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
+			l.unsupported(node, "closure_ambient_binding")
+			return
+		}
+		l.startLocalBindings()
+		l.inModuleBody(node, func() { l.statement(node) })
 	case ast.KindFunctionDeclaration:
 		if plan := l.closurePlans[node]; plan != nil && node.Name() != nil {
 			exported := ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0
@@ -1565,9 +1635,9 @@ func (l *lowerer) lowerClosureMainBody(node *ast.Node) {
 	l.closureMainNode = node
 	l.closureMainName = l.declaredName(node.Name())
 	priorBody := l.body
-	if len(l.classes) > 0 {
-		l.body = &l.classEntryBody
-	}
+	l.body = &l.closureMainBuffer
+	l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+	l.startLocalBindings()
 	priorResult, priorEntry, priorDefer := l.result, l.closureEntry, l.closureDefer
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
 	l.closureEntry = nil
@@ -1776,7 +1846,7 @@ func (l *lowerer) closureCompoundUpdate(node *ast.Node, operand *ast.Node, opera
 		return true
 	}
 	stage := l.closureTemp("__ts_update")
-	l.line(target, stage+" := "+l.closuresOperation("CellGet")+"(__ts_execution, "+cell+", "+l.closureSite(node)+", "+l.closureCompletionPtr()+")")
+	l.line(target, stage+" := "+l.closureCellGet(target, cell, binding))
 	l.guardLine(node)
 	l.line(node, l.closuresOperation("CellSet")+"("+cell+", "+l.arrayNumericUpdate(stage, operator, right)+")")
 	return true

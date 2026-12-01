@@ -186,7 +186,7 @@ func (l *lowerer) arrayStaticCall(node *ast.Node, method string) string {
 
 func (l *lowerer) arrayThrowInvalidLength(node *ast.Node, condition string) {
 	l.closurePending = append(l.closurePending, emittedLine{l.span(node), "if " + condition + " {"},
-		emittedLine{l.span(node), "__ts_classes.ThrowArrayLength(__ts_execution, " + classIntrinsics + ", " + l.closureSite(node) + ", " + l.closureCompletionPtr() + ")"},
+		emittedLine{l.span(node), "__ts_classes.ThrowArrayLength(__ts_execution, " + classIntrinsics + ", " + l.site(node) + ", " + l.closureCompletionPtr() + ")"},
 		emittedLine{l.span(node), l.closureGuardText(node)},
 		emittedLine{l.span(node), "}"})
 }

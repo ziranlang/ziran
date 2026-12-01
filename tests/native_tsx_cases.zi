@@ -1555,10 +1555,56 @@ TS
     save := string.[test.ziran, "ir", "--entry", "main:main", "--root", fails, "-o", saved, failing]
     unused NativeRun(test, save[:])
     if test.failed || !TsxModuleBackends(test, saved, CheckPath(saved, "main.zir"), true) { return false }
-    closure := #string TS
-export function main(): boolean { const values = [1, 2]; return values[0] === 1; }
-throw 7;
+    closure := CheckPath(test.work, "module-closure")
+    closure_main := CheckPath(closure, "main.ts")
+    if !NativeWrite(test, closure_main, #string TS
+import { read } from "./dep.ts";
+export function Verify(): boolean {
+    const first = read();
+    const second = read();
+    return first === 13 && second === 14;
+}
+export function main(): void { if (!Verify()) { throw 111; } }
 TS
+    ) || !NativeWrite(test, CheckPath(closure, "dep.ts"), #string TS
+let count = 0;
+let caught = 0;
+function laterValue(): number { return later; }
+function setLater(): void { assigned = increment(); }
+function increment(): number { count += 1; return 9; }
+try { laterValue(); } catch (error: unknown) { if (error instanceof ReferenceError) { caught += 1; } }
+try { setLater(); } catch (error: unknown) { if (error instanceof ReferenceError) { caught += 1; } }
+let assigned = 0;
+const later = 10;
+const values = [later, 11];
+const add = (): number => { count += 1; return count; };
+count = caught === 2 && count === 1 && assigned === 0 ? values[1] : 99;
+export function read(): number { return add() + 1; }
+TS
+    ) || !TsxNodeVerify(test, closure_main) || !TsxManagedBundle(test, closure, closure_main, "main:Verify") ||
+        !TsxModuleBackends(test, closure, closure_main, false) { return false }
+    dynamic := #string TS
+const unsafe: any = 1;
+export function Verify(): boolean { const a = [1, 2]; return a[0] === 1; }
+TS
+    if !TsxReject(test, closure, "module_dynamic", dynamic, "module_dynamic.tsx:1:15: ts2zi.native.dynamic_type") { return false }
+    dead := CheckPath(test.work, "module-closure-failure")
+    dead_main := CheckPath(dead, "main.ts")
+    if !NativeWrite(test, dead_main, "import \"./dep.ts\";\nexport function main(): void {}\n") ||
+        !NativeWrite(test, CheckPath(dead, "dep.ts"), #string TS
+function Read(): number { return later; }
+Read();
+const later = 5;
+TS
+        ) { return false }
+    image := CheckPath(dead, "main.zx")
+    build := string.[test.ziran, "bundle", "--root", dead, "--entry", "main:main", "-o", image, dead_main]
+    unused NativeRun(test, build[:])
+    run := string.[CheckPath(PathParent(test.ziran), "zi2zx"), "run", "--backend", "engine", image]
+    result := NativeRun(test, run[:], expected = 1)
+    if test.failed || !NativeAssert(test, TextContains(result.error,
+        "dep.ts:1:34: ts2zi.module.initialization: ReferenceError: binding is in its temporal dead zone"),
+        CheckConcat("missing authored TDZ diagnostic: ", result.error)) { return false }
     tdz := #string TS
 export type ZiranRoundTrip = "native-values";
 function Read(): number { return later; }
@@ -1566,8 +1612,7 @@ const early = Read(), later = 5;
 if (early === 1) {}
 export function main(): number { return early; }
 TS
-    return TsxReject(test, ok, "module_closure", closure, "ts2zi.closure.module_initialization") &&
-        TsxReject(test, ok, "module_tdz", tdz, "ts2zi.lower.module_tdz")
+    return TsxReject(test, ok, "module_tdz", tdz, "ts2zi.lower.module_tdz")
 }
 
 // Exercise ordinary project discovery/self exports and dependency invalidation.

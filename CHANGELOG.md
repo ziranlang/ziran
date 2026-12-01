@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- On x86_64 without SHA-NI, the compiler's SHA-256 hashing uses a checked
+  assembly path. `ZIRAN_SHA256_PORTABLE=1` selects the portable code and
+  `ZIRAN_SHA256_ASM=1` the assembly path; otherwise SHA-NI hardware is used
+  when present. Fixes 2 to 6 of the build cache work cut a cold full check on
+  Alpha by 15.8% of wall time.
+
 - `ZIRAN_ASM_CHECK` builds skip the differential check for an assembly
   function with a pointer parameter of unknown extent, instead of restoring
   its input from a one-element snapshot and failing.

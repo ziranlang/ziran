@@ -881,13 +881,30 @@ compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* 
 bool
 compiler_converted_sources_Activate(uint8_t* map_path, uint8_t* contents)
 {
-    if (diagnostic_ready) {
-        return true;
-    }
     void* memory = zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_14();
+    compiler_converted_sources_Free(&(diagnostic_sources));
+    SourceMap value_0 = (SourceMap){0};
+    free((diagnostic_sources).entries.data);
+    (diagnostic_sources).entries.data = NULL;
+    (diagnostic_sources).entries.capacity = 0;
+    (diagnostic_sources).entries.count = 0;
+    free((diagnostic_sources).imports.data);
+    (diagnostic_sources).imports.data = NULL;
+    (diagnostic_sources).imports.capacity = 0;
+    (diagnostic_sources).imports.count = 0;
+    free((diagnostic_sources).paths.data);
+    (diagnostic_sources).paths.data = NULL;
+    (diagnostic_sources).paths.capacity = 0;
+    (diagnostic_sources).paths.count = 0;
+    free((diagnostic_sources).lines.data);
+    (diagnostic_sources).lines.data = NULL;
+    (diagnostic_sources).lines.capacity = 0;
+    (diagnostic_sources).lines.count = 0;
+    diagnostic_sources = value_0;
     diagnostic_ready = compiler_converted_sources_Read(&(diagnostic_sources), map_path, contents);
+    bool cleanup_return_0 = diagnostic_ready;
     zir_encoded_foreign_3f0561681f48f4b0____ziran_foreign_15(memory);
-    return diagnostic_ready;
+    return cleanup_return_0;
 }
 
 ZirSourceSpan

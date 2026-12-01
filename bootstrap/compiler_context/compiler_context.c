@@ -107,6 +107,34 @@ CompilerContextSelect(CompilerContext* context_local)
     return previous;
 }
 
+uint8_t*
+SetTypeScriptProjectionRequest(uint8_t* path)
+{
+    (void)sizeof("ziran.c.export-root");
+    CompilerContext* context = CompilerContextCurrent();
+    if (context == ((void *)0)) {
+        return (void *)0;
+    }
+    uint8_t* previous = context->typescript_projection_request;
+    uint8_t** value_0 = &(context->typescript_projection_request);
+    (*value_0) = path;
+    return previous;
+}
+
+uint8_t*
+TypeScriptProjectionRequest(void)
+{
+    (void)sizeof("ziran.c.export-root");
+    CompilerContext* context = CompilerContextCurrent();
+    uint8_t* value_0 = (void *)0;
+    if (context == ((void *)0)) {
+        value_0 = (void *)0;
+    } else {
+        value_0 = context->typescript_projection_request;
+    }
+    return value_0;
+}
+
 uint64_t
 CompilerThreadIdentity(CompilerThread* thread)
 {

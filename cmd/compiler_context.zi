@@ -59,6 +59,21 @@ CompilerContextSelect :: (context_local: *CompilerContext) -> *CompilerContext {
 }
 
 #scope_export
+#program_export "SetTypeScriptProjectionRequest"
+SetTypeScriptProjectionRequest :: (path: *u8) -> *u8 {
+    context := CompilerContextCurrent()
+    if context == null { return null }
+    previous := context.typescript_projection_request
+    context.typescript_projection_request = path
+    return previous
+}
+
+#program_export "TypeScriptProjectionRequest"
+TypeScriptProjectionRequest :: () -> *u8 {
+    context := CompilerContextCurrent()
+    return ifx context == null then null else context.typescript_projection_request
+}
+
 #program_export "CompilerThreadIdentity"
 CompilerThreadIdentity :: (thread: *CompilerThread) -> u64 {
     return (ifx ((thread).context_local != null) then ((thread).context_local).identity else cast(u64)(1))

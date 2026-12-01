@@ -48,16 +48,25 @@ func browserConvert(this js.Value, args []js.Value) any {
 			}
 			return "", nil
 		},
-		project: func(root string, native []string, views []byte, output string) (string, error) {
-			result := filesystem.Call("project", root, strings.Join(native, "\n"), string(views), output)
+		project: func(root string, native []string, views []byte, output, sourceMap string) (nativeProjection, error) {
+			result := filesystem.Call("project", root, strings.Join(native, "\n"), string(views), output, sourceMap)
 			if issue := result.Get("error"); issue.Type() == js.TypeString {
-				return "", frontendError{code: "ts2zi.native.projection", message: issue.String()}
+				return nativeProjection{}, frontendError{code: "ts2zi.native.projection", message: issue.String()}
 			}
-			return result.Get("path").String(), nil
+			if required := result.Get("required"); required.Type() == js.TypeString {
+				return nativeProjection{required: required.String()}, nil
+			}
+			return nativeProjection{manifest: result.Get("path").String()}, nil
+		},
+		write: func(path, text string) error {
+			if !filesystem.Call("writeFile", path, text).Bool() {
+				return fmt.Errorf("ts2zi.output: cannot write %s", path)
+			}
+			return nil
 		},
 	}
 	nativeModules := make(map[string]string)
-	globals, imports, sources, err := discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, nativeModules, host)
+	globals, imports, sources, err := discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host)
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}

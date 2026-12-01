@@ -7,7 +7,9 @@ compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
     defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler;
-CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler;
+ProgramsLoadProjectedDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
+    defines: **u8, define_count: s32, inputs: **u8, input_count: s32, source_map: *u8, request: *u8) -> s32 #foreign compiler;
+CheckProjectedDeclarations :: (programs: **IR.ZirProgram, count: s32, request: *u8) -> s32 #foreign compiler;
 ResolveTypeScriptImport :: (source: *u8, name: *u8, root: *u8, paths: **u8, path_count: s32,
     output: *u8, capacity: usize) -> s32 #foreign compiler;
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler;
@@ -72,15 +74,15 @@ BrowserTypeScriptResolve :: (source: *u8, name: *u8, root: *u8, search: *u8, out
 BrowserTypeScriptGlobals :: (path: *u8) -> s32 { return TypeScript.EmitGlobals(path) }
 
 #program_export "BrowserTypeScriptProject"
-BrowserTypeScriptProject :: (root: *u8, search: *u8, inputs: *u8, views: *u8, output: *u8) -> s32 {
+BrowserTypeScriptProject :: (root: *u8, search: *u8, inputs: *u8, views: *u8, output: *u8, source_map: *u8, request: *u8) -> s32 {
     paths := Bundle.ReadPaths(search); defer Bundle.FreePaths(paths)
     sources := Bundle.ReadPaths(inputs); defer Bundle.FreePaths(sources)
     if !paths.valid || !sources.valid || sources.count == 0 { return 1 }
     CompilerConfigureTarget(3, 0, 0)
     set: IR.ProgramSet
     defer ProgramsFree(*set)
-    if ProgramsLoadDeclarations(*set, root, paths.items, paths.count, null, 0, sources.items, sources.count) == 0 ||
-        CheckProgramDeclarations(set.programs, set.count) == 0 { return 1 }
+    if ProgramsLoadProjectedDeclarations(*set, root, paths.items, paths.count, null, 0, sources.items, sources.count, source_map, request) == 0 ||
+        CheckProjectedDeclarations(set.programs, set.count, request) == 0 { return 1 }
     count: s32 = 0
     modules := TypeScript.CollectModules(*set, *count)
     if modules == null { return 1 }

@@ -470,6 +470,11 @@ int32_t zir_foreign_compiler_parse_discover__EvaluateRecordInsert(ZirModule* mod
 int32_t zir_foreign_compiler_parse_discover__EvaluateRecordInsert(ZirModule* module, ZirModule* owner, uint8_t* parameters, uint8_t* arguments, uint8_t* source, ZirSourceSpan span, CompileValue* result) __asm__("EvaluateRecordInsert");
 #endif
 #ifdef __APPLE__
+void zir_foreign_compiler_parse_discover__RequireTypeScriptStorageType(ZirModule* module, uint8_t* type) __asm__("_RequireTypeScriptStorageType");
+#else
+void zir_foreign_compiler_parse_discover__RequireTypeScriptStorageType(ZirModule* module, uint8_t* type) __asm__("RequireTypeScriptStorageType");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_parse_discover__CheckRecordTypeArgument(ZirModule* module, uint8_t* type) __asm__("_CheckRecordTypeArgument");
 #else
 int32_t zir_foreign_compiler_parse_discover__CheckRecordTypeArgument(ZirModule* module, uint8_t* type) __asm__("CheckRecordTypeArgument");
@@ -4359,6 +4364,7 @@ CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, 
                 value_4 = value_6;
             }
             if (value_4) {
+                zir_foreign_compiler_parse_discover__RequireTypeScriptStorageType(module, value);
                 ZirSourceSpan value_7 = span;
                 uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral("invalid record type argument for %s: unknown stored type %s"));
                 zir_foreign_compiler_parse_discover__die_at(value_7, value_8, &(((parameters[i]).items)[0]), value);

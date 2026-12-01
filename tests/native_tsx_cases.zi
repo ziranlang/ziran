@@ -1414,6 +1414,45 @@ TsxFacade :: (test: *NativeTest) -> bool {
     return TsxReject(test, root, "private_ts_export", "import { Hidden } from \"./outer.zi\";\nexport function Value(): s32 { return Hidden(); }\n", "TS2305")
 }
 
+TsxStoredTypeProjection :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "tsx-storage-types")
+    source := CheckPath(root, "consumer.ts")
+    output := CheckPath(root, "consumer.zx")
+    consumer := #string TS
+import type { Chart } from "./chart";
+import { Holder, Read } from "./holder.zi";
+import { NewBoxed, ReadBoxed } from "./boxed.zi";
+export function main(): s32 {
+    const chart: Chart = {width: s32(7)};
+    const holder: Holder = {chart: chart};
+    return Read(holder) + ReadBoxed(NewBoxed(chart));
+}
+TS
+    if !NativeWrite(test, source, consumer) ||
+        !NativeWrite(test, CheckPath(root, "chart.ts"), "export interface Chart { width: s32 }\n") ||
+        !NativeWrite(test, CheckPath(root, "holder.zi"), #string ZI
+#import, file "chart.ts";
+Holder :: struct { chart: Chart }
+Read :: (holder: Holder) -> s32 { return holder.chart.width }
+ZI
+        ) || !NativeWrite(test, CheckPath(root, "boxed.zi"), #string ZI
+Shapes :: #import, file "chart.ts";
+#scope_file
+Box :: struct($T: Type) { value: T }
+#scope_export
+Boxed :: struct { box: Box(Shapes.Chart) }
+NewBoxed :: (chart: Shapes.Chart) -> Boxed { return .{box = .{value = chart}} }
+ReadBoxed :: (boxed: Boxed) -> s32 { return boxed.box.value.width }
+ZI
+        ) { return false }
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "consumer:main", "-o", output, source]
+    unused NativeRun(test, build[:])
+    run := string.[test.ziran, "run", output]
+    if test.failed || !NativeExpect(test, run[:], "14\n") { return false }
+    invalid := "import { NewBoxed } from \"./boxed.zi\";\nexport function Invalid(): void { NewBoxed({width: false}); }\n"
+    return TsxReject(test, root, "storage_type_mismatch", invalid, "storage_type_mismatch.tsx:2:45: TS2322")
+}
+
 TsxModuleStatus :: (test: *NativeTest, command: []string, failure: bool) -> bool {
     result := NativeRun(test, command, expected = ifx failure then 1 else 0)
     return !test.failed && (!failure || NativeAssert(test,
@@ -1587,7 +1626,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     NativeSet(*test, "GO111MODULE", "off"); NativeSet(*test, "GOTOOLCHAIN", "local")
     NativeSet(*test, "GOPROXY", "off"); NativeSet(*test, "GOSUMDB", "off")
-    if !TsxPrivateImport(*test) || !TsxFacade(*test) { return 1 }
+    if !TsxPrivateImport(*test) || !TsxFacade(*test) || !TsxStoredTypeProjection(*test) { return 1 }
     root := CheckPath(test.work, "source")
     source := CheckPath(root, "native_app.tsx")
     saved_root := CheckPath(test.work, "ir")

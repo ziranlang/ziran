@@ -16,6 +16,7 @@ CheckLawGates :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compile
 CheckParallelRegions :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckParallelRegions";
 CheckSliceLifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckSliceLifetimes";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
+SetTypeScriptProjectionRequest :: (path: *u8) -> *u8 #foreign compiler;
 CompilerContextSelect :: (context: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
 CompilerLexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
 CompilerParseExpr :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
@@ -1783,8 +1784,16 @@ FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
 #scope_export
 #program_export "CheckProgramDeclarations"
 CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 {
+    return CheckProjectedDeclarations(programs, count, null)
+}
+#program_export "CheckProjectedDeclarations"
+CheckProjectedDeclarations :: (programs: **IR.ZirProgram, count: s32, request: *u8) -> s32 {
     if count <= 0 || programs == null || programs[0] == null { return 0 }
     previous := CompilerContextSelect(programs[0].context)
-    defer { unused CompilerContextSelect(previous) }
+    previous_request := SetTypeScriptProjectionRequest(request)
+    defer {
+        unused SetTypeScriptProjectionRequest(previous_request)
+        unused CompilerContextSelect(previous)
+    }
     return CheckPrograms_in_context(programs, count, true)
 }

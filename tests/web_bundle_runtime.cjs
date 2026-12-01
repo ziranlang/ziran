@@ -79,6 +79,26 @@ async function main() {
   assert.equal(await bound(imported.replace('example/math', '@local/math'), '/sources/tsconfig.json'),
     0, diagnostics.join('\n'));
 
+  runtime.FS.writeFile('/sources/chart.ts', 'export interface Chart { width: s32 }');
+  runtime.FS.writeFile('/sources/holder.zi', '#import, file "chart.ts";\n' +
+    'Holder :: struct { chart: Chart }\n' +
+    'Read :: (holder: Holder) -> s32 { return holder.chart.width }\n');
+  function storedChart(width) {
+    diagnostics = [];
+    const source = 'import { Holder, Read } from "./holder.zi";\n' +
+      `export function main(): s32 { const holder: Holder = {chart: {width: ${width}}}; return Read(holder); }`;
+    runtime.FS.writeFile('/sources/chart_app.ts', source);
+    return runtime.buildBundle('/sources', '/std', '/sources/chart_app.ts', 'chart_app', 'main', '', '/result.zx');
+  }
+  assert.equal(await storedChart('s32(7)'), 0, diagnostics.join('\n'));
+  const chartBundle = runtime.FS.readFile('/result.zx');
+  assert.ok(chartBundle.length > 100);
+  assert.notEqual(await storedChart('false'), 0);
+  assert.match(diagnostics.join('\n'), /chart_app\.ts:2:\d+: TS2322/);
+  assert.throws(() => runtime.FS.readFile('/result.zx'));
+  assert.equal(await storedChart('s32(7)'), 0, diagnostics.join('\n'));
+  assert.deepEqual(runtime.FS.readFile('/result.zx'), chartBundle);
+
   const workshop = '/sources/workshop_passes';
   const example = path.join(__dirname, '../examples/workshop_passes');
   const workshopSource = fs.readFileSync(path.join(example, 'app.tsx'), 'utf8');

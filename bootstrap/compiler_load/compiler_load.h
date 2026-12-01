@@ -357,9 +357,11 @@ struct FrontendCacheName {
 uint8_t* compiler_load_ToolchainStandardDirectory(void);
 uint8_t* compiler_load_ToolchainIncludeDirectory(void);
 void ProgramsFree(ProgramSet* set);
+void RequireTypeScriptStorageType(ZirModule* module, uint8_t* type_name);
 int32_t compiler_load_ProgramsLoad(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count);
 int32_t compiler_load_ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count);
 int32_t ProgramsLoadDeclarations(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count);
+int32_t ProgramsLoadProjectedDeclarations(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map, uint8_t* request);
 int32_t ProgramsLoadConverted(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map);
 void FrontendCacheDiagnostic(void);
 int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, uint8_t** module_paths, int32_t path_count, uint8_t* output, size_t capacity);

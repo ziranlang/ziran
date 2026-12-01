@@ -86,13 +86,24 @@
         if (status !== 0) return {error: `${source} importing ${JSON.stringify(name)}`};
         return {path: readFile(output)};
       },
-      project(root, sources, views) {
-        const viewsPath = `${workspace}/views.json`;
-        const projection = `${workspace}/api`;
-        if (!writeFile(viewsPath, views) || call('BrowserTypeScriptProject', root, search, sources, viewsPath, projection) !== 0) {
-          return {error: `could not project checked declarations for ${sources.split('\n').join(', ')}`};
+      project(root, sources, views, output, sourceMap) {
+        const viewsPath = `${output}/views.json`;
+        const projection = `${output}/api`;
+        const request = `${output}/storage-types`;
+        if (!writeFile(viewsPath, views)) return {error: `could not write ${viewsPath}`};
+        const diagnostics = [];
+        const report = err;
+        let status;
+        err = line => diagnostics.push(line);
+        try {
+          status = call('BrowserTypeScriptProject', root, search, sources, viewsPath, projection, sourceMap, request);
+        } finally {
+          err = report;
         }
-        return {path: `${projection}/manifest.json`};
+        if (status === 0) return {path: `${projection}/manifest.json`};
+        const required = readFile(request);
+        if (required) return {required};
+        return {error: diagnostics.join('\n') || `could not project checked declarations for ${sources.split('\n').join(', ')}`};
       },
     };
   }

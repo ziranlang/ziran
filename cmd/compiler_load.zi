@@ -48,6 +48,8 @@ memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memc
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 parse_module_with_imports :: (path: *u8, root: *u8, resolver: ZirCompileImportResolver, context_local: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "parse_module_with_imports";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
+SetTypeScriptProjectionRequest :: (path: *u8) -> *u8 #foreign compiler;
+TypeScriptProjectionRequest :: () -> *u8 #foreign compiler;
 CacheExitHandler :: #type () #c_call;
 Sha256Add :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
 Sha256Begin :: (hash: *void) #foreign compiler "Sha256Begin";
@@ -463,6 +465,34 @@ TypeScriptModuleBoundary :: (path: *u8, root: *u8, end: s64) -> *IR.ZirProgram {
     return program
 }
 
+#scope_export
+#program_export "RequireTypeScriptStorageType"
+RequireTypeScriptStorageType :: (module: *IR.ZirModule, type_name: *u8) {
+    request := TypeScriptProjectionRequest()
+    if request == null || module == null { return }
+    spelling := IR.CText(type_name)
+    alias_end: s64 = 0
+    for index: 0..spelling.count - 1 {
+        if spelling[index] == #char "." { alias_end = index; break }
+        if spelling[index] == #char "(" { break }
+    }
+    for index: 0..module.import_count - 1 {
+        item := *module.imports[index]
+        target := item.resolved_module
+        if target == null || target.type_count != 0 { continue }
+        if alias_end > 0 {
+            if item.kind != IR.ZirImportKind.MODULE || IR.CText(*item.name[0]) != spelling[:alias_end] { continue }
+        } else if item.kind != IR.ZirImportKind.OPEN && (item.kind != IR.ZirImportKind.MODULE || item.is_using == 0) { continue }
+        source := SpanPath(target.span)
+        if PathIsAbsolute(source) == 0 || TypeScriptSourceEnd(IR.CText(source)) < 0 || strchr(source, 10) != null || strchr(source, 13) != null { continue }
+        file := CompilerFopen(request, ParserCString("ab"))
+        if file == null { return }
+        unused fputs(source, file)
+        unused fputs(ParserCString("\n"), file)
+        unused fclose(file)
+    }
+}
+
 #scope_file
 add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identity: *u8) -> s32 {
     set: *IR.ProgramSet = (context_local).set
@@ -538,11 +568,11 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     ((context_local).active).items[PersistencePost1(*((context_local).active_count))] = canonical
     lexical_length: usize = (ifx (lexical == cast(*u8)((null))) then cast(usize)(0) else strlen(lexical))
     ts_end := TypeScriptSourceEnd(IR.CText(canonical))
-    if context_local.declaration_graph && ts_end >= 0 {
-        program = TypeScriptModuleBoundary(canonical, root, ts_end)
-    } else if mapped != null {
+    if mapped != null {
         program = frontend_load(context_local, mapped.generated, context_local.converted.root, strlen(mapped.generated), mapped.generated)
         if program != null { Converted.RestoreImports(*context_local.converted, mapped, program) }
+    } else if context_local.declaration_graph && ts_end >= 0 {
+        program = TypeScriptModuleBoundary(canonical, root, ts_end)
     } else if ts_end >= 0 && context_local.typescript_request != null {
         program = ifx typescript_request_record(context_local, canonical) != 0 then TypeScriptModuleBoundary(canonical, root, ts_end) else null
     } else if ts_end >= 0 {
@@ -1910,6 +1940,12 @@ ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8,
     return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true, null)
 }
 
+#program_export "ProgramsLoadProjectedDeclarations"
+ProgramsLoadProjectedDeclarations :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8,
+    define_count: s32, inputs: **u8, input_count: s32, source_map: *u8, request: *u8) -> s32 {
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true, source_map, request)
+}
+
 #program_export "ProgramsLoadConverted"
 ProgramsLoadConverted :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
     inputs: **u8, input_count: s32, source_map: *u8) -> s32 {
@@ -1924,7 +1960,7 @@ ProgramsLoadConverted :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, mo
 }
 
 #scope_file
-LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8) -> s32 {
+LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8, request: *u8 = null) -> s32 {
     CompilerEmitPhase(.LoadStarted, 0, input_count)
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
@@ -1934,7 +1970,9 @@ LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_
         return 0
     }
     CompilerContextSelect(owner)
+    previous_request := SetTypeScriptProjectionRequest(request)
     result: s32 = ProgramsLoadWithDefines_in_context(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, declaration_graph, source_map)
+    unused SetTypeScriptProjectionRequest(previous_request)
     CompilerContextSelect(previous)
     if (result != 0) {
         set.context = owner

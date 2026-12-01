@@ -14,6 +14,7 @@ extern "C" {
 int32_t LintPrograms(ZirProgram** programs, int32_t count);
 int32_t CheckPrograms(ZirProgram** programs, int32_t count);
 int32_t CheckProgramDeclarations(ZirProgram** programs, int32_t count);
+int32_t CheckProjectedDeclarations(ZirProgram** programs, int32_t count, uint8_t* request);
 
 #ifdef __cplusplus
 }

@@ -271,10 +271,11 @@ Read :: (sources: *SourceMap, map_path: *u8, contents: *u8) -> bool {
 }
 
 Activate :: (map_path: *u8, contents: *u8) -> bool {
-    if diagnostic_ready { return true }
     memory := CompilerMemoryPause()
+    defer CompilerMemoryResume(memory)
+    Free(*diagnostic_sources)
+    diagnostic_sources = .{}
     diagnostic_ready = Read(*diagnostic_sources, map_path, contents)
-    CompilerMemoryResume(memory)
     return diagnostic_ready
 }
 

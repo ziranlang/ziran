@@ -175,6 +175,7 @@ struct CompilerContext {
     uint8_t lock;
     size_t references;
     uint64_t identity;
+    uint8_t* typescript_projection_request;
 };
 
 struct CompilerKeptText {

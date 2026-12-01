@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The browser playground runs managed TypeScript entries: the browser tsgo
+  bridge passes the selected bundle entry to `ts2zi`, `main` comes before
+  `Answer` when choosing an entry, and managed failures report through the
+  browser ZX engine.
+
 - `ts2zi` converts ordinary TypeScript records and object literals to managed
   objects with identity, traced by `std/go_runtime`, and scalar discriminated
   unions, on C, the ZX engine, native ZX and Wasm; `std/typescript_values` and

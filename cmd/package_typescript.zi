@@ -1,6 +1,7 @@
 #import "package_common"
 #import "file_linux"
 #import "file_tree_linux"
+#import "compiler_typescript_request"
 
 #scope_export
 PkgTypeScriptSource :: (path: string) -> bool {
@@ -9,20 +10,17 @@ PkgTypeScriptSource :: (path: string) -> bool {
 }
 
 PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directory: string,
-    cache: string, names: []string, values: []string, temporary: *string) -> s32 {
+    cache: string, names: []string, values: []string, temporary: *string, requested: string) -> s32 {
     sources := PkgStrings(arguments.count)
-    native := PkgStrings(arguments.count)
     settings := PkgStrings(arguments.count)
-    if sources.count != arguments.count || native.count != arguments.count || settings.count != arguments.count {
+    if sources.count != arguments.count || settings.count != arguments.count {
         return PkgFail("cannot allocate TypeScript arguments")
     }
     source_count: s64 = 0
-    native_count: s64 = 0
     setting_count: s64 = 0
     root := ""
     entry := ""
     target := ifx PkgEndsWith(arguments[0], "/zi2c") then "c" else ifx PkgEndsWith(arguments[0], "/zi2go") then "go" else "zx"
-    diagnostic := ""
     cursor: s64 = 1
     while cursor < arguments.count {
         argument := arguments[cursor]
@@ -43,7 +41,6 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
             cursor += 1
             target = arguments[cursor]
         } else if argument.count > 9 && argument[:9] == "--target=" { target = argument[9:] }
-        else if argument == "--diagnostics=json" || argument == "--diagnostics=text" { diagnostic = argument }
         else if argument == "-o" ||
                   argument == "--bind" || argument == "--bind-host" || argument == "--module" ||
                   argument == "--native-artifact" || argument == "--native-platform" || argument == "--out" ||
@@ -54,21 +51,19 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
             source_count += 1
             if root.count == 0 { root = PkgLauncherDirectory(argument) }
         } else if PkgEndsWith(argument, ".zi") && PathExists(argument) {
-            native[native_count] = argument
-            native_count += 1
             if root.count == 0 { root = PkgLauncherDirectory(argument) }
         }
         cursor += 1
     }
-    if source_count == 0 && native_count == 0 { return 0 }
+    if source_count == 0 && requested.count == 0 { return 0 }
     root = PkgCanonical(root)
     converter := PkgJoin(tool_directory, "/ts2zi")
     if !PathExists(converter) {
         if source_count == 0 { return 0 }
         return PkgFailCode("ts2zi.tool", "cannot find the pinned ts2zi converter beside the compiler")
     }
-    auxiliary_names := PkgStrings(names.count + 2)
-    auxiliary_values := PkgStrings(values.count + 2)
+    auxiliary_names := PkgStrings(names.count + 3)
+    auxiliary_values := PkgStrings(values.count + 3)
     if auxiliary_names.count == 0 || auxiliary_values.count == 0 {
         return PkgFail("cannot allocate TypeScript tool environment")
     }
@@ -80,27 +75,14 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
     auxiliary_values[values.count] = ""
     auxiliary_names[names.count + 1] = "ZIRAN_FRONTEND_CACHE"
     auxiliary_values[values.count + 1] = "0"
+    auxiliary_names[names.count + 2] = TypeScriptRequestVariable
+    auxiliary_values[values.count + 2] = ""
     api := PkgJoin(tool_directory, "/zi-api")
-    discovered := ""
+    discovered := requested
     discovered_count: s64 = 0
-    if native_count > 0 {
-        probe := PkgStrings(7 + setting_count + native_count)
-        if probe.count != 7 + setting_count + native_count { return PkgFail("cannot allocate native import discovery arguments") }
-        mode := ifx PkgEndsWith(arguments[0], "/zi2zir") then "--typescript-check-inputs" else "--typescript-inputs"
-        options := string.[api, mode, "--target", target, "--root", root]
-        at: s64 = 0
-        for option: options { probe[at] = option; at += 1 }
-        if diagnostic.count != 0 { probe[at] = diagnostic; at += 1 }
-        for setting: settings[:setting_count] { probe[at] = setting; at += 1 }
-        for source: native[:native_count] { probe[at] = source; at += 1 }
-        result := PkgCaptureEnvRaw(probe[:at], "", auxiliary_names, auxiliary_values, 1048576)
-        if result.code < 0 { return PkgFailCode("ts2zi.input.graph", "cannot read TypeScript inputs from the native module graph") }
-        if result.code != 0 { PkgPrint(result.text, true); return result.code }
-        discovered = result.text
-        for byte: discovered { if byte == #char "\n" { discovered_count += 1 } }
-        if discovered.count != 0 && discovered[discovered.count - 1] != #char "\n" {
-            return PkgFailCode("ts2zi.input.graph", "incomplete TypeScript input list from the native module graph")
-        }
+    for byte: discovered { if byte == #char "\n" { discovered_count += 1 } }
+    if discovered.count != 0 && discovered[discovered.count - 1] != #char "\n" {
+        return PkgFailCode("ts2zi.request", "incomplete TypeScript input list from the compiler")
     }
     if source_count + discovered_count == 0 { return 0 }
     standard := PkgStdDirectory(api)
@@ -137,10 +119,62 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
     for offset: 0..discovered.count - 1 {
         if discovered[offset] != #char "\n" { continue }
         source := discovered[start:offset]
-        if !PkgTypeScriptSource(source) { return PkgFailCode("ts2zi.input.graph", "invalid TypeScript input from the native module graph") }
+        if !PkgTypeScriptSource(source) { return PkgFailCode("ts2zi.request", "the compiler requested an invalid TypeScript input") }
         convert[at] = source
         at += 1
         start = offset + 1
     }
     return PkgRun(convert[:at], "", auxiliary_names, auxiliary_values)
+}
+
+PkgRunCompiler :: (arguments: []string, project_root: string, tool_directory: string, cache: string,
+    names: []string, values: []string, converted: *string) -> s32 {
+    if !PkgMkdirs(cache) { return PkgFailCode("ts2zi.output", "cannot create the compiler cache") }
+    request := PkgTemporarySibling(PkgJoin(cache, "/typescript-request"), "")
+    if request.count == 0 { return PkgFailCode("ts2zi.request", "cannot name a TypeScript conversion request") }
+    run_names := PkgStrings(names.count + 2)
+    run_values := PkgStrings(values.count + 2)
+    if run_names.count == 0 || run_values.count == 0 { return PkgFail("cannot allocate the compiler environment") }
+    base: s64 = 0
+    for name, index: names {
+        if name == "ZIRAN_CONVERTED_SOURCES" { continue }
+        run_names[base] = name
+        run_values[base] = values[index]
+        base += 1
+    }
+    count := base
+    if (<<converted).count > 0 {
+        run_names[count] = "ZIRAN_CONVERTED_SOURCES"
+        run_values[count] = PkgJoin(<<converted, "/source/sources.map")
+        count += 1
+    }
+    run_names[count] = TypeScriptRequestVariable
+    run_values[count] = request
+    count += 1
+    code := PkgRun(arguments, "", run_names[:count], run_values[:count])
+    if code != TypeScriptRequestStatus { RemoveFile(request); return code }
+    listed := PkgRead(request)
+    RemoveFile(request)
+    if !listed.valid || listed.text.count == 0 {
+        return PkgFailCode("ts2zi.request", "a compiler stopped for TypeScript conversion without naming its inputs")
+    }
+    if (<<converted).count > 0 { unused RemoveTree(<<converted); <<converted = "" }
+    prepared := PkgPrepareTypeScript(arguments, project_root, tool_directory, cache, run_names[:base], run_values[:base], converted, listed.text)
+    if prepared != 0 { return prepared }
+    if (<<converted).count == 0 { return PkgFailCode("ts2zi.request", "TypeScript conversion produced no converted sources") }
+    count = base
+    run_names[count] = "ZIRAN_CONVERTED_SOURCES"
+    run_values[count] = PkgJoin(<<converted, "/source/sources.map")
+    count += 1
+    run_names[count] = TypeScriptRequestVariable
+    run_values[count] = request
+    count += 1
+    code = PkgRun(arguments, "", run_names[:count], run_values[:count])
+    if code == TypeScriptRequestStatus {
+        again := PkgRead(request)
+        RemoveFile(request)
+        return PkgFailCode("ts2zi.request", PkgJoin("TypeScript imports remain unconverted after conversion: ", PkgTrim(again.text)))
+    }
+    RemoveFile(request)
+    return code
 }

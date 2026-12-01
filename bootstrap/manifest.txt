@@ -87,6 +87,7 @@ proof	compiler	cmd/compiler_proof.zi	compiler_proof.c compiler_proof.h vec.h
 law	compiler	cmd/compiler_law.zi	compiler_law.c compiler_law.h
 go_asm	compiler	cmd/compiler_go_asm.zi	compiler_go_asm.c compiler_go_asm.h
 converted_sources	compiler	cmd/compiler_converted_sources.zi	compiler_converted_sources.c compiler_converted_sources.h vec.h
+typescript_request	compiler	cmd/compiler_typescript_request.zi	compiler_typescript_request.h
 load	compiler	cmd/compiler_load.zi	compiler_load.c compiler_load.h
 go_backend	compiler	cmd/compiler_go_backend.zi	compiler_go_backend.c compiler_go_backend.h
 lir_regions	engine	cmd/compiler_lir_regions.zi	compiler_lir_regions.c compiler_lir_regions.h

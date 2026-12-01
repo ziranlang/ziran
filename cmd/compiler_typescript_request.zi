@@ -1,0 +1,3 @@
+#scope_export
+TypeScriptRequestVariable :: "ZIRAN_TYPESCRIPT_REQUEST";
+TypeScriptRequestStatus :: 75;

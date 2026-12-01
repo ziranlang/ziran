@@ -502,8 +502,9 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     }
     converted := ""
     defer { if converted.count != 0 { unused RemoveTree(converted) } }
-    if PkgGetenv("ZIRAN_CONVERTED_SOURCES").count == 0 &&
-       (check || bundle || build || command == "api" || command == "ir" || (command == "inspect" && !zx_inspect)) {
+    typescript_compiler := PkgGetenv("ZIRAN_CONVERTED_SOURCES").count == 0 &&
+       (check || bundle || build || command == "api" || command == "ir" || (command == "inspect" && !zx_inspect))
+    if typescript_compiler {
         if command == "api" && PkgHasArgument(arguments, "--typescript") && PathExists(PkgJoin(tool_directory, "/ts2zi")) {
             output := ""
             for at: 1..count - 2 { if child[at] == "--out" { output = child[at + 1] } }
@@ -514,7 +515,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             }
         }
         code := PkgPrepareTypeScript(child[:count], root, tool_directory, PkgCacheRoot(),
-            names[:environment], values[:environment], *converted)
+            names[:environment], values[:environment], *converted, "")
         if code != 0 { return code }
         if converted.count > 0 {
             names[environment] = "ZIRAN_CONVERTED_SOURCES"
@@ -595,7 +596,8 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         verified := PkgTemporarySibling(output, ".zx")
         if verified.count == 0 { return PkgFail("cannot name temporary verified ZX output") }
         child[output_index] = verified
-        code := PkgRun(child[0:count], "", names[0:environment], values[0:environment])
+        code := ifx typescript_compiler then PkgRunCompiler(child[0:count], root, tool_directory, PkgCacheRoot(),
+            names[0:environment], values[0:environment], *converted) else PkgRun(child[0:count], "", names[0:environment], values[0:environment])
         if code == 0 && wasm_build {
             wasm_tool := PkgJoin3(tool_directory, "/", "zx2wasm")
             wasm: [4]string = .[wasm_tool, "-o", output, verified]
@@ -626,6 +628,9 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         }
         unused RemoveFile(verified)
         return code
+    }
+    if typescript_compiler {
+        return PkgRunCompiler(child[0:count], root, tool_directory, PkgCacheRoot(), names[0:environment], values[0:environment], *converted)
     }
     return PkgRun(child[0:count], "", names[0:environment], values[0:environment])
 }

@@ -50,19 +50,13 @@ compiler_backend_cache_HashNew(void)
 }
 
 void
-compiler_backend_cache_HashByte(HashState* hash, uint8_t value)
-{
-    uint8_t byte = value;
-    zir_foreign_compiler_backend_cache__ShaAdd((void*)(hash), (uint8_t*)(&(byte)), 1);
-}
-
-void
 compiler_backend_cache_HashBytes(HashState* hash, String value)
 {
-    for (int64_t it_index = 0LL; it_index < (int64_t)(value).length; it_index++) {
-        uint8_t byte = (uint8_t)value.data[it_index];
-        compiler_backend_cache_HashByte(hash, byte);
+    if ((int64_t)(value).length == 0LL) {
+        return;
     }
+    View* descriptor = (View*)(&(value));
+    zir_foreign_compiler_backend_cache__ShaAdd((void*)(hash), descriptor->data, (size_t)((int64_t)(value).length));
 }
 
 void
@@ -83,10 +77,7 @@ void
 compiler_backend_cache_HashText(HashState* hash, String value)
 {
     compiler_backend_cache_HashInteger(hash, (uint64_t)((int64_t)(value).length));
-    for (int64_t it_index = 0LL; it_index < (int64_t)(value).length; it_index++) {
-        uint8_t byte = (uint8_t)value.data[it_index];
-        compiler_backend_cache_HashByte(hash, byte);
-    }
+    compiler_backend_cache_HashBytes(hash, value);
 }
 
 void
@@ -1415,59 +1406,67 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
                 if ((int64_t)(candidate).length == 0LL) {
                     return -1LL;
                 }
-                compiler_backend_cache_HashText(&(hash), candidate);
+                String portable = compiler_backend_cache_Normalized(cache, candidate);
+                HashState* value_14 = &(hash);
+                {
+                    HashState* value_16 = value_14;
+                    String value_17 = portable;
+                    compiler_backend_cache_HashInteger(value_16, (uint64_t)((int64_t)(value_17).length));
+                    compiler_backend_cache_HashBytes(value_16, value_17);
+                }
+                compiler_backend_cache_Release(portable);
                 PathInfo info = file_tree_linux_PathStatus(candidate, true);
                 compiler_backend_cache_Release(candidate);
                 if (info.identity_valid) {
-                    int64_t value_14 = 0;
+                    int64_t value_18 = 0;
                     if (((PathKind)(info.kind)) == ((PathKind)(1))) {
-                        value_14 = 32768LL;
+                        value_18 = 32768LL;
                     } else {
-                        int64_t value_15 = 0;
+                        int64_t value_19 = 0;
                         if (((PathKind)(info.kind)) == ((PathKind)(2))) {
-                            value_15 = 16384LL;
+                            value_19 = 16384LL;
                         } else {
-                            value_15 = 0LL;
+                            value_19 = 0LL;
                         }
-                        value_14 = value_15;
+                        value_18 = value_19;
                     }
-                    int64_t kind = value_14;
+                    int64_t kind = value_18;
                     compiler_backend_cache_HashInteger(&(hash), (uint64_t)(kind));
-                    BuildCache* value_16 = cache;
-                    PathInfo value_17 = info;
-                    bool value_18 = false;
+                    BuildCache* value_20 = cache;
+                    PathInfo value_21 = info;
+                    bool value_22 = false;
                     {
-                        BuildCache* value_20 = value_16;
-                        PathInfo value_21 = value_17;
-                        bool value_22 = true;
-                        int64_t value_23 = 0;
-                        if (value_22) {
-                            value_23 = value_21.changed;
+                        BuildCache* value_24 = value_20;
+                        PathInfo value_25 = value_21;
+                        bool value_26 = true;
+                        int64_t value_27 = 0;
+                        if (value_26) {
+                            value_27 = value_25.changed;
                         } else {
-                            value_23 = value_21.modified;
+                            value_27 = value_25.modified;
                         }
-                        int64_t value_24 = value_23;
-                        uint32_t value_25 = 0;
-                        if (value_22) {
-                            value_25 = value_21.changed_nanoseconds;
+                        int64_t value_28 = value_27;
+                        uint32_t value_29 = 0;
+                        if (value_26) {
+                            value_29 = value_25.changed_nanoseconds;
                         } else {
-                            value_25 = value_21.modified_nanoseconds;
+                            value_29 = value_25.modified_nanoseconds;
                         }
-                        uint32_t value_26 = value_25;
-                        int64_t value_27 = value_20->started_seconds;
-                        if (value_24 != value_27) {
-                            int64_t value_28 = value_20->started_seconds;
-                            value_18 = value_24 < value_28;
-                            goto value_19;
+                        uint32_t value_30 = value_29;
+                        int64_t value_31 = value_24->started_seconds;
+                        if (value_28 != value_31) {
+                            int64_t value_32 = value_24->started_seconds;
+                            value_22 = value_28 < value_32;
+                            goto value_23;
                         }
-                        int64_t value_29 = (int64_t)(value_26);
-                        int64_t value_30 = value_20->started_nanoseconds;
-                        value_18 = value_29 < value_30;
-                    value_19: ;
+                        int64_t value_33 = (int64_t)(value_30);
+                        int64_t value_34 = value_24->started_nanoseconds;
+                        value_22 = value_33 < value_34;
+                    value_23: ;
                     }
-                    if (!value_18) {
-                        bool* value_31 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).recent);
-                        (*value_31) = true;
+                    if (!value_22) {
+                        bool* value_35 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).recent);
+                        (*value_35) = true;
                     }
                 } else {
                     compiler_backend_cache_HashInteger(&(hash), 0ULL);
@@ -1491,8 +1490,8 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
         }
     }
     compiler_backend_cache_HashFinish(&(hash), &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).digest));
-    bool* value_32 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
-    (*value_32) = false;
+    bool* value_36 = &((ZIRAN_VEC_INDEX((cache->candidates).data, (cache->candidates).count, found)).unsafe);
+    (*value_36) = false;
     return found;
 }
 
@@ -1602,7 +1601,7 @@ compiler_backend_cache_CompilerEnvironment(String entry)
 }
 
 bool
-compiler_backend_cache_HashEnvironment(HashState* hash)
+compiler_backend_cache_HashEnvironment(HashState* hash, HashState* shared)
 {
     __type_131eebaaeb761e42 bytes = {0};
     __type_131eebaaeb761e42* value_0 = &bytes;
@@ -1636,7 +1635,19 @@ compiler_backend_cache_HashEnvironment(HashState* hash)
                 int64_t loop_index_9 = loop_cursor_9;
                 String entry = ((String *)(loop_view_9).data)[loop_index_9];
                 if (compiler_backend_cache_CompilerEnvironment(entry)) {
-                    compiler_backend_cache_HashText(hash, entry);
+                    HashState* value_8 = hash;
+                    {
+                        HashState* value_10 = value_8;
+                        String value_11 = entry;
+                        compiler_backend_cache_HashInteger(value_10, (uint64_t)((int64_t)(value_11).length));
+                        compiler_backend_cache_HashBytes(value_10, value_11);
+                    }
+                    {
+                        HashState* value_13 = shared;
+                        String value_14 = entry;
+                        compiler_backend_cache_HashInteger(value_13, (uint64_t)((int64_t)(value_14).length));
+                        compiler_backend_cache_HashBytes(value_13, value_14);
+                    }
                 }
                 loop_cursor_9 = (int64_t)((uint64_t)loop_cursor_9 + UINT64_C(1));
             }
@@ -1650,7 +1661,7 @@ compiler_backend_cache_HashEnvironment(HashState* hash)
     (bytes).data = NULL;
     bytes.capacity = 0;
     bytes.count = 0;
-    bool value_8 = ok;
+    bool value_15 = ok;
     free((*value_3).data);
     (*value_3).data = NULL;
     (*value_3).capacity = 0;
@@ -1659,7 +1670,7 @@ compiler_backend_cache_HashEnvironment(HashState* hash)
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_8;
+    return value_15;
 }
 
 __type_131eebaaeb761e42
@@ -1910,7 +1921,13 @@ compiler_backend_cache_HashProbeOutput(HashState* hash, String text)
         while (loop_cursor_11 < loop_count_11) {
             int64_t loop_index_11 = loop_cursor_11;
             String line = ((String *)(loop_view_11).data)[loop_index_11];
-            compiler_backend_cache_HashText(hash, line);
+            HashState* value_7 = hash;
+            {
+                HashState* value_9 = value_7;
+                String value_10 = line;
+                compiler_backend_cache_HashInteger(value_9, (uint64_t)((int64_t)(value_10).length));
+                compiler_backend_cache_HashBytes(value_9, value_10);
+            }
             loop_cursor_11 = (int64_t)((uint64_t)loop_cursor_11 + UINT64_C(1));
         }
     }
@@ -1918,12 +1935,12 @@ compiler_backend_cache_HashProbeOutput(HashState* hash, String text)
     (lines).data = NULL;
     lines.capacity = 0;
     lines.count = 0;
-    bool value_7 = true;
+    bool value_11 = true;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_7;
+    return value_11;
 }
 
 bool
@@ -2289,12 +2306,23 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
     }
     String* value_20 = &(cache->output);
     (*value_20) = resolved_output;
-    String* value_21 = &(cache->executable);
-    String value_22 = compiler_backend_cache_Owned(executable);
+    String* value_21 = &(cache->alias);
+    String value_22 = compiler_backend_cache_Owned(output);
     (*value_21) = value_22;
+    bool* value_23 = &(cache->portable);
+    bool value_24 = compiler_backend_cache_DebugArguments(arguments);
+    (*value_23) = !value_24;
+    String* value_25 = &(cache->executable);
+    String value_26 = compiler_backend_cache_Owned(executable);
+    (*value_25) = value_26;
     ClockValue clock = {0};
-    int64_t value_23 = (int64_t)(cache->executable).length;
-    if (value_23 == 0LL) {
+    int64_t value_27 = (int64_t)(cache->executable).length;
+    bool value_28 = value_27 == 0LL;
+    if (!value_28) {
+        int64_t value_29 = (int64_t)(cache->alias).length;
+        value_28 = (value_29 == 0LL);
+    }
+    if (value_28) {
         compiler_backend_cache_Close(cache);
         compiler_backend_cache_Release(compiler);
         return (void *)0;
@@ -2304,19 +2332,42 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    int64_t* value_24 = &(cache->started_seconds);
-    (*value_24) = (int64_t)(clock.seconds);
-    int64_t* value_25 = &(cache->started_nanoseconds);
-    (*value_25) = (int64_t)(clock.nanoseconds);
+    int64_t* value_30 = &(cache->started_seconds);
+    (*value_30) = (int64_t)(clock.seconds);
+    int64_t* value_31 = &(cache->started_nanoseconds);
+    (*value_31) = (int64_t)(clock.nanoseconds);
     HashState hash = compiler_backend_cache_HashNew();
-    compiler_backend_cache_HashText(&(hash), StringLiteral("Ziran native object cache 4"));
-    uint64_t value_26 = 0;
-    if (piped) {
-        value_26 = 1ULL;
-    } else {
-        value_26 = 0ULL;
+    HashState shared = compiler_backend_cache_HashNew();
+    HashState* value_32 = &(hash);
+    String value_33 = StringLiteral("Ziran native object cache 5");
+    {
+        HashState* value_35 = value_32;
+        String value_36 = value_33;
+        compiler_backend_cache_HashInteger(value_35, (uint64_t)((int64_t)(value_36).length));
+        compiler_backend_cache_HashBytes(value_35, value_36);
     }
-    compiler_backend_cache_HashInteger(&(hash), value_26);
+    HashState* value_37 = &(shared);
+    String value_38 = StringLiteral("Ziran object store 1\n");
+    {
+        HashState* value_40 = value_37;
+        String value_41 = value_38;
+        compiler_backend_cache_HashInteger(value_40, (uint64_t)((int64_t)(value_41).length));
+        compiler_backend_cache_HashBytes(value_40, value_41);
+    }
+    uint64_t value_42 = 0;
+    if (piped) {
+        value_42 = 1ULL;
+    } else {
+        value_42 = 0ULL;
+    }
+    compiler_backend_cache_HashInteger(&(hash), value_42);
+    uint64_t value_43 = 0;
+    if (piped) {
+        value_43 = 1ULL;
+    } else {
+        value_43 = 0ULL;
+    }
+    compiler_backend_cache_HashInteger(&(shared), value_43);
     uint8_t directory[4096] = {0};
     uint8_t* working_pointer = zir_foreign_compiler_backend_cache__CurrentDirectory(&(directory[0]), 4096);
     int64_t working_length = 0LL;
@@ -2330,101 +2381,484 @@ compiler_backend_cache_Open(Slice arguments, String output, String executable)
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
-    Slice value_27 = {directory, 4096};
-    Slice value_28 = SliceRangeAt(value_27, (int64_t)0LL, (int64_t)working_length, sizeof(uint8_t));
-    compiler_backend_cache_HashText(&(hash), StringView((const char *)(value_28).data, (size_t)(value_28).length));
+    HashState* value_44 = &(hash);
+    Slice value_45 = {directory, 4096};
+    Slice value_46 = SliceRangeAt(value_45, (int64_t)0LL, (int64_t)working_length, sizeof(uint8_t));
+    String value_47 = StringView((const char *)(value_46).data, (size_t)(value_46).length);
+    {
+        HashState* value_49 = value_44;
+        String value_50 = value_47;
+        compiler_backend_cache_HashInteger(value_49, (uint64_t)((int64_t)(value_50).length));
+        compiler_backend_cache_HashBytes(value_49, value_50);
+    }
+    bool value_51 = !cache->portable;
+    if (value_51 || compiler_backend_cache_RelativeArguments(arguments)) {
+        HashState* value_52 = &(shared);
+        Slice value_53 = {directory, 4096};
+        Slice value_54 = SliceRangeAt(value_53, (int64_t)0LL, (int64_t)working_length, sizeof(uint8_t));
+        String value_55 = StringView((const char *)(value_54).data, (size_t)(value_54).length);
+        {
+            HashState* value_57 = value_52;
+            String value_58 = value_55;
+            compiler_backend_cache_HashInteger(value_57, (uint64_t)((int64_t)(value_58).length));
+            compiler_backend_cache_HashBytes(value_57, value_58);
+        }
+    }
     for (int64_t it_index = 0LL; it_index < (int64_t)(arguments).length; it_index++) {
         String argument = ((String *)(arguments).data)[it_index];
-        compiler_backend_cache_HashText(&(hash), argument);
+        BuildCache* value_59 = cache;
+        HashState* value_60 = &(hash);
+        HashState* value_61 = &(shared);
+        {
+            BuildCache* value_63 = value_59;
+            HashState* value_64 = value_60;
+            HashState* value_65 = value_61;
+            String value_66 = argument;
+            {
+                HashState* value_68 = value_64;
+                String value_69 = value_66;
+                compiler_backend_cache_HashInteger(value_68, (uint64_t)((int64_t)(value_69).length));
+                compiler_backend_cache_HashBytes(value_68, value_69);
+            }
+            String value_70 = compiler_backend_cache_Normalized(value_63, value_66);
+            {
+                HashState* value_72 = value_65;
+                String value_73 = value_70;
+                compiler_backend_cache_HashInteger(value_72, (uint64_t)((int64_t)(value_73).length));
+                compiler_backend_cache_HashBytes(value_72, value_73);
+            }
+            compiler_backend_cache_Release(value_70);
+        }
     }
-    bool value_29 = compiler_backend_cache_HashEnvironment(&(hash));
-    if (!value_29) {
+    bool value_74 = compiler_backend_cache_HashEnvironment(&(hash), &(shared));
+    if (!value_74) {
         compiler_backend_cache_Close(cache);
         compiler_backend_cache_Release(compiler);
         return (void *)0;
     }
     PathInfo info = file_tree_linux_PathStatus(compiler, true);
-    compiler_backend_cache_HashText(&(hash), compiler);
-    HashState* value_30 = &(hash);
-    PathInfo value_31 = info;
+    HashState* value_75 = &(hash);
     {
-        HashState* value_33 = value_30;
-        PathInfo value_34 = value_31;
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.device_major));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.device_minor));
-        compiler_backend_cache_HashInteger(value_33, value_34.inode);
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.mode));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.size));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.modified));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.modified_nanoseconds));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.changed));
-        compiler_backend_cache_HashInteger(value_33, (uint64_t)(value_34.changed_nanoseconds));
+        HashState* value_77 = value_75;
+        String value_78 = compiler;
+        compiler_backend_cache_HashInteger(value_77, (uint64_t)((int64_t)(value_78).length));
+        compiler_backend_cache_HashBytes(value_77, value_78);
+    }
+    HashState* value_79 = &(shared);
+    {
+        HashState* value_81 = value_79;
+        String value_82 = compiler;
+        compiler_backend_cache_HashInteger(value_81, (uint64_t)((int64_t)(value_82).length));
+        compiler_backend_cache_HashBytes(value_81, value_82);
+    }
+    HashState* value_83 = &(hash);
+    PathInfo value_84 = info;
+    {
+        HashState* value_86 = value_83;
+        PathInfo value_87 = value_84;
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.device_major));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.device_minor));
+        compiler_backend_cache_HashInteger(value_86, value_87.inode);
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.mode));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.size));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.modified));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.modified_nanoseconds));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.changed));
+        compiler_backend_cache_HashInteger(value_86, (uint64_t)(value_87.changed_nanoseconds));
+    }
+    HashState* value_88 = &(shared);
+    PathInfo value_89 = info;
+    {
+        HashState* value_91 = value_88;
+        PathInfo value_92 = value_89;
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.device_major));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.device_minor));
+        compiler_backend_cache_HashInteger(value_91, value_92.inode);
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.mode));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.size));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.modified));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.modified_nanoseconds));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.changed));
+        compiler_backend_cache_HashInteger(value_91, (uint64_t)(value_92.changed_nanoseconds));
     }
     compiler_backend_cache_Release(compiler);
     __type_131eebaaeb761e42 probe = compiler_backend_cache_Probe(arguments, piped);
-    __type_131eebaaeb761e42* value_35 = &probe;
-    Slice value_36 = {(probe).data, (probe).count};
-    Slice value_37 = SliceRangeAt(value_36, 0LL, probe.count, sizeof(*(probe).data));
-    String probe_text = StringView((const char *)(value_37).data, (size_t)(value_37).length);
-    bool value_38 = probe.count == 0LL;
-    bool value_39 = value_38;
-    if (!value_39) {
-        bool value_40 = piped;
-        bool value_41 = value_40;
-        if (value_41) {
-            bool value_42 = compiler_backend_cache_HashProbeOutput(&(hash), probe_text);
-            value_41 = !value_42;
+    __type_131eebaaeb761e42* value_93 = &probe;
+    Slice value_94 = {(probe).data, (probe).count};
+    Slice value_95 = SliceRangeAt(value_94, 0LL, probe.count, sizeof(*(probe).data));
+    String probe_text = StringView((const char *)(value_95).data, (size_t)(value_95).length);
+    String portable_probe = compiler_backend_cache_Normalized(cache, probe_text);
+    bool value_96 = probe.count == 0LL;
+    bool value_97 = value_96;
+    if (!value_97) {
+        bool value_98 = piped;
+        bool value_99 = value_98;
+        if (value_99) {
+            bool value_100 = compiler_backend_cache_HashProbeOutput(&(hash), probe_text);
+            bool value_101 = !value_100;
+            if (!value_101) {
+                bool value_102 = compiler_backend_cache_HashProbeOutput(&(shared), portable_probe);
+                value_101 = !value_102;
+            }
+            value_99 = value_101;
         }
-        value_39 = value_41;
+        value_97 = value_99;
     }
-    if (value_39) {
+    if (value_97) {
+        compiler_backend_cache_Release(portable_probe);
         free((probe).data);
         (probe).data = NULL;
         probe.capacity = 0;
         probe.count = 0;
         compiler_backend_cache_Close(cache);
-        BuildCache* value_43 = (void *)0;
-        free((*value_35).data);
-        (*value_35).data = NULL;
-        (*value_35).capacity = 0;
-        (*value_35).count = 0;
-        return value_43;
+        BuildCache* value_103 = (void *)0;
+        free((*value_93).data);
+        (*value_93).data = NULL;
+        (*value_93).capacity = 0;
+        (*value_93).count = 0;
+        return value_103;
     }
-    bool value_44 = compiler_backend_cache_ParseProbe(cache, &(hash), probe_text, piped);
-    if (!value_44) {
+    compiler_backend_cache_Release(portable_probe);
+    bool value_104 = compiler_backend_cache_ParseProbe(cache, &(hash), &(shared), probe_text, piped);
+    if (!value_104) {
         free((probe).data);
         (probe).data = NULL;
         probe.capacity = 0;
         probe.count = 0;
         compiler_backend_cache_Close(cache);
-        BuildCache* value_45 = (void *)0;
-        free((*value_35).data);
-        (*value_35).data = NULL;
-        (*value_35).capacity = 0;
-        (*value_35).count = 0;
-        return value_45;
+        BuildCache* value_105 = (void *)0;
+        free((*value_93).data);
+        (*value_93).data = NULL;
+        (*value_93).capacity = 0;
+        (*value_93).count = 0;
+        return value_105;
     }
     free((probe).data);
     (probe).data = NULL;
     probe.capacity = 0;
     probe.count = 0;
-    bool value_46 = compiler_backend_cache_AppendOwned(&(cache->roots), cache->output);
-    if (!value_46) {
+    bool value_106 = compiler_backend_cache_AppendOwned(&(cache->roots), cache->output);
+    if (!value_106) {
         compiler_backend_cache_Close(cache);
-        BuildCache* value_47 = (void *)0;
-        free((*value_35).data);
-        (*value_35).data = NULL;
-        (*value_35).capacity = 0;
-        (*value_35).count = 0;
-        return value_47;
+        BuildCache* value_107 = (void *)0;
+        free((*value_93).data);
+        (*value_93).data = NULL;
+        (*value_93).capacity = 0;
+        (*value_93).count = 0;
+        return value_107;
     }
     compiler_backend_cache_HashFinish(&(hash), &(cache->identity));
-    BuildCache* value_48 = cache;
-    free((*value_35).data);
-    (*value_35).data = NULL;
-    (*value_35).capacity = 0;
-    (*value_35).count = 0;
-    return value_48;
+    compiler_backend_cache_HashFinish(&(shared), &(cache->shared));
+    compiler_backend_cache_StoreOpen(cache);
+    BuildCache* value_108 = cache;
+    free((*value_93).data);
+    (*value_93).data = NULL;
+    (*value_93).capacity = 0;
+    (*value_93).count = 0;
+    return value_108;
+}
+
+void
+compiler_backend_cache_HashPair(BuildCache* cache, HashState* hash, HashState* shared, String value)
+{
+    HashState* value_0 = hash;
+    String value_1 = value;
+    {
+        HashState* value_3 = value_0;
+        String value_4 = value_1;
+        compiler_backend_cache_HashInteger(value_3, (uint64_t)((int64_t)(value_4).length));
+        compiler_backend_cache_HashBytes(value_3, value_4);
+    }
+    String portable = compiler_backend_cache_Normalized(cache, value);
+    {
+        HashState* value_6 = shared;
+        String value_7 = portable;
+        compiler_backend_cache_HashInteger(value_6, (uint64_t)((int64_t)(value_7).length));
+        compiler_backend_cache_HashBytes(value_6, value_7);
+    }
+    compiler_backend_cache_Release(portable);
+}
+
+bool
+compiler_backend_cache_DebugArguments(Slice arguments)
+{
+    for (int64_t it_index = 0LL; it_index < (int64_t)(arguments).length; it_index++) {
+        String argument = ((String *)(arguments).data)[it_index];
+        String value_0 = StringLiteral("-g");
+        bool value_1 = false;
+        {
+            String value_3 = argument;
+            String value_4 = value_0;
+            value_1 = text_tools_TextHasPrefix(value_3, value_4);
+        }
+        if (value_1 && !StringEqual(argument, StringLiteral("-g0"))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool
+compiler_backend_cache_PathOption(String value)
+{
+    String options[9] = {StringLiteral("-I"), StringLiteral("-isystem"), StringLiteral("-iquote"), StringLiteral("-idirafter"), StringLiteral("-include"), StringLiteral("-imacros"), StringLiteral("-isysroot"), StringLiteral("--sysroot"), StringLiteral("-B")};
+    for (int64_t it_index = 0LL; it_index < 9; it_index++) {
+        String option = (options)[it_index];
+        if (StringEqual(value, option)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool
+compiler_backend_cache_RelativeArguments(Slice arguments)
+{
+    int64_t index = 1LL;
+    while (index < (int64_t)(arguments).length) {
+        String value = ((String *)(arguments).data)[index];
+        if (compiler_backend_cache_PairedArgument(value)) {
+            bool value_0 = compiler_backend_cache_PathOption(value);
+            bool value_1 = value_0 && (int64_t)((uint64_t)index + UINT64_C(1)) < (int64_t)(arguments).length;
+            if (value_1) {
+                String value_2 = ((String *)(arguments).data)[((int64_t)((uint64_t)index + UINT64_C(1)))];
+                String value_3 = StringLiteral("/");
+                bool value_4 = false;
+                {
+                    String value_6 = value_2;
+                    String value_7 = value_3;
+                    value_4 = text_tools_TextHasPrefix(value_6, value_7);
+                }
+                value_1 = !value_4;
+            }
+            if (value_1) {
+                return true;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(2));
+            continue;
+        }
+        String joined[4] = {StringLiteral("-I"), StringLiteral("-B"), StringLiteral("--sysroot="), StringLiteral("-fuse-ld=")};
+        for (int64_t it_index = 0LL; it_index < 4; it_index++) {
+            String prefix = (joined)[it_index];
+            String value_8 = value;
+            String value_9 = prefix;
+            bool value_10 = false;
+            {
+                String value_12 = value_8;
+                String value_13 = value_9;
+                value_10 = text_tools_TextHasPrefix(value_12, value_13);
+            }
+            bool value_14 = value_10 && (int64_t)(value).length > (int64_t)(prefix).length && (uint8_t)value.data[(int64_t)(prefix).length] != 47;
+            if (value_14 && !StringEqual(prefix, StringLiteral("-fuse-ld="))) {
+                return true;
+            }
+        }
+        if ((int64_t)(value).length > 0LL && (uint8_t)value.data[0] != 45 && (uint8_t)value.data[0] != 47) {
+            return true;
+        }
+        index = (int64_t)((uint64_t)index + UINT64_C(1));
+    }
+    return false;
+}
+
+int64_t
+compiler_backend_cache_OutputLength(BuildCache* cache, String value, int64_t at)
+{
+    String candidates[2] = {cache->output, cache->alias};
+    for (int64_t it_index = 0LL; it_index < 2; it_index++) {
+        String candidate = (candidates)[it_index];
+        if ((int64_t)(candidate).length == 0LL || (int64_t)((uint64_t)at + (uint64_t)((int64_t)(candidate).length)) > (int64_t)(value).length) {
+            continue;
+        }
+        if (!StringEqual(StringRangeAt(value, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)((int64_t)(candidate).length)))), candidate)) {
+            continue;
+        }
+        int64_t end = (int64_t)((uint64_t)at + (uint64_t)((int64_t)(candidate).length));
+        bool value_0 = end == (int64_t)(value).length || (uint8_t)value.data[end] == 47;
+        bool value_1 = value_0 || text_tools_TextIsSpace((uint8_t)value.data[end]);
+        if (value_1 || (uint8_t)value.data[end] == 34 || (uint8_t)value.data[end] == 39) {
+            return (int64_t)(candidate).length;
+        }
+    }
+    return 0LL;
+}
+
+String
+compiler_backend_cache_Normalized(BuildCache* cache, String value)
+{
+    if (!cache->portable) {
+        return compiler_backend_cache_Owned(value);
+    }
+    __type_131eebaaeb761e42 builder = {0};
+    __type_131eebaaeb761e42* value_0 = &builder;
+    int64_t start = 0LL;
+    int64_t at = 0LL;
+    while (at < (int64_t)(value).length) {
+        int64_t length = compiler_backend_cache_OutputLength(cache, value, at);
+        if (length == 0LL) {
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+            continue;
+        }
+        bool value_1 = false;
+        if ((StringRangeAt(value, (int64_t)start, (int64_t)at)).length == 0) {
+            value_1 = true;
+        } else {
+            void *value_2 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length, sizeof(*(builder).data));
+            if (value_2 != NULL) {
+                (builder).data = (uint8_t *)value_2;
+                memcpy((builder).data + (builder).count, (StringRangeAt(value, (int64_t)start, (int64_t)at)).data, (size_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length);
+                (builder).count += (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length;
+                value_1 = true;
+            }
+        }
+        bool value_3 = !value_1;
+        if (!value_3) {
+            bool value_4 = false;
+            if ((StringLiteral("\001output\001")).length == 0) {
+                value_4 = true;
+            } else {
+                void *value_5 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(StringLiteral("\001output\001")).length, sizeof(*(builder).data));
+                if (value_5 != NULL) {
+                    (builder).data = (uint8_t *)value_5;
+                    memcpy((builder).data + (builder).count, (StringLiteral("\001output\001")).data, (size_t)(StringLiteral("\001output\001")).length);
+                    (builder).count += (int64_t)(StringLiteral("\001output\001")).length;
+                    value_4 = true;
+                }
+            }
+            value_3 = !value_4;
+        }
+        if (value_3) {
+            free((builder).data);
+            (builder).data = NULL;
+            builder.capacity = 0;
+            builder.count = 0;
+            String value_6 = StringLiteral("");
+            free((*value_0).data);
+            (*value_0).data = NULL;
+            (*value_0).capacity = 0;
+            (*value_0).count = 0;
+            return value_6;
+        }
+        at = (int64_t)((uint64_t)at + (uint64_t)length);
+        start = at;
+    }
+    bool value_7 = false;
+    if ((StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length == 0) {
+        value_7 = true;
+    } else {
+        void *value_8 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length, sizeof(*(builder).data));
+        if (value_8 != NULL) {
+            (builder).data = (uint8_t *)value_8;
+            memcpy((builder).data + (builder).count, (StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).data, (size_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length);
+            (builder).count += (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length;
+            value_7 = true;
+        }
+    }
+    if (!value_7) {
+        free((builder).data);
+        (builder).data = NULL;
+        builder.capacity = 0;
+        builder.count = 0;
+        String value_9 = StringLiteral("");
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_9;
+    }
+    Slice value_10 = {(builder).data, (builder).count};
+    Slice value_11 = SliceRangeAt(value_10, 0LL, builder.count, sizeof(*(builder).data));
+    String value_12 = vec_TextDetach(vec_TextCopy(StringView((const char *)(value_11).data, (size_t)(value_11).length)));
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_12;
+}
+
+String
+compiler_backend_cache_Denormalized(BuildCache* cache, String value)
+{
+    __type_131eebaaeb761e42 builder = {0};
+    __type_131eebaaeb761e42* value_0 = &builder;
+    int64_t start = 0LL;
+    int64_t at = text_tools_TextFind(value, StringLiteral("\001output\001"), 0LL);
+    while (at >= 0LL) {
+        bool value_1 = false;
+        if ((StringRangeAt(value, (int64_t)start, (int64_t)at)).length == 0) {
+            value_1 = true;
+        } else {
+            void *value_2 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length, sizeof(*(builder).data));
+            if (value_2 != NULL) {
+                (builder).data = (uint8_t *)value_2;
+                memcpy((builder).data + (builder).count, (StringRangeAt(value, (int64_t)start, (int64_t)at)).data, (size_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length);
+                (builder).count += (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)at)).length;
+                value_1 = true;
+            }
+        }
+        bool value_3 = !value_1;
+        if (!value_3) {
+            bool value_4 = false;
+            if ((cache->output).length == 0) {
+                value_4 = true;
+            } else {
+                void *value_5 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(cache->output).length, sizeof(*(builder).data));
+                if (value_5 != NULL) {
+                    (builder).data = (uint8_t *)value_5;
+                    memcpy((builder).data + (builder).count, (cache->output).data, (size_t)(cache->output).length);
+                    (builder).count += (int64_t)(cache->output).length;
+                    value_4 = true;
+                }
+            }
+            value_3 = !value_4;
+        }
+        if (value_3) {
+            free((builder).data);
+            (builder).data = NULL;
+            builder.capacity = 0;
+            builder.count = 0;
+            String value_6 = StringLiteral("");
+            free((*value_0).data);
+            (*value_0).data = NULL;
+            (*value_0).capacity = 0;
+            (*value_0).count = 0;
+            return value_6;
+        }
+        start = (int64_t)((uint64_t)at + (uint64_t)((int64_t)(StringLiteral("\001output\001")).length));
+        at = text_tools_TextFind(value, StringLiteral("\001output\001"), start);
+    }
+    bool value_7 = false;
+    if ((StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length == 0) {
+        value_7 = true;
+    } else {
+        void *value_8 = ZirVecReserve((void *)(builder).data, &(builder).capacity, (builder).count, (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length, sizeof(*(builder).data));
+        if (value_8 != NULL) {
+            (builder).data = (uint8_t *)value_8;
+            memcpy((builder).data + (builder).count, (StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).data, (size_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length);
+            (builder).count += (int64_t)(StringRangeAt(value, (int64_t)start, (int64_t)(int64_t)(value).length)).length;
+            value_7 = true;
+        }
+    }
+    if (!value_7) {
+        free((builder).data);
+        (builder).data = NULL;
+        builder.capacity = 0;
+        builder.count = 0;
+        String value_9 = StringLiteral("");
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_9;
+    }
+    Slice value_10 = {(builder).data, (builder).count};
+    Slice value_11 = SliceRangeAt(value_10, 0LL, builder.count, sizeof(*(builder).data));
+    String value_12 = vec_TextDetach(vec_TextCopy(StringView((const char *)(value_11).data, (size_t)(value_11).length)));
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_12;
 }
 
 void
@@ -2469,7 +2903,7 @@ compiler_backend_cache_ToolFromLine(String line)
 }
 
 bool
-compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String text, bool piped)
+compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState* shared, String text, bool piped)
 {
     __type_9f828aa1372cb21a programs = {0};
     __type_9f828aa1372cb21a* value_0 = &programs;
@@ -2537,78 +2971,122 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                 }
                 bool value_17 = ok;
                 if (value_17 && compiler_backend_cache_AppendOwned(&(cache->roots), path)) {
-                    compiler_backend_cache_HashText(hash, path);
+                    BuildCache* value_18 = cache;
+                    HashState* value_19 = hash;
+                    HashState* value_20 = shared;
+                    {
+                        BuildCache* value_22 = value_18;
+                        HashState* value_23 = value_19;
+                        HashState* value_24 = value_20;
+                        String value_25 = path;
+                        {
+                            HashState* value_27 = value_23;
+                            String value_28 = value_25;
+                            compiler_backend_cache_HashInteger(value_27, (uint64_t)((int64_t)(value_28).length));
+                            compiler_backend_cache_HashBytes(value_27, value_28);
+                        }
+                        String value_29 = compiler_backend_cache_Normalized(value_22, value_25);
+                        {
+                            HashState* value_31 = value_24;
+                            String value_32 = value_29;
+                            compiler_backend_cache_HashInteger(value_31, (uint64_t)((int64_t)(value_32).length));
+                            compiler_backend_cache_HashBytes(value_31, value_32);
+                        }
+                        compiler_backend_cache_Release(value_29);
+                    }
                 } else {
                     ok = false;
                 }
             } else {
-                bool value_18 = searching && piped;
-                bool value_19 = value_18;
-                if (value_19) {
-                    String value_20 = StringLiteral("GNU assembler version ");
-                    bool value_21 = false;
+                bool value_33 = searching && piped;
+                bool value_34 = value_33;
+                if (value_34) {
+                    String value_35 = StringLiteral("GNU assembler version ");
+                    bool value_36 = false;
                     {
-                        String value_23 = line;
-                        String value_24 = value_20;
-                        value_21 = text_tools_TextHasPrefix(value_23, value_24);
+                        String value_38 = line;
+                        String value_39 = value_35;
+                        value_36 = text_tools_TextHasPrefix(value_38, value_39);
                     }
-                    value_19 = value_21;
+                    value_34 = value_36;
                 }
-                bool value_25 = value_19;
-                bool value_26 = value_25;
-                if (value_26) {
-                    String value_27 = StringLiteral(" using BFD version ");
-                    bool value_28 = false;
+                bool value_40 = value_34;
+                bool value_41 = value_40;
+                if (value_41) {
+                    String value_42 = StringLiteral(" using BFD version ");
+                    bool value_43 = false;
                     {
-                        String value_30 = line;
-                        String value_31 = value_27;
-                        value_28 = text_tools_TextContains(value_30, value_31);
+                        String value_45 = line;
+                        String value_46 = value_42;
+                        value_43 = text_tools_TextContains(value_45, value_46);
                     }
-                    value_26 = value_28;
+                    value_41 = value_43;
                 }
-                if (value_26) {
+                if (value_41) {
                 } else if (searching && piped) {
                     ok = false;
                 } else {
-                    String value_32 = StringLiteral("ignoring nonexistent directory \"");
-                    bool value_33 = false;
+                    String value_47 = StringLiteral("ignoring nonexistent directory \"");
+                    bool value_48 = false;
                     {
-                        String value_35 = line;
-                        String value_36 = value_32;
-                        value_33 = text_tools_TextHasPrefix(value_35, value_36);
+                        String value_50 = line;
+                        String value_51 = value_47;
+                        value_48 = text_tools_TextHasPrefix(value_50, value_51);
                     }
-                    if (value_33) {
+                    if (value_48) {
                         int64_t first = text_tools_TextFind(line, StringLiteral("\""), 0LL);
                         int64_t last = text_tools_TextFindLast(line, StringLiteral("\""));
                         if (first >= 0LL && last > first) {
                             String path = StringRangeAt(line, (int64_t)((int64_t)((uint64_t)first + UINT64_C(1))), (int64_t)last);
                             if (compiler_backend_cache_AppendOwned(&(cache->roots), path)) {
-                                compiler_backend_cache_HashText(hash, path);
+                                BuildCache* value_52 = cache;
+                                HashState* value_53 = hash;
+                                HashState* value_54 = shared;
+                                {
+                                    BuildCache* value_56 = value_52;
+                                    HashState* value_57 = value_53;
+                                    HashState* value_58 = value_54;
+                                    String value_59 = path;
+                                    {
+                                        HashState* value_61 = value_57;
+                                        String value_62 = value_59;
+                                        compiler_backend_cache_HashInteger(value_61, (uint64_t)((int64_t)(value_62).length));
+                                        compiler_backend_cache_HashBytes(value_61, value_62);
+                                    }
+                                    String value_63 = compiler_backend_cache_Normalized(value_56, value_59);
+                                    {
+                                        HashState* value_65 = value_58;
+                                        String value_66 = value_63;
+                                        compiler_backend_cache_HashInteger(value_65, (uint64_t)((int64_t)(value_66).length));
+                                        compiler_backend_cache_HashBytes(value_65, value_66);
+                                    }
+                                    compiler_backend_cache_Release(value_63);
+                                }
                             } else {
                                 ok = false;
                             }
                         }
                     } else if (StringEqual(line, StringLiteral(" (in-process)"))) {
                     } else {
-                        bool value_37 = (int64_t)(line).length > 1LL && (uint8_t)line.data[0] == 32;
-                        bool value_38 = value_37;
-                        if (value_38) {
-                            bool value_39 = text_tools_TextIsSpace((uint8_t)line.data[1]);
-                            value_38 = !value_39;
+                        bool value_67 = (int64_t)(line).length > 1LL && (uint8_t)line.data[0] == 32;
+                        bool value_68 = value_67;
+                        if (value_68) {
+                            bool value_69 = text_tools_TextIsSpace((uint8_t)line.data[1]);
+                            value_68 = !value_69;
                         }
-                        if (value_38) {
+                        if (value_68) {
                             String tool = compiler_backend_cache_ToolFromLine(line);
                             if ((int64_t)(tool).length > 0LL) {
                                 String resolved = compiler_backend_cache_Executable(tool);
                                 if ((int64_t)(resolved).length == 0LL) {
                                     ok = false;
                                 } else {
-                                    bool value_40 = compiler_backend_cache_NativeImage(resolved);
-                                    if (!value_40) {
+                                    bool value_70 = compiler_backend_cache_NativeImage(resolved);
+                                    if (!value_70) {
                                         ok = false;
                                     } else {
-                                        PathInfo value_41 = file_tree_linux_PathStatus(resolved, true);
-                                        if (((PathKind)(value_41.kind)) != ((PathKind)(1))) {
+                                        PathInfo value_71 = file_tree_linux_PathStatus(resolved, true);
+                                        if (((PathKind)(value_71.kind)) != ((PathKind)(1))) {
                                             ok = false;
                                         } else if (compiler_backend_cache_AppendOwned(&(programs), resolved)) {
                                             tools = (int64_t)((uint64_t)tools + UINT64_C(1));
@@ -2620,31 +3098,53 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                                 compiler_backend_cache_Release(resolved);
                             }
                         } else {
-                            bool value_42 = !piped;
-                            bool value_43 = value_42;
-                            if (value_43) {
-                                String value_44 = StringLiteral("Compiler executable checksum:");
-                                bool value_45 = false;
+                            bool value_72 = !piped;
+                            bool value_73 = value_72;
+                            if (value_73) {
+                                String value_74 = StringLiteral("Compiler executable checksum:");
+                                bool value_75 = false;
                                 {
-                                    String value_47 = line;
-                                    String value_48 = value_44;
-                                    value_45 = text_tools_TextHasPrefix(value_47, value_48);
+                                    String value_77 = line;
+                                    String value_78 = value_74;
+                                    value_75 = text_tools_TextHasPrefix(value_77, value_78);
                                 }
-                                bool value_49 = value_45;
-                                if (!value_49) {
-                                    String value_50 = StringLiteral(" version ");
-                                    bool value_51 = false;
+                                bool value_79 = value_75;
+                                if (!value_79) {
+                                    String value_80 = StringLiteral(" version ");
+                                    bool value_81 = false;
                                     {
-                                        String value_53 = line;
-                                        String value_54 = value_50;
-                                        value_51 = text_tools_TextContains(value_53, value_54);
+                                        String value_83 = line;
+                                        String value_84 = value_80;
+                                        value_81 = text_tools_TextContains(value_83, value_84);
                                     }
-                                    value_49 = value_51;
+                                    value_79 = value_81;
                                 }
-                                value_43 = value_49;
+                                value_73 = value_79;
                             }
-                            if (value_43) {
-                                compiler_backend_cache_HashText(hash, line);
+                            if (value_73) {
+                                BuildCache* value_85 = cache;
+                                HashState* value_86 = hash;
+                                HashState* value_87 = shared;
+                                {
+                                    BuildCache* value_89 = value_85;
+                                    HashState* value_90 = value_86;
+                                    HashState* value_91 = value_87;
+                                    String value_92 = line;
+                                    {
+                                        HashState* value_94 = value_90;
+                                        String value_95 = value_92;
+                                        compiler_backend_cache_HashInteger(value_94, (uint64_t)((int64_t)(value_95).length));
+                                        compiler_backend_cache_HashBytes(value_94, value_95);
+                                    }
+                                    String value_96 = compiler_backend_cache_Normalized(value_89, value_92);
+                                    {
+                                        HashState* value_98 = value_91;
+                                        String value_99 = value_96;
+                                        compiler_backend_cache_HashInteger(value_98, (uint64_t)((int64_t)(value_99).length));
+                                        compiler_backend_cache_HashBytes(value_98, value_99);
+                                    }
+                                    compiler_backend_cache_Release(value_96);
+                                }
                             }
                         }
                     }
@@ -2658,7 +3158,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     lines.count = 0;
     if (!ok) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_55 = false;
+        bool value_100 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2667,11 +3167,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_55;
+        return value_100;
     }
     if (!ended) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_56 = false;
+        bool value_101 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2680,11 +3180,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_56;
+        return value_101;
     }
     if (tools < 1LL) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_57 = false;
+        bool value_102 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2693,11 +3193,11 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_57;
+        return value_102;
     }
     if (piped && tools < 2LL) {
         compiler_backend_cache_ClearNames(&(programs));
-        bool value_58 = false;
+        bool value_103 = false;
         free((*value_1).data);
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
@@ -2706,21 +3206,22 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_58;
+        return value_103;
     }
-    Slice value_59 = {(programs).data, (programs).count};
-    sort_SortText(SliceRangeAt(value_59, 0LL, programs.count, sizeof(*(programs).data)));
+    Slice value_104 = {(programs).data, (programs).count};
+    sort_SortText(SliceRangeAt(value_104, 0LL, programs.count, sizeof(*(programs).data)));
     compiler_backend_cache_HashInteger(hash, (uint64_t)(programs.count));
+    compiler_backend_cache_HashInteger(shared, (uint64_t)(programs.count));
     {
-        int64_t range_first_111 = 0LL;
-        int64_t range_last_111 = (int64_t)((uint64_t)(programs.count) - UINT64_C(1));
-        int64_t index = range_first_111;
-        if (index <= range_last_111) for (;;) {
+        int64_t range_first_112 = 0LL;
+        int64_t range_last_112 = (int64_t)((uint64_t)(programs.count) - UINT64_C(1));
+        int64_t index = range_first_112;
+        if (index <= range_last_112) for (;;) {
             String path = (programs).data[index];
             PathInfo info = file_tree_linux_PathStatus(path, true);
             if (((PathKind)(info.kind)) != ((PathKind)(1))) {
                 compiler_backend_cache_ClearNames(&(programs));
-                bool value_60 = false;
+                bool value_105 = false;
                 free((*value_1).data);
                 (*value_1).data = NULL;
                 (*value_1).capacity = 0;
@@ -2729,25 +3230,51 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_60;
+                return value_105;
             }
-            compiler_backend_cache_HashText(hash, path);
-            HashState* value_61 = hash;
-            PathInfo value_62 = info;
+            HashState* value_106 = hash;
             {
-                HashState* value_64 = value_61;
-                PathInfo value_65 = value_62;
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.device_major));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.device_minor));
-                compiler_backend_cache_HashInteger(value_64, value_65.inode);
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.mode));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.size));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.modified));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.modified_nanoseconds));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.changed));
-                compiler_backend_cache_HashInteger(value_64, (uint64_t)(value_65.changed_nanoseconds));
+                HashState* value_108 = value_106;
+                String value_109 = path;
+                compiler_backend_cache_HashInteger(value_108, (uint64_t)((int64_t)(value_109).length));
+                compiler_backend_cache_HashBytes(value_108, value_109);
             }
-            if (index == range_last_111) {
+            {
+                HashState* value_111 = shared;
+                String value_112 = path;
+                compiler_backend_cache_HashInteger(value_111, (uint64_t)((int64_t)(value_112).length));
+                compiler_backend_cache_HashBytes(value_111, value_112);
+            }
+            HashState* value_113 = hash;
+            PathInfo value_114 = info;
+            {
+                HashState* value_116 = value_113;
+                PathInfo value_117 = value_114;
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.device_major));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.device_minor));
+                compiler_backend_cache_HashInteger(value_116, value_117.inode);
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.mode));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.size));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.modified));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.modified_nanoseconds));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.changed));
+                compiler_backend_cache_HashInteger(value_116, (uint64_t)(value_117.changed_nanoseconds));
+            }
+            PathInfo value_118 = info;
+            {
+                HashState* value_120 = shared;
+                PathInfo value_121 = value_118;
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.device_major));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.device_minor));
+                compiler_backend_cache_HashInteger(value_120, value_121.inode);
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.mode));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.size));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.modified));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.modified_nanoseconds));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.changed));
+                compiler_backend_cache_HashInteger(value_120, (uint64_t)(value_121.changed_nanoseconds));
+            }
+            if (index == range_last_112) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -2755,27 +3282,27 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     }
     compiler_backend_cache_ClearNames(&(programs));
     __type_9f828aa1372cb21a resolved_roots = {0};
-    __type_9f828aa1372cb21a* value_66 = &resolved_roots;
+    __type_9f828aa1372cb21a* value_122 = &resolved_roots;
     {
-        Slice value_67 = {(cache->roots).data, (cache->roots).count};
-        Slice value_68 = SliceRangeAt(value_67, 0LL, cache->roots.count, sizeof(*(cache->roots).data));
-        Slice loop_view_123 = value_68;
-        int64_t loop_count_123 = (int64_t)(loop_view_123).length;
-        int64_t loop_cursor_123 = 0LL;
-        while (loop_cursor_123 < loop_count_123) {
-            int64_t loop_index_123 = loop_cursor_123;
-            String root = ((String *)(loop_view_123).data)[loop_index_123];
+        Slice value_123 = {(cache->roots).data, (cache->roots).count};
+        Slice value_124 = SliceRangeAt(value_123, 0LL, cache->roots.count, sizeof(*(cache->roots).data));
+        Slice loop_view_126 = value_124;
+        int64_t loop_count_126 = (int64_t)(loop_view_126).length;
+        int64_t loop_cursor_126 = 0LL;
+        while (loop_cursor_126 < loop_count_126) {
+            int64_t loop_index_126 = loop_cursor_126;
+            String root = ((String *)(loop_view_126).data)[loop_index_126];
             String resolved = compiler_backend_cache_Resolved(root);
             if ((int64_t)(resolved).length > 0LL) {
-                bool value_69 = compiler_backend_cache_AppendOwned(&(resolved_roots), resolved);
-                if (!value_69) {
+                bool value_125 = compiler_backend_cache_AppendOwned(&(resolved_roots), resolved);
+                if (!value_125) {
                     compiler_backend_cache_Release(resolved);
                     compiler_backend_cache_ClearNames(&(resolved_roots));
-                    bool value_70 = false;
-                    free((*value_66).data);
-                    (*value_66).data = NULL;
-                    (*value_66).capacity = 0;
-                    (*value_66).count = 0;
+                    bool value_126 = false;
+                    free((*value_122).data);
+                    (*value_122).data = NULL;
+                    (*value_122).capacity = 0;
+                    (*value_122).count = 0;
                     free((*value_1).data);
                     (*value_1).data = NULL;
                     (*value_1).capacity = 0;
@@ -2784,17 +3311,17 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                     (*value_0).data = NULL;
                     (*value_0).capacity = 0;
                     (*value_0).count = 0;
-                    return value_70;
+                    return value_126;
                 }
             } else {
-                bool value_71 = compiler_backend_cache_AppendOwned(&(resolved_roots), root);
-                if (!value_71) {
+                bool value_127 = compiler_backend_cache_AppendOwned(&(resolved_roots), root);
+                if (!value_127) {
                     compiler_backend_cache_ClearNames(&(resolved_roots));
-                    bool value_72 = false;
-                    free((*value_66).data);
-                    (*value_66).data = NULL;
-                    (*value_66).capacity = 0;
-                    (*value_66).count = 0;
+                    bool value_128 = false;
+                    free((*value_122).data);
+                    (*value_122).data = NULL;
+                    (*value_122).capacity = 0;
+                    (*value_122).count = 0;
                     free((*value_1).data);
                     (*value_1).data = NULL;
                     (*value_1).capacity = 0;
@@ -2803,25 +3330,25 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
                     (*value_0).data = NULL;
                     (*value_0).capacity = 0;
                     (*value_0).count = 0;
-                    return value_72;
+                    return value_128;
                 }
             }
             compiler_backend_cache_Release(resolved);
-            loop_cursor_123 = (int64_t)((uint64_t)loop_cursor_123 + UINT64_C(1));
+            loop_cursor_126 = (int64_t)((uint64_t)loop_cursor_126 + UINT64_C(1));
         }
     }
-    __type_9f828aa1372cb21a value_73 = resolved_roots;
+    __type_9f828aa1372cb21a value_129 = resolved_roots;
     resolved_roots = cache->roots;
-    cache->roots = value_73;
+    cache->roots = value_129;
     free((resolved_roots).data);
     (resolved_roots).data = NULL;
     resolved_roots.capacity = 0;
     resolved_roots.count = 0;
-    bool value_74 = true;
-    free((*value_66).data);
-    (*value_66).data = NULL;
-    (*value_66).capacity = 0;
-    (*value_66).count = 0;
+    bool value_130 = true;
+    free((*value_122).data);
+    (*value_122).data = NULL;
+    (*value_122).capacity = 0;
+    (*value_122).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
@@ -2830,12 +3357,37 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String tex
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_74;
+    return value_130;
+}
+
+String
+compiler_backend_cache_OutputRelative(BuildCache* cache, String path)
+{
+    String candidates[2] = {cache->output, cache->alias};
+    for (int64_t it_index = 0LL; it_index < 2; it_index++) {
+        String candidate = (candidates)[it_index];
+        bool value_0 = (int64_t)(candidate).length > 0LL && (int64_t)(path).length > (int64_t)((uint64_t)((int64_t)(candidate).length) + UINT64_C(1));
+        bool value_1 = value_0;
+        if (value_1) {
+            bool value_2 = false;
+            {
+                String value_4 = path;
+                String value_5 = candidate;
+                value_2 = text_tools_TextHasPrefix(value_4, value_5);
+            }
+            value_1 = value_2;
+        }
+        if (value_1 && (uint8_t)path.data[(int64_t)(candidate).length] == 47) {
+            return StringRangeAt(path, (int64_t)((int64_t)((uint64_t)((int64_t)(candidate).length) + UINT64_C(1))), (int64_t)(int64_t)(path).length);
+        }
+    }
+    return path;
 }
 
 bool
-compiler_backend_cache_SpellingKey(BuildCache* cache, HashState* hash, String spelling, __type_9f828aa1372cb21a* parents, bool* recordable)
+compiler_backend_cache_SpellingKey(BuildCache* cache, HashState* hash, String written, __type_9f828aa1372cb21a* parents, bool* recordable)
 {
+    String spelling = compiler_backend_cache_OutputRelative(cache, written);
     int64_t item = compiler_backend_cache_SpellingDigest(cache, spelling, StringLiteral(""));
     if (item < 0LL) {
         return false;
@@ -3487,44 +4039,6 @@ compiler_backend_cache_AppendNumber(__type_131eebaaeb761e42* output, int64_t val
     return compiler_backend_cache_AppendBytes(output, SliceRangeAt(value_4, (int64_t)at, (int64_t)24LL, sizeof(uint8_t)));
 }
 
-String
-compiler_backend_cache_TemporaryInputPath(String object, int64_t attempt)
-{
-    __type_131eebaaeb761e42 bytes = {0};
-    __type_131eebaaeb761e42* value_0 = &bytes;
-    bool value_1 = compiler_backend_cache_AppendText(&(bytes), object);
-    bool value_2 = !value_1;
-    if (!value_2) {
-        bool value_3 = compiler_backend_cache_AppendText(&(bytes), StringLiteral(".inputs."));
-        value_2 = !value_3;
-    }
-    bool value_4 = value_2;
-    if (!value_4) {
-        bool value_5 = compiler_backend_cache_AppendNumber(&(bytes), attempt);
-        value_4 = !value_5;
-    }
-    if (value_4) {
-        free((bytes).data);
-        (bytes).data = NULL;
-        bytes.capacity = 0;
-        bytes.count = 0;
-        String value_6 = StringLiteral("");
-        free((*value_0).data);
-        (*value_0).data = NULL;
-        (*value_0).capacity = 0;
-        (*value_0).count = 0;
-        return value_6;
-    }
-    Slice value_7 = {(bytes).data, (bytes).count};
-    Slice value_8 = SliceRangeAt(value_7, 0LL, bytes.count, sizeof(*(bytes).data));
-    String value_9 = vec_TextDetach(vec_TextCopy(StringView((const char *)(value_8).data, (size_t)(value_8).length)));
-    free((*value_0).data);
-    (*value_0).data = NULL;
-    (*value_0).capacity = 0;
-    (*value_0).count = 0;
-    return value_9;
-}
-
 void
 compiler_backend_cache_Record(BuildCache* cache, String object, String source)
 {
@@ -3668,156 +4182,621 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
     if (compiled < 0LL) {
         ok = false;
     }
-    if (!ok) {
-        compiler_backend_cache_ClearNames(&(dependencies));
-        free((*value_1).data);
-        (*value_1).data = NULL;
-        (*value_1).capacity = 0;
-        (*value_1).count = 0;
-        return;
+    if (ok) {
+        ok = compiler_backend_cache_WriteInputs(cache, object, &(dependencies), lookup, ((cache->files).data[compiled]).digest);
     }
+    if (ok) {
+        compiler_backend_cache_Publish(cache, object, source, &(dependencies), lookup, ((cache->files).data[compiled]).digest);
+    }
+    compiler_backend_cache_ClearNames(&(dependencies));
+    free((*value_1).data);
+    (*value_1).data = NULL;
+    (*value_1).capacity = 0;
+    (*value_1).count = 0;
+}
+
+bool
+compiler_backend_cache_WriteInputs(BuildCache* cache, String object, __type_9f828aa1372cb21a* dependencies, Digest lookup, Digest compiled)
+{
     __type_131eebaaeb761e42 bytes = {0};
-    __type_131eebaaeb761e42* value_42 = &bytes;
-    bool value_43 = compiler_backend_cache_AppendText(&(bytes), StringLiteral("Ziran C cache 1\n"));
-    bool value_44 = !value_43;
-    if (!value_44) {
-        bool value_45 = compiler_backend_cache_AppendDigest(&(bytes), cache->identity);
-        value_44 = !value_45;
+    __type_131eebaaeb761e42* value_0 = &bytes;
+    bool value_1 = compiler_backend_cache_AppendText(&(bytes), StringLiteral("Ziran C cache 1\n"));
+    bool value_2 = !value_1;
+    if (!value_2) {
+        bool value_3 = compiler_backend_cache_AppendDigest(&(bytes), cache->identity);
+        value_2 = !value_3;
     }
-    bool value_46 = value_44;
-    if (!value_46) {
-        bool value_47 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[compiled]).digest);
-        value_46 = !value_47;
+    bool value_4 = value_2;
+    if (!value_4) {
+        bool value_5 = compiler_backend_cache_AppendDigest(&(bytes), compiled);
+        value_4 = !value_5;
     }
-    bool value_48 = value_46;
-    if (!value_48) {
-        bool value_49 = compiler_backend_cache_AppendDigest(&(bytes), lookup);
-        value_48 = !value_49;
+    bool value_6 = value_4;
+    if (!value_6) {
+        bool value_7 = compiler_backend_cache_AppendDigest(&(bytes), lookup);
+        value_6 = !value_7;
     }
-    bool value_50 = value_48;
-    if (!value_50) {
-        bool value_51 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(dependencies.count));
-        value_50 = !value_51;
+    bool value_8 = value_6;
+    if (!value_8) {
+        bool value_9 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(dependencies->count));
+        value_8 = !value_9;
     }
-    if (value_50) {
+    if (value_8) {
+        bool cleanup_return_0 = false;
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        bool value_10 = cleanup_return_0;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_10;
+    }
+    {
+        int64_t range_first_8 = 0LL;
+        int64_t range_last_8 = (int64_t)((uint64_t)(dependencies->count) - UINT64_C(1));
+        int64_t index = range_first_8;
+        if (index <= range_last_8) for (;;) {
+            int64_t item = compiler_backend_cache_FileDigest(cache, (*(dependencies)).data[index]);
+            bool value_11 = item < 0LL || ((cache->files).data[item]).unsafe;
+            bool value_12 = value_11;
+            if (!value_12) {
+                bool value_13 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)((int64_t)((*(dependencies)).data[index]).length));
+                value_12 = !value_13;
+            }
+            bool value_14 = value_12;
+            bool value_15 = value_14;
+            if (!value_15) {
+                bool value_16 = compiler_backend_cache_AppendText(&(bytes), (*(dependencies)).data[index]);
+                value_15 = !value_16;
+            }
+            bool value_17 = value_15;
+            bool value_18 = value_17;
+            if (!value_18) {
+                bool value_19 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[item]).digest);
+                value_18 = !value_19;
+            }
+            if (value_18) {
+                bool cleanup_return_1 = false;
+                {
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
+                }
+                bool value_20 = cleanup_return_1;
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return value_20;
+            }
+            if (index == range_last_8) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    String final = compiler_backend_cache_JoinTemporary(object, StringLiteral(".inputs"));
+    if ((int64_t)(final).length == 0LL) {
+        bool cleanup_return_2 = false;
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        bool value_21 = cleanup_return_2;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_21;
+    }
+    Slice value_22 = {(bytes).data, (bytes).count};
+    bool cleanup_return_3 = compiler_backend_cache_PlaceFile(object, StringLiteral(".inputs."), final, SliceRangeAt(value_22, 0LL, bytes.count, sizeof(*(bytes).data)));
+    {
+        compiler_backend_cache_Release(final);
+    }
+    {
         free((bytes).data);
         (bytes).data = NULL;
         bytes.capacity = 0;
         bytes.count = 0;
-        compiler_backend_cache_ClearNames(&(dependencies));
-        free((*value_42).data);
-        (*value_42).data = NULL;
-        (*value_42).capacity = 0;
-        (*value_42).count = 0;
-        free((*value_1).data);
-        (*value_1).data = NULL;
-        (*value_1).capacity = 0;
-        (*value_1).count = 0;
-        return;
     }
-    {
-        int64_t range_first_48 = 0LL;
-        int64_t range_last_48 = (int64_t)((uint64_t)(dependencies.count) - UINT64_C(1));
-        int64_t index = range_first_48;
-        if (index <= range_last_48) for (;;) {
-            if (!ok) {
+    bool value_23 = cleanup_return_3;
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_23;
+}
+
+bool
+compiler_backend_cache_PlaceFile(String near, String marker, String final, Slice bytes)
+{
+    int64_t attempt = 0LL;
+    while (attempt < 128LL) {
+        attempt = (int64_t)((uint64_t)attempt + UINT64_C(1));
+        int32_t value_0 = (int32_t)((uint32_t)(zir_foreign_compiler_backend_cache__OwnProcessId()) * 128u);
+        String temporary = compiler_backend_cache_TemporaryPath(near, marker, (int64_t)((uint64_t)(value_0) + (uint64_t)attempt));
+        if ((int64_t)(temporary).length == 0LL) {
+            return false;
+        }
+        FileHandle file = OpenExclusivePrivate(temporary);
+        if (!file.valid) {
+            compiler_backend_cache_Release(temporary);
+            continue;
+        }
+        int64_t written = WriteAt(file, bytes, 0LL);
+        bool closed = CloseFile(file);
+        bool placed = written == (int64_t)(bytes).length && closed && RenamePath(temporary, final);
+        if (!placed) {
+            RemoveFile(temporary);
+        }
+        compiler_backend_cache_Release(temporary);
+        return placed;
+    }
+    return false;
+}
+
+String
+compiler_backend_cache_TemporaryPath(String near, String marker, int64_t attempt)
+{
+    __type_131eebaaeb761e42 bytes = {0};
+    __type_131eebaaeb761e42* value_0 = &bytes;
+    bool value_1 = compiler_backend_cache_AppendText(&(bytes), near);
+    bool value_2 = !value_1;
+    if (!value_2) {
+        bool value_3 = compiler_backend_cache_AppendText(&(bytes), marker);
+        value_2 = !value_3;
+    }
+    bool value_4 = value_2;
+    if (!value_4) {
+        bool value_5 = compiler_backend_cache_AppendNumber(&(bytes), attempt);
+        value_4 = !value_5;
+    }
+    if (value_4) {
+        free((bytes).data);
+        (bytes).data = NULL;
+        bytes.capacity = 0;
+        bytes.count = 0;
+        String value_6 = StringLiteral("");
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_6;
+    }
+    Slice value_7 = {(bytes).data, (bytes).count};
+    Slice value_8 = SliceRangeAt(value_7, 0LL, bytes.count, sizeof(*(bytes).data));
+    String value_9 = vec_TextDetach(vec_TextCopy(StringView((const char *)(value_8).data, (size_t)(value_8).length)));
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_9;
+}
+
+bool
+compiler_backend_cache_ReadWhole(String path, __type_131eebaaeb761e42* bytes, int64_t maximum)
+{
+    FileHandle file = OpenRead(path);
+    if (!file.valid) {
+        return false;
+    }
+    int64_t size = FileSize(file);
+    __type_131eebaaeb761e42 buffer = {0};
+    __type_131eebaaeb761e42* value_0 = &buffer;
+    bool value_1 = size < 0LL || size > maximum;
+    if (!value_1) {
+        int64_t value_3 = size;
+        bool value_4 = false;
+        if (value_3 >= 0) {
+            value_4 = value_3 <= (buffer).capacity;
+            if (!value_4) {
+                void *value_5 = ZirVecReserve((void *)(buffer).data, &(buffer).capacity, (buffer).count, value_3 - (buffer).count, sizeof(*(buffer).data));
+                if (value_5 != NULL) { (buffer).data = value_5; value_4 = true; }
+            }
+            if (value_4) {
+                if (value_3 > (buffer).count) memset((buffer).data + (buffer).count, 0, (size_t)(value_3 - (buffer).count) * sizeof(*(buffer).data));
+                (buffer).count = value_3;
+            }
+        }
+        value_1 = !value_4;
+    }
+    if (value_1) {
+        free((buffer).data);
+        (buffer).data = NULL;
+        buffer.capacity = 0;
+        buffer.count = 0;
+        CloseFile(file);
+        bool value_7 = false;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_7;
+    }
+    int64_t offset = 0LL;
+    while (offset < size) {
+        Slice value_8 = {(buffer).data, (buffer).count};
+        int64_t count = ReadAt(file, SliceRangeAt(value_8, offset, size, sizeof(*(buffer).data)), offset);
+        if (count <= 0LL) {
+            break;
+        }
+        offset = (int64_t)((uint64_t)offset + (uint64_t)count);
+    }
+    __type_131eebaaeb761e42 value_9 = buffer;
+    buffer = (*(bytes));
+    (*(bytes)) = value_9;
+    free((buffer).data);
+    (buffer).data = NULL;
+    buffer.capacity = 0;
+    buffer.count = 0;
+    bool value_10 = CloseFile(file);
+    bool value_11 = value_10 && offset == size;
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_11;
+}
+
+void
+compiler_backend_cache_StoreOpen(BuildCache* cache)
+{
+    String limit = environment_linux_EnvironmentText(StringLiteral("ZIRAN_OBJECT_CACHE_MAX_BYTES"));
+    int64_t* value_0 = &(cache->budget);
+    (*value_0) = 2147483648LL;
+    if ((int64_t)(limit).length > 0LL) {
+        int64_t value = 0LL;
+        for (int64_t it_index = 0LL; it_index < (int64_t)(limit).length; it_index++) {
+            uint8_t byte = (uint8_t)limit.data[it_index];
+            if (byte < 48 || byte > 57 || value > 92233720368547758LL) {
+                value = -1LL;
                 break;
             }
-            int64_t item = compiler_backend_cache_FileDigest(cache, (dependencies).data[index]);
-            bool value_52 = item < 0LL || ((cache->files).data[item]).unsafe;
-            bool value_53 = value_52;
-            if (!value_53) {
-                BuildCache* value_54 = cache;
-                PathInfo value_55 = ((cache->files).data[item]).info;
-                bool value_56 = false;
+            value = (int64_t)(((uint64_t)value * UINT64_C(10)) + (uint64_t)(((uint8_t)((uint32_t)byte - 48u))));
+        }
+        if (value <= 0LL) {
+            String* value_1 = &(cache->problem);
+            (*value_1) = StringLiteral("ZIRAN_OBJECT_CACHE_MAX_BYTES must be a whole number of bytes above zero");
+            return;
+        }
+        int64_t* value_2 = &(cache->budget);
+        (*value_2) = value;
+    }
+    String directory = environment_linux_EnvironmentText(StringLiteral("ZIRAN_OBJECT_CACHE_DIR"));
+    String owned = StringLiteral("");
+    if ((int64_t)(directory).length == 0LL) {
+        String base = environment_linux_EnvironmentText(StringLiteral("XDG_CACHE_HOME"));
+        if ((int64_t)(base).length > 0LL) {
+            owned = compiler_backend_cache_JoinPath(base, StringLiteral("ziran/objects"));
+        } else {
+            String home = environment_linux_EnvironmentText(StringLiteral("HOME"));
+            if ((int64_t)(home).length == 0LL) {
+                return;
+            }
+            owned = compiler_backend_cache_JoinPath(home, StringLiteral(".cache/ziran/objects"));
+        }
+        directory = owned;
+    }
+    bool value_3 = (int64_t)(directory).length == 0LL;
+    if (!value_3) {
+        bool value_4 = file_tree_linux_CreateDirectories(directory, 448);
+        value_3 = !value_4;
+    }
+    if (value_3) {
+        String* value_5 = &(cache->problem);
+        (*value_5) = StringLiteral("cannot create the native object cache directory");
+        compiler_backend_cache_Release(owned);
+        return;
+    }
+    String* value_6 = &(cache->store);
+    String value_7 = compiler_backend_cache_Owned(directory);
+    (*value_6) = value_7;
+    compiler_backend_cache_Release(owned);
+}
+
+String
+compiler_backend_cache_Problem(BuildCache* cache)
+{
+    if (cache == ((void *)0)) {
+        return StringLiteral("");
+    }
+    return cache->problem;
+}
+
+String
+compiler_backend_cache_StorePath(BuildCache* cache, String source, Digest digest)
+{
+    HashState hash = compiler_backend_cache_HashNew();
+    HashState* value_0 = &(hash);
+    String value_1 = StringLiteral(".zo");
+    {
+        HashState* value_3 = value_0;
+        String value_4 = value_1;
+        compiler_backend_cache_HashInteger(value_3, (uint64_t)((int64_t)(value_4).length));
+        compiler_backend_cache_HashBytes(value_3, value_4);
+    }
+    Slice value_5 = {cache->shared.bytes, 32};
+    Slice value_6 = value_5;
+    compiler_backend_cache_HashBytes(&(hash), StringView((const char *)(value_6).data, (size_t)(value_6).length));
+    String portable = compiler_backend_cache_Normalized(cache, source);
+    HashState* value_7 = &(hash);
+    {
+        HashState* value_9 = value_7;
+        String value_10 = portable;
+        compiler_backend_cache_HashInteger(value_9, (uint64_t)((int64_t)(value_10).length));
+        compiler_backend_cache_HashBytes(value_9, value_10);
+    }
+    compiler_backend_cache_Release(portable);
+    Slice value_11 = {digest.bytes, 32};
+    Slice value_12 = value_11;
+    compiler_backend_cache_HashBytes(&(hash), StringView((const char *)(value_12).data, (size_t)(value_12).length));
+    Digest key = {0};
+    compiler_backend_cache_HashFinish(&(hash), &(key));
+    String alphabet = StringLiteral("0123456789abcdef");
+    uint8_t name[67];
+    for (int64_t index = 0LL; index <= 31LL; index++) {
+        uint8_t* value_13 = &(name[((int64_t)((uint64_t)index * UINT64_C(2)))]);
+        (*value_13) = (uint8_t)alphabet.data[(int64_t)(((uint8_t)((key.bytes)[index] >> 4)))];
+        uint8_t* value_14 = &(name[((int64_t)(((uint64_t)index * UINT64_C(2)) + UINT64_C(1)))]);
+        (*value_14) = (uint8_t)alphabet.data[(int64_t)(((uint8_t)((uint32_t)((key.bytes)[index]) & 15u)))];
+    }
+    for (int64_t index = 0LL; index <= 2LL; index++) {
+        uint8_t* value_15 = &(name[((int64_t)(UINT64_C(64) + (uint64_t)index))]);
+        (*value_15) = (uint8_t)StringLiteral(".zo").data[index];
+    }
+    String value_16 = cache->store;
+    Slice value_17 = {name, 67};
+    Slice value_18 = value_17;
+    return compiler_backend_cache_JoinPath(value_16, StringView((const char *)(value_18).data, (size_t)(value_18).length));
+}
+
+bool
+compiler_backend_cache_Fetch(BuildCache* cache, String object, String source)
+{
+    bool value_0 = cache == ((void *)0);
+    if (!value_0) {
+        int64_t value_1 = (int64_t)(cache->store).length;
+        value_0 = (value_1 == 0LL);
+    }
+    if (value_0) {
+        return false;
+    }
+    int64_t item = compiler_backend_cache_FileDigest(cache, source);
+    if (item < 0LL || ((cache->files).data[item]).unsafe) {
+        return false;
+    }
+    String path = compiler_backend_cache_StorePath(cache, source, ((cache->files).data[item]).digest);
+    if ((int64_t)(path).length == 0LL) {
+        return false;
+    }
+    __type_131eebaaeb761e42 bytes = {0};
+    __type_131eebaaeb761e42* value_2 = &bytes;
+    bool value_3 = compiler_backend_cache_ReadWhole(path, &(bytes), 268435456LL);
+    if (!value_3) {
+        bool cleanup_return_0 = false;
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_4 = cleanup_return_0;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_4;
+    }
+    Slice value_5 = {(bytes).data, (bytes).count};
+    Slice value_6 = SliceRangeAt(value_5, 0LL, bytes.count, sizeof(*(bytes).data));
+    String data = StringView((const char *)(value_6).data, (size_t)(value_6).length);
+    int64_t value_7 = (int64_t)(data).length;
+    int64_t value_8 = (int64_t)(StringLiteral("Ziran object store 1\n")).length;
+    if (value_7 < value_8 || !StringEqual(StringRangeAt(data, (int64_t)0LL, (int64_t)(int64_t)(StringLiteral("Ziran object store 1\n")).length), StringLiteral("Ziran object store 1\n"))) {
+        bool cleanup_return_1 = false;
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_9 = cleanup_return_1;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_9;
+    }
+    int64_t at = (int64_t)(StringLiteral("Ziran object store 1\n")).length;
+    Digest identity = {0};
+    Digest lookup = {0};
+    uint32_t count = 0;
+    Slice value_10 = {(bytes).data, (bytes).count};
+    bool value_11 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_10, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(identity));
+    bool value_12 = !value_11;
+    if (!value_12) {
+        bool value_13 = compiler_backend_cache_SameDigest(identity, cache->shared);
+        value_12 = !value_13;
+    }
+    bool value_14 = value_12;
+    if (!value_14) {
+        Slice value_15 = {(bytes).data, (bytes).count};
+        bool value_16 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_15, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(lookup));
+        value_14 = !value_16;
+    }
+    bool value_17 = value_14;
+    if (!value_17) {
+        Slice value_18 = {(bytes).data, (bytes).count};
+        bool value_19 = compiler_backend_cache_ReadInteger(SliceRangeAt(value_18, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(count));
+        value_17 = !value_19;
+    }
+    if (value_17 || count == 0 || count > 16384) {
+        bool cleanup_return_2 = false;
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_20 = cleanup_return_2;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_20;
+    }
+    __type_9f828aa1372cb21a dependencies = {0};
+    __type_9f828aa1372cb21a* value_21 = &dependencies;
+    {
+        int64_t range_first_48 = 0LL;
+        int64_t range_last_48 = (int64_t)((uint64_t)(count) - UINT64_C(1));
+        int64_t index = range_first_48;
+        if (index <= range_last_48) for (;;) {
+            uint32_t length = 0;
+            Slice value_22 = {(bytes).data, (bytes).count};
+            bool value_23 = compiler_backend_cache_ReadInteger(SliceRangeAt(value_22, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(length));
+            if (!value_23 || length == 0 || (int64_t)((uint64_t)at + (uint64_t)(length)) > (int64_t)(data).length) {
+                bool cleanup_return_3 = false;
                 {
-                    BuildCache* value_58 = value_54;
-                    PathInfo value_59 = value_55;
-                    bool value_60 = false;
-                    int64_t value_61 = 0;
-                    if (value_60) {
-                        value_61 = value_59.changed;
-                    } else {
-                        value_61 = value_59.modified;
-                    }
-                    int64_t value_62 = value_61;
-                    uint32_t value_63 = 0;
-                    if (value_60) {
-                        value_63 = value_59.changed_nanoseconds;
-                    } else {
-                        value_63 = value_59.modified_nanoseconds;
-                    }
-                    uint32_t value_64 = value_63;
-                    int64_t value_65 = value_58->started_seconds;
-                    if (value_62 != value_65) {
-                        int64_t value_66 = value_58->started_seconds;
-                        value_56 = value_62 < value_66;
-                        goto value_57;
-                    }
-                    int64_t value_67 = (int64_t)(value_64);
-                    int64_t value_68 = value_58->started_nanoseconds;
-                    value_56 = value_67 < value_68;
-                value_57: ;
+                    compiler_backend_cache_ClearNames(&(dependencies));
                 }
-                value_53 = !value_56;
-            }
-            bool value_69 = value_53;
-            bool value_70 = value_69;
-            if (!value_70) {
-                BuildCache* value_71 = cache;
-                PathInfo value_72 = ((cache->files).data[item]).info;
-                bool value_73 = false;
                 {
-                    BuildCache* value_75 = value_71;
-                    PathInfo value_76 = value_72;
-                    bool value_77 = true;
-                    int64_t value_78 = 0;
-                    if (value_77) {
-                        value_78 = value_76.changed;
-                    } else {
-                        value_78 = value_76.modified;
-                    }
-                    int64_t value_79 = value_78;
-                    uint32_t value_80 = 0;
-                    if (value_77) {
-                        value_80 = value_76.changed_nanoseconds;
-                    } else {
-                        value_80 = value_76.modified_nanoseconds;
-                    }
-                    uint32_t value_81 = value_80;
-                    int64_t value_82 = value_75->started_seconds;
-                    if (value_79 != value_82) {
-                        int64_t value_83 = value_75->started_seconds;
-                        value_73 = value_79 < value_83;
-                        goto value_74;
-                    }
-                    int64_t value_84 = (int64_t)(value_81);
-                    int64_t value_85 = value_75->started_nanoseconds;
-                    value_73 = value_84 < value_85;
-                value_74: ;
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
                 }
-                value_70 = !value_73;
+                {
+                    compiler_backend_cache_Release(path);
+                }
+                bool value_24 = cleanup_return_3;
+                free((*value_21).data);
+                (*value_21).data = NULL;
+                (*value_21).capacity = 0;
+                (*value_21).count = 0;
+                free((*value_2).data);
+                (*value_2).data = NULL;
+                (*value_2).capacity = 0;
+                (*value_2).count = 0;
+                return value_24;
             }
-            bool value_86 = value_70;
-            bool value_87 = value_86;
-            if (!value_87) {
-                bool value_88 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)((int64_t)((dependencies).data[index]).length));
-                value_87 = !value_88;
+            String dependency = compiler_backend_cache_Denormalized(cache, StringRangeAt(data, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)(length)))));
+            at = (int64_t)((uint64_t)at + (uint64_t)(length));
+            Digest saved = {0};
+            bool value_25 = (int64_t)(dependency).length == 0LL;
+            if (!value_25) {
+                String value_26 = dependency;
+                bool value_27 = false;
+                void *value_28 = ZirVecGrow((void *)(dependencies).data, &(dependencies).capacity, (dependencies).count, sizeof(*(dependencies).data));
+                if (value_28 != NULL) {
+                    (dependencies).data = value_28;
+                    (dependencies).data[(dependencies).count++] = value_26;
+                    value_27 = true;
+                }
+                value_25 = !value_27;
             }
-            bool value_89 = value_87;
-            bool value_90 = value_89;
-            if (!value_90) {
-                bool value_91 = compiler_backend_cache_AppendText(&(bytes), (dependencies).data[index]);
-                value_90 = !value_91;
+            if (value_25) {
+                compiler_backend_cache_Release(dependency);
+                bool cleanup_return_4 = false;
+                {
+                    compiler_backend_cache_ClearNames(&(dependencies));
+                }
+                {
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
+                }
+                {
+                    compiler_backend_cache_Release(path);
+                }
+                bool value_29 = cleanup_return_4;
+                free((*value_21).data);
+                (*value_21).data = NULL;
+                (*value_21).capacity = 0;
+                (*value_21).count = 0;
+                free((*value_2).data);
+                (*value_2).data = NULL;
+                (*value_2).capacity = 0;
+                (*value_2).count = 0;
+                return value_29;
             }
-            bool value_92 = value_90;
-            bool value_93 = value_92;
-            if (!value_93) {
-                bool value_94 = compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[item]).digest);
-                value_93 = !value_94;
+            Slice value_30 = {(bytes).data, (bytes).count};
+            bool value_31 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_30, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(saved));
+            if (!value_31) {
+                bool cleanup_return_5 = false;
+                {
+                    compiler_backend_cache_ClearNames(&(dependencies));
+                }
+                {
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
+                }
+                {
+                    compiler_backend_cache_Release(path);
+                }
+                bool value_32 = cleanup_return_5;
+                free((*value_21).data);
+                (*value_21).data = NULL;
+                (*value_21).capacity = 0;
+                (*value_21).count = 0;
+                free((*value_2).data);
+                (*value_2).data = NULL;
+                (*value_2).capacity = 0;
+                (*value_2).count = 0;
+                return value_32;
             }
-            if (value_93) {
-                ok = false;
+            int64_t found = compiler_backend_cache_FileDigest(cache, dependency);
+            bool value_33 = found < 0LL || ((cache->files).data[found]).unsafe;
+            bool value_34 = value_33;
+            if (!value_34) {
+                bool value_35 = compiler_backend_cache_SameDigest(((cache->files).data[found]).digest, saved);
+                value_34 = !value_35;
+            }
+            if (value_34) {
+                bool cleanup_return_6 = false;
+                {
+                    compiler_backend_cache_ClearNames(&(dependencies));
+                }
+                {
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
+                }
+                {
+                    compiler_backend_cache_Release(path);
+                }
+                bool value_36 = cleanup_return_6;
+                free((*value_21).data);
+                (*value_21).data = NULL;
+                (*value_21).capacity = 0;
+                (*value_21).count = 0;
+                free((*value_2).data);
+                (*value_2).data = NULL;
+                (*value_2).capacity = 0;
+                (*value_2).count = 0;
+                return value_36;
             }
             if (index == range_last_48) {
                 break;
@@ -3825,55 +4804,601 @@ compiler_backend_cache_Record(BuildCache* cache, String object, String source)
             index = (int64_t)((uint64_t)index + UINT64_C(1));
         }
     }
-    if (ok) {
-        int64_t attempt = 0LL;
-        String temporary = StringLiteral("");
-        FileHandle file = {0};
-        while (attempt < 128LL) {
-            attempt = (int64_t)((uint64_t)attempt + UINT64_C(1));
-            int32_t value_95 = (int32_t)((uint32_t)(zir_foreign_compiler_backend_cache__OwnProcessId()) * 128u);
-            temporary = compiler_backend_cache_TemporaryInputPath(object, (int64_t)((uint64_t)(value_95) + (uint64_t)attempt));
-            if ((int64_t)(temporary).length == 0LL) {
-                break;
-            }
-            file = OpenExclusivePrivate(temporary);
-            if (file.valid) {
-                break;
-            }
-            compiler_backend_cache_Release(temporary);
-            temporary = StringLiteral("");
+    Digest compiled = {0};
+    uint32_t size = 0;
+    Slice value_37 = {(bytes).data, (bytes).count};
+    bool value_38 = compiler_backend_cache_ReadDigest(SliceRangeAt(value_37, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(compiled));
+    bool value_39 = !value_38;
+    if (!value_39) {
+        Slice value_40 = {(bytes).data, (bytes).count};
+        bool value_41 = compiler_backend_cache_ReadInteger(SliceRangeAt(value_40, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(size));
+        value_39 = !value_41;
+    }
+    if (value_39 || (int64_t)((uint64_t)at + (uint64_t)(size)) != (int64_t)(data).length) {
+        bool cleanup_return_7 = false;
+        {
+            compiler_backend_cache_ClearNames(&(dependencies));
         }
-        if ((int64_t)(temporary).length > 0LL && file.valid) {
-            Slice value_96 = {(bytes).data, (bytes).count};
-            int64_t written = WriteAt(file, SliceRangeAt(value_96, 0LL, bytes.count, sizeof(*(bytes).data)), 0LL);
-            bool value_97 = SyncFile(file);
-            bool closed = value_97 && CloseFile(file);
-            if (written == bytes.count && closed) {
-                String final = compiler_backend_cache_JoinTemporary(object, StringLiteral(".inputs"));
-                if ((int64_t)(final).length > 0LL) {
-                    ok = RenamePath(temporary, final);
-                    compiler_backend_cache_Release(final);
-                }
-            }
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_42 = cleanup_return_7;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_42;
+    }
+    Digest current = {0};
+    bool value_43 = compiler_backend_cache_LookupDigest(cache, &(dependencies), &(current), false);
+    bool value_44 = !value_43;
+    if (!value_44) {
+        bool value_45 = compiler_backend_cache_SameDigest(current, lookup);
+        value_44 = !value_45;
+    }
+    if (value_44) {
+        bool cleanup_return_8 = false;
+        {
+            compiler_backend_cache_ClearNames(&(dependencies));
+        }
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_46 = cleanup_return_8;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_46;
+    }
+    HashState hash = compiler_backend_cache_HashNew();
+    compiler_backend_cache_HashBytes(&(hash), StringRangeAt(data, (int64_t)at, (int64_t)(int64_t)(data).length));
+    Digest observed = {0};
+    compiler_backend_cache_HashFinish(&(hash), &(observed));
+    bool value_47 = compiler_backend_cache_SameDigest(observed, compiled);
+    bool value_48 = !value_47;
+    if (!value_48) {
+        Slice value_49 = {(bytes).data, (bytes).count};
+        bool value_50 = compiler_backend_cache_PlaceFile(object, StringLiteral(".fetch."), object, SliceRangeAt(value_49, at, (int64_t)(data).length, sizeof(*(bytes).data)));
+        value_48 = !value_50;
+    }
+    if (value_48) {
+        bool cleanup_return_9 = false;
+        {
+            compiler_backend_cache_ClearNames(&(dependencies));
+        }
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_51 = cleanup_return_9;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_51;
+    }
+    int64_t placed = compiler_backend_cache_FileDigest(cache, object);
+    bool value_52 = placed < 0LL;
+    if (!value_52) {
+        bool value_53 = compiler_backend_cache_SameDigest(((cache->files).data[placed]).digest, compiled);
+        value_52 = !value_53;
+    }
+    if (value_52) {
+        bool cleanup_return_10 = false;
+        {
+            compiler_backend_cache_ClearNames(&(dependencies));
+        }
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        bool value_54 = cleanup_return_10;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_54;
+    }
+    compiler_backend_cache_WriteInputs(cache, object, &(dependencies), lookup, compiled);
+    compiler_backend_cache_StoreTouch(path);
+    compiler_backend_cache_ProfileCount(StringLiteral("native_object_shared"));
+    bool cleanup_return_11 = true;
+    {
+        compiler_backend_cache_ClearNames(&(dependencies));
+    }
+    {
+        free((bytes).data);
+        (bytes).data = NULL;
+        bytes.capacity = 0;
+        bytes.count = 0;
+    }
+    {
+        compiler_backend_cache_Release(path);
+    }
+    bool value_55 = cleanup_return_11;
+    free((*value_21).data);
+    (*value_21).data = NULL;
+    (*value_21).capacity = 0;
+    (*value_21).count = 0;
+    free((*value_2).data);
+    (*value_2).data = NULL;
+    (*value_2).capacity = 0;
+    (*value_2).count = 0;
+    return value_55;
+}
+
+void
+compiler_backend_cache_Publish(BuildCache* cache, String object, String source, __type_9f828aa1372cb21a* dependencies, Digest lookup, Digest compiled)
+{
+    int64_t value_0 = (int64_t)(cache->store).length;
+    if (value_0 == 0LL) {
+        return;
+    }
+    int64_t item = compiler_backend_cache_FileDigest(cache, source);
+    if (item < 0LL) {
+        return;
+    }
+    String path = compiler_backend_cache_StorePath(cache, source, ((cache->files).data[item]).digest);
+    if ((int64_t)(path).length == 0LL) {
+        return;
+    }
+    __type_131eebaaeb761e42 contents = {0};
+    __type_131eebaaeb761e42* value_1 = &contents;
+    bool value_2 = compiler_backend_cache_ReadWhole(object, &(contents), 268435456LL);
+    if (!value_2) {
+        {
+            free((contents).data);
+            (contents).data = NULL;
+            contents.capacity = 0;
+            contents.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return;
+    }
+    __type_131eebaaeb761e42 bytes = {0};
+    __type_131eebaaeb761e42* value_3 = &bytes;
+    bool value_4 = compiler_backend_cache_AppendText(&(bytes), StringLiteral("Ziran object store 1\n"));
+    bool value_5 = !value_4;
+    if (!value_5) {
+        bool value_6 = compiler_backend_cache_AppendDigest(&(bytes), cache->shared);
+        value_5 = !value_6;
+    }
+    bool value_7 = value_5;
+    if (!value_7) {
+        bool value_8 = compiler_backend_cache_AppendDigest(&(bytes), lookup);
+        value_7 = !value_8;
+    }
+    bool value_9 = value_7;
+    if (!value_9) {
+        bool value_10 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(dependencies->count));
+        value_9 = !value_10;
+    }
+    if (value_9) {
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            free((contents).data);
+            (contents).data = NULL;
+            contents.capacity = 0;
+            contents.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return;
+    }
+    {
+        int64_t range_first_34 = 0LL;
+        int64_t range_last_34 = (int64_t)((uint64_t)(dependencies->count) - UINT64_C(1));
+        int64_t index = range_first_34;
+        if (index <= range_last_34) for (;;) {
+            String dependency = (*(dependencies)).data[index];
+            int64_t found = compiler_backend_cache_FileDigest(cache, dependency);
+            String portable = compiler_backend_cache_Normalized(cache, dependency);
+            bool value_11 = found >= 0LL && (int64_t)(portable).length > 0LL && compiler_backend_cache_AppendCount(&(bytes), (uint32_t)((int64_t)(portable).length));
+            bool value_12 = value_11 && compiler_backend_cache_AppendText(&(bytes), portable);
+            bool ok = value_12 && compiler_backend_cache_AppendDigest(&(bytes), ((cache->files).data[found]).digest);
+            compiler_backend_cache_Release(portable);
             if (!ok) {
-                RemoveFile(temporary);
+                {
+                    free((bytes).data);
+                    (bytes).data = NULL;
+                    bytes.capacity = 0;
+                    bytes.count = 0;
+                }
+                {
+                    free((contents).data);
+                    (contents).data = NULL;
+                    contents.capacity = 0;
+                    contents.count = 0;
+                }
+                {
+                    compiler_backend_cache_Release(path);
+                }
+                free((*value_3).data);
+                (*value_3).data = NULL;
+                (*value_3).capacity = 0;
+                (*value_3).count = 0;
+                free((*value_1).data);
+                (*value_1).data = NULL;
+                (*value_1).capacity = 0;
+                (*value_1).count = 0;
+                return;
             }
-            compiler_backend_cache_Release(temporary);
+            if (index == range_last_34) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
         }
     }
-    free((bytes).data);
-    (bytes).data = NULL;
-    bytes.capacity = 0;
-    bytes.count = 0;
-    compiler_backend_cache_ClearNames(&(dependencies));
-    free((*value_42).data);
-    (*value_42).data = NULL;
-    (*value_42).capacity = 0;
-    (*value_42).count = 0;
+    bool value_13 = compiler_backend_cache_AppendDigest(&(bytes), compiled);
+    bool value_14 = !value_13;
+    if (!value_14) {
+        bool value_15 = compiler_backend_cache_AppendCount(&(bytes), (uint32_t)(contents.count));
+        value_14 = !value_15;
+    }
+    bool value_16 = value_14;
+    if (!value_16) {
+        Slice value_17 = {(contents).data, (contents).count};
+        bool value_18 = compiler_backend_cache_AppendBytes(&(bytes), SliceRangeAt(value_17, 0LL, contents.count, sizeof(*(contents).data)));
+        value_16 = !value_18;
+    }
+    if (value_16) {
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            free((contents).data);
+            (contents).data = NULL;
+            contents.capacity = 0;
+            contents.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return;
+    }
+    String marker = compiler_backend_cache_JoinTemporary(cache->store, StringLiteral("/.tmp-"));
+    if ((int64_t)(marker).length == 0LL) {
+        {
+            free((bytes).data);
+            (bytes).data = NULL;
+            bytes.capacity = 0;
+            bytes.count = 0;
+        }
+        {
+            free((contents).data);
+            (contents).data = NULL;
+            contents.capacity = 0;
+            contents.count = 0;
+        }
+        {
+            compiler_backend_cache_Release(path);
+        }
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return;
+    }
+    Slice value_19 = {(bytes).data, (bytes).count};
+    if (compiler_backend_cache_PlaceFile(marker, StringLiteral(""), path, SliceRangeAt(value_19, 0LL, bytes.count, sizeof(*(bytes).data)))) {
+        bool* value_20 = &(cache->published);
+        (*value_20) = true;
+    }
+    {
+        compiler_backend_cache_Release(marker);
+    }
+    {
+        free((bytes).data);
+        (bytes).data = NULL;
+        bytes.capacity = 0;
+        bytes.count = 0;
+    }
+    {
+        free((contents).data);
+        (contents).data = NULL;
+        contents.capacity = 0;
+        contents.count = 0;
+    }
+    {
+        compiler_backend_cache_Release(path);
+    }
+    free((*value_3).data);
+    (*value_3).data = NULL;
+    (*value_3).capacity = 0;
+    (*value_3).count = 0;
     free((*value_1).data);
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
+}
+
+void
+compiler_backend_cache_StoreTouch(String path)
+{
+    uint8_t name[4096] = {0};
+    Slice value_0 = {name, 4096};
+    if (CopyCString(path, value_0)) {
+        zir_foreign_compiler_backend_cache__UpdateTimesRaw(-100, &(name[0]), (void *)0, 0);
+    }
+}
+
+void
+compiler_backend_cache_StoreSweep(BuildCache* cache)
+{
+    String marker = compiler_backend_cache_JoinPath(cache->store, StringLiteral(".swept"));
+    String lock = compiler_backend_cache_JoinPath(cache->store, StringLiteral(".lock"));
+    int64_t now = cache->started_seconds;
+    PathInfo swept = file_tree_linux_PathStatus(marker, false);
+    if (((PathKind)(swept.kind)) == ((PathKind)(1)) && swept.modified <= now && swept.modified > (int64_t)((uint64_t)now - UINT64_C(300))) {
+        {
+            compiler_backend_cache_Release(marker);
+            compiler_backend_cache_Release(lock);
+        }
+        return;
+    }
+    uint8_t name[4096] = {0};
+    Slice value_0 = {name, 4096};
+    bool value_1 = CopyCString(lock, value_0);
+    if (!value_1) {
+        {
+            compiler_backend_cache_Release(marker);
+            compiler_backend_cache_Release(lock);
+        }
+        return;
+    }
+    int32_t descriptor = zir_foreign_compiler_backend_cache__OpenLockRaw(&(name[0]), 524354, 384);
+    if (descriptor < 0) {
+        {
+            compiler_backend_cache_Release(marker);
+            compiler_backend_cache_Release(lock);
+        }
+        return;
+    }
+    if (zir_foreign_compiler_backend_cache__LockRaw(descriptor, 6) != 0) {
+        {
+            zir_foreign_compiler_backend_cache__CloseRaw(descriptor);
+        }
+        {
+            compiler_backend_cache_Release(marker);
+            compiler_backend_cache_Release(lock);
+        }
+        return;
+    }
+    __type_9f828aa1372cb21a names = {0};
+    __type_9f828aa1372cb21a* value_2 = &names;
+    bool value_3 = file_tree_linux_ListDirectory(cache->store, &(names));
+    if (!value_3) {
+        file_tree_linux_FreeDirectoryNames(&(names));
+        {
+            zir_foreign_compiler_backend_cache__CloseRaw(descriptor);
+        }
+        {
+            compiler_backend_cache_Release(marker);
+            compiler_backend_cache_Release(lock);
+        }
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return;
+    }
+    __type_b92b5008b0f9f374 items = {0};
+    __type_b92b5008b0f9f374* value_4 = &items;
+    __type_03c9bb6e22816916 keys = {0};
+    __type_03c9bb6e22816916* value_5 = &keys;
+    int64_t total = 0LL;
+    for (int64_t it_index = 0LL; it_index < names.count; it_index++) {
+        String entry = (names).data[it_index];
+        String full = compiler_backend_cache_JoinPath(cache->store, entry);
+        if ((int64_t)(full).length == 0LL) {
+            continue;
+        }
+        PathInfo info = file_tree_linux_PathStatus(full, false);
+        String value_6 = StringLiteral(".tmp-");
+        bool value_7 = false;
+        {
+            String value_9 = entry;
+            String value_10 = value_6;
+            value_7 = text_tools_TextHasPrefix(value_9, value_10);
+        }
+        if (value_7) {
+            if (((PathKind)(info.kind)) == ((PathKind)(1)) && info.modified < (int64_t)((uint64_t)now - UINT64_C(3600))) {
+                RemoveFile(full);
+            }
+        } else {
+            String value_11 = StringLiteral(".zo");
+            bool value_12 = false;
+            {
+                String value_14 = entry;
+                String value_15 = value_11;
+                value_12 = text_tools_TextHasSuffix(value_14, value_15);
+            }
+            if (value_12 && ((PathKind)(info.kind)) == ((PathKind)(1)) && items.count < 1048575LL) {
+                StoreItem value_16 = (StoreItem){.name = full, .size = info.size, .used = info.modified};
+                bool value_17 = false;
+                void *value_18 = ZirVecGrow((void *)(items).data, &(items).capacity, (items).count, sizeof(*(items).data));
+                if (value_18 != NULL) {
+                    (items).data = value_18;
+                    (items).data[(items).count++] = value_16;
+                    value_17 = true;
+                }
+                if (value_17) {
+                    total = (int64_t)((uint64_t)total + (uint64_t)(info.size));
+                    full = StringLiteral("");
+                }
+            }
+        }
+        compiler_backend_cache_Release(full);
+    }
+    int64_t value_19 = cache->budget;
+    if (total > value_19) {
+        {
+            Slice value_20 = {(items).data, (items).count};
+            Slice value_21 = SliceRangeAt(value_20, 0LL, items.count, sizeof(*(items).data));
+            Slice loop_view_72 = value_21;
+            int64_t loop_count_72 = (int64_t)(loop_view_72).length;
+            int64_t loop_cursor_72 = 0LL;
+            while (loop_cursor_72 < loop_count_72) {
+                int64_t loop_index_72 = loop_cursor_72;
+                StoreItem item = ((StoreItem *)(loop_view_72).data)[loop_index_72];
+                int64_t index = loop_index_72;
+                int64_t value_22 = (int64_t)(((uint64_t)(item.used) << 20) | (uint64_t)index);
+                bool value_23 = false;
+                void *value_24 = ZirVecGrow((void *)(keys).data, &(keys).capacity, (keys).count, sizeof(*(keys).data));
+                if (value_24 != NULL) {
+                    (keys).data = value_24;
+                    (keys).data[(keys).count++] = value_22;
+                    value_23 = true;
+                }
+                (void)value_23;
+                loop_cursor_72 = (int64_t)((uint64_t)loop_cursor_72 + UINT64_C(1));
+            }
+        }
+        Slice value_25 = {(keys).data, (keys).count};
+        sort_sort_Sort_for_s64(SliceRangeAt(value_25, 0LL, keys.count, sizeof(*(keys).data)));
+        int64_t target = (int64_t)((uint64_t)(cache->budget) - (uint64_t)((cache->budget / 10LL)));
+        {
+            Slice value_26 = {(keys).data, (keys).count};
+            Slice value_27 = SliceRangeAt(value_26, 0LL, keys.count, sizeof(*(keys).data));
+            Slice loop_view_77 = value_27;
+            int64_t loop_count_77 = (int64_t)(loop_view_77).length;
+            int64_t loop_cursor_77 = 0LL;
+            while (loop_cursor_77 < loop_count_77) {
+                int64_t loop_index_77 = loop_cursor_77;
+                int64_t key = ((int64_t *)(loop_view_77).data)[loop_index_77];
+                if (total <= target) {
+                    break;
+                }
+                StoreItem item = (items).data[((int64_t)((uint64_t)key & UINT64_C(1048575)))];
+                if (RemoveFile(item.name)) {
+                    total = (int64_t)((uint64_t)total - (uint64_t)(item.size));
+                }
+                loop_cursor_77 = (int64_t)((uint64_t)loop_cursor_77 + UINT64_C(1));
+            }
+        }
+    }
+    {
+        Slice value_28 = {(items).data, (items).count};
+        Slice value_29 = SliceRangeAt(value_28, 0LL, items.count, sizeof(*(items).data));
+        Slice loop_view_87 = value_29;
+        int64_t loop_count_87 = (int64_t)(loop_view_87).length;
+        int64_t loop_cursor_87 = 0LL;
+        while (loop_cursor_87 < loop_count_87) {
+            int64_t loop_index_87 = loop_cursor_87;
+            StoreItem item = ((StoreItem *)(loop_view_87).data)[loop_index_87];
+            compiler_backend_cache_Release(item.name);
+            loop_cursor_87 = (int64_t)((uint64_t)loop_cursor_87 + UINT64_C(1));
+        }
+    }
+    file_tree_linux_ReplaceFile(marker, StringLiteral(""));
+    {
+        free((keys).data);
+        (keys).data = NULL;
+        keys.capacity = 0;
+        keys.count = 0;
+    }
+    {
+        free((items).data);
+        (items).data = NULL;
+        items.capacity = 0;
+        items.count = 0;
+    }
+    {
+        file_tree_linux_FreeDirectoryNames(&(names));
+    }
+    {
+        zir_foreign_compiler_backend_cache__CloseRaw(descriptor);
+    }
+    {
+        compiler_backend_cache_Release(marker);
+        compiler_backend_cache_Release(lock);
+    }
+    free((*value_5).data);
+    (*value_5).data = NULL;
+    (*value_5).capacity = 0;
+    (*value_5).count = 0;
+    free((*value_4).data);
+    (*value_4).data = NULL;
+    (*value_4).capacity = 0;
+    (*value_4).count = 0;
+    free((*value_2).data);
+    (*value_2).data = NULL;
+    (*value_2).capacity = 0;
+    (*value_2).count = 0;
 }
 
 void
@@ -3929,12 +5454,17 @@ compiler_backend_cache_Close(BuildCache* cache)
     if (cache == ((void *)0)) {
         return;
     }
+    if (cache->published) {
+        compiler_backend_cache_StoreSweep(cache);
+    }
     compiler_backend_cache_ClearNames(&(cache->roots));
     free((cache->roots).data);
     (cache->roots).data = NULL;
     cache->roots.capacity = 0;
     cache->roots.count = 0;
     compiler_backend_cache_Release(cache->output);
+    compiler_backend_cache_Release(cache->alias);
+    compiler_backend_cache_Release(cache->store);
     compiler_backend_cache_Release(cache->executable);
     compiler_backend_cache_ReleaseFingerprints(&(cache->files));
     compiler_backend_cache_ReleaseFingerprints(&(cache->candidates));

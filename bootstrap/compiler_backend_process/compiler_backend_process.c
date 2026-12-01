@@ -27,7 +27,7 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-__type_9f828aa1372cb21a zir_g_c34287dd490587d8 = {0};
+__type_9f828aa1372cb21a zir_g_cb6c4f94f18b36d0 = {0};
 
 int32_t
 compiler_backend_process_WorkerLimit(void)
@@ -1786,19 +1786,31 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
     (base_text).data = NULL;
     base_text.capacity = 0;
     base_text.count = 0;
+    String problem = compiler_backend_cache_Problem(cache);
+    if ((int64_t)(problem).length > 0LL) {
+        compiler_backend_cache_Close(cache);
+        compiler_backend_process_Report(false, StringLiteral("zir_c.object_store"), problem);
+        compiler_backend_process_ReleaseBuildValues(base, tail, files, objects, log);
+        bool value_5 = false;
+        free((*value_2).data);
+        (*value_2).data = NULL;
+        (*value_2).capacity = 0;
+        (*value_2).count = 0;
+        return value_5;
+    }
     int32_t workers = compiler_backend_process_WorkerLimit();
-    int64_t value_5 = (int64_t)(workers);
-    int64_t value_6 = files->count;
-    if (value_5 > value_6) {
+    int64_t value_6 = (int64_t)(workers);
+    int64_t value_7 = files->count;
+    if (value_6 > value_7) {
         workers = (int32_t)(files->count);
     }
     {
-        int32_t range_first_8 = 0;
-        int32_t range_last_8 = (int32_t)((uint32_t)workers - 1u);
-        int32_t slot = range_first_8;
-        if (slot <= range_last_8) for (;;) {
+        int32_t range_first_15 = 0;
+        int32_t range_last_15 = (int32_t)((uint32_t)workers - 1u);
+        int32_t slot = range_first_15;
+        if (slot <= range_last_15) for (;;) {
             compiler_backend_process_ProfileCount(StringLiteral("native_worker_slots"));
-            if (slot == range_last_8) {
+            if (slot == range_last_15) {
                 break;
             }
             slot = (int32_t)((uint32_t)slot + 1u);
@@ -1808,26 +1820,26 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
     compiler_backend_process_ProfileEnd(StringLiteral("native.toolchain"), identity_started);
     uint64_t objects_started = zir_foreign_compiler_backend_process__ProfileStart();
     __type_a62c3df80303f6fb outputs = {0};
-    __type_a62c3df80303f6fb* value_7 = &outputs;
+    __type_a62c3df80303f6fb* value_8 = &outputs;
     bool outputs_ready = true;
     bool capture = zir_foreign_compiler_backend_process__DiagnosticJsonEnabled() != 0;
     bool compile_ok = true;
     SlotOutput slots[16] = {0};
     Job jobs[16] = {0};
     {
-        int64_t range_first_20 = 0LL;
-        int64_t range_last_20 = 15LL;
-        int64_t index = range_first_20;
-        if (index <= range_last_20) for (;;) {
-            int64_t* value_8 = &((slots[index]).file);
-            (*value_8) = -1LL;
-            bool* value_9 = &((slots[index]).running);
-            (*value_9) = false;
-            int32_t* value_10 = &((jobs[index]).process);
-            (*value_10) = -1;
-            int32_t* value_11 = &((jobs[index]).descriptor);
+        int64_t range_first_27 = 0LL;
+        int64_t range_last_27 = 15LL;
+        int64_t index = range_first_27;
+        if (index <= range_last_27) for (;;) {
+            int64_t* value_9 = &((slots[index]).file);
+            (*value_9) = -1LL;
+            bool* value_10 = &((slots[index]).running);
+            (*value_10) = false;
+            int32_t* value_11 = &((jobs[index]).process);
             (*value_11) = -1;
-            if (index == range_last_20) {
+            int32_t* value_12 = &((jobs[index]).descriptor);
+            (*value_12) = -1;
+            if (index == range_last_27) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -1836,81 +1848,88 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
     int64_t next_file = 0LL;
     int64_t running = 0LL;
     if (capture) {
-        int64_t value_13 = files->count;
-        bool value_14 = false;
-        if (value_13 >= 0) {
-            value_14 = value_13 <= (outputs).capacity;
-            if (!value_14) {
-                void *value_15 = ZirVecReserve((void *)(outputs).data, &(outputs).capacity, (outputs).count, value_13 - (outputs).count, sizeof(*(outputs).data));
-                if (value_15 != NULL) { (outputs).data = value_15; value_14 = true; }
+        int64_t value_14 = files->count;
+        bool value_15 = false;
+        if (value_14 >= 0) {
+            value_15 = value_14 <= (outputs).capacity;
+            if (!value_15) {
+                void *value_16 = ZirVecReserve((void *)(outputs).data, &(outputs).capacity, (outputs).count, value_14 - (outputs).count, sizeof(*(outputs).data));
+                if (value_16 != NULL) { (outputs).data = value_16; value_15 = true; }
             }
-            if (value_14) {
-                for (int64_t value_16 = value_13; value_16 < (outputs).count; ++value_16) {
-                    free(((outputs).data[value_16]).output.data);
-                    ((outputs).data[value_16]).output.data = NULL;
-                    ((outputs).data[value_16]).output.capacity = 0;
-                    ((outputs).data[value_16]).output.count = 0;
+            if (value_15) {
+                for (int64_t value_17 = value_14; value_17 < (outputs).count; ++value_17) {
+                    free(((outputs).data[value_17]).output.data);
+                    ((outputs).data[value_17]).output.data = NULL;
+                    ((outputs).data[value_17]).output.capacity = 0;
+                    ((outputs).data[value_17]).output.count = 0;
                 }
-                if (value_13 > (outputs).count) memset((outputs).data + (outputs).count, 0, (size_t)(value_13 - (outputs).count) * sizeof(*(outputs).data));
-                (outputs).count = value_13;
+                if (value_14 > (outputs).count) memset((outputs).data + (outputs).count, 0, (size_t)(value_14 - (outputs).count) * sizeof(*(outputs).data));
+                (outputs).count = value_14;
             }
         }
-        outputs_ready = value_14;
+        outputs_ready = value_15;
     }
     if (!outputs_ready) {
         compile_ok = false;
     }
     while (true) {
-        bool value_17 = running > 0LL;
-        if (!value_17) {
-            bool value_18 = compile_ok;
-            if (value_18) {
-                int64_t value_19 = files->count;
-                value_18 = (next_file < value_19);
+        bool value_18 = running > 0LL;
+        if (!value_18) {
+            bool value_19 = compile_ok;
+            if (value_19) {
+                int64_t value_20 = files->count;
+                value_19 = (next_file < value_20);
             }
-            value_17 = value_18;
+            value_18 = value_19;
         }
-        if (!value_17) { break; }
+        if (!value_18) { break; }
         {
-            int64_t range_first_35 = 0LL;
-            int64_t range_last_35 = (int64_t)((uint64_t)(workers) - UINT64_C(1));
-            int64_t slot = range_first_35;
-            if (slot <= range_last_35) for (;;) {
-                bool value_20 = !compile_ok;
-                if (!value_20) {
-                    int64_t value_21 = files->count;
-                    value_20 = (next_file >= value_21);
+            int64_t range_first_42 = 0LL;
+            int64_t range_last_42 = (int64_t)((uint64_t)(workers) - UINT64_C(1));
+            int64_t slot = range_first_42;
+            if (slot <= range_last_42) for (;;) {
+                bool value_21 = !compile_ok;
+                if (!value_21) {
+                    int64_t value_22 = files->count;
+                    value_21 = (next_file >= value_22);
                 }
-                bool value_22 = value_20;
-                if (!value_22) {
-                    int64_t value_23 = (slots[slot]).file;
-                    value_22 = (value_23 >= 0LL);
+                bool value_23 = value_21;
+                if (!value_23) {
+                    int64_t value_24 = (slots[slot]).file;
+                    value_23 = (value_24 >= 0LL);
                 }
-                if (value_22) {
-                    if (slot == range_last_35) {
+                if (value_23) {
+                    if (slot == range_last_42) {
                         break;
                     }
                     slot = (int64_t)((uint64_t)slot + UINT64_C(1));
                     continue;
                 }
                 while (true) {
-                    int64_t value_24 = files->count;
-                    bool value_25 = next_file < value_24;
-                    if (!(value_25 && compiler_backend_cache_Hit(cache, compiler_backend_process_CText((*(objects)).data[next_file])))) { break; }
-                    compiler_backend_process_ProfileCount(StringLiteral("native_object_reuse"));
+                    int64_t value_25 = files->count;
+                    if (!(next_file < value_25)) { break; }
+                    if (compiler_backend_cache_Hit(cache, compiler_backend_process_CText((*(objects)).data[next_file]))) {
+                        compiler_backend_process_ProfileCount(StringLiteral("native_object_reuse"));
+                    } else {
+                        String value_26 = compiler_backend_process_CText((*(objects)).data[next_file]);
+                        bool value_27 = compiler_backend_cache_Fetch(cache, value_26, compiler_backend_process_CText((*(files)).data[next_file]));
+                        if (!value_27) {
+                            break;
+                        }
+                    }
                     next_file = (int64_t)((uint64_t)next_file + UINT64_C(1));
                 }
-                int64_t value_26 = files->count;
-                if (next_file >= value_26) {
+                int64_t value_28 = files->count;
+                if (next_file >= value_28) {
                     break;
                 }
                 int64_t index = next_file;
                 next_file = (int64_t)((uint64_t)next_file + UINT64_C(1));
                 compiler_backend_process_ProfileCount(StringLiteral("native_object_compile"));
                 __type_9f828aa1372cb21a arguments = compiler_backend_process_CloneTexts(base);
-                __type_9f828aa1372cb21a* value_27 = &arguments;
-                bool value_28 = compiler_backend_cache_Piped(cache);
-                bool piped = value_28 && !requested_pipe;
+                __type_9f828aa1372cb21a* value_29 = &arguments;
+                bool value_30 = compiler_backend_cache_Piped(cache);
+                bool piped = value_30 && !requested_pipe;
                 bool added = false;
                 bool started = false;
                 if (piped) {
@@ -1928,59 +1947,59 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                 if (dependency_ok) {
                     RemoveFile(dependency);
                     if (cache != ((void *)0)) {
-                        __type_9f828aa1372cb21a* value_29 = &(arguments);
-                        String value_30 = dependency;
-                        bool value_31 = false;
+                        __type_9f828aa1372cb21a* value_31 = &(arguments);
+                        String value_32 = dependency;
+                        bool value_33 = false;
                         {
-                            __type_9f828aa1372cb21a* value_33 = value_29;
-                            String value_34 = value_30;
-                            bool value_35 = compiler_backend_process_AddTextArgument(value_33, StringLiteral("-MD"), StringLiteral(""));
-                            if (!value_35) {
-                                value_31 = false;
-                                goto value_32;
+                            __type_9f828aa1372cb21a* value_35 = value_31;
+                            String value_36 = value_32;
+                            bool value_37 = compiler_backend_process_AddTextArgument(value_35, StringLiteral("-MD"), StringLiteral(""));
+                            if (!value_37) {
+                                value_33 = false;
+                                goto value_34;
                             }
-                            bool value_36 = compiler_backend_process_AddTextArgument(value_33, StringLiteral("-MF"), value_34);
-                            if (!value_36) {
-                                value_31 = false;
-                                goto value_32;
+                            bool value_38 = compiler_backend_process_AddTextArgument(value_35, StringLiteral("-MF"), value_36);
+                            if (!value_38) {
+                                value_33 = false;
+                                goto value_34;
                             }
-                            value_31 = compiler_backend_process_AddTextArgument(value_33, StringLiteral("-MT"), StringLiteral("ziran-cache"));
-                        value_32: ;
+                            value_33 = compiler_backend_process_AddTextArgument(value_35, StringLiteral("-MT"), StringLiteral("ziran-cache"));
+                        value_34: ;
                         }
-                        (void)value_31;
+                        (void)value_33;
                         compiler_backend_process_ReleaseOwnedText(dependency);
                     } else {
                         compiler_backend_process_ReleaseOwnedText(dependency);
                     }
                 }
                 if (added) {
-                    __type_9f828aa1372cb21a* value_37 = &(arguments);
-                    String value_38 = compiler_backend_process_CText((*(files)).data[index]);
-                    String value_39 = object;
-                    bool value_40 = false;
+                    __type_9f828aa1372cb21a* value_39 = &(arguments);
+                    String value_40 = compiler_backend_process_CText((*(files)).data[index]);
+                    String value_41 = object;
+                    bool value_42 = false;
                     {
-                        __type_9f828aa1372cb21a* value_42 = value_37;
-                        String value_43 = value_38;
-                        String value_44 = value_39;
-                        bool value_45 = compiler_backend_process_AddTextArgument(value_42, StringLiteral("-c"), StringLiteral(""));
-                        if (!value_45) {
-                            value_40 = false;
-                            goto value_41;
-                        }
-                        bool value_46 = compiler_backend_process_AddTextArgument(value_42, value_43, StringLiteral(""));
-                        if (!value_46) {
-                            value_40 = false;
-                            goto value_41;
-                        }
-                        bool value_47 = compiler_backend_process_AddTextArgument(value_42, StringLiteral("-o"), StringLiteral(""));
+                        __type_9f828aa1372cb21a* value_44 = value_39;
+                        String value_45 = value_40;
+                        String value_46 = value_41;
+                        bool value_47 = compiler_backend_process_AddTextArgument(value_44, StringLiteral("-c"), StringLiteral(""));
                         if (!value_47) {
-                            value_40 = false;
-                            goto value_41;
+                            value_42 = false;
+                            goto value_43;
                         }
-                        value_40 = compiler_backend_process_AddTextArgument(value_42, value_44, StringLiteral(""));
-                    value_41: ;
+                        bool value_48 = compiler_backend_process_AddTextArgument(value_44, value_45, StringLiteral(""));
+                        if (!value_48) {
+                            value_42 = false;
+                            goto value_43;
+                        }
+                        bool value_49 = compiler_backend_process_AddTextArgument(value_44, StringLiteral("-o"), StringLiteral(""));
+                        if (!value_49) {
+                            value_42 = false;
+                            goto value_43;
+                        }
+                        value_42 = compiler_backend_process_AddTextArgument(value_44, value_46, StringLiteral(""));
+                    value_43: ;
                     }
-                    added = value_40;
+                    added = value_42;
                 }
                 if (added) {
                     compiler_backend_process_Results__string__bool results_8_ = compiler_backend_process_PathSuffix(object, StringLiteral(".inputs"));
@@ -1995,18 +2014,18 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                 }
                 if (added) {
                     RemoveFile(object);
-                    Slice value_48 = {(arguments).data, (arguments).count};
-                    Job job = compiler_backend_process_StartJob(SliceRangeAt(value_48, 0LL, arguments.count, sizeof(*(arguments).data)), capture, true);
-                    Job value_49 = job;
+                    Slice value_50 = {(arguments).data, (arguments).count};
+                    Job job = compiler_backend_process_StartJob(SliceRangeAt(value_50, 0LL, arguments.count, sizeof(*(arguments).data)), capture, true);
+                    Job value_51 = job;
                     (job).output.data = NULL;
                     (job).output.capacity = 0;
                     (job).output.count = 0;
-                    compiler_backend_process_StoreJob(&(jobs[slot]), value_49);
+                    compiler_backend_process_StoreJob(&(jobs[slot]), value_51);
                     if ((jobs[slot]).process >= 0) {
-                        int64_t* value_50 = &((slots[slot]).file);
-                        (*value_50) = index;
-                        bool* value_51 = &((slots[slot]).running);
-                        (*value_51) = true;
+                        int64_t* value_52 = &((slots[slot]).file);
+                        (*value_52) = index;
+                        bool* value_53 = &((slots[slot]).running);
+                        (*value_53) = true;
                         running = (int64_t)((uint64_t)running + UINT64_C(1));
                         started = true;
                     }
@@ -2018,43 +2037,43 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                 compiler_backend_process_FreeArguments(&(arguments));
                 if (!added || !started) {
                     compile_ok = false;
-                    free((*value_27).data);
-                    (*value_27).data = NULL;
-                    (*value_27).capacity = 0;
-                    (*value_27).count = 0;
+                    free((*value_29).data);
+                    (*value_29).data = NULL;
+                    (*value_29).capacity = 0;
+                    (*value_29).count = 0;
                     break;
                 }
-                if (slot == range_last_35) {
-                    free((*value_27).data);
-                    (*value_27).data = NULL;
-                    (*value_27).capacity = 0;
-                    (*value_27).count = 0;
+                if (slot == range_last_42) {
+                    free((*value_29).data);
+                    (*value_29).data = NULL;
+                    (*value_29).capacity = 0;
+                    (*value_29).count = 0;
                     break;
                 }
                 slot = (int64_t)((uint64_t)slot + UINT64_C(1));
-                free((*value_27).data);
-                (*value_27).data = NULL;
-                (*value_27).capacity = 0;
-                (*value_27).count = 0;
+                free((*value_29).data);
+                (*value_29).data = NULL;
+                (*value_29).capacity = 0;
+                (*value_29).count = 0;
             }
         }
         if (running == 0LL) {
             break;
         }
         bool poll_failed = false;
-        Slice value_52 = {jobs, 16};
-        Slice value_53 = {slots, 16};
-        compiler_backend_process_PollSlots(value_52, value_53, &(poll_failed));
+        Slice value_54 = {jobs, 16};
+        Slice value_55 = {slots, 16};
+        compiler_backend_process_PollSlots(value_54, value_55, &(poll_failed));
         if (poll_failed) {
             compile_ok = false;
         }
         {
-            int64_t range_first_116 = 0LL;
-            int64_t range_last_116 = 15LL;
-            int64_t slot = range_first_116;
-            if (slot <= range_last_116) for (;;) {
+            int64_t range_first_128 = 0LL;
+            int64_t range_last_128 = 15LL;
+            int64_t slot = range_first_128;
+            if (slot <= range_last_128) for (;;) {
                 if (!(slots[slot]).running) {
-                    if (slot == range_last_116) {
+                    if (slot == range_last_128) {
                         break;
                     }
                     slot = (int64_t)((uint64_t)slot + UINT64_C(1));
@@ -2069,8 +2088,8 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                     object = compiler_backend_process_CText((*(objects)).data[(slots[slot]).file]);
                     PathInfo info = file_tree_linux_PathStatus(object, false);
                     if ((jobs[slot]).ok && (!info.identity_valid || ((PathKind)(info.kind)) != ((PathKind)(1)) || info.size <= 0LL)) {
-                        bool* value_54 = &((jobs[slot]).ok);
-                        (*value_54) = false;
+                        bool* value_56 = &((jobs[slot]).ok);
+                        (*value_56) = false;
                         compile_ok = false;
                     }
                     if ((jobs[slot]).ok && cache != ((void *)0)) {
@@ -2082,19 +2101,19 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                 if (finished) {
                     if (capture && outputs_ready) {
                         PendingOutput* saved = &(ZIRAN_VEC_INDEX((outputs).data, (outputs).count, (slots[slot]).file));
-                        __type_131eebaaeb761e42 value_55 = saved->output;
+                        __type_131eebaaeb761e42 value_57 = saved->output;
                         saved->output = (jobs[slot]).output;
-                        (jobs[slot]).output = value_55;
+                        (jobs[slot]).output = value_57;
                     }
                     Job* job = &(jobs[slot]);
                     compiler_backend_process_FreeJob(job);
-                    int64_t* value_56 = &((slots[slot]).file);
-                    (*value_56) = -1LL;
-                    bool* value_57 = &((slots[slot]).running);
-                    (*value_57) = false;
+                    int64_t* value_58 = &((slots[slot]).file);
+                    (*value_58) = -1LL;
+                    bool* value_59 = &((slots[slot]).running);
+                    (*value_59) = false;
                     running = (int64_t)((uint64_t)running - UINT64_C(1));
                 }
-                if (slot == range_last_116) {
+                if (slot == range_last_128) {
                     break;
                 }
                 slot = (int64_t)((uint64_t)slot + UINT64_C(1));
@@ -2103,32 +2122,32 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
     }
     if (capture && outputs_ready) {
         {
-            int64_t range_first_152 = 0LL;
-            int64_t range_last_152 = (int64_t)((uint64_t)(files->count) - UINT64_C(1));
-            int64_t index = range_first_152;
-            if (index <= range_last_152) for (;;) {
+            int64_t range_first_164 = 0LL;
+            int64_t range_last_164 = (int64_t)((uint64_t)(files->count) - UINT64_C(1));
+            int64_t index = range_first_164;
+            if (index <= range_last_164) for (;;) {
                 PendingOutput* saved = &(ZIRAN_VEC_INDEX((outputs).data, (outputs).count, index));
-                int64_t value_58 = saved->output.count;
-                if (value_58 > 0LL) {
-                    Slice value_59 = {(saved->output).data, (saved->output).count};
-                    compiler_backend_process_AppendLog(log, SliceRangeAt(value_59, 0LL, saved->output.count, sizeof(*(saved->output).data)));
+                int64_t value_60 = saved->output.count;
+                if (value_60 > 0LL) {
+                    Slice value_61 = {(saved->output).data, (saved->output).count};
+                    compiler_backend_process_AppendLog(log, SliceRangeAt(value_61, 0LL, saved->output.count, sizeof(*(saved->output).data)));
                 }
                 free((saved->output).data);
                 (saved->output).data = NULL;
                 saved->output.capacity = 0;
                 saved->output.count = 0;
-                if (index == range_last_152) {
+                if (index == range_last_164) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
             }
         }
     }
-    for (int64_t value_60 = 0; value_60 < (outputs).count; ++value_60) {
-        free(((outputs).data[value_60]).output.data);
-        ((outputs).data[value_60]).output.data = NULL;
-        ((outputs).data[value_60]).output.capacity = 0;
-        ((outputs).data[value_60]).output.count = 0;
+    for (int64_t value_62 = 0; value_62 < (outputs).count; ++value_62) {
+        free(((outputs).data[value_62]).output.data);
+        ((outputs).data[value_62]).output.data = NULL;
+        ((outputs).data[value_62]).output.capacity = 0;
+        ((outputs).data[value_62]).output.count = 0;
     }
     free((outputs).data);
     (outputs).data = NULL;
@@ -2136,20 +2155,20 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
     outputs.count = 0;
     compiler_backend_process_ProfileEnd(StringLiteral("native.objects"), objects_started);
     {
-        int64_t range_first_162 = 0LL;
-        int64_t range_last_162 = 15LL;
-        int64_t slot = range_first_162;
-        if (slot <= range_last_162) for (;;) {
-            int64_t value_61 = (slots[slot]).file;
-            if (value_61 >= 0LL) {
+        int64_t range_first_174 = 0LL;
+        int64_t range_last_174 = 15LL;
+        int64_t slot = range_first_174;
+        if (slot <= range_last_174) for (;;) {
+            int64_t value_63 = (slots[slot]).file;
+            if (value_63 >= 0LL) {
                 Job* job = &(jobs[slot]);
                 compiler_backend_process_FreeJob(job);
             }
-            int64_t* value_62 = &((slots[slot]).file);
-            (*value_62) = -1LL;
-            bool* value_63 = &((slots[slot]).running);
-            (*value_63) = false;
-            if (slot == range_last_162) {
+            int64_t* value_64 = &((slots[slot]).file);
+            (*value_64) = -1LL;
+            bool* value_65 = &((slots[slot]).running);
+            (*value_65) = false;
+            if (slot == range_last_174) {
                 break;
             }
             slot = (int64_t)((uint64_t)slot + UINT64_C(1));
@@ -2159,51 +2178,51 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
         compiler_backend_cache_Close(cache);
         compiler_backend_process_ReportToolchain(out, log, false);
         compiler_backend_process_ReleaseBuildValues(base, tail, files, objects, log);
-        bool value_64 = false;
-        for (size_t value_65 = 0; value_65 < sizeof(jobs) / sizeof((jobs)[0]); ++value_65) {
-            free(((jobs)[value_65]).output.data);
-            ((jobs)[value_65]).output.data = NULL;
-            ((jobs)[value_65]).output.capacity = 0;
-            ((jobs)[value_65]).output.count = 0;
+        bool value_66 = false;
+        for (size_t value_67 = 0; value_67 < sizeof(jobs) / sizeof((jobs)[0]); ++value_67) {
+            free(((jobs)[value_67]).output.data);
+            ((jobs)[value_67]).output.data = NULL;
+            ((jobs)[value_67]).output.capacity = 0;
+            ((jobs)[value_67]).output.count = 0;
         }
-        for (int64_t value_66 = 0; value_66 < ((*value_7)).count; ++value_66) {
-            free((((*value_7)).data[value_66]).output.data);
-            (((*value_7)).data[value_66]).output.data = NULL;
-            (((*value_7)).data[value_66]).output.capacity = 0;
-            (((*value_7)).data[value_66]).output.count = 0;
+        for (int64_t value_68 = 0; value_68 < ((*value_8)).count; ++value_68) {
+            free((((*value_8)).data[value_68]).output.data);
+            (((*value_8)).data[value_68]).output.data = NULL;
+            (((*value_8)).data[value_68]).output.capacity = 0;
+            (((*value_8)).data[value_68]).output.count = 0;
         }
-        free((*value_7).data);
-        (*value_7).data = NULL;
-        (*value_7).capacity = 0;
-        (*value_7).count = 0;
+        free((*value_8).data);
+        (*value_8).data = NULL;
+        (*value_8).capacity = 0;
+        (*value_8).count = 0;
         free((*value_2).data);
         (*value_2).data = NULL;
         (*value_2).capacity = 0;
         (*value_2).count = 0;
-        return value_64;
+        return value_66;
     }
-    bool value_67 = compiler_backend_process_LinkOwnedObjects(out, name, forced_language, base, tail, files, objects, log, cache);
-    for (size_t value_68 = 0; value_68 < sizeof(jobs) / sizeof((jobs)[0]); ++value_68) {
-        free(((jobs)[value_68]).output.data);
-        ((jobs)[value_68]).output.data = NULL;
-        ((jobs)[value_68]).output.capacity = 0;
-        ((jobs)[value_68]).output.count = 0;
+    bool value_69 = compiler_backend_process_LinkOwnedObjects(out, name, forced_language, base, tail, files, objects, log, cache);
+    for (size_t value_70 = 0; value_70 < sizeof(jobs) / sizeof((jobs)[0]); ++value_70) {
+        free(((jobs)[value_70]).output.data);
+        ((jobs)[value_70]).output.data = NULL;
+        ((jobs)[value_70]).output.capacity = 0;
+        ((jobs)[value_70]).output.count = 0;
     }
-    for (int64_t value_69 = 0; value_69 < ((*value_7)).count; ++value_69) {
-        free((((*value_7)).data[value_69]).output.data);
-        (((*value_7)).data[value_69]).output.data = NULL;
-        (((*value_7)).data[value_69]).output.capacity = 0;
-        (((*value_7)).data[value_69]).output.count = 0;
+    for (int64_t value_71 = 0; value_71 < ((*value_8)).count; ++value_71) {
+        free((((*value_8)).data[value_71]).output.data);
+        (((*value_8)).data[value_71]).output.data = NULL;
+        (((*value_8)).data[value_71]).output.capacity = 0;
+        (((*value_8)).data[value_71]).output.count = 0;
     }
-    free((*value_7).data);
-    (*value_7).data = NULL;
-    (*value_7).capacity = 0;
-    (*value_7).count = 0;
+    free((*value_8).data);
+    (*value_8).data = NULL;
+    (*value_8).capacity = 0;
+    (*value_8).count = 0;
     free((*value_2).data);
     (*value_2).data = NULL;
     (*value_2).capacity = 0;
     (*value_2).count = 0;
-    return value_67;
+    return value_69;
 }
 
 __type_9f828aa1372cb21a
@@ -3100,8 +3119,8 @@ compiler_backend_process_ProfileEnd(String phase, uint64_t started)
 uint8_t*
 compiler_backend_process_ProfileName(String name)
 {
-    for (int64_t it_index = 0LL; it_index < zir_g_c34287dd490587d8.count; it_index++) {
-        String value = (zir_g_c34287dd490587d8).data[it_index];
+    for (int64_t it_index = 0LL; it_index < zir_g_cb6c4f94f18b36d0.count; it_index++) {
+        String value = (zir_g_cb6c4f94f18b36d0).data[it_index];
         if (StringEqual(value, name)) {
             OwnedText* descriptor = (OwnedText*)(&(value));
             return descriptor->data;
@@ -3114,10 +3133,10 @@ compiler_backend_process_ProfileName(String name)
     String owned = compiler_backend_process_CText(pointer);
     String value_0 = owned;
     bool value_1 = false;
-    void *value_2 = ZirVecGrow((void *)(zir_g_c34287dd490587d8).data, &(zir_g_c34287dd490587d8).capacity, (zir_g_c34287dd490587d8).count, sizeof(*(zir_g_c34287dd490587d8).data));
+    void *value_2 = ZirVecGrow((void *)(zir_g_cb6c4f94f18b36d0).data, &(zir_g_cb6c4f94f18b36d0).capacity, (zir_g_cb6c4f94f18b36d0).count, sizeof(*(zir_g_cb6c4f94f18b36d0).data));
     if (value_2 != NULL) {
-        (zir_g_c34287dd490587d8).data = value_2;
-        (zir_g_c34287dd490587d8).data[(zir_g_c34287dd490587d8).count++] = value_0;
+        (zir_g_cb6c4f94f18b36d0).data = value_2;
+        (zir_g_cb6c4f94f18b36d0).data[(zir_g_cb6c4f94f18b36d0).count++] = value_0;
         value_1 = true;
     }
     if (!value_1) {

@@ -76,8 +76,9 @@ Options :: () -> bool {
 Parse :: () -> bool {
     cache: Cache.BuildCache
     hash := Cache.HashNew()
+    shared := Cache.HashNew()
     probe := "Debian clang version 19.1.7\n (in-process)\n \"/bin/true\" -cc1 -v\n#include \"...\" search starts here:\n /tmp\nEnd of search list.\n"
-    if !Check(Cache.ParseProbe(*cache, *hash, probe, false), "clang's in-process line is not a tool") { return false }
+    if !Check(Cache.ParseProbe(*cache, *hash, *shared, probe, false), "clang's in-process line is not a tool") { return false }
     if !Check(cache.roots.count == 1 && cache.roots[0] == "/tmp", "clang search roots remain parseable") {
         Cache.ClearNames(*cache.roots); VecFree(cache.roots); return false
     }

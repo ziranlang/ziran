@@ -69,6 +69,7 @@ NativeObjectBuild :: (test: *NativeTest, command: []string, output: string, answ
     updates := NativeObjectUpdates(before[:], after[:])
     document: JsonDocument
     counters := NativeProfileCounters(test, profile, *document)
-    unused NativeAssert(test, NativeCounter(*document, counters, "native_object_compile") == updates.count, "profile compile counter disagrees with files actually replaced")
+    unused NativeAssert(test, NativeCounter(*document, counters, "native_object_compile") + NativeCounter(*document, counters, "native_object_shared") == updates.count,
+        "profile compile and shared object counters disagree with files actually replaced")
     return updates
 }

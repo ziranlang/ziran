@@ -57,6 +57,56 @@ CacheProbeCounters :: (fixture: CacheFixture, path: string, clang: bool) -> bool
         NativeCounter(*document, counters, "native_object_pipe") == (ifx clang then 0 else objects.count), "native object pipe counters disagree")
 }
 
+CacheSharedBuild :: (fixture: CacheFixture, name: string, answer: s32, compiled: s64, shared: s64) -> bool {
+    test := fixture.test
+    output := CheckPath(test.work, name)
+    if !NativeWrite(test, CheckPath(output, "host.c"), NativeRead(test, CheckPath(fixture.output, "host.c"))) { return false }
+    profile := CheckPath(test.work, CheckConcat(name, ".jsonl"))
+    command: Vec(string)
+    for word: fixture.command { VecPush(command, ifx word == fixture.output then output else word) }
+    NativeSet(test, "ZIRAN_PROFILE", profile)
+    result := NativeInvoke(test, command[:])
+    NativeUnset(test, "ZIRAN_PROFILE")
+    if !NativeAssert(test, result.code == 0, CheckConcat("shared object build failed\n", result.error)) { return false }
+    run := string.[CheckPath(output, "app")]; unused NativeRun(test, run[:], "", answer)
+    document: JsonDocument
+    counters := NativeProfileCounters(test, profile, *document)
+    objects := NativeObjects(output)
+    expected_compiled := ifx compiled < 0 then objects.count else compiled
+    expected_shared := ifx shared == -1 then objects.count else ifx shared == -2 then objects.count - 1 else shared
+    return NativeAssert(test, NativeCounter(*document, counters, "native_object_compile") == expected_compiled &&
+        NativeCounter(*document, counters, "native_object_shared") == expected_shared, CheckConcat("shared object counters disagree in ", name))
+}
+
+CacheStoredObjects :: (test: *NativeTest) -> Vec(string) {
+    names: Vec(string)
+    entries: Vec(string)
+    unused ListDirectory(CacheStore(test), *names)
+    for name: names { if TextHasSuffix(name, ".zo") { VecPush(entries, CheckPath(CacheStore(test), name)) } }
+    return entries
+}
+
+CacheShared :: (fixture: CacheFixture, answer: s32) -> bool {
+    test := fixture.test
+    unused RemoveTree(CacheStore(test))
+    if !CacheSharedBuild(fixture, "shared-first", answer, -1, 0) || !CacheSharedBuild(fixture, "shared-second", answer, 0, -1) { return false }
+    stored := CacheStoredObjects(test)
+    if !NativeAssert(test, stored.count > 0 && NativeWrite(test, stored[0], "truncated"), "corrupt one shared object") ||
+        !CacheSharedBuild(fixture, "shared-corrupt", answer, 1, -2) { return false }
+    NativeSet(test, "ZIRAN_OBJECT_CACHE_MAX_BYTES", "1")
+    unused RemoveTree(CacheStore(test))
+    if !CacheSharedBuild(fixture, "shared-bounded", answer, -1, 0) { return false }
+    kept := CacheStoredObjects(test)
+    if !NativeAssert(test, kept.count == 0, "object store exceeded its byte budget") { return false }
+    NativeSet(test, "ZIRAN_OBJECT_CACHE_MAX_BYTES", "many")
+    command: Vec(string)
+    output := CheckPath(test.work, "shared-invalid")
+    for word: fixture.command { VecPush(command, ifx word == fixture.output then output else word) }
+    result := NativeInvoke(test, command[:])
+    NativeUnset(test, "ZIRAN_OBJECT_CACHE_MAX_BYTES")
+    return NativeAssert(test, result.code != 0 && TextContains(result.error, "zir_c.object_store"), CheckConcat("invalid object store budget was not reported\n", result.error))
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "native-build-cache-")
@@ -75,6 +125,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if !CacheBuild(fixture, 42) { return 1 }
     stamps := NativeFiles(output, ".inputs", true)
     if !NativeAssert(*test, stamps.count > 0, "compiler not eligible for native object reuse") || !CacheBuild(fixture, 42, "exact") { return 1 }
+    if !CacheShared(fixture, 42) { return 1 }
     leaf := string.["leaf.c.o"]; stable := string.["stable.c.o"]; host_object := string.["host.c.o"]
     leaf_app := string.["leaf.c.o", "app.c.o"]
     stable_app := string.["stable.c.o", "app.c.o"]

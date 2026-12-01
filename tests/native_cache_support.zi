@@ -21,6 +21,7 @@ CachePrepare :: (fixture: CacheFixture) -> bool {
         !NativeWrite(test, CheckPath(test.work, "app.zi"), "Leaf :: #import \"leaf\";\nStable :: #import \"stable\";\nlib :: #system_library \"host\";\nHost :: () -> s32 #foreign lib \"host\";\n#program_export\nAnswer :: () -> s32 { return Leaf.Read() + Stable.Read() + Host() }\n") ||
         !NativeWrite(test, CheckPath(fixture.output, "host.c"), "#include \"config #$ space.h\"\n#ifndef BUMP\n#define BUMP 0\n#endif\nextern int base(void); int host(void) { return CONFIG + base() + BUMP; }\n") || !CacheLibrary(fixture, 20) { return false }
     NativeSet(test, "CC", fixture.compiler); NativeSet(test, "CFLAGS", CheckConcat("-O2 -isystem ", CheckPath(test.work, "headers")))
+    NativeSet(test, "ZIRAN_OBJECT_CACHE_DIR", CacheStore(test))
     NativeSet(test, "LDFLAGS", CheckConcat("-L", test.work)); NativeSet(test, "LDLIBS", "-lbase")
     return !test.failed
 }
@@ -29,6 +30,7 @@ CacheBuild :: (fixture: CacheFixture, answer: s32, mode: string = "", required: 
     test := fixture.test
     if test.failed { return false }
     before := NativeObjects(fixture.output)
+    unused RemoveTree(CacheStore(test))
     result := NativeInvoke(test, fixture.command, directory)
     if !NativeAssert(test, ifx fail then result.code > 0 && result.code < 124 else result.code == 0, CheckConcat("unexpected native cache build result\n", result.error)) { return false }
     diagnostics := TextLines(result.error)
@@ -53,6 +55,8 @@ CacheBuild :: (fixture: CacheFixture, answer: s32, mode: string = "", required: 
     }
     return !test.failed
 }
+
+CacheStore :: (test: *NativeTest) -> string { return CheckPath(test.work, "objects") }
 
 CacheLeaf :: (value: s64) -> string {
     return CheckConcat("Shared :: #import \"shared\";\n#scope_file\nStep :: () -> s32 { return ", CheckConcat(CheckNumber(value), " }\n#scope_export\nRead :: () -> s32 { return Shared.Increment + Step() }\n"))

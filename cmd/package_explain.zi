@@ -198,6 +198,7 @@ zir_c.body
 zir_c.entry
 zir_c.enum
 zir_c.global
+zir_c.object_store
 zir_c.record
 zir_c.toolchain
 zir_go.bind
@@ -290,7 +291,8 @@ PkgPrintCodeList :: (json: bool) -> void {
 
 PkgPrintExplanation :: (code: string, json: bool) -> void {
     // Each native emitter has its own entry; the other areas follow.
-    emitters: [2]PkgExplanation = .[
+    emitters: [3]PkgExplanation = .[
+        .{prefix="zir_c.object_store", summary="The shared native object store cannot be used with the configured settings.", action="Set ZIRAN_OBJECT_CACHE_MAX_BYTES to a whole number of bytes above zero, and point ZIRAN_OBJECT_CACHE_DIR or the cache home at a writable folder."},
         .{prefix="zir_c.", summary="The native C emitter cannot lower this checked construct.", action="Use a supported C construct or target, and compare source with saved-IR output before retrying."},
         .{prefix="zir_go.", summary="The native Go emitter cannot lower this import, type, signature, or construct.", action="Use a Go-compatible import or API shape, or target C and the host interface for native ABI code."}
     ]

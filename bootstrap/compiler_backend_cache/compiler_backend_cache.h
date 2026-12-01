@@ -25,6 +25,10 @@ typedef struct __type_c555612ad40905fa __type_c555612ad40905fa;
 #define ZIRAN_TYPE_FORWARD_BuildCache
 typedef struct BuildCache BuildCache;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_StoreItem
+#define ZIRAN_TYPE_FORWARD_StoreItem
+typedef struct StoreItem StoreItem;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ClockValue
 #define ZIRAN_TYPE_FORWARD_ClockValue
 typedef struct ClockValue ClockValue;
@@ -45,6 +49,14 @@ typedef struct View View;
 #define ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
 typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_b92b5008b0f9f374
+#define ZIRAN_CONCRETE_FORWARD___type_b92b5008b0f9f374
+typedef struct __type_b92b5008b0f9f374 __type_b92b5008b0f9f374;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
+#define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
+typedef struct __type_03c9bb6e22816916 __type_03c9bb6e22816916;
+#endif
 #include "file.h"
 #include "vec.h"
 #include "file_tree_linux.h"
@@ -61,7 +73,14 @@ extern "C" {
 #define ProbeMaximum 65536
 #define PathMaximum 4096
 #define CacheMagic "Ziran C cache 1\n"
-#define IdentitySeed "Ziran native object cache 4"
+#define IdentitySeed "Ziran native object cache 5"
+#define StoreMagic "Ziran object store 1\n"
+#define StoreSuffix ".zo"
+#define StoreDefaultBytes 2147483648
+#define StoreEntryMaximum 268435456
+#define StoreSweepSeconds 300
+#define StoreStaleSeconds 3600
+#define OutputToken "\001output\001"
 
 struct Digest {
     uint8_t bytes[32];
@@ -106,6 +125,19 @@ struct BuildCache {
     __type_c555612ad40905fa files;
     __type_c555612ad40905fa candidates;
     bool piped;
+    Digest shared;
+    String alias;
+    bool portable;
+    String store;
+    int64_t budget;
+    String problem;
+    bool published;
+};
+
+struct StoreItem {
+    String name;
+    int64_t size;
+    int64_t used;
 };
 
 struct ClockValue {
@@ -131,6 +163,24 @@ struct View {
 
 struct __type_131eebaaeb761e42 {
     uint8_t* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_b92b5008b0f9f374
+#define ZIRAN_CONCRETE___type_b92b5008b0f9f374
+
+struct __type_b92b5008b0f9f374 {
+    StoreItem* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_03c9bb6e22816916
+#define ZIRAN_CONCRETE___type_03c9bb6e22816916
+
+struct __type_03c9bb6e22816916 {
+    int64_t* data;
     int64_t count;
     int64_t capacity;
 };
@@ -181,8 +231,27 @@ uint8_t* zir_foreign_compiler_backend_cache__CurrentDirectory(uint8_t* output, s
 #else
 uint8_t* zir_foreign_compiler_backend_cache__CurrentDirectory(uint8_t* output, size_t size) __asm__("getcwd");
 #endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_backend_cache__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("_utimensat");
+#else
+int32_t zir_foreign_compiler_backend_cache__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("utimensat");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_backend_cache__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("_open");
+#else
+int32_t zir_foreign_compiler_backend_cache__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("open");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_backend_cache__LockRaw(int32_t descriptor, int32_t operation) __asm__("_flock");
+#else
+int32_t zir_foreign_compiler_backend_cache__LockRaw(int32_t descriptor, int32_t operation) __asm__("flock");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_backend_cache__CloseRaw(int32_t descriptor) __asm__("_close");
+#else
+int32_t zir_foreign_compiler_backend_cache__CloseRaw(int32_t descriptor) __asm__("close");
+#endif
 HashState compiler_backend_cache_HashNew(void);
-void compiler_backend_cache_HashByte(HashState* hash, uint8_t value);
 void compiler_backend_cache_HashBytes(HashState* hash, String value);
 void compiler_backend_cache_HashInteger(HashState* hash, uint64_t value);
 void compiler_backend_cache_HashText(HashState* hash, String value);
@@ -221,15 +290,23 @@ bool compiler_backend_cache_OlderThanBuild(BuildCache* cache, PathInfo info, boo
 int64_t compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String root);
 bool compiler_backend_cache_EnvironmentEntries(Slice bytes, __type_9f828aa1372cb21a* entries);
 bool compiler_backend_cache_CompilerEnvironment(String entry);
-bool compiler_backend_cache_HashEnvironment(HashState* hash);
+bool compiler_backend_cache_HashEnvironment(HashState* hash, HashState* shared);
 __type_131eebaaeb761e42 compiler_backend_cache_Probe(Slice arguments, bool piped);
 bool compiler_backend_cache_HashProbeOutput(HashState* hash, String text);
 bool compiler_backend_cache_JoinProbeVersions(__type_9f828aa1372cb21a* lines);
 BuildCache* compiler_backend_cache_Open(Slice arguments, String output, String executable);
+void compiler_backend_cache_HashPair(BuildCache* cache, HashState* hash, HashState* shared, String value);
+bool compiler_backend_cache_DebugArguments(Slice arguments);
+bool compiler_backend_cache_PathOption(String value);
+bool compiler_backend_cache_RelativeArguments(Slice arguments);
+int64_t compiler_backend_cache_OutputLength(BuildCache* cache, String value, int64_t at);
+String compiler_backend_cache_Normalized(BuildCache* cache, String value);
+String compiler_backend_cache_Denormalized(BuildCache* cache, String value);
 void compiler_backend_cache_HashSnapshot(HashState* hash, PathInfo info);
 String compiler_backend_cache_ToolFromLine(String line);
-bool compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, String text, bool piped);
-bool compiler_backend_cache_SpellingKey(BuildCache* cache, HashState* hash, String spelling, __type_9f828aa1372cb21a* parents, bool* recordable);
+bool compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState* shared, String text, bool piped);
+String compiler_backend_cache_OutputRelative(BuildCache* cache, String path);
+bool compiler_backend_cache_SpellingKey(BuildCache* cache, HashState* hash, String written, __type_9f828aa1372cb21a* parents, bool* recordable);
 bool compiler_backend_cache_LookupDigest(BuildCache* cache, __type_9f828aa1372cb21a* dependencies, Digest* output, bool recording);
 bool compiler_backend_cache_ReadDependencies(String object, __type_9f828aa1372cb21a* dependencies);
 bool compiler_backend_cache_ReadInteger(Slice bytes, int64_t* offset, uint32_t* output);
@@ -242,8 +319,18 @@ bool compiler_backend_cache_AppendText(__type_131eebaaeb761e42* output, String v
 bool compiler_backend_cache_AppendDigest(__type_131eebaaeb761e42* output, Digest value);
 bool compiler_backend_cache_AppendCount(__type_131eebaaeb761e42* output, uint32_t value);
 bool compiler_backend_cache_AppendNumber(__type_131eebaaeb761e42* output, int64_t value);
-String compiler_backend_cache_TemporaryInputPath(String object, int64_t attempt);
 void compiler_backend_cache_Record(BuildCache* cache, String object, String source);
+bool compiler_backend_cache_WriteInputs(BuildCache* cache, String object, __type_9f828aa1372cb21a* dependencies, Digest lookup, Digest compiled);
+bool compiler_backend_cache_PlaceFile(String near, String marker, String final, Slice bytes);
+String compiler_backend_cache_TemporaryPath(String near, String marker, int64_t attempt);
+bool compiler_backend_cache_ReadWhole(String path, __type_131eebaaeb761e42* bytes, int64_t maximum);
+void compiler_backend_cache_StoreOpen(BuildCache* cache);
+String compiler_backend_cache_Problem(BuildCache* cache);
+String compiler_backend_cache_StorePath(BuildCache* cache, String source, Digest digest);
+bool compiler_backend_cache_Fetch(BuildCache* cache, String object, String source);
+void compiler_backend_cache_Publish(BuildCache* cache, String object, String source, __type_9f828aa1372cb21a* dependencies, Digest lookup, Digest compiled);
+void compiler_backend_cache_StoreTouch(String path);
+void compiler_backend_cache_StoreSweep(BuildCache* cache);
 void compiler_backend_cache_ReleaseFingerprints(__type_c555612ad40905fa* values);
 void compiler_backend_cache_Close(BuildCache* cache);
 
@@ -263,8 +350,6 @@ static inline uint32_t ZiShl32(uint32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-static inline void compiler_backend_cache_HashBytes_ziran_inline(HashState* hash, String value);
-#define compiler_backend_cache_HashBytes(...) compiler_backend_cache_HashBytes_ziran_inline(__VA_ARGS__)
 static inline void compiler_backend_cache_HashText_ziran_inline(HashState* hash, String value);
 #define compiler_backend_cache_HashText(...) compiler_backend_cache_HashText_ziran_inline(__VA_ARGS__)
 static inline Slice compiler_backend_cache_BytesFromPointer_ziran_inline(uint8_t* data, uint64_t count);
@@ -287,6 +372,8 @@ static inline int64_t compiler_backend_cache_Minimum_ziran_inline(int64_t left, 
 #define compiler_backend_cache_Minimum(...) compiler_backend_cache_Minimum_ziran_inline(__VA_ARGS__)
 static inline bool compiler_backend_cache_OlderThanBuild_ziran_inline(BuildCache* cache, PathInfo info, bool changed);
 #define compiler_backend_cache_OlderThanBuild(...) compiler_backend_cache_OlderThanBuild_ziran_inline(__VA_ARGS__)
+static inline void compiler_backend_cache_HashPair_ziran_inline(BuildCache* cache, HashState* hash, HashState* shared, String value);
+#define compiler_backend_cache_HashPair(...) compiler_backend_cache_HashPair_ziran_inline(__VA_ARGS__)
 static inline void compiler_backend_cache_HashSnapshot_ziran_inline(HashState* hash, PathInfo info);
 #define compiler_backend_cache_HashSnapshot(...) compiler_backend_cache_HashSnapshot_ziran_inline(__VA_ARGS__)
 static inline bool compiler_backend_cache_ReadInteger_ziran_inline(Slice bytes, int64_t* offset, uint32_t* output);
@@ -299,22 +386,10 @@ static inline bool compiler_backend_cache_Piped_ziran_inline(BuildCache* cache);
 #define compiler_backend_cache_Piped(...) compiler_backend_cache_Piped_ziran_inline(__VA_ARGS__)
 
 static inline void
-compiler_backend_cache_HashBytes_ziran_inline(HashState* hash, String value)
-{
-    for (int64_t it_index = 0LL; it_index < (int64_t)(value).length; it_index++) {
-        uint8_t byte = (uint8_t)value.data[it_index];
-        compiler_backend_cache_HashByte(hash, byte);
-    }
-}
-
-static inline void
 compiler_backend_cache_HashText_ziran_inline(HashState* hash, String value)
 {
     compiler_backend_cache_HashInteger(hash, (uint64_t)((int64_t)(value).length));
-    for (int64_t it_index = 0LL; it_index < (int64_t)(value).length; it_index++) {
-        uint8_t byte = (uint8_t)value.data[it_index];
-        compiler_backend_cache_HashByte(hash, byte);
-    }
+    compiler_backend_cache_HashBytes(hash, value);
 }
 
 static inline Slice
@@ -443,6 +518,27 @@ compiler_backend_cache_OlderThanBuild_ziran_inline(BuildCache* cache, PathInfo i
     int64_t value_4 = (int64_t)(nanoseconds);
     int64_t value_5 = cache->started_nanoseconds;
     return value_4 < value_5;
+}
+
+static inline void
+compiler_backend_cache_HashPair_ziran_inline(BuildCache* cache, HashState* hash, HashState* shared, String value)
+{
+    HashState* value_0 = hash;
+    String value_1 = value;
+    {
+        HashState* value_3 = value_0;
+        String value_4 = value_1;
+        compiler_backend_cache_HashInteger(value_3, (uint64_t)((int64_t)(value_4).length));
+        compiler_backend_cache_HashBytes(value_3, value_4);
+    }
+    String portable = compiler_backend_cache_Normalized(cache, value);
+    {
+        HashState* value_6 = shared;
+        String value_7 = portable;
+        compiler_backend_cache_HashInteger(value_6, (uint64_t)((int64_t)(value_7).length));
+        compiler_backend_cache_HashBytes(value_6, value_7);
+    }
+    compiler_backend_cache_Release(portable);
 }
 
 static inline void

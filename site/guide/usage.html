@@ -1764,7 +1764,18 @@ objects can be reused with supported GCC/Clang invocations. Reuse checks source
 and header contents (including system headers), compiler executables and their
 reported subtools, command flags, the environment and header search locations.
 New headers that shadow an earlier dependency invalidate reuse too. The driver
-always links again, so changed libraries reach the executable.</p>
+always links again, so changed libraries reach the executable.
+Supported compiles also publish their objects to a shared store under
+<code>$XDG_CACHE_HOME/ziran/objects</code> (<code>~/.cache/ziran/objects</code>;
+<code>ZIRAN_OBJECT_CACHE_DIR</code> moves it), so identical generated C in another output
+directory, such as the standard modules many programs reach, is copied instead
+of compiled. A store key leaves out the output directory's path unless <code>-g</code> is
+set, and an entry is used only when every recorded header and the object's own
+digest still match. Entries are published by renaming complete files. After a
+build that published, at most one compiler every five minutes trims the store
+to <code>ZIRAN_OBJECT_CACHE_MAX_BYTES</code> (default 2 GiB), least recently used first;
+a value that is not a positive byte count fails the build with
+<code>zir_c.object_store</code>.</p>
 <p>Compiler wrappers, unsupported flags, time macros, nonliteral header probes and
 assembly includes use ordinary compilation. Missing or damaged cache files
 are rebuilt. Nested generated modules and manually supplied root-level C hosts

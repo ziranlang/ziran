@@ -503,6 +503,21 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	if name := l.contractName(call.Expression); name != "" {
 		return l.lowerContractCall(node, name)
 	}
+	castType := ""
+	if l.isNative(call.Expression) && nativeScalar(call.Expression.Text()) {
+		castType = call.Expression.Text()
+	} else if call.Expression.Kind == ast.KindIdentifier && call.Expression.Text() == "Number" && l.synthetic(call.Expression) {
+		castType = "float64"
+	}
+	if castType != "" {
+		if call.TypeArguments != nil {
+			return l.unsupported(node, "call_type_arguments")
+		}
+		if len(call.Arguments.Nodes) != 1 {
+			return l.fail(node, "native.cast_arity", "native scalar cast requires one argument")
+		}
+		return "cast(" + castType + ")(" + l.expression(call.Arguments.Nodes[0]) + ")"
+	}
 	if l.numericArrays && l.closureImportedCallee(call.Expression) && l.arraySignature(signature) {
 		return l.fail(node, "array.cross_module", "passing managed arrays across modules requires shared TypeScript execution state")
 	}
@@ -534,18 +549,6 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	}
 	if call.TypeArguments != nil {
 		return l.unsupported(node, "call_type_arguments")
-	}
-	castType := ""
-	if l.isNative(call.Expression) && nativeScalar(call.Expression.Text()) {
-		castType = call.Expression.Text()
-	} else if call.Expression.Kind == ast.KindIdentifier && call.Expression.Text() == "Number" && l.synthetic(call.Expression) {
-		castType = "float64"
-	}
-	if castType != "" {
-		if len(call.Arguments.Nodes) != 1 {
-			return l.fail(node, "native.cast_arity", "native scalar cast requires one argument")
-		}
-		return "cast(" + castType + ")(" + l.expression(call.Arguments.Nodes[0]) + ")"
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeCallerLocation" {
 		if node.Parent.Kind != ast.KindParameter || node.Parent.Initializer() != node {

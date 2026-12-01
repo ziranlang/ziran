@@ -240,16 +240,16 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		l.finishClosureAnalysis(file)
 	}
+	for _, node := range file.Statements.Nodes {
+		if node.Kind == ast.KindImportDeclaration {
+			l.lowerImport(node, nativeModules)
+		}
+	}
 	if l.closureValues {
 		l.emitClosureModulePrelude()
 		l.emitClosureDeclarations()
 		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
 		l.body = &l.closureMainBuffer
-	}
-	for _, node := range file.Statements.Nodes {
-		if node.Kind == ast.KindImportDeclaration {
-			l.lowerImport(node, nativeModules)
-		}
 	}
 	l.collectProgramExports()
 	l.emitClassEntries()

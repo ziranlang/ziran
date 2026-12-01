@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"math"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -47,6 +48,7 @@ type lowerer struct {
 	outputs          map[tspath.RootedFilePath]string
 	imports          map[*ast.Symbol]string
 	bindings         map[*ast.Symbol]string
+	programExports   map[*ast.Node]programExport
 	used             map[string]bool
 	globals          string
 	optionalFields   bool
@@ -167,6 +169,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			l.lowerImport(node, nativeModules)
 		}
 	}
+	l.collectProgramExports()
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
 			continue
@@ -280,7 +283,19 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 	if len(l.output.imports) == 0 {
 		l.line(node, "#scope_module")
 	}
+	var bindings *ast.Node
+	if decl.ImportClause != nil {
+		clause := decl.ImportClause.AsImportClause()
+		if clause.Name() != nil {
+			l.unsupported(clause.Name(), "default_import")
+			return
+		}
+		bindings = clause.NamedBindings
+	}
 	alias := fmt.Sprintf("__ts_import_%d", len(l.output.Lines))
+	if bindings != nil && bindings.Kind == ast.KindNamespaceImport {
+		alias = l.declaredName(bindings.Name())
+	}
 	spelling := decl.ModuleSpecifier.Text()
 	relative := strings.HasPrefix(spelling, "./") || strings.HasPrefix(spelling, "../")
 	if resolved.IsCustomResolution && !relative && !filepath.IsAbs(spelling) {
@@ -305,15 +320,6 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 	}
 	span := l.span(decl.ModuleSpecifier)
 	l.output.imports = append(l.output.imports, importPosition{len(l.output.Lines), span.Line, span.Column})
-	if decl.ImportClause == nil {
-		return
-	}
-	clause := decl.ImportClause.AsImportClause()
-	if clause.Name() != nil {
-		l.unsupported(clause.Name(), "default_import")
-		return
-	}
-	bindings := clause.NamedBindings
 	if bindings == nil {
 		return
 	}
@@ -369,6 +375,15 @@ func (l *lowerer) binding(node *ast.Node) string {
 	l.used[name] = true
 	l.bindings[symbol] = name
 	return name
+}
+
+func (l *lowerer) startLocalBindings() {
+	l.used = make(map[string]bool)
+	for _, imported := range l.imports {
+		if !strings.Contains(imported, ".") {
+			l.used[imported] = true
+		}
+	}
 }
 
 func (l *lowerer) declaredName(node *ast.Node) string {
@@ -658,6 +673,8 @@ func (l *lowerer) declaration(node *ast.Node) {
 		l.variables(node, true)
 	case ast.KindInterfaceDeclaration:
 		l.record(node)
+	case ast.KindEnumDeclaration:
+		l.enumeration(node)
 	case ast.KindTypeAliasDeclaration:
 		typ := node.Type()
 		if typ.Kind == ast.KindFunctionType {
@@ -669,6 +686,34 @@ func (l *lowerer) declaration(node *ast.Node) {
 	default:
 		l.unsupported(node, "declaration")
 	}
+}
+
+func (l *lowerer) enumeration(node *ast.Node) {
+	if l.globals == "" || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
+		l.unsupported(node, "enum_declaration")
+		return
+	}
+	symbol := l.check.GetSymbolAtLocation(node.Name())
+	if symbol == nil || len(symbol.Declarations()) != 1 || len(node.Members()) == 0 {
+		l.fail(node, "native.enum_declaration", "native enums require one nonempty declaration")
+		return
+	}
+	l.line(node, l.declaredName(node.Name())+" :: enum s32 {")
+	for _, member := range node.Members() {
+		name := member.Name()
+		if name.Kind != ast.KindIdentifier && (name.Kind != ast.KindStringLiteral || !compileSymbol(name.Text())) {
+			l.fail(name, "native.enum_member", "native enum member names must be identifiers")
+			return
+		}
+		value, ok := l.check.GetConstantValue(member).(jsnum.Number)
+		number := float64(value)
+		if !ok || number != math.Trunc(number) || number < -1<<31 || number > 1<<31-1 {
+			l.fail(member, "native.enum_value", "native enum members require a constant signed 32-bit integer")
+			return
+		}
+		l.line(member, name.Text()+" :: "+strconv.FormatInt(int64(number), 10)+";")
+	}
+	l.line(node, "}")
 }
 
 func recordAliasDeclaration(symbol *ast.Symbol) *ast.Node {

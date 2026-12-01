@@ -24,7 +24,7 @@ func (l *lowerer) moduleStatement(node *ast.Node) {
 	index := l.core.inits
 	l.core.inits++
 	name := fmt.Sprintf("__ts_init_%d", index)
-	l.used = make(map[string]bool)
+	l.startLocalBindings()
 	l.line(node, name+" :: () -> s32 {")
 	l.statement(node)
 	l.line(node, "return 0")

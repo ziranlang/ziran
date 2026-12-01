@@ -15,7 +15,7 @@ func (l *lowerer) function(node *ast.Node) {
 		l.unsupported(node, "function")
 		return
 	}
-	l.used = make(map[string]bool)
+	l.startLocalBindings()
 	predicate := l.modification(node)
 	var modification string
 	statements := decl.Body.Statements()
@@ -38,6 +38,9 @@ func (l *lowerer) function(node *ast.Node) {
 	if predicate != nil {
 		l.checkModificationBindings(node)
 		modification = " #modify (" + l.expression(predicate) + ")"
+	}
+	if spec, exported := l.programExports[node]; exported {
+		l.line(spec.declaration, "#program_export "+quoteZiran(spec.name))
 	}
 	l.line(node, l.declaredName(node.Name())+" :: "+signature+modification+" {")
 	for _, statement := range statements {
@@ -224,7 +227,13 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 	case ast.KindIfStatement:
 		s := node.AsIfStatement()
-		l.line(node, "if "+l.condition(s.Expression)+" {")
+		keyword, condition := "if", ""
+		if test, compileTime := l.compileCondition(s.Expression); compileTime {
+			keyword, condition = "#if", test
+		} else {
+			condition = l.condition(s.Expression)
+		}
+		l.line(node, keyword+" "+condition+" {")
 		l.blockContents(s.ThenStatement)
 		if s.ElseStatement != nil {
 			l.line(s.ElseStatement, "} else {")

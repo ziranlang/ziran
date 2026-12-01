@@ -905,9 +905,14 @@ declare module "ziran:contracts" {
     export type CCall<Signature extends NativeProcedure> = Signature & { readonly [nativeContract]?: "c_call" };
     export type Foreign<Signature extends NativeProcedure, Library extends string, Symbol extends string> =
         Signature & { readonly [nativeContract]?: [Library, Symbol] };
+    export type ProgramExport<Procedure extends NativeProcedure, Name extends string = never> =
+        { readonly [nativeContract]: [Procedure, Name] };
     export function checks<T>(value: T): T;
     export function run<T>(value: T): T;
     export function modify(predicate: boolean): void;
+    export function nativeDefined(name: string): boolean;
+    export const nativeTarget: TARGET;
+    export const nativeOS: OS;
     export type TypeInfo<T> = {
         readonly name: string;
         readonly size: bigint;

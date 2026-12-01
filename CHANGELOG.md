@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+- `zi2go` uses checked pointer arithmetic, scaled by the element type, for
+  signed and negative pointer subscripts, and generated cgo bridges pass Ziran
+  callbacks to C functions such as `qsort`.
+
+- `cast(Callback)null`, a function or a same-signature procedure value
+  converts to a procedure type on every target; other procedure casts fail
+  with `check.procedure_cast` instead of silently dropping a function body.
+
+- Calls can follow a public module alias of an imported module, as in
+  `Outer.Platform.Name()`, including closed `--entry` builds.
+
+- `c2zi` converts pointer subscripts by locals that keep one integer constant
+  and callback locals initialised once from a function, so `zi2c` output of
+  these programs converts again.
+
+- `go2zi` recovers checked Go receiver methods (value and pointer receivers,
+  embedded promotion and method expressions) and slice-based variadic calls,
+  keeping exported variadic signatures through checked IR and Go export. The
+  ZIR format is 76.
+
 - The browser playground runs managed TypeScript entries: the browser tsgo
   bridge passes the selected bundle entry to `ts2zi`, `main` comes before
   `Answer` when choosing an entry, and managed failures report through the

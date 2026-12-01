@@ -100,7 +100,7 @@ CPipelineRun :: (pipeline: CPipeline, options: *CPipelineOptions) -> s32 {
     converted := CPipelineChild(pipeline, options, first[:])
     if converted != 0 { return converted }
 
-    receipt := ifx pipeline.go_target then "c2zi.json" else "go2zi.json"
+    receipt := "receipt.json"
     receipt_path: Text = JoinPath(root, receipt)
     contents, ok := ReadEntireFile(TextView(receipt_path))
     manifest: Json.JsonDocument

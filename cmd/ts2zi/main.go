@@ -167,12 +167,6 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	if err != nil {
 		return err
 	}
-	if _, err := os.Lstat(output); err == nil || !os.IsNotExist(err) {
-		if err != nil {
-			return err
-		}
-		return frontendError{code: "ts2zi.output.exists", message: "output already exists: " + output}
-	}
 	parent := filepath.Dir(output)
 	if err := os.MkdirAll(parent, 0755); err != nil {
 		return err
@@ -195,24 +189,26 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 			return err
 		}
 	}
-	inventory := struct {
-		Version int            `json:"schema_version"`
-		Modules []moduleOutput `json:"modules"`
-	}{Version: 1, Modules: modules}
-	data, err := json.MarshalIndent(inventory, "", "  ")
+	receipt := struct {
+		Version   int            `json:"schema_version"`
+		Converter string         `json:"converter"`
+		Sources   []string       `json:"sources"`
+		Modules   []moduleOutput `json:"modules"`
+	}{Version: 1, Converter: "ts2zi", Modules: modules}
+	for _, module := range modules {
+		receipt.Sources = append(receipt.Sources, module.Path)
+	}
+	data, err := json.MarshalIndent(receipt, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(stage, "manifest.json"), append(data, '\n'), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(stage, "receipt.json"), append(data, '\n'), 0644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(stage, "sources.map"), []byte(encodeSourceMap(modules)), 0600); err != nil {
 		return err
 	}
-	if err := checkModules(ctx, checker, stage, modules, native); err != nil {
-		return err
-	}
-	return os.Rename(stage, output)
+	return checkModules(ctx, checker, stage, output, modules, native)
 }
 
 func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, entries ...string) ([]moduleOutput, error) {
@@ -253,8 +249,8 @@ func encodeSourceMap(modules []moduleOutput) string {
 	return sourceMap.String()
 }
 
-func checkModules(ctx context.Context, checker []string, root string, modules []moduleOutput, native nativeOptions) error {
-	arguments := native.arguments(append(checker[1:], "--checks", "--diagnostics=json", "--root", root), true)
+func checkModules(ctx context.Context, checker []string, root, publish string, modules []moduleOutput, native nativeOptions) error {
+	arguments := native.arguments(append(checker[1:], "--checks", "--diagnostics=json", "--publish-to", publish, "--root", root), true)
 	for _, module := range modules {
 		arguments = append(arguments, filepath.Join(root, module.Path))
 	}
@@ -265,7 +261,7 @@ func checkModules(ctx context.Context, checker []string, root string, modules []
 		return nil
 	}
 	if len(output) == 0 {
-		return fmt.Errorf("ts2zi.ziran.check: %w", err)
+		return fmt.Errorf("convert.check: %w", err)
 	}
 	var text strings.Builder
 	scanner := bufio.NewScanner(bytes.NewReader(output))

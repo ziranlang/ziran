@@ -1804,6 +1804,12 @@ for the tested scope and target contracts.</p>
 evaluate every operand once, and preserve signed and unsigned comparisons.
 Constant calls are folded by the Go checker. Runtime float extrema (including
 NaN and signed zero) and string extrema still report unsupported diagnostics.</p>
+<p>Native executable conversion lowers <code>slices.BinarySearchFunc</code> through
+<code>std/go_sort</code>. Checked element and target types can differ; inferred and
+explicit generic arguments use the same adapter. Slice backing storage,
+pointer-bearing targets and captured comparator environments remain rooted
+across allocating callbacks. Search preserves Go's comparison order and
+returns the insertion index and found flag.</p>
 <h2 id="convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</h2>
 <p>Build the converters with <code>make c2zi c2go go2c</code>. The matching install targets
 are <code>install-c2zi</code>, <code>install-c2go</code> and <code>install-go2c</code>. Install <code>go2zi</code> as well

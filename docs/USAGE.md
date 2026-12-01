@@ -2024,6 +2024,13 @@ evaluate every operand once, and preserve signed and unsigned comparisons.
 Constant calls are folded by the Go checker. Runtime float extrema (including
 NaN and signed zero) and string extrema still report unsupported diagnostics.
 
+Native executable conversion lowers `slices.BinarySearchFunc` through
+`std/go_sort`. Checked element and target types can differ; inferred and
+explicit generic arguments use the same adapter. Slice backing storage,
+pointer-bearing targets and captured comparator environments remain rooted
+across allocating callbacks. Search preserves Go's comparison order and
+returns the insertion index and found flag.
+
 ## Convert C source and translate between C and Go
 
 Build the converters with `make c2zi c2go go2c`. The matching install targets

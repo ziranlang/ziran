@@ -166,6 +166,26 @@ func (c *converter) recordFields(t types.Type, value *ast.Ident, fields []ast.Ex
 }
 
 func (c *converter) foreignSymbol(exp ast.Expr) (string, string) {
+	// Explicit type arguments identify the same checked package function as
+	// inferred instantiation. Do not unwrap ordinary indexing of function values.
+	var base ast.Expr
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.IndexExpr:
+		base = e.X
+	case *ast.IndexListExpr:
+		base = e.X
+	}
+	if base != nil {
+		id := ident(base)
+		if selector, ok := ast.Unparen(base).(*ast.SelectorExpr); ok {
+			id = selector.Sel
+		}
+		if id != nil {
+			if fn, ok := c.object(id).(*types.Func); ok && fn.Type().(*types.Signature).TypeParams().Len() > 0 {
+				return c.foreignSymbol(base)
+			}
+		}
+	}
 	if selector, ok := ast.Unparen(exp).(*ast.SelectorExpr); ok {
 		if obj := c.object(selector.Sel); obj != nil && c.bindings[obj].module != nil {
 			return "", ""

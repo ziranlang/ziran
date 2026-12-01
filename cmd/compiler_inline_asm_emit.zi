@@ -427,8 +427,15 @@ CheckFailure :: (out: *void, fn: *IR.ZirFunction, assembly: *Assembly, what: *u8
 // result or the memory CheckRegion covers, and returns the portable
 // result. ZIRAN_SIMD_TIER limits which variants run as it does dispatch.
 AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Native.ZirTarget, result_type: *u8,
-                  outputs: *AssemblyOutputs) {
+                  outputs: *AssemblyOutputs) -> bool {
     parameters := ParametersOf(FunctionArgs(fn))
+    for i: cast(s32)0..parameters.count - 1 {
+        argument := ParameterAt(parameters, i)
+        element: [IR.ZIR_NAME_MAX]u8
+        if argument.type != null && argument.type[0] == #char "*" && SliceElementType(argument.type, *element[0], IR.ZIR_NAME_MAX) == 0 {
+            return false
+        }
+    }
     native: [512]u8
     flag: [IR.ZIR_NAME_MAX]u8
     call: [IR.ZIR_TEXT_MAX]u8
@@ -513,6 +520,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
         }
     }
     fprintf(out, CStr("            return%s;\n        }\n    }\n#else\n"), ifx outputs.count != 0 then CStr(" ziran_portable") else CStr(""))
+    return true
 }
 
 // Clang before 19 has no "lzcnt" for __builtin_cpu_supports, so it reads
@@ -563,7 +571,8 @@ AssemblyFunction :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, tar
     parameters := ParametersOf(FunctionArgs(fn))
     cursor := fn.assembly_text
     features: s32 = 0
-    if available == null { AssemblyCheck(out, module, fn, target, result_type, outputs) }
+    checked := false
+    if available == null { checked = AssemblyCheck(out, module, fn, target, result_type, outputs) }
     while NextByte(cursor) != 0 {
         guarded: Assembly
         if ReadAssembly(*cursor, *guarded, fn.span) == 0 { exit(1) }
@@ -630,7 +639,7 @@ AssemblyFunction :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, tar
         AssemblyBody(out, module, fn, target, result_type, *direct, outputs, available)
         fputs(CStr("    }\n#endif\n"), out)
     }
-    if available == null { fputs(CStr("#endif\n"), out) }
+    if available == null && checked { fputs(CStr("#endif\n"), out) }
     FreeAssemblyOutputs(outputs)
 }
 

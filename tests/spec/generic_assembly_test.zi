@@ -37,5 +37,7 @@ Answer :: () -> s64 {
     if view[0].low != pair.low || view[0].high != pair.high { return 16 }
     from_value := ops.TypeFromValue(*pair)
     if from_value.low != pair.low || from_value.high != pair.high { return 17 }
+    words: [8]u32 = .[1, 2, 3, 4, 5, 6, 7, 8]
+    if ops.SumWords(cast(*u32)(*words), 8) != 36 { return 18 }
     return 42
 }

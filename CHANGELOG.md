@@ -10,6 +10,8 @@
 - Native Go conversion supports ordered `slices.BinarySearch`, preserving
   duplicate insertion indexes, floating-point NaN ordering and managed string
   targets through the existing runtime.
+- Native Go conversion supports `sort.Search` with rooted predicates, exact
+  argument order and overflow-safe midpoints, including maximum integer bounds.
 - A procedure-typed field or value can be initialized or assigned `null`, as
   it could already be compared with `null`.
 - Native Go conversion supports scalar and record slice literals, including
@@ -22,6 +24,8 @@
   the rest of the run uses HTTPS for that host.
 - Go export preserves left-to-right call argument evaluation when a later
   argument needs a temporary, including calls that return records.
+- Go export spells native integer complement with `^`, including target-sized
+  integers and constant operands, retaining operand precedence and evaluation.
 - TypeScript caller locations use package-relative paths, so the same
   package builds byte-identical bundles under any cache root.
 - TypeScript modules written in closure style initialize once in dependency

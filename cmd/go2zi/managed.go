@@ -68,6 +68,9 @@ func (c *converter) discoverManaged() {
 			}
 			if exp, ok := n.(ast.Expr); ok {
 				if t := c.info.TypeOf(exp); t != nil {
+					if managedBuilderType(t) {
+						c.managed = &managedConversion{}
+					}
 					if _, ok := t.Underlying().(*types.Interface); ok {
 						c.managed = &managedConversion{}
 					}
@@ -107,6 +110,9 @@ func (c *converter) discoverManaged() {
 }
 func (c *converter) managedType(t types.Type, node ast.Node) string {
 	t = types.Default(types.Unalias(t))
+	if managedBuilderType(t) {
+		return c.fail(node, "Go Builder interface boxing requires checked runtime field and method descriptors")
+	}
 	for _, d := range c.managed.types {
 		if types.Identical(d.typ, t) {
 			return d.name

@@ -352,8 +352,8 @@ NativeGoPanicMessage :: (test: *NativeTest, command: []string, message: string) 
     if !test.failed { unused NativeAssert(test, result.error == message, CheckConcat("unexpected panic message: ", result.error)) }
 }
 
-NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32) {
-    if expected == 2 { NativeGoPanicMessage(test, command, "panic: runtime error: invalid memory address or nil pointer dereference\n") }
+NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32, message: string) {
+    if expected == 2 { NativeGoPanicMessage(test, command, message) }
     else { unused NativeRun(test, command) }
 }
 
@@ -362,7 +362,7 @@ RoundtripGoSearch :: (test: *NativeTest) {
     original := CheckPath(work, "reference/app/input.go")
     unused NativeWrite(test, original, #string GO
 package parity
-import("fmt";s "sort";"unicode/utf8")
+import("fmt";s "sort";"unicode/utf8";"strings")
 var trace int32
 var visits int32
 var decodedArguments int32
@@ -388,6 +388,43 @@ func Always(index int)bool {return true}
 func UTF8Argument()string {decodedArguments++;return fmt.Sprintf("%s","€\x00tail")}
 func UTF8Forward(text string)(rune,int) {return utf8.DecodeRuneInString(text)}
 func UTF8Pair(r rune,width int)bool {return r==0x20ac && width==3}
+type BuilderAlias = strings.Builder
+type BuilderHolder struct {Marker int32;Value BuilderAlias}
+var builderGlobal strings.Builder
+var builderTrace int32
+func BuilderReceiver(holder *BuilderHolder)*strings.Builder {builderTrace=builderTrace*10+1;return &holder.Value}
+func BuilderText()string {builderTrace=builderTrace*10+2;return fmt.Sprintf("%s","ab")}
+func BuilderForward(b *strings.Builder,text string)(int,error) {return b.WriteString(text)}
+func BuilderPair(n int,err error)bool {return n==2 && err==nil}
+func BuilderCheck()int32 {
+ var zero BuilderAlias;if zero.Len()!=0 || zero.Cap()!=0 || zero.String()!="" {return 1}
+ holder:=BuilderHolder{Marker:7};n,err:=BuilderReceiver(&holder).WriteString(BuilderText());if n!=2 || err!=nil || builderTrace!=12 || holder.Marker!=7 {return 2}
+ b:=&holder.Value;prefix:=b.String();b.Grow(32);if b.Cap()<b.Len()+32 {return 3}
+ if err=b.WriteByte(0);err!=nil {return 4}
+ n,err=b.WriteRune('€');if n!=3 || err!=nil {return 5}
+ n,err=b.WriteRune(-1);if n!=3 || err!=nil {return 6}
+ n,err=b.WriteRune(0xd800);if n!=3 || err!=nil {return 7}
+ n,err=b.Write([]byte{0xff,'Z'});if n!=2 || err!=nil || b.Len()!=14 || b.String()!="ab\x00€��\xffZ" || prefix!="ab" {return 8}
+ var absent []byte;n,err=b.Write(absent);if n!=0 || err!=nil {return 9}
+ full:=b.String();copyRead:=*b;if copyRead.String()!=full || copyRead.Len()!=b.Len() || copyRead.Cap()!=b.Cap() {return 10}
+ copyRead.Reset();n,err=copyRead.WriteString("copy");if n!=4 || err!=nil || b.String()!=full {return 11}
+ b.Reset();if b.Len()!=0 || b.Cap()!=0 || b.String()!="" {return 12}
+ b.WriteString(fmt.Sprintf("%s","new"));b.Grow(4096);if prefix!="ab" || full!="ab\x00€��\xffZ" || copyRead.String()!="copy" || b.String()!="new" {return 13}
+ var array [2]strings.Builder;(*strings.Builder).Grow(&array[0],5)
+ if err=(*strings.Builder).WriteByte(&array[0],'!');err!=nil {return 14}
+ n,err=(*strings.Builder).WriteString(&array[0],"x");if n!=1 || err!=nil {return 15}
+ n,err=(*strings.Builder).WriteRune(&array[0],'é');if n!=2 || err!=nil {return 16}
+ n,err=(*strings.Builder).Write(&array[0],[]byte{'?'});if n!=1 || err!=nil {return 17}
+ if (*strings.Builder).String(&array[0])!="!xé?" || (*strings.Builder).Len(&array[0])!=5 || (*strings.Builder).Cap(&array[0])<5 {return 18}
+ (*strings.Builder).Reset(&array[0]);if array[0].Len()!=0 || array[0].Cap()!=0 {return 19}
+ if !BuilderPair(BuilderForward(&array[1],fmt.Sprintf("%s","ok"))) || !BuilderPair(array[1].WriteString("ay")) || array[1].String()!="okay" {return 20}
+ builderGlobal.Reset();builderGlobal.WriteString("global");builderGlobal.Grow(2048);if builderGlobal.String()!="global" {return 21}
+ var first strings.Builder;first.Grow(0);copiedZero:=first;copiedZero.Reset();copiedZero.WriteRune('A');if first.Len()!=0 || copiedZero.String()!="A" {return 22}
+ return 0
+}
+func BuilderNegative()int32 {var b strings.Builder;b.Grow(-1);return 1}
+func BuilderCopied()int32 {var b strings.Builder;b.WriteString("x");copy:=b;copy.WriteByte('!');return 1}
+func BuilderNil()int32 {var b *strings.Builder;b.WriteString(BuilderText());return 1}
 func Main()int32 {
  if value:=s.Search(Count(),Factory());value!=3 || trace!=12 || visits!=354 {return 1}
  trace=0;if value:=s.Search(ZeroCount(),NilFactory());value!=0 || trace!=12 {return 2}
@@ -409,6 +446,7 @@ func Main()int32 {
  r,_=utf8.DecodeRuneInString("\xc2");_,width=utf8.DecodeRuneInString("");if r!=0xfffd || width!=0 {return 20}
  if !UTF8Pair(utf8.DecodeRuneInString("€")) {return 21}
  utf8.DecodeRuneInString(UTF8Argument());if decodedArguments!=2 {return 22}
+ if status:=BuilderCheck();status!=0 {return status+30}
  return 0
 }
 // MaxInt64 on 64-bit targets; MaxInt32 on Wasm. No backing allocation.
@@ -416,15 +454,16 @@ func Huge()int32 {maximum:=int(^uint(0)>>1);value:=s.Search(maximum,func(index i
 func NilPositive()int32 {var predicate func(int)bool;return int32(s.Search(1,predicate))}
 GO
 )
-    names := string.["Main", "Huge", "NilPositive"]
+    names := string.["Main", "Huge", "NilPositive", "BuilderNegative", "BuilderCopied", "BuilderNil"]
+    messages := string.["", "", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: strings.Builder.Grow: negative count\n", "panic: strings: illegal use of non-zero Builder copied by value\n", "panic: runtime error: invalid memory address or nil pointer dereference\n"]
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     zi2c := CheckPath(PathParent(test.ziran), "zi2c")
     runner := CheckPath(PathParent(test.ziran), "zi2zx")
     std := CheckPath(test.repo, "std")
     NativeSet(test, "CGO_ENABLED", "1")
     defer NativeSet(test, "CGO_ENABLED", "0")
-    for name: names {
-        expected: s32 = ifx name == "NilPositive" then 2 else 0
+    for name, index: names {
+        expected: s32 = ifx index >= 2 then 2 else 0
         stage := CheckPath(work, name)
         reference := CheckPath(stage, "reference-bin")
         launcher := CheckPath(work, "reference/main.go")
@@ -434,7 +473,7 @@ GO
         if test.failed { return }
         reference_run := string.[reference]
         original_result := NativeRun(test, reference_run[:], "", expected)
-        if expected == 2 { unused NativeAssert(test, TextContains(original_result.error, "panic: runtime error: invalid memory address or nil pointer dereference\n"), "original Go nil predicate panic differs") }
+        if expected == 2 { unused NativeAssert(test, TextContains(original_result.error, messages[index]), "original Go panic differs") }
         recovered := CheckPath(stage, "source")
         convert := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", name, "-o", recovered, original]
         unused NativeRun(test, convert[:])
@@ -451,7 +490,7 @@ GO
         unused NativeRun(test, c_build[:])
         if test.failed { return }
         c_run := string.[CheckPath(c_output, "input")]
-        NativeGoSearchResult(test, c_run[:], expected)
+        NativeGoSearchResult(test, c_run[:], expected, messages[index])
         bundle := CheckPath(stage, "search.zx")
         bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
         unused NativeRun(test, bundle_build[:])
@@ -459,7 +498,7 @@ GO
         backends := string.["engine", "native"]
         for backend: backends {
             run := string.[runner, "run", "--backend", backend, bundle]
-            NativeGoSearchResult(test, run[:], expected)
+            NativeGoSearchResult(test, run[:], expected, messages[index])
             if test.failed { return }
         }
         wasm := CheckPath(stage, "search.wasm")
@@ -467,7 +506,7 @@ GO
         unused NativeRun(test, wasm_build[:])
         if test.failed { return }
         wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
-        NativeGoSearchResult(test, wasm_run[:], expected)
+        NativeGoSearchResult(test, wasm_run[:], expected, messages[index])
         if test.failed { return }
         sources := string.[source]
         exported := CheckPath(stage, "go")
@@ -478,7 +517,7 @@ GO
         unused NativeRun(test, go_build[:], exported)
         if test.failed { return }
         go_run := string.[go_binary]
-        NativeGoSearchResult(test, go_run[:], expected)
+        NativeGoSearchResult(test, go_run[:], expected, messages[index])
         if test.failed { return }
     }
     recursive := string.["type Recur func(Recur) Recur", "type State func(*int) State", "type A func(B);type B func(A)"]
@@ -492,7 +531,7 @@ GO
         unused NativeAssert(test, !PathExists(output), "recursive function conversion published output")
         if test.failed { return }
     }
-    print("Native sort.Search, defined function types and UTF-8 tuples passed Go, C, engine, native ZX, Wasm and exported Go\n")
+    print("Native sort.Search, defined function types, UTF-8 tuples and strings.Builder methods passed Go, C, engine, native ZX, Wasm and exported Go\n")
 }
 
 RoundtripGoPanics :: (test: *NativeTest) {

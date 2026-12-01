@@ -62,6 +62,12 @@ func (c *converter) managedFindHeap(body *ast.BlockStmt) map[types.Object]bool {
 }
 
 func (c *converter) managedLayoutFields(out io.Writer, t types.Type, value, base string) {
+	if managedBuilderType(t) {
+		for _, field := range []string{"addr", "buf.data"} {
+			fmt.Fprintf(out, " GoLayoutPointer(*execution.gc.registry,layout,cast(s64)(cast(usize)(cast(*void)*(%s).%s)-cast(usize)%s))\n", value, field, base)
+		}
+		return
+	}
 	address := ""
 	switch u := t.Underlying().(type) {
 	case *types.Basic:

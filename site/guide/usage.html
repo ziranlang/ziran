@@ -1828,6 +1828,17 @@ encoded <code>RuneError</code>. Arguments are evaluated once and managed string 
 remain rooted. Assignments, forwarding returns, tuple arguments and discarded
 results use the existing multiple-result lowering. Deferred calls and taking
 this multiple-result procedure as a function value remain unsupported.</p>
+<p>Native executable conversion maps checked direct <code>strings.Builder</code> calls to
+<code>std/go_strings</code>: <code>Grow</code>, <code>WriteString</code>, <code>WriteByte</code>, <code>WriteRune</code>, <code>Write</code>,
+<code>String</code>, <code>Len</code>, <code>Cap</code> and <code>Reset</code>. Direct method expressions work too. Receiver
+and argument evaluation retain Go order, while stable receiver cells and traced
+backing storage preserve copy checks and existing string views through growth
+and reset. Writes return their byte counts and nil errors; invalid runes encode
+as <code>RuneError</code>. Negative growth, copied nonzero receivers on mutation and nil
+receivers use portable panic messages. Aliases, fields, fixed arrays and globals
+use the same representation. Read methods and <code>Reset</code> do not copy-check.
+Promoted calls, method values, deferred calls and interface boxing of Builders
+remain unsupported.</p>
 <p>Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve
 named Go type identity in interface boxing and assertions. Captured environments

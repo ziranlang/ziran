@@ -5,6 +5,7 @@ using Target :: #import "compiler_target"
 using Vectors :: #import "std/vec"
 using X64 :: #import "compiler_x86_64"
 using Encoding :: #import "compiler_x86_bytes"
+#import "machine_encoder_build"
 
 // Local tests for the direct x86-64 machine-IR encoder. Programs are built
 // in the Allocated stage by hand, checked against MachineVerifyAllocated, and
@@ -23,46 +24,6 @@ R13 :: 13
 R14 :: 14
 R15 :: 15
 
-VOID :: 0
-BOOL :: 1
-S64 :: 2
-U64 :: 3
-S32 :: 4
-U32 :: 5
-S16 :: 6
-U16 :: 7
-S8 :: 8
-U8 :: 9
-POINTER :: 10
-FUNCTION :: 11
-F64 :: 12
-RECORD :: 13
-
-Builder :: struct {
-    text: Vec(u8)
-    types: Vec(MachineType)
-    type_ids: Vec(s32)
-    globals: Vec(MachineGlobal)
-    functions: Vec(MachineFunction)
-    blocks: Vec(MachineBlock)
-    virtuals: Vec(MachineVirtual)
-    instructions: Vec(MachineInstruction)
-    operands: Vec(MachineOperand)
-    edges: Vec(MachineEdge)
-    stack_objects: Vec(MachineStackObject)
-    relocations: Vec(MachineRelocation)
-    calls: Vec(MachineCall)
-    frames: Vec(MachineFrame)
-    spills: Vec(MachineSpill)
-    function: s32
-    block: s32
-    flags: s32
-    entry: s32
-    stage: MachineStage
-    target: TargetDescription
-    checks: bool
-}
-
 Mode :: enum s32 { Verify; Validate; Measure; Encode }
 
 Check :: (condition: bool, message: string) -> bool {
@@ -71,214 +32,11 @@ Check :: (condition: bool, message: string) -> bool {
     return false
 }
 
-BuilderFree :: (b: *Builder) {
-    VecFree(b.text)
-    VecFree(b.types)
-    VecFree(b.type_ids)
-    VecFree(b.globals)
-    VecFree(b.functions)
-    VecFree(b.blocks)
-    VecFree(b.virtuals)
-    VecFree(b.instructions)
-    VecFree(b.operands)
-    VecFree(b.edges)
-    VecFree(b.stack_objects)
-    VecFree(b.relocations)
-    VecFree(b.calls)
-    VecFree(b.frames)
-    VecFree(b.spills)
-}
-
-AddType :: (b: *Builder, kind: MachineTypeKind, class: MachineRegisterClass, bits: s32, signed: bool, size: s64) {
-    alignment: s32 = 1
-    if size >= 8 { alignment = 8 } else if size >= 1 { alignment = cast(s32)size }
-    unused VecPush(b.types, .{kind = kind, class = class, bits = bits, is_signed = signed, size = size,
-        alignment = alignment, element = -1, result = -1})
-}
-
-Setup :: (b: *Builder) {
-    b.function = -1
-    b.block = -1
-    b.flags = -1
-    b.entry = -1
-    b.stage = .Allocated
-    b.target = TargetLinuxX64()
-    AddType(b, .Void, .Stack, 0, false, 0)
-    AddType(b, .Bool, .General, 1, false, 1)
-    AddType(b, .Integer, .General, 64, true, 8)
-    AddType(b, .Integer, .General, 64, false, 8)
-    AddType(b, .Integer, .General, 32, true, 4)
-    AddType(b, .Integer, .General, 32, false, 4)
-    AddType(b, .Integer, .General, 16, true, 2)
-    AddType(b, .Integer, .General, 16, false, 2)
-    AddType(b, .Integer, .General, 8, true, 1)
-    AddType(b, .Integer, .General, 8, false, 1)
-    AddType(b, .Pointer, .General, 64, false, 8)
-    AddType(b, .Function, .General, 64, false, 8)
-    AddType(b, .Float, .Float, 64, false, 8)
-    record_fields := cast(s32)b.type_ids.count
-    unused VecPush(b.type_ids, U8)
-    unused VecPush(b.type_ids, S64)
-    unused VecPush(b.types, .{kind = .Record, class = .Stack, size = 16, alignment = 8,
-        fields_begin = record_fields, fields_count = 2, element = -1, result = -1})
-    unused VecPush(b.globals, .{type = S64, constant = -1, writable = true})
-}
-
-Begin :: (b: *Builder, name: string) -> s32 {
-    id := cast(s32)b.functions.count
-    offset := cast(s32)b.text.count
-    for byte: name { unused VecPush(b.text, byte) }
-    unused VecPush(b.functions, .{lir_function = id, name_offset = offset, name_length = cast(s32)name.count,
-        block_begin = cast(s32)b.blocks.count, virtual_begin = cast(s32)b.virtuals.count,
-        stack_begin = cast(s32)b.stack_objects.count, result_type = S64, calling = .Internal,
-        entry = cast(s32)b.blocks.count, origin = -1})
-    b.function = id
-    return id
-}
-
-Parameter :: (b: *Builder, type: s32, register: s32) -> s32 {
-    id := cast(s32)b.virtuals.count
-    class := b.types[type].class
-    unused VecPush(b.virtuals, .{class = class, type = type, fixed_register = register, stack_object = -1, origin = -1})
-    function := b.functions[b.function]
-    function.parameter_count += 1
-    b.functions[b.function] = function
-    return id
-}
-
-Value :: (b: *Builder, type: s32) -> s32 {
-    id := cast(s32)b.virtuals.count
-    unused VecPush(b.virtuals, .{class = b.types[type].class, type = type, fixed_register = -1,
-        stack_object = -1, origin = -1})
-    return id
-}
-
-FlagsValue :: (b: *Builder) -> s32 {
-    id := cast(s32)b.virtuals.count
-    unused VecPush(b.virtuals, .{class = .Flags, type = VOID, fixed_register = -1, stack_object = -1, origin = -1})
-    return id
-}
-
-Object :: (b: *Builder, kind: MachineStackKind, size: s64, offset: s64, value: s32, type: s32) -> s32 {
-    id := cast(s32)b.stack_objects.count
-    alignment: s32 = 1
-    if size >= 8 { alignment = 8 } else if size >= 1 { alignment = cast(s32)size }
-    unused VecPush(b.stack_objects, .{function = b.function, kind = kind, size = size, alignment = alignment,
-        type = type, origin = -1, offset = offset, value = value})
-    return id
-}
-
 Save :: (b: *Builder, register: s32, offset: s64) -> s32 {
     return Object(b, .CalleeSave, 8, offset, register, U64)
 }
 
-Blocks :: (b: *Builder, count: s32) -> s32 {
-    first := cast(s32)b.blocks.count
-    for index: 0..count - 1 {
-        unused VecPush(b.blocks, .{function = b.function, lir_block = -1,
-            instruction_begin = cast(s32)b.instructions.count})
-    }
-    return first
-}
-
-Enter :: (b: *Builder, block: s32) {
-    record := b.blocks[block]
-    record.instruction_begin = cast(s32)b.instructions.count
-    b.blocks[block] = record
-    b.block = block
-    b.flags = -1
-}
-
-End :: (b: *Builder, size: s64, outgoing: s64 = 0) {
-    function := b.functions[b.function]
-    function.block_count = cast(s32)b.blocks.count - function.block_begin
-    function.virtual_count = cast(s32)b.virtuals.count - function.virtual_begin
-    function.stack_count = cast(s32)b.stack_objects.count - function.stack_begin
-    b.functions[b.function] = function
-    saved: u64 = 0
-    for object_id: function.stack_begin..function.stack_begin + function.stack_count - 1 {
-        object := b.stack_objects[object_id]
-        if object.kind == .CalleeSave { saved = saved | (cast(u64)1 << cast(u64)object.value) }
-    }
-    unused VecPush(b.frames, .{function = b.function, size = size, alignment = 16, outgoing_size = outgoing,
-        callee_saved_general = saved})
-}
-
-Open :: (b: *Builder, opcode: MachineOpcode) -> MachineInstruction {
-    return .{opcode = opcode, operand_begin = cast(s32)b.operands.count, edge_begin = cast(s32)b.edges.count,
-        flags_use = -1, flags_def = -1, call = -1, origin = -1}
-}
-
-Close :: (b: *Builder, instruction: MachineInstruction) -> s32 {
-    instruction.operand_count = cast(s32)b.operands.count - instruction.operand_begin
-    instruction.edge_count = cast(s32)b.edges.count - instruction.edge_begin
-    id := cast(s32)b.instructions.count
-    unused VecPush(b.instructions, instruction)
-    block := b.blocks[b.block]
-    block.instruction_count += 1
-    b.blocks[b.block] = block
-    return id
-}
-
-Operand :: (b: *Builder, operand: MachineOperand) -> s32 {
-    id := cast(s32)b.operands.count
-    unused VecPush(b.operands, operand)
-    return id
-}
-
-Physical :: (b: *Builder, register: s32, role: MachineOperandRole, value: s32) -> s32 {
-    class := MachineRegisterClass.General
-    type: s32 = -1
-    if value >= 0 { class = b.virtuals[value].class; type = b.virtuals[value].type }
-    return Operand(b, .{kind = .Physical, role = role, class = class, id = register, type = type,
-        fixed_register = -1, tied_to = -1, value = value})
-}
-
-Immediate :: (b: *Builder, value: u64) -> s32 {
-    return Operand(b, .{kind = .Immediate, role = .Use, class = .General, id = -1, type = -1,
-        fixed_register = -1, tied_to = -1, immediate = value, value = -1})
-}
-
-Symbol :: (b: *Builder, kind: MachineOperandKind, id: s32) -> s32 {
-    return Operand(b, .{kind = kind, role = .Use, class = .General, id = id, type = -1,
-        fixed_register = -1, tied_to = -1, value = -1})
-}
-
-Slot :: (b: *Builder, object: s32, role: MachineOperandRole, value: s32) -> s32 {
-    class := MachineRegisterClass.Stack
-    if value >= 0 { class = b.virtuals[value].class }
-    return Operand(b, .{kind = .StackObject, role = role, class = class, id = object, type = -1,
-        fixed_register = -1, tied_to = -1, value = value})
-}
-
-Edge :: (b: *Builder, target: s32) {
-    unused VecPush(b.edges, .{target = target})
-}
-
-Constant :: (b: *Builder, register: s32, value: s32, bits: u64) -> s32 {
-    instruction := Open(b, .MoveImmediate)
-    unused Physical(b, register, .Define, value)
-    unused Immediate(b, bits)
-    return Close(b, instruction)
-}
-
-Two :: (b: *Builder, opcode: MachineOpcode, destination: s32, result: s32, source: s32, input: s32) -> s32 {
-    instruction := Open(b, opcode)
-    unused Physical(b, destination, .Define, result)
-    unused Physical(b, source, .Use, input)
-    return Close(b, instruction)
-}
-
-Three :: (b: *Builder, opcode: MachineOpcode, destination: s32, result: s32,
-    left: s32, left_value: s32, right: s32, right_value: s32) -> s32 {
-    instruction := Open(b, opcode)
-    unused Physical(b, destination, .Define, result)
-    unused Physical(b, left, .Use, left_value)
-    unused Physical(b, right, .Use, right_value)
-    return Close(b, instruction)
-}
-
-Divide :: (b: *Builder, opcode: MachineOpcode, result: s32, dividend: s32, divisor: s32, divisor_value: s32) -> s32 {
+X86Divide :: (b: *Builder, opcode: MachineOpcode, result: s32, dividend: s32, divisor: s32, divisor_value: s32) -> s32 {
     instruction := Open(b, opcode)
     unused Physical(b, RAX, .Define, result)
     unused Physical(b, RAX, .Use, dividend)
@@ -287,116 +45,11 @@ Divide :: (b: *Builder, opcode: MachineOpcode, result: s32, dividend: s32, divis
     return Close(b, instruction)
 }
 
-Store :: (b: *Builder, address: s32, pointer: s32, source: s32, value: s32) -> s32 {
-    instruction := Open(b, .Store)
-    unused Physical(b, address, .Use, pointer)
-    unused Physical(b, source, .Use, value)
-    return Close(b, instruction)
-}
-
-Compare :: (b: *Builder, left: s32, left_value: s32, right: s32, right_value: s32, condition: MachineCondition) -> s32 {
-    instruction := Open(b, .Compare)
-    b.flags = FlagsValue(b)
-    instruction.flags_def = b.flags
-    instruction.condition = condition
-    unused Physical(b, left, .Use, left_value)
-    unused Physical(b, right, .Use, right_value)
-    return Close(b, instruction)
-}
-
-SetCondition :: (b: *Builder, destination: s32, result: s32, condition: MachineCondition) -> s32 {
-    instruction := Open(b, .SetCondition)
-    instruction.flags_use = b.flags
-    instruction.condition = condition
-    unused Physical(b, destination, .Define, result)
-    return Close(b, instruction)
-}
-
-Return :: (b: *Builder, register: s32, value: s32) -> s32 {
-    instruction := Open(b, .Return)
-    if register >= 0 { unused Physical(b, register, .Use, value) }
-    return Close(b, instruction)
-}
-
-Jump :: (b: *Builder, target: s32) -> s32 {
-    instruction := Open(b, .Jump)
-    Edge(b, target)
-    return Close(b, instruction)
-}
-
-BranchOn :: (b: *Builder, register: s32, value: s32, taken: s32, other: s32) -> s32 {
-    instruction := Open(b, .Branch)
-    unused Physical(b, register, .Use, value)
-    Edge(b, taken)
-    Edge(b, other)
-    return Close(b, instruction)
-}
-
-BranchFlags :: (b: *Builder, condition: MachineCondition, taken: s32, other: s32) -> s32 {
-    instruction := Open(b, .Branch)
-    instruction.flags_use = b.flags
-    instruction.condition = condition
-    Edge(b, taken)
-    Edge(b, other)
-    return Close(b, instruction)
-}
-
-Fuel :: (b: *Builder, amount: u64) -> s32 {
-    instruction := Open(b, .Fuel)
-    b.flags = FlagsValue(b)
-    instruction.flags_def = b.flags
-    unused Immediate(b, amount)
-    counter := Immediate(b, 0)
-    id := Close(b, instruction)
-    unused VecPush(b.relocations, .{instruction = id, operand = counter, kind = .FuelCounter, symbol = 0})
-    return id
-}
-
-Trap :: (b: *Builder, code: u64) -> s32 {
-    instruction := Open(b, .Trap)
-    unused Immediate(b, code)
-    return Close(b, instruction)
-}
-
-Unreachable :: (b: *Builder) -> s32 {
-    return Close(b, Open(b, .Unreachable))
-}
-
-SpillTo :: (b: *Builder, object: s32, register: s32, value: s32) -> s32 {
-    instruction := Open(b, .Spill)
-    unused Slot(b, object, .Define, value)
-    unused Physical(b, register, .Use, value)
-    id := Close(b, instruction)
-    unused VecPush(b.spills, .{function = b.function, instruction = id, virtual = value, stack_object = object,
-        register = register, reason = .Pressure, origin = -1})
-    return id
-}
-
-ReloadFrom :: (b: *Builder, register: s32, object: s32, value: s32) -> s32 {
-    instruction := Open(b, .Reload)
-    unused Physical(b, register, .Define, value)
-    unused Slot(b, object, .Use, value)
-    id := Close(b, instruction)
-    unused VecPush(b.spills, .{function = b.function, instruction = id, virtual = value, stack_object = object,
-        register = register, reason = .Pressure, origin = -1})
-    return id
-}
-
 StackAddress :: (b: *Builder, destination: s32, result: s32, object: s32) -> s32 {
     instruction := Open(b, .StackAddress)
     unused Physical(b, destination, .Define, result)
     unused Slot(b, object, .Use, -1)
     return Close(b, instruction)
-}
-
-AddressOf :: (b: *Builder, opcode: MachineOpcode, destination: s32, result: s32, symbol: s32, addend: s64) -> s32 {
-    instruction := Open(b, opcode)
-    unused Physical(b, destination, .Define, result)
-    operand := Symbol(b, ifx opcode == .GlobalAddress then MachineOperandKind.Global else .Function, symbol)
-    id := Close(b, instruction)
-    kind := ifx opcode == .GlobalAddress then MachineRelocationKind.GlobalAddress else MachineRelocationKind.FunctionAddress
-    unused VecPush(b.relocations, .{instruction = id, operand = operand, kind = kind, symbol = symbol, addend = addend})
-    return id
 }
 
 // A call with at most one general argument in ARGUMENT_REGISTER.
@@ -437,18 +90,6 @@ Apply :: (b: *Builder, mode: Mode, owner: *X64.MachineX64Owner, limits: MachineL
     return .{diagnostic = X64.MachineX64Encode(program, limits, owner)}
 }
 
-Report :: (label: string, diagnostic: MachineDiagnostic) {
-    print("%: problem % function % block % instruction % operand % virtual %\n", label,
-        cast(s32)diagnostic.problem, diagnostic.function, diagnostic.block, diagnostic.instruction,
-        diagnostic.operand, diagnostic.virtual)
-}
-
-Nibble :: (byte: u8) -> s32 {
-    if byte >= 48 && byte <= 57 { return cast(s32)byte - 48 }
-    if byte >= 97 && byte <= 102 { return cast(s32)byte - 87 }
-    return -1
-}
-
 // Compares CODE[BEGIN:END] with space-separated lowercase hex bytes.
 // Whether CODE at AT holds the NOPs that keep a branch inside one 32-byte
 // block: exactly X86Nop's bytes up to the next 32-byte boundary.
@@ -463,7 +104,7 @@ BranchPadding :: (code: []u8, at: s64, end: s64) -> s64 {
 }
 
 // Expected HEX at [BEGIN, END) of CODE, past any branch padding.
-Bytes :: (code: []u8, begin: s64, end: s64, hex: string, message: string) -> bool {
+X86Bytes :: (code: []u8, begin: s64, end: s64, hex: string, message: string) -> bool {
     at := begin
     index: s64 = 0
     ok := begin >= 0 && end <= code.count && begin <= end
@@ -487,7 +128,7 @@ Bytes :: (code: []u8, begin: s64, end: s64, hex: string, message: string) -> boo
 
 Instruction :: (image: X64.MachineX64Image, id: s32, hex: string, message: string) -> bool {
     range := image.instructions[id]
-    return Bytes(image.code, range.begin, range.end, hex, message)
+    return X86Bytes(image.code, range.begin, range.end, hex, message)
 }
 
 HexLength :: (hex: string) -> s64 {
@@ -502,12 +143,12 @@ Checked :: (image: X64.MachineX64Image, id: s32, before: string, condition: s32,
     message: string) -> bool {
     range := image.instructions[id]
     split := range.begin + HexLength(before)
-    if !Bytes(image.code, range.begin, split, before, message) ||
+    if !X86Bytes(image.code, range.begin, split, before, message) ||
         !Check(split + 6 <= range.end && image.code[split] == 0x0f && cast(s32)image.code[split + 1] == 0x80 + condition,
             message) { return false }
     target := split + 6 + Displacement(image.code, split + 2)
-    return Bytes(image.code, target, target + HexLength(trap), trap, message) &&
-        Bytes(image.code, split + 6, range.end, after, message)
+    return X86Bytes(image.code, target, target + HexLength(trap), trap, message) &&
+        X86Bytes(image.code, split + 6, range.end, after, message)
 }
 
 Displacement :: (code: []u8, at: s64) -> s64 {
@@ -601,7 +242,7 @@ Ids :: struct {
 }
 
 BuildBasics :: (b: *Builder, ids: *Ids) {
-    Setup(b)
+    Setup(b, TargetLinuxX64())
 
     ids.answer = Begin(b, "answer")
     answer := Value(b, S64)
@@ -761,9 +402,9 @@ BuildBasics :: (b: *Builder, ids: *Ids) {
     quotient := Value(b, S64); remainder := Value(b, S64)
     Enter(b, Blocks(b, 1))
     ids.divide[0] = Two(b, .Move, RAX, dividend, RDI, dividend)
-    ids.divide[1] = Divide(b, .IntegerDivide, quotient, dividend, RSI, divisor)
+    ids.divide[1] = X86Divide(b, .IntegerDivide, quotient, dividend, RSI, divisor)
     ids.divide[2] = Two(b, .Move, RAX, dividend, RDI, dividend)
-    ids.divide[3] = Divide(b, .IntegerRemainder, remainder, dividend, RSI, divisor)
+    ids.divide[3] = X86Divide(b, .IntegerRemainder, remainder, dividend, RSI, divisor)
     unused Return(b, RAX, remainder)
     End(b, 0)
 
@@ -772,7 +413,7 @@ BuildBasics :: (b: *Builder, ids: *Ids) {
     modulo := Value(b, U32)
     Enter(b, Blocks(b, 1))
     ids.unsigned_divide[0] = Two(b, .Move, RAX, ua, RDI, ua)
-    ids.unsigned_divide[1] = Divide(b, .IntegerRemainder, modulo, ua, RDX, uc)
+    ids.unsigned_divide[1] = X86Divide(b, .IntegerRemainder, modulo, ua, RDX, uc)
     unused Return(b, RAX, modulo)
     End(b, 0)
 
@@ -798,7 +439,7 @@ Basics :: () -> bool {
     Encoding.X86Load(*memory_writer, RCX, Encoding.X86At(R13, 0), 4, true)
     Encoding.X86Store(*memory_writer, Encoding.X86At(R13, 0), RDX, 2)
     if !Check(!memory_writer.failed, "reserved-base memory encoding") ||
-        !Bytes(memory_bytes[:], 0, memory_writer.at, "49 63 4d 00 66 41 89 55 00",
+        !X86Bytes(memory_bytes[:], 0, memory_writer.at, "49 63 4d 00 66 41 89 55 00",
             "R13 zero-displacement memory forms") { return false }
     b: Builder
     defer BuilderFree(*b)
@@ -822,7 +463,7 @@ Basics :: () -> bool {
 
     answer := image.functions[ids.answer]
     // A function that cannot trap and keeps nothing on the stack needs no frame.
-    if !Bytes(image.code, answer.begin, answer.end, "b8 2a 00 00 00 c3", "whole answer function") ||
+    if !X86Bytes(image.code, answer.begin, answer.end, "b8 2a 00 00 00 c3", "whole answer function") ||
         !Check(answer.body == answer.begin, "frameless function has no prologue") { return false }
 
     expected_arithmetic: [10]string = .["48 01 f7", "4d 29 c8", "4c 0f af c7", "4c 21 c7", "48 09 ca",
@@ -843,14 +484,14 @@ Basics :: () -> bool {
         if !Instruction(image, ids.constants[index], expected_constants[index], "immediate forms") { return false }
     }
     immediates := image.functions[ids.immediates]
-    if !Bytes(image.code, immediates.begin, immediates.body, "55 48 89 e5 48 83 ec 10 4c 89 65 f8 4c 89 7d f0",
+    if !X86Bytes(image.code, immediates.begin, immediates.body, "55 48 89 e5 48 83 ec 10 4c 89 65 f8 4c 89 7d f0",
             "prologue with callee saves") ||
         !Instruction(image, ids.immediates_return, "4c 8b 65 f8 4c 8b 7d f0 c9 c3", "epilogue restores callee saves") {
         return false
     }
 
     stack := image.functions[ids.stack]
-    if !Bytes(image.code, stack.begin, stack.body, "55 48 89 e5 48 81 ec a0 00 00 00", "imm32 frame") { return false }
+    if !X86Bytes(image.code, stack.begin, stack.body, "55 48 89 e5 48 81 ec a0 00 00 00", "imm32 frame") { return false }
     expected_stack: [8]string = .["48 89 7d 80", "89 b5 78 ff ff ff", "88 95 77 ff ff ff", "48 8b 45 80",
         "48 63 8d 78 ff ff ff", "0f b6 b5 77 ff ff ff", "48 8d 7d 80", "4c 8d 0c 24"]
     for index: 0..7 {
@@ -953,7 +594,7 @@ Basics :: () -> bool {
 Calls :: () -> bool {
     b: Builder
     defer BuilderFree(*b)
-    Setup(*b)
+    Setup(*b, TargetLinuxX64())
     b.checks = true
     callee := Begin(*b, "callee")
     ca := Parameter(*b, S64, RDI)
@@ -1045,7 +686,7 @@ Calls :: () -> bool {
 Aggregates :: () -> bool {
     b: Builder
     defer BuilderFree(*b)
-    Setup(*b)
+    Setup(*b, TargetLinuxX64())
     function := Begin(*b, "aggregate_padding")
     byte := Parameter(*b, U8, RDI)
     wide := Parameter(*b, S64, RSI)
@@ -1100,7 +741,7 @@ Early :: (kind: NegativeKind) -> bool {
 // A small allocated program with one defect. Early kinds fail the allocated
 // verifier; every other kind passes it and the encoder must reject it.
 BuildNegative :: (b: *Builder, kind: NegativeKind) -> s32 {
-    Setup(b)
+    Setup(b, TargetLinuxX64())
     if kind == .CallRegister || kind == .StackArguments || kind == .MissingRelocation || kind == .DuplicateRelocation ||
         kind == .FloatArgument || kind == .FloatResult {
         callee := Begin(b, "callee")
@@ -1135,7 +776,7 @@ BuildNegative :: (b: *Builder, kind: NegativeKind) -> s32 {
         id = Three(b, .ShiftLeft, RDI, result, RDI, first, RSI, second)
         unused Two(b, .Move, RAX, result, RDI, result)
     } else if kind == .DivideRegister {
-        id = Divide(b, .IntegerDivide, result, first, RSI, second)
+        id = X86Divide(b, .IntegerDivide, result, first, RSI, second)
         b.operands[b.instructions[id].operand_begin + 1].id = RDI
     } else if kind == .DivideClobber {
         unused Two(b, .Move, RAX, first, RDI, first)
@@ -1251,16 +892,16 @@ Negatives :: () -> bool {
 ConstantDivision :: () -> bool {
     b: Builder
     defer BuilderFree(*b)
-    Setup(*b)
+    Setup(*b, TargetLinuxX64())
     function := Begin(*b, "constant_divide")
     dividend := Parameter(*b, S64, RDI)
     divisor := Value(*b, S64); quotient := Value(*b, S64); remainder := Value(*b, S64)
     Enter(*b, Blocks(*b, 1))
     unused Constant(*b, RCX, divisor, 8)
     unused Two(*b, .Move, RAX, dividend, RDI, dividend)
-    divide := Divide(*b, .IntegerDivide, quotient, dividend, RCX, divisor)
+    divide := X86Divide(*b, .IntegerDivide, quotient, dividend, RCX, divisor)
     unused Two(*b, .Move, RAX, dividend, RDI, dividend)
-    modulo := Divide(*b, .IntegerRemainder, remainder, dividend, RCX, divisor)
+    modulo := X86Divide(*b, .IntegerRemainder, remainder, dividend, RCX, divisor)
     unused Return(*b, RAX, remainder)
     End(*b, 0)
 
@@ -1272,9 +913,9 @@ ConstantDivision :: () -> bool {
     Enter(*b, Blocks(*b, 1))
     unused Constant(*b, RCX, seven, 7)
     unused Two(*b, .Move, RAX, signed, RDI, signed)
-    by_seven := Divide(*b, .IntegerDivide, signed_quotient, signed, RCX, seven)
+    by_seven := X86Divide(*b, .IntegerDivide, signed_quotient, signed, RCX, seven)
     unused Two(*b, .Move, RAX, signed, RDI, signed)
-    modulo_seven := Divide(*b, .IntegerRemainder, signed_remainder, signed, RCX, seven)
+    modulo_seven := X86Divide(*b, .IntegerRemainder, signed_remainder, signed, RCX, seven)
     unused Return(*b, RAX, signed_remainder)
     End(*b, 0)
 
@@ -1285,10 +926,10 @@ ConstantDivision :: () -> bool {
     Enter(*b, Blocks(*b, 1))
     unused Constant(*b, RCX, useven, 7)
     unused Two(*b, .Move, RAX, unsigned, RDI, unsigned)
-    unsigned_seven := Divide(*b, .IntegerDivide, unsigned_quotient, unsigned, RCX, useven)
+    unsigned_seven := X86Divide(*b, .IntegerDivide, unsigned_quotient, unsigned, RCX, useven)
     unused Constant(*b, RCX, ten, 10)
     unused Two(*b, .Move, RAX, unsigned, RDI, unsigned)
-    unsigned_ten := Divide(*b, .IntegerRemainder, unsigned_remainder, unsigned, RCX, ten)
+    unsigned_ten := X86Divide(*b, .IntegerRemainder, unsigned_remainder, unsigned, RCX, ten)
     unused Return(*b, RAX, unsigned_remainder)
     End(*b, 0)
     b.entry = function
@@ -1319,7 +960,7 @@ ImmediateMultiplication :: () -> bool {
         writer := Encoding.X86Writer.{output = output[:], limit = output.count}
         Encoding.X86MultiplyImmediate(*writer, R9, R8, values[index])
         if !Check(!writer.failed, "multiply immediate encoder") ||
-            !Bytes(output[:], 0, writer.at, expected[index], "sign-extended multiply boundary") { return false }
+            !X86Bytes(output[:], 0, writer.at, expected[index], "sign-extended multiply boundary") { return false }
         measured := Encoding.X86Writer.{limit = output.count}
         Encoding.X86MultiplyImmediate(*measured, R9, R8, values[index])
         if !Check(!measured.failed && measured.at == writer.at, "multiply immediate measure/write parity") { return false }
@@ -1332,7 +973,7 @@ ImmediateMultiplication :: () -> bool {
         writer := Encoding.X86Writer.{output = output[:], limit = output.count}
         Encoding.X86MultiplyValue(*writer, R8, R8, factors[index])
         if !Check(!writer.failed, "multiply value encoder") ||
-            !Bytes(output[:], 0, writer.at, idioms[index], "dead-flag multiply idiom") { return false }
+            !X86Bytes(output[:], 0, writer.at, idioms[index], "dead-flag multiply idiom") { return false }
         measured := Encoding.X86Writer.{limit = output.count}
         Encoding.X86MultiplyValue(*measured, R8, R8, factors[index])
         if !Check(!measured.failed && measured.at == writer.at, "multiply value measure/write parity") { return false }
@@ -1354,7 +995,7 @@ IntegerFloatConversions :: () -> bool {
         Encoding.X86IntegerToFloat(*writer, destinations[index], sources[index],
             float_sizes[index], integer_sizes[index])
         if !Check(!writer.failed, "integer to float conversion encodes") ||
-            !Bytes(output[:], 0, writer.at, expected[index], "conversion breaks false XMM dependency") { return false }
+            !X86Bytes(output[:], 0, writer.at, expected[index], "conversion breaks false XMM dependency") { return false }
         measured := Encoding.X86Writer.{limit = output.count}
         Encoding.X86IntegerToFloat(*measured, destinations[index], sources[index],
             float_sizes[index], integer_sizes[index])
@@ -1370,7 +1011,7 @@ IntegerFloatConversions :: () -> bool {
 SquareRoot :: () -> bool {
     b: Builder
     defer BuilderFree(*b)
-    Setup(*b)
+    Setup(*b, TargetLinuxX64())
     function := Begin(*b, "sqrt")
     argument := Parameter(*b, F64, 0)
     result := Value(*b, F64)
@@ -1391,7 +1032,7 @@ SquareRoot :: () -> bool {
 EarlyReturnCase :: (variant: s32) -> bool {
     b: Builder
     defer BuilderFree(*b)
-    Setup(*b)
+    Setup(*b, TargetLinuxX64())
     function := Begin(*b, "entry return")
     b.checks = variant == 7
     type: s32 = ifx variant == 5 then U64 else ifx variant == 6 then S32 else S64
@@ -1447,15 +1088,15 @@ EarlyReturnCase :: (variant: s32) -> bool {
     image := X64.MachineX64View(*owner)
     first := image.functions[function].begin
     if variant == 1 || variant == 2 || variant == 6 || variant == 7 {
-        return Bytes(image.code, first, first + 4, "55 48 89 e5", "effect/fuel/narrow/checked entry keeps frame")
+        return X86Bytes(image.code, first, first + 4, "55 48 89 e5", "effect/fuel/narrow/checked entry keeps frame")
     }
     expected := "48 83 ff 02 7d 04 48 89 f8 c3"
     if variant == 3 { expected = "48 83 ff 02 7d 06 b8 63 00 00 00 c3" }
     if variant == 4 { expected = "48 83 ff 02 7c 04 48 89 f8 c3" }
     if variant == 5 { expected = "48 83 ff 02 73 04 48 89 f8 c3" }
     length: s64 = ifx variant == 3 then 12 else 10
-    return Bytes(image.code, first, first + length, expected, "return before frame uses original argument") &&
-        Bytes(image.code, first + length, first + length + 4, "55 48 89 e5", "ordinary path retains frame") &&
+    return X86Bytes(image.code, first, first + length, expected, "return before frame uses original argument") &&
+        X86Bytes(image.code, first + length, first + length + 4, "55 48 89 e5", "ordinary path retains frame") &&
         Check(Accounted(*b, image), "entry return prologue accounting")
 }
 
@@ -1468,7 +1109,7 @@ CopyArithmetic :: () -> bool {
     for variant: cast(s32)0..4 {
         b: Builder
         defer BuilderFree(*b)
-        Setup(*b)
+        Setup(*b, TargetLinuxX64())
         function := Begin(*b, "copy arithmetic")
         type: s32 = ifx variant == 4 then S32 else S64
         record := b.functions[function]
@@ -1516,7 +1157,7 @@ IndependentAddition :: () -> bool {
     for variant: 0..4 {
         b: Builder
         defer BuilderFree(*b)
-        Setup(*b)
+        Setup(*b, TargetLinuxX64())
         function := Begin(*b, "independent addition")
         type: s32 = ifx variant == 4 then S8 else S64
         record := b.functions[function]

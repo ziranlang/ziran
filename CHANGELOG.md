@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Indexing a string through a dereferenced pointer, as in `(<<text)[i]`,
+  compiles on C and Go.
+
 - `std/go_runtime_values` adds Go interface and func values on the managed
   heap: registered `GoType` descriptors with one identity per key, `GoAny` and
   `GoIface` values, method tables built on first use, assertions, type

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- TypeScript `await` works inside larger expressions: arithmetic, call
+  arguments, `&&`, `||`, `??` and `?:`, `throw`, assignments, initializers and
+  numeric array literals, keeping JavaScript's evaluation order.
+
 - `std/go_sort` adds Go's `sort` and `slices` sorting on the managed heap:
   `slices.Sort`, `SortFunc`, `SortStableFunc`, `BinarySearch` and
   `BinarySearchFunc`, plus `sort.Slice`, `SliceStable`, `Sort`, `Stable` and

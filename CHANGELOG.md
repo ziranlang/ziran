@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `c2zi` converts C `FILE *` stream code (`fopen`, `tmpfile`, `fputs`, `fgets`,
+  `fputc`, `fgetc`, `feof`, `ftell`, `fseek`, `rewind`, `fread`, `fwrite`,
+  `fclose` and related calls) to Ziran through an opaque handle.
+
 - C slot null comparisons through a dereferenced slot pointer, and Go records
   whose fields are named like Go packages (`fmt`, `strconv`, `math`,
   `unsafe`), now compile.

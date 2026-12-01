@@ -32,15 +32,24 @@ for form in source saved; do
         output="$work/$form-$target"
         if test "$target" = go; then
             "$ziran" build "$@" --target=go --pkg main --exe --entry float_text_cases:NativeMain -o "$output" "$input"
-            GO111MODULE=off go run "$output"/*.go
+            if test "$form" = source; then GO111MODULE=off go run "$output"/*.go; fi
         else
             "$ziran" build "$@" --target=c --exe --entry float_text_cases:NativeMain -o "$output" "$input"
-            "$output/float_text_cases"
+            if test "$form" = source; then "$output/float_text_cases"; fi
         fi
     done
-    echo "float text: $form C/Go passed"
 done
 # The source and saved bundles are the same bytes, so one run covers both.
 cmp "$work/source.zx" "$work/saved.zx"
+for target in c go; do
+    if test "$target" = c; then patterns='*.c *.h'; else patterns='*.go'; fi
+    (cd "$work/source-$target" && ls $patterns) > "$work/source-$target.files"
+    (cd "$work/saved-$target" && ls $patterns) > "$work/saved-$target.files"
+    cmp "$work/source-$target.files" "$work/saved-$target.files"
+    test -s "$work/source-$target.files"
+    while read -r file; do
+        cmp "$work/source-$target/$file" "$work/saved-$target/$file"
+    done < "$work/source-$target.files"
+done
 run_bundle "$ziran" run "$work/source.zx"
-echo 'float text and JSON: edge, every binade boundary, seeded random and long decimal parity passed on C/Go/bundles from source and saved IR'
+echo 'float text and JSON: edge, every binade boundary, seeded random and long decimal parity passed on C/Go/bundles from source, and saved IR generated the same bundle, C and Go'

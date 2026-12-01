@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- `std/guest_process` `Fail(message, status)` ends the current invocation as a
+  failure: runners write the message to standard error and exit with the
+  status, embedders read both with `BundleInstanceFailure`, and Wasm hosts
+  get a `ZxGuestFailure`. A `HostCall` can end an invocation the same way with
+  `HOST_CALL_FAILED`.
+
+- `std/go_runtime` is a precise, nonmoving tracing collector for converted Go
+  and TypeScript code. Layouts describe pointer slots, `GoNew`,
+  `GoNewElements` and `GoNewUnique` allocate, and frames, handles and static
+  regions are the roots. Fatal errors end the program with a fixed message
+  through `std/guest_process` `Fail` on the ZX engine, native ZX and Wasm, and
+  through `abort` on C and Go.
+
 ## [0.10.5] - 2026-12-01
 
 - `ziran update ziran` follows a changed `[toolchain]` ref, such as a move to

@@ -348,8 +348,12 @@ func (l *lowerer) classIdentityComparison(left, right *ast.Node, negate bool) st
 	return value
 }
 
+func (l *lowerer) needsClassRealm() bool {
+	return len(l.classes) > 0 || l.numericArrays || l.moduleLexicalCells
+}
+
 func (l *lowerer) emitClassEntries() {
-	if len(l.classes) == 0 && !l.numericArrays {
+	if !l.needsClassRealm() {
 		return
 	}
 	span := l.span(l.file.AsNode())

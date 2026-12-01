@@ -39,13 +39,16 @@ func staticInitializer(value *ast.Node) bool {
 	return nativeNumericConstant(value)
 }
 
-func moduleInitializes(file *ast.SourceFile, nativeText bool) bool {
+func moduleInitializes(file *ast.SourceFile, closures, nativeText bool) bool {
 	for _, node := range file.Statements.Nodes {
-		if moduleWork(node) {
+		if moduleWork(node) || closures && node.Kind == ast.KindClassDeclaration {
 			return true
 		}
 		if nativeText || node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
 			continue
+		}
+		if closures {
+			return true
 		}
 		list := node.AsVariableStatement().DeclarationList
 		for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
@@ -58,16 +61,18 @@ func moduleInitializes(file *ast.SourceFile, nativeText bool) bool {
 }
 
 type modulePlan struct {
-	runs    map[tspath.RootedFilePath]bool
-	imports map[*ast.Node]tspath.RootedFilePath
-	entry   tspath.RootedFilePath
+	tdzSeen  map[*ast.Node]bool
+	tdzNodes []*ast.Node
+	runs     map[tspath.RootedFilePath]bool
+	imports  map[*ast.Node]tspath.RootedFilePath
+	entry    tspath.RootedFilePath
 }
 
-func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, nativeText bool) *modulePlan {
-	plan := &modulePlan{runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath)}
+func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, closureFiles map[tspath.RootedFilePath]bool, nativeText bool) *modulePlan {
+	plan := &modulePlan{runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath), tdzSeen: make(map[*ast.Node]bool)}
 	var work []tspath.RootedFilePath
 	for _, file := range files {
-		if moduleInitializes(file, nativeText) {
+		if moduleInitializes(file, closureFiles[file.FileName()], nativeText) {
 			plan.runs[file.FileName()] = true
 			work = append(work, file.FileName())
 		}
@@ -161,12 +166,15 @@ func (l *lowerer) inModuleBody(node *ast.Node, f func()) {
 	var lines []emittedLine
 	l.body, l.steps = &lines, nil
 	l.line(node, "{")
-	if l.managed != nil {
+	if l.managed != nil || l.closureValues {
 		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+	}
+	if l.closureValues {
+		l.line(node, "__ts_completion: __ts_values.Completion")
 	}
 	l.beginModuleHandler(node)
 	f()
-	if l.managed != nil && l.frame.slots != 0 {
+	if (l.managed != nil || l.closureValues) && l.frame.slots != 0 {
 		span := l.span(node)
 		lines = append(lines, emittedLine{span, fmt.Sprintf("__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, %d)", l.frame.slots)})
 		lines = append(lines, emittedLine{span, "defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)"})
@@ -178,7 +186,7 @@ func (l *lowerer) inModuleBody(node *ast.Node, f func()) {
 }
 
 func (l *lowerer) moduleStatement(node *ast.Node) {
-	if l.core.abrupt || l.moduleCallsBeforeBinding(node) {
+	if l.core.abrupt || !l.closureValues && l.moduleCallsBeforeBinding(node) {
 		return
 	}
 	l.startLocalBindings()
@@ -300,8 +308,15 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 	}
 	emit("#scope_file")
 	emit("__ts_module_state: s32;")
-	if !l.closureValues && len(l.core.work) > 0 {
-		emit("__ts_module_init :: (" + stateParameters + ") -> s32 {")
+	if len(l.core.work) > 0 {
+		parameters := stateParameters
+		if l.closureValues {
+			parameters = "__ts_output: *" + completion
+		}
+		emit("__ts_module_init :: (" + parameters + ") -> s32 {")
+		if l.closureValues {
+			emit("__ts_execution := EnsureRealm()")
+		}
 		for _, line := range l.core.work {
 			l.writeLine(line)
 		}
@@ -315,13 +330,18 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 	emit("if __ts_module_state == 2 { return 0 }")
 	emit("if __ts_module_state != 0 { return 1 }")
 	emit("__ts_module_state = 1")
+	if l.closureValues {
+		emit("if !__ts_prepare_module() { return 1 }")
+	}
 	for _, alias := range l.core.deps {
 		emit("if " + alias + ".__ts_module_run(" + stateArguments + ") != 0 { return 1 }")
 	}
-	if l.closureValues {
-		emit("if !__ts_module_ready { return 1 }")
-	} else if len(l.core.work) > 0 {
-		emit("if __ts_module_init(" + stateArguments + ") != 0 { return 1 }")
+	if len(l.core.work) > 0 {
+		arguments := stateArguments
+		if l.closureValues {
+			arguments = "__ts_output"
+		}
+		emit("if __ts_module_init(" + arguments + ") != 0 { return 1 }")
 	}
 	emit("__ts_module_state = 2")
 	emit("return 0")
@@ -340,11 +360,17 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 	}
 	emit("__ts_output: " + completion)
 	emit("if __ts_module_run(*__ts_output" + bootArgument + ") != 0 {")
-	for _, thrown := range l.exceptions.throws {
-		origin := ast.GetSourceFileOfNode(thrown)
-		site := l.rewrites.span(origin, astnav.GetStartOfNode(thrown, origin, false), thrown.End())
-		message := fmt.Sprintf("%s:%d:%d: ts2zi.module.initialization: uncaught throw", site.Path, site.Line, site.Column)
+	diagnostic := func(node *ast.Node, reason string) {
+		origin := ast.GetSourceFileOfNode(node)
+		site := l.rewrites.span(origin, astnav.GetStartOfNode(node, origin, false), node.End())
+		message := fmt.Sprintf("%s:%d:%d: ts2zi.module.initialization: %s", site.Path, site.Line, site.Column, reason)
 		emit(fmt.Sprintf("if __ts_output.kind == .Throw && __ts_output.site.moduleIndex == %d && __ts_output.site.start == %d && __ts_output.site.end == %d { __ts_module_process.Fail(%s, 1) }", l.exceptions.modules[origin.FileName()], site.Start, site.End, quoteZiran(message)))
+	}
+	for _, thrown := range l.exceptions.throws {
+		diagnostic(thrown, "uncaught throw")
+	}
+	for _, node := range l.core.plan.tdzNodes {
+		diagnostic(node, "ReferenceError: binding is in its temporal dead zone")
 	}
 	emit("__ts_module_process.Fail(\"ts2zi.module.initialization: failed\", 1)")
 	emit("}")

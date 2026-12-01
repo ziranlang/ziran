@@ -79,6 +79,7 @@ type lowerer struct {
 	closurePlansCount    int
 	closureRootCount     int
 	closureValues        bool
+	moduleLexicalCells   bool
 	numericArrays        bool
 	asyncValues          bool
 	async                *asyncActivation
@@ -96,7 +97,6 @@ type lowerer struct {
 	closureMainName      string
 	classes              []*classPlan
 	classPlans           map[*ast.Node]*classPlan
-	classEntryBody       []emittedLine
 	entryModule          tspath.RootedFilePath
 	entryName            string
 }
@@ -181,9 +181,10 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		managed = discoverManaged(ctx, program, files, paths, entries)
 	}
 	var bridges map[*ast.Node]bool
-	if !nativeText && len(files) > 1 {
+	var closureFiles map[tspath.RootedFilePath]bool
+	if !nativeText {
 		var err error
-		bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
+		closureFiles, bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
 		if err != nil {
 			return nil, err
 		}
@@ -193,7 +194,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
-	plan := moduleRuns(ctx, program, files, paths, nativeText)
+	plan := moduleRuns(ctx, program, files, paths, closureFiles, nativeText)
 	if len(entries) == 1 {
 		for node := range exceptionsFor(program).entries {
 			file := ast.GetSourceFileOfNode(node)
@@ -261,10 +262,9 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 	}
 	if l.closureValues {
+		l.prepareClosureModuleBindings()
 		l.emitClosureModulePrelude()
 		l.emitClosureDeclarations()
-		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
-		l.body = &l.closureMainBuffer
 	}
 	l.collectProgramExports()
 	l.emitClassEntries()
@@ -287,10 +287,6 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			scope = "#scope_export"
 		}
 		if l.closureValues {
-			if moduleWork(node) || (!l.closureEntryModule() && node.Kind == ast.KindVariableStatement && node.ModifierFlags()&ast.ModifierFlagsAmbient == 0) {
-				l.fail(node, "closure.module_initialization", "ordered module work requires a shared initialization context for closures")
-				continue
-			}
 			l.routeClosureDeclaration(node, scope)
 			continue
 		}
@@ -298,17 +294,13 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.declaration(node)
 	}
 	if l.closureValues {
-		l.body = nil
+		l.emitClosureModuleInit()
 		if l.closureEntryModule() {
 			if l.closureMainName == "" {
 				l.fail(file.AsNode(), "closure.entry_missing", "closure programs require a main procedure")
+			} else {
+				l.emitClosureMainWrapper(l.closureMainNode, l.closureMainName)
 			}
-		}
-		l.emitClosureModuleInit()
-		if l.closureEntryModule() && l.closureMainName != "" {
-			l.closureMainBuffer = append(l.closureMainBuffer, l.classEntryBody...)
-			l.emitClosureMainWrapper(l.closureMainNode, l.closureMainName)
-			l.frame = nil
 		}
 	}
 	l.finishCore(file)
@@ -340,7 +332,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if len(l.classes) > 0 || l.numericArrays {
+		if l.needsClassRealm() {
 			prefix.WriteString("#scope_module\n__ts_classes :: #import \"std/typescript_classes\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)

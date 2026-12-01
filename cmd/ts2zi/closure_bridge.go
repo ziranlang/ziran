@@ -20,7 +20,7 @@ func (l *lowerer) analyzeClosureModule() {
 	l.finishClosureAnalysis(l.file)
 }
 
-func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (map[*ast.Node]bool, error) {
+func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (map[tspath.RootedFilePath]bool, map[*ast.Node]bool, error) {
 	closureFiles := make(map[tspath.RootedFilePath]bool)
 	for _, file := range files {
 		check, done := program.GetTypeCheckerForFile(ctx, file)
@@ -29,7 +29,7 @@ func discoverClosureBridges(ctx context.Context, program *compiler.Program, file
 		closureFiles[file.FileName()] = l.closureValues
 		done()
 		if l.err != nil {
-			return nil, l.err
+			return nil, nil, l.err
 		}
 	}
 	bridges := make(map[*ast.Node]bool)
@@ -55,10 +55,10 @@ func discoverClosureBridges(ctx context.Context, program *compiler.Program, file
 		visit(file.AsNode())
 		done()
 		if l.err != nil {
-			return nil, l.err
+			return nil, nil, l.err
 		}
 	}
-	return bridges, nil
+	return closureFiles, bridges, nil
 }
 
 func (l *lowerer) checkClosureBridge(decl, call *ast.Node) bool {

@@ -95,9 +95,20 @@ InitializeClassRealm :: (context: *Values.Context, realm: *ClassRealm) -> bool {
     frame := Objects.OpenProcedureFrame(context, 1)
     defer Objects.CloseValueFrame(context, frame)
     name := Objects.RootValue(context, frame, 0, Closures.MakeString(context, "name"))
-    text := Closures.MakeString(context, "RangeError")
-    Objects.DefineOwnDataWithAttributes(context, intrinsics.rangeErrorPrototype, Values.StringRef(name), text, .{writable = true, configurable = true})
+    reference_name := Closures.MakeString(context, "ReferenceError")
+    Objects.DefineOwnDataWithAttributes(context, intrinsics.referenceErrorPrototype, Values.StringRef(name), reference_name, .{writable = true, configurable = true})
+    range_name := Closures.MakeString(context, "RangeError")
+    Objects.DefineOwnDataWithAttributes(context, intrinsics.rangeErrorPrototype, Values.StringRef(name), range_name, .{writable = true, configurable = true})
     return true
+}
+
+GetModuleCell :: (context: *Values.Context, cell: *Values.ValueCell, intrinsics: *ClassIntrinsics,
+                  site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if cell == null || !cell.initialized {
+        ThrowError(context, intrinsics.referenceErrorPrototype, site, "binding is in its temporal dead zone", output)
+        return Values.Undefined()
+    }
+    return cell.value
 }
 
 ThrowArrayLength :: (context: *Values.Context, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) {

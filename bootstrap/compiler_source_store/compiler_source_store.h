@@ -5,6 +5,24 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "zir_slice.h"
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_KeptBlock
+#define ZIRAN_TYPE_FORWARD_KeptBlock
+typedef struct KeptBlock KeptBlock;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_KeptEntry
+#define ZIRAN_TYPE_FORWARD_KeptEntry
+typedef struct KeptEntry KeptEntry;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_KeptTexts
+#define ZIRAN_TYPE_FORWARD_KeptTexts
+typedef struct KeptTexts KeptTexts;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_context_types.h"
 #include "compiler_parse_types.h"
@@ -15,6 +33,32 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+
+struct KeptBlock {
+    struct KeptBlock* next;
+};
+#endif
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+
+struct KeptEntry {
+    uint64_t hash;
+    uint8_t* text;
+};
+#endif
+#ifdef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
+
+struct KeptTexts {
+    KeptEntry* entries;
+    size_t count;
+    size_t slot_count;
+    KeptBlock* blocks;
+    uint8_t* block;
+    size_t block_used;
+    size_t block_size;
+    int32_t lock;
+};
 #endif
 uint8_t* SpanPath(ZirSourceSpan span);
 void* AllocateOrExit(size_t size);

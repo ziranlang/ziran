@@ -71,14 +71,6 @@ typedef struct DiagnosticVBuffers DiagnosticVBuffers;
 #define ZIRAN_TYPE_FORWARD_DocumentStore
 typedef struct DocumentStore DocumentStore;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_KeptBlock
-#define ZIRAN_TYPE_FORWARD_KeptBlock
-typedef struct KeptBlock KeptBlock;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_KeptTexts
-#define ZIRAN_TYPE_FORWARD_KeptTexts
-typedef struct KeptTexts KeptTexts;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_ParameterLists
 #define ZIRAN_TYPE_FORWARD_ParameterLists
 typedef struct ParameterLists ParameterLists;
@@ -261,22 +253,6 @@ struct DocumentStore {
     ZirDocument* head;
     size_t bytes;
     size_t count;
-};
-
-struct KeptBlock {
-    struct KeptBlock* next;
-};
-
-struct KeptTexts {
-    uint8_t** texts;
-    uint64_t* hashes;
-    size_t count;
-    size_t slot_count;
-    KeptBlock* blocks;
-    uint8_t* block;
-    size_t block_used;
-    size_t block_size;
-    int32_t lock;
 };
 
 struct ParameterLists {

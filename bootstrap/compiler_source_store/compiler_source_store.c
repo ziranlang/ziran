@@ -2,7 +2,9 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include <stdlib.h>
+#define ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE 1
 #include "compiler_source_store.h"
+#undef ZIRAN_COMPILER_SOURCE_STORE_H_PRIVATE
 #ifndef ZIRAN_HELPER_ZiShl64
 #define ZIRAN_HELPER_ZiShl64
 #if (defined(__GNUC__) || defined(__clang__)) && !defined(__OPTIMIZE__)
@@ -153,24 +155,24 @@ void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_36(size_t size) __as
 void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_36(size_t size) __asm__("CompilerMalloc");
 #endif
 #ifdef __APPLE__
-size_t zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+uint8_t* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
 #else
-size_t zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+uint8_t* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(void) __asm__("_CompilerMemoryPause");
+size_t zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
 #else
-void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(void) __asm__("CompilerMemoryPause");
+size_t zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(uint8_t* ziran_keyword___s_0) __asm__("strlen");
 #endif
 #ifdef __APPLE__
-void zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(void* memory) __asm__("_CompilerMemoryResume");
+void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(void) __asm__("_CompilerMemoryPause");
 #else
-void zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(void* memory) __asm__("CompilerMemoryResume");
+void* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(void) __asm__("CompilerMemoryPause");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+void zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(void* memory) __asm__("_CompilerMemoryResume");
 #else
-uint8_t* zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+void zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(void* memory) __asm__("CompilerMemoryResume");
 #endif
 #ifdef __APPLE__
 int32_t zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_41(int32_t arg0) __asm__("_isdigit");
@@ -233,6 +235,7 @@ static uint8_t* compiler_source_store_keep_cut(CompilerThread* thread, uint8_t* 
 static uint8_t* compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_source_store_KeepText_persistent(CompilerThread* thread, uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_source_store_raw_text_marked(uint8_t* text) ZIRAN_MAYBE_UNUSED;
+static bool compiler_source_store_kept_text_plain(uint8_t* kept) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_source_store_keep_cut_paused(uint8_t* text, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static void* compiler_source_store_CompilerThreadPause(CompilerThread* thread) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_store_CompilerThreadResume(CompilerThread* thread, void* memory) ZIRAN_MAYBE_UNUSED;
@@ -437,8 +440,7 @@ compiler_source_store_free_kept_texts(void* value)
         (*value_0) = block->next;
         zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(block));
     }
-    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(texts->texts));
-    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(texts->hashes));
+    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(texts->entries));
 }
 
 static KeptTexts*
@@ -542,15 +544,15 @@ compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t len
 {
     size_t slot = (size_t)(hash) & (texts->slot_count - (size_t)(1LL));
     while (true) {
-        bool value_0 = texts->texts[slot] != (uint8_t*)(((void *)0));
+        bool value_0 = (texts->entries[slot]).text != (uint8_t*)(((void *)0));
         bool value_1 = value_0;
         if (value_1) {
-            uint64_t value_2 = texts->hashes[slot];
+            uint64_t value_2 = (texts->entries[slot]).hash;
             bool value_3 = value_2 != hash;
             bool value_4 = value_3;
             if (!value_4) {
-                bool value_5 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_35(texts->texts[slot], text, length) != 0;
-                value_4 = (value_5 || (int32_t)((int8_t)(texts->texts[slot][length])) != 0);
+                bool value_5 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_35((texts->entries[slot]).text, text, length) != 0;
+                value_4 = (value_5 || (int32_t)((int8_t)(((texts->entries[slot]).text)[length])) != 0);
             }
             value_1 = value_4;
         }
@@ -615,8 +617,7 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
     compiler_source_store_lock_table(&(texts->lock));
     if (texts->count * (size_t)(2LL) >= texts->slot_count) {
         size_t old_count = texts->slot_count;
-        uint8_t** old_texts = texts->texts;
-        uint64_t* old_hashes = texts->hashes;
+        KeptEntry* old_entries = texts->entries;
         size_t* value_0 = &(texts->slot_count);
         size_t value_1 = 0;
         if (old_count != 0) {
@@ -625,16 +626,10 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
             value_1 = (size_t)(4096LL);
         }
         (*value_0) = value_1;
-        uint8_t*** value_2 = &(texts->texts);
-        void* value_3 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_32(texts->slot_count, (size_t)(sizeof(void *)));
-        (*value_2) = (uint8_t**)(value_3);
-        if (texts->texts == (uint8_t**)(((void *)0))) {
-            compiler_source_store_kept_text_failed();
-        }
-        uint64_t** value_4 = &(texts->hashes);
-        void* value_5 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_32(texts->slot_count, (size_t)(sizeof(uint64_t)));
-        (*value_4) = (uint64_t*)(value_5);
-        if (texts->hashes == (uint64_t*)(((void *)0))) {
+        KeptEntry** value_2 = &(texts->entries);
+        void* value_3 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_32(texts->slot_count, (size_t)(sizeof(KeptEntry)));
+        (*value_2) = (KeptEntry*)(value_3);
+        if (texts->entries == (KeptEntry*)(((void *)0))) {
             compiler_source_store_kept_text_failed();
         }
         {
@@ -644,63 +639,68 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
                 if (!check_loop_34) {
                     break;
                 }
-                if (old_texts[i] != (uint8_t*)(((void *)0))) {
-                    size_t rehash_slot = (size_t)(old_hashes[i]) & (texts->slot_count - (size_t)(1LL));
-                    while (texts->texts[rehash_slot] != (uint8_t*)(((void *)0))) {
+                if ((old_entries[i]).text != (uint8_t*)(((void *)0))) {
+                    size_t rehash_slot = (size_t)((old_entries[i]).hash) & (texts->slot_count - (size_t)(1LL));
+                    while ((texts->entries[rehash_slot]).text != (uint8_t*)(((void *)0))) {
                         rehash_slot = (rehash_slot + (size_t)(1LL)) & (texts->slot_count - (size_t)(1LL));
                     }
-                    uint64_t* value_6 = &(texts->hashes[rehash_slot]);
-                    (*value_6) = old_hashes[i];
-                    uint8_t** value_7 = &(texts->texts[rehash_slot]);
-                    (*value_7) = old_texts[i];
+                    KeptEntry* value_4 = &(texts->entries[rehash_slot]);
+                    (*value_4) = old_entries[i];
                 }
                 compiler_context_types_S15SupportPost4(&(i));
             }
         }
-        zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(old_texts));
-        zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(old_hashes));
+        zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(old_entries));
     }
     uint64_t keep_hash = compiler_source_store_text_hash(text, length);
     size_t slot = compiler_source_store_kept_text_slot(texts, text, length, keep_hash);
-    if (texts->texts[slot] != (uint8_t*)(((void *)0))) {
-        uint8_t* kept = texts->texts[slot];
+    if ((texts->entries[slot]).text != (uint8_t*)(((void *)0))) {
+        uint8_t* kept = (texts->entries[slot]).text;
         compiler_source_store_unlock_table(&(texts->lock));
         compiler_source_store_remember_kept_text(thread, text, kept, length);
         return kept;
     }
-    if (texts->block == (uint8_t*)(((void *)0)) || (texts->block_used + length) + (size_t)(1LL) > texts->block_size) {
-        size_t* value_8 = &(texts->block_size);
-        size_t value_9 = 0;
-        if (length + (size_t)(1LL) > (size_t)(65536LL)) {
-            value_9 = length + (size_t)(1LL);
+    if (texts->block == (uint8_t*)(((void *)0)) || (texts->block_used + length) + (size_t)(2LL) > texts->block_size) {
+        size_t* value_5 = &(texts->block_size);
+        size_t value_6 = 0;
+        if (length + (size_t)(2LL) > (size_t)(65536LL)) {
+            value_6 = length + (size_t)(2LL);
         } else {
-            value_9 = (size_t)(65536LL);
+            value_6 = (size_t)(65536LL);
         }
-        (*value_8) = value_9;
-        void* value_10 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_36((size_t)(sizeof(KeptBlock)) + texts->block_size);
-        KeptBlock* block = (KeptBlock*)(value_10);
+        (*value_5) = value_6;
+        void* value_7 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_36((size_t)(sizeof(KeptBlock)) + texts->block_size);
+        KeptBlock* block = (KeptBlock*)(value_7);
         if (block == (KeptBlock*)(((void *)0))) {
             compiler_source_store_kept_text_failed();
         }
-        KeptBlock** value_11 = &(block->next);
-        (*value_11) = texts->blocks;
-        KeptBlock** value_12 = &(texts->blocks);
-        (*value_12) = block;
-        uint8_t** value_13 = &(texts->block);
-        (*value_13) = (uint8_t*)(((size_t)(block) + sizeof(KeptBlock)));
-        size_t* value_14 = &(texts->block_used);
-        (*value_14) = (size_t)(0LL);
+        KeptBlock** value_8 = &(block->next);
+        (*value_8) = texts->blocks;
+        KeptBlock** value_9 = &(texts->blocks);
+        (*value_9) = block;
+        uint8_t** value_10 = &(texts->block);
+        (*value_10) = (uint8_t*)(((size_t)(block) + sizeof(KeptBlock)));
+        size_t* value_11 = &(texts->block_used);
+        (*value_11) = (size_t)(0LL);
     }
-    uint8_t* copy = (uint8_t*)(((size_t)(texts->block) + ((size_t)(texts->block_used) * sizeof(uint8_t))));
+    uint8_t* copy = (uint8_t*)((((size_t)(texts->block) + (size_t)(texts->block_used)) + (size_t)(1LL)));
     zir_foreign_compiler_source_store__memcpy((void*)(copy), (void*)(text), length);
-    uint8_t* value_15 = &(copy[length]);
-    (*value_15) = 0;
+    uint8_t* value_12 = &(copy[length]);
+    (*value_12) = 0;
+    uint8_t* flag = (uint8_t*)(((size_t)(copy) - (size_t)(1LL)));
+    uint8_t* value_13 = &(flag[0]);
+    uint8_t* value_14 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(copy, 31);
+    int64_t value_15 = 0;
+    if (value_14 != (uint8_t*)(((void *)0))) {
+        value_15 = 1LL;
+    } else {
+        value_15 = 0LL;
+    }
+    (*value_13) = (uint8_t)(value_15);
     size_t* value_16 = &(texts->block_used);
-    (*value_16) = (*value_16) + (length + (size_t)(1LL));
-    uint8_t** value_17 = &(texts->texts[slot]);
-    (*value_17) = copy;
-    uint64_t* value_18 = &(texts->hashes[slot]);
-    (*value_18) = keep_hash;
+    (*value_16) = (*value_16) + (length + (size_t)(2LL));
+    KeptEntry* value_17 = &(texts->entries[slot]);
+    (*value_17) = (KeptEntry){.hash = keep_hash, .text = copy};
     compiler_context_types_S15SupportPost4(&(texts->count));
     compiler_source_store_unlock_table(&(texts->lock));
     compiler_source_store_remember_kept_text(thread, text, copy, length);
@@ -717,7 +717,7 @@ compiler_source_store_KeepText_persistent(CompilerThread* thread, uint8_t* text)
     if (cached != ((void *)0)) {
         return cached;
     }
-    return compiler_source_store_keep_text(thread, text, zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text));
+    return compiler_source_store_keep_text(thread, text, zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(text));
 }
 
 ZirSourceSpan
@@ -754,9 +754,9 @@ int32_t
 SourceFile(uint8_t* path)
 {
     (void)sizeof("ziran.c.export-root");
-    void* memory = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38();
+    void* memory = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39();
     int32_t result = compiler_source_store_SourceFile_persistent(path);
-    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(memory);
+    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(memory);
     return result;
 }
 
@@ -809,11 +809,11 @@ uint8_t*
 RawTextExpand(uint8_t* text)
 {
     (void)sizeof("ziran.c.export-root");
-    uint8_t* mark = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(text, 31);
+    uint8_t* mark = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text, 31);
     if (mark == (uint8_t*)(((void *)0))) {
         return (void *)0;
     }
-    size_t length = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text);
+    size_t length = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(text);
     size_t used = (size_t)(0LL);
     size_t capacity = length + (size_t)(1LL);
     void* value_0 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_36(capacity);
@@ -900,7 +900,7 @@ static int32_t
 compiler_source_store_raw_text_marked(uint8_t* text)
 {
     {
-        uint8_t* p = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(text, 31);
+        uint8_t* p = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text, 31);
         while (true) {
             bool check_loop_37 = p != (uint8_t*)(((void *)0));
             if (!check_loop_37) {
@@ -910,10 +910,16 @@ compiler_source_store_raw_text_marked(uint8_t* text)
             if (value_0 && zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_41((int32_t)(p[2])) != 0) {
                 return 1;
             }
-            p = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40((uint8_t*)(((size_t)(p) + ((size_t)(1LL) * sizeof(uint8_t)))), 31);
+            p = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37((uint8_t*)(((size_t)(p) + ((size_t)(1LL) * sizeof(uint8_t)))), 31);
         }
     }
     return 0;
+}
+
+static bool
+compiler_source_store_kept_text_plain(uint8_t* kept)
+{
+    return ((uint8_t*)(((size_t)(kept) - (size_t)(1LL))))[0] == 0;
 }
 
 uint8_t*
@@ -924,41 +930,54 @@ KeepText(uint8_t* text)
         return (uint8_t*)(&(storage_empty_text.items));
     }
     CompilerThread* thread = compiler_source_store_kept_texts_thread();
-    bool value_0 = compiler_source_store_raw_text_marked(text) != 0;
-    if (!value_0) {
-        uint8_t* cached = compiler_source_store_kept_text_cached(thread, text, (size_t)(18446744073709551615ULL));
+    uint8_t* cached = compiler_source_store_kept_text_cached(thread, text, (size_t)(18446744073709551615ULL));
+    bool value_0 = cached != ((void *)0);
+    bool value_1 = value_0;
+    if (value_1) {
+        bool value_2 = false;
+        {
+            uint8_t* value_4 = cached;
+            value_2 = ((uint8_t*)(((size_t)(value_4) - (size_t)(1LL))))[0] == 0;
+        }
+        value_1 = value_2;
+    }
+    if (value_1) {
+        return cached;
+    }
+    bool value_5 = compiler_source_store_raw_text_marked(text) != 0;
+    if (!value_5) {
         if (cached != ((void *)0)) {
             return cached;
         }
         void* memory = compiler_source_store_CompilerThreadPause(thread);
-        uint8_t* result = compiler_source_store_keep_text(thread, text, zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text));
-        CompilerThread* value_1 = thread;
-        void* value_2 = memory;
+        uint8_t* result = compiler_source_store_keep_text(thread, text, zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(text));
+        CompilerThread* value_6 = thread;
+        void* value_7 = memory;
         {
-            CompilerThread* value_4 = value_1;
-            void* value_5 = value_2;
-            void** value_6 = &(value_4->memory);
-            (*value_6) = value_5;
+            CompilerThread* value_9 = value_6;
+            void* value_10 = value_7;
+            void** value_11 = &(value_9->memory);
+            (*value_11) = value_10;
         }
         return result;
     }
     void* memory = compiler_source_store_CompilerThreadPause(thread);
     uint8_t* expanded = RawTextExpand(text);
-    uint8_t* value_7 = (void *)0;
+    uint8_t* value_12 = (void *)0;
     if (expanded != (uint8_t*)(((void *)0))) {
-        value_7 = expanded;
+        value_12 = expanded;
     } else {
-        value_7 = text;
+        value_12 = text;
     }
-    uint8_t* result = compiler_source_store_KeepText_persistent(thread, value_7);
+    uint8_t* result = compiler_source_store_KeepText_persistent(thread, value_12);
     zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_29((void*)(expanded));
-    CompilerThread* value_8 = thread;
-    void* value_9 = memory;
+    CompilerThread* value_13 = thread;
+    void* value_14 = memory;
     {
-        CompilerThread* value_11 = value_8;
-        void* value_12 = value_9;
-        void** value_13 = &(value_11->memory);
-        (*value_13) = value_12;
+        CompilerThread* value_16 = value_13;
+        void* value_17 = value_14;
+        void** value_18 = &(value_16->memory);
+        (*value_18) = value_17;
     }
     return result;
 }
@@ -1023,7 +1042,7 @@ compiler_source_store_source_text(uint8_t* text)
     uint8_t* value_2 = value_0;
     size_t value_3 = 0;
     if (text != (uint8_t*)(((void *)0))) {
-        size_t value_4 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text);
+        size_t value_4 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(text);
         value_3 = value_4;
     } else {
         value_3 = (size_t)(0LL);
@@ -1093,7 +1112,7 @@ trim_in_place(uint8_t* s)
     }
     uint8_t* p = trim(s);
     if (p != s) {
-        zir_foreign_compiler_source_store__memmove((void*)(s), (void*)(p), zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(p) + (size_t)(1LL));
+        zir_foreign_compiler_source_store__memmove((void*)(s), (void*)(p), zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(p) + (size_t)(1LL));
     }
     return s;
 }
@@ -1243,7 +1262,7 @@ compiler_source_store_split_parameters(uint8_t* text)
             (*value_11) = value_12;
             int32_t* value_13 = &(parameter->is_using);
             (*value_13) = 0;
-            uint8_t* colon = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40((uint8_t*)(&(((parts[i]).items)[0])), 58);
+            uint8_t* colon = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37((uint8_t*)(&(((parts[i]).items)[0])), 58);
             if (colon != (uint8_t*)(((void *)0))) {
                 uint8_t** value_14 = &(parameter->type);
                 uint8_t* value_15 = KeepText(skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t))))));
@@ -1417,7 +1436,7 @@ compiler_source_store_print_format_pieces(uint8_t* format, PrintPiece* pieces, i
                 value_5 = 1;
             }
             (*value_4) = value_5;
-            zir_foreign_compiler_source_store__memcpy((void*)((uint8_t*)(&(((pieces[count]).literal).items))), (void*)((uint8_t*)(&(buffers->literal.items))), zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37((uint8_t*)(&(buffers->literal.items))) + (size_t)(1LL));
+            zir_foreign_compiler_source_store__memcpy((void*)((uint8_t*)(&(((pieces[count]).literal).items))), (void*)((uint8_t*)(&(buffers->literal.items))), zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38((uint8_t*)(&(buffers->literal.items))) + (size_t)(1LL));
             compiler_context_types_S15SupportPost1(&(count));
             at = step.next;
         }
@@ -1441,10 +1460,10 @@ ParseDecimal(uint8_t* text, uint8_t** end)
 {
     (void)sizeof("ziran.c.export-root");
     uint8_t* point = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_43();
-    uint8_t* dot = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(text, 46);
+    uint8_t* dot = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text, 46);
     ParserArray256_u8 local = {0};
     uint8_t* stop = (void *)0;
-    size_t length = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(text);
+    size_t length = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(text);
     size_t width = 0;
     size_t offset = 0;
     size_t consumed = 0;
@@ -1453,7 +1472,7 @@ ParseDecimal(uint8_t* text, uint8_t** end)
     if (value_1 || zir_foreign_compiler_source_store__strcmp(point, compiler_parse_types_ParserCString(StringLiteral("."))) == 0) {
         return zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_44(text, end);
     }
-    width = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(point);
+    width = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(point);
     offset = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(text))) / (ptrdiff_t)(sizeof(uint8_t))));
     if (length + width >= (size_t)(sizeof(ParserArray256_u8))) {
         return zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_44(text, end);
@@ -1498,11 +1517,11 @@ DecimalPointDot(uint8_t* text)
     if (value_3) {
         return;
     }
-    width = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(point);
+    width = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38(point);
     compiler_context_types_S15SupportSet9(found, 46);
     void* value_5 = (void*)((uint8_t*)(((size_t)(found) + ((size_t)(1LL) * sizeof(uint8_t)))));
     void* value_6 = (void*)((uint8_t*)(((size_t)(found) + ((size_t)(width) * sizeof(uint8_t)))));
-    size_t value_7 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37((uint8_t*)(((size_t)(found) + ((size_t)(width) * sizeof(uint8_t))))) + (size_t)(1LL);
+    size_t value_7 = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38((uint8_t*)(((size_t)(found) + ((size_t)(width) * sizeof(uint8_t))))) + (size_t)(1LL);
     zir_foreign_compiler_source_store__memmove(value_5, value_6, value_7);
 }
 
@@ -1846,9 +1865,9 @@ ZirParameters*
 ParametersOf(uint8_t* text)
 {
     (void)sizeof("ziran.c.export-root");
-    void* memory = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_38();
+    void* memory = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39();
     ZirParameters* result = compiler_source_store_ParametersOf_persistent(text);
-    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_39(memory);
+    zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_40(memory);
     return result;
 }
 

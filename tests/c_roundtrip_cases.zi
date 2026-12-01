@@ -734,6 +734,18 @@ int main(void) {
 }
 C
         },
+        .{name = "record_array_literal", code = 42, pipeline = true, handwritten = #string C
+typedef struct pair { int a[2]; char name[4]; int grid[2][2]; } pair;
+struct outer { pair inner; int tag; };
+struct triple { int c[3]; };
+int main(void) {
+    pair p = { { 30, 1 }, "ab", { { 1, 2 }, { 3, 4 } } };
+    struct outer o = { { { 2, 0 }, "x", { { 0, 0 }, { 0, 1 } } }, 1 };
+    struct triple t = { { 5 } };
+    return p.a[0] + p.a[1] + p.name[1] - 98 + p.grid[1][1] - 4 + o.inner.a[0] + o.tag + o.inner.grid[1][1] + t.c[0] + t.c[2] + 2;
+}
+C
+        },
         .{name = "record_sizeof", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
 #include <string.h>
 typedef struct mem { int a; int b; } mem;

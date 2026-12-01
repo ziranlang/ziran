@@ -2049,6 +2049,8 @@ natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,
 `i64`, `nil`, `size_of` or `VecPush`, convert with a `c2zi_` prefix; exported
 functions keep their C symbol through `#program_export`.
+Array fields in record initializers convert to element-typed literals such as
+`s32.[30, 1]`, padded with zeros to the field length as C does.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

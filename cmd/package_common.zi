@@ -427,15 +427,14 @@ PkgSha256Bytes :: (bytes: []u8, digest: []u8) -> bool {
         PkgSha256Raw(*bytes[0], cast(u64)bytes.count, *digest[0]) != null
 }
 
+PkgTextView :: struct { data: *u8; count: s64 }
+
 PkgDigest :: (value: string) -> string {
     digest: [32]u8
-    memory := PkgAlloc(cast(u64)value.count + 1)
-    if memory == null { return "" }
-    bytes := BytesFromPointer(memory, cast(u64)value.count + 1)
-    PkgCopy(bytes, 0, value)
-    hashed := PkgSha256Raw(*bytes[0], cast(u64)value.count, *digest[0]) != null
-    PkgFreeRaw(memory)
-    if !hashed { return "" }
+    empty: [1]u8
+    descriptor := cast(*PkgTextView)(*value)
+    input := ifx value.count > 0 then descriptor.data else *empty[0]
+    if PkgSha256Raw(input, cast(u64)value.count, *digest[0]) == null { return "" }
     alphabet := "0123456789abcdef"
     output: [64]u8
     for index: 0..31 {

@@ -120,7 +120,7 @@
     }
   }
 
-  async function withConvertedSources(root, search, inputs, project, run) {
+  async function withConvertedSources(root, search, inputs, project, entries, run) {
     const fs = Module.FS;
     const clean = path => {
       for (const name of fs.readdir(path)) {
@@ -149,7 +149,7 @@
       });
       const convert = await typeScriptRuntime;
       const result = convert(typeScriptBridge(search, workspace), JSON.stringify({
-        root: canonicalRoot, sources, globals, project: canonicalProject, output: `${workspace}/converted`,
+        root: canonicalRoot, sources, globals, entries, project: canonicalProject, output: `${workspace}/converted`,
       }));
       if (result.error) {
         err(result.error);
@@ -180,12 +180,12 @@
       return 1;
     }
     const args = [root, search, inputs, entryModule, entryFunction, bindings, output];
-    return withConvertedSources(root, search, inputs, project, manifest => manifest
+    return withConvertedSources(root, search, inputs, project, [`${entryModule}:${entryFunction}`], manifest => manifest
       ? call('BuildConvertedBundle', ...args, manifest)
       : call('BuildBundle', ...args));
   });
 
-  Module.runTypeScript = () => enqueue(() => withConvertedSources('/', '/std', '/playground.tsx', '', manifest => {
+  Module.runTypeScript = () => enqueue(() => withConvertedSources('/', '/std', '/playground.tsx', '', ['playground:main', 'playground:Answer'], manifest => {
     if (manifest) return call('RunConvertedSource', manifest);
     err('ts2zi.browser: /playground.tsx did not produce a converted module');
     return 1;

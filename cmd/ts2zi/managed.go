@@ -69,7 +69,7 @@ func recordValueType(check *checker.Checker, typ *checker.Type) bool {
 	return found
 }
 
-func discoverManaged(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, entry string) *managedProject {
+func discoverManaged(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, entries []string) *managedProject {
 	var info *managedProject
 	for _, file := range files {
 		check, done := program.GetTypeCheckerForFile(ctx, file)
@@ -90,17 +90,25 @@ func discoverManaged(ctx context.Context, program *compiler.Program, files []*as
 			break
 		}
 	}
-	if info == nil || entry == "" {
-		return info
+	if info == nil {
+		return nil
 	}
-	module, name, ok := strings.Cut(entry, ":")
-	if !ok {
-		return info
-	}
-	for file, path := range paths {
-		if strings.TrimSuffix(path, ".zi") == module {
-			info.entryFile, info.entryName = file, name
-			break
+	for _, entry := range entries {
+		module, name, ok := strings.Cut(entry, ":")
+		if !ok {
+			continue
+		}
+		for _, file := range files {
+			if strings.TrimSuffix(paths[file.FileName()], ".zi") != module {
+				continue
+			}
+			for _, declaration := range file.Statements.Nodes {
+				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil &&
+					declaration.Name() != nil && declaration.Name().Text() == name {
+					info.entryFile, info.entryName = file.FileName(), name
+					return info
+				}
+			}
 		}
 	}
 	return info

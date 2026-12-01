@@ -215,7 +215,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	return os.Rename(stage, output)
 }
 
-func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, entry string) ([]moduleOutput, error) {
+func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, entries ...string) ([]moduleOutput, error) {
 	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports)
 	if err != nil {
 		return nil, err
@@ -226,7 +226,7 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 			return nil, frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
 		}
 	}
-	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites, entry)
+	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites, entries)
 	if err != nil {
 		return nil, err
 	}

@@ -19,10 +19,20 @@ EM_JS(void, report_stage, (const char *stage), {
 static void report_stage(const char *stage) { (void)stage; }
 #endif
 
-/* The website uses the same module loader, checker, lowering and engine as
- * zi2zx: the source becomes revision-28 ZX, which the embedding API runs.
- * The worker supplies one source file and embedded standard modules; no host
- * capabilities are installed. */
+static int fail_guest(void *context, const char *module, const char *function,
+                      const HostValue *args, int count, HostValue *result)
+{
+    (void)context;
+    (void)module;
+    (void)function;
+    if(count != 2 || args[0].kind != HOST_STRING || args[1].kind != HOST_INTEGER ||
+       args[1].integer < 1 || args[1].integer > 255)
+        return 0;
+    *result = args[0];
+    result->integer = args[1].integer;
+    return HOST_CALL_FAILED;
+}
+
 static int run_source(const char *path, const char *source_map)
 {
     const char *inputs[] = {path};
@@ -92,9 +102,26 @@ static int run_source(const char *path, const char *source_map)
     status = 2;
     /* The page runs in the reader's browser tab: a bound keeps a runaway
      * loop from hanging it. */
-    instance = BundleInstantiateLimited(bundle, NULL, 0, 1000000);
-    if(instance == NULL || !BundleInstanceRun(instance, &value, &has_result))
+    const HostBinding managed_bindings[] = {
+        {"guest_process", "FailHost", fail_guest, NULL},
+        {"std_guest_process", "FailHost", fail_guest, NULL},
+    };
+    instance = source_map == NULL
+        ? BundleInstantiateLimited(bundle, NULL, 0, 1000000)
+        : BundleInstantiateLimited(bundle, managed_bindings, sizeof(managed_bindings) / sizeof(*managed_bindings), 1000000);
+    if(instance == NULL)
         goto done;
+    if(!BundleInstanceRun(instance, &value, &has_result)) {
+        const char *message;
+        size_t length;
+        int failure;
+        if(BundleInstanceFailure(instance, &message, &length, &failure)) {
+            fwrite(message, 1, length, stderr);
+            fputc('\n', stderr);
+            status = failure;
+        }
+        goto done;
+    }
     if(has_result) {
         if(unsigned_result)
             printf("%llu\n", (unsigned long long)value);

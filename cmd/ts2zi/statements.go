@@ -61,7 +61,7 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 	params := make([]string, 0, len(node.Parameters()))
 	for _, param := range node.Parameters() {
 		p := param.AsParameterDeclaration()
-		if p.DotDotDotToken != nil || p.QuestionToken != nil {
+		if p.DotDotDotToken != nil || (p.QuestionToken != nil && p.Type == nil) {
 			return l.unsupported(param, "parameter")
 		}
 		var typ string
@@ -69,6 +69,9 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 			typ = l.typeNode(p.Type)
 		} else {
 			typ = l.resolvedType(param, l.check.GetTypeAtLocation(param))
+		}
+		if p.QuestionToken != nil {
+			typ = l.optionType(typ)
 		}
 		name := l.name(param.Name())
 		if node.Kind != ast.KindFunctionType {
@@ -141,6 +144,16 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		name := l.declaredName(decl.Name())
 		if !global {
 			name = l.binding(decl.Name())
+		}
+		if !global && decl.Type() == nil && containsUndefined(l.check.GetTypeAtLocation(decl.Name())) {
+			if place := l.optionalPlace(decl.Initializer()); place != nil {
+				if l.optionalBindings == nil {
+					l.optionalBindings = make(map[*ast.Symbol]bool)
+				}
+				l.optionalBindings[l.check.GetSymbolAtLocation(decl.Name())] = true
+				l.line(decl, name+" := "+l.optionPlaceText(place))
+				continue
+			}
 		}
 		var typ string
 		if decl.Type() != nil {
@@ -337,6 +350,12 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 	}
 	if node.Kind == ast.KindBinaryExpression {
 		b := node.AsBinaryExpression()
+		if b.OperatorToken.Kind == ast.KindEqualsToken {
+			if place := l.optionalPlace(b.Left); place != nil {
+				l.line(node, l.optionPlaceText(place)+" = "+l.optionValue(b.Right))
+				return
+			}
+		}
 		switch b.OperatorToken.Kind {
 		case ast.KindEqualsToken, ast.KindPlusEqualsToken, ast.KindMinusEqualsToken, ast.KindAsteriskEqualsToken, ast.KindSlashEqualsToken:
 			l.line(node, l.expression(b.Left)+" "+scanner.TokenToString(b.OperatorToken.Kind)+" "+l.expression(b.Right))

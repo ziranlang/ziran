@@ -355,10 +355,6 @@ MoveState :: struct {
     moved_paths: CheckArray32_CheckArray128_u8
 }
 
-CheckArray21__u8 :: struct {
-    items: [21]*u8
-}
-
 CheckArray8_u8 :: struct {
     items: [8]u8
 }

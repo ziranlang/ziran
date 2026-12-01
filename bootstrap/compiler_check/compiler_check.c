@@ -390,6 +390,8 @@ static uint8_t ScratchKey_check_file_private_expression = {0};
 static uint8_t ScratchKey_LowerFileScopeUsing = {0};
 static uint8_t ScratchKey_layout_type = {0};
 static uint8_t ScratchKey_lower_file_record_using = {0};
+static String scalar_type_names[21] = {{"s8", sizeof("s8") - 1}, {"u8", sizeof("u8") - 1}, {"", sizeof("") - 1}, {"s16", sizeof("s16") - 1}, {"u16", sizeof("u16") - 1}, {"s32", sizeof("s32") - 1}, {"u32", sizeof("u32") - 1}, {"s64", sizeof("s64") - 1}, {"u64", sizeof("u64") - 1}, {"", sizeof("") - 1}, {"bool", sizeof("bool") - 1}, {"void", sizeof("void") - 1}, {"", sizeof("") - 1}, {"isize", sizeof("isize") - 1}, {"usize", sizeof("usize") - 1}, {"", sizeof("") - 1}, {"string", sizeof("string") - 1}, {"", sizeof("") - 1}, {"float32", sizeof("float32") - 1}, {"float64", sizeof("float64") - 1}, {"", sizeof("") - 1}};
+static uint8_t scalar_type_first[8] = {0, 0, 0, 3, 10, 13, 16, 18};
 
 void
 private_check_select_lookup_file(ZirModule* module, ZirSourceSpan span)
@@ -1214,75 +1216,25 @@ uint8_t*
 ScalarType(uint8_t* type)
 {
     (void)sizeof("ziran.c.export-root");
-    CheckArray21__u8 value_0 = {0};
-    uint8_t* value_1[21] = {0};
-    uint8_t* value_2 = compiler_check_types_CheckCString(StringLiteral("s8"));
-    value_1[0] = value_2;
-    uint8_t* value_3 = compiler_check_types_CheckCString(StringLiteral("u8"));
-    value_1[1] = value_3;
-    value_1[2] = (void *)0;
-    uint8_t* value_4 = compiler_check_types_CheckCString(StringLiteral("s16"));
-    value_1[3] = value_4;
-    uint8_t* value_5 = compiler_check_types_CheckCString(StringLiteral("u16"));
-    value_1[4] = value_5;
-    uint8_t* value_6 = compiler_check_types_CheckCString(StringLiteral("s32"));
-    value_1[5] = value_6;
-    uint8_t* value_7 = compiler_check_types_CheckCString(StringLiteral("u32"));
-    value_1[6] = value_7;
-    uint8_t* value_8 = compiler_check_types_CheckCString(StringLiteral("s64"));
-    value_1[7] = value_8;
-    uint8_t* value_9 = compiler_check_types_CheckCString(StringLiteral("u64"));
-    value_1[8] = value_9;
-    value_1[9] = (void *)0;
-    uint8_t* value_10 = compiler_check_types_CheckCString(StringLiteral("bool"));
-    value_1[10] = value_10;
-    uint8_t* value_11 = compiler_check_types_CheckCString(StringLiteral("void"));
-    value_1[11] = value_11;
-    value_1[12] = (void *)0;
-    uint8_t* value_12 = compiler_check_types_CheckCString(StringLiteral("isize"));
-    value_1[13] = value_12;
-    uint8_t* value_13 = compiler_check_types_CheckCString(StringLiteral("usize"));
-    value_1[14] = value_13;
-    value_1[15] = (void *)0;
-    uint8_t* value_14 = compiler_check_types_CheckCString(StringLiteral("string"));
-    value_1[16] = value_14;
-    value_1[17] = (void *)0;
-    uint8_t* value_15 = compiler_check_types_CheckCString(StringLiteral("float32"));
-    value_1[18] = value_15;
-    uint8_t* value_16 = compiler_check_types_CheckCString(StringLiteral("float64"));
-    value_1[19] = value_16;
-    value_1[20] = (void *)0;
-    memmove(value_0.items, value_1, sizeof(value_0.items));
-    CheckArray21__u8 names = value_0;
-    CheckArray8_u8 value_17 = {0};
-    uint8_t value_18[8] = {0};
-    value_18[0] = 0;
-    value_18[1] = 0;
-    value_18[2] = 0;
-    value_18[3] = 3;
-    value_18[4] = 10;
-    value_18[5] = 13;
-    value_18[6] = 16;
-    value_18[7] = 18;
-    memmove(value_17.items, value_18, sizeof(value_17.items));
-    CheckArray8_u8 first = value_17;
     size_t length = zir_foreign_compiler_check__strnlen(type, (size_t)(8LL));
     if (length < (size_t)(2LL) || length > (size_t)(7LL)) {
         return compiler_check_types_CheckCString(StringLiteral(""));
     }
-    {
-        uint8_t** name = (uint8_t**)(((size_t)((uint8_t**)(&(names.items))) + ((size_t)((first.items)[length]) * sizeof(void *))));
-        while (true) {
-            bool check_loop_25 = name[0] != ((void *)0);
-            if (!check_loop_25) {
-                break;
-            }
-            bool value_19 = zir_foreign_compiler_check__memcmp((void*)(type), (void*)(name[0]), length) != 0;
-            if (!value_19) {
-                return name[0];
-            }
-            compiler_check_types_CheckPost2(&(name));
+    size_t at = (size_t)((scalar_type_first)[length]);
+    while (true) {
+        int64_t value_0 = (int64_t)(scalar_type_names[at]).length;
+        if (!(value_0 != 0LL)) { break; }
+        uint8_t* name = compiler_check_types_CheckCString((scalar_type_names)[at]);
+        bool value_1 = name[0] == type[0];
+        bool value_2 = value_1;
+        if (value_2) {
+            bool value_3 = zir_foreign_compiler_check__memcmp((void*)(type), (void*)(name), length) != 0;
+            value_2 = !value_3;
         }
+        if (value_2) {
+            return name;
+        }
+        at = at + 1;
     }
     return compiler_check_types_CheckCString(StringLiteral(""));
 }

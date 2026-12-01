@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-01
+
+- TypeScript and TSX exports resolve through native `using` facades, including
+  transitive and package-scoped re-exports, and generated C headers include
+  them. Before, a TypeScript importer could not see a TSX export that a
+  native module re-exported.
+
+- TypeScript arithmetic accepts unions whose members are all `bigint` or all
+  `number`, such as `slot * 2n + (high ? 1n : 0n)`. Before, the conditional
+  failed with `ts2zi.native.mixed_numeric`.
+
+- C builds share compiled objects across output directories through a store
+  under `$XDG_CACHE_HOME/ziran/objects`, so identical generated C, such as the
+  standard modules most programs reach, compiles once. In a cold run of the
+  full check suite about a quarter of object compiles now come from the
+  store. `ZIRAN_OBJECT_CACHE_DIR` moves the store and
+  `ZIRAN_OBJECT_CACHE_MAX_BYTES` (default 2 GiB) bounds it; an invalid bound
+  fails with `zir_c.object_store`. Per-object cache records are no longer
+  fsynced, and cache hashing no longer feeds SHA-256 one byte at a time.
+
 ## [0.10.3] - 2026-12-01
 
 - TypeScript and TSX checks project the native API visible to each importer.

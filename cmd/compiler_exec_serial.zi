@@ -253,6 +253,7 @@ WriteCore :: (writer: *Writer, program: LirProgram) {
         if function.assembly_required { flags |= 16 }
         if function.assembly_gate { flags |= 32 }
         if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 { flags |= 64 }
+        if function.foreign_data { flags |= 128 }
         U32(writer, flags)
         if (flags & cast(u32)64) != 0 {
             Text(writer, function.foreign_library)
@@ -837,7 +838,7 @@ DecodeCore :: (decoder: *Decoder) {
         raw_calling := DecodeU32(decoder)
         flags := DecodeU32(decoder)
         if raw_calling > cast(u32)LirCalling.Host { DecodeFail(decoder, .Field) }
-        if flags > cast(u32)127 || ((flags & cast(u32)48) != 0 && (flags & cast(u32)8) == 0) { DecodeFail(decoder, .Flags) }
+        if flags > cast(u32)255 || ((flags & cast(u32)48) != 0 && (flags & cast(u32)8) == 0) { DecodeFail(decoder, .Flags) }
         library_span: Span
         symbol_span: Span
         if (flags & cast(u32)64) != 0 {
@@ -978,6 +979,7 @@ DecodeCore :: (decoder: *Decoder) {
                 foreign_library = TextView(VecSlice(decoder.owner.text_bytes, library_span.at, library_span.at + library_span.count)),
                 foreign_symbol = TextView(VecSlice(decoder.owner.text_bytes, symbol_span.at, symbol_span.at + symbol_span.count)),
                 parameters = parameters, result = result, calling = cast(LirCalling)raw_calling,
+                foreign_data = (flags & cast(u32)128) != 0,
                 external = (flags & cast(u32)1) != cast(u32)0,
                 variadic = (flags & cast(u32)2) != cast(u32)0, values = values,
                 blocks = VecSlice(decoder.owner.blocks, block_start, block_start + block_count),

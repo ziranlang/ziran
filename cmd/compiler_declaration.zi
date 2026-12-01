@@ -15,7 +15,7 @@ DeclarationError :: enum s32 {
     ForeignResults; ForeignField; ForeignDefer; ForeignVariadic; ForeignReads;
     ForeignType; ForeignBody; ForeignLibrary; ForeignSymbol; ForeignEnd;
     ForeignHostRename; ForeignGoResults; ForeignGoField;
-    ForeignGoDefer; ForeignGoVariadic;
+    ForeignGoDefer; ForeignGoVariadic; ForeignDataType; ForeignDataValue;
     ResultCount; ResultName; ResultType; ResultParameters; ReturnCount;
     SymmetricParameters; SymmetricModifier; ProcedureNameArguments;
     BuilderFormat; BuilderPercent; BuilderArguments; BuilderPieces; BuilderArgumentCount; BuilderPrintf;
@@ -259,6 +259,8 @@ ErrorText :: (error: DeclarationError) -> string {
     if error == .ForeignGoField { return "#go_field requires an explicit Go foreign target" }
     if error == .ForeignGoDefer { return "#go_defer requires an explicit Go foreign target" }
     if error == .ForeignGoVariadic { return "#go_variadic requires an explicit Go foreign target" }
+    if error == .ForeignDataType { return "foreign data requires Name: Type #foreign library;" }
+    if error == .ForeignDataValue { return "foreign data is read-only and cannot have an initializer or attributes" }
     if error == .ResultCount { return "a procedure can have at most 16 results" }
     if error == .ResultName { return "named results need name: Type for every result" }
     if error == .ResultType { return "a result of a procedure with several results needs a concrete type" }
@@ -935,23 +937,63 @@ ParseForeign :: (source: string, name_limit: s64 = 128) -> ForeignDeclaration {
         return result
     }
     if body { result.error = .ForeignBody; return result }
-    at = Text.SkipSpace(declaration, directive + 8, true)
+    ParseForeignTail(declaration, directive, name_limit, *result)
+    return result
+}
+
+ParseForeignTail :: (declaration: string, directive: s64, name_limit: s64, result: *ForeignDeclaration) {
+    at := Text.SkipSpace(declaration, directive + 8, true)
     begin := at
     while at < declaration.count && Text.IdentifierByte(declaration[at]) { at += 1 }
     result.library = declaration[begin:at]
     if result.library.count >= name_limit || !Source.IdentifierText(result.library, false) {
         result.error = .ForeignLibrary
-        return result
+        return
     }
     at = Text.SkipSpace(declaration, at, true)
     result.symbol = result.name
     if at < declaration.count && declaration[at] == #char "\"" {
         quoted := UsingQuoted(declaration[at:], name_limit)
-        if !quoted.valid { result.error = .ForeignSymbol; return result }
+        if !quoted.valid { result.error = .ForeignSymbol; return }
         result.symbol = quoted.value
         at = Text.SkipSpace(declaration, at + quoted.end, true)
     }
     if Trim(declaration[at:]) != ";" { result.error = .ForeignEnd }
+}
+
+ForeignData :: struct { declaration: ForeignDeclaration; type: string }
+
+ParseForeignData :: (source: string, name_limit: s64 = 128) -> ForeignData {
+    result: ForeignData
+    begin := Text.SkipSpace(source, 0, true)
+    end := begin
+    while end < source.count && Text.IdentifierByte(source[end]) { end += 1 }
+    colon := Text.SkipSpace(source, end, true)
+    if end == begin || colon >= source.count || source[colon] != #char ":" { return result }
+    if colon + 1 < source.count && (source[colon + 1] == #char ":" || source[colon + 1] == #char "=") { return result }
+    directive: s64 = -1
+    value := false
+    at := colon + 1
+    while at < source.count {
+        token := Scan.NextToken(source, at, 1, 1)
+        if token.kind == Scan.TokenKind.Eof { break }
+        spelling := source[token.begin:token.end]
+        if spelling == "/" && token.end < source.count && source[token.end] == #char "/" { break }
+        if token.kind == Scan.TokenKind.Directive {
+            if spelling == "#foreign" && directive < 0 { directive = token.begin }
+            else { value = true }
+        }
+        if spelling == "=" || spelling == "{" { value = true }
+        at = token.end
+    }
+    if directive < 0 { return result }
+    result.declaration.present = true
+    result.declaration.name = source[begin:end]
+    if end - begin >= name_limit { result.declaration.error = .ForeignDataType; return result }
+    if value { result.declaration.error = .ForeignDataValue; return result }
+    result.type = Trim(source[colon + 1:directive])
+    if result.type.count == 0 { result.declaration.error = .ForeignDataType; return result }
+    ParseForeignTail(source, directive, name_limit, *result.declaration)
     return result
 }
 

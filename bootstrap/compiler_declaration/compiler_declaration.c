@@ -444,6 +444,12 @@ compiler_declaration_ErrorText(DeclarationError error)
     if (error == DeclarationError_ForeignGoVariadic) {
         return StringLiteral("#go_variadic requires an explicit Go foreign target");
     }
+    if (error == DeclarationError_ForeignDataType) {
+        return StringLiteral("foreign data requires Name: Type #foreign library;");
+    }
+    if (error == DeclarationError_ForeignDataValue) {
+        return StringLiteral("foreign data is read-only and cannot have an initializer or attributes");
+    }
     if (error == DeclarationError_ResultCount) {
         return StringLiteral("a procedure can have at most 16 results");
     }
@@ -2505,14 +2511,15 @@ compiler_declaration_ParseForeign(String source, int64_t name_limit)
 {
     ForeignDeclaration result = {0};
     String* value_0 = &(result.name);
-    (*value_0) = compiler_declaration_SymbolBeforeColons(source, name_limit);
+    String value_1 = compiler_declaration_SymbolBeforeColons(source, name_limit);
+    (*value_0) = value_1;
     if ((int64_t)(result.name).length == 0LL) {
         return result;
     }
-    String value_1 = source;
-    int64_t value_2 = (int64_t)((uint64_t)(compiler_declaration_Find(source, StringLiteral("::"))) + UINT64_C(2));
-    int64_t value_3 = compiler_text_SkipSpace(source, value_2, true);
-    String declaration = StringRangeAt(value_1, (int64_t)value_3, (int64_t)value_1.length);
+    String value_2 = source;
+    int64_t value_3 = (int64_t)((uint64_t)(compiler_declaration_Find(source, StringLiteral("::"))) + UINT64_C(2));
+    int64_t value_4 = compiler_text_SkipSpace(source, value_3, true);
+    String declaration = StringRangeAt(value_2, (int64_t)value_4, (int64_t)value_2.length);
     int32_t attributes[5] = {0};
     bool after_foreign[5] = {0};
     int64_t directive = -1LL;
@@ -2551,11 +2558,11 @@ compiler_declaration_ParseForeign(String source, int64_t name_limit)
                 attribute = 4LL;
             }
             if (attribute >= 0LL) {
-                int32_t* value_4 = &(attributes[attribute]);
-                (*value_4) = (int32_t)((uint32_t)((*value_4)) + 1u);
+                int32_t* value_5 = &(attributes[attribute]);
+                (*value_5) = (int32_t)((uint32_t)((*value_5)) + 1u);
                 if (directive >= 0LL) {
-                    bool* value_5 = &(after_foreign[attribute]);
-                    (*value_5) = true;
+                    bool* value_6 = &(after_foreign[attribute]);
+                    (*value_6) = true;
                 }
             }
         }
@@ -2564,107 +2571,192 @@ compiler_declaration_ParseForeign(String source, int64_t name_limit)
     if (directive < 0LL) {
         return result;
     }
-    bool* value_6 = &(result.present);
-    (*value_6) = true;
-    bool* value_7 = &(result.is_type);
-    (*value_7) = compiler_source_StartsWord(declaration, StringLiteral("#type"));
-    bool* value_8 = &(result.go_results);
-    (*value_8) = (attributes)[0] > 0;
-    bool* value_9 = &(result.go_field);
-    (*value_9) = (attributes)[1] > 0;
-    bool* value_10 = &(result.go_defer);
-    (*value_10) = (attributes)[2] > 0;
-    bool* value_11 = &(result.go_variadic);
-    (*value_11) = (attributes)[3] > 0;
-    bool* value_12 = &(result.reads);
-    (*value_12) = (attributes)[4] > 0;
+    bool* value_7 = &(result.present);
+    (*value_7) = true;
+    bool* value_8 = &(result.is_type);
+    bool value_9 = compiler_source_StartsWord(declaration, StringLiteral("#type"));
+    (*value_8) = value_9;
+    bool* value_10 = &(result.go_results);
+    (*value_10) = (attributes)[0] > 0;
+    bool* value_11 = &(result.go_field);
+    (*value_11) = (attributes)[1] > 0;
+    bool* value_12 = &(result.go_defer);
+    (*value_12) = (attributes)[2] > 0;
+    bool* value_13 = &(result.go_variadic);
+    (*value_13) = (attributes)[3] > 0;
+    bool* value_14 = &(result.reads);
+    (*value_14) = (attributes)[4] > 0;
     if (result.go_results && (result.is_type || (attributes)[0] > 1 || (after_foreign)[0])) {
-        DeclarationError* value_13 = &(result.error);
-        (*value_13) = DeclarationError_ForeignResults;
+        DeclarationError* value_15 = &(result.error);
+        (*value_15) = DeclarationError_ForeignResults;
         return result;
     }
     if (result.go_field && (result.is_type || result.go_results || (attributes)[1] > 1 || (after_foreign)[1])) {
-        DeclarationError* value_14 = &(result.error);
-        (*value_14) = DeclarationError_ForeignField;
+        DeclarationError* value_16 = &(result.error);
+        (*value_16) = DeclarationError_ForeignField;
         return result;
     }
     if (result.go_defer && (result.is_type || result.go_results || result.go_field || (attributes)[2] > 1 || (after_foreign)[2])) {
-        DeclarationError* value_15 = &(result.error);
-        (*value_15) = DeclarationError_ForeignDefer;
+        DeclarationError* value_17 = &(result.error);
+        (*value_17) = DeclarationError_ForeignDefer;
         return result;
     }
     if (result.go_variadic && (result.is_type || result.go_field || (attributes)[3] > 1 || (after_foreign)[3])) {
-        DeclarationError* value_16 = &(result.error);
-        (*value_16) = DeclarationError_ForeignVariadic;
+        DeclarationError* value_18 = &(result.error);
+        (*value_18) = DeclarationError_ForeignVariadic;
         return result;
     }
     if (result.reads && (result.is_type || (attributes)[4] > 1 || (after_foreign)[4])) {
-        DeclarationError* value_17 = &(result.error);
-        (*value_17) = DeclarationError_ForeignReads;
+        DeclarationError* value_19 = &(result.error);
+        (*value_19) = DeclarationError_ForeignReads;
         return result;
     }
-    bool value_18 = result.is_type;
-    if (value_18) {
-        int64_t value_19 = compiler_text_SkipSpace(declaration, 5LL, true);
-        value_18 = (value_19 != directive);
+    bool value_20 = result.is_type;
+    bool value_21 = value_20;
+    if (value_21) {
+        int64_t value_22 = compiler_text_SkipSpace(declaration, 5LL, true);
+        value_21 = (value_22 != directive);
     }
-    if (value_18) {
-        DeclarationError* value_20 = &(result.error);
-        (*value_20) = DeclarationError_ForeignType;
+    if (value_21) {
+        DeclarationError* value_23 = &(result.error);
+        (*value_23) = DeclarationError_ForeignType;
         return result;
     }
     if (!result.is_type && ((int64_t)(declaration).length == 0LL || (uint8_t)declaration.data[0] != 40)) {
-        bool* value_21 = &(result.present);
-        (*value_21) = false;
+        bool* value_24 = &(result.present);
+        (*value_24) = false;
         return result;
     }
     if (body) {
-        DeclarationError* value_22 = &(result.error);
-        (*value_22) = DeclarationError_ForeignBody;
+        DeclarationError* value_25 = &(result.error);
+        (*value_25) = DeclarationError_ForeignBody;
         return result;
     }
-    at = compiler_text_SkipSpace(declaration, (int64_t)((uint64_t)directive + UINT64_C(8)), true);
+    compiler_declaration_ParseForeignTail(declaration, directive, name_limit, &(result));
+    return result;
+}
+
+void
+compiler_declaration_ParseForeignTail(String declaration, int64_t directive, int64_t name_limit, ForeignDeclaration* result)
+{
+    int64_t at = compiler_text_SkipSpace(declaration, (int64_t)((uint64_t)directive + UINT64_C(8)), true);
     int64_t begin = at;
     while (at < (int64_t)(declaration).length && compiler_text_IdentifierByte((uint8_t)declaration.data[at])) {
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
-    String* value_23 = &(result.library);
-    (*value_23) = StringRangeAt(declaration, (int64_t)begin, (int64_t)at);
-    bool value_24 = (int64_t)(result.library).length >= name_limit;
-    if (!value_24) {
-        bool value_25 = compiler_source_IdentifierText(result.library, false);
-        value_24 = !value_25;
+    String* value_0 = &(result->library);
+    (*value_0) = StringRangeAt(declaration, (int64_t)begin, (int64_t)at);
+    int64_t value_1 = (int64_t)(result->library).length;
+    bool value_2 = value_1 >= name_limit;
+    bool value_3 = value_2;
+    if (!value_3) {
+        bool value_4 = compiler_source_IdentifierText(result->library, false);
+        value_3 = !value_4;
     }
-    if (value_24) {
-        DeclarationError* value_26 = &(result.error);
-        (*value_26) = DeclarationError_ForeignLibrary;
-        return result;
+    if (value_3) {
+        DeclarationError* value_5 = &(result->error);
+        (*value_5) = DeclarationError_ForeignLibrary;
+        return;
     }
     at = compiler_text_SkipSpace(declaration, at, true);
-    String* value_27 = &(result.symbol);
-    (*value_27) = result.name;
+    String* value_6 = &(result->symbol);
+    (*value_6) = result->name;
     if (at < (int64_t)(declaration).length && (uint8_t)declaration.data[at] == 34) {
         QuotedText quoted = compiler_declaration_UsingQuoted(StringRangeAt(declaration, (int64_t)at, (int64_t)declaration.length), name_limit);
         if (!quoted.valid) {
-            DeclarationError* value_28 = &(result.error);
-            (*value_28) = DeclarationError_ForeignSymbol;
-            return result;
+            DeclarationError* value_7 = &(result->error);
+            (*value_7) = DeclarationError_ForeignSymbol;
+            return;
         }
-        String* value_29 = &(result.symbol);
-        (*value_29) = quoted.value;
+        String* value_8 = &(result->symbol);
+        (*value_8) = quoted.value;
         at = compiler_text_SkipSpace(declaration, (int64_t)((uint64_t)at + (uint64_t)(quoted.end)), true);
     }
-    String value_30 = StringRangeAt(declaration, (int64_t)at, (int64_t)declaration.length);
-    String value_31 = StringView(NULL, 0);
+    String value_9 = StringRangeAt(declaration, (int64_t)at, (int64_t)declaration.length);
+    String value_10 = StringView(NULL, 0);
     {
-        String value_33 = value_30;
-        SourceRange value_34 = compiler_text_TrimRange(value_33);
-        value_31 = StringRangeAt(value_33, (int64_t)value_34.begin, (int64_t)value_34.end);
+        String value_12 = value_9;
+        SourceRange value_13 = compiler_text_TrimRange(value_12);
+        value_10 = StringRangeAt(value_12, (int64_t)value_13.begin, (int64_t)value_13.end);
     }
-    if (!StringEqual(value_31, StringLiteral(";"))) {
-        DeclarationError* value_35 = &(result.error);
-        (*value_35) = DeclarationError_ForeignEnd;
+    if (!StringEqual(value_10, StringLiteral(";"))) {
+        DeclarationError* value_14 = &(result->error);
+        (*value_14) = DeclarationError_ForeignEnd;
     }
+}
+
+ForeignData
+compiler_declaration_ParseForeignData(String source, int64_t name_limit)
+{
+    ForeignData result = {0};
+    int64_t begin = compiler_text_SkipSpace(source, 0LL, true);
+    int64_t end = begin;
+    while (end < (int64_t)(source).length && compiler_text_IdentifierByte((uint8_t)source.data[end])) {
+        end = (int64_t)((uint64_t)end + UINT64_C(1));
+    }
+    int64_t colon = compiler_text_SkipSpace(source, end, true);
+    if (end == begin || colon >= (int64_t)(source).length || (uint8_t)source.data[colon] != 58) {
+        return result;
+    }
+    if ((int64_t)((uint64_t)colon + UINT64_C(1)) < (int64_t)(source).length && ((uint8_t)source.data[((int64_t)((uint64_t)colon + UINT64_C(1)))] == 58 || (uint8_t)source.data[((int64_t)((uint64_t)colon + UINT64_C(1)))] == 61)) {
+        return result;
+    }
+    int64_t directive = -1LL;
+    bool value = false;
+    int64_t at = (int64_t)((uint64_t)colon + UINT64_C(1));
+    while (at < (int64_t)(source).length) {
+        Scan token = compiler_scan_NextToken(source, at, 1, 1);
+        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+            break;
+        }
+        String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
+        if (StringEqual(spelling, StringLiteral("/")) && token.end < (int64_t)(source).length && (uint8_t)source.data[token.end] == 47) {
+            break;
+        }
+        if (((TokenKind)(token.kind)) == ((TokenKind)(6))) {
+            if (StringEqual(spelling, StringLiteral("#foreign")) && directive < 0LL) {
+                directive = token.begin;
+            } else {
+                value = true;
+            }
+        }
+        if (StringEqual(spelling, StringLiteral("=")) || StringEqual(spelling, StringLiteral("{"))) {
+            value = true;
+        }
+        at = token.end;
+    }
+    if (directive < 0LL) {
+        return result;
+    }
+    bool* value_0 = &(result.declaration.present);
+    (*value_0) = true;
+    String* value_1 = &(result.declaration.name);
+    (*value_1) = StringRangeAt(source, (int64_t)begin, (int64_t)end);
+    if ((int64_t)((uint64_t)end - (uint64_t)begin) >= name_limit) {
+        DeclarationError* value_2 = &(result.declaration.error);
+        (*value_2) = DeclarationError_ForeignDataType;
+        return result;
+    }
+    if (value) {
+        DeclarationError* value_3 = &(result.declaration.error);
+        (*value_3) = DeclarationError_ForeignDataValue;
+        return result;
+    }
+    String* value_4 = &(result.type);
+    String value_5 = StringRangeAt(source, (int64_t)((int64_t)((uint64_t)colon + UINT64_C(1))), (int64_t)directive);
+    String value_6 = StringView(NULL, 0);
+    {
+        String value_8 = value_5;
+        SourceRange value_9 = compiler_text_TrimRange(value_8);
+        value_6 = StringRangeAt(value_8, (int64_t)value_9.begin, (int64_t)value_9.end);
+    }
+    (*value_4) = value_6;
+    if ((int64_t)(result.type).length == 0LL) {
+        DeclarationError* value_10 = &(result.declaration.error);
+        (*value_10) = DeclarationError_ForeignDataType;
+        return result;
+    }
+    compiler_declaration_ParseForeignTail(source, directive, name_limit, &(result.declaration));
     return result;
 }
 

@@ -291,7 +291,7 @@ HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLink
         }
         target := ifx builtin then builtins else ifx archive then statics else imports
         if !VecPush(<<target, MachineX64HostImport.{function = cast(s32)function_id, library = provider,
-            symbol = symbol, parameters = source.parameters, result = source.result, archive = archive}) { return Problem(.Allocation) }
+            symbol = symbol, parameters = source.parameters, result = source.result, archive = archive, data = source.foreign_data}) { return Problem(.Allocation) }
     }
     return NoDiagnostic()
 }

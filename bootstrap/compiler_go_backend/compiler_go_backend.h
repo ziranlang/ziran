@@ -279,6 +279,7 @@ struct ZirGoExtern {
     int32_t go_variadic;
     int32_t direct_ziran;
     int32_t direct_c;
+    int32_t is_data;
     int32_t c_variadic;
     int32_t c_fixed_count;
     uint8_t c_declaration[256];

@@ -168,6 +168,7 @@ wasm.gap.edge
 wasm.gap.entry
 wasm.gap.float-operator
 wasm.gap.float-width
+wasm.gap.foreign-data
 wasm.gap.foreign-service
 wasm.gap.frame
 wasm.gap.fuel

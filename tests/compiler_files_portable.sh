@@ -12,7 +12,7 @@ compile_fixture() {
     compiler=$1
     output=$2
     shift 2
-    for module in ir context_types parse_types parse_s14_types check_types text statement declaration source scan files; do
+    for module in ir foreign context_types parse_types parse_s14_types check_types text statement declaration source scan files; do
         set -- "$@" -I"$bootstrap/compiler_$module"
     done
     "$compiler" -std=c11 -Wall -Wextra -Werror -Wno-unused-label -I"$root/include" "$@" \

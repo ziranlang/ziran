@@ -2,8 +2,7 @@
 #ifndef ZIRAN_COMPILER_PARSE_DECLARATION_H
 #define ZIRAN_COMPILER_PARSE_DECLARATION_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "zir_string_types.h"
 #include "zir_slice.h"
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
@@ -34,6 +33,8 @@ int32_t private_parse_apply_module_parameters(ZirModule* module, uint8_t* source
 int32_t private_parse_parse_insert_line(uint8_t* line, uint8_t* name, size_t size, ZirSourceSpan span);
 int32_t private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t* line, ParserArray128_u8* names, ParserArray1024_u8* targets, int32_t* count);
 int32_t private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
+uint8_t* compiler_parse_declaration_foreign_library_target(String library, uint8_t* path, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
+int32_t compiler_parse_declaration_parse_foreign_data_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
 int32_t private_parse_brace_outside_literals(uint8_t* text);
 uint8_t* private_parse_opening_brace_outside_literals(uint8_t* text);
 int32_t private_parse_looks_like_function_header(uint8_t* line);

@@ -1377,6 +1377,8 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 CPut(c, CImportBinding(c, external))
                 return
             }
+            data := CForeignData(c, ref)
+            if data != "" { CPut(c, data); return }
         }
         if ref_kind == "FunctionDecl" {
             function_target := CGlobalName(c, name)

@@ -43,6 +43,7 @@ struct __type_9f828aa1372cb21a {
 #endif
 uint8_t* private_check_lookup_lexical(Checker* c, uint8_t* name);
 ZirGlobal* private_check_global_binding(Checker* c, uint8_t* name);
+ZirImport* private_check_foreign_data(Checker* c, uint8_t* name);
 uint8_t* private_check_lookup(Checker* c, uint8_t* name);
 int32_t private_check_owned_vec_binding_type(Checker* c, uint8_t* type);
 Binding* private_check_lexical_vec_binding(Checker* c, int32_t index);

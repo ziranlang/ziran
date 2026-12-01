@@ -499,6 +499,14 @@ Declarations :: (state: *State, program: LirProgram) -> bool {
             !Optional(function.origin, program.origins.count) { return Fail(state, .Function) }
         native := function.external && function.calling == .C
         if function.variadic && !native { return Fail(state, .Unsupported) }
+        if function.foreign_data {
+            kind := program.types[function.result].kind
+            if !native || function.variadic || function.parameters.count != 0 ||
+                function.variants.count != 0 ||
+                (kind != .Bool && kind != .Integer && kind != .Float && kind != .Pointer) {
+                return Fail(state, .Calling)
+            }
+        }
         if native {
             if !Text(state, function.foreign_library) || !Text(state, function.foreign_symbol) { return false }
         } else if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 { return Fail(state, .Calling) }
@@ -643,7 +651,7 @@ Opcode :: (state: *State, program: LirProgram, function: LirFunction, instructio
     if op == .FunctionAddress {
         if operand_count != 0 || !Id(instruction.symbol, program.functions.count) || result == LirNoId { return Fail(state, .Calling) }
         target := program.functions[instruction.symbol]
-        if target.external && target.calling != .C { return Fail(state, .Calling) }
+        if target.foreign_data || target.external && target.calling != .C { return Fail(state, .Calling) }
         return Signature(state, program.types[result], target.parameters, target.result)
     }
     if op == .Allocate {

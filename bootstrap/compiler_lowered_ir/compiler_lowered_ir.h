@@ -77,7 +77,7 @@ typedef struct LirLimits LirLimits;
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define LirVersion 7
+#define LirVersion 8
 #define LirNoId -1
 #define LirAssemblyVariantLimit 30
 #define LirAssemblyOperandLimit 30
@@ -214,6 +214,7 @@ struct LirFunction {
     String name;
     String foreign_library;
     String foreign_symbol;
+    bool foreign_data;
     Slice parameters;
     int32_t result;
     LirCalling calling;

@@ -484,6 +484,8 @@ C
             code = "c2zi.switch.hoisted-storage", line = 1},
         .{name = "switch_hoisted_goto", source = "void f(int v) { switch (v) { int local = v; case 0: if (v) { goto out; } local = 2; break; case 1: out: v += local; break; } }\nint main(void) { f(0); return 0; }\n",
             code = "c2zi.switch.hoisted-goto", line = 1},
+        .{name = "foreign_data_write", source = "#include <getopt.h>\nint main(void) { optind += 1; return optind; }\n",
+            code = "c2zi.foreign.data-write", line = 2},
     ]
     for fixture: cases {
         work := CheckPath(test.work, fixture.name)
@@ -652,6 +654,18 @@ int main(void) {
     int eof = feof(file);
     fclose(file);
     return line[0] - 'a' + line[2] - 'c' + (int)at + 38 + (end == EOF) + (eof != 0) - 1;
+}
+C
+        },
+        .{name = "standard_streams", code = 42, cgo = true, pipeline = true, engine_import = "libc:stdout", expected_stdout = "streams\n", handwritten = #string C
+#include <getopt.h>
+#include <stdio.h>
+int main(void) {
+    FILE *out = stdout;
+    if (out == NULL || stderr == NULL || stdin == NULL) { return 1; }
+    if (fputs("streams\n", out) < 0) { return 2; }
+    fflush(stdout);
+    return optind + 41;
 }
 C
         },

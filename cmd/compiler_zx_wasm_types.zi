@@ -531,6 +531,8 @@ ClassifyExternals :: (lower: *Lower) -> bool {
         else if Prefix(name, "ziran.platform.") || Prefix(name, "ziran.print.") {
             return Gap(lower, "wasm.gap.platform-service-unavailable",
                 SayName("the wasm32 target does not implement platform service @", name))
+        } else if function.foreign_data {
+            return Gap(lower, "wasm.gap.foreign-data", SayName("foreign data @ is not a host capability", name))
         } else if function.calling != .Host {
             return Gap(lower, "wasm.gap.foreign-service", SayName("external procedure @ is not a host capability", name))
         } else { kind = HOST_CAPABILITY }

@@ -1731,8 +1731,10 @@ and <code>snprintf</code> with constant format arguments, the end pointer that <
 taken just for that write, as zi2c emits them.
 A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C stream functions
 (<code>fopen</code>, <code>fclose</code>, <code>tmpfile</code>, <code>fputs</code>, <code>fgets</code>, <code>fputc</code>, <code>fgetc</code>, <code>feof</code>,
-<code>ftell</code>, <code>fseek</code>, <code>rewind</code>, <code>fread</code>, <code>fwrite</code>); <code>stdin</code>, <code>stdout</code> and <code>stderr</code>
-are data symbols and keep <code>c2zi.reference</code>.</p>
+<code>ftell</code>, <code>fseek</code>, <code>rewind</code>, <code>fread</code>, <code>fwrite</code>). <code>stdin</code>, <code>stdout</code>, <code>stderr</code>
+and other <code>extern</code> variables from system headers with a scalar or pointer type
+become read-only foreign data declarations; other types and writes keep
+<code>c2zi.reference</code> or fail the Ziran check.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions
@@ -2079,6 +2081,19 @@ Foreign procedures use a Jai-style library declaration and <code>#foreign</code>
 <pre><code class="language-jai">libc :: #system_library &quot;libc&quot;;
 Abs :: (value: s32) -&gt; s32 #foreign libc &quot;abs&quot;;
 </code></pre>
+<p>A C data symbol is read with a typed declaration and the same <code>#foreign</code> tail.
+It is read-only and has a scalar or pointer type:</p>
+<pre><code class="language-jai">libc :: #system_library &quot;libc&quot;;
+output: *void #foreign libc &quot;stdout&quot;;
+optind: s32 #foreign libc;
+</code></pre>
+<p>Each read loads the symbol's current value. Assignment, address-of, calls and
+reads in global initializers are rejected. C and Go with cgo read the symbol
+directly, and ZX native code resolves it like a foreign procedure. The
+instruction engine rejects it with <code>zx.native-import.engine</code>, and Wasm reports
+<code>wasm.gap.foreign-data</code>. c2zi converts references to <code>extern</code> variables
+declared in system headers, such as <code>stdin</code>, <code>stdout</code>, <code>stderr</code> and <code>optind</code>,
+into these declarations.</p>
 <h3 id="go-packages">Go packages</h3>
 <p>For a Go package, use an explicit <code>go:</code> library path. This also supports
 standard packages whose import paths contain no slash:</p>

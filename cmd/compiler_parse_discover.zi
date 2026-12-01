@@ -1067,6 +1067,7 @@ discover_compile_body :: (function: *IR.ZirFunction, body: *u8, start_line: s32)
 #scope_file
 discover_typed_global :: (source: *u8, path: *u8, rel: *u8, line_no: s32, scope_public: s32, scope_file: s32, scope_package: s32, future: *ZirGlobals, uses_resizable_arrays: *s32) {
     length: usize = strlen(source)
+    if contains_source_directive(source, ParserCString("#foreign")) != 0 { return }
     if (((((length == cast(usize)(0)) || (cast(s32)(cast(s8)((source)[(length - cast(usize)(1))])) != 59)) || (strchr(source, 58) == cast(*u8)((null)))) || (strstr(source, ParserCString("::")) != cast(*u8)((null)))) || (!(isalpha(cast(s32)(((cast(u8)((source)[0]))))) != 0) && (cast(s32)(cast(s8)((source)[0])) != 95))) {
         return
     }

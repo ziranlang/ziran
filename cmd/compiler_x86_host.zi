@@ -45,6 +45,7 @@ MachineX64HostImport :: struct {
     // dynamic linker fills. Linux only.
     archive: bool
     indirect: bool
+    data: bool
 }
 
 // The library field of an import the executable provides itself: the ZX
@@ -896,6 +897,13 @@ MachineX64CallbackVeneer :: (writer: *X86Writer, program: MachineProgram,
 
 // Whether IMPORT's signature has a veneer.
 MachineX64HostSupported :: (program: MachineProgram, host: MachineX64HostImport) -> bool {
+    if host.data {
+        if program.target.os != .Linux || host.archive || host.indirect ||
+            host.library == MachineX64HostBuiltin || host.parameters.count != 0 ||
+            !ValidType(program, host.result) { return false }
+        kind := program.types[host.result].kind
+        return kind == .Bool || kind == .Integer || kind == .Float || kind == .Pointer
+    }
     // An archive's members are ELF; a Windows executable links none.
     if host.archive && program.target.os == .Windows { return false }
     if program.target.os == .Windows {
@@ -913,6 +921,7 @@ MachineX64HostSupported :: (program: MachineProgram, host: MachineX64HostImport)
 // through IMPORTS.
 MachineX64HostVeneer :: (writer: *X86Writer, program: MachineProgram, host: MachineX64HostImport,
     slot: s64, resize: s64, imports: MachineWin64Slots) -> bool {
+    if host.data { return MachineX64HostDataRead(writer, program, host, slot) }
     if host.library == MachineX64HostBuiltin {
         return BuiltinVeneer(writer, program, host, resize, imports, 0, 0)
     }
@@ -921,6 +930,21 @@ MachineX64HostVeneer :: (writer: *X86Writer, program: MachineProgram, host: Mach
         return EmitWindowsVeneer(writer, program, host, slot)
     }
     return EmitSysVVeneer(writer, program, host, slot)
+}
+
+MachineX64HostDataRead :: (writer: *X86Writer, program: MachineProgram, host: MachineX64HostImport,
+    slot: s64) -> bool {
+    if !host.data || !MachineX64HostSupported(program, host) { return false }
+    type := program.types[host.result]
+    X86Load(writer, X86R11, X86RipTarget(slot), 8, false)
+    if type.kind == .Float {
+        X86FloatLoad(writer, 0, X86At(X86R11, 0), type.size)
+    } else {
+        X86Load(writer, Rax, X86At(X86R11, 0), type.size, type.is_signed)
+        Widen(writer, Rax, type, true)
+    }
+    X86Return(writer)
+    return !writer.failed
 }
 
 // Whether IMPORT, provided by the executable itself, names one of the ZX

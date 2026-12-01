@@ -191,6 +191,34 @@ CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
     return translated
 }
 
+CForeignData :: (c: *CTranslation, reference: s32) -> string {
+    id := CField(c, reference, "id")
+    variable := CChild(c, c.tree.root)
+    while variable >= 0 && CField(c, variable, "id") != id { variable = CNext(c, variable) }
+    if variable < 0 || CNodeKind(c, variable) != "VarDecl" { return "" }
+    if CField(c, variable, "storageClass") != "extern" { return "" }
+    name := CField(c, variable, "name")
+    label := CChild(c, variable)
+    if label >= 0 {
+        if CNodeKind(c, label) != "AsmLabelAttr" || CNext(c, label) >= 0 { return "" }
+        name = CField(c, variable, "mangledName")
+        if !CIdentifier(name) { return "" }
+    } else if COwnTypeDeclaration(c, variable) { return "" }
+    type_name := CForeignType(c, CTypeName(c, variable))
+    scalar := type_name == "bool" || type_name == "float32" || type_name == "float64" ||
+        ((type_name.count == 2 || type_name.count == 3) && (type_name[0] == #char "s" || type_name[0] == #char "u") &&
+         (type_name[1:] == "8" || type_name[1:] == "16" || type_name[1:] == "32" || type_name[1:] == "64"))
+    if !scalar && (type_name.count < 2 || type_name[0] != #char "*") { return "" }
+    for imported: c.foreign_imports { if imported.symbol == name { return imported.name } }
+    target: Vec(u8)
+    BuilderPrint(*target, "c2zi_data_%", name)
+    translated := BuilderFinish(target)
+    declaration: Vec(u8)
+    BuilderPrint(*declaration, "%: % #foreign c2zi_library_libc \"%\";", translated, type_name, name)
+    unused VecPush(c.foreign_imports, .{symbol = name, library = "libc", name = translated, declaration = BuilderFinish(declaration)})
+    return translated
+}
+
 CForeignDeclarations :: (c: *CTranslation) {
     libc := false
     math := false

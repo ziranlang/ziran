@@ -17,6 +17,7 @@ const cForeignPreamble = "#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#inc
 
 var cForeignStatic = regexp.MustCompile(`^static ([A-Za-z_][A-Za-z0-9_]*\**) zirCall_([A-Za-z0-9_]+)\(([^\n]*)\) \{ (?:return \([^\n()]+\))?([A-Za-z_][A-Za-z0-9_]*)\(([^\n;]*)\); \}\n`)
 var cForeignExtern = regexp.MustCompile(`^extern ([A-Za-z_][A-Za-z0-9_]*\**) zirNative_([A-Za-z0-9_]+)\(([^\n]*)\) __asm__\(ZIR_C_ASM_NAME\("([A-Za-z_][A-Za-z0-9_]*)"\)\);\n`)
+var cForeignData = regexp.MustCompile(`^extern ([A-Za-z_][A-Za-z0-9_]*\**) zirNative_([A-Za-z0-9_]+) __asm__\(ZIR_C_ASM_NAME\("([A-Za-z_][A-Za-z0-9_]*)"\)\);\nstatic ([A-Za-z_][A-Za-z0-9_]*\**) zirCall_([A-Za-z0-9_]+)\(void\) \{ return zirNative_([A-Za-z0-9_]+); \}\n`)
 var cForeignLibrary = regexp.MustCompile(`^#define ZIR_C_LIBRARY_([A-Za-z0-9_]+) ("(?:[^"\\\r\n]|\\[0-7]{3})*")\n`)
 var cVarSpecialization = regexp.MustCompile(`^(.*)__zir_cvar_[0-9]+_[0-9]+$`)
 
@@ -26,6 +27,7 @@ type cForeignBinding struct {
 	library                       string
 	params                        []string
 	variadic                      bool
+	data                          bool
 	base                          *cForeignBinding
 }
 
@@ -209,6 +211,31 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 					return c.unsupported(file, "unsupported exported C ABI library")
 				}
 				libraries[match[1]] = library
+				preamble = strings.TrimPrefix(preamble, match[0])
+				continue
+			}
+			if match := cForeignData.FindStringSubmatch(preamble); match != nil {
+				if match[1] != match[4] || match[2] != match[5] || match[2] != match[6] || !strings.HasPrefix(match[2], guard+"_") || libraries[match[2]] == "" {
+					return c.unsupported(file, "unrecognized exported C data declaration")
+				}
+				source := strings.TrimPrefix(match[2], guard+"_")
+				fn := functions[guard+"_"+camel(source)]
+				if fn == nil || fn.Recv != nil || fn.Type.TypeParams != nil || fn.Type.Params == nil || len(fn.Type.Params.List) != 0 {
+					return c.unsupported(file, "C data declaration has no matching Go adapter")
+				}
+				if c.cForeigns[fn] != nil {
+					return c.unsupported(fn, "duplicate exported C ABI adapter")
+				}
+				if c.cForeignABIType(match[1], false) == "" || fn.Type.Results == nil || len(fn.Type.Results.List) != 1 ||
+					len(fn.Type.Results.List[0].Names) != 0 || sourceNode(c.fset, fn.Type.Results.List[0].Type) != c.cForeignGoType(match[1]) {
+					return c.unsupported(fn, "C data type differs from Go adapter")
+				}
+				binding := &cForeignBinding{fn: fn, guard: guard, source: source, symbol: match[3], result: match[1], library: libraries[match[2]], data: true}
+				if !c.callbackFunctionMatches(fn, binding.goText(c)) {
+					return c.unsupported(fn, "unrecognized exported C data adapter")
+				}
+				usedLibraries[match[2]] = true
+				c.cForeigns[fn] = binding
 				preamble = strings.TrimPrefix(preamble, match[0])
 				continue
 			}
@@ -423,6 +450,10 @@ func (c *converter) cForeignDeclaration(fn *ast.FuncDecl, out io.Writer) bool {
 		c.active.cLibraries[binding.library] = library
 		c.active.externs = append(c.active.externs, library+" :: #system_library "+quote(binding.library)+";")
 	}
+	if binding.data {
+		writeLine(out, 0, c.ref(c.object(fn.Name))+": "+c.cForeignABIType(binding.result, false)+" #foreign "+library+" "+quote(binding.symbol)+";\n")
+		return true
+	}
 	var params []string
 	for i, typ := range binding.params {
 		params = append(params, fmt.Sprintf("a%d: %s", i, c.cForeignABIType(typ, false)))
@@ -467,6 +498,9 @@ func (c *converter) cForeignCall(call *ast.CallExpr) (string, bool) {
 	binding := c.cForeignCalls[c.callTarget(call)]
 	if binding == nil || call.Ellipsis.IsValid() || len(call.Args) != len(binding.params) {
 		return "", false
+	}
+	if binding.data {
+		return c.ref(c.object(binding.fn.Name)), true
 	}
 	base := binding
 	if binding.base != nil {

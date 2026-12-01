@@ -1942,8 +1942,10 @@ and `snprintf` with constant format arguments, the end pointer that `strtol`,
 taken just for that write, as zi2c emits them.
 A `FILE *` converts to an opaque `*void` handle for the C stream functions
 (`fopen`, `fclose`, `tmpfile`, `fputs`, `fgets`, `fputc`, `fgetc`, `feof`,
-`ftell`, `fseek`, `rewind`, `fread`, `fwrite`); `stdin`, `stdout` and `stderr`
-are data symbols and keep `c2zi.reference`.
+`ftell`, `fseek`, `rewind`, `fread`, `fwrite`). `stdin`, `stdout`, `stderr`
+and other `extern` variables from system headers with a scalar or pointer type
+become read-only foreign data declarations; other types and writes keep
+`c2zi.reference` or fail the Ziran check.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
@@ -2339,6 +2341,23 @@ Foreign procedures use a Jai-style library declaration and `#foreign`:
 libc :: #system_library "libc";
 Abs :: (value: s32) -> s32 #foreign libc "abs";
 ```
+
+A C data symbol is read with a typed declaration and the same `#foreign` tail.
+It is read-only and has a scalar or pointer type:
+
+```jai
+libc :: #system_library "libc";
+output: *void #foreign libc "stdout";
+optind: s32 #foreign libc;
+```
+
+Each read loads the symbol's current value. Assignment, address-of, calls and
+reads in global initializers are rejected. C and Go with cgo read the symbol
+directly, and ZX native code resolves it like a foreign procedure. The
+instruction engine rejects it with `zx.native-import.engine`, and Wasm reports
+`wasm.gap.foreign-data`. c2zi converts references to `extern` variables
+declared in system headers, such as `stdin`, `stdout`, `stderr` and `optind`,
+into these declarations.
 
 ### Go packages
 

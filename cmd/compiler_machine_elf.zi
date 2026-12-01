@@ -352,7 +352,7 @@ WriteDynamic :: (program: MachineProgram, hosts: MachineElfHosts, layout: Layout
         name := ifx index < hosts.imports.count then ImportName(program, hosts.imports[index]) else exit_name[:]
         symbol := layout.symbols + (index + 1) * SymbolSize
         PutLittle(output, symbol, cast(u64)(at - layout.strings), 4)
-        output[symbol + 4] = GlobalFunction
+        output[symbol + 4] = ifx index < hosts.imports.count && hosts.imports[index].data then cast(u8)17 else GlobalFunction
         PutBytes(output, at, name)
         at += name.count + 1
         relocation := layout.relocations + index * RelocationSize

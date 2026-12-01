@@ -706,7 +706,7 @@ parse_import_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8,
         return 0
     }
     span: IR.ZirSourceSpan = Span(path, line_no, 1)
-    if (cast(s32)(cast(Declaration.DeclarationError)((declaration).error)) == cast(s32)(10)) {
+    if declaration.error == Declaration.DeclarationError.ImportMode {
         message: string = Declaration.ErrorText(cast(Declaration.DeclarationError)((declaration).error))
         die_at(span, ParserCString("%.*s: %.*s"), cast(s32)(cast(usize)((message).count)), S14StringData(message), cast(s32)(cast(usize)(((declaration).detail).count)), S14StringData((declaration).detail))
         unreachable
@@ -1026,19 +1026,9 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
     declaration: Declaration.ForeignDeclaration = Declaration.ParseForeign(declaration_text(line), cast(s64)(128))
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
     if !((declaration).present != false) {
-        return 0
+        return parse_foreign_data_line(module, path, line_no, line, scope_public, scope_package, names, targets, paths, file_private, count)
     }
-    library_target: *u8 = null
-    {
-        i: s32 = 0
-        while loop_29 := (i < count) {
-            if ((StringEqual((declaration).library, declaration_text(cast(*u8)(*((names)[i]).items[0]))) != false) && (!((file_private)[i] != 0) || (strcmp(cast(*u8)(*((paths)[i]).items[0]), path) == 0))) {
-                library_target = cast(*u8)(*((targets)[i]).items[0])
-                break loop_29
-            }
-            S14ParserPost1(*(i))
-        }
-    }
+    library_target := foreign_library_target(declaration.library, path, names, targets, paths, file_private, count)
     if (library_target == cast(*u8)((null))) {
         die_at(span, ParserCString("#foreign library is not declared: %.*s"), cast(s32)(cast(usize)(((declaration).library).count)), S14StringData((declaration).library))
         unreachable
@@ -1106,6 +1096,67 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
         copy_text(cast(*u8)(*((imp).extern_symbol)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((symbol_storage_2[0]).items)))
         (imp).is_varargs = cast(s32)(Declaration.ForeignVarargs(declaration_text(cast(*u8)(*((imp).args)))))
     }
+    return 1
+}
+
+foreign_library_target :: (library: string, path: *u8, names: *ParserArray128_u8, targets: *ParserArray1024_u8, paths: *ParserArray1024_u8, file_private: *s32, count: s32) -> *u8 {
+    for i: 0..count - 1 {
+        if library == declaration_text(*names[i].items[0]) && (file_private[i] == 0 || strcmp(*paths[i].items[0], path) == 0) {
+            return *targets[i].items[0]
+        }
+    }
+    return null
+}
+
+parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32, names: *ParserArray128_u8, targets: *ParserArray1024_u8, paths: *ParserArray1024_u8, file_private: *s32, count: s32) -> s32 {
+    span := Span(path, line_no, 1)
+    data := Declaration.ParseForeignData(declaration_text(line), 128)
+    check_declaration_error(data.declaration.error, span)
+    if !data.declaration.present { return 0 }
+    library_target := foreign_library_target(data.declaration.library, path, names, targets, paths, file_private, count)
+    if library_target == null {
+        die_at(span, ParserCString("#foreign library is not declared: %.*s"), cast(s32)data.declaration.library.count, S14StringData(data.declaration.library))
+        unreachable
+    }
+    target: ParserArray1024_u8
+    name: ParserArray128_u8
+    symbol: ParserArray128_u8
+    type: ParserArray128_u8
+    resolved := Declaration.ResolveForeignTarget(data.declaration, declaration_text(library_target), S14Slice(*target.items[0], size_of(ParserArray1024_u8) - 1), 128)
+    check_declaration_error(resolved.error, span)
+    if resolved.count >= size_of(ParserArray1024_u8) {
+        die_at(span, ParserCString("#foreign target is too long"))
+        unreachable
+    }
+    target.items[resolved.count] = 0
+    copy_declaration_part(*name.items[0], size_of(ParserArray128_u8), data.declaration.name, 0)
+    if data.type.count >= size_of(ParserArray128_u8) {
+        die_at(span, ParserCString("foreign data type is too long"))
+        unreachable
+    }
+    copy_declaration_part(*type.items[0], size_of(ParserArray128_u8), data.type, 1)
+    spelled := declaration_text(*type.items[0])
+    scalar := spelled == "bool" || spelled == "float32" || spelled == "float64" ||
+        spelled == "s8" || spelled == "s16" || spelled == "s32" || spelled == "s64" ||
+        spelled == "u8" || spelled == "u16" || spelled == "u32" || spelled == "u64" ||
+        spelled == "isize" || spelled == "usize"
+    if !scalar && (spelled.count < 2 || spelled[0] != #char "*") {
+        die_at(span, ParserCString("foreign data requires a scalar or pointer type: %s"), *type.items[0])
+        unreachable
+    }
+    if classify_extern_target(*target.items[0], *symbol.items[0], size_of(ParserArray128_u8), path, line_no) != .C {
+        die_at(span, ParserCString("foreign data requires a C #system_library: %s"), *name.items[0])
+        unreachable
+    }
+    imp := ModuleAddImport(module, .EXTERN, *name.items[0], *target.items[0], line, 1, span)
+    if imp == null { return 1 }
+    imp.is_public = scope_public
+    imp.is_package_private = scope_package
+    imp.extern_kind = .C
+    imp.is_data = 1
+    copy_text(*imp.extern_library[0], IR.ZIR_PATH_MAX, library_target)
+    copy_text(*imp.extern_symbol[0], size_of(ParserArray128_u8), *symbol.items[0])
+    copy_text(*imp.return_type[0], size_of(ParserArray128_u8), *type.items[0])
     return 1
 }
 
@@ -1353,7 +1404,7 @@ declare_multiple_results :: (module: *IR.ZirModule, name: *u8, ret: *u8, ret_siz
 lower_multiple_return :: (text: *u8, size: usize, record: *u8, count: s32, span: IR.ZirSourceSpan) -> s32 {
     lowered: *u8 = cast(*u8)(AllocateOrExit(cast(usize)(4096)))
     result: Declaration.ResultReturn = Declaration.RewriteResultReturn(declaration_text(text), declaration_text(record), count, S14Slice(cast(*u8)(cast(*void)(lowered)), cast(s64)(cast(s64)((4096 - 1)))))
-    if (cast(s32)(cast(Declaration.DeclarationError)((result).error)) == cast(s32)(48)) {
+    if result.error == Declaration.DeclarationError.ReturnCount {
         die_at(span, ParserCString("return gives %d values but the procedure has %d results"), (result).values, count)
         unreachable
     }

@@ -64,6 +64,7 @@ ZirGoExtern :: struct {
     go_variadic: s32
     direct_ziran: s32
     direct_c: s32
+    is_data: s32
     c_variadic: s32
     c_fixed_count: s32
     c_declaration: [256]u8
@@ -221,6 +222,7 @@ CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fu
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
 CResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
+CResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 SameMapType :: (a_owner: *IR.ZirModule, a: *IR.ZirType, b_owner: *IR.ZirModule, b: *IR.ZirType) -> s32 #foreign compiler "SameMapType";
 ScalarByteWidth :: (type: *u8) -> usize #foreign compiler "ScalarByteWidth";
 ScalarLiteral :: (type: *u8, text: *u8, target: s32, span: IR.ZirSourceSpan, out: *u8, size: usize) -> s32 #foreign compiler "ScalarLiteral";
@@ -1043,6 +1045,8 @@ go_uses_caller_location :: (ctx: *GoLowerState, programs: **IR.ZirProgram, count
 parse_extern_import_with_buffers :: (ctx: *GoLowerState, imp: *IR.ZirImport, buffers: *ParseExternImportBuffers) {
     if ((((imp).args)[0] != 0) || (((imp).return_type)[0] != 0)) {
         add_extern(ctx, *((imp).name)[0], *((imp).args)[0], (ifx (((imp).return_type)[0] != 0) then *((imp).return_type)[0] else CStr("void")), *((imp).target)[0], *((imp).extern_symbol)[0], (imp).go_results, (imp).go_field, (imp).go_defer, (imp).go_variadic, (imp).span, *imp.extern_library[0])
+        index := go_extern_index(ctx, *imp.name[0], strlen(*imp.name[0]))
+        if index >= 0 { ctx.g_externs[index].is_data = imp.is_data }
         return
     }
     ret: [256]u8
@@ -1985,6 +1989,14 @@ resolve_body_symbol :: (context: *void, text: *u8, out: *u8, size: usize) {
     }
     if (CResolveGlobalAt(module, text, (symbols).source_path, *(owner), *(global)) == 1) {
         TargetGlobalName(owner, cast(s32)(Native.ZirTarget.ZIR_GO), *((global).name)[0], out, size)
+        return
+    }
+    data_owner: *IR.ZirModule = null
+    data: *IR.ZirImport = null
+    if CResolveForeignImportAt(module, text, symbols.source_path, *data_owner, *data) == 1 && data.is_data != 0 {
+        call: [256]u8
+        snprintf(*call[0], 256, CStr("%s()"), text)
+        tx_expr(ctx, module, *call[0], out, size)
         return
     }
     tx_expr(ctx, module, text, out, size)
@@ -3019,6 +3031,12 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
             }
             fputs(CStr("\"\n"), out)
             go_c_type(ctx, *((binding).ret)[0], 0, *(type)[0], size_of([256]u8), (module).span)
+            if binding.is_data != 0 {
+                fprintf(out, CStr("extern %s zirNative_%s_%s __asm__(ZIR_C_ASM_NAME(\"%s\"));\n"), *type[0], *ctx.g_guard[0], *binding.source[0], *binding.c_symbol[0])
+                fprintf(out, CStr("static %s zirCall_%s_%s(void) { return zirNative_%s_%s; }\n"), *type[0], *ctx.g_guard[0], *binding.source[0], *ctx.g_guard[0], *binding.source[0])
+                i += 1
+                continue
+            }
             if !go_c_standard_symbol(binding) {
             fprintf(out, CStr("extern %s zirNative_%s_%s("), *(type)[0], *ctx.g_guard[0], *binding.source[0])
             {

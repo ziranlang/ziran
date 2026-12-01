@@ -91,6 +91,7 @@ State :: struct {
     programs: *IR.ProgramSet
     span: IR.ZirSourceSpan
     failed: bool
+    checker_views: bool
     viewer: *IR.ZirModule
     requesters: Vec(*IR.ZirModule)
     projections: Vec(Projection)
@@ -124,6 +125,8 @@ ModuleIndex :: (state: *State, module: *IR.ZirModule) -> s32 {
     while index < state.module_count { if state.modules[index] == module { return index }; index += 1 }
     return -1
 }
+TypeScriptReexport :: 6
+
 ModuleFile :: (index: s32) -> string { return Join("module-", Number(cast(s64)index), ".d.ts") }
 ModuleSpecifier :: (index: s32) -> string { return Join("./module-", Number(cast(s64)index)) }
 SameViewer :: (left: *IR.ZirModule, right: *IR.ZirModule) -> bool {
@@ -552,6 +555,10 @@ ExportNames :: (state: *State, module: *IR.ZirModule, rows: *Vec(ExportName), vi
     seen: s64 = 0
     while seen < visited.count { if (<<visited)[seen] == module { return }; seen += 1 }
     unused VecPush(<<visited, module)
+    if state.checker_views && TypeScriptSource(ProjectionPath(state, module)) {
+        unused VecPush(<<rows, ExportName.{IR.CText(*module.name[0]), TypeScriptReexport, module, module})
+        return
+    }
     index: s32 = 0
     while index < module.type_count {
         item := *module.types[index]
@@ -680,6 +687,11 @@ Reexports :: (state: *State, module: *IR.ZirModule) -> string {
     }
     out: Vec(u8)
     for row, position: rows {
+        if row.kind == TypeScriptReexport {
+            target := ProjectionIndex(state, row.target)
+            if target < 0 { return Fail(state, "TypeScript re-export target is absent from the graph:", row.name) }
+            Append(*out, Join("export * from ", JsonQuote(ModuleSpecifier(target)), ";\n")); continue
+        }
         duplicate := false
         for earlier: 0..position - 1 { if rows[earlier].name == row.name && rows[earlier].kind == row.kind { duplicate = true; break } }
         if duplicate { continue }
@@ -1148,7 +1160,7 @@ EmitGlobals :: (path: *u8) -> s32 {
 }
 
 Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8) -> s32 {
-    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = Procedures(), source_root = root, module_paths = module_paths, module_path_count = module_path_count}; output := IR.CText(directory)
+    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = Procedures(), source_root = root, module_paths = module_paths, module_path_count = module_path_count, checker_views = views_path != null}; output := IR.CText(directory)
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
     defer ReleaseScopes(*state)

@@ -5345,8 +5345,16 @@ compiler_c_backend_HeaderImportUses(ZirModule* m, ZirCHeaderUses* uses)
         int32_t i = range_first_41;
         if (i <= range_last_41) for (;;) {
             ZirImport* imp = &(m->imports[i]);
-            bool value_11 = ((ZirImportKind)(imp->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imp->kind)) == ((ZirImportKind)(2));
-            if (value_11 && imp->required != 0 && ((ZirModule*)imp->resolved_module) != ((void *)0)) {
+            bool value_11 = ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(2));
+            if (value_11 || ((ZirModule*)imp->resolved_module) == ((void *)0)) {
+                if (i == range_last_41) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+                continue;
+            }
+            bool reexport = imp->is_using != 0 && imp->is_file_private == 0 && (imp->is_public != 0 || imp->is_package_private != 0);
+            if (imp->required != 0 || reexport) {
                 compiler_c_backend_HeaderOwnerUse(uses, (ZirModule*)imp->resolved_module, 1);
             }
             if (i == range_last_41) {
@@ -5357,13 +5365,13 @@ compiler_c_backend_HeaderImportUses(ZirModule* m, ZirCHeaderUses* uses)
     }
     int32_t ordered = 0;
     {
-        int32_t range_first_48 = 0;
-        int32_t range_last_48 = (int32_t)((uint32_t)(m->import_count) - 1u);
-        int32_t i = range_first_48;
-        if (i <= range_last_48) for (;;) {
+        int32_t range_first_52 = 0;
+        int32_t range_last_52 = (int32_t)((uint32_t)(m->import_count) - 1u);
+        int32_t i = range_first_52;
+        if (i <= range_last_52) for (;;) {
             ZirImport* imp = &(m->imports[i]);
             if (((ZirImportKind)(imp->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imp->kind)) != ((ZirImportKind)(2))) {
-                if (i == range_last_48) {
+                if (i == range_last_52) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -5384,7 +5392,7 @@ compiler_c_backend_HeaderImportUses(ZirModule* m, ZirCHeaderUses* uses)
                 ordered = (int32_t)((uint32_t)ordered + 1u);
                 break;
             }
-            if (i == range_last_48) {
+            if (i == range_last_52) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);

@@ -72,7 +72,8 @@ func readNativeAPI(fs vfs.FS, path string, modules map[string]string) (string, n
 	}
 	root := tspath.ToRootedDirectoryPath(filepath.ToSlash(directory), "")
 	declarations := make(map[string]tspath.RootedFilePath, len(api.Declarations))
-	var typescriptSources []tspath.RootedFilePath
+	var typescriptSources, nativeDeclarations []tspath.RootedFilePath
+	authoredResolution := make(map[string]tspath.RootedFilePath)
 	for _, entry := range api.Declarations {
 		if entry.Module == "" || !filepath.IsAbs(entry.Source) || !filepath.IsLocal(entry.Declaration) || !strings.HasSuffix(entry.Declaration, ".d.ts") {
 			return fail("invalid projected declaration: " + entry.Declaration)
@@ -85,10 +86,12 @@ func readNativeAPI(fs vfs.FS, path string, modules map[string]string) (string, n
 			absolute := tspath.ToRootedFilePath(entry.Declaration, root)
 			modules[absolute.AsString()] = entry.Module
 			declarations[entry.Declaration] = absolute
+			nativeDeclarations = append(nativeDeclarations, absolute)
 		case ".ts", ".tsx", ".mts", ".cts":
 			source := tspath.ToRootedFilePath(filepath.ToSlash(entry.Source), "")
 			declarations[entry.Declaration] = source
 			typescriptSources = append(typescriptSources, source)
+			authoredResolution["./"+strings.TrimSuffix(entry.Declaration, ".d.ts")] = source
 		default:
 			return fail("unsupported projected source: " + entry.Source)
 		}
@@ -111,6 +114,14 @@ func readNativeAPI(fs vfs.FS, path string, modules map[string]string) (string, n
 			entries[name] = target
 		}
 		importTable[source] = entries
+	}
+	if len(authoredResolution) > 0 {
+		for _, source := range nativeDeclarations {
+			if importTable[source] != nil {
+				return fail("authored imports collide with a projected declaration: " + source.AsString())
+			}
+			importTable[source] = authoredResolution
+		}
 	}
 	if !filepath.IsLocal(api.Globals[0]) || !strings.HasSuffix(api.Globals[0], ".d.ts") {
 		return fail("invalid checked native language declarations")

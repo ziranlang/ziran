@@ -1558,9 +1558,10 @@ HeaderImportUses :: (m: *IR.ZirModule, uses: *ZirCHeaderUses) {
     }
     for i: cast(s32)0..m.import_count - 1 {
         imp := *m.imports[i]
-        if (imp.kind == .OPEN || imp.kind == .MODULE) && imp.required != 0 && imp.resolved_module != null {
-            HeaderOwnerUse(uses, imp.resolved_module, 1)
-        }
+        if (imp.kind != .OPEN && imp.kind != .MODULE) || imp.resolved_module == null { continue }
+        reexport := imp.is_using != 0 && imp.is_file_private == 0 &&
+            (imp.is_public != 0 || imp.is_package_private != 0)
+        if imp.required != 0 || reexport { HeaderOwnerUse(uses, imp.resolved_module, 1) }
     }
     ordered: s32 = 0
     for i: cast(s32)0..m.import_count - 1 {

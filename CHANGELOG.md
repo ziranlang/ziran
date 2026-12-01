@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The checker no longer reads freed memory when it types a call to a foreign
+  procedure declared in the calling module.
+
 - Native TypeScript spells compile-time conditions as `nativeDefined("NAME")`,
   `nativeTarget` and `nativeOS`, the program export marker as
   `ProgramExport<typeof Entry, "name">`, and supports numeric enums; namespace

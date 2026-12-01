@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- TypeScript modules initialize in import order: top-level statements and
+  declarations run once per module after their dependencies, and an uncaught
+  throw during initialization reports its authored line and exits with status 1
+  on every target.
+
 - Package checkouts share one object store per source, so each pinned revision
   adds only its new objects. An hourly sweep and `ziran pkg cache prune
   [--older-than DAYS] [--dry-run]` remove idle clean checkouts and name any they

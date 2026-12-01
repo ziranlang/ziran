@@ -112,13 +112,17 @@ LowerExecutableWith :: (zx: *u8, size: usize, image: *ZxWasmImage, unbounded: bo
     diagnostic := LirVerify(program, LirDefaultLimits())
     ok := false
     if diagnostic.problem != .None {
-        digits: [6][24]u8
-        numbers: [6]s64 = .[cast(s64)diagnostic.problem, cast(s64)diagnostic.function, cast(s64)diagnostic.block,
-            cast(s64)diagnostic.instruction, cast(s64)diagnostic.value, cast(s64)diagnostic.origin]
-        names: [6]string
-        for at: 0..5 { names[at] = FormatInteger(numbers[at], digits[at][:]) }
-        WasmDiagnose("wasm.verify",
-            Fill("lowered IR rejected: problem=@ function=@ block=@ instruction=@ value=@ origin=@", names[:]))
+        rejection := LirDescribe(program, diagnostic)
+        if rejection.procedure.count == 0 {
+            parts := string.[rejection.reason]
+            WasmDiagnose("wasm.verify", Fill("lowered IR is invalid: @", parts[:]))
+        } else if rejection.instruction.count == 0 {
+            parts := string.[rejection.procedure, rejection.reason]
+            WasmDiagnose("wasm.verify", Fill("lowered IR for procedure @ is invalid: @", parts[:]))
+        } else {
+            parts := string.[rejection.procedure, rejection.instruction, rejection.reason]
+            WasmDiagnose("wasm.verify", Fill("lowered IR for procedure @ is invalid at its @ instruction: @", parts[:]))
+        }
     } else {
         ok = LowerModule(*program, image, false, unbounded)
     }

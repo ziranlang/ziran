@@ -534,6 +534,33 @@ LowerDiagnosticSpan :: (program: LIR.LirProgram, diagnostic: LIR.LirDiagnostic) 
     return result
 }
 
+OptimizationProblemText :: (problem: Opt.LirOptProblem) -> *u8 {
+    if problem == .Owner { return CStr("the optimizer was given no program to own") }
+    if problem == .Options { return CStr("the optimization options are invalid") }
+    if problem == .Limit { return CStr("the program exceeds an optimization limit") }
+    if problem == .Allocation { return CStr("memory ran out") }
+    if problem == .Codec { return CStr("the optimized program could not be encoded") }
+    return CStr("the optimizer failed")
+}
+
+LowerRejected :: (program: LIR.LirProgram, diagnostic: LIR.LirDiagnostic, code: *u8, stage: *u8) {
+    rejection := Verify.LirDescribe(program, diagnostic)
+    span := LowerDiagnosticSpan(program, diagnostic)
+    if rejection.procedure.count == 0 {
+        Diagnostic(span, code, CStr("%s is invalid: %.*s"), stage,
+            cast(s32)rejection.reason.count, TextData(*rejection.reason))
+    } else if rejection.instruction.count == 0 {
+        Diagnostic(span, code, CStr("%s for procedure %.*s is invalid: %.*s"), stage,
+            cast(s32)rejection.procedure.count, TextData(*rejection.procedure),
+            cast(s32)rejection.reason.count, TextData(*rejection.reason))
+    } else {
+        Diagnostic(span, code, CStr("%s for procedure %.*s is invalid at its %.*s instruction: %.*s"), stage,
+            cast(s32)rejection.procedure.count, TextData(*rejection.procedure),
+            cast(s32)rejection.instruction.count, TextData(*rejection.instruction),
+            cast(s32)rejection.reason.count, TextData(*rejection.reason))
+    }
+}
+
 #scope_export
 
 #program_export "ZxLowerBuild"
@@ -553,10 +580,7 @@ LowerBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxMod
     view := Lowering.View(owner.lowered)
     diagnostic := Verify.LirVerify(<<view, LIR.LirDefaultLimits())
     if diagnostic.problem != .None {
-        Diagnostic(LowerDiagnosticSpan(<<view, diagnostic), CStr("assembly.verify"),
-            CStr("lowered IR rejected: problem=%d function=%d block=%d instruction=%d value=%d origin=%d"),
-            cast(s32)diagnostic.problem, diagnostic.function, diagnostic.block, diagnostic.instruction,
-            diagnostic.value, diagnostic.origin)
+        LowerRejected(<<view, diagnostic, CStr("assembly.verify"), CStr("lowered IR"))
         LowerFree(owner)
         return 0
     }
@@ -565,10 +589,14 @@ LowerBuild :: (program: *IR.ZirProgram, module: *u8, function: *u8, link: *ZxMod
         owner.optimization = Opt.LirOptBuild(*owner.optimized, <<view, LIR.LirDefaultLimits(), Opt.LirOptDefaultOptions())
         if owner.optimization.problem != .None {
             rejected := owner.optimization.diagnostic
-            Diagnostic(LowerDiagnosticSpan(<<view, rejected), CStr("assembly.optimize"),
-                CStr("optimization rejected: problem=%d verifier=%d function=%d block=%d instruction=%d value=%d origin=%d"),
-                cast(s32)owner.optimization.problem, cast(s32)rejected.problem, rejected.function, rejected.block,
-                rejected.instruction, rejected.value, rejected.origin)
+            if rejected.problem != .None {
+                rejected.block = -1
+                rejected.instruction = -1
+                LowerRejected(<<view, rejected, CStr("assembly.optimize"), CStr("optimized IR"))
+            } else {
+                Diagnostic(LowerDiagnosticSpan(<<view, rejected), CStr("assembly.optimize"),
+                    CStr("optimization stopped: %s"), OptimizationProblemText(owner.optimization.problem))
+            }
             LowerFree(owner)
             return 0
         }

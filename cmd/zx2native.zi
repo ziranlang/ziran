@@ -1185,10 +1185,20 @@ main :: (argc: s32, argv: **u8) -> s32 {
     view := *(decoded)
     verify := Verify.LirVerify(decoded, Lowered.LirDefaultLimits())
     if verify.problem != .None {
-        Diagnostic(NoSpan(), CStr("assembly.verify"),
-            CStr("lowered IR rejected: problem=%d function=%d block=%d instruction=%d value=%d origin=%d"),
-            cast(s32)verify.problem, verify.function, verify.block, verify.instruction,
-            verify.value, verify.origin)
+        rejection := Verify.LirDescribe(decoded, verify)
+        if rejection.procedure.count == 0 {
+            Diagnostic(NoSpan(), CStr("assembly.verify"), CStr("lowered IR is invalid: %.*s"),
+                cast(s32)rejection.reason.count, TextPointer(rejection.reason))
+        } else if rejection.instruction.count == 0 {
+            Diagnostic(NoSpan(), CStr("assembly.verify"), CStr("lowered IR for procedure %.*s is invalid: %.*s"),
+                cast(s32)rejection.procedure.count, TextPointer(rejection.procedure),
+                cast(s32)rejection.reason.count, TextPointer(rejection.reason))
+        } else {
+            Diagnostic(NoSpan(), CStr("assembly.verify"), CStr("lowered IR for procedure %.*s is invalid at its %.*s instruction: %.*s"),
+                cast(s32)rejection.procedure.count, TextPointer(rejection.procedure),
+                cast(s32)rejection.instruction.count, TextPointer(rejection.instruction),
+                cast(s32)rejection.reason.count, TextPointer(rejection.reason))
+        }
         return status
     }
     perf := strcmp(emit, CStr("perf-map")) == 0

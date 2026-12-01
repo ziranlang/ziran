@@ -250,6 +250,8 @@ static bool compiler_zx_run_PortableEntry(ZirProgram* program, uint8_t* module, 
 static bool compiler_zx_run_SameName(String name, uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static bool compiler_zx_run_HasModuleImport(LirProgram* program, ZxImportRoot* root) ZIRAN_MAYBE_UNUSED;
 static ZirSourceSpan compiler_zx_run_LowerDiagnosticSpan(LirProgram program, LirDiagnostic diagnostic) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_zx_run_OptimizationProblemText(LirOptProblem problem) ZIRAN_MAYBE_UNUSED;
+static void compiler_zx_run_LowerRejected(LirProgram program, LirDiagnostic diagnostic, uint8_t* code, uint8_t* stage) ZIRAN_MAYBE_UNUSED;
 static void compiler_zx_run_ContainerFailure(uint8_t* action, ZxExecResult result) ZIRAN_MAYBE_UNUSED;
 
 static uint8_t*
@@ -1343,6 +1345,137 @@ compiler_zx_run_LowerDiagnosticSpan(LirProgram program, LirDiagnostic diagnostic
     return result;
 }
 
+static uint8_t*
+compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
+{
+    if (problem == ((LirOptProblem)(1))) {
+        String value_0 = StringLiteral("the optimizer was given no program to own");
+        uint8_t* value_1 = (void *)0;
+        {
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
+        }
+        return value_1;
+    }
+    if (problem == ((LirOptProblem)(2))) {
+        String value_4 = StringLiteral("the optimization options are invalid");
+        uint8_t* value_5 = (void *)0;
+        {
+            String value_7 = value_4;
+            value_5 = ((StaticText*)(&(value_7)))->data;
+        }
+        return value_5;
+    }
+    if (problem == ((LirOptProblem)(5))) {
+        String value_8 = StringLiteral("the program exceeds an optimization limit");
+        uint8_t* value_9 = (void *)0;
+        {
+            String value_11 = value_8;
+            value_9 = ((StaticText*)(&(value_11)))->data;
+        }
+        return value_9;
+    }
+    if (problem == ((LirOptProblem)(6))) {
+        String value_12 = StringLiteral("memory ran out");
+        uint8_t* value_13 = (void *)0;
+        {
+            String value_15 = value_12;
+            value_13 = ((StaticText*)(&(value_15)))->data;
+        }
+        return value_13;
+    }
+    if (problem == ((LirOptProblem)(7))) {
+        String value_16 = StringLiteral("the optimized program could not be encoded");
+        uint8_t* value_17 = (void *)0;
+        {
+            String value_19 = value_16;
+            value_17 = ((StaticText*)(&(value_19)))->data;
+        }
+        return value_17;
+    }
+    String value_20 = StringLiteral("the optimizer failed");
+    uint8_t* value_21 = (void *)0;
+    {
+        String value_23 = value_20;
+        value_21 = ((StaticText*)(&(value_23)))->data;
+    }
+    return value_21;
+}
+
+static void
+compiler_zx_run_LowerRejected(LirProgram program, LirDiagnostic diagnostic, uint8_t* code, uint8_t* stage)
+{
+    LirRejection rejection = compiler_lowered_verify_LirDescribe(program, diagnostic);
+    ZirSourceSpan span = compiler_zx_run_LowerDiagnosticSpan(program, diagnostic);
+    if ((int64_t)(rejection.procedure).length == 0LL) {
+        String value_0 = StringLiteral("%s is invalid: %.*s");
+        uint8_t* value_1 = (void *)0;
+        {
+            String value_3 = value_0;
+            value_1 = ((StaticText*)(&(value_3)))->data;
+        }
+        int32_t value_4 = (int32_t)((int64_t)(rejection.reason).length);
+        String* value_5 = &(rejection.reason);
+        uint8_t* value_6 = (void *)0;
+        {
+            String* value_8 = value_5;
+            value_6 = ((StaticText*)(value_8))->data;
+        }
+        zir_foreign_compiler_zx_run__Diagnostic(span, code, value_1, stage, value_4, value_6);
+    } else if ((int64_t)(rejection.instruction).length == 0LL) {
+        String value_9 = StringLiteral("%s for procedure %.*s is invalid: %.*s");
+        uint8_t* value_10 = (void *)0;
+        {
+            String value_12 = value_9;
+            value_10 = ((StaticText*)(&(value_12)))->data;
+        }
+        int32_t value_13 = (int32_t)((int64_t)(rejection.procedure).length);
+        String* value_14 = &(rejection.procedure);
+        uint8_t* value_15 = (void *)0;
+        {
+            String* value_17 = value_14;
+            value_15 = ((StaticText*)(value_17))->data;
+        }
+        int32_t value_18 = (int32_t)((int64_t)(rejection.reason).length);
+        String* value_19 = &(rejection.reason);
+        uint8_t* value_20 = (void *)0;
+        {
+            String* value_22 = value_19;
+            value_20 = ((StaticText*)(value_22))->data;
+        }
+        zir_foreign_compiler_zx_run__Diagnostic(span, code, value_10, stage, value_13, value_15, value_18, value_20);
+    } else {
+        String value_23 = StringLiteral("%s for procedure %.*s is invalid at its %.*s instruction: %.*s");
+        uint8_t* value_24 = (void *)0;
+        {
+            String value_26 = value_23;
+            value_24 = ((StaticText*)(&(value_26)))->data;
+        }
+        int32_t value_27 = (int32_t)((int64_t)(rejection.procedure).length);
+        String* value_28 = &(rejection.procedure);
+        uint8_t* value_29 = (void *)0;
+        {
+            String* value_31 = value_28;
+            value_29 = ((StaticText*)(value_31))->data;
+        }
+        int32_t value_32 = (int32_t)((int64_t)(rejection.instruction).length);
+        String* value_33 = &(rejection.instruction);
+        uint8_t* value_34 = (void *)0;
+        {
+            String* value_36 = value_33;
+            value_34 = ((StaticText*)(value_36))->data;
+        }
+        int32_t value_37 = (int32_t)((int64_t)(rejection.reason).length);
+        String* value_38 = &(rejection.reason);
+        uint8_t* value_39 = (void *)0;
+        {
+            String* value_41 = value_38;
+            value_39 = ((StaticText*)(value_41))->data;
+        }
+        zir_foreign_compiler_zx_run__Diagnostic(span, code, value_24, stage, value_27, value_29, value_32, value_34, value_37, value_39);
+    }
+}
+
 int32_t
 ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, int32_t optimize, ZxLowerOwner* owner)
 {
@@ -1389,88 +1522,174 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
     LirProgram value_18 = *(view);
     LirDiagnostic diagnostic = compiler_lowered_verify_LirVerify(value_18, compiler_lowered_ir_LirDefaultLimits());
     if (((LirProblem)(diagnostic.problem)) != ((LirProblem)(0))) {
-        ZirSourceSpan value_19 = compiler_zx_run_LowerDiagnosticSpan(*(view), diagnostic);
-        String value_20 = StringLiteral("assembly.verify");
-        uint8_t* value_21 = (void *)0;
+        LirProgram value_19 = *(view);
+        LirDiagnostic value_20 = diagnostic;
+        String value_21 = StringLiteral("assembly.verify");
+        uint8_t* value_22 = (void *)0;
         {
-            String value_23 = value_20;
-            value_21 = ((StaticText*)(&(value_23)))->data;
+            String value_24 = value_21;
+            value_22 = ((StaticText*)(&(value_24)))->data;
         }
-        String value_24 = StringLiteral("lowered IR rejected: problem=%d function=%d block=%d instruction=%d value=%d origin=%d");
-        uint8_t* value_25 = (void *)0;
+        String value_25 = StringLiteral("lowered IR");
+        uint8_t* value_26 = (void *)0;
         {
-            String value_27 = value_24;
-            value_25 = ((StaticText*)(&(value_27)))->data;
+            String value_28 = value_25;
+            value_26 = ((StaticText*)(&(value_28)))->data;
         }
-        zir_foreign_compiler_zx_run__Diagnostic(value_19, value_21, value_25, (int32_t)(((LirProblem)(diagnostic.problem))), diagnostic.function, diagnostic.block, diagnostic.instruction, diagnostic.value, diagnostic.origin);
+        compiler_zx_run_LowerRejected(value_19, value_20, value_22, value_26);
         ZxLowerFree(owner);
         return 0;
     }
-    LirProgram* value_28 = &(owner->program);
-    (*value_28) = *(view);
+    LirProgram* value_29 = &(owner->program);
+    (*value_29) = *(view);
     if (optimize != 0) {
-        LirOptResult* value_29 = &(owner->optimization);
-        LirProgram value_30 = *(view);
-        LirLimits value_31 = compiler_lowered_ir_LirDefaultLimits();
-        LirOptResult value_32 = compiler_opt_LirOptBuild(&(owner->optimized), value_30, value_31, compiler_opt_LirOptDefaultOptions());
-        (*value_29) = value_32;
+        LirOptResult* value_30 = &(owner->optimization);
+        LirProgram value_31 = *(view);
+        LirLimits value_32 = compiler_lowered_ir_LirDefaultLimits();
+        LirOptResult value_33 = compiler_opt_LirOptBuild(&(owner->optimized), value_31, value_32, compiler_opt_LirOptDefaultOptions());
+        (*value_30) = value_33;
         if (((LirOptProblem)(owner->optimization.problem)) != ((LirOptProblem)(0))) {
             LirDiagnostic rejected = owner->optimization.diagnostic;
-            ZirSourceSpan value_33 = compiler_zx_run_LowerDiagnosticSpan(*(view), rejected);
-            String value_34 = StringLiteral("assembly.optimize");
-            uint8_t* value_35 = (void *)0;
-            {
-                String value_37 = value_34;
-                value_35 = ((StaticText*)(&(value_37)))->data;
-            }
-            String value_38 = StringLiteral("optimization rejected: problem=%d verifier=%d function=%d block=%d instruction=%d value=%d origin=%d");
-            uint8_t* value_39 = (void *)0;
-            {
-                String value_41 = value_38;
-                value_39 = ((StaticText*)(&(value_41)))->data;
-            }
-            zir_foreign_compiler_zx_run__Diagnostic(value_33, value_35, value_39, (int32_t)(((LirOptProblem)(owner->optimization.problem))), (int32_t)(((LirProblem)(rejected.problem))), rejected.function, rejected.block, rejected.instruction, rejected.value, rejected.origin);
-            ZxLowerFree(owner);
-            return 0;
-        }
-        LirProgram* value_42 = &(owner->program);
-        LirProgram value_43 = compiler_opt_LirOptProgram(&(owner->optimized));
-        (*value_42) = value_43;
-        int32_t* value_44 = &(owner->has_optimization);
-        (*value_44) = 1;
-    }
-    {
-        int32_t range_first_33 = 0;
-        int32_t range_last_33 = (int32_t)((uint32_t)(link->import_count) - 1u);
-        int32_t i = range_first_33;
-        if (i <= range_last_33) for (;;) {
-            ZxImportRoot* root = &(link->imports[i]);
-            bool value_45 = compiler_zx_run_HasModuleImport(&(owner->program), root);
-            if (!value_45) {
-                String value_46 = StringLiteral("<command>");
-                uint8_t* value_47 = (void *)0;
+            if (((LirProblem)(rejected.problem)) != ((LirProblem)(0))) {
+                int32_t* value_34 = &(rejected.block);
+                (*value_34) = -1;
+                int32_t* value_35 = &(rejected.instruction);
+                (*value_35) = -1;
+                LirProgram value_36 = *(view);
+                LirDiagnostic value_37 = rejected;
+                String value_38 = StringLiteral("assembly.optimize");
+                uint8_t* value_39 = (void *)0;
                 {
-                    String value_49 = value_46;
-                    value_47 = ((StaticText*)(&(value_49)))->data;
+                    String value_41 = value_38;
+                    value_39 = ((StaticText*)(&(value_41)))->data;
                 }
-                ZirSourceSpan value_50 = zir_foreign_compiler_zx_run__Span(value_47, 1, 1);
-                String value_51 = StringLiteral("zx.module-import");
+                String value_42 = StringLiteral("optimized IR");
+                uint8_t* value_43 = (void *)0;
+                {
+                    String value_45 = value_42;
+                    value_43 = ((StaticText*)(&(value_45)))->data;
+                }
+                compiler_zx_run_LowerRejected(value_36, value_37, value_39, value_43);
+            } else {
+                ZirSourceSpan value_46 = compiler_zx_run_LowerDiagnosticSpan(*(view), rejected);
+                String value_47 = StringLiteral("assembly.optimize");
+                uint8_t* value_48 = (void *)0;
+                {
+                    String value_50 = value_47;
+                    value_48 = ((StaticText*)(&(value_50)))->data;
+                }
+                String value_51 = StringLiteral("optimization stopped: %s");
                 uint8_t* value_52 = (void *)0;
                 {
                     String value_54 = value_51;
                     value_52 = ((StaticText*)(&(value_54)))->data;
                 }
-                String value_55 = StringLiteral("module import is not reachable: %s:%s");
+                LirOptProblem value_55 = (LirOptProblem)((LirOptProblem)(owner->optimization.problem));
                 uint8_t* value_56 = (void *)0;
                 {
-                    String value_58 = value_55;
-                    value_56 = ((StaticText*)(&(value_58)))->data;
+                    LirOptProblem value_58 = (LirOptProblem)(value_55);
+                    if (value_58 == ((LirOptProblem)(1))) {
+                        String value_59 = StringLiteral("the optimizer was given no program to own");
+                        uint8_t* value_60 = (void *)0;
+                        {
+                            String value_62 = value_59;
+                            value_60 = ((StaticText*)(&(value_62)))->data;
+                        }
+                        value_56 = value_60;
+                        goto value_57;
+                    }
+                    if (value_58 == ((LirOptProblem)(2))) {
+                        String value_63 = StringLiteral("the optimization options are invalid");
+                        uint8_t* value_64 = (void *)0;
+                        {
+                            String value_66 = value_63;
+                            value_64 = ((StaticText*)(&(value_66)))->data;
+                        }
+                        value_56 = value_64;
+                        goto value_57;
+                    }
+                    if (value_58 == ((LirOptProblem)(5))) {
+                        String value_67 = StringLiteral("the program exceeds an optimization limit");
+                        uint8_t* value_68 = (void *)0;
+                        {
+                            String value_70 = value_67;
+                            value_68 = ((StaticText*)(&(value_70)))->data;
+                        }
+                        value_56 = value_68;
+                        goto value_57;
+                    }
+                    if (value_58 == ((LirOptProblem)(6))) {
+                        String value_71 = StringLiteral("memory ran out");
+                        uint8_t* value_72 = (void *)0;
+                        {
+                            String value_74 = value_71;
+                            value_72 = ((StaticText*)(&(value_74)))->data;
+                        }
+                        value_56 = value_72;
+                        goto value_57;
+                    }
+                    if (value_58 == ((LirOptProblem)(7))) {
+                        String value_75 = StringLiteral("the optimized program could not be encoded");
+                        uint8_t* value_76 = (void *)0;
+                        {
+                            String value_78 = value_75;
+                            value_76 = ((StaticText*)(&(value_78)))->data;
+                        }
+                        value_56 = value_76;
+                        goto value_57;
+                    }
+                    String value_79 = StringLiteral("the optimizer failed");
+                    uint8_t* value_80 = (void *)0;
+                    {
+                        String value_82 = value_79;
+                        value_80 = ((StaticText*)(&(value_82)))->data;
+                    }
+                    value_56 = value_80;
+                value_57: ;
                 }
-                zir_foreign_compiler_zx_run__Diagnostic(value_50, value_52, value_56, root->module, root->function);
+                zir_foreign_compiler_zx_run__Diagnostic(value_46, value_48, value_52, value_56);
+            }
+            ZxLowerFree(owner);
+            return 0;
+        }
+        LirProgram* value_83 = &(owner->program);
+        LirProgram value_84 = compiler_opt_LirOptProgram(&(owner->optimized));
+        (*value_83) = value_84;
+        int32_t* value_85 = &(owner->has_optimization);
+        (*value_85) = 1;
+    }
+    {
+        int32_t range_first_40 = 0;
+        int32_t range_last_40 = (int32_t)((uint32_t)(link->import_count) - 1u);
+        int32_t i = range_first_40;
+        if (i <= range_last_40) for (;;) {
+            ZxImportRoot* root = &(link->imports[i]);
+            bool value_86 = compiler_zx_run_HasModuleImport(&(owner->program), root);
+            if (!value_86) {
+                String value_87 = StringLiteral("<command>");
+                uint8_t* value_88 = (void *)0;
+                {
+                    String value_90 = value_87;
+                    value_88 = ((StaticText*)(&(value_90)))->data;
+                }
+                ZirSourceSpan value_91 = zir_foreign_compiler_zx_run__Span(value_88, 1, 1);
+                String value_92 = StringLiteral("zx.module-import");
+                uint8_t* value_93 = (void *)0;
+                {
+                    String value_95 = value_92;
+                    value_93 = ((StaticText*)(&(value_95)))->data;
+                }
+                String value_96 = StringLiteral("module import is not reachable: %s:%s");
+                uint8_t* value_97 = (void *)0;
+                {
+                    String value_99 = value_96;
+                    value_97 = ((StaticText*)(&(value_99)))->data;
+                }
+                zir_foreign_compiler_zx_run__Diagnostic(value_91, value_93, value_97, root->module, root->function);
                 ZxLowerFree(owner);
                 return 0;
             }
-            if (i == range_last_33) {
+            if (i == range_last_40) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);

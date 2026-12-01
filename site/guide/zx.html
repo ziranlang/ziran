@@ -43,7 +43,9 @@ the module inputs, and <code>--require-module</code>/<code>--import</code> pass 
 <p><code>[exports]</code> supplies the modules, not the roots: name every exported procedure
 with <code>--export</code>, and pass a file argument for a root that lives in a module the
 table does not list. A bundle that names both <code>--library</code> and <code>--entry</code> is
-refused with one diagnostic naming both flags.</p>
+refused with one diagnostic naming both flags. An export's parameters and result
+cross the host boundary, so one that holds a procedure value, such as a record
+with a procedure field, is refused with a diagnostic naming the export.</p>
 <p>In <code>app.zi</code>, declare the import with a <code>u64</code> instance handle followed by the
 provider's parameter types. Load the declared interface before calling it.</p>
 <pre><code class="language-ziran">using Modules :: #import &quot;std/zx_module&quot;

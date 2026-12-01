@@ -561,18 +561,37 @@ PkgOverrideIdentity :: (directory: string) -> string {
 // credentials for a private repository, the same repository is tried once
 // over the other transport. Neither attempt prompts for a password.
 PkgRemoteCapture :: (args: []string, url_index: s32) -> PkgProcessResult {
-    names: [13]string
-    values: [13]string
+    names: [14]string
+    values: [14]string
     count: s32 = PkgQuietGitEnv(names[:], values[:])
     names[count] = "GIT_TERMINAL_PROMPT"
     values[count] = "0"
     count += 1
+    if PkgGetenv("GIT_SSH_COMMAND").count == 0 && PkgGetenv("GIT_SSH").count == 0 {
+        names[count] = "GIT_SSH_COMMAND"
+        values[count] = "ssh -o BatchMode=yes -o ConnectTimeout=5"
+        count += 1
+    }
     url: string = args[url_index]
-    result: PkgProcessResult = PkgCaptureEnv(args, "", names[0:count], values[0:count])
     alternate: string = PkgAlternateURL(url)
-    if result.code == 0 || alternate.count == 0 { return result }
-    args[url_index] = alternate
+    first: string = url
+    second: string = alternate
+    if alternate.count > 0 && PkgSshUnreachable(url) {
+        first = alternate
+        second = ""
+    } else if PkgSshUnreachable(alternate) {
+        second = ""
+    }
+    args[url_index] = first
+    result: PkgProcessResult = PkgCaptureEnv(args, "", names[0:count], values[0:count])
+    PkgNoteSshUnreachable(first, result.text)
+    if result.code == 0 || second.count == 0 {
+        args[url_index] = url
+        return result
+    }
+    args[url_index] = second
     retried: PkgProcessResult = PkgCaptureEnv(args, "", names[0:count], values[0:count])
+    PkgNoteSshUnreachable(second, retried.text)
     args[url_index] = url
     if retried.code == 0 { return retried }
     PkgShowToolFailure(result.text)

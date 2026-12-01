@@ -1763,6 +1763,24 @@ SharedHeader :: (state: *State) {
     A64Load(state, 17, .{base = 17, displacement = MachinePointerHeaderShared}, 8, false)
 }
 
+PointerLock :: (state: *State, value: s32, status: s32) {
+    if state.program.executable { return }
+    AddSubImmediate(state, 17, 17, MachinePointerHeaderShared + 8, false, 1)
+    loop := state.writer.at
+    Emit(state, cast(u32)(cast(u64)0x085FFC00 | (cast(u64)17 << 5) | cast(u64)value))
+    CompareZeroBranch(state, value, loop, true, 0)
+    MoveImmediate(state, value, 1, 0)
+    Emit(state, cast(u32)(cast(u64)0x08007C00 | (cast(u64)status << 16) | (cast(u64)17 << 5) | cast(u64)value))
+    CompareZeroBranch(state, status, loop, true, 0)
+    AddSubImmediate(state, 17, 17, MachinePointerHeaderShared + 8, true, 1)
+}
+
+PointerUnlock :: (state: *State) {
+    if state.program.executable { return }
+    Emit(state, 0xD5033BBF)
+    A64Store(state, .{base = 17, displacement = MachinePointerHeaderShared + 8}, 31, 1)
+}
+
 FuelAddress :: (state: *State, symbol: s32) {
     if state.program.executable { MaterializeRelocated(state, 16, .FuelCounter, symbol); return }
     AddSubImmediate(state, 16, MachineAbiRuntimeRegister(state.program.target), MachineRuntimeFuel, false, 1)
@@ -1861,6 +1879,7 @@ ArenaAllocate :: (state: *State) -> bool {
 CreateSlot :: (state: *State, destination: s32, size: s64, size_register: s32, flags: u64,
     chain: A64Memory, chained: bool) {
     // Take a slot off the free list, or the next unused one.
+    PointerLock(state, PointerScratch, 16)
     A64Load(state, PointerScratch, .{base = 17, displacement = MachinePointerHeaderFree}, 8, false)
     saved := Probe(state)
     FreePop(state, destination)
@@ -1874,6 +1893,7 @@ CreateSlot :: (state: *State, destination: s32, size: s64, size_register: s32, f
     unused_length := Unprobe(state, saved)
     Branch(state, unused_at + unused_length, false)
     UnusedSlot(state)
+    PointerUnlock(state)
     A64Load(state, 16, .{base = 17, displacement = MachinePointerHeaderCapacity}, 8, false)
     CompareRegister(state, PointerScratch, 16, true, 1)
     TrapUnless(state, 3, NativeTrapStorage)
@@ -1943,6 +1963,7 @@ PointerCreate :: (state: *State) -> bool {
 // is no longer live, and unless its versions are used up it goes back on the
 // free list. TEMPORARY and SPARE are clobbered; x17 holds the header.
 RetireSlot :: (state: *State, entry: s32, temporary: s32, spare: s32) {
+    PointerLock(state, temporary, spare)
     A64Load(state, temporary, .{base = entry, displacement = MachinePointerEntryVersion}, 2, false)
     AddSubImmediate(state, temporary, temporary, 1, false, 1)
     A64Store(state, .{base = entry, displacement = MachinePointerEntryVersion}, temporary, 2)
@@ -1954,6 +1975,7 @@ RetireSlot :: (state: *State, entry: s32, temporary: s32, spare: s32) {
     length := Unprobe(state, saved)
     BranchCondition(state, state.writer.at + 4 + length, 2)
     FreePush(state, entry, spare)
+    PointerUnlock(state)
 }
 
 FreePush :: (state: *State, entry: s32, spare: s32) {

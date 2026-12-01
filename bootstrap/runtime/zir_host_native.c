@@ -2609,20 +2609,14 @@ native_create(void *context, const void *address, size_t bytes)
 {
     NativeInstance *instance = ((NativeInstance *)context)->root;
     unsigned char *lock = instance->pointer_header + MachinePointerHeaderBytes + 8;
-#if defined(__x86_64__)
     while(__atomic_exchange_n(lock, 1, __ATOMIC_ACQUIRE) != 0) { }
-#else
-    (void)lock;
-#endif
     NativeSlot *slots = native_slots(instance);
     uint64_t slot = native_header(instance, MachinePointerHeaderFree);
     if(slot != 0) native_set_header(instance, MachinePointerHeaderFree, slots[slot].next);
     else {
         slot = native_header(instance, MachinePointerHeaderUnused);
         if(slot >= MachinePointerCapacity) {
-#if defined(__x86_64__)
             __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
-#endif
             return 0;
         }
         native_set_header(instance, MachinePointerHeaderUnused, slot + 1);
@@ -2631,9 +2625,7 @@ native_create(void *context, const void *address, size_t bytes)
     slots[slot].size = bytes;
     slots[slot].flags = MachinePointerLive;
     slots[slot].next = 0;
-#if defined(__x86_64__)
     __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
-#endif
     return (slot << MachinePointerSlotShift) | ((uint64_t)slots[slot].version << MachinePointerVersionShift);
 }
 

@@ -400,7 +400,7 @@ AssemblyOutputs* compiler_inline_asm_CheckedOutputs(ZirModule* module, ZirFuncti
 void compiler_inline_asm_AssemblyHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* args, uint8_t* available);
 bool compiler_inline_asm_CheckRegion(ZirFunction* fn, ZirTarget target, Parameter* parameter, uint8_t* size, uint8_t* address, size_t length);
 void compiler_inline_asm_CheckFailure(void* out, ZirFunction* fn, Assembly* assembly, uint8_t* what);
-void compiler_inline_asm_AssemblyCheck(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, AssemblyOutputs* outputs);
+bool compiler_inline_asm_AssemblyCheck(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, AssemblyOutputs* outputs);
 uint8_t* compiler_inline_asm_LzcntCpuid(void);
 void compiler_inline_asm_AssemblyPredicate(void* out, Assembly* assembly);
 void compiler_inline_asm_EmitHelperArguments(void* out, ZirFunction* fn, ZirTarget target, Parameters* parameters, uint8_t* available);

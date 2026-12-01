@@ -32,6 +32,18 @@ TypeFromValue :: (Pair: *$T) -> T {
     return result
 }
 
+
+// A pointer-to-array parameter: the assembly walks the words in place.
+SumWords :: (words: *u32, count: usize) -> u32 #asm("x86_64", "movq %[words], %%rsi\n\tmovq %[count], %%rcx\n\txorl %[out], %[out]\n\t0:\n\ttestq %%rcx, %%rcx\n\tje 1f\n\taddl 0(%%rsi), %[out]\n\taddq $4, %%rsi\n\tdecq %%rcx\n\tjmp 0b\n\t1:", "=r", "r;r", "cc;memory;rsi;rcx", "") {
+    total: u32
+    i: usize
+    while i < count {
+        total += (words)[i]
+        i += 1
+    }
+    return total
+}
+
 // A private generic dependency must retain its native variant when imported.
 #scope_file
 PrivateIncrement :: (value: $T) -> T #asm("x86_64", "add $1, %[out]", "=r", "0", "cc", "") { return value + 1 }

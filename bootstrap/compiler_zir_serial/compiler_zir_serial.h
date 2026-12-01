@@ -113,6 +113,12 @@ typedef struct ParserArray2560_u8 ParserArray2560_u8;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_SaveSite
+#define ZIRAN_TYPE_FORWARD_SaveSite
+typedef struct SaveSite SaveSite;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_DescribeFields
 #define ZIRAN_CALLABLE_DescribeFields
 typedef size_t (*DescribeFields)(void*, Field*);
@@ -298,6 +304,16 @@ struct ParserArray2_s32 {
 
 struct ParserArray2560_u8 {
     uint8_t items[2560];
+};
+#endif
+#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
+
+struct SaveSite {
+    uint8_t* construct;
+    uint8_t* name;
+    uint8_t* procedure;
+    uint8_t* module;
+    ZirSourceSpan span;
 };
 #endif
 int32_t compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out);

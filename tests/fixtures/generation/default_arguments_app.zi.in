@@ -52,6 +52,10 @@ LocalRecordDefault :: (packet: *LocalPacket(s32), extra: s32 = 2,
     if label != "LocalPacket(s32)" { return 0 }
     return packet.value + extra
 }
+LocalGenericRecordDefault :: (first: $T, packet: *LocalPacket(s32),
+                              extra: s32 = 2) -> s32 {
+    return packet.value + extra
+}
 #program_export
 Answer :: () -> s32 {
     if Offset(extra = 2) != FROM_RUN { return 0 }
@@ -100,8 +104,11 @@ Answer :: () -> s32 {
     if Shadowed(Zero) != 7 { return 0 }
     local: LocalPacket(s32) = .{value = 40}
     if LocalRecordDefault(*local) != 42 ||
-       LocalRecordDefault(*local, extra = 3) != 43 { return 0 }
+       LocalRecordDefault(*local, extra = 3) != 43 ||
+       LocalGenericRecordDefault(typed, *local) != 42 { return 0 }
     imported: Containers.Packet(s32) = .{value = 2}
+    if GenericRecordDefault(typed, *imported, extra = 40) != 42 ||
+       Library.GenericRecordDefault(typed, *imported) != 4 { return 0 }
     if ImportedRecordDefault(*imported) != 42 ||
        Library.ImportedRecordDefault(*imported, extra = 3) != 5 { return 0 }
     nested: Containers.Packet(Containers.Packet(s32))

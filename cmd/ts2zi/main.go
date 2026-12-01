@@ -127,6 +127,14 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
 		return frontendError{code: "ts2zi.native.api", message: "use API discovery or supply native declarations"}
 	}
+	if globals != "" {
+		var err error
+		globals, err = filepath.Abs(globals)
+		if err != nil {
+			return err
+		}
+		globals = filepath.ToSlash(globals)
+	}
 	if apiTool != "" {
 		directory, err := os.MkdirTemp("", "ts2zi-api-")
 		if err != nil {
@@ -134,7 +142,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		}
 		defer os.RemoveAll(directory)
 		var projected string
-		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, nativeModules, cliNativeDiscovery(ctx, apiTool, native))
+		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, cliNativeDiscovery(ctx, apiTool, native))
 		if err != nil {
 			return err
 		}
@@ -151,14 +159,6 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		if err != nil {
 			return err
 		}
-	}
-	if globals != "" {
-		var err error
-		globals, err = filepath.Abs(globals)
-		if err != nil {
-			return err
-		}
-		globals = filepath.ToSlash(globals)
 	}
 	if fixes.enabled {
 		return fixProject(ctx, fs, project, root, sources, globals, imports, nativeModules, fixes)

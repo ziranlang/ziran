@@ -45,7 +45,9 @@ ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, paths: **u
     count: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ResolveTypeScriptImport";
 ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
     defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadDeclarations";
-CheckProgramDeclarations :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckProgramDeclarations";
+ProgramsLoadProjectedDeclarations :: (set: *IR.ProgramSet, root: *u8, paths: **u8, path_count: s32,
+    defines: **u8, define_count: s32, inputs: **u8, input_count: s32, sources: *u8, request: *u8) -> s32 #foreign compiler;
+CheckProjectedDeclarations :: (programs: **IR.ZirProgram, count: s32, request: *u8) -> s32 #foreign compiler;
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
 CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
 SourceOverlayBegin :: (path: *u8, source: *u8, count: usize) -> s32 #foreign compiler "SourceOverlayBegin";
@@ -315,9 +317,9 @@ ModuleSelected :: (name: *u8) -> s32 {
 // Options may follow the input files: move every option, with its value, in
 // front of them so `ziran api app.zi --module NAME` reads as written.
 OptionsFirst :: (argc: s32, argv: **u8) {
-    valued: [12]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
+    valued: [14]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
         CStr("--module"), CStr("--symbol"), CStr("--max-symbols"), CStr("--max-bytes"),
-        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out"), CStr("--typescript-views")}
+        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out"), CStr("--typescript-views"), CStr("--typescript-sources"), CStr("--typescript-type-request")}
     ordered := cast(**u8)calloc(cast(usize)argc + 1, size_of(*u8))
     if ordered == null { return }
     defer free(cast(*void)ordered)
@@ -1313,6 +1315,8 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     typescript_inputs: s32 = 0
     typescript_check_inputs: s32 = 0
     typescript_views: *u8 = null
+    typescript_sources: *u8 = null
+    typescript_type_request: *u8 = null
     output_directory: *u8 = null
     result: s32 = 1
     set: IR.ProgramSet = .{}
@@ -1325,12 +1329,14 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     module_path_count: s32 = 0
     api_output = StandardOutput()
     SetFormatArguments(argc, argv)
-    options: [19]CLI.CommandOption = .{
+    options: [21]CLI.CommandOption = .{
         .{name = CStr("--json"), flag = *(json)},
         .{name = CStr("--typescript"), flag = *(typescript)},
         .{name = CStr("--typescript-inputs"), flag = *typescript_inputs},
         .{name = CStr("--typescript-check-inputs"), flag = *typescript_check_inputs},
         .{name = CStr("--typescript-views"), value = *typescript_views},
+        .{name = CStr("--typescript-sources"), value = *typescript_sources},
+        .{name = CStr("--typescript-type-request"), value = *typescript_type_request},
         .{name = CStr("--out"), value = *(output_directory)},
         .{name = CStr("--target"), value = *(target)},
         .{name = CStr("--target-os"), value = *target_os_name},
@@ -1359,7 +1365,8 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     }
     if (typescript != 0 && (output_directory == null || output_directory[0] == 0 || json != 0 ||
         filter_module != null || filter_symbol != null || imports_only != 0 || max_symbols != null || max_bytes != null)) ||
-        (typescript == 0 && (output_directory != null || typescript_views != null)) {
+        (typescript == 0 && (output_directory != null || typescript_views != null)) ||
+        ((typescript_sources != null || typescript_type_request != null) && typescript_views == null) {
         Usage()
         return 2
     }
@@ -1403,9 +1410,9 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
         return WriteTypeScriptInputs(*set)
     }
     if typescript_views != null {
-        if ProgramsLoadDeclarations(*set, root, module_paths, module_path_count,
-                cast(**u8)*defines[0], define_count, inputs, argc - first_file) == 0 ||
-            CheckProgramDeclarations(set.programs, set.count) == 0 { return result }
+        if ProgramsLoadProjectedDeclarations(*set, root, module_paths, module_path_count,
+                cast(**u8)*defines[0], define_count, inputs, argc - first_file, typescript_sources, typescript_type_request) == 0 ||
+            CheckProjectedDeclarations(set.programs, set.count, typescript_type_request) == 0 { return result }
     } else {
         if ProgramsLoadWithDefines(*set, root, module_paths, module_path_count,
                 cast(**u8)*defines[0], define_count, inputs, argc - first_file) == 0 ||

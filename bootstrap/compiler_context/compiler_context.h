@@ -20,6 +20,8 @@ void CompilerEmitMessage(CompilerMessage* message);
 void CompilerEmitPhase(CompilerMessageKind kind, int32_t status, int32_t program_count);
 CompilerContext* CompilerContextCurrent(void);
 CompilerContext* CompilerContextSelect(CompilerContext* context_local);
+uint8_t* SetTypeScriptProjectionRequest(uint8_t* path);
+uint8_t* TypeScriptProjectionRequest(void);
 uint64_t CompilerThreadIdentity(CompilerThread* thread);
 uint64_t CompilerContextIdentity(void);
 CompilerContext* CompilerContextOpen(void);

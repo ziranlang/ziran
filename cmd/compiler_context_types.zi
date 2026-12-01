@@ -21,6 +21,7 @@ CompilerContext :: struct {
     lock: u8
     references: usize
     identity: u64
+    typescript_projection_request: *u8
 }
 
 CompilerKeptText :: struct {

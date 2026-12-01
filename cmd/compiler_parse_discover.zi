@@ -107,6 +107,7 @@ compile_literal :: (value: *CompileValue) -> *u8 {
     return ifx value.kept != null then value.kept else *value.spelling.items[0]
 }
 EvaluateRecordInsert :: (module: *IR.ZirModule, owner: *IR.ZirModule, parameters: *u8, arguments: *u8, source: *u8, span: IR.ZirSourceSpan, result: *CompileValue) -> s32 #foreign compiler "EvaluateRecordInsert";
+RequireTypeScriptStorageType :: (module: *IR.ZirModule, type: *u8) #foreign compiler;
 CheckRecordTypeArgument :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "CheckRecordTypeArgument";
 CheckRecordValueArgument :: (module: *IR.ZirModule, type: *u8, value: *CompileValue) -> s32 #foreign compiler "CheckRecordValueArgument";
 compile_type_value :: (type: *u8, value: *CompileValue) -> s32 #foreign compiler "private_parse_compile_type_value";
@@ -2178,6 +2179,7 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
         value := *actual[i].items[0]
         evaluated: CompileValue
         if colon == null && (module == null || CheckRecordTypeArgument(module, value) == 0) {
+            RequireTypeScriptStorageType(module, value)
             die_at(span, ParserCString("invalid record type argument for %s: unknown stored type %s"), *parameters[i].items[0], value); unreachable
         }
         if colon != null {

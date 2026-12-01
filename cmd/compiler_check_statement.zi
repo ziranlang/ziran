@@ -35,6 +35,7 @@ SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 StmtReset :: (stmt: *IR.ZirStmt) #foreign compiler "StmtReset";
 SubstituteGenericType :: (source: *u8, output: *u8, capacity: usize, params: *CheckArray128_u8, actual: *CheckArray128_u8, count: s32) -> s32 #foreign compiler "SubstituteGenericType";
 TypeFieldLine :: (field: *IR.ZirTypeField, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "TypeFieldLine";
+RequireTypeScriptStorageType :: (module: *IR.ZirModule, type: *u8) #foreign compiler;
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
 array_capacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
@@ -155,6 +156,7 @@ storage_type_error :: (module: *IR.ZirModule, source: *u8, path: *RecordPath, in
         if ((detail != cast(*u8)((null))) && (detail_capacity > cast(usize)(0))) {
             copy_text(detail, detail_capacity, cast(*u8)(*((type_storage_0[0]).items)))
         }
+        RequireTypeScriptStorageType(module, *type_storage_0[0].items[0])
         return CheckCString("unknown stored type")
     }
     if ((record).is_record_template != 0) {

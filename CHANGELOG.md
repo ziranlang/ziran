@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- c2zi converts complete system-header structs the program names, such as struct tm, and gmtime, localtime, mktime and asctime on them; go2zi keeps record pointers passed through void* C ABI slots.
+- c2zi converts array fields in record initializers to element-typed, zero-padded array literals.
+
 - A global record initialized by a function call no longer fails with
   "initializer field type mismatch" when the record has a `bool` field.
 - Plain TypeScript modules can call closures that another module exports.

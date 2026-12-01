@@ -52,8 +52,16 @@ type lowerer struct {
 	zeroFactories    map[string]string
 	used             map[string]bool
 	globals          string
+	nativeText       bool
+	stringLiterals   map[string]string
+	stringUnits      []uint16
+	stringIndex      bool
+	managed          *managedProject
+	frame            *managedFrame
 	optionalFields   bool
 	optionalBindings map[*ast.Symbol]bool
+	scalarValues     bool
+	result           *checker.Type
 	genericTypes     map[*ast.Symbol]bool
 	genericInputs    bool
 	output           *moduleOutput
@@ -71,7 +79,7 @@ type emittedAlias struct {
 	public bool
 }
 
-func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites) ([]moduleOutput, error) {
+func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites, entry string) ([]moduleOutput, error) {
 	var files []*ast.SourceFile
 	paths := make(map[tspath.RootedFilePath]string)
 	used := make(map[string]tspath.RootedFilePath)
@@ -116,6 +124,13 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		files = append(files, file)
 	}
 	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
+	nativeText := usesNativeText(ctx, program, files, globals, nativeModules)
+	var stringUnits []uint16
+	var managed *managedProject
+	if !nativeText {
+		stringUnits = projectStringUnits(files)
+		managed = discoverManaged(ctx, program, files, paths, entry)
+	}
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
@@ -138,7 +153,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 				}
 			}
 		}
-		output, err := lowerModule(ctx, program, file, paths, globals, nativeModules, rewrites, projectRecords)
+		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed)
 		if err != nil {
 			return err
 		}
@@ -155,7 +170,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	return outputs, nil
 }
 
-func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string) (moduleOutput, error) {
+func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeText bool, stringUnits []uint16, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string, managed *managedProject) (moduleOutput, error) {
 	output := moduleOutput{Source: file.FileName().AsString(), Path: paths[file.FileName()]}
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
@@ -163,7 +178,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
-		globals: globals, output: &output,
+		globals: globals, nativeText: nativeText, stringUnits: stringUnits, managed: managed, output: &output,
 	}
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
@@ -173,6 +188,12 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	l.collectProgramExports()
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
+			continue
+		}
+		if node.Kind == ast.KindTypeAliasDeclaration && l.valueTagged(l.check.GetTypeAtLocation(node.Type())) {
+			continue
+		}
+		if node.Kind == ast.KindInterfaceDeclaration && l.managedValueType(l.check.GetTypeAtLocation(node.Name())) {
 			continue
 		}
 		if node.Kind == ast.KindTypeAliasDeclaration && node.Type().Kind == ast.KindTypeLiteral {
@@ -186,11 +207,21 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.line(node, scope)
 		l.declaration(node)
 	}
-	if len(l.aliases) > 0 || l.optionalFields {
+	if len(l.aliases) > 0 || l.optionalFields || l.scalarValues || l.managed != nil {
 		var prefix strings.Builder
-		lines := make([]sourceSpan, 0, 2+2*len(l.aliases)+len(output.Lines))
+		lines := make([]sourceSpan, 0, 4+2*len(l.aliases)+len(output.Lines))
 		if l.optionalFields {
 			prefix.WriteString("#scope_module\n__ts_optional :: #import \"std/option\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
+		if l.scalarValues {
+			prefix.WriteString("#scope_module\n__ts_values :: #import \"std/typescript_values\";\n")
+			span := l.span(file.AsNode())
+			lines = append(lines, span, span)
+		}
+		if l.managed != nil {
+			prefix.WriteString("#scope_module\n__ts_objects :: #import \"std/typescript_objects\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
@@ -423,6 +454,20 @@ func nativeScalar(name string) bool {
 	}
 }
 
+func (l *lowerer) javaScriptArray(t *checker.Type) bool {
+	if l.nativeText || t == nil {
+		return false
+	}
+	if t.Flags()&checker.TypeFlagsUnion != 0 {
+		return slices.ContainsFunc(t.Types(), l.javaScriptArray)
+	}
+	return t.IsTupleType() || l.check.IsArrayType(t)
+}
+
+func (l *lowerer) arrayLowering(node *ast.Node) string {
+	return l.fail(node, "lower.javascript_array", "JavaScript array lowering is pending. Use NativeSlice<T> for a borrowed native slice")
+}
+
 func (l *lowerer) nativeArray(node *ast.Node, args []*ast.Node) string {
 	if len(args) != 2 {
 		return l.fail(node, "native.array_extent", "NativeArray requires an element type and a bigint extent")
@@ -541,20 +586,29 @@ func (l *lowerer) nativeArrayElement(expr *ast.Node) *ast.Node {
 }
 
 func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
+	if l.javaScriptArray(t) {
+		return l.arrayLowering(node)
+	}
+	if l.nativeText && (scalarKinds(t)&(scalarNull|scalarUndefined) != 0) {
+		return l.fail(node, "native.dynamic_type", l.check.TypeToString(t)+" requires a native optional field or parameter")
+	}
+	if l.valueTagged(t) {
+		return l.scalarOperation("Value")
+	}
 	flags := t.Flags()
 	switch {
-	case l.globals != "" && flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0:
+	case l.globals != "" && flags&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0:
 		return l.fail(node, "native.dynamic_type", l.check.TypeToString(t)+" has no native checked representation")
 	case flags&checker.TypeFlagsEnumLike != 0:
 		return l.fail(node, "lower.enum", "enum values require an explicit native type")
-	case flags&checker.TypeFlagsNumberLike != 0:
+	case scalarKinds(t) == scalarNumber:
 		return "float64"
 	case l.globals != "" && flags&checker.TypeFlagsBigIntLike != 0:
 		return l.fail(node, "native.integer_width", "specify the native integer type with its width and signedness")
 	case flags&checker.TypeFlagsBooleanLike != 0:
 		return "bool"
-	case flags&checker.TypeFlagsStringLike != 0:
-		return "string"
+	case scalarKinds(t) == scalarString:
+		return l.stringType()
 	case flags&checker.TypeFlagsVoid != 0:
 		return "void"
 	default:
@@ -563,17 +617,24 @@ func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
 }
 
 func (l *lowerer) typeNode(node *ast.Node) string {
+	typ := l.check.GetTypeAtLocation(node)
+	if l.javaScriptArray(typ) {
+		return l.arrayLowering(node)
+	}
+	if l.managedValueType(typ) {
+		return l.scalarOperation("Value")
+	}
 	switch node.Kind {
 	case ast.KindAnyKeyword, ast.KindUnknownKeyword, ast.KindUndefinedKeyword:
 		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
-	case ast.KindLiteralType:
-		if node.AsLiteralTypeNode().Literal.Kind == ast.KindNullKeyword {
-			return l.resolvedType(node, l.check.GetTypeAtLocation(node))
-		}
-		return l.unsupported(node, "literal_type")
+	case ast.KindLiteralType, ast.KindUnionType:
+		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 	case ast.KindNumberKeyword, ast.KindBigIntKeyword, ast.KindBooleanKeyword, ast.KindStringKeyword, ast.KindVoidKeyword:
 		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 	case ast.KindTypeReference:
+		if taggedScalar(typ) {
+			return l.resolvedType(node, typ)
+		}
 		ref := node.AsTypeReferenceNode()
 		if name := l.contractName(ref.TypeName); name != "" {
 			return l.fail(node, "contract.type", name+" requires its native declaration form")
@@ -617,6 +678,11 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 			types[i] = l.typeNode(arg)
 		}
 		return name + "(" + strings.Join(types, ", ") + ")"
+	case ast.KindTypePredicate:
+		if node.AsTypePredicateNode().AssertsModifier == nil {
+			return "bool"
+		}
+		return "void"
 	case ast.KindParenthesizedType:
 		return l.typeNode(node.Type())
 	case ast.KindFunctionType:
@@ -627,10 +693,7 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 	case ast.KindTypeLiteral:
 		return l.recordType(node, publicSignature(node))
 	case ast.KindArrayType:
-		if l.globals != "" {
-			return "[]" + l.typeNode(node.AsArrayTypeNode().ElementType)
-		}
-		return l.unsupported(node, "array_type")
+		return "[]" + l.typeNode(node.AsArrayTypeNode().ElementType)
 	case ast.KindTupleType:
 		elems := node.AsTupleTypeNode().Elements.Nodes
 		if len(elems) == 0 {
@@ -775,7 +838,11 @@ func (l *lowerer) recordType(node *ast.Node, public bool) string {
 func (l *lowerer) recordField(member *ast.Node) string {
 	fieldType := l.memberType(member)
 	if member.QuestionToken() != nil {
-		fieldType = l.optionType(fieldType)
+		if !l.nativeText && member.Kind == ast.KindPropertySignature && scalarKinds(l.check.GetTypeAtLocation(member.Type())) != 0 {
+			fieldType = l.scalarOperation("PropertySlot")
+		} else {
+			fieldType = l.optionType(fieldType)
+		}
 	}
 	return l.name(member.Name()) + ": " + fieldType
 }

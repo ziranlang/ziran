@@ -20,6 +20,7 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
     native_count: s64 = 0
     setting_count: s64 = 0
     root := ""
+    entry := ""
     target := ifx PkgEndsWith(arguments[0], "/zi2c") then "c" else ifx PkgEndsWith(arguments[0], "/zi2go") then "go" else "zx"
     diagnostic := ""
     cursor: s64 = 1
@@ -29,6 +30,9 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
         if argument == "--root" && cursor + 1 < arguments.count {
             cursor += 1
             root = arguments[cursor]
+        } else if argument == "--entry" && cursor + 1 < arguments.count {
+            cursor += 1
+            entry = arguments[cursor]
         } else if (argument == "--module-path" || argument == "--define" ||
                    argument == "--target-os" || argument == "--target-cpu") && cursor + 1 < arguments.count {
             settings[setting_count] = argument
@@ -40,7 +44,7 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
             target = arguments[cursor]
         } else if argument.count > 9 && argument[:9] == "--target=" { target = argument[9:] }
         else if argument == "--diagnostics=json" || argument == "--diagnostics=text" { diagnostic = argument }
-        else if argument == "-o" || argument == "--entry" ||
+        else if argument == "-o" ||
                   argument == "--bind" || argument == "--bind-host" || argument == "--module" ||
                   argument == "--native-artifact" || argument == "--native-platform" || argument == "--out" ||
                   argument == "--symbol" || argument == "--max-bytes" || argument == "--max-symbols" || argument == "--emit" {
@@ -115,13 +119,18 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
     output := PkgJoin(stage, "/source")
     checker := PkgJoin(tool_directory, "/zi2zir")
     globals := PkgJoin(declarations, "/native.d.ts")
-    convert := PkgStrings(15 + setting_count + source_count + discovered_count)
-    if convert.count != 15 + setting_count + source_count + discovered_count { return PkgFail("cannot allocate converter arguments") }
+    convert_count := 15 + setting_count + source_count + discovered_count + (ifx entry.count != 0 then 2 else 0)
+    convert := PkgStrings(convert_count)
+    if convert.count != convert_count { return PkgFail("cannot allocate converter arguments") }
     initial := string.[converter, "--out", output, "--check-tool", checker, "--native-globals", globals, "--api-tool", api,
         "--module-path", root, "--native-target", target, ifx configured then "--project" else "--root",
         ifx configured then configuration else root]
     at: s64 = 0
     for value: initial { convert[at] = value; at += 1 }
+    if entry.count != 0 {
+        convert[at] = "--entry"; at += 1
+        convert[at] = entry; at += 1
+    }
     for value: settings[:setting_count] { convert[at] = value; at += 1 }
     for source: sources[:source_count] { convert[at] = source; at += 1 }
     start: s64 = 0

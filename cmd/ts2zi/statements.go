@@ -39,14 +39,55 @@ func (l *lowerer) function(node *ast.Node) {
 		l.checkModificationBindings(node)
 		modification = " #modify (" + l.expression(predicate) + ")"
 	}
+	name := l.declaredName(node.Name())
+	bodyName := name
+	entry := l.managedEntry(node)
+	if entry {
+		bodyName = "__ts_body_" + name
+	}
+	if l.managed != nil {
+		context := "__ts_execution: *" + l.scalarOperation("Context")
+		if len(node.Parameters()) != 0 {
+			context += ", "
+		}
+		signature = "(" + context + signature[1:]
+	}
 	if spec, exported := l.programExports[node]; exported {
 		l.line(spec.declaration, "#program_export "+quoteZiran(spec.name))
 	}
-	l.line(node, l.declaredName(node.Name())+" :: "+signature+modification+" {")
+	l.line(node, bodyName+" :: "+signature+modification+" {")
+	prior := l.result
+	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
+	defer func() { l.result = prior }()
+	outer := l.body
+	var lines []emittedLine
+	if l.managed != nil {
+		l.body = &lines
+		l.frame = &managedFrame{bindings: make(map[*ast.Symbol]int)}
+		for _, parameter := range node.Parameters() {
+			symbol := l.check.GetSymbolOfDeclaration(parameter)
+			if l.managedValueType(l.declaredType(symbol)) {
+				l.line(parameter, "unused "+l.rootBinding(parameter, symbol, l.reference(parameter.Name())))
+			}
+		}
+	}
 	for _, statement := range statements {
 		l.statement(statement)
 	}
+	l.implicitReturn(node)
+	if l.managed != nil {
+		l.body = outer
+		l.line(node, fmt.Sprintf("__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, %d)", l.frame.slots))
+		l.line(node, "defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)")
+		for _, line := range lines {
+			l.writeLine(line)
+		}
+		l.frame = nil
+	}
 	l.line(decl.Body, "}")
+	if entry {
+		l.emitManagedEntry(node, name)
+	}
 }
 
 func (l *lowerer) procedureType(node *ast.Node) string {
@@ -67,17 +108,24 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 	params := make([]string, 0, len(node.Parameters()))
 	for _, param := range node.Parameters() {
 		p := param.AsParameterDeclaration()
-		if p.DotDotDotToken != nil || (p.QuestionToken != nil && p.Type == nil) {
+		if p.DotDotDotToken != nil {
 			return l.unsupported(param, "parameter")
 		}
 		var typ string
-		if p.Type != nil {
+		if p.QuestionToken != nil {
+			if l.nativeText && p.Type != nil {
+				typ = l.optionType(l.typeNode(p.Type))
+			} else {
+				storage := l.declaredType(l.check.GetSymbolOfDeclaration(param))
+				if !l.valueTagged(storage) {
+					return l.unsupported(param, "optional_parameter_type")
+				}
+				typ = l.resolvedType(param, storage)
+			}
+		} else if p.Type != nil {
 			typ = l.typeNode(p.Type)
 		} else {
 			typ = l.resolvedType(param, l.check.GetTypeAtLocation(param))
-		}
-		if p.QuestionToken != nil {
-			typ = l.optionType(typ)
 		}
 		name := l.name(param.Name())
 		if node.Kind != ast.KindFunctionType && node.Kind != ast.KindMethodSignature && node.Kind != ast.KindCallSignature {
@@ -109,25 +157,43 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 }
 
 func (l *lowerer) procedureLiteral(node *ast.Node) string {
+	if l.managed != nil {
+		return l.unsupported(node, "managed_closure")
+	}
 	if l.globals == "" || len(node.TypeParameters()) != 0 || node.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
 		return l.unsupported(node, "procedure_literal")
 	}
 	signature := l.procedureSignature(node, false)
 	var lines []emittedLine
-	previous, steps := l.body, l.steps
+	previous, steps, prior := l.body, l.steps, l.result
 	l.body, l.steps = &lines, nil
+	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
 	body := node.Body()
 	if body.Kind == ast.KindBlock {
 		l.blockContents(body)
-	} else if l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node)).Flags()&checker.TypeFlagsVoid != 0 {
+		l.implicitReturn(node)
+	} else if l.result.Flags()&checker.TypeFlagsVoid != 0 {
 		l.expressionStatement(body)
 	} else {
-		l.line(body, "return "+l.expression(body))
+		l.line(body, "return "+l.valueFor(body, l.result))
 	}
-	l.body, l.steps = previous, steps
+	l.body, l.steps, l.result = previous, steps, prior
 	index := len(l.bodies)
 	l.bodies = append(l.bodies, lines)
 	return fmt.Sprintf("%s {\x00%d\x00}", signature, index)
+}
+
+func (l *lowerer) emptyReturn() string {
+	if allowsUndefined(l.result) {
+		return "return " + l.scalarOperation("Undefined") + "()"
+	}
+	return "return"
+}
+
+func (l *lowerer) implicitReturn(node *ast.Node) {
+	if node.Flags&ast.NodeFlagsHasImplicitReturn != 0 && allowsUndefined(l.result) {
+		l.line(node.Body(), l.emptyReturn())
+	}
 }
 
 func (l *lowerer) variables(node *ast.Node, global bool) {
@@ -154,7 +220,8 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		if !global {
 			name = l.binding(decl.Name())
 		}
-		if !global && decl.Type() == nil && containsUndefined(l.check.GetTypeAtLocation(decl.Name())) {
+		storage := l.declaredType(l.check.GetSymbolOfDeclaration(decl))
+		if l.nativeText && !global && decl.Type() == nil && containsUndefined(storage) {
 			if place := l.optionalPlace(decl.Initializer()); place != nil {
 				if l.optionalBindings == nil {
 					l.optionalBindings = make(map[*ast.Symbol]bool)
@@ -164,11 +231,17 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 				continue
 			}
 		}
+		if l.managedValueType(storage) {
+			symbol := l.check.GetSymbolOfDeclaration(decl)
+			initializer := l.rootBinding(decl, symbol, l.scalarValue(decl.Initializer()))
+			l.line(decl, name+": "+l.scalarOperation("Value")+" = "+initializer)
+			continue
+		}
 		var typ string
 		if decl.Type() != nil {
 			typ = l.typeNode(decl.Type())
 		} else if l.globals != "" && !global {
-			l.line(decl, name+" := "+l.expression(decl.Initializer()))
+			l.line(decl, name+" := "+l.valueFor(decl.Initializer(), storage))
 			continue
 		} else {
 			typ = l.resolvedType(decl, l.check.GetTypeAtLocation(decl.Name()))
@@ -177,7 +250,7 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		if global {
 			end = ";"
 		}
-		l.line(decl, name+": "+typ+" = "+l.expression(decl.Initializer())+end)
+		l.line(decl, name+": "+typ+" = "+l.valueFor(decl.Initializer(), storage)+end)
 	}
 }
 
@@ -202,10 +275,14 @@ func (l *lowerer) blockContents(node *ast.Node) {
 }
 
 func (l *lowerer) condition(node *ast.Node) string {
-	if l.check.GetTypeAtLocation(node).Flags()&checker.TypeFlagsBooleanLike == 0 {
-		return l.fail(node, "lower.truthiness", "native condition requires a boolean")
+	kind := scalarKinds(l.check.GetTypeAtLocation(node))
+	if kind == scalarBoolean && !l.scalarNeedsTag(node) {
+		return l.expression(node)
 	}
-	return l.expression(node)
+	if kind != 0 || l.managedValueType(l.check.GetTypeAtLocation(node)) {
+		return l.scalarOperation("ScalarTruthy") + "(" + l.scalarValue(node) + ")"
+	}
+	return l.fail(node, "lower.truthiness", "condition has no native truthiness representation")
 }
 
 func (l *lowerer) statement(node *ast.Node) {
@@ -221,9 +298,9 @@ func (l *lowerer) statement(node *ast.Node) {
 		l.variables(node, false)
 	case ast.KindReturnStatement:
 		if value := node.Expression(); value != nil {
-			l.line(node, "return "+l.expression(value))
+			l.line(node, "return "+l.valueFor(value, l.result))
 		} else {
-			l.line(node, "return")
+			l.line(node, l.emptyReturn())
 		}
 	case ast.KindTryStatement:
 		l.nativeFinally(node)
@@ -379,14 +456,11 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 	}
 	if node.Kind == ast.KindBinaryExpression {
 		b := node.AsBinaryExpression()
-		if b.OperatorToken.Kind == ast.KindEqualsToken {
-			if place := l.optionalPlace(b.Left); place != nil {
-				l.line(node, l.optionPlaceText(place)+" = "+l.optionValue(b.Right))
-				return
-			}
-		}
 		switch b.OperatorToken.Kind {
-		case ast.KindEqualsToken, ast.KindPlusEqualsToken, ast.KindMinusEqualsToken, ast.KindAsteriskEqualsToken, ast.KindSlashEqualsToken:
+		case ast.KindEqualsToken:
+			l.line(node, l.assignment(b.Left, b.Right))
+			return
+		case ast.KindPlusEqualsToken, ast.KindMinusEqualsToken, ast.KindAsteriskEqualsToken, ast.KindSlashEqualsToken:
 			l.line(node, l.expression(b.Left)+" "+scanner.TokenToString(b.OperatorToken.Kind)+" "+l.expression(b.Right))
 			return
 		}

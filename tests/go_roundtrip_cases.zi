@@ -78,7 +78,7 @@ RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: st
     convert := string.[tool, "-ziran", test.ziran, "-std", CheckPath(test.repo, "std"), "-o", reconstructed, before]
     unused NativeRun(test, convert[:])
     if test.failed { return }
-    receipt := NativeRead(test, CheckPath(reconstructed, "go2zi.json"))
+    receipt := NativeRead(test, CheckPath(reconstructed, "receipt.json"))
     document: JsonDocument
     defer JsonReset(*document)
     if !NativeAssert(test, JsonRead(*document, receipt), "invalid go2zi receipt") { return }

@@ -1000,7 +1000,7 @@ PkgUsage :: (command: string) -> string {
     if command == "tool" { return "usage: ziran tool PACKAGE COMMAND [ARGS]\n" }
     if command == "install" { return "usage: ziran install [--prefix DIR] [--locked] [--offline]\n" }
     if command == "check" {
-        return "usage: ziran check [--project [--current-toolchain]] [--checks] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [--package-map FILE] [file.zi|file.ts|file.tsx|file.zir ...]\n"
+        return "usage: ziran check [--project [--current-toolchain]] [--checks] [--lint] [--root DIR] [--entry module:function] [--module-path DIR] [--package-map FILE] [--publish-to DIR] [file.zi|file.ts|file.tsx|file.zir ...]\n"
     }
     if command == "ir" {
         return "usage: ziran ir [--project [--current-toolchain]] [--checks] [--root DIR] [--entry module:function] [--retain module:function] [--module-path DIR] [--package-map FILE] [-o FILE.zir] [file.zi|file.ts|file.tsx|file.zir ...]\n"

@@ -50,9 +50,11 @@ func located(code string, pos token.Position, message string) diagnostic {
 }
 
 type report struct {
-	Package string   `json:"package"`
-	Entry   string   `json:"entry,omitempty"`
-	Sources []string `json:"sources"`
+	SchemaVersion int      `json:"schema_version"`
+	Converter     string   `json:"converter"`
+	Package       string   `json:"package"`
+	Entry         string   `json:"entry,omitempty"`
+	Sources       []string `json:"sources"`
 }
 
 type options struct {
@@ -157,7 +159,7 @@ func inputPaths(args []string, profile build.Context) ([]string, error) {
 	return paths, nil
 }
 
-func sourceCheck(opts options, root string, sources []string, native bool) error {
+func sourceCheck(opts options, root, output string, sources []string, native bool) error {
 	checker := opts.checker
 	if checker == "" {
 		if path, err := os.Executable(); err == nil {
@@ -191,25 +193,21 @@ func sourceCheck(opts options, root string, sources []string, native bool) error
 		if message == "" {
 			message = err.Error()
 		}
-		return located("go2zi.check", token.Position{}, message)
+		return located("convert.check", token.Position{}, message)
+	}
+	publish := append([]string{args[0], "--publish-to", output}, args[1:]...)
+	if !native {
+		return check(publish)
 	}
 	if err := check(args); err != nil {
 		return err
 	}
-	if native {
-		return check(append([]string{args[0], "--target=go"}, args[1:]...))
-	}
-	return nil
+	return check(append([]string{publish[0], "--target=go"}, publish[1:]...))
 }
 
 func run(opts options, args []string) error {
 	output, err := filepath.Abs(opts.output)
 	if err != nil {
-		return err
-	}
-	if _, err := os.Lstat(output); err == nil {
-		return fmt.Errorf("output directory already exists: %s", opts.output)
-	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	profile := build.Default
@@ -243,20 +241,15 @@ func run(opts options, args []string) error {
 			return err
 		}
 	}
-	if err := sourceCheck(opts, stage, result.Sources, conversion.native); err != nil {
-		return err
-	}
+	result.SchemaVersion, result.Converter = 1, "go2zi"
 	metadata, err := json.MarshalIndent(result, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(stage, "go2zi.json"), append(metadata, '\n'), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(stage, "receipt.json"), append(metadata, '\n'), 0644); err != nil {
 		return err
 	}
-	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("output directory appeared during conversion: %s", opts.output)
-	}
-	return os.Rename(stage, output)
+	return sourceCheck(opts, stage, output, result.Sources, conversion.native)
 }
 
 func parseDiagnostic(err error) error {

@@ -1743,6 +1743,17 @@ Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
 behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`
 runs the scalar library round-trip gate.
 
+## Publish converted sources
+
+`go2zi`, `ts2zi` and `c2zi` publish through one checker step. Each stages its
+`.zi` modules beside the output directory with a `receipt.json` that records
+`schema_version`, `converter` and `sources`, plus the package and entry when
+the converter has them. It then runs `ziran check --publish-to OUTPUT` (or
+`zi2zir --check-only --publish-to OUTPUT`) on the staged modules, which checks
+them and renames the stage onto OUTPUT. OUTPUT must not exist yet. Publication
+reports `convert.output.exists`, `convert.receipt`, `convert.check` and
+`convert.output.publish`.
+
 ## Convert Go source to Ziran
 
 Build `go2zi` with `make go2zi` or install it with `make install-go2zi` after
@@ -1776,7 +1787,7 @@ build/bin/zi2go --root /tmp/hello-zi --module-path std --pkg main --exe \
     --entry hello:main -o /tmp/hello-go-again /tmp/hello-zi/hello.zi
 ```
 
-Read `go2zi.json` in the output for the package name, recovered Ziran entry,
+Read `receipt.json` in the output for the package name, recovered Ziran entry,
 and source inventory. For a library, re-export with `--no-main` and the same
 package name. `-entry` can select a package function by its Go name. Keep
 handwritten Go hosts and tests beside the re-exported Go when verifying a
@@ -1809,7 +1820,7 @@ model. It invokes `clang` from `PATH` by default. Set `ZIRAN_C2ZI_CLANG` or pass
 files or an explicit list of `.c` files with distinct basenames. Select C99 with
 `--c-standard c99`. The default is C11. Declarations from directly included
 sibling headers can supply types. The new output directory contains a checked
-`.zi` module per translation unit and a `c2zi.json` manifest with the source
+`.zi` module per translation unit and a `receipt.json` with the source
 inventory, package name and executable entry when present.
 
 `c2go` runs `c2zi` and then `zi2go`. `go2c` runs `go2zi` and then `zi2c`. Both

@@ -734,9 +734,10 @@ $(BIN_DIR)/zi-edit: cmd/edit.zi cmd/transport.zi cmd/format_source.zi cmd/diagno
 	$(NICE) $(CC) $(CFLAGS) -I$(EDIT_C) -o $@ $(EDIT_C)/*.c $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm
 
 ZI2ZIR_C := $(BUILD_DIR)/zi2zir-c
-$(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) | $(BIN_DIR)
+ZI2ZIR_FILE_OBJECTS := $(addprefix $(BUILD_DIR)/obj/runtime-emit/,file_linux.o c_string.o)
+$(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi std/file_linux.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2zir:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2ZIR_C) cmd/zi2zir.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZIR_C) -o $@ $(ZI2ZIR_C)/zi2zir.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) -lm
+	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZIR_C) -o $@ $(ZI2ZIR_C)/zi2zir.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) -lm
 
 # ziran api's driver is Ziran too (cmd/zi_api.zi); its generated copy links the
 # frontend objects it reads through.

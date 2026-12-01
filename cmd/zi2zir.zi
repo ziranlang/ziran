@@ -5,6 +5,7 @@
 IR :: #import "compiler_ir"
 CLI :: #import "compiler_cli"
 #import "compiler_foreign"
+Files :: #import "std/file_linux"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -43,7 +44,7 @@ calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 
 Usage :: () {
     span: IR.ZirSourceSpan = .{}
-    Diagnostic(span, CStr("command.arguments"), CStr("usage: zi2zir [--check-only] [--checks] [--target=c|go|zx|wasm] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|armv7|wasm32|none] [--diagnostics=text|json] [--lint] [--entry module:function] [--retain module:function] [--module-path DIR] [--define NAME] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ..."))
+    Diagnostic(span, CStr("command.arguments"), CStr("usage: zi2zir [--check-only] [--checks] [--target=c|go|zx|wasm] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|armv7|wasm32|none] [--diagnostics=text|json] [--lint] [--entry module:function] [--retain module:function] [--module-path DIR] [--define NAME] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE] [--publish-to DIR] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ..."))
 }
 
 OutputStem :: (module: *IR.ZirModule) -> string {
@@ -164,6 +165,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     entry_module: [IR.ZIR_NAME_MAX]u8
     entry_function: [IR.ZIR_NAME_MAX]u8
     check_only: s32 = 0
+    publish_to: *u8 = null
     lint: s32 = 0
     checks: s32 = 0
     first_file: s32 = 0
@@ -239,6 +241,9 @@ main :: (argc: s32, argv: **u8) -> s32 {
             index += 1
             host_modules[cast(usize)host_module_count] = argv[cast(usize)index]
             host_module_count += 1
+        } else if strcmp(argument, CStr("--publish-to")) == 0 && index + 1 < argc {
+            index += 1
+            publish_to = argv[cast(usize)index]
         } else if strcmp(argument, CStr("--check-only")) == 0 {
             check_only = 1
         } else if strcmp(argument, CStr("--lint")) == 0 {
@@ -262,7 +267,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         Diagnostic(Span(CStr("<command>"), 1, 1), CStr("zir.entry"), CStr("--retain needs --entry"))
         return 1
     }
-    if root == null || (check_only == 0 && out_dir == null) || first_file == 0 ||
+    if root == null || (check_only == 0 && out_dir == null) || (publish_to != null && check_only == 0) || first_file == 0 ||
        (entry != null && (check_only != 0 ||
         CLI.SplitEntry(entry, *entry_module[0], *entry_function[0]) == 0)) {
         Usage()
@@ -278,6 +283,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         return 1
     }
     if target_backend == TARGET_C && target_os != OS_WEB && !CLI.CommandEnablePosixThreads(defines[:], *define_count) { return 1 }
+    if publish_to != null && PublishReady(root, publish_to) == 0 { return 1 }
     inputs := cast(**u8)(cast(usize)argv + cast(usize)first_file * size_of(*u8))
     if ProgramsLoad(*set, root, module_paths, module_path_count,
                     cast(**u8)*defines, define_count, inputs, argc - first_file) == 0 {
@@ -345,5 +351,23 @@ main :: (argc: s32, argv: **u8) -> s32 {
             }
         }
     }
+    if publish_to != null && !Files.RenameNoReplace(IR.CText(root), IR.CText(publish_to)) {
+        Diagnostic(Span(publish_to, 1, 1), CStr("convert.output.publish"), CStr("cannot publish the checked sources to %s"), publish_to)
+        return result
+    }
     return 0
+}
+
+PublishReady :: (root: *u8, output: *u8) -> s32 {
+    if Files.PathExists(IR.CText(output)) {
+        Diagnostic(Span(output, 1, 1), CStr("convert.output.exists"), CStr("output already exists: %s"), output)
+        return 0
+    }
+    receipt: [4096]u8
+    if snprintf(*receipt[0], size_of(type_of(receipt)), CStr("%s/receipt.json"), root) >= 4096 ||
+       !Files.PathExists(IR.CText(*receipt[0])) {
+        Diagnostic(Span(root, 1, 1), CStr("convert.receipt"), CStr("converted sources need a receipt.json in %s"), root)
+        return 0
+    }
+    return 1
 }

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- `go2zi`, `ts2zi` and `c2zi` publish through one checker step,
+  `ziran check --publish-to OUTPUT`. Each writes a `receipt.json` with
+  `schema_version`, `converter` and `sources` in place of `go2zi.json`,
+  `c2zi.json` and the converted `manifest.json`, and publication errors use the
+  shared `convert.*` codes.
+
 - TypeScript `throw`, `try`, `catch` and `finally` convert natively: thrown
   values keep their identity and authored site, a catch binding holds the
   thrown value, `finally` runs on every exit including `return`, `break` and

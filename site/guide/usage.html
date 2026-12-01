@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Compiler and standard library guide: the Ziran guide, rendered from docs/USAGE.md."><title>Compiler and standard library guide · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/usage"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Compiler and standard library guide</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/USAGE.md">docs/USAGE.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-commands">Compiler commands</a><a href="#build-programs">Build programs</a><a href="#integer-literals">Integer literals</a><a href="#multiline-strings">Multiline strings</a><a href="#constant-tables">Constant tables</a><a href="#shadowing">Shadowing</a><a href="#conditional-record-construction">Conditional record construction</a><a href="#returned-views">Returned views</a><a href="#checks">Checks</a><a href="#imports">Imports</a><a href="#standard-library">Standard library</a><a href="#build-and-test">Build and test</a><a href="#output-routes">Output routes</a><a href="#export-ziran-to-typescript">Export Ziran to TypeScript</a><a href="#convert-go-source-to-ziran">Convert Go source to Ziran</a><a href="#convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</a><a href="#generate-c-and-go-binaries">Generate C and Go binaries</a><a href="#save-and-inspect-zir-modules">Save and inspect ZIR modules</a><a href="#foreign-functions">Foreign functions</a><a href="#assembly-with-a-portable-body">Assembly with a portable body</a><a href="#see-also">See also</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-commands">Compiler commands</a><a href="#build-programs">Build programs</a><a href="#integer-literals">Integer literals</a><a href="#multiline-strings">Multiline strings</a><a href="#constant-tables">Constant tables</a><a href="#shadowing">Shadowing</a><a href="#conditional-record-construction">Conditional record construction</a><a href="#returned-views">Returned views</a><a href="#checks">Checks</a><a href="#imports">Imports</a><a href="#standard-library">Standard library</a><a href="#build-and-test">Build and test</a><a href="#output-routes">Output routes</a><a href="#export-ziran-to-typescript">Export Ziran to TypeScript</a><a href="#publish-converted-sources">Publish converted sources</a><a href="#convert-go-source-to-ziran">Convert Go source to Ziran</a><a href="#convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</a><a href="#generate-c-and-go-binaries">Generate C and Go binaries</a><a href="#save-and-inspect-zir-modules">Save and inspect ZIR modules</a><a href="#foreign-functions">Foreign functions</a><a href="#assembly-with-a-portable-body">Assembly with a portable body</a><a href="#see-also">See also</a></aside><div class="article-body">
 <section class="prose"><p><a href="https://github.com/ziranlang/ziran/blob/master/README.md">Back to the README</a> · <a href="reference.html">Language reference</a> · <a href="implementation-status.html">Implementation status</a></p>
 <p>Start with the <a href="reference.html">language reference</a>: one page holding the
 everyday language (program shape, types, procedures, control flow, modules
@@ -1554,6 +1554,15 @@ resolve outside it, such as a folder of links to another checkout, stops with
 <p>Run <code>make check-zi2ts TSGO=/path/to/tsgo</code> for strict checking and native
 behavior parity. <code>make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi</code>
 runs the scalar library round-trip gate.</p>
+<h2 id="publish-converted-sources">Publish converted sources</h2>
+<p><code>go2zi</code>, <code>ts2zi</code> and <code>c2zi</code> publish through one checker step. Each stages its
+<code>.zi</code> modules beside the output directory with a <code>receipt.json</code> that records
+<code>schema_version</code>, <code>converter</code> and <code>sources</code>, plus the package and entry when
+the converter has them. It then runs <code>ziran check --publish-to OUTPUT</code> (or
+<code>zi2zir --check-only --publish-to OUTPUT</code>) on the staged modules, which checks
+them and renames the stage onto OUTPUT. OUTPUT must not exist yet. Publication
+reports <code>convert.output.exists</code>, <code>convert.receipt</code>, <code>convert.check</code> and
+<code>convert.output.publish</code>.</p>
 <h2 id="convert-go-source-to-ziran">Convert Go source to Ziran</h2>
 <p>Build <code>go2zi</code> with <code>make go2zi</code> or install it with <code>make install-go2zi</code> after
 <code>make install-user</code>. Building the converter requires Go 1.22 or newer. Keep
@@ -1581,7 +1590,7 @@ build/bin/ziran check --root /tmp/hello-zi --module-path std /tmp/hello-zi/hello
 build/bin/zi2go --root /tmp/hello-zi --module-path std --pkg main --exe \
     --entry hello:main -o /tmp/hello-go-again /tmp/hello-zi/hello.zi
 </code></pre>
-<p>Read <code>go2zi.json</code> in the output for the package name, recovered Ziran entry,
+<p>Read <code>receipt.json</code> in the output for the package name, recovered Ziran entry,
 and source inventory. For a library, re-export with <code>--no-main</code> and the same
 package name. <code>-entry</code> can select a package function by its Go name. Keep
 handwritten Go hosts and tests beside the re-exported Go when verifying a
@@ -1610,7 +1619,7 @@ model. It invokes <code>clang</code> from <code>PATH</code> by default. Set <cod
 files or an explicit list of <code>.c</code> files with distinct basenames. Select C99 with
 <code>--c-standard c99</code>. The default is C11. Declarations from directly included
 sibling headers can supply types. The new output directory contains a checked
-<code>.zi</code> module per translation unit and a <code>c2zi.json</code> manifest with the source
+<code>.zi</code> module per translation unit and a <code>receipt.json</code> with the source
 inventory, package name and executable entry when present.</p>
 <p><code>c2go</code> runs <code>c2zi</code> and then <code>zi2go</code>. <code>go2c</code> runs <code>go2zi</code> and then <code>zi2c</code>. Both
 use the intermediate manifest to select the package or entry. <code>go2c</code> accepts

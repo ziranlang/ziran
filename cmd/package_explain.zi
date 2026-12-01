@@ -75,6 +75,9 @@ command.arguments
 compiler.context
 compiler.internal
 compiler.memory
+convert.output.exists
+convert.output.publish
+convert.receipt
 emit.array_count
 emit.array_element
 emit.array_target
@@ -307,6 +310,7 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="compiler.context", summary="A compiler operation retained programs past its compilation context.", action="Keep the source and command that reproduce the failure and report the compiler bug."},
         .{prefix="compiler.memory", summary="The compiler could not allocate working memory.", action="Free memory or reduce the workload, then retry the same command."},
         .{prefix="compiler.internal", summary="A compiler consistency check failed.", action="Keep the source and command that reproduce the failure and report the compiler bug."},
+        .{prefix="convert.", summary="Converted sources failed their check or could not be published to the output directory.", action="Fix the reported source diagnostics, choose an output directory that does not exist yet, and keep the converter's receipt.json in the staged sources."},
         .{prefix="format.", summary="The formatter could not read or replace a file, or a check found formatting changes.", action="Check the named file and permissions; run ziran fmt without --check to apply formatting."},
         .{prefix="package.command", summary="The package command cannot complete with these arguments or inputs.", action="Use the command usage and reported input problem to correct the request before retrying."},
         .{prefix="parse.", summary="The source parser rejected syntax or a directive.", action="Compare the exact span with current Jai-style Ziran syntax in ziran guide and the language reference; do not invent C-style syntax."},

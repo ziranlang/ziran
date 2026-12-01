@@ -220,26 +220,28 @@ CResolveEnumTypes :: (options: COptions, stage: string, c: *CTranslation) -> s32
 
 CCheck :: (options: COptions, root: string, files: []string) -> s32 {
     args: Vec(string)
-    base := string.[options.checker, "check", "--root", root]
+    base := string.[options.checker, "check", "--publish-to", options.output, "--root", root]
     for word: base { unused VecPush(args, word) }
     if options.std != "" { unused VecPush(args, "--module-path"); unused VecPush(args, options.std) }
     for file: files { unused VecPush(args, TextDetach(JoinPath(root, file))) }
     result: ProcessRun
     if RunProcess(.{arguments = args[:], capture_output = true, merge_error = true}, *result) && result.code == 0 { return 0 }
     message := TextTrim(TextView(result.output[:]))
-    if message == "" { return CError(options, "c2zi.check", options.checker) }
-    return CError(options, "c2zi.check", message)
+    if message == "" { return CError(options, "convert.check", options.checker) }
+    return CError(options, "convert.check", message)
 }
 
 CReceipt :: (stage: string, names: []string, package_name: string, entry: string) -> bool {
     receipt: Json.JsonDocument
     root := Json.JsonNewObject(*receipt)
+    unused Json.JsonSet(*receipt, root, "schema_version", Json.JsonNewInteger(*receipt, 1))
+    unused Json.JsonSet(*receipt, root, "converter", Json.JsonNewString(*receipt, "c2zi"))
     files := Json.JsonNewArray(*receipt)
     for name: names { unused Json.JsonAppend(*receipt, files, Json.JsonNewString(*receipt, name)) }
     unused Json.JsonSet(*receipt, root, "sources", files)
     unused Json.JsonSet(*receipt, root, "package", Json.JsonNewString(*receipt, package_name))
     if entry != "" { unused Json.JsonSet(*receipt, root, "entry", Json.JsonNewString(*receipt, entry)) }
-    path: Text = JoinPath(stage, "c2zi.json")
+    path: Text = JoinPath(stage, "receipt.json")
     encoded: Text = Json.JsonWrite(*receipt, root, Json.JsonPythonStyle(2))
     unused BuilderAppend(encoded.bytes, "\n")
     return WriteEntireFile(TextView(path), TextView(encoded))
@@ -279,7 +281,6 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
     selected := CInputs(options, inputs, *files)
     if selected != 0 { return selected }
     SortText(files[:])
-    if PathStatus(options.output, false).kind != .Missing { return CError(options, "c2zi.output.exists", options.output) }
     parent := PathParent(options.output)
     owner: Text = CreateTemporaryDirectory(parent, ".c2zi-")
     stage := TextView(owner)
@@ -343,11 +344,10 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
             entry = BuilderFinish(target)
         }
     }
-    checked := CCheck(options, stage, emitted[:])
-    if checked != 0 { return checked }
     library_name := units[0].name
     if !CReceipt(stage, emitted[:], ifx entry == "" then library_name else "main", entry) { return CError(options, "c2zi.output.receipt", options.output) }
-    if !NativeFile.RenameNoReplace(stage, options.output) { return CError(options, "c2zi.output.publish", options.output) }
+    checked := CCheck(options, stage, emitted[:])
+    if checked != 0 { return checked }
     published = true
     return 0
 }

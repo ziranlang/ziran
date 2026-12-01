@@ -412,7 +412,7 @@ zi2c_Usage(void)
         String value_6 = value_3;
         value_4 = ((zi2c_StaticText*)(&(value_6)))->data;
     }
-    String value_7 = StringLiteral("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--retain module:function] [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n");
+    String value_7 = StringLiteral("usage: zi2c [--no-main] [--prune-stale] [--checks] [--thorough|--quickest] [--entry module:function [--retain module:function] [--emit-main|--exe [--release]] [--bind MODULE:CAPABILITY=MODULE:EXPORT] [--bind-host MODULE]] [--diagnostics=text|json] [--module-path DIR] [--define NAME] [--target-os linux|windows|macos|android|web|none] [--target-cpu x64|arm64|armv7|wasm32|none] --root DIR -o DIR file.zi|file.ts|file.tsx|file.zir ...\n");
     uint8_t* value_8 = (void *)0;
     {
         String value_10 = value_7;

@@ -1857,7 +1857,7 @@ must exist in the checked input graph; <code>--retain</code> requires <code>--en
 <p>The typed compile-time values <code>TARGET</code>, <code>OS</code>, and <code>CPU</code> describe the selected
 output, never the machine running the compiler. <code>TARGET</code> is an enum with <code>.C</code>,
 <code>.GO</code>, <code>.WASM</code>, and <code>.ZX</code>; <code>OS</code> has <code>.LINUX</code>, <code>.WINDOWS</code>, <code>.MACOS</code>, <code>.ANDROID</code>,
-<code>.WEB</code>, and <code>.NONE</code>; and <code>CPU</code> has <code>.X64</code>, <code>.ARM64</code>, <code>.WASM32</code>, and <code>.NONE</code>.
+<code>.WEB</code>, and <code>.NONE</code>; and <code>CPU</code> has <code>.X64</code>, <code>.ARM64</code>, <code>.ARMV7</code>, <code>.WASM32</code>, and <code>.NONE</code>.
 They work in <code>#if</code>, <code>#ifx</code>, <code>#assert</code>, and <code>#run</code>, including compound tests:</p>
 <pre><code class="language-ziran">#if TARGET == .C &amp;&amp; OS == .LINUX {
     File :: #import &quot;std/file_linux&quot;

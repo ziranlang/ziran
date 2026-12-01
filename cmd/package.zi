@@ -26,9 +26,11 @@ VersionText :: #import "version"
 
 #if CPU == .ARM64 {
     PkgHostNativeTarget :: "aarch64"
+} else #if CPU == .ARMV7 {
+    PkgHostNativeTarget :: "armv7"
 } else {
-    // The current direct native registry has no 32-bit compiler-host CPU row;
-    // unsupported hosts therefore reach zx2native's explicit target gap.
+    // Other compiler-host CPUs have no direct native row and reach
+    // zx2native's explicit target gap.
     PkgHostNativeTarget :: "x86_64"
 }
 

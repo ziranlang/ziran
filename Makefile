@@ -1357,6 +1357,7 @@ ANDROID_TRIPLE_armv7 = armv7a-linux-androideabi
 ANDROID_DEFINE_aarch64 = __aarch64__
 ANDROID_DEFINE_armv7 = __arm__
 ANDROID_CPU_aarch64 = --target-cpu arm64
+ANDROID_CPU_armv7 = --target-cpu armv7
 ANDROID_OUT = $(abspath $(ANDROID_BUILD_DIR))
 # Real-device streaming PCM test, separate from native ZX parity.
 .PHONY: audio-android-test

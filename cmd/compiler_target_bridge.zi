@@ -18,10 +18,10 @@ DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *Check.Diagno
 snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 
 os_names: [6]string = .{"NONE", "LINUX", "WINDOWS", "MACOS", "ANDROID", "WEB"};
-cpu_names: [4]string = .{"NONE", "X64", "ARM64", "WASM32"};
+cpu_names: [5]string = .{"NONE", "X64", "ARM64", "WASM32", "ARMV7"};
 backend_names: [4]string = .{"C", "GO", "WASM", "ZX"};
 os_arguments: [6]string = .{"none", "linux", "windows", "macos", "android", "web"};
-cpu_arguments: [4]string = .{"none", "x64", "arm64", "wasm32"};
+cpu_arguments: [5]string = .{"none", "x64", "arm64", "wasm32", "armv7"};
 
 #scope_export
 #program_export "CompilerTargetOSName"
@@ -32,7 +32,7 @@ CompilerTargetOSName :: (os: s32) -> *u8 {
 
 #program_export "CompilerTargetCPUName"
 CompilerTargetCPUName :: (cpu: s32) -> *u8 {
-    index := ifx cpu >= 0 && cpu < 4 then cpu else 0
+    index := ifx cpu >= 0 && cpu < 5 then cpu else 0
     return ParserCString(cpu_names[index])
 }
 
@@ -58,7 +58,7 @@ CompilerParseTargetOS :: (name: *u8, os: *s32) -> s32 {
 CompilerParseTargetCPU :: (name: *u8, cpu: *s32) -> s32 {
     if name == null { return 0 }
     argument := IR.CText(name)
-    for i: 0..3 {
+    for i: 0..4 {
         if argument != cpu_arguments[i] { continue }
         if cpu != null { cpu[0] = cast(s32)i }
         return 1

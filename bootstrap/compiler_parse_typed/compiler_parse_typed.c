@@ -1053,18 +1053,19 @@ compiler_parse_typed_compile_target_value(uint8_t* name, CompileValue* result)
     value_1[5] = value_7;
     memmove(value_0.items, value_1, sizeof(value_0.items));
     ParserArray6__u8 os_members = value_0;
-    ParserArray4__u8 value_8 = {0};
-    uint8_t* value_9[4] = {0};
-    uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral(".NONE"));
-    value_9[0] = value_10;
-    uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral(".X64"));
-    value_9[1] = value_11;
-    uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral(".ARM64"));
-    value_9[2] = value_12;
-    uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral(".WASM32"));
-    value_9[3] = value_13;
-    memmove(value_8.items, value_9, sizeof(value_8.items));
-    ParserArray4__u8 cpu_members = value_8;
+    uint8_t* value_8[5] = {0};
+    uint8_t* value_9 = compiler_parse_types_ParserCString(StringLiteral(".NONE"));
+    value_8[0] = value_9;
+    uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral(".X64"));
+    value_8[1] = value_10;
+    uint8_t* value_11 = compiler_parse_types_ParserCString(StringLiteral(".ARM64"));
+    value_8[2] = value_11;
+    uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral(".WASM32"));
+    value_8[3] = value_12;
+    uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral(".ARMV7"));
+    value_8[4] = value_13;
+    uint8_t* cpu_members[5] = {0};
+    memmove(cpu_members, value_8, sizeof(cpu_members));
     ParserArray4__u8 value_14 = {0};
     uint8_t* value_15[4] = {0};
     uint8_t* value_16 = compiler_parse_types_ParserCString(StringLiteral(".C"));
@@ -1121,11 +1122,11 @@ compiler_parse_typed_compile_target_value(uint8_t* name, CompileValue* result)
                 {
                     int32_t i = 0;
                     while (true) {
-                        bool loop_72 = i <= 3 && type == (uint8_t*)(((void *)0));
+                        bool loop_72 = i <= 4 && type == (uint8_t*)(((void *)0));
                         if (!loop_72) {
                             break;
                         }
-                        bool value_30 = zir_foreign_compiler_parse_typed__strcmp(name, (cpu_members.items)[i]) != 0;
+                        bool value_30 = zir_foreign_compiler_parse_typed__strcmp(name, (cpu_members)[i]) != 0;
                         if (!value_30) {
                             value = (int64_t)(i);
                             type = compiler_parse_types_ParserCString(StringLiteral("CPU"));

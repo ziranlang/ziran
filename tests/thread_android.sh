@@ -14,7 +14,7 @@ flock -n 9 || { echo 'Android thread cross-links are already running' >&2; exit 
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS LD_PRELOAD
 export YUE_DESKTOP_RECOVERY=0
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
-for target in arm64:aarch64-linux-android24 none:armv7a-linux-androideabi24; do
+for target in arm64:aarch64-linux-android24 armv7:armv7a-linux-androideabi24; do
     cpu=${target%%:*}
     triple=${target#*:}
     ir="$work/$cpu/ir"

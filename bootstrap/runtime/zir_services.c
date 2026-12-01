@@ -63,6 +63,8 @@ CompilerHostCPU(void)
     return ZIR_CPU_X64;
 #elif defined(__aarch64__) || defined(_M_ARM64)
     return ZIR_CPU_ARM64;
+#elif defined(__arm__)
+    return ZIR_CPU_ARMV7;
 #else
     return ZIR_CPU_NONE;
 #endif

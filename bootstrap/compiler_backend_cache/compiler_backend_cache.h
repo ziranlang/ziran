@@ -21,6 +21,14 @@ typedef struct Fingerprint Fingerprint;
 #define ZIRAN_CONCRETE_FORWARD___type_c555612ad40905fa
 typedef struct __type_c555612ad40905fa __type_c555612ad40905fa;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
+#define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
+typedef struct __type_03c9bb6e22816916 __type_03c9bb6e22816916;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_PathIndex
+#define ZIRAN_TYPE_FORWARD_PathIndex
+typedef struct PathIndex PathIndex;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_BuildCache
 #define ZIRAN_TYPE_FORWARD_BuildCache
 typedef struct BuildCache BuildCache;
@@ -52,10 +60,6 @@ typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
 #ifndef ZIRAN_CONCRETE_FORWARD___type_b92b5008b0f9f374
 #define ZIRAN_CONCRETE_FORWARD___type_b92b5008b0f9f374
 typedef struct __type_b92b5008b0f9f374 __type_b92b5008b0f9f374;
-#endif
-#ifndef ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
-#define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
-typedef struct __type_03c9bb6e22816916 __type_03c9bb6e22816916;
 #endif
 #include "file.h"
 #include "vec.h"
@@ -114,6 +118,20 @@ struct __type_c555612ad40905fa {
     int64_t capacity;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_03c9bb6e22816916
+#define ZIRAN_CONCRETE___type_03c9bb6e22816916
+
+struct __type_03c9bb6e22816916 {
+    int64_t* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+
+struct PathIndex {
+    __type_03c9bb6e22816916 slots;
+    int64_t count;
+};
 
 struct BuildCache {
     Digest identity;
@@ -124,6 +142,8 @@ struct BuildCache {
     int64_t started_nanoseconds;
     __type_c555612ad40905fa files;
     __type_c555612ad40905fa candidates;
+    PathIndex file_index;
+    PathIndex candidate_index;
     bool piped;
     Digest shared;
     String alias;
@@ -172,15 +192,6 @@ struct __type_131eebaaeb761e42 {
 
 struct __type_b92b5008b0f9f374 {
     StoreItem* data;
-    int64_t count;
-    int64_t capacity;
-};
-#endif
-#ifndef ZIRAN_CONCRETE___type_03c9bb6e22816916
-#define ZIRAN_CONCRETE___type_03c9bb6e22816916
-
-struct __type_03c9bb6e22816916 {
-    int64_t* data;
     int64_t count;
     int64_t capacity;
 };
@@ -280,6 +291,10 @@ bool compiler_backend_cache_UnsupportedEffects(void);
 bool compiler_backend_cache_SupportedArguments(Slice arguments);
 bool compiler_backend_cache_SupportedOption(String value);
 int64_t compiler_backend_cache_FileFind(BuildCache* cache, String path, bool directory);
+uint64_t compiler_backend_cache_PathHash(String path);
+int64_t compiler_backend_cache_IndexFind(PathIndex* index, __type_c555612ad40905fa* items, String path);
+void compiler_backend_cache_IndexPlace(PathIndex* index, __type_c555612ad40905fa* items, int64_t item);
+bool compiler_backend_cache_IndexAdd(PathIndex* index, __type_c555612ad40905fa* items, int64_t item);
 int64_t compiler_backend_cache_FileAdd(BuildCache* cache, String path, bool directory);
 int64_t compiler_backend_cache_ProbeLiteral(String text, int64_t start, String* name);
 int64_t compiler_backend_cache_Minimum(int64_t left, int64_t right);
@@ -368,6 +383,12 @@ static inline bool compiler_backend_cache_Runnable_ziran_inline(String path);
 #define compiler_backend_cache_Runnable(...) compiler_backend_cache_Runnable_ziran_inline(__VA_ARGS__)
 static inline int64_t compiler_backend_cache_FileFind_ziran_inline(BuildCache* cache, String path, bool directory);
 #define compiler_backend_cache_FileFind(...) compiler_backend_cache_FileFind_ziran_inline(__VA_ARGS__)
+static inline uint64_t compiler_backend_cache_PathHash_ziran_inline(String path);
+#define compiler_backend_cache_PathHash(...) compiler_backend_cache_PathHash_ziran_inline(__VA_ARGS__)
+static inline int64_t compiler_backend_cache_IndexFind_ziran_inline(PathIndex* index, __type_c555612ad40905fa* items, String path);
+#define compiler_backend_cache_IndexFind(...) compiler_backend_cache_IndexFind_ziran_inline(__VA_ARGS__)
+static inline void compiler_backend_cache_IndexPlace_ziran_inline(PathIndex* index, __type_c555612ad40905fa* items, int64_t item);
+#define compiler_backend_cache_IndexPlace(...) compiler_backend_cache_IndexPlace_ziran_inline(__VA_ARGS__)
 static inline int64_t compiler_backend_cache_Minimum_ziran_inline(int64_t left, int64_t right);
 #define compiler_backend_cache_Minimum(...) compiler_backend_cache_Minimum_ziran_inline(__VA_ARGS__)
 static inline bool compiler_backend_cache_OlderThanBuild_ziran_inline(BuildCache* cache, PathInfo info, bool changed);
@@ -448,37 +469,59 @@ static inline int64_t
 compiler_backend_cache_FileFind_ziran_inline(BuildCache* cache, String path, bool directory)
 {
     if (directory) {
-        {
-            int64_t range_first_1 = 0LL;
-            int64_t range_last_1 = (int64_t)((uint64_t)(cache->candidates.count) - UINT64_C(1));
-            int64_t index = range_first_1;
-            if (index <= range_last_1) for (;;) {
-                if (StringEqual(((cache->candidates).data[index]).path, path)) {
-                    return index;
-                }
-                if (index == range_last_1) {
-                    break;
-                }
-                index = (int64_t)((uint64_t)index + UINT64_C(1));
-            }
+        return compiler_backend_cache_IndexFind(&(cache->candidate_index), &(cache->candidates), path);
+    }
+    return compiler_backend_cache_IndexFind(&(cache->file_index), &(cache->files), path);
+}
+
+static inline uint64_t
+compiler_backend_cache_PathHash_ziran_inline(String path)
+{
+    uint64_t hash = 14695981039346656037ULL;
+    for (int64_t it_index = 0LL; it_index < (int64_t)(path).length; it_index++) {
+        uint8_t byte = (uint8_t)path.data[it_index];
+        hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(byte)) * UINT64_C(1099511628211));
+    }
+    return hash;
+}
+
+static inline int64_t
+compiler_backend_cache_IndexFind_ziran_inline(PathIndex* index, __type_c555612ad40905fa* items, String path)
+{
+    int64_t value_0 = index->slots.count;
+    if (value_0 == 0LL) {
+        return -1LL;
+    }
+    int64_t mask = (int64_t)((uint64_t)(index->slots.count) - UINT64_C(1));
+    uint64_t value_1 = (uint64_t)((uint64_t)(compiler_backend_cache_PathHash(path)) & (uint64_t)(mask));
+    int64_t slot = (int64_t)(value_1);
+    while (true) {
+        int64_t value_2 = (index->slots).data[slot];
+        if (!(value_2 != 0LL)) { break; }
+        int64_t item = (int64_t)((uint64_t)((index->slots).data[slot]) - UINT64_C(1));
+        if (StringEqual(((*(items)).data[item]).path, path)) {
+            return item;
         }
-    } else {
-        {
-            int64_t range_first_8 = 0LL;
-            int64_t range_last_8 = (int64_t)((uint64_t)(cache->files.count) - UINT64_C(1));
-            int64_t index = range_first_8;
-            if (index <= range_last_8) for (;;) {
-                if (StringEqual(((cache->files).data[index]).path, path)) {
-                    return index;
-                }
-                if (index == range_last_8) {
-                    break;
-                }
-                index = (int64_t)((uint64_t)index + UINT64_C(1));
-            }
-        }
+        slot = (int64_t)(((uint64_t)slot + UINT64_C(1)) & (uint64_t)mask);
     }
     return -1LL;
+}
+
+static inline void
+compiler_backend_cache_IndexPlace_ziran_inline(PathIndex* index, __type_c555612ad40905fa* items, int64_t item)
+{
+    int64_t mask = (int64_t)((uint64_t)(index->slots.count) - UINT64_C(1));
+    uint64_t value_0 = (uint64_t)((uint64_t)(compiler_backend_cache_PathHash(((*(items)).data[item]).path)) & (uint64_t)(mask));
+    int64_t slot = (int64_t)(value_0);
+    while (true) {
+        int64_t value_1 = (index->slots).data[slot];
+        if (!(value_1 != 0LL)) { break; }
+        slot = (int64_t)(((uint64_t)slot + UINT64_C(1)) & (uint64_t)mask);
+    }
+    int64_t* value_2 = &(ZIRAN_VEC_INDEX((index->slots).data, (index->slots).count, slot));
+    (*value_2) = (int64_t)((uint64_t)item + UINT64_C(1));
+    int64_t* value_3 = &(index->count);
+    (*value_3) = (int64_t)((uint64_t)((*value_3)) + UINT64_C(1));
 }
 
 static inline int64_t

@@ -41,6 +41,8 @@ BuildCache :: struct {
     started_nanoseconds: s64
     files: Vectors.Vec(Fingerprint)
     candidates: Vectors.Vec(Fingerprint)
+    file_index: PathIndex
+    candidate_index: PathIndex
     piped: bool
     shared: Digest
     alias: string
@@ -51,6 +53,7 @@ BuildCache :: struct {
     published: bool
 }
 StoreItem :: struct { name: string; size: s64; used: s64 }
+PathIndex :: struct { slots: Vectors.Vec(s64); count: s64 }
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -194,14 +197,15 @@ Resolved :: (path: string) -> string {
     return result
 }
 NativeImage :: (path: string) -> bool {
-    bytes: Vectors.Vec(u8)
-    if !Files.ReadFileInto(path, *bytes) || bytes.count < 4 { VecFree(bytes); return false }
-    result := (bytes[0] == 127 && bytes[1] == #char "E" && bytes[2] == #char "L" && bytes[3] == #char "F") ||
+    file := Files.OpenRead(path)
+    if !file.valid { return false }
+    bytes: [4]u8
+    count := Files.ReadAt(file, bytes[:], 0)
+    if !Files.CloseFile(file) || count != 4 { return false }
+    return (bytes[0] == 127 && bytes[1] == #char "E" && bytes[2] == #char "L" && bytes[3] == #char "F") ||
         (bytes[0] == 207 && bytes[1] == 250 && bytes[2] == 237 && bytes[3] == 254) ||
         (bytes[0] == 254 && bytes[1] == 237 && bytes[2] == 250 && bytes[3] == 207) ||
         (bytes[0] == 202 && bytes[1] == 254 && bytes[2] == 186 && bytes[3] == 190)
-    VecFree(bytes)
-    return result
 }
 PairedArgument :: (value: string) -> bool {
     values: [15]string = .["-I", "-isystem", "-iquote", "-idirafter", "-include", "-imacros", "-isysroot", "--sysroot", "-target", "--target", "-x", "-D", "-U", "-B", "-Xlinker"]
@@ -255,16 +259,43 @@ SupportedOption :: (value: string) -> bool {
     return HasPrefix(value, "-flto") || HasPrefix(value, "-fvisibility=")
 }
 FileFind :: (cache: *BuildCache, path: string, directory: bool) -> s64 {
-    if directory {
-        for index: 0..cache.candidates.count - 1 {
-            if cache.candidates[index].path == path { return index }
-        }
-    } else {
-        for index: 0..cache.files.count - 1 {
-            if cache.files[index].path == path { return index }
-        }
+    if directory { return IndexFind(*cache.candidate_index, *cache.candidates, path) }
+    return IndexFind(*cache.file_index, *cache.files, path)
+}
+PathHash :: (path: string) -> u64 {
+    hash: u64 = 14695981039346656037
+    for byte: path { hash = (hash ^ cast(u64)byte) * 1099511628211 }
+    return hash
+}
+IndexFind :: (index: *PathIndex, items: *Vectors.Vec(Fingerprint), path: string) -> s64 {
+    if index.slots.count == 0 { return -1 }
+    mask := index.slots.count - 1
+    slot := cast(s64)(PathHash(path) & cast(u64)mask)
+    while index.slots[slot] != 0 {
+        item := index.slots[slot] - 1
+        if (<<items)[item].path == path { return item }
+        slot = (slot + 1) & mask
     }
     return -1
+}
+IndexPlace :: (index: *PathIndex, items: *Vectors.Vec(Fingerprint), item: s64) {
+    mask := index.slots.count - 1
+    slot := cast(s64)(PathHash((<<items)[item].path) & cast(u64)mask)
+    while index.slots[slot] != 0 { slot = (slot + 1) & mask }
+    index.slots[slot] = item + 1
+    index.count += 1
+}
+IndexAdd :: (index: *PathIndex, items: *Vectors.Vec(Fingerprint), item: s64) -> bool {
+    if (index.count + 1) * 2 > index.slots.count {
+        grown: Vectors.Vec(s64)
+        if !VecResize(grown, ifx index.slots.count == 0 then cast(s64)64 else index.slots.count * 2) { VecFree(grown); return false }
+        VecSwap(grown, index.slots)
+        index.count = 0
+        for value: grown { if value != 0 { IndexPlace(index, items, value - 1) } }
+        VecFree(grown)
+    }
+    IndexPlace(index, items, item)
+    return true
 }
 FileAdd :: (cache: *BuildCache, path: string, directory: bool) -> s64 {
     if cache.files.count + cache.candidates.count >= 262144 || path.count >= PathMaximum { return -1 }
@@ -275,12 +306,14 @@ FileAdd :: (cache: *BuildCache, path: string, directory: bool) -> s64 {
         index := cache.candidates.count - 1
         cache.candidates[index].path = Owned(path)
         if cache.candidates[index].path.count == 0 && path.count != 0 { return -1 }
+        if !IndexAdd(*cache.candidate_index, *cache.candidates, index) { return -1 }
         return index
     }
     if !VecPush(cache.files, item) { return -1 }
     index := cache.files.count - 1
     cache.files[index].path = Owned(path)
     if cache.files[index].path.count == 0 && path.count != 0 { return -1 }
+    if !IndexAdd(*cache.file_index, *cache.files, index) { return -1 }
     return index
 }
 ProbeLiteral :: (text: string, start: s64, name: *string) -> s64 {
@@ -1296,6 +1329,8 @@ Close :: (cache: *BuildCache) {
     Release(cache.alias)
     Release(cache.store)
     Release(cache.executable)
+    VecFree(cache.file_index.slots)
+    VecFree(cache.candidate_index.slots)
     ReleaseFingerprints(*cache.files)
     ReleaseFingerprints(*cache.candidates)
     FreeOwned(cast(*void)cache)

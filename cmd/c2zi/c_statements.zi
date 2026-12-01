@@ -1,5 +1,6 @@
 #import "c_ast"
 #import "c_types"
+#import "c_foreign"
 #import "c_expr"
 #import "c_initialization"
 #import "c_array_initialization"
@@ -452,6 +453,20 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             if op == "--" { CExpr(c, target); CPut(c, ")\n") }
             return true
         }
+        if TextHasPrefix(type_name, "*") {
+            if CNodeKind(c, CTransparent(c, target)) != "DeclRefExpr" {
+                CFail(c, node, "c2zi.increment.target", "pointer increment requires a direct pointer variable target")
+                return true
+            }
+            CIndent(c)
+            CExpr(c, target)
+            CPut(c, " = (*(")
+            CExpr(c, target)
+            CPut(c, ")[")
+            CPointerIndex(c, ifx op == "++" then 1 else -1)
+            CPut(c, "])\n")
+            return true
+        }
         if !CIsInteger(type_name) && type_name != "float32" && type_name != "float64" {
             CFail(c, node, "c2zi.increment.type", CTypeName(c, target))
             return true
@@ -487,6 +502,23 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             lhs := CType(c, CField(c, CMember(c, node, "computeLHSType"), "qualType"))
             integral := CIsInteger(left_type) && CIsInteger(computed)
             floating := (left_type == "float32" || left_type == "float64") && (computed == "float32" || computed == "float64")
+            if TextHasPrefix(left_type, "*") {
+                if CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr" && (op == "+=" || op == "-=") {
+                    amount, amount_ok := CPointerConstant(c, right)
+                    if amount_ok {
+                        CIndent(c)
+                        CExpr(c, left)
+                        CPut(c, " = (*(")
+                        CExpr(c, left)
+                        CPut(c, ")[")
+                        CPointerIndex(c, ifx op == "+=" then amount else -amount)
+                        CPut(c, "])\n")
+                        return true
+                    }
+                }
+                CFail(c, node, "c2zi.assignment.promotion", op)
+                return true
+            }
             if CEffect(c, left) || !(integral || floating) || lhs != computed || right_type != computed {
                 CFail(c, node, "c2zi.assignment.promotion", op)
                 return true
@@ -709,6 +741,86 @@ CSwitchLabelBody :: (c: *CTranslation, node: s32) -> s32 {
     return CChild(c, node, ifx CNodeKind(c, node) == "CaseStmt" then 1 else 0)
 }
 
+CSwitchContainsLabel :: (c: *CTranslation, node: s32) -> bool {
+    if CNodeKind(c, node) == "LabelStmt" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CSwitchContainsLabel(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CSwitchHoistProven :: (c: *CTranslation, statement: s32, id: string, aliases: []string) -> bool {
+    walk := statement
+    while walk >= 0 && !CSwitchControlLabel(c, walk) {
+        kind := CNodeKind(c, walk)
+        if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" || kind == "ReturnStmt" { return true }
+        flow := CInitializationFlow(c, walk, id, aliases)
+        if flow > 0 { return true }
+        if flow < 0 { return false }
+        walk = CNext(c, walk)
+    }
+    return false
+}
+
+CSwitchHoistLeading :: (c: *CTranslation, body: s32, control: bool) -> s32 {
+    first := CChild(c, body)
+    arm := first
+    while arm >= 0 {
+        labeled := ifx control then CSwitchControlLabel(c, arm) else CCaseLabel(c, arm)
+        if labeled { break }
+        arm = CNext(c, arm)
+    }
+    if arm == first { return arm }
+    entries: Vec(s32)
+    defer VecFree(entries)
+    walk := arm
+    while walk >= 0 {
+        unused VecPush(entries, walk)
+        walk = CNext(c, walk)
+    }
+    leading := first
+    while leading >= 0 && leading != arm {
+        if CSwitchContainsLabel(c, leading) { CUnsupported(c, leading, "c2zi.switch.statement-before-label"); return -1 }
+        if CNodeKind(c, leading) == "DeclStmt" {
+            child := CChild(c, leading)
+            while child >= 0 {
+                name := CField(c, child, "name")
+                id := CField(c, child, "id")
+                referenced := false
+                for entry: entries {
+                    if CReferencesVariable(c, entry, id) { referenced = true; break }
+                }
+                if referenced {
+                    if CField(c, child, "storageClass") != "" { CFail(c, child, "c2zi.switch.hoisted-storage", name); return -1 }
+                    type_name := CType(c, CTypeName(c, child))
+                    if !(CIsInteger(type_name) || type_name == "bool" || type_name == "float32" || type_name == "float64" ||
+                        TextHasPrefix(type_name, "*")) { CFail(c, child, "c2zi.switch.hoisted-type", name); return -1 }
+                    if CInitializationHasGoto(c, c.declaration) { CFail(c, child, "c2zi.switch.hoisted-goto", name); return -1 }
+                    aliases: Vec(string)
+                    defer VecFree(aliases)
+                    CAliasesCollect(c, c.declaration, id, *aliases)
+                    for entry: entries {
+                        if !(ifx control then CSwitchControlLabel(c, entry) else CCaseLabel(c, entry)) { continue }
+                        label := entry
+                        while CSwitchControlLabel(c, label) { label = CSwitchLabelBody(c, label) }
+                        if !CSwitchHoistProven(c, label, id, aliases[:]) { CFail(c, child, "c2zi.switch.hoisted-initialization", name); return -1 }
+                    }
+                    CIndent(c)
+                    CPut(c, CRegisterLocal(c, child))
+                    CPut(c, ": ")
+                    CPut(c, CNodeType(c, child))
+                    CPut(c, "\n")
+                }
+                child = CNext(c, child)
+            }
+        }
+        leading = CNext(c, leading)
+    }
+    return arm
+}
+
 CSwitchHasNamedLabels :: (c: *CTranslation, body: s32) -> bool {
     arm := CChild(c, body)
     while arm >= 0 {
@@ -724,14 +836,15 @@ CSwitchHasNamedLabels :: (c: *CTranslation, body: s32) -> bool {
 
 CSwitchWithLabels :: (c: *CTranslation, node: s32, outer: *CLoop) {
     body := CChild(c, node, 1)
+    arm := CSwitchHoistLeading(c, body, true)
+    if c.diagnostic.code != "" { return }
+    if arm < 0 { CStatement(c, CChild(c, node), outer); return }
     arms: Vec(s32)
     labels: Vec(CSwitchLabel)
     defer VecFree(arms)
     defer VecFree(labels)
     default_arm: s32 = -1
-    arm := CChild(c, body)
     while arm >= 0 {
-        if !CSwitchControlLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
         index := cast(s32)arms.count
         unused VecPush(arms, arm)
         label := arm
@@ -857,11 +970,13 @@ CSwitchContinuation :: (c: *CTranslation, arms: []s32, start: s64, context: *CLo
 }
 
 CSwitchExpanded :: (c: *CTranslation, node: s32, outer: *CLoop) {
+    start := CSwitchHoistLeading(c, CChild(c, node, 1), false)
+    if c.diagnostic.code != "" { return }
+    if start < 0 { CStatement(c, CChild(c, node), outer); return }
     arms: Vec(s32)
     defer VecFree(arms)
-    arm := CChild(c, CChild(c, node, 1))
+    arm := start
     while arm >= 0 {
-        if !CCaseLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
         unused VecPush(arms, arm)
         label := arm
         while CCaseLabel(c, label) {
@@ -916,15 +1031,17 @@ CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
     if CChild(c, body) < 0 { CStatement(c, selector, outer); return }
     if CSwitchHasNamedLabels(c, body) { CSwitchWithLabels(c, node, outer); return }
     if CSwitchNeedsExpansion(c, body) { CSwitchExpanded(c, node, outer); return }
+    start := CSwitchHoistLeading(c, body, false)
+    if c.diagnostic.code != "" { return }
+    if start < 0 { CStatement(c, selector, outer); return }
     CIndent(c)
     CPut(c, "if ")
     CExpr(c, selector)
     CPut(c, " == {\n")
     c.depth += 1
     context: CLoop = .{parent = outer, post = -1, switch_arm = true}
-    arm := CChild(c, body)
+    arm := start
     while arm >= 0 && c.diagnostic.code == "" {
-        if !CCaseLabel(c, arm) { CUnsupported(c, arm, "c2zi.switch.statement-before-label"); return }
         CIndent(c)
         CPut(c, "case")
         label := arm
@@ -1085,6 +1202,71 @@ CStageWritesRead :: (c: *CTranslation, writes: s32, reads: s32) -> bool {
         child = CNext(c, child)
     }
     return false
+}
+
+CCallbackFunction :: (c: *CTranslation, argument: s32, expected_result: string, expected_parameters: string) -> string {
+    value := CTransparent(c, argument)
+    while true {
+        kind := CNodeKind(c, value)
+        cast_kind := CField(c, value, "castKind")
+        if kind == "ParenExpr" || kind == "ConstantExpr" ||
+            (kind == "ImplicitCastExpr" && (cast_kind == "FunctionToPointerDecay" || cast_kind == "NoOp" || cast_kind == "LValueToRValue")) {
+            value = CTransparent(c, CChild(c, value))
+            continue
+        }
+        if kind == "UnaryOperator" && CField(c, value, "opcode") == "&" {
+            value = CTransparent(c, CChild(c, value))
+            continue
+        }
+        break
+    }
+    if CNodeKind(c, value) != "DeclRefExpr" { return "" }
+    function := CRef(c, value)
+    if CNodeKind(c, function) != "FunctionDecl" { return "" }
+    result, parameters := CCallbackSignature(CTypeName(c, function))
+    if result != expected_result || parameters != expected_parameters { return "" }
+    return CGlobalName(c, CField(c, function, "name"))
+}
+
+CCallbackSlots :: (c: *CTranslation, node: s32) -> bool {
+    name := CCallName(c, node)
+    if name == "" { return true }
+    if CGlobalName(c, name) != "" { return true }
+    if CExternalBindingIndex(c, name, "FunctionDecl") >= 0 { return true }
+    library, expected := CForeignSpec(c, name)
+    unused expected
+    if library == "" { return true }
+    procedure := CRef(c, CTransparent(c, CChild(c, node)))
+    spelling := CTypeName(c, procedure)
+    if TextHasSuffix(spelling, " __attribute__((noreturn))") {
+        spelling = spelling[:spelling.count - " __attribute__((noreturn))".count]
+    }
+    open := TextFind(spelling, "(")
+    if open <= 0 || !TextHasSuffix(spelling, ")") { return true }
+    parameters := CForeignParameterParts(spelling[open + 1:spelling.count - 1])
+    argument := CChild(c, node, 1)
+    for parameter: parameters {
+        if argument < 0 { break }
+        callback := ""
+        if parameter != "..." { callback = CForeignCallbackParameter(c, parameter) }
+        if callback != "" {
+            result, expected_parameters := CCallbackSignature(callback)
+            function_name := CCallbackFunction(c, argument, result, expected_parameters)
+            if function_name == "" {
+                CFail(c, argument, "c2zi.call.callback-abi", name)
+                return false
+            }
+            name_buffer: Vec(u8)
+            BuilderPrint(*name_buffer, "c2zi_callback_slot_%", c.callback_slots)
+            slot := BuilderFinish(name_buffer)
+            CIndent(c)
+            BuilderPrint(*c.output, "%: % = %\n", slot, CProcedureTypeName(c, callback), function_name)
+            c.callback_slots += 1
+            unused VecPush(c.expression_values, .{node = CTransparent(c, argument), name = slot, type_name = CProcedureTypeName(c, callback)})
+        }
+        argument = CNext(c, argument)
+    }
+    return true
 }
 
 CStageUnsequenced :: (c: *CTranslation, left: s32, right: s32) -> bool {
@@ -1482,6 +1664,7 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             CLine(c, "unreachable")
             return
         }
+        if !CCallbackSlots(c, node) { return }
         argument := CChild(c, node, 1)
         while argument >= 0 {
             if CNeedsValueStage(c, argument) { unused CStageValue(c, argument) }

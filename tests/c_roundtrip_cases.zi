@@ -462,6 +462,28 @@ C
         , code = "c2zi.print.legacy-string", line = 3},
         .{name = "pointer_order_bases", source = "int main(void) { char *x = \"aa\"; char *y = \"bb\"; int t = x < y; return t; }\n", code = "c2zi.pointer.order", line = 1},
         .{name = "format_arity", source = "#include <stdio.h>\nint main(void) { char buffer[16] = {0}; sprintf(buffer, \"%d %d\", 1); return 42; }\n", code = "c2zi.format.arity", line = 2},
+        .{name = "callback_abi", source = #string C
+#include <stdlib.h>
+int other(const void *a, const void *b) { return 0; }
+int main(void) {
+    int values[2] = {2, 1};
+    qsort(values, 2, sizeof(int), other + 1);
+    return 0;
+}
+C
+        , code = "c2zi.call.callback-abi", line = 5},
+        .{name = "pointer_negative_local", source = "int main(void) { int a[2] = {1, 2}; int *p = a; int i = -1; return p[i]; }\n",
+            code = "c2zi.pointer.subscript-sign", line = 1},
+        .{name = "switch_hoisted_init", source = #string C
+int counter = 1;
+void f(int v) { switch (v) { int local = counter; case 0: counter = 2; if (local != 1) { return; } break; case 1: counter = 3; break; } }
+int main(void) { f(0); return 0; }
+C
+        , code = "c2zi.switch.hoisted-initialization", line = 2},
+        .{name = "switch_hoisted_storage", source = "void f(int v) { switch (v) { static int kept; case 0: kept = 1; break; case 1: v += kept; break; } }\nint main(void) { f(0); return 0; }\n",
+            code = "c2zi.switch.hoisted-storage", line = 1},
+        .{name = "switch_hoisted_goto", source = "void f(int v) { switch (v) { int local = v; case 0: if (v) { goto out; } local = 2; break; case 1: out: v += local; break; } }\nint main(void) { f(0); return 0; }\n",
+            code = "c2zi.switch.hoisted-goto", line = 1},
     ]
     for fixture: cases {
         work := CheckPath(test.work, fixture.name)
@@ -539,6 +561,23 @@ int main(void) {
     if (result != 28) { return 1; }
     result = 0;
     jump(1); jump(1); return result;
+}
+C
+        },
+        .{name = "pointer_arithmetic", code = 42, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "20 40 30\n20\n30\n3\n", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    int a[6] = {0, 10, 20, 30, 40, 50};
+    int *p = a;
+    int *q = &a[3];
+    printf("%d %d %d\n", *(p + 2), p[4], *q);
+    *(p + 1) = 11;
+    p += 2;
+    printf("%d\n", *p);
+    p++;
+    printf("%d\n", *p);
+    printf("%ld\n", (long)(q - a));
+    return 42;
 }
 C
         },

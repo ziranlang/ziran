@@ -184,6 +184,20 @@ CProcedureValue :: (c: *CTranslation, spelling: string) -> bool {
     return false
 }
 
+CForeignCallbackParameter :: (c: *CTranslation, part: string) -> string {
+    if CProcedureValue(c, part) { return part }
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "TypedefDecl" && CField(c, declaration, "name") == part {
+            underlying := CTypeName(c, declaration)
+            if CProcedureValue(c, underlying) { return underlying }
+            return ""
+        }
+        declaration = CNext(c, declaration)
+    }
+    return ""
+}
+
 CGeneratedNumericHelper :: (c: *CTranslation, node: s32) -> bool {
     if !c.generated || !COwnDeclaration(c, node) || CNodeKind(c, node) != "FunctionDecl" ||
         CField(c, node, "storageClass") != "static" || !CFlag(c, node, "inline") { return false }
@@ -546,6 +560,18 @@ CPointerSide :: (c: *CTranslation, table: *Vec(CPointerTrack), side: s32) -> (ba
         return base, at + index, true
     }
     value = CPointerUnwrap(c, value)
+    if CNodeKind(c, value) == "BinaryOperator" {
+        shift := CField(c, value, "opcode")
+        if shift != "+" && shift != "-" { return "", 0, false }
+        lk, lok := CPointerConstant(c, CChild(c, value))
+        rk, rok := CPointerConstant(c, CChild(c, value, 1))
+        left_base, left_offset, left_ok := CPointerSide(c, table, CChild(c, value))
+        right_base, right_offset, right_ok := CPointerSide(c, table, CChild(c, value, 1))
+        if shift == "+" && rok && left_ok && left_base != "null" { return left_base, left_offset + rk, true }
+        if shift == "+" && lok && right_ok && right_base != "null" { return right_base, right_offset + lk, true }
+        if shift == "-" && rok && left_ok && left_base != "null" { return left_base, left_offset - rk, true }
+        return "", 0, false
+    }
     if CNodeKind(c, value) == "IntegerLiteral" {
         number, valid := CIntegerValue(c, value)
         if valid && number == 0 { return "null", 0, true }
@@ -553,10 +579,13 @@ CPointerSide :: (c: *CTranslation, table: *Vec(CPointerTrack), side: s32) -> (ba
     }
     if CNodeKind(c, value) != "DeclRefExpr" { return "", 0, false }
     id := CReferenceId(c, value)
-    if !CPointerLocalSafe(c, id) { return "", 0, false }
-    found, at, known := CPointerState(table, id)
-    if !known { return "", 0, false }
-    return found, at, true
+    if TextHasPrefix(CType(c, CTypeName(c, value)), "*") {
+        if !CPointerLocalSafe(c, id) { return "", 0, false }
+        found, at, known := CPointerState(table, id)
+        if !known { return "", 0, false }
+        return found, at, true
+    }
+    return id, 0, true
 }
 
 CPointerInitializer :: (c: *CTranslation, table: *Vec(CPointerTrack), node: s32) -> (base: string, offset: s64, ok: bool) {
@@ -577,7 +606,7 @@ CPointerInitializer :: (c: *CTranslation, table: *Vec(CPointerTrack), node: s32)
     }
     if CNodeKind(c, value) == "DeclRefExpr" {
         id := CReferenceId(c, value)
-        if !CPointerLocalSafe(c, id) { return "", 0, false }
+        if TextHasPrefix(CType(c, CTypeName(c, value)), "*") && !CPointerLocalSafe(c, id) { return "", 0, false }
     found, at, known := CPointerState(table, id)
         if known { return found, at, true }
         if TextHasPrefix(CType(c, CTypeName(c, value)), "*") { return "", 0, false }
@@ -618,7 +647,23 @@ CPointerUpdate :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32)
         TextHasPrefix(CType(c, CTypeName(c, statement)), "*") {
         left := CTransparent(c, CChild(c, statement))
         if CNodeKind(c, left) == "DeclRefExpr" {
-            unused VecPush(<<table, .{id = CReferenceId(c, left), base = "", offset = 0, known = false})
+            id := CReferenceId(c, left)
+            found, at, known := CPointerState(table, id)
+            step: s64 = 0
+            shifted := false
+            if kind == "UnaryOperator" {
+                step = ifx op == "++" then 1 else -1
+                shifted = true
+            } else {
+                amount, amount_ok := CPointerConstant(c, CChild(c, statement, 1))
+                if op == "+=" && amount_ok { step = amount; shifted = true }
+                if op == "-=" && amount_ok { step = -amount; shifted = true }
+            }
+            if known && shifted {
+                unused VecPush(<<table, .{id = id, base = found, offset = at + step, known = true})
+                return
+            }
+            unused VecPush(<<table, .{id = id, base = "", offset = 0, known = false})
         }
         return
     }
@@ -695,6 +740,78 @@ CPointerOrder :: (c: *CTranslation, node: s32, left: s32, right: s32, op: string
     return true
 }
 
+CPointerConstant :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind == "ParenExpr" || kind == "ConstantExpr" { return CPointerConstant(c, CChild(c, value)) }
+    if kind == "UnaryOperator" && CField(c, value, "opcode") == "__extension__" { return CPointerConstant(c, CChild(c, value)) }
+    if kind == "CStyleCastExpr" && CField(c, value, "castKind") != "ToVoid" { return CPointerConstant(c, CChild(c, value)) }
+    number, ok := CIntegerValue(c, value)
+    return number, ok
+}
+
+CPointerShift :: (c: *CTranslation, node: s32) -> (base: s32, offset: s64, ok: bool) {
+    if CNodeKind(c, node) != "BinaryOperator" { return -1, 0, false }
+    op := CField(c, node, "opcode")
+    if op != "+" && op != "-" { return -1, 0, false }
+    left := CChild(c, node)
+    right := CChild(c, node, 1)
+    lk, lok := CPointerConstant(c, left)
+    rk, rok := CPointerConstant(c, right)
+    if op == "+" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return left, rk, true }
+    if op == "+" && lok && !rok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, right))), "*") { return right, lk, true }
+    if op == "-" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return left, -rk, true }
+    return -1, 0, false
+}
+
+CPointerIndex :: (c: *CTranslation, offset: s64) {
+    if offset >= -2147483648 && offset <= 2147483647 { CCastOpen(c, "s32") }
+    BuilderPrint(*c.output, "%", offset)
+    if offset >= -2147483648 && offset <= 2147483647 { CPut(c, ")") }
+}
+
+CPointerValue :: (c: *CTranslation, node: s32) -> bool {
+    base, offset, ok := CPointerShift(c, node)
+    if !ok { return false }
+    CPut(c, "(*(")
+    CExpr(c, base)
+    CPut(c, ")[")
+    CPointerIndex(c, offset)
+    CPut(c, "])")
+    return true
+}
+
+CPointerElement :: (c: *CTranslation, node: s32) -> bool {
+    base, offset, ok := CPointerShift(c, node)
+    if !ok { return false }
+    CPut(c, "(")
+    CExpr(c, base)
+    CPut(c, "[")
+    CPointerIndex(c, offset)
+    CPut(c, "])")
+    return true
+}
+
+CPointerDifference :: (c: *CTranslation, node: s32, left: s32, right: s32) -> bool {
+    body: s32 = -1
+    child := CChild(c, c.declaration)
+    while child >= 0 {
+        if CNodeKind(c, child) == "CompoundStmt" { body = child; break }
+        child = CNext(c, child)
+    }
+    if body < 0 { return false }
+    table: Vec(CPointerTrack)
+    defer VecFree(table)
+    if !CPointerScan(c, *table, body, node) { return false }
+    left_base, left_offset, left_ok := CPointerSide(c, *table, left)
+    right_base, right_offset, right_ok := CPointerSide(c, *table, right)
+    if !left_ok || !right_ok || left_base != right_base || left_base == "null" { return false }
+    CCastOpen(c, CNodeType(c, node))
+    BuilderPrint(*c.output, "((%) - (%))", left_offset, right_offset)
+    CPut(c, ")")
+    return true
+}
+
 CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     op := CField(c, node, "opcode")
     if op == "," {
@@ -718,6 +835,8 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
         left_type := CType(c, CTypeName(c, left))
         right_type := CType(c, CTypeName(c, right))
         if !comparison && (TextHasPrefix(left_type, "*") || TextHasPrefix(right_type, "*")) {
+            if (op == "+" || op == "-") && CPointerValue(c, node) { return }
+            if op == "-" && TextHasPrefix(left_type, "*") && TextHasPrefix(right_type, "*") && CPointerDifference(c, node, left, right) { return }
             CFail(c, node, "c2zi.pointer.arithmetic", op)
             return
         }
@@ -792,16 +911,19 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
     external: s32 = -1
     result_spelling: Text = CArrayResultSpelling(c, parameter)
     returns_array := result_spelling.bytes.count != 0
+    procedure := CRef(c, CTransparent(c, CChild(c, node)))
+    foreign_procedure := false
     if target == "" {
         if name == "" { CWriteIndirect(c, node); return }
         external = CExternalBindingIndex(c, name, "FunctionDecl")
         if external < 0 {
-            procedure := CRef(c, CTransparent(c, CChild(c, node)))
             target = CFloatBuiltinTarget(c, name, CChild(c, node, 1))
-            if target == "" { target = CForeignTarget(c, procedure, node) }
+            if target == "" {
+                target = CForeignTarget(c, procedure, node)
+                foreign_procedure = true
+            }
             if target == "" { CFail(c, node, "c2zi.call.external", name); return }
         } else {
-        procedure := CRef(c, CTransparent(c, CChild(c, node)))
         if CTypeName(c, procedure) != c.external_bindings[external].signature {
             CFail(c, node, "c2zi.call.external-type", name)
             return
@@ -811,6 +933,16 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
         }
     }
     if returns_array && !array_result { CFail(c, node, "c2zi.array.result-call", name); return }
+    foreign_source := ""
+    if foreign_procedure {
+        foreign_spelling := CTypeName(c, procedure)
+        if TextHasSuffix(foreign_spelling, " __attribute__((noreturn))") {
+            foreign_spelling = foreign_spelling[:foreign_spelling.count - " __attribute__((noreturn))".count]
+        }
+        open := TextFind(foreign_spelling, "(")
+        if open > 0 && TextHasSuffix(foreign_spelling, ")") { foreign_source = foreign_spelling[open + 1:foreign_spelling.count - 1] }
+    }
+    foreign_parts := CForeignParameterParts(foreign_source)
     CPut(c, target)
     CPut(c, "(")
     argument := CChild(c, node, 1)
@@ -839,6 +971,20 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
             }
             CExpr(c, array)
         } else {
+            callback := ""
+            if foreign_procedure && parameter_index < foreign_parts.count {
+                part := foreign_parts[parameter_index]
+                if part != "..." { callback = CForeignCallbackParameter(c, part) }
+            }
+            if callback != "" {
+                value := CTransparent(c, argument)
+                staged := false
+                for entry: c.expression_values { if entry.node == value { staged = true; break } }
+                if !staged {
+                    CFail(c, argument, "c2zi.call.callback-abi", name)
+                    return
+                }
+            }
             conversion := CFormatConversionType(c, argument)
             if conversion != "" {
                 CPut(c, "cast(")
@@ -1328,6 +1474,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             if fn_target == "" { CFail(c, value, "c2zi.reference", fn_name); return }
             CPut(c, fn_target)
         }
+        else if op == "*" && CPointerElement(c, CTransparent(c, child)) { }
         else if op == "-" || op == "~" || op == "&" || op == "*" {
             CPut(c, "(")
             if op == "&" { CPut(c, "*") }
@@ -1400,7 +1547,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             }
             number, literal := CIntegerValue(c, folded)
             index_type := CType(c, CTypeName(c, index))
-            if !(literal && number >= 0) && !(CIsInteger(index_type) && index_type[0] == #char "u") &&
+            if !literal && !(CIsInteger(index_type) && index_type[0] == #char "u") &&
                 !CMonotonicNonNegative(c, folded) {
                 CUnsupported(c, index, "c2zi.pointer.subscript-sign")
                 return

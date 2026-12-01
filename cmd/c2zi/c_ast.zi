@@ -20,6 +20,7 @@ CTranslation :: struct {
     bindings: Vec(CBinding)
     procedure_types: Vec(CProcedureType)
     foreign_imports: Vec(CForeignImport)
+    callback_slots: s64
     float_builtins: Vec(CFloatBuiltin)
     locals: Vec(CLocal)
     expression_values: Vec(CExpressionValue)
@@ -316,6 +317,11 @@ CIntegerValue :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
             return left % right, true
         }
         return 0, false
+    }
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "-" {
+        inner, inner_ok := CIntegerValue(c, CChild(c, value))
+        if !inner_ok || inner == -9223372036854775807 - 1 { return 0, false }
+        return -inner, true
     }
     if CNodeKind(c, value) != "IntegerLiteral" { return 0, false }
     integer, valid := TextInteger(CField(c, value, "value"))

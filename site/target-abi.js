@@ -18,13 +18,29 @@
         : digits.slice(0, point) + '.' + digits.slice(point);
     return ((negative ? '-' : '') + text).slice(0, 63);
   }
+  class ZxGuestFailure extends Error {
+    constructor(message, status) { super(message); this.name = 'ZxGuestFailure'; this.status = status; }
+  }
+  function capabilities(module) {
+    const sections = module ? WebAssembly.Module.customSections(module, 'zxhost') : [];
+    if (sections.length === 0) return [];
+    const bytes = new Uint8Array(sections[0]);
+    let at = 0;
+    const uleb = () => { let value = 0, shift = 0, byte; do { byte = bytes[at++]; value += (byte & 127) * 2 ** shift; shift += 7; } while (byte & 128); return value; };
+    const name = () => { const length = uleb(); const text = new TextDecoder().decode(bytes.subarray(at, at + length)); at += length; return text; };
+    const table = [];
+    for (let count = uleb(); count > 0; count--) table.push({module: name(), function: name(), parameters: uleb()});
+    return table;
+  }
   function create(output) {
     let memory;
+    let table = [];
+    let failure = null;
     const encoder = new TextEncoder();
     const bits = new DataView(new ArrayBuffer(8));
     const budget = new WebAssembly.Global({value: 'i64', mutable: true}, 10000000n);
     return {
-      imports: {zx: {budget, overrun() { throw Error('Execution budget exceeded'); },
+      imports: {zx: {budget, overrun() { if (failure) throw failure; throw Error('Execution budget exceeded'); },
         host_i64(index, value) {
           let text;
           switch (index >>> 0) {
@@ -44,11 +60,29 @@
           }
           output(encoder.encode(text));
           return 0n;
+        },
+        host(index, record) {
+          if (failure) throw failure;
+          const capability = table[index >>> 0];
+          if (!capability) throw Error('Unbound host capability ' + (index >>> 0));
+          if ((capability.module !== 'guest_process' && capability.module !== 'std_guest_process') ||
+              capability.function !== 'FailHost' || capability.parameters !== 2) {
+            throw Error('Unbound host capability ' + capability.module + ':' + capability.function);
+          }
+          const view = new DataView(memory.buffer);
+          const image = view.getUint32(record, true);
+          const start = Number(view.getBigUint64(image, true)), length = Number(view.getBigUint64(image + 8, true));
+          const status = Number(view.getBigUint64(record + 16, true) & 0xffffffffn);
+          if (status < 1 || status > 255) return 0;
+          failure = new ZxGuestFailure(new TextDecoder().decode(new Uint8Array(memory.buffer, image + start, length)), status);
+          budget.value = 0n;
+          throw failure;
         }}},
-      attach(instance) { memory = instance.exports.memory; },
-      resetBudget() { budget.value = 10000000n; },
+      attach(instance, module) { memory = instance.exports.memory; table = capabilities(module); },
+      resetBudget() { if (!failure) budget.value = 10000000n; },
     };
   }
+  create.ZxGuestFailure = ZxGuestFailure;
   root.matrixABI = create;
   if (typeof module !== 'undefined') module.exports = create;
 })(globalThis);

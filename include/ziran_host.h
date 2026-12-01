@@ -69,6 +69,7 @@ struct HostField {
 typedef int (*HostCall)(void *context, const char *module,
                           const char *function, const HostValue *args,
                           int arg_count, HostValue *result);
+#define HOST_CALL_FAILED 2
 
 typedef struct HostBinding {
     const char *module;
@@ -259,6 +260,8 @@ BundleExecutionBackend BundleInstanceBackend(const BundleInstance *instance);
 const char *BundleNativeProblem(const Bundle *bundle);
 int BundleInstanceRun(BundleInstance *instance, long long *result,
                       int *has_result);
+int BundleInstanceFailure(const BundleInstance *instance, const char **message,
+                          size_t *length, int *status);
 /* With a non-null control, the instance must use the instruction engine.
  * The control is borrowed until return. A request observed before entry
  * skips the run. A request observed during execution retires the instance,

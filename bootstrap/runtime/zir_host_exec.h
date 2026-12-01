@@ -126,6 +126,8 @@ int ExecHostsNativeStateStore(ExecHosts *hosts, size_t index, const HostValue *v
 int ExecHostsCallNative(ExecHosts *hosts, size_t host,
                         ExecHostNativeValue *arguments, size_t count,
                         ExecHostNativeValue *result);
+int ExecHostsFailure(ExecHosts *hosts, uint8_t **message, size_t *length, int32_t *status);
+int ExecHostsReportFailure(ExecHosts *hosts);
 void ExecHostsMatchFieldsByName(ExecHosts *hosts, int enabled);
 /* Module globals the interface section names, for an engine that keeps them
  * itself: `global` is the LIR global. A global crosses as its host image;

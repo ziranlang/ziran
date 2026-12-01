@@ -104,8 +104,10 @@ Run :: (bundle: *void, bindings: []HostBinding) -> s32 {
     value: s64
     has_value: s32
     finished := RunBundleInstance(instance, *value, *has_value)
+    failure: s32 = 0
+    if finished == 0 { unused GetBundleInstanceFailure(instance, null, null, *failure) }
     CloseBundleInstance(instance)
-    if finished == 0 { return -1 }
+    if finished == 0 { return ifx failure != 0 then failure else -1 }
     if has_value == 0 { return 0 }
     return cast(s32)(value & 255)
 }

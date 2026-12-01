@@ -373,7 +373,18 @@ instances, including a replacement being initialized, need separate states.</p>
 <p><code>ClockTicks</code> and <code>PageSize</code> report the native accounting units; a nonpositive
 result means unavailable. <code>SendSignal</code> follows native signal semantics.
 <code>RunShell</code> blocks until the shell returns and preserves its native wait status,
-or returns -1 on failure, including an embedded NUL in the command.</p>
+or returns -1 on failure, including an embedded NUL in the command.
+<code>Fail(message, status)</code> ends the current invocation as a failure with a status
+from 1 to 255; nothing after the call runs. The engine, native code and
+in-process Wasm write the message to standard error in place of an execution
+diagnostic, and <code>zi2zx run</code> and <code>zx</code> exit with the status. After
+<code>BundleInstanceRun</code> returns 0, <code>BundleInstanceFailure</code> gives an embedder the
+message and status. <code>site/target-abi.js</code> throws a <code>ZxGuestFailure</code> with
+<code>message</code> and <code>status</code> from the invocation. The instance stays terminal, and
+the host process keeps running. A <code>HostCall</code> ends the invocation the same way
+by returning <code>HOST_CALL_FAILED</code> with the message as its string result and the
+status in the result's <code>integer</code>. <code>zx2native</code> executables have no built-in
+provider and report <code>assembly.gap.machine-host</code>.</p>
 <p>The bundle runs its own loop and draws its own pixels; the runner only shows
 them and reports input. <code>zx</code> answers <code>std/guest_window</code> when it was built
 with SDL2 (<code>pkg-config sdl2</code>). Built without SDL2, it requires an admitted

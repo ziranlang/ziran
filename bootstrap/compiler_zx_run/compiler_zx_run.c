@@ -192,6 +192,11 @@ int32_t zir_foreign_compiler_zx_run__BundleInstanceRun(void* instance, int64_t* 
 int32_t zir_foreign_compiler_zx_run__BundleInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("BundleInstanceRun");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_zx_run__BundleInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_BundleInstanceFailure");
+#else
+int32_t zir_foreign_compiler_zx_run__BundleInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("BundleInstanceFailure");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_zx_run__BundleInstanceClose(void* instance) __asm__("_BundleInstanceClose");
 #else
 void zir_foreign_compiler_zx_run__BundleInstanceClose(void* instance) __asm__("BundleInstanceClose");
@@ -962,113 +967,118 @@ compiler_zx_run_GuestRunClose(GuestRun* run)
 }
 
 int32_t
-ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result)
+ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result, int32_t* failure)
 {
     (void)sizeof("ziran.c.export-root");
+    int32_t* value_0 = &((*(failure)));
+    (*value_0) = 0;
     GuestRun run = {0};
-    bool value_0 = compiler_zx_run_GuestRunOpen(bundle, path, arguments, argument_count, &(run));
-    if (!value_0) {
-        int32_t value_1 = 0;
+    bool value_1 = compiler_zx_run_GuestRunOpen(bundle, path, arguments, argument_count, &(run));
+    if (!value_1) {
+        int32_t value_2 = 0;
         free(((run).state).answer.data);
         ((run).state).answer.data = NULL;
         ((run).state).answer.capacity = 0;
         ((run).state).answer.count = 0;
-        for (size_t value_2 = 0; value_2 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_2) {
+        for (size_t value_3 = 0; value_3 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_3) {
         }
-        return value_1;
+        return value_2;
     }
     if (zir_foreign_compiler_zx_run__ZxModuleProgramNeedsLoader(bundle) == 0) {
         void* instance = zir_foreign_compiler_zx_run__BundleInstantiateWithOptions(bundle, (void*)(run.bindings), run.count, options);
-        bool value_3 = instance != ((void *)0);
-        bool value_4 = value_3 && zir_foreign_compiler_zx_run__BundleInstanceRun(instance, result, has_result) != 0;
-        int32_t value_5 = 0;
-        if (value_4) {
-            value_5 = 1;
+        bool value_4 = instance != ((void *)0);
+        bool value_5 = value_4 && zir_foreign_compiler_zx_run__BundleInstanceRun(instance, result, has_result) != 0;
+        int32_t value_6 = 0;
+        if (value_5) {
+            value_6 = 1;
         } else {
-            value_5 = 0;
+            value_6 = 0;
         }
-        int32_t ok = value_5;
+        int32_t ok = value_6;
+        if (ok == 0) {
+            zir_foreign_compiler_zx_run__BundleInstanceFailure(instance, (void *)0, (void *)0, failure);
+        }
         zir_foreign_compiler_zx_run__BundleInstanceClose(instance);
         compiler_zx_run_GuestRunClose(&(run));
-        int32_t value_6 = ok;
+        int32_t value_7 = ok;
         free(((run).state).answer.data);
         ((run).state).answer.data = NULL;
         ((run).state).answer.capacity = 0;
         ((run).state).answer.count = 0;
-        for (size_t value_7 = 0; value_7 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_7) {
+        for (size_t value_8 = 0; value_8 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_8) {
         }
-        return value_6;
+        return value_7;
     }
     uint8_t* directory = (void *)0;
-    String value_8 = StringLiteral(".");
-    uint8_t* value_9 = (void *)0;
+    String value_9 = StringLiteral(".");
+    uint8_t* value_10 = (void *)0;
     {
-        String value_11 = value_8;
-        value_9 = ((StaticText*)(&(value_11)))->data;
+        String value_12 = value_9;
+        value_10 = ((StaticText*)(&(value_12)))->data;
     }
-    uint8_t* default_root = value_9;
+    uint8_t* default_root = value_10;
     uint8_t** root_list = roots;
     size_t root_total = root_count;
     if (image_count != 0) {
-        String value_12 = StringLiteral("/");
-        uint8_t* value_13 = (void *)0;
+        String value_13 = StringLiteral("/");
+        uint8_t* value_14 = (void *)0;
         {
-            String value_15 = value_12;
-            value_13 = ((StaticText*)(&(value_15)))->data;
+            String value_16 = value_13;
+            value_14 = ((StaticText*)(&(value_16)))->data;
         }
-        default_root = value_13;
+        default_root = value_14;
         root_list = &(default_root);
         root_total = 1;
     } else if (root_count == 0) {
-        uint8_t* value_16 = (void *)0;
+        uint8_t* value_17 = (void *)0;
         if (path == ((void *)0)) {
-            value_16 = (void *)0;
+            value_17 = (void *)0;
         } else {
-            uint8_t* value_17 = zir_foreign_compiler_zx_run__strrchr(path, 47);
-            value_16 = value_17;
+            uint8_t* value_18 = zir_foreign_compiler_zx_run__strrchr(path, 47);
+            value_17 = value_18;
         }
-        uint8_t* slash = value_16;
+        uint8_t* slash = value_17;
         if (slash != ((void *)0)) {
-            size_t value_18 = 0;
+            size_t value_19 = 0;
             if (slash == path) {
-                value_18 = 1;
+                value_19 = 1;
             } else {
-                size_t value_19 = 0;
+                size_t value_20 = 0;
                 {
-                    uint8_t* value_21 = slash;
-                    uint8_t* value_22 = path;
-                    value_19 = (size_t)(value_21) - (size_t)(value_22);
+                    uint8_t* value_22 = slash;
+                    uint8_t* value_23 = path;
+                    value_20 = (size_t)(value_22) - (size_t)(value_23);
                 }
-                value_18 = value_19;
+                value_19 = value_20;
             }
-            directory = zir_foreign_compiler_zx_run__strndup(path, value_18);
+            directory = zir_foreign_compiler_zx_run__strndup(path, value_19);
             if (directory == ((void *)0)) {
-                ZirSourceSpan value_23 = {0};
+                ZirSourceSpan value_24 = {0};
                 {
-                    ZirSourceSpan value_25 = {0};
-                    value_23 = value_25;
+                    ZirSourceSpan value_26 = {0};
+                    value_24 = value_26;
                 }
-                String value_26 = StringLiteral("zx.module-run");
-                uint8_t* value_27 = (void *)0;
+                String value_27 = StringLiteral("zx.module-run");
+                uint8_t* value_28 = (void *)0;
                 {
-                    String value_29 = value_26;
-                    value_27 = ((StaticText*)(&(value_29)))->data;
+                    String value_30 = value_27;
+                    value_28 = ((StaticText*)(&(value_30)))->data;
                 }
-                String value_30 = StringLiteral("cannot allocate the module root path");
-                uint8_t* value_31 = (void *)0;
+                String value_31 = StringLiteral("cannot allocate the module root path");
+                uint8_t* value_32 = (void *)0;
                 {
-                    String value_33 = value_30;
-                    value_31 = ((StaticText*)(&(value_33)))->data;
+                    String value_34 = value_31;
+                    value_32 = ((StaticText*)(&(value_34)))->data;
                 }
-                zir_foreign_compiler_zx_run__Diagnostic(value_23, value_27, value_31);
-                int32_t value_34 = 0;
+                zir_foreign_compiler_zx_run__Diagnostic(value_24, value_28, value_32);
+                int32_t value_35 = 0;
                 free(((run).state).answer.data);
                 ((run).state).answer.data = NULL;
                 ((run).state).answer.capacity = 0;
                 ((run).state).answer.count = 0;
-                for (size_t value_35 = 0; value_35 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_35) {
+                for (size_t value_36 = 0; value_36 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_36) {
                 }
-                return value_34;
+                return value_35;
             }
             default_root = directory;
         }
@@ -1077,75 +1087,75 @@ ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count,
     }
     ImageMap map = {.images = images, .count = image_count};
     ZxModuleLoaderConfig config = {0};
-    uint8_t*** value_36 = &(config.roots);
-    (*value_36) = root_list;
-    size_t* value_37 = &(config.root_count);
-    (*value_37) = root_total;
-    compiler_zx_run_BundleInstanceOptions* value_38 = &(config.options);
-    (*value_38) = *(options);
-    void** value_39 = &(config.library_bindings);
-    (*value_39) = (void*)(run.bindings);
-    size_t* value_40 = &(config.library_binding_count);
-    (*value_40) = run.count;
+    uint8_t*** value_37 = &(config.roots);
+    (*value_37) = root_list;
+    size_t* value_38 = &(config.root_count);
+    (*value_38) = root_total;
+    compiler_zx_run_BundleInstanceOptions* value_39 = &(config.options);
+    (*value_39) = *(options);
+    void** value_40 = &(config.library_bindings);
+    (*value_40) = (void*)(run.bindings);
+    size_t* value_41 = &(config.library_binding_count);
+    (*value_41) = run.count;
     if (image_count != 0) {
-        ZxModuleResolve* value_41 = &(config.resolve);
-        (*value_41) = compiler_zx_run_ResolveMappedImage;
-        void** value_42 = &(config.resolve_context);
-        (*value_42) = (void*)(&(map));
+        ZxModuleResolve* value_42 = &(config.resolve);
+        (*value_42) = compiler_zx_run_ResolveMappedImage;
+        void** value_43 = &(config.resolve_context);
+        (*value_43) = (void*)(&(map));
     }
     void* loader = zir_foreign_compiler_zx_run__ZxModuleLoaderOpenConfigured(&(config));
     zir_foreign_compiler_zx_run__free(directory);
-    void* value_43 = (void *)0;
+    void* value_44 = (void *)0;
     if (loader == ((void *)0)) {
-        value_43 = (void *)0;
+        value_44 = (void *)0;
     } else {
-        void* value_44 = zir_foreign_compiler_zx_run__ZxModuleProgramOpen(loader, bundle, (void*)(run.bindings), run.count);
-        value_43 = value_44;
+        void* value_45 = zir_foreign_compiler_zx_run__ZxModuleProgramOpen(loader, bundle, (void*)(run.bindings), run.count);
+        value_44 = value_45;
     }
-    void* program = value_43;
-    bool value_45 = program != ((void *)0);
-    bool value_46 = value_45 && zir_foreign_compiler_zx_run__ZxModuleProgramRun(program, result, has_result) != 0;
-    int32_t value_47 = 0;
-    if (value_46) {
-        value_47 = 1;
+    void* program = value_44;
+    bool value_46 = program != ((void *)0);
+    bool value_47 = value_46 && zir_foreign_compiler_zx_run__ZxModuleProgramRun(program, result, has_result) != 0;
+    int32_t value_48 = 0;
+    if (value_47) {
+        value_48 = 1;
     } else {
-        value_47 = 0;
+        value_48 = 0;
     }
-    int32_t ok = value_47;
+    int32_t ok = value_48;
     if (ok == 0) {
         uint8_t* problem = zir_foreign_compiler_zx_run__ZxModuleLoaderError(loader);
         if (problem[0] != 0) {
-            ZirSourceSpan value_48 = {0};
+            ZirSourceSpan value_49 = {0};
             {
-                ZirSourceSpan value_50 = {0};
-                value_48 = value_50;
+                ZirSourceSpan value_51 = {0};
+                value_49 = value_51;
             }
-            String value_51 = StringLiteral("zx.module-run");
-            uint8_t* value_52 = (void *)0;
+            String value_52 = StringLiteral("zx.module-run");
+            uint8_t* value_53 = (void *)0;
             {
-                String value_54 = value_51;
-                value_52 = ((StaticText*)(&(value_54)))->data;
+                String value_55 = value_52;
+                value_53 = ((StaticText*)(&(value_55)))->data;
             }
-            String value_55 = StringLiteral("%s");
-            uint8_t* value_56 = (void *)0;
+            String value_56 = StringLiteral("%s");
+            uint8_t* value_57 = (void *)0;
             {
-                String value_58 = value_55;
-                value_56 = ((StaticText*)(&(value_58)))->data;
+                String value_59 = value_56;
+                value_57 = ((StaticText*)(&(value_59)))->data;
             }
-            zir_foreign_compiler_zx_run__Diagnostic(value_48, value_52, value_56, problem);
+            zir_foreign_compiler_zx_run__Diagnostic(value_49, value_53, value_57, problem);
         }
     }
     zir_foreign_compiler_zx_run__ZxModuleProgramClose(program);
     zir_foreign_compiler_zx_run__ZxModuleLoaderClose(loader);
     compiler_zx_run_GuestRunClose(&(run));
-    int32_t value_59 = ok;
+    int32_t value_60 = ok;
     free(((run).state).answer.data);
     ((run).state).answer.data = NULL;
     ((run).state).answer.capacity = 0;
     ((run).state).answer.count = 0;
-    for (size_t value_60 = 0; value_60 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_60) {
+    for (size_t value_61 = 0; value_61 < sizeof((run).default_arguments) / sizeof(((run).default_arguments)[0]); ++value_61) {
     }
-    return value_59;
+    return value_60;
 }
 
 static bool

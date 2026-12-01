@@ -41,7 +41,7 @@ int ZxExecRunBundle(const Bundle *bundle, const char *path, const char *const *r
                     size_t root_count, const ZxRunModuleImage *images, size_t image_count,
                     const BundleInstanceOptions *options,
                     const char *const *arguments, size_t argument_count,
-                    long long *result, int *has_result);
+                    long long *result, int *has_result, int *failure);
 
 struct ZirProgram;
 

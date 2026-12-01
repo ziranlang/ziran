@@ -7566,6 +7566,25 @@ BundleInstanceRunControlled(BundleInstance* instance, int64_t* result, int32_t* 
     return value_0;
 }
 
+int32_t
+BundleInstanceFailure(BundleInstance* instance, uint8_t** message, size_t* length, int32_t* status)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (instance == ((void *)0)) {
+        return 0;
+    }
+    if (instance->exec != ((void *)0)) {
+        return zir_foreign_compiler_host_api__ExecInstanceFailure(instance->exec, message, length, status);
+    }
+    if (instance->wasm != ((void *)0)) {
+        return zir_foreign_compiler_host_api__ZxWasmFailure(instance->wasm, message, length, status);
+    }
+    if (instance->native != ((void *)0)) {
+        return zir_foreign_compiler_host_api__NativeInstanceFailure(instance->native, message, length, status);
+    }
+    return 0;
+}
+
 void
 BundleInstanceLimitSteps(BundleInstance* instance, int32_t max_steps)
 {

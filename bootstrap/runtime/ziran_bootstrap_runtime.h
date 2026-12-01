@@ -318,6 +318,7 @@ void NativeBundleSlotClose(NativeBundleSlot *slot);
 NativeInstance *NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
                                    NativeFindBinding find, void *context, long long max_steps);
 int NativeInstanceRun(NativeInstance *instance, long long *result, int *has_result);
+int NativeInstanceFailure(NativeInstance *instance, uint8_t **message, size_t *length, int32_t *status);
 void NativeInstanceLimitSteps(NativeInstance *instance, long long max_steps);
 void NativeInstanceMatchFieldsByName(NativeInstance *instance, int enabled);
 size_t NativeInstanceStateCount(const NativeInstance *instance);

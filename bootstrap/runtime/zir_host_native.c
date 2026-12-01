@@ -93,6 +93,8 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
 }
 int NativeInstanceRun(NativeInstance *instance, long long *result, int *has_result)
 { (void)instance; (void)result; (void)has_result; return 0; }
+int NativeInstanceFailure(NativeInstance *instance, uint8_t **message, size_t *length, int32_t *status)
+{ (void)instance; (void)message; (void)length; (void)status; return 0; }
 void NativeInstanceLimitSteps(NativeInstance *instance, long long max_steps)
 { (void)instance; (void)max_steps; }
 void NativeInstanceMatchFieldsByName(NativeInstance *instance, int enabled)
@@ -1958,6 +1960,8 @@ static void
 native_report(const NativeInstance *instance, int initializing)
 {
     fflush(stdout);
+    if(instance->trap_code == NATIVE_TRAP_HOST && ExecHostsReportFailure(instance->hosts))
+        return;
     if(instance->trap_code == MachineX64TrapFuel && instance->limit > 0) {
         Diagnostic((ZirSourceSpan){0}, "zx.runtime", "native execution failed: stopped after %lld steps",
             instance->limit);
@@ -3824,6 +3828,13 @@ failed:
         ExecBundleEntryFunction(bundle), load_stage, (long long)relocation_at);
     NativeInstanceClose(instance);
     return NULL;
+}
+
+int
+NativeInstanceFailure(NativeInstance *instance, uint8_t **message, size_t *length, int32_t *status)
+{
+    if(instance == NULL) return 0;
+    return ExecHostsFailure(native_thread_context(instance)->hosts, message, length, status);
 }
 
 int

@@ -314,6 +314,7 @@ WasmCharge :: (wasm: *ZxWasm) -> bool {
 
 // A failed call: a spent step limit, as the engine words it, or a trap.
 WasmFailed :: (wasm: *ZxWasm, spent: bool, what: *u8) {
+    if ExecHostsReportFailure(wasm.hosts) != 0 { return }
     if spent && wasm.limit > 0 {
         Diagnostic(NoSpan(), CStr("zx.runtime"), CStr("wasm execution failed: stopped after %lld steps"), wasm.limit)
     } else {
@@ -384,6 +385,12 @@ ZxWasmOpenExec :: (bundle: *ExecBundle, find: ExecFindBinding, context: *void, m
 WasmOpenFailed :: (wasm: *ZxWasm) -> *ZxWasm {
     ZxWasmClose(wasm)
     return null
+}
+
+#program_export
+ZxWasmFailure :: (wasm: *ZxWasm, message: **u8, length: *usize, status: *s32) -> s32 {
+    if wasm == null { return 0 }
+    return ExecHostsFailure(wasm.hosts, message, length, status)
 }
 
 #program_export

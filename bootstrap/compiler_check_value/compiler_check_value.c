@@ -495,6 +495,40 @@ private_check_global_binding(Checker* c, uint8_t* name)
     return value_18;
 }
 
+ZirImport*
+private_check_foreign_data(Checker* c, uint8_t* name)
+{
+    (void)sizeof("ziran.c.export-root");
+    bool value_0 = name == ((void *)0) || name[0] == 0;
+    bool value_1 = value_0;
+    if (!value_1) {
+        uint8_t* value_2 = private_check_lookup_lexical(c, name);
+        value_1 = (value_2[0] != 0);
+    }
+    if (value_1) {
+        return (void *)0;
+    }
+    ZirModule* owner = (void *)0;
+    ZirGlobal* global = (void *)0;
+    if (zir_foreign_compiler_check_value__ResolveGlobal(c->module, name, &(owner), &(global)) != 0) {
+        return (void *)0;
+    }
+    ZirSourceSpan value_3 = {0};
+    if (c->fn != ((void *)0)) {
+        value_3 = c->fn->span;
+    } else {
+        value_3 = c->module->span;
+    }
+    ZirSourceSpan span = value_3;
+    ZirImport* imported = (void *)0;
+    ZirModule* value_4 = c->module;
+    bool value_5 = zir_foreign_compiler_check_value__ResolveForeignImportAt(value_4, name, zir_foreign_compiler_check_value__SpanPath(span), &(owner), &(imported)) != 1;
+    if (value_5 || imported->is_data == 0) {
+        return (void *)0;
+    }
+    return imported;
+}
+
 uint8_t*
 private_check_lookup(Checker* c, uint8_t* name)
 {
@@ -530,6 +564,10 @@ private_check_lookup(Checker* c, uint8_t* name)
             }
         }
         return &(global->type[0]);
+    }
+    ZirImport* data = private_check_foreign_data(c, name);
+    if (data != ((void *)0)) {
+        return &(data->return_type[0]);
     }
     ZirType* type = (void *)0;
     int32_t resolved = zir_foreign_compiler_check_value__resolve_using_enum(c, name, &(type), (void *)0, (size_t)(0LL));
@@ -3273,44 +3311,53 @@ private_check_assignable(Checker* c, int32_t index)
         return 0;
     }
     e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    bool value_0 = (int32_t)(((ZirExprKind)(e->kind))) == 1 && !(e->is_this != 0);
+    bool value_0 = ((ZirExprKind)(e->kind)) == ((ZirExprKind)(1)) && e->is_this == 0;
     bool value_1 = value_0;
     if (value_1) {
-        uint8_t* value_2 = (uint8_t*)e->name;
-        bool value_3 = zir_foreign_compiler_check_value__strcmp(value_2, compiler_check_types_CheckCString(StringLiteral("true"))) != 0;
-        value_1 = value_3;
+        ZirImport* value_2 = private_check_foreign_data(c, (uint8_t*)e->name);
+        value_1 = (value_2 != ((void *)0));
     }
-    bool value_4 = value_1;
-    bool value_5 = value_4;
-    if (value_5) {
-        uint8_t* value_6 = (uint8_t*)e->name;
-        bool value_7 = zir_foreign_compiler_check_value__strcmp(value_6, compiler_check_types_CheckCString(StringLiteral("false"))) != 0;
-        value_5 = value_7;
+    if (value_1) {
+        return 0;
     }
-    bool value_8 = value_5;
-    bool value_9 = value_8;
-    if (value_9) {
-        uint8_t* value_10 = (uint8_t*)e->name;
-        bool value_11 = zir_foreign_compiler_check_value__strcmp(value_10, compiler_check_types_CheckCString(StringLiteral("null"))) != 0;
-        value_9 = value_11;
+    bool value_3 = (int32_t)(((ZirExprKind)(e->kind))) == 1 && !(e->is_this != 0);
+    bool value_4 = value_3;
+    if (value_4) {
+        uint8_t* value_5 = (uint8_t*)e->name;
+        bool value_6 = zir_foreign_compiler_check_value__strcmp(value_5, compiler_check_types_CheckCString(StringLiteral("true"))) != 0;
+        value_4 = value_6;
     }
-    bool value_12 = value_9 || (int32_t)(((ZirExprKind)(e->kind))) == 10 || (int32_t)(((ZirExprKind)(e->kind))) == 8 || (int32_t)(((ZirExprKind)(e->kind))) == 9;
-    bool value_13 = value_12;
-    bool value_14 = value_13;
-    if (!value_14) {
-        bool value_15 = (int32_t)(((ZirExprKind)(e->kind))) == 7;
-        bool value_16 = value_15;
-        if (value_16) {
-            bool value_17 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
-            value_16 = !value_17;
+    bool value_7 = value_4;
+    bool value_8 = value_7;
+    if (value_8) {
+        uint8_t* value_9 = (uint8_t*)e->name;
+        bool value_10 = zir_foreign_compiler_check_value__strcmp(value_9, compiler_check_types_CheckCString(StringLiteral("false"))) != 0;
+        value_8 = value_10;
+    }
+    bool value_11 = value_8;
+    bool value_12 = value_11;
+    if (value_12) {
+        uint8_t* value_13 = (uint8_t*)e->name;
+        bool value_14 = zir_foreign_compiler_check_value__strcmp(value_13, compiler_check_types_CheckCString(StringLiteral("null"))) != 0;
+        value_12 = value_14;
+    }
+    bool value_15 = value_12 || (int32_t)(((ZirExprKind)(e->kind))) == 10 || (int32_t)(((ZirExprKind)(e->kind))) == 8;
+    bool value_16 = value_15 || (int32_t)(((ZirExprKind)(e->kind))) == 9;
+    bool value_17 = value_16;
+    if (!value_17) {
+        bool value_18 = (int32_t)(((ZirExprKind)(e->kind))) == 7;
+        bool value_19 = value_18;
+        if (value_19) {
+            bool value_20 = zir_foreign_compiler_check_value__strcmp((uint8_t*)(&(e->op)), compiler_check_types_CheckCString(StringLiteral("*"))) != 0;
+            value_19 = !value_20;
         }
-        value_14 = value_16;
+        value_17 = value_19;
     }
-    int32_t value_18 = 0;
-    if (value_14) {
-        value_18 = 1;
+    int32_t value_21 = 0;
+    if (value_17) {
+        value_21 = 1;
     }
-    return value_18;
+    return value_21;
 }
 
 int32_t

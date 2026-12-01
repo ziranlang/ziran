@@ -435,7 +435,7 @@ CConvert :: (c: *CTranslation) {
             else if kind == "FunctionDecl" && CBody(c, declaration) >= 0 {
                 if !CGeneratedNumericHelper(c, declaration) { CRegisterFunction(c, declaration) }
             }
-            else if kind == "VarDecl" && (CField(c, declaration, "storageClass") != "extern" || CChild(c, declaration) >= 0) {
+            else if kind == "VarDecl" && (CField(c, declaration, "storageClass") != "extern" || CChild(c, declaration) >= 0) && CForeignData(c, declaration) == "" {
                 CRegisterVariable(c, declaration)
             }
         }
@@ -466,7 +466,8 @@ CConvert :: (c: *CTranslation) {
                 }
             } else if kind == "VarDecl" {
                 storage := CField(c, declaration, "storageClass")
-                if storage == "extern" && CChild(c, declaration) < 0 {
+                if storage == "extern" && CChild(c, declaration) >= 0 && CForeignData(c, declaration) != "" { unused storage }
+                else if storage == "extern" && CChild(c, declaration) < 0 {
                     name := CField(c, declaration, "name")
                     if CGlobalVariable(c, name) < 0 {
                         external := CExternalBindingIndex(c, name, "VarDecl")

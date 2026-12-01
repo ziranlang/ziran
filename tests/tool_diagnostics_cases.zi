@@ -352,7 +352,7 @@ ToolProcedureCasts :: (test: *NativeTest) -> bool {
 }
 
 ToolCases :: (test: *NativeTest) -> bool {
-    if !ToolDeclarationNames(test) || !ToolProcedureCasts(test) { return false }
+    if !ToolDeclarationNames(test) || !ToolProcedureCasts(test) || !ToolForeignData(test) { return false }
     if !ToolAuthoringHints(test) || !ToolSourceExcerpts(test) || !ToolDiscovery(test) || !ToolCheckBuildAgree(test) { return false }
     if !ToolUnusedNames(test) || !ToolTestDriver(test) { return false }
     binary := PathParent(test.ziran); tools := string.["zi2c", "zi2go", "zi2zir", "zi2zx", "zi-api", "zi-inspect", "zi-fmt", "zi-edit"]
@@ -443,6 +443,35 @@ ToolCases :: (test: *NativeTest) -> bool {
 }
 
 #program_export
+ToolForeignData :: (test: *NativeTest) -> bool {
+    source := CheckPath(test.work, "foreign_data.zi")
+    header := "libc :: #system_library \"libc\";\nPair :: struct { a: s32 }\n"
+    declaration := "optind: s32 #foreign libc;\n"
+    cases := string.[
+        "main :: () -> s32 { optind = 2; return 0 }\n", "foreign data is read-only: optind",
+        "main :: () -> s32 { p := *optind; return 0 }\n", "foreign data is read-only and has no address: optind",
+        "main :: () -> s32 { return optind() }\n", "foreign data is not a procedure: optind",
+        "start: s32 = optind;\nmain :: () -> s32 { return start }\n", "foreign data cannot initialize a global: optind",
+    ]
+    for index: 0..cases.count / 2 - 1 {
+        if !NativeWrite(test, source, CheckConcat(header, CheckConcat(declaration, cases[index * 2]))) { return false }
+        command := string.[test.ziran, "check", "--root", test.work, source]
+        unused NativeReject(test, command[:], cases[index * 2 + 1])
+        if test.failed { return false }
+    }
+    declarations := string.[
+        "thing: Pair #foreign libc;\n", "foreign data requires a scalar or pointer type: Pair",
+        "optind: s32 = 3 #foreign libc;\n", "foreign data is read-only and cannot have an initializer or attributes",
+    ]
+    for index: 0..declarations.count / 2 - 1 {
+        if !NativeWrite(test, source, CheckConcat(header, CheckConcat(declarations[index * 2], "main :: () -> s32 { return 0 }\n"))) { return false }
+        command := string.[test.ziran, "check", "--root", test.work, source]
+        unused NativeReject(test, command[:], declarations[index * 2 + 1])
+        if test.failed { return false }
+    }
+    return true
+}
+
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "tool-diagnostics-")
     if test.failed { return 1 }

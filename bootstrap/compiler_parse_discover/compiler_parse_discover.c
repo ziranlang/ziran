@@ -2253,63 +2253,67 @@ static void
 compiler_parse_discover_discover_typed_global(uint8_t* source, uint8_t* path, uint8_t* rel, int32_t line_no, int32_t scope_public, int32_t scope_file, int32_t scope_package, ZirGlobals* future, int32_t* uses_resizable_arrays)
 {
     size_t length = zir_foreign_compiler_parse_discover__strlen(source);
-    bool value_0 = length == (size_t)(0LL) || (int32_t)((int8_t)(source[(length - (size_t)(1LL))])) != 59;
-    bool value_1 = value_0;
-    if (!value_1) {
-        uint8_t* value_2 = zir_foreign_compiler_parse_discover__strchr(source, 58);
-        value_1 = (value_2 == (uint8_t*)(((void *)0)));
-    }
-    bool value_3 = value_1;
-    bool value_4 = value_3;
-    if (!value_4) {
-        uint8_t* value_5 = source;
-        uint8_t* value_6 = zir_foreign_compiler_parse_discover__strstr(value_5, compiler_parse_types_ParserCString(StringLiteral("::")));
-        value_4 = (value_6 != (uint8_t*)(((void *)0)));
-    }
-    bool value_7 = value_4;
-    bool value_8 = value_7;
-    if (!value_8) {
-        bool value_9 = zir_foreign_compiler_parse_discover__isalpha((int32_t)(source[0])) != 0;
-        value_8 = (!value_9 && (int32_t)((int8_t)(source[0])) != 95);
-    }
-    if (value_8) {
+    uint8_t* value_0 = source;
+    if (zir_foreign_compiler_parse_discover__contains_source_directive(value_0, compiler_parse_types_ParserCString(StringLiteral("#foreign"))) != 0) {
         return;
     }
-    void* value_10 = zir_foreign_compiler_parse_discover__AllocateOrExit((size_t)(16384LL));
-    uint8_t* line = (uint8_t*)(value_10);
+    bool value_1 = length == (size_t)(0LL) || (int32_t)((int8_t)(source[(length - (size_t)(1LL))])) != 59;
+    bool value_2 = value_1;
+    if (!value_2) {
+        uint8_t* value_3 = zir_foreign_compiler_parse_discover__strchr(source, 58);
+        value_2 = (value_3 == (uint8_t*)(((void *)0)));
+    }
+    bool value_4 = value_2;
+    bool value_5 = value_4;
+    if (!value_5) {
+        uint8_t* value_6 = source;
+        uint8_t* value_7 = zir_foreign_compiler_parse_discover__strstr(value_6, compiler_parse_types_ParserCString(StringLiteral("::")));
+        value_5 = (value_7 != (uint8_t*)(((void *)0)));
+    }
+    bool value_8 = value_5;
+    bool value_9 = value_8;
+    if (!value_9) {
+        bool value_10 = zir_foreign_compiler_parse_discover__isalpha((int32_t)(source[0])) != 0;
+        value_9 = (!value_10 && (int32_t)((int8_t)(source[0])) != 95);
+    }
+    if (value_9) {
+        return;
+    }
+    void* value_11 = zir_foreign_compiler_parse_discover__AllocateOrExit((size_t)(16384LL));
+    uint8_t* line = (uint8_t*)(value_11);
     ZirModule parsed = {0};
     zir_foreign_compiler_parse_discover__copy_text(line, (size_t)(16384LL), source);
     private_parse_normalize_jai_source_tokens(line, rel, path, line_no, uses_resizable_arrays);
-    uint8_t* value_11 = line;
-    ZirSourceSpan value_12 = zir_foreign_compiler_parse_discover__Span(rel, line_no, 1);
-    zir_foreign_compiler_parse_discover__parse_file_global(&(parsed), value_11, value_12, scope_public, scope_file, scope_package, (void *)0, (size_t)(0LL));
+    uint8_t* value_12 = line;
+    ZirSourceSpan value_13 = zir_foreign_compiler_parse_discover__Span(rel, line_no, 1);
+    zir_foreign_compiler_parse_discover__parse_file_global(&(parsed), value_12, value_13, scope_public, scope_file, scope_package, (void *)0, (size_t)(0LL));
     zir_foreign_compiler_parse_discover__CompilerFree((void*)(line));
     if (parsed.global_count != 1) {
         zir_foreign_compiler_parse_discover__CompilerFree((void*)(parsed.globals));
         return;
     }
     if (future->count == future->capacity) {
-        int32_t value_13 = 0;
+        int32_t value_14 = 0;
         if (future->capacity > 0) {
-            value_13 = (int32_t)((uint32_t)(future->capacity) * 2u);
+            value_14 = (int32_t)((uint32_t)(future->capacity) * 2u);
         } else {
-            value_13 = 8;
+            value_14 = 8;
         }
-        int32_t capacity = value_13;
-        void* value_14 = zir_foreign_compiler_parse_discover__CompilerRealloc((void*)(future->items), (size_t)(capacity) * (size_t)(sizeof(ZirGlobal)));
-        ZirGlobal* items = (ZirGlobal*)(value_14);
+        int32_t capacity = value_14;
+        void* value_15 = zir_foreign_compiler_parse_discover__CompilerRealloc((void*)(future->items), (size_t)(capacity) * (size_t)(sizeof(ZirGlobal)));
+        ZirGlobal* items = (ZirGlobal*)(value_15);
         if (items == (ZirGlobal*)(((void *)0))) {
             zir_foreign_compiler_parse_discover__die(compiler_parse_types_ParserCString(StringLiteral("out of memory discovering globals")));
             abort();
         }
-        ZirGlobal** value_15 = &(future->items);
-        (*value_15) = items;
-        int32_t* value_16 = &(future->capacity);
-        (*value_16) = capacity;
+        ZirGlobal** value_16 = &(future->items);
+        (*value_16) = items;
+        int32_t* value_17 = &(future->capacity);
+        (*value_17) = capacity;
     }
-    int32_t value_17 = compiler_parse_types_ParserPost0(&(future->count));
-    ZirGlobal* value_18 = &(future->items[value_17]);
-    (*value_18) = parsed.globals[0];
+    int32_t value_18 = compiler_parse_types_ParserPost0(&(future->count));
+    ZirGlobal* value_19 = &(future->items[value_18]);
+    (*value_19) = parsed.globals[0];
     zir_foreign_compiler_parse_discover__CompilerFree((void*)(parsed.globals));
 }
 

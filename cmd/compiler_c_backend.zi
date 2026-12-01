@@ -71,6 +71,7 @@ TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) 
 EnumMemberValue :: (enumeration: *IR.ZirType, member: *u8, out: *s64) -> s32 #foreign compiler "EnumMemberValue";
 CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
 ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
+ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 DefineIsAggregate :: (module: *IR.ZirModule, d: *IR.ZirDefine) -> s32 #foreign compiler "CompilerDefineIsAggregate";
 CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 #foreign compiler "CheckTargetCapabilities";
 GeneratedOutputOpen :: (path: *u8, temp: *u8, temp_size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
@@ -994,6 +995,12 @@ ResolveBodySymbol :: (context: *void, text: *u8, out: *u8, size: usize) {
             return
         }
     }
+    data_owner: *IR.ZirModule = null
+    data: *IR.ZirImport = null
+    if ResolveForeignImportAt(symbols.module, text, symbols.source_path, *data_owner, *data) == 1 && data.is_data != 0 {
+        NativeCForeignName(data_owner, data, out, size)
+        return
+    }
     RewriteBody2(symbols.module, symbols.symbols, symbols.count, text, out, size)
 }
 
@@ -1336,7 +1343,24 @@ EmitExternPrototypeBuffers :: struct {
     abi: IR.ZirFunction
 }
 
+EmitForeignData :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {
+    type: [LOWER_TEXT_MAX]u8
+    local: [LOWER_NAME_MAX]u8
+    symbol: [LOWER_NAME_MAX]u8
+    declaration: [LOWER_TEXT_MAX]u8
+    StripAliasType(m, *imp.return_type[0], *type[0], LOWER_TEXT_MAX)
+    NativeCForeignName(m, imp, *local[0], LOWER_NAME_MAX)
+    unused CExternSymbol(imp, *symbol[0], LOWER_NAME_MAX)
+    CEmit.NamedCType(*type[0], *local[0], *declaration[0], LOWER_TEXT_MAX)
+    fprintf(c, CStr("#ifdef __APPLE__\nextern %s __asm__(\"_%s\");\n#else\nextern %s __asm__(\"%s\");\n#endif\n"),
+            *declaration[0], *symbol[0], *declaration[0], *symbol[0])
+}
+
 EmitExternPrototype :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {
+    if imp.is_data != 0 {
+        EmitForeignData(c, m, imp)
+        return
+    }
     buffers := cast(*EmitExternPrototypeBuffers)AllocateOrExit(size_of(EmitExternPrototypeBuffers))
     ret: [LOWER_NAME_MAX]u8
     return_type: [LOWER_NAME_MAX]u8

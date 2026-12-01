@@ -496,7 +496,7 @@ native_foreign_veneer(MachineProgram layout, const LirFunction *function,
                       unsigned char *output, size_t capacity, size_t *bytes, int callback)
 {
     MachineX64HostImport imported = {.parameters = function->parameters,
-        .result = function->result};
+        .result = function->result, .data = function->foreign_data};
     X86Writer writer = {.output = {output, output != NULL ? (int64_t)capacity : 0},
         .limit = (int64_t)capacity};
     int64_t slot = output != NULL ? (int64_t)capacity - 8 : 0;
@@ -923,20 +923,22 @@ native_foreign_open(NativeInstance *instance, const LirProgram *program,
             free(library); free(symbol);
             return 0;
         }
-        if(strcmp(symbol, "readlink") == 0 && address == (void *)(uintptr_t)&readlink)
-            address = (void *)(uintptr_t)&native_guest_readlink;
-        else if(strcmp(symbol, "readlinkat") == 0 && address == (void *)(uintptr_t)&readlinkat)
-            address = (void *)(uintptr_t)&native_guest_readlinkat;
-        if(strcmp(symbol, "malloc") == 0 && address == (void *)(uintptr_t)&malloc) binding->allocation = 1;
-        else if(strcmp(symbol, "calloc") == 0 && address == (void *)(uintptr_t)&calloc) binding->allocation = 2;
-        else if(strcmp(symbol, "realloc") == 0 && address == (void *)(uintptr_t)&realloc) binding->allocation = 3;
-        else if(strcmp(symbol, "free") == 0 && address == (void *)(uintptr_t)&free) binding->allocation = 4;
-        else if(strcmp(symbol, "strdup") == 0 && address == (void *)(uintptr_t)&strdup) binding->allocation = 5;
-        else if(strcmp(symbol, "strndup") == 0 && address == (void *)(uintptr_t)&strndup) binding->allocation = 6;
-        if(strcmp(symbol, "strlen") == 0 && address == (void *)(uintptr_t)&strlen)
-            binding->string_length = 1;
-        if(binding->allocation == 3) address = (void *)(uintptr_t)&native_guest_realloc;
-        else if(binding->allocation == 4) address = (void *)(uintptr_t)&native_guest_free;
+        if(!function->foreign_data) {
+            if(strcmp(symbol, "readlink") == 0 && address == (void *)(uintptr_t)&readlink)
+                address = (void *)(uintptr_t)&native_guest_readlink;
+            else if(strcmp(symbol, "readlinkat") == 0 && address == (void *)(uintptr_t)&readlinkat)
+                address = (void *)(uintptr_t)&native_guest_readlinkat;
+            if(strcmp(symbol, "malloc") == 0 && address == (void *)(uintptr_t)&malloc) binding->allocation = 1;
+            else if(strcmp(symbol, "calloc") == 0 && address == (void *)(uintptr_t)&calloc) binding->allocation = 2;
+            else if(strcmp(symbol, "realloc") == 0 && address == (void *)(uintptr_t)&realloc) binding->allocation = 3;
+            else if(strcmp(symbol, "free") == 0 && address == (void *)(uintptr_t)&free) binding->allocation = 4;
+            else if(strcmp(symbol, "strdup") == 0 && address == (void *)(uintptr_t)&strdup) binding->allocation = 5;
+            else if(strcmp(symbol, "strndup") == 0 && address == (void *)(uintptr_t)&strndup) binding->allocation = 6;
+            if(strcmp(symbol, "strlen") == 0 && address == (void *)(uintptr_t)&strlen)
+                binding->string_length = 1;
+            if(binding->allocation == 3) address = (void *)(uintptr_t)&native_guest_realloc;
+            else if(binding->allocation == 4) address = (void *)(uintptr_t)&native_guest_free;
+        }
         free(library); free(symbol);
         binding->address = (uintptr_t)address;
 #if defined(__x86_64__)

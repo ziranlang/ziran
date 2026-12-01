@@ -880,7 +880,8 @@ ImportIsUsed :: (program: *IR.ZirProgram, module: *IR.ZirModule, keep: *u8, keep
             function := FunctionAt(module, f)
             for e: 0..function.expr_count - 1 {
                 expression := ExprAt(function, e)
-                if expression.kind == .CALL && Same(expression.name, *imported.name[0]) { return true }
+                if (expression.kind == .CALL || (imported.is_data != 0 && expression.kind == .IDENT)) &&
+                   Same(expression.name, *imported.name[0]) { return true }
             }
         }
         return false

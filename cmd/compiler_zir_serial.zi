@@ -8,7 +8,7 @@ Check :: #import "compiler_check_types"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 76
+ZIR_FORMAT_VERSION :: 77
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -330,7 +330,8 @@ describe_import_fields :: (input: *void, output: *Field) -> usize {
     output[21] = serial_field(input, cast(*void)*record.declaration_module, size_of(type_of(record.declaration_module)), .String)
     output[22] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
     output[23] = serial_field(input, cast(*void)*record.extern_library, size_of(type_of(record.extern_library)), .String)
-    return 24
+    output[24] = serial_field(input, cast(*void)*record.is_data, size_of(type_of(record.is_data)), .Integer)
+    return 25
 }
 
 
@@ -1993,6 +1994,9 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                     }
                     if module.imports[i].is_package_private != 0 &&
                        (module.imports[i].is_package_private != 1 || module.imports[i].is_public != 0 || module.imports[i].is_file_private != 0) { return 0 }
+                    if module.imports[i].is_data != 0 &&
+                       (module.imports[i].is_data != 1 || module.imports[i].kind != .EXTERN || module.imports[i].extern_kind != .C ||
+                        module.imports[i].args[0] != 0 || module.imports[i].is_varargs != 0 || module.imports[i].return_type[0] == 0) { return 0 }
                     PersistencePost3(*(i))
                 }
             }

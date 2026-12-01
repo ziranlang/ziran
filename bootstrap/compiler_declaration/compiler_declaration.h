@@ -107,6 +107,10 @@ typedef struct BuilderPrintScan BuilderPrintScan;
 typedef struct QuotedText QuotedText;
 #endif
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ForeignData
+#define ZIRAN_TYPE_FORWARD_ForeignData
+typedef struct ForeignData ForeignData;
+#endif
 #ifdef ZIRAN_COMPILER_DECLARATION_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_CText
 #define ZIRAN_TYPE_FORWARD_CText
@@ -166,39 +170,41 @@ enum {
     DeclarationError_ForeignGoField = 41,
     DeclarationError_ForeignGoDefer = 42,
     DeclarationError_ForeignGoVariadic = 43,
-    DeclarationError_ResultCount = 44,
-    DeclarationError_ResultName = 45,
-    DeclarationError_ResultType = 46,
-    DeclarationError_ResultParameters = 47,
-    DeclarationError_ReturnCount = 48,
-    DeclarationError_SymmetricParameters = 49,
-    DeclarationError_SymmetricModifier = 50,
-    DeclarationError_ProcedureNameArguments = 51,
-    DeclarationError_BuilderFormat = 52,
-    DeclarationError_BuilderPercent = 53,
-    DeclarationError_BuilderArguments = 54,
-    DeclarationError_BuilderPieces = 55,
-    DeclarationError_BuilderArgumentCount = 56,
-    DeclarationError_BuilderPrintf = 57,
-    DeclarationError_GoVariadic = 58,
-    DeclarationError_GoMethodQuote = 59,
-    DeclarationError_GoMethodDuplicate = 60,
-    DeclarationError_GoMethodResults = 61,
-    DeclarationError_GoMethodForeign = 62,
-    DeclarationError_ProcedureTypeCount = 63,
-    DeclarationError_ProcedureTypeName = 64,
-    DeclarationError_ProcedureTypeType = 65,
-    DeclarationError_ProcedureTypeDefault = 66,
-    DeclarationError_ImportParameterList = 67,
-    DeclarationError_ImportParameterMode = 68,
-    DeclarationError_ParameterListSyntax = 69,
-    DeclarationError_ParameterName = 70,
-    DeclarationError_ParameterValue = 71,
-    DeclarationError_ParameterDuplicate = 72,
-    DeclarationError_ParameterType = 73,
-    DeclarationError_ParameterDefault = 74,
-    DeclarationError_ParameterFit = 75,
-    DeclarationError_InsertSyntax = 76,
+    DeclarationError_ForeignDataType = 44,
+    DeclarationError_ForeignDataValue = 45,
+    DeclarationError_ResultCount = 46,
+    DeclarationError_ResultName = 47,
+    DeclarationError_ResultType = 48,
+    DeclarationError_ResultParameters = 49,
+    DeclarationError_ReturnCount = 50,
+    DeclarationError_SymmetricParameters = 51,
+    DeclarationError_SymmetricModifier = 52,
+    DeclarationError_ProcedureNameArguments = 53,
+    DeclarationError_BuilderFormat = 54,
+    DeclarationError_BuilderPercent = 55,
+    DeclarationError_BuilderArguments = 56,
+    DeclarationError_BuilderPieces = 57,
+    DeclarationError_BuilderArgumentCount = 58,
+    DeclarationError_BuilderPrintf = 59,
+    DeclarationError_GoVariadic = 60,
+    DeclarationError_GoMethodQuote = 61,
+    DeclarationError_GoMethodDuplicate = 62,
+    DeclarationError_GoMethodResults = 63,
+    DeclarationError_GoMethodForeign = 64,
+    DeclarationError_ProcedureTypeCount = 65,
+    DeclarationError_ProcedureTypeName = 66,
+    DeclarationError_ProcedureTypeType = 67,
+    DeclarationError_ProcedureTypeDefault = 68,
+    DeclarationError_ImportParameterList = 69,
+    DeclarationError_ImportParameterMode = 70,
+    DeclarationError_ParameterListSyntax = 71,
+    DeclarationError_ParameterName = 72,
+    DeclarationError_ParameterValue = 73,
+    DeclarationError_ParameterDuplicate = 74,
+    DeclarationError_ParameterType = 75,
+    DeclarationError_ParameterDefault = 76,
+    DeclarationError_ParameterFit = 77,
+    DeclarationError_InsertSyntax = 78,
 };
 
 struct GoMethodDeclaration {
@@ -375,6 +381,11 @@ struct QuotedText {
     int64_t end;
 };
 #endif
+
+struct ForeignData {
+    ForeignDeclaration declaration;
+    String type;
+};
 #ifdef ZIRAN_COMPILER_DECLARATION_H_PRIVATE
 
 struct CText {
@@ -400,6 +411,8 @@ ModuleParameterDirective compiler_declaration_ModuleParametersPrefix(String sour
 LibraryDeclaration compiler_declaration_SystemLibrary(String source, int64_t name_limit, int64_t path_limit);
 MethodSymbol compiler_declaration_ForeignMethod(String source, int64_t receiver_limit, int64_t method_limit);
 ForeignDeclaration compiler_declaration_ParseForeign(String source, int64_t name_limit);
+void compiler_declaration_ParseForeignTail(String declaration, int64_t directive, int64_t name_limit, ForeignDeclaration* result);
+ForeignData compiler_declaration_ParseForeignData(String source, int64_t name_limit);
 ForeignTarget compiler_declaration_ResolveForeignTarget(ForeignDeclaration declaration, String library, Slice output, int64_t name_limit);
 bool compiler_declaration_ForeignVarargs(String parameters);
 ResultDeclaration compiler_declaration_ParseResults(String source, String template_parameters);

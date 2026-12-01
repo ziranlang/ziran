@@ -105,6 +105,19 @@ global_binding :: (c: *Checker, name: *u8) -> *IR.ZirGlobal {
 }
 
 #scope_export
+#program_export "private_check_foreign_data"
+foreign_data :: (c: *Checker, name: *u8) -> *IR.ZirImport {
+    if name == null || name[0] == 0 || lookup_lexical(c, name)[0] != 0 { return null }
+    owner: *IR.ZirModule = null
+    global: *IR.ZirGlobal = null
+    if ResolveGlobal(c.module, name, *owner, *global) != 0 { return null }
+    span := ifx c.fn != null then c.fn.span else c.module.span
+    imported: *IR.ZirImport = null
+    if ResolveForeignImportAt(c.module, name, SpanPath(span), *owner, *imported) != 1 || imported.is_data == 0 { return null }
+    return imported
+}
+
+#scope_export
 #program_export "private_check_lookup"
 lookup :: (c: *Checker, name: *u8) -> *u8 {
     lexical: *u8 = lookup_lexical(c, name)
@@ -127,6 +140,8 @@ lookup :: (c: *Checker, name: *u8) -> *u8 {
         }
         return *global.type[0]
     }
+    data := foreign_data(c, name)
+    if data != null { return *data.return_type[0] }
     type: *IR.ZirType = null
     resolved: s32 = resolve_using_enum(c, name, *(type), null, cast(usize)(0))
     if (resolved < 0) {
@@ -1581,6 +1596,7 @@ assignable :: (c: *Checker, index: s32) -> s32 {
         return 0
     }
     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
+    if e.kind == .IDENT && e.is_this == 0 && foreign_data(c, e.name) != null { return 0 }
     return cast(s32)(((((((((cast(s32)((e).kind) == 1) && !((e).is_this != 0)) && (strcmp((e).name, CheckCString("true")) != 0)) && (strcmp((e).name, CheckCString("false")) != 0)) && (strcmp((e).name, CheckCString("null")) != 0)) || (cast(s32)((e).kind) == 10)) || (cast(s32)((e).kind) == 8)) || (cast(s32)((e).kind) == 9)) || ((cast(s32)((e).kind) == 7) && !(strcmp(cast(*u8)(*((e).op)), CheckCString("*")) != 0)))
 }
 

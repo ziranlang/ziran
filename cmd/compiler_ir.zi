@@ -119,6 +119,7 @@ ZirImport :: struct {
     // `#reads`: the foreign procedure only reads its string and byte
     // arguments during the call.
     reads_arguments: s32
+    is_data: s32
     // `#import "module"(NAME = value, ...)`: the import's parameter list as
     // NAME=value entries joined by commas, integers in decimal; KeepText, and
     // NULL or "" for none.

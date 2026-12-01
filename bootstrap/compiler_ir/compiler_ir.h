@@ -259,6 +259,7 @@ struct ZirImport {
     int32_t go_defer;
     int32_t go_variadic;
     int32_t reads_arguments;
+    int32_t is_data;
     const char * parameters;
     int32_t required;
     int32_t is_using;

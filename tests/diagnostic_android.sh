@@ -71,7 +71,7 @@ for target in native android; do
     else
         set --
     fi
-    for module in ir context_types parse_types parse_s14_types check_types text statement declaration source scan diagnostic; do
+    for module in ir foreign context_types parse_types parse_s14_types check_types text statement declaration source scan diagnostic; do
         set -- "$@" -I"$bootstrap/compiler_$module"
     done
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Wno-unused-label "$@" -I"$root/include" \

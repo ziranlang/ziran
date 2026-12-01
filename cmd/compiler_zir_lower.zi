@@ -6262,6 +6262,15 @@ ExpressionValue :: (program: *AssemblyProgram, function: *AssemblyFunction,
             return Emit(program, function, LirOp.Load, local.type, *local.value, 1, -1,
                 expression.span)
         }
+        data_owner: *IR.ZirModule = null
+        data: *IR.ZirImport = null
+        if ResolveForeignImportAt(function.module, expression.name, SVC.SpanPath(expression.span), *data_owner, *data) == 1 &&
+           data.is_data != 0 {
+            symbol := HostFunction(program, function.module, expression.name, expression.span)
+            if program.failed != 0 { return -1 }
+            if symbol < 0 { return Fail(program, expression.span, "foreign data requires a native C import") }
+            return Emit(program, function, LirOp.HostCall, type, null, 0, symbol, expression.span)
+        }
         named := Define(program, function, expression.name, type, root, expression.span)
         if named != -2 { return named }
         return Fail(program, expression.span, "only local scalar bindings are lowered in identifier expressions")
@@ -7713,6 +7722,7 @@ HostFunction :: (program: *AssemblyProgram, module: *IR.ZirModule, asked: *u8,
     identity := Function(program, owner, signature)
     if identity >= 0 {
         if program.functions.data[identity].result.external {
+            program.functions.data[identity].result.foreign_data = import.is_data != 0
             program.functions.data[identity].import = import
             program.functions.data[identity].result.module = Name(program, *program.modules, capability_module)
         }

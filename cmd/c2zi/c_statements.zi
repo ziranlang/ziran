@@ -398,6 +398,7 @@ CAssignmentValueNode :: (c: *CTranslation, node: s32) -> bool {
 CAssignmentValue :: (c: *CTranslation, node: s32) -> string {
     kind := CNodeKind(c, node)
     left := CChild(c, node)
+    if CForeignDataWrite(c, node, left) { return "" }
     assign := kind == "BinaryOperator" && CField(c, node, "opcode") == "="
     if assign && CNodeKind(c, CTransparent(c, left)) != "DeclRefExpr" {
         CFail(c, node, "c2zi.assignment.value-target", "assignment chains require a direct scalar variable target")
@@ -436,9 +437,18 @@ CAssignmentValue :: (c: *CTranslation, node: s32) -> string {
     return temporary
 }
 
+CForeignDataWrite :: (c: *CTranslation, node: s32, target: s32) -> bool {
+    value := CTransparent(c, target)
+    if CNodeKind(c, value) != "DeclRefExpr" || CForeignData(c, CRef(c, value)) == "" { return false }
+    CFail(c, node, "c2zi.foreign.data-write", CField(c, CRef(c, value), "name"))
+    return true
+}
+
 CAssignment :: (c: *CTranslation, node: s32) -> bool {
     kind := CNodeKind(c, node)
     op := CField(c, node, "opcode")
+    writes := kind == "CompoundAssignOperator" || (kind == "BinaryOperator" && op == "=") || (kind == "UnaryOperator" && (op == "++" || op == "--"))
+    if writes && CForeignDataWrite(c, node, CChild(c, node)) { return true }
     if kind == "UnaryOperator" && (op == "++" || op == "--") {
         target := CChild(c, node)
         type_name := CNodeType(c, target)

@@ -33,7 +33,7 @@ typedef enum ZirTargetOS {
     ZIR_OS_ANDROID, ZIR_OS_WEB
 } ZirTargetOS;
 typedef enum ZirTargetCPU {
-    ZIR_CPU_NONE, ZIR_CPU_X64, ZIR_CPU_ARM64, ZIR_CPU_WASM32
+    ZIR_CPU_NONE, ZIR_CPU_X64, ZIR_CPU_ARM64, ZIR_CPU_WASM32, ZIR_CPU_ARMV7
 } ZirTargetCPU;
 typedef enum ZirTargetBackend {
     ZIR_TARGET_C, ZIR_TARGET_GO, ZIR_TARGET_WASM, ZIR_TARGET_ZX

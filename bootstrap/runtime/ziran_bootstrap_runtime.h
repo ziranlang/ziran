@@ -89,7 +89,7 @@ extern "C" {
  * int so the runtime needs no record the generator does not own. */
 enum { ZIR_OS_NONE, ZIR_OS_LINUX, ZIR_OS_WINDOWS, ZIR_OS_MACOS,
        ZIR_OS_ANDROID, ZIR_OS_WEB };
-enum { ZIR_CPU_NONE, ZIR_CPU_X64, ZIR_CPU_ARM64, ZIR_CPU_WASM32 };
+enum { ZIR_CPU_NONE, ZIR_CPU_X64, ZIR_CPU_ARM64, ZIR_CPU_WASM32, ZIR_CPU_ARMV7 };
 
 /* ---- allocation and recovery transfer (zir_memory.c) -------------------- */
 

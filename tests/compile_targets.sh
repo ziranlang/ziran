@@ -46,7 +46,7 @@ for os in NONE LINUX WINDOWS MACOS ANDROID WEB; do
     "$tool_dir/zi2c" --no-main --target-os "$name" --target-cpu "$cpu_name" \
         --root "$directory" -o "$directory/out" "$directory/app.zi"
 done
-for cpu in NONE X64 ARM64 WASM32; do
+for cpu in NONE X64 ARM64 ARMV7 WASM32; do
     name=$(printf '%s' "$cpu" | tr 'A-Z' 'a-z')
     directory=$work/c-cpu-$name
     write_case "$directory" C NONE "$cpu"

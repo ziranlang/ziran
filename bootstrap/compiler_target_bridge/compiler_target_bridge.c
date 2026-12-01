@@ -33,10 +33,10 @@ int32_t zir_foreign_compiler_target_bridge__snprintf(uint8_t* output, size_t cap
 int32_t zir_foreign_compiler_target_bridge__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("snprintf");
 #endif
 static String os_names[6] = {{"NONE", sizeof("NONE") - 1}, {"LINUX", sizeof("LINUX") - 1}, {"WINDOWS", sizeof("WINDOWS") - 1}, {"MACOS", sizeof("MACOS") - 1}, {"ANDROID", sizeof("ANDROID") - 1}, {"WEB", sizeof("WEB") - 1}};
-static String cpu_names[4] = {{"NONE", sizeof("NONE") - 1}, {"X64", sizeof("X64") - 1}, {"ARM64", sizeof("ARM64") - 1}, {"WASM32", sizeof("WASM32") - 1}};
+static String cpu_names[5] = {{"NONE", sizeof("NONE") - 1}, {"X64", sizeof("X64") - 1}, {"ARM64", sizeof("ARM64") - 1}, {"WASM32", sizeof("WASM32") - 1}, {"ARMV7", sizeof("ARMV7") - 1}};
 static String backend_names[4] = {{"C", sizeof("C") - 1}, {"GO", sizeof("GO") - 1}, {"WASM", sizeof("WASM") - 1}, {"ZX", sizeof("ZX") - 1}};
 static String os_arguments[6] = {{"none", sizeof("none") - 1}, {"linux", sizeof("linux") - 1}, {"windows", sizeof("windows") - 1}, {"macos", sizeof("macos") - 1}, {"android", sizeof("android") - 1}, {"web", sizeof("web") - 1}};
-static String cpu_arguments[4] = {{"none", sizeof("none") - 1}, {"x64", sizeof("x64") - 1}, {"arm64", sizeof("arm64") - 1}, {"wasm32", sizeof("wasm32") - 1}};
+static String cpu_arguments[5] = {{"none", sizeof("none") - 1}, {"x64", sizeof("x64") - 1}, {"arm64", sizeof("arm64") - 1}, {"wasm32", sizeof("wasm32") - 1}, {"armv7", sizeof("armv7") - 1}};
 
 uint8_t*
 CompilerTargetOSName(int32_t os)
@@ -57,7 +57,7 @@ CompilerTargetCPUName(int32_t cpu)
 {
     (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
-    if (cpu >= 0 && cpu < 4) {
+    if (cpu >= 0 && cpu < 5) {
         value_0 = cpu;
     } else {
         value_0 = 0;
@@ -109,7 +109,7 @@ CompilerParseTargetCPU(uint8_t* name, int32_t* cpu)
         return 0;
     }
     String argument = compiler_ir_CText(name);
-    for (int64_t i = 0LL; i <= 3LL; i++) {
+    for (int64_t i = 0LL; i <= 4LL; i++) {
         if (!StringEqual(argument, (cpu_arguments)[i])) {
             continue;
         }

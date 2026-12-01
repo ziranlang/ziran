@@ -314,7 +314,7 @@ compile_name_defined_in_state :: (evaluation: *EvaluationState, module: *IR.ZirM
 #scope_file
 compile_target_value :: (name: *u8, result: *CompileValue) -> s32 {
     os_members: ParserArray6__u8 = .{items = .{ParserCString(".NONE"), ParserCString(".LINUX"), ParserCString(".WINDOWS"), ParserCString(".MACOS"), ParserCString(".ANDROID"), ParserCString(".WEB")}}
-    cpu_members: ParserArray4__u8 = .{items = .{ParserCString(".NONE"), ParserCString(".X64"), ParserCString(".ARM64"), ParserCString(".WASM32")}}
+    cpu_members: [5]*u8 = .[ParserCString(".NONE"), ParserCString(".X64"), ParserCString(".ARM64"), ParserCString(".WASM32"), ParserCString(".ARMV7")]
     target_members: ParserArray4__u8 = .{items = .{ParserCString(".C"), ParserCString(".GO"), ParserCString(".WASM"), ParserCString(".ZX")}}
     facts_storage_0 := cast(*ZirTargetFacts)AllocateOrExit(size_of(ZirTargetFacts))
     defer CompilerFree(cast(*void)facts_storage_0)
@@ -346,8 +346,8 @@ compile_target_value :: (name: *u8, result: *CompileValue) -> s32 {
                 }
                 {
                     i: s32 = 0
-                    while loop_72 := ((i <= 3) && (type == cast(*u8)((null)))) {
-                        if !(strcmp(name, (cpu_members).items[i]) != 0) {
+                    while loop_72 := ((i <= 4) && (type == cast(*u8)((null)))) {
+                        if !(strcmp(name, cpu_members[i]) != 0) {
                             value = cast(s64)(i)
                             type = ParserCString("CPU")
                         }

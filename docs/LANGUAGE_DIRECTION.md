@@ -391,7 +391,7 @@ boolean and integer constants, constant aliases, arithmetic and logical
 operations, and the typed target enums `TARGET`, `OS`, and `CPU`. Their members
 are respectively `.C`/`.GO`/`.WASM`/`.ZX`,
 `.LINUX`/`.WINDOWS`/`.MACOS`/`.ANDROID`/`.WEB`/`.NONE`, and
-`.X64`/`.ARM64`/`.WASM32`/`.NONE`. These values describe the selected output,
+`.X64`/`.ARM64`/`.ARMV7`/`.WASM32`/`.NONE`. These values describe the selected output,
 not the compiler host, and work in `#if`, `#ifx`, `#assert`, and `#run`.
 Compiler-host facts are named `Compiler.HostOS` and `Compiler.HostCPU`;
 `Compiler.Target`, `Compiler.TargetOS`, `Compiler.TargetCPU`, and

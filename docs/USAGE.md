@@ -2091,7 +2091,7 @@ must exist in the checked input graph; `--retain` requires `--entry`.
 The typed compile-time values `TARGET`, `OS`, and `CPU` describe the selected
 output, never the machine running the compiler. `TARGET` is an enum with `.C`,
 `.GO`, `.WASM`, and `.ZX`; `OS` has `.LINUX`, `.WINDOWS`, `.MACOS`, `.ANDROID`,
-`.WEB`, and `.NONE`; and `CPU` has `.X64`, `.ARM64`, `.WASM32`, and `.NONE`.
+`.WEB`, and `.NONE`; and `CPU` has `.X64`, `.ARM64`, `.ARMV7`, `.WASM32`, and `.NONE`.
 They work in `#if`, `#ifx`, `#assert`, and `#run`, including compound tests:
 
 ```ziran

@@ -4,6 +4,16 @@
 #define ZIRAN_COMPILER_LAW_H_PRIVATE 1
 #include "compiler_law.h"
 #undef ZIRAN_COMPILER_LAW_H_PRIVATE
+#ifdef __APPLE__
+void* zir_foreign_compiler_law__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
+#else
+void* zir_foreign_compiler_law__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_law__CompilerFree(void* memory) __asm__("_CompilerFree");
+#else
+void zir_foreign_compiler_law__CompilerFree(void* memory) __asm__("CompilerFree");
+#endif
 #include "ziran_compiler.h"
 static int32_t compiler_law_Rank(String name) ZIRAN_MAYBE_UNUSED;
 static String compiler_law_RankName(int32_t rank) ZIRAN_MAYBE_UNUSED;
@@ -16,7 +26,8 @@ static void compiler_law_Say(uint8_t* detail, size_t size, String first, String 
 static bool compiler_law_StatementWritesGlobal(ZirModule* module, ZirFunction* fn, int32_t index) ZIRAN_MAYBE_UNUSED;
 static bool compiler_law_BodyCallsExternal(ZirModule* module, ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_law_EvaluateEffect(ZirModule* module, ZirLaw* law, uint8_t* detail, size_t size) ZIRAN_MAYBE_UNUSED;
-static bool compiler_law_SweepEffects(ZirProgram* program) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_law_EffectBase(ZirModule* module, ZirFunction* fn, ZirFunction** callees, int32_t* count) ZIRAN_MAYBE_UNUSED;
+static bool compiler_law_SweepEffects(EffectFunction* functions, int32_t function_count, ZirFunction** callees) ZIRAN_MAYBE_UNUSED;
 
 static int32_t
 compiler_law_Rank(String name)
@@ -369,204 +380,214 @@ compiler_law_EvaluateEffect(ZirModule* module, ZirLaw* law, uint8_t* detail, siz
     return 0;
 }
 
+static int32_t
+compiler_law_EffectBase(ZirModule* module, ZirFunction* fn, ZirFunction** callees, int32_t* count)
+{
+    int32_t rank = 0;
+    bool reads_global = false;
+    if (fn->is_extern != 0) {
+        rank = 3;
+    }
+    {
+        int32_t range_first_5 = 0;
+        int32_t range_last_5 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
+        int32_t s = range_first_5;
+        if (s <= range_last_5) for (;;) {
+            ZirStmt statement = fn->stmts[s];
+            bool value_0 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root >= 0;
+            bool value_1 = value_0;
+            if (value_1) {
+                ZirExpr* value_2 = &(fn->exprs[statement.lhs_root]);
+                bool value_3 = false;
+                {
+                    ZirExpr* value_5 = value_2;
+                    value_3 = ((ZirExprKind)(value_5->kind)) == ((ZirExprKind)(1)) && value_5->is_global_value != 0;
+                }
+                bool value_6 = value_3 || compiler_law_WritesThroughPointer(fn, statement.lhs_root);
+                value_1 = value_6;
+            }
+            if (value_1) {
+                if (rank < 2) {
+                    rank = 2;
+                }
+            }
+            if (s == range_last_5) {
+                break;
+            }
+            s = (int32_t)((uint32_t)s + 1u);
+        }
+    }
+    {
+        int32_t range_first_13 = 0;
+        int32_t range_last_13 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+        int32_t e = range_first_13;
+        if (e <= range_last_13) for (;;) {
+            ZirExpr expression = fn->exprs[e];
+            ZirExpr* value_7 = &(expression);
+            bool value_8 = false;
+            {
+                ZirExpr* value_10 = value_7;
+                value_8 = ((ZirExprKind)(value_10->kind)) == ((ZirExprKind)(1)) && value_10->is_global_value != 0;
+            }
+            if (value_8) {
+                reads_global = true;
+            }
+            String name = compiler_ir_CText((uint8_t*)expression.name);
+            bool value_11 = ((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL;
+            bool value_12 = value_11;
+            if (!value_12) {
+                String value_13 = compiler_ir_CText((uint8_t*)expression.slot_type);
+                int64_t value_14 = (int64_t)(value_13).length;
+                value_12 = (value_14 != 0LL);
+            }
+            if (value_12) {
+                if (e == range_last_13) {
+                    break;
+                }
+                e = (int32_t)((uint32_t)e + 1u);
+                continue;
+            }
+            if (compiler_services_MapPrimitiveName((uint8_t*)expression.name) != 0) {
+                bool value_15 = StringEqual(name, StringLiteral("MapSet")) || StringEqual(name, StringLiteral("MapInit")) || StringEqual(name, StringLiteral("MapDelete"));
+                int32_t value_16 = 0;
+                if (value_15 || StringEqual(name, StringLiteral("MapClear"))) {
+                    value_16 = 2;
+                } else {
+                    value_16 = 1;
+                }
+                int32_t map_rank = value_16;
+                if (rank < map_rank) {
+                    rank = map_rank;
+                }
+            } else {
+                bool value_17 = compiler_law_ImportedCallee(module, name);
+                if (value_17 || StringEqual(name, StringLiteral("print"))) {
+                    rank = 3;
+                } else {
+                    ZirModule* owner = (void *)0;
+                    ZirFunction* callee = (void *)0;
+                    bool value_18 = compiler_services_ResolveFunction(module, (uint8_t*)expression.name, (void *)0, &(owner), &(callee)) == 1;
+                    if (value_18 && callee != ((void *)0)) {
+                        ZirFunction** value_19 = &(callees[*(count)]);
+                        (*value_19) = callee;
+                        int32_t* value_20 = &((*(count)));
+                        (*value_20) = (int32_t)((uint32_t)((*value_20)) + 1u);
+                    }
+                }
+            }
+            if (e == range_last_13) {
+                break;
+            }
+            e = (int32_t)((uint32_t)e + 1u);
+        }
+    }
+    if (rank == 0 && reads_global) {
+        rank = 1;
+    }
+    return rank;
+}
+
 static bool
-compiler_law_SweepEffects(ZirProgram* program)
+compiler_law_SweepEffects(EffectFunction* functions, int32_t function_count, ZirFunction** callees)
 {
     bool changed = false;
     {
         int32_t range_first_1 = 0;
-        int32_t range_last_1 = (int32_t)((uint32_t)(program->module_count) - 1u);
-        int32_t m = range_first_1;
-        if (m <= range_last_1) for (;;) {
-            ZirModule* module = &(program->modules[m]);
+        int32_t range_last_1 = (int32_t)((uint32_t)function_count - 1u);
+        int32_t f = range_first_1;
+        if (f <= range_last_1) for (;;) {
+            EffectFunction* facts = &(functions[f]);
+            ZirFunction* fn = facts->fn;
+            Slice value_0 = {fn->effect_class, 12};
+            String value_1 = compiler_ir_BufferText(value_0);
+            int32_t value_2 = 0;
             {
-                int32_t range_first_3 = 0;
-                int32_t range_last_3 = (int32_t)((uint32_t)(module->function_count) - 1u);
-                int32_t f = range_first_3;
-                if (f <= range_last_3) for (;;) {
-                    ZirFunction* fn = &(module->functions[f]);
-                    Slice value_0 = {fn->effect_class, 12};
-                    String value_1 = compiler_ir_BufferText(value_0);
-                    int32_t value_2 = 0;
+                String value_4 = value_1;
+                if (StringEqual(value_4, StringLiteral("external"))) {
+                    value_2 = 3;
+                    goto value_3;
+                }
+                if (StringEqual(value_4, StringLiteral("mutating"))) {
+                    value_2 = 2;
+                    goto value_3;
+                }
+                if (StringEqual(value_4, StringLiteral("observing"))) {
+                    value_2 = 1;
+                    goto value_3;
+                }
+                value_2 = 0;
+            value_3: ;
+            }
+            int32_t rank = value_2;
+            if (rank < facts->base) {
+                rank = facts->base;
+            }
+            {
+                int32_t range_first_8 = 0;
+                int32_t range_last_8 = (int32_t)((uint32_t)(facts->count) - 1u);
+                int32_t c = range_first_8;
+                if (c <= range_last_8) for (;;) {
+                    Slice value_5 = {(callees[((int32_t)((uint32_t)(facts->first) + (uint32_t)c))])->effect_class, 12};
+                    String value_6 = compiler_ir_BufferText(value_5);
+                    int32_t value_7 = 0;
                     {
-                        String value_4 = value_1;
-                        if (StringEqual(value_4, StringLiteral("external"))) {
-                            value_2 = 3;
-                            goto value_3;
+                        String value_9 = value_6;
+                        if (StringEqual(value_9, StringLiteral("external"))) {
+                            value_7 = 3;
+                            goto value_8;
                         }
-                        if (StringEqual(value_4, StringLiteral("mutating"))) {
-                            value_2 = 2;
-                            goto value_3;
+                        if (StringEqual(value_9, StringLiteral("mutating"))) {
+                            value_7 = 2;
+                            goto value_8;
                         }
-                        if (StringEqual(value_4, StringLiteral("observing"))) {
-                            value_2 = 1;
-                            goto value_3;
+                        if (StringEqual(value_9, StringLiteral("observing"))) {
+                            value_7 = 1;
+                            goto value_8;
                         }
-                        value_2 = 0;
-                    value_3: ;
+                        value_7 = 0;
+                    value_8: ;
                     }
-                    int32_t rank = value_2;
-                    bool reads_global = false;
-                    if (fn->is_extern != 0) {
-                        rank = 3;
+                    int32_t callee_rank = value_7;
+                    if (rank < callee_rank) {
+                        rank = callee_rank;
                     }
-                    {
-                        int32_t range_first_10 = 0;
-                        int32_t range_last_10 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
-                        int32_t s = range_first_10;
-                        if (s <= range_last_10) for (;;) {
-                            ZirStmt statement = fn->stmts[s];
-                            bool value_5 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root >= 0;
-                            bool value_6 = value_5;
-                            if (value_6) {
-                                ZirExpr* value_7 = &(fn->exprs[statement.lhs_root]);
-                                bool value_8 = false;
-                                {
-                                    ZirExpr* value_10 = value_7;
-                                    value_8 = ((ZirExprKind)(value_10->kind)) == ((ZirExprKind)(1)) && value_10->is_global_value != 0;
-                                }
-                                bool value_11 = value_8 || compiler_law_WritesThroughPointer(fn, statement.lhs_root);
-                                value_6 = value_11;
-                            }
-                            if (value_6) {
-                                if (rank < 2) {
-                                    rank = 2;
-                                }
-                            }
-                            if (s == range_last_10) {
-                                break;
-                            }
-                            s = (int32_t)((uint32_t)s + 1u);
-                        }
-                    }
-                    {
-                        int32_t range_first_18 = 0;
-                        int32_t range_last_18 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
-                        int32_t e = range_first_18;
-                        if (e <= range_last_18) for (;;) {
-                            ZirExpr expression = fn->exprs[e];
-                            ZirExpr* value_12 = &(expression);
-                            bool value_13 = false;
-                            {
-                                ZirExpr* value_15 = value_12;
-                                value_13 = ((ZirExprKind)(value_15->kind)) == ((ZirExprKind)(1)) && value_15->is_global_value != 0;
-                            }
-                            if (value_13) {
-                                reads_global = true;
-                            }
-                            String name = compiler_ir_CText((uint8_t*)expression.name);
-                            bool value_16 = ((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL;
-                            bool value_17 = value_16;
-                            if (!value_17) {
-                                String value_18 = compiler_ir_CText((uint8_t*)expression.slot_type);
-                                int64_t value_19 = (int64_t)(value_18).length;
-                                value_17 = (value_19 != 0LL);
-                            }
-                            if (value_17) {
-                                if (e == range_last_18) {
-                                    break;
-                                }
-                                e = (int32_t)((uint32_t)e + 1u);
-                                continue;
-                            }
-                            if (compiler_services_MapPrimitiveName((uint8_t*)expression.name) != 0) {
-                                bool value_20 = StringEqual(name, StringLiteral("MapSet")) || StringEqual(name, StringLiteral("MapInit")) || StringEqual(name, StringLiteral("MapDelete"));
-                                int32_t value_21 = 0;
-                                if (value_20 || StringEqual(name, StringLiteral("MapClear"))) {
-                                    value_21 = 2;
-                                } else {
-                                    value_21 = 1;
-                                }
-                                int32_t map_rank = value_21;
-                                if (rank < map_rank) {
-                                    rank = map_rank;
-                                }
-                            } else {
-                                bool value_22 = compiler_law_ImportedCallee(module, name);
-                                if (value_22 || StringEqual(name, StringLiteral("print"))) {
-                                    rank = 3;
-                                } else {
-                                    ZirModule* owner = (void *)0;
-                                    ZirFunction* callee = (void *)0;
-                                    bool value_23 = compiler_services_ResolveFunction(module, (uint8_t*)expression.name, (void *)0, &(owner), &(callee)) == 1;
-                                    if (value_23 && callee != ((void *)0)) {
-                                        Slice value_24 = {callee->effect_class, 12};
-                                        String value_25 = compiler_ir_BufferText(value_24);
-                                        int32_t value_26 = 0;
-                                        {
-                                            String value_28 = value_25;
-                                            if (StringEqual(value_28, StringLiteral("external"))) {
-                                                value_26 = 3;
-                                                goto value_27;
-                                            }
-                                            if (StringEqual(value_28, StringLiteral("mutating"))) {
-                                                value_26 = 2;
-                                                goto value_27;
-                                            }
-                                            if (StringEqual(value_28, StringLiteral("observing"))) {
-                                                value_26 = 1;
-                                                goto value_27;
-                                            }
-                                            value_26 = 0;
-                                        value_27: ;
-                                        }
-                                        int32_t callee_rank = value_26;
-                                        if (callee_rank == 3) {
-                                            rank = 3;
-                                        } else if (callee_rank == 2 && rank < 2) {
-                                            rank = 2;
-                                        } else if (callee_rank == 1 && rank < 1) {
-                                            rank = 1;
-                                        }
-                                    }
-                                }
-                            }
-                            if (e == range_last_18) {
-                                break;
-                            }
-                            e = (int32_t)((uint32_t)e + 1u);
-                        }
-                    }
-                    if (rank == 0 && reads_global) {
-                        rank = 1;
-                    }
-                    int32_t value_29 = rank;
-                    String value_30 = StringView(NULL, 0);
-                    {
-                        int32_t value_32 = value_29;
-                        if (value_32 == 3) {
-                            value_30 = StringLiteral("external");
-                            goto value_31;
-                        }
-                        if (value_32 == 2) {
-                            value_30 = StringLiteral("mutating");
-                            goto value_31;
-                        }
-                        if (value_32 == 1) {
-                            value_30 = StringLiteral("observing");
-                            goto value_31;
-                        }
-                        value_30 = StringLiteral("pure");
-                    value_31: ;
-                    }
-                    String ranked = value_30;
-                    Slice value_33 = {fn->effect_class, 12};
-                    String value_34 = compiler_ir_BufferText(value_33);
-                    if (!StringEqual(value_34, ranked)) {
-                        Slice value_35 = {fn->effect_class, 12};
-                        compiler_ir_CopyText(value_35, ranked);
-                        changed = true;
-                    }
-                    if (f == range_last_3) {
+                    if (c == range_last_8) {
                         break;
                     }
-                    f = (int32_t)((uint32_t)f + 1u);
+                    c = (int32_t)((uint32_t)c + 1u);
                 }
             }
-            if (m == range_last_1) {
+            int32_t value_10 = rank;
+            String value_11 = StringView(NULL, 0);
+            {
+                int32_t value_13 = value_10;
+                if (value_13 == 3) {
+                    value_11 = StringLiteral("external");
+                    goto value_12;
+                }
+                if (value_13 == 2) {
+                    value_11 = StringLiteral("mutating");
+                    goto value_12;
+                }
+                if (value_13 == 1) {
+                    value_11 = StringLiteral("observing");
+                    goto value_12;
+                }
+                value_11 = StringLiteral("pure");
+            value_12: ;
+            }
+            String ranked = value_11;
+            Slice value_14 = {fn->effect_class, 12};
+            String value_15 = compiler_ir_BufferText(value_14);
+            if (!StringEqual(value_15, ranked)) {
+                Slice value_16 = {fn->effect_class, 12};
+                compiler_ir_CopyText(value_16, ranked);
+                changed = true;
+            }
+            if (f == range_last_1) {
                 break;
             }
-            m = (int32_t)((uint32_t)m + 1u);
+            f = (int32_t)((uint32_t)f + 1u);
         }
     }
     return changed;
@@ -609,24 +630,114 @@ void
 DeriveEffectClasses(ZirProgram** programs, int32_t count)
 {
     (void)sizeof("ziran.c.export-root");
-    for (int64_t pass = 0LL; pass <= 63LL; pass++) {
-        bool changed = false;
-        {
-            int32_t range_first_2 = 0;
-            int32_t range_last_2 = (int32_t)((uint32_t)count - 1u);
-            int32_t p = range_first_2;
-            if (p <= range_last_2) for (;;) {
-                if (compiler_law_SweepEffects(programs[p])) {
-                    changed = true;
+    int32_t function_count = 0;
+    int32_t call_count = 0;
+    {
+        int32_t range_first_2 = 0;
+        int32_t range_last_2 = (int32_t)((uint32_t)count - 1u);
+        int32_t p = range_first_2;
+        if (p <= range_last_2) for (;;) {
+            ZirProgram* program = programs[p];
+            {
+                int32_t range_first_4 = 0;
+                int32_t range_last_4 = (int32_t)((uint32_t)(program->module_count) - 1u);
+                int32_t m = range_first_4;
+                if (m <= range_last_4) for (;;) {
+                    ZirModule* module = &(program->modules[m]);
+                    function_count = (int32_t)((uint32_t)function_count + (uint32_t)(module->function_count));
+                    {
+                        int32_t range_first_7 = 0;
+                        int32_t range_last_7 = (int32_t)((uint32_t)(module->function_count) - 1u);
+                        int32_t f = range_first_7;
+                        if (f <= range_last_7) for (;;) {
+                            ZirFunction* fn = &(module->functions[f]);
+                            {
+                                int32_t range_first_9 = 0;
+                                int32_t range_last_9 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+                                int32_t e = range_first_9;
+                                if (e <= range_last_9) for (;;) {
+                                    if (((ZirExprKind)((fn->exprs[e]).kind)) == ((ZirExprKind)(5))) {
+                                        call_count = (int32_t)((uint32_t)call_count + 1u);
+                                    }
+                                    if (e == range_last_9) {
+                                        break;
+                                    }
+                                    e = (int32_t)((uint32_t)e + 1u);
+                                }
+                            }
+                            if (f == range_last_7) {
+                                break;
+                            }
+                            f = (int32_t)((uint32_t)f + 1u);
+                        }
+                    }
+                    if (m == range_last_4) {
+                        break;
+                    }
+                    m = (int32_t)((uint32_t)m + 1u);
                 }
-                if (p == range_last_2) {
-                    break;
-                }
-                p = (int32_t)((uint32_t)p + 1u);
             }
+            if (p == range_last_2) {
+                break;
+            }
+            p = (int32_t)((uint32_t)p + 1u);
         }
-        if (!changed) {
+    }
+    void* value_0 = zir_foreign_compiler_law__AllocateOrExit(((size_t)(function_count) * sizeof(EffectFunction)) + 1);
+    EffectFunction* functions = (EffectFunction*)(value_0);
+    void* value_1 = zir_foreign_compiler_law__AllocateOrExit(((size_t)(call_count) * sizeof(void *)) + 1);
+    ZirFunction** callees = (ZirFunction**)(value_1);
+    int32_t index = 0;
+    int32_t used = 0;
+    {
+        int32_t range_first_21 = 0;
+        int32_t range_last_21 = (int32_t)((uint32_t)count - 1u);
+        int32_t p = range_first_21;
+        if (p <= range_last_21) for (;;) {
+            ZirProgram* program = programs[p];
+            {
+                int32_t range_first_23 = 0;
+                int32_t range_last_23 = (int32_t)((uint32_t)(program->module_count) - 1u);
+                int32_t m = range_first_23;
+                if (m <= range_last_23) for (;;) {
+                    ZirModule* module = &(program->modules[m]);
+                    {
+                        int32_t range_first_25 = 0;
+                        int32_t range_last_25 = (int32_t)((uint32_t)(module->function_count) - 1u);
+                        int32_t f = range_first_25;
+                        if (f <= range_last_25) for (;;) {
+                            ZirFunction* fn = &(module->functions[f]);
+                            int32_t first = used;
+                            int32_t base = compiler_law_EffectBase(module, fn, callees, &(used));
+                            EffectFunction* value_2 = &(functions[index]);
+                            (*value_2) = (EffectFunction){.fn = fn, .base = base, .first = first, .count = (int32_t)((uint32_t)used - (uint32_t)first)};
+                            index = (int32_t)((uint32_t)index + 1u);
+                            if (f == range_last_25) {
+                                break;
+                            }
+                            f = (int32_t)((uint32_t)f + 1u);
+                        }
+                    }
+                    if (m == range_last_23) {
+                        break;
+                    }
+                    m = (int32_t)((uint32_t)m + 1u);
+                }
+            }
+            if (p == range_last_21) {
+                break;
+            }
+            p = (int32_t)((uint32_t)p + 1u);
+        }
+    }
+    for (int64_t pass = 0LL; pass <= 63LL; pass++) {
+        bool value_3 = compiler_law_SweepEffects(functions, function_count, callees);
+        if (!value_3) {
             break;
         }
+    }
+    {
+        zir_foreign_compiler_law__CompilerFree((void*)(functions));
+        zir_foreign_compiler_law__CompilerFree((void*)(callees));
     }
 }

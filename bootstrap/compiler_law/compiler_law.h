@@ -6,6 +6,12 @@
 #include <stddef.h>
 #include "zir_slice.h"
 #ifdef ZIRAN_COMPILER_LAW_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_EffectFunction
+#define ZIRAN_TYPE_FORWARD_EffectFunction
+typedef struct EffectFunction EffectFunction;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_LAW_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_Spelled
 #define ZIRAN_TYPE_FORWARD_Spelled
 typedef struct Spelled Spelled;
@@ -20,6 +26,15 @@ extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_LAW_H_PRIVATE
 #define NameMax 128
+#endif
+#ifdef ZIRAN_COMPILER_LAW_H_PRIVATE
+
+struct EffectFunction {
+    ZirFunction* fn;
+    int32_t base;
+    int32_t first;
+    int32_t count;
+};
 #endif
 #ifdef ZIRAN_COMPILER_LAW_H_PRIVATE
 

@@ -5,6 +5,17 @@ Services :: #import "compiler_services";
 Text :: #import "compiler_text";
 
 #scope_file
+compiler :: #system_library "ziran";
+AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
+
+EffectFunction :: struct {
+    fn: *IR.ZirFunction
+    base: s32
+    first: s32
+    count: s32
+}
+
 Rank :: (name: string) -> s32 {
     if name == "external" { return 3 }
     if name == "mutating" { return 2 }
@@ -163,52 +174,58 @@ EvaluateEffect :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: us
     return 0
 }
 
-SweepEffects :: (program: *IR.ZirProgram) -> bool {
+EffectBase :: (module: *IR.ZirModule, fn: *IR.ZirFunction, callees: **IR.ZirFunction, count: *s32) -> s32 {
+    rank: s32 = 0
+    reads_global := false
+    if fn.is_extern != 0 { rank = 3 }
+    for s: 0..fn.stmt_count - 1 {
+        statement := fn.stmts[s]
+        if statement.kind == IR.ZirStmtKind.ASSIGN && statement.lhs_root >= 0 &&
+           (ReferencesGlobal(*fn.exprs[statement.lhs_root]) ||
+            WritesThroughPointer(fn, statement.lhs_root)) {
+            if rank < 2 { rank = 2 }
+        }
+    }
+    for e: 0..fn.expr_count - 1 {
+        expression := fn.exprs[e]
+        if ReferencesGlobal(*expression) { reads_global = true }
+        name := IR.CText(expression.name)
+        if expression.kind != IR.ZirExprKind.CALL || name.count == 0 ||
+           IR.CText(expression.slot_type).count != 0 { continue }
+        if Services.MapPrimitiveName(expression.name) != 0 {
+            map_rank: s32 = ifx name == "MapSet" || name == "MapInit" ||
+                                   name == "MapDelete" || name == "MapClear" then 2 else 1
+            if rank < map_rank { rank = map_rank }
+        } else if ImportedCallee(module, name) || name == "print" {
+            rank = 3
+        } else {
+            owner: *IR.ZirModule = null
+            callee: *IR.ZirFunction = null
+            if Services.ResolveFunction(module, expression.name, null, *owner, *callee) == 1 && callee != null {
+                callees[<<count] = callee
+                <<count += 1
+            }
+        }
+    }
+    if rank == 0 && reads_global { rank = 1 }
+    return rank
+}
+
+SweepEffects :: (functions: *EffectFunction, function_count: s32, callees: **IR.ZirFunction) -> bool {
     changed := false
-    for m: 0..program.module_count - 1 {
-        module := *program.modules[m]
-        for f: 0..module.function_count - 1 {
-            fn := *module.functions[f]
-            rank := Rank(IR.BufferText(fn.effect_class[:]))
-            reads_global := false
-            if fn.is_extern != 0 { rank = 3 }
-            for s: 0..fn.stmt_count - 1 {
-                statement := fn.stmts[s]
-                if statement.kind == IR.ZirStmtKind.ASSIGN && statement.lhs_root >= 0 &&
-                   (ReferencesGlobal(*fn.exprs[statement.lhs_root]) ||
-                    WritesThroughPointer(fn, statement.lhs_root)) {
-                    if rank < 2 { rank = 2 }
-                }
-            }
-            for e: 0..fn.expr_count - 1 {
-                expression := fn.exprs[e]
-                if ReferencesGlobal(*expression) { reads_global = true }
-                name := IR.CText(expression.name)
-                if expression.kind != IR.ZirExprKind.CALL || name.count == 0 ||
-                   IR.CText(expression.slot_type).count != 0 { continue }
-                if Services.MapPrimitiveName(expression.name) != 0 {
-                    map_rank: s32 = ifx name == "MapSet" || name == "MapInit" ||
-                                           name == "MapDelete" || name == "MapClear" then 2 else 1
-                    if rank < map_rank { rank = map_rank }
-                } else if ImportedCallee(module, name) || name == "print" {
-                    rank = 3
-                } else {
-                    owner: *IR.ZirModule = null
-                    callee: *IR.ZirFunction = null
-                    if Services.ResolveFunction(module, expression.name, null, *owner, *callee) == 1 && callee != null {
-                        callee_rank := Rank(IR.BufferText(callee.effect_class[:]))
-                        if callee_rank == 3 { rank = 3 }
-                        else if callee_rank == 2 && rank < 2 { rank = 2 }
-                        else if callee_rank == 1 && rank < 1 { rank = 1 }
-                    }
-                }
-            }
-            if rank == 0 && reads_global { rank = 1 }
-            ranked := RankName(rank)
-            if IR.BufferText(fn.effect_class[:]) != ranked {
-                IR.CopyText(fn.effect_class[:], ranked)
-                changed = true
-            }
+    for f: 0..function_count - 1 {
+        facts := *functions[f]
+        fn := facts.fn
+        rank := Rank(IR.BufferText(fn.effect_class[:]))
+        if rank < facts.base { rank = facts.base }
+        for c: 0..facts.count - 1 {
+            callee_rank := Rank(IR.BufferText(callees[facts.first + c].effect_class[:]))
+            if rank < callee_rank { rank = callee_rank }
+        }
+        ranked := RankName(rank)
+        if IR.BufferText(fn.effect_class[:]) != ranked {
+            IR.CopyText(fn.effect_class[:], ranked)
+            changed = true
         }
     }
     return changed
@@ -225,9 +242,40 @@ EvaluateEffectLaw :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size:
 
 #program_export
 DeriveEffectClasses :: (programs: **IR.ZirProgram, count: s32) {
+    function_count: s32 = 0
+    call_count: s32 = 0
+    for p: 0..count - 1 {
+        program := programs[p]
+        for m: 0..program.module_count - 1 {
+            module := *program.modules[m]
+            function_count += module.function_count
+            for f: 0..module.function_count - 1 {
+                fn := *module.functions[f]
+                for e: 0..fn.expr_count - 1 {
+                    if fn.exprs[e].kind == IR.ZirExprKind.CALL { call_count += 1 }
+                }
+            }
+        }
+    }
+    functions := cast(*EffectFunction)AllocateOrExit(cast(usize)function_count * size_of(EffectFunction) + 1)
+    callees := cast(**IR.ZirFunction)AllocateOrExit(cast(usize)call_count * size_of(*IR.ZirFunction) + 1)
+    defer { CompilerFree(cast(*void)functions); CompilerFree(cast(*void)callees) }
+    index: s32 = 0
+    used: s32 = 0
+    for p: 0..count - 1 {
+        program := programs[p]
+        for m: 0..program.module_count - 1 {
+            module := *program.modules[m]
+            for f: 0..module.function_count - 1 {
+                fn := *module.functions[f]
+                first := used
+                base := EffectBase(module, fn, callees, *used)
+                functions[index] = EffectFunction.{fn, base, first, used - first}
+                index += 1
+            }
+        }
+    }
     for pass: 0..63 {
-        changed := false
-        for p: 0..count - 1 { if SweepEffects(programs[p]) { changed = true } }
-        if !changed { break }
+        if !SweepEffects(functions, function_count, callees) { break }
     }
 }

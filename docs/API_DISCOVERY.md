@@ -39,9 +39,9 @@ unchanged.
 
 This is an editor projection. Records, procedure signatures, generic record
 applications, enum members, argument defaults and callable parameter/result
-types come from checked declarations. Explicit native 64-bit and pointer-size
-integers project to `bigint`; narrow integers and floating-point scalars project
-to `number`. Integer width/sign, native record identity and ownership lifetimes
+types come from checked declarations. Native integers of every width,
+including pointer-size integers, project to `bigint`; floating-point scalars
+project to `number`. Integer width/sign, native record identity and ownership lifetimes
 remain native compiler checks. Scalar brands would introduce false errors when
 ordinary TypeScript arithmetic discards the brand, so the emitter does not
 pretend stock TypeScript enforces those rules. Owned and scoped callbacks retain

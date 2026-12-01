@@ -83,12 +83,6 @@ runs natively.
   checker uses go2zi's precise tracing GC within the converted Go heap.
   Require equivalent resolution, diagnostics and generated artifacts from both
   builds before shipping the native build with no Go dependency.
-- **Native declaration projection under strict tsgo.** Habits stops in
-  strict tsgo diagnostics before ZIR: `bigint` against `number` (TS2345),
-  readonly assignment (TS2540) and missing native record fields (TS2740).
-  Fix the projection of 64-bit integers, writable fields and native record
-  fields with defaults where it is wrong, and list genuine source issues for
-  their owners.
 - **Typed native contracts.** Ship an importable `ziran:contracts` declaration
   module. Unique-symbol brands and checked ambient descriptors carry type
   arguments, literal operands and stable symbol identity. Law descriptors
@@ -122,12 +116,12 @@ runs natively.
   incompatible compiled meaning receive narrow named errors tied to the actual
   operation, such as dynamic `eval` when arbitrary source execution is
   required.
-- **zi2ts and pair completion.** `ts2zi` lowers TypeScript object type
-  literals to Ziran records, so `zi2ts` output, including its runtime
-  prelude, re-imports. Then extend `check-zi2ts-pair` beyond its scalar
-  fixture: pass-1 semantic equivalence, pass-2 source and IR fixpoint, and
-  repeat-run deterministic checked and optimized IR for the pair. Publish
-  compiler and website status at the coverage the gates verify.
+- **zi2ts and pair completion.** The pair covers scalars, value records and
+  fixed arrays. Next: native-width integers, which need exact width and
+  overflow on re-import, then the general `zi2ts` runtime (`Map`, byte views,
+  exceptions, Node APIs), which re-imports only with complete TypeScript
+  semantics. Publish compiler and website status at the coverage the gates
+  verify.
 - `go2zi` for complete Go, with tsgo pinned privately as the target and the
   `zi2go` inverse parity sweep (151 programs: 92 exact Go, 119 recovered on
   2026-11-30) as a separate mandatory gate. Milestones, with effort estimates

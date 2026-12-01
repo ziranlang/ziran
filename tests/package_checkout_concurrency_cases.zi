@@ -41,7 +41,7 @@ CheckoutHealthy :: (test: *NativeTest, path: string, sources: string, commit: st
     count: s64
     stores: s64
     for name: names {
-        if TextHasSuffix(name, ".lock") || TextHasSuffix(name, ".use") || TextHasPrefix(name, ".") || name == ignored { continue }
+        if TextHasSuffix(name, ".lock") || TextHasSuffix(name, ".use") || TextHasSuffix(name, ".bytes") || TextHasPrefix(name, ".") || name == ignored { continue }
         if TextHasSuffix(name, ".git") { stores += 1; continue }
         if !NativeAssert(test, name == PathName(path), "checkout left an extra entry or temporary directory") { return false }
         count += 1

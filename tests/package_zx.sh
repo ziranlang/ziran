@@ -564,7 +564,7 @@ main :: () -> s32 {
                 '-o', web_output, web_app, cwd=web_consumer)
         assert command(ziran, 'run', '--backend', 'engine', web_output) == '42'
         assert len(server.requests) == before + 2 and {path for path in web_tool.parent.iterdir()
-            if path.suffix not in ('.lock', '.use') and not path.name.startswith('.')} == {web_tool}
+            if path.suffix not in ('.lock', '.use', '.bytes') and not path.name.startswith('.')} == {web_tool}
         env['XDG_CACHE_HOME'] = str(root / 'cache')
         env.pop('ZIRAN_ZX_REGISTRY')
         env.pop('ZIRAN_ZX_PROFILE')

@@ -4,6 +4,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,6 +24,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -360,28 +363,48 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(ctx, "go", append(args, names...)...)
-	command.Dir = directory
-	command.Env = append(os.Environ(), "GOOS="+profile.GOOS, "GOARCH="+profile.GOARCH,
+	list := append(args, names...)
+	environment := append(os.Environ(), "GOOS="+profile.GOOS, "GOARCH="+profile.GOARCH,
 		"GO111MODULE="+mode, "GOTOOLCHAIN=local", "GOWORK=off", "GOPROXY=off", "GOSUMDB=off", "GOFLAGS=", "CGO_ENABLED=0")
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
-	output, err := command.Output()
-	if err != nil {
-		return nil, located("go2zi.import", token.Position{}, fmt.Sprintf("Go dependency resolution failed: %v\n%s", err, strings.TrimSpace(stderr.String())))
-	}
-	exports := make(map[string]string)
-	decoder := json.NewDecoder(bytes.NewReader(output))
-	for {
-		var pkg struct{ ImportPath, Export string }
-		if err := decoder.Decode(&pkg); errors.Is(err, io.EOF) {
-			break
-		} else if err != nil {
-			return nil, err
+	cache := exportCachePath(directory, mode, list, environment)
+	exports := readExportCache(cache)
+	if exports == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		command := exec.CommandContext(ctx, "go", list...)
+		command.Dir = directory
+		command.Env = environment
+		var stderr bytes.Buffer
+		command.Stderr = &stderr
+		output, err := command.Output()
+		if err != nil {
+			return nil, located("go2zi.import", token.Position{}, fmt.Sprintf("Go dependency resolution failed: %v\n%s", err, strings.TrimSpace(stderr.String())))
 		}
-		exports[pkg.ImportPath] = pkg.Export
+		exports = make(map[string]string)
+		fixed := true
+		decoder := json.NewDecoder(bytes.NewReader(output))
+		for {
+			var pkg struct {
+				ImportPath, Export string
+				Standard           bool
+				Module             *struct {
+					Main    bool
+					Replace *struct{ Path string }
+				}
+			}
+			if err := decoder.Decode(&pkg); errors.Is(err, io.EOF) {
+				break
+			} else if err != nil {
+				return nil, err
+			}
+			exports[pkg.ImportPath] = pkg.Export
+			if !pkg.Standard && (pkg.Module == nil || pkg.Module.Main || pkg.Module.Replace != nil) {
+				fixed = false
+			}
+		}
+		if fixed {
+			writeExportCache(cache, exports)
+		}
 	}
 	return importer.ForCompiler(fset, "gc", func(name string) (io.ReadCloser, error) {
 		file := exports[name]
@@ -390,6 +413,97 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 		}
 		return os.Open(file)
 	}), nil
+}
+
+func exportCachePath(directory, mode string, list, environment []string) string {
+	tool, err := exec.LookPath("go")
+	if err != nil {
+		return ""
+	}
+	info, err := os.Stat(tool)
+	if err != nil {
+		return ""
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	base, cacheErr := os.UserCacheDir()
+	if !ok || cacheErr != nil {
+		return ""
+	}
+	hash := sha256.New()
+	fmt.Fprintf(hash, "go2zi export list 1\n%q\n%d %d %d %d %d\n", tool, stat.Dev, stat.Ino, info.Size(), stat.Mtim.Nano(), stat.Ctim.Nano())
+	for _, word := range list {
+		fmt.Fprintf(hash, "%q\n", word)
+	}
+	for _, entry := range environment {
+		if strings.HasPrefix(entry, "GO") || strings.HasPrefix(entry, "CGO_") || strings.HasPrefix(entry, "HOME=") || strings.HasPrefix(entry, "XDG_") {
+			fmt.Fprintf(hash, "%q\n", entry)
+		}
+	}
+	settings := os.Getenv("GOENV")
+	if settings == "" {
+		if config, err := os.UserConfigDir(); err == nil {
+			settings = filepath.Join(config, "go", "env")
+		}
+	}
+	if content, err := os.ReadFile(settings); err == nil {
+		fmt.Fprintf(hash, "env %q\n%q\n", settings, content)
+	}
+	if mode == "on" {
+		fmt.Fprintf(hash, "module %q\n", directory)
+		for current := directory; ; current = filepath.Dir(current) {
+			for _, name := range []string{"go.mod", "go.sum"} {
+				if content, err := os.ReadFile(filepath.Join(current, name)); err == nil {
+					fmt.Fprintf(hash, "%q\n%q\n", filepath.Join(current, name), content)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(current, "go.mod")); err == nil || filepath.Dir(current) == current {
+				break
+			}
+		}
+	}
+	return filepath.Join(base, "ziran", "go2zi", hex.EncodeToString(hash.Sum(nil))+".json")
+}
+
+func readExportCache(path string) map[string]string {
+	if path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var exports map[string]string
+	if json.Unmarshal(data, &exports) != nil || len(exports) == 0 {
+		return nil
+	}
+	for _, file := range exports {
+		if file == "" {
+			continue
+		}
+		if info, err := os.Stat(file); err != nil || !info.Mode().IsRegular() {
+			return nil
+		}
+	}
+	return exports
+}
+
+func writeExportCache(path string, exports map[string]string) {
+	if path == "" {
+		return
+	}
+	data, err := json.Marshal(exports)
+	if err != nil || os.MkdirAll(filepath.Dir(path), 0o700) != nil {
+		return
+	}
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	if err != nil {
+		return
+	}
+	_, writeErr := temporary.Write(data)
+	closeErr := temporary.Close()
+	if writeErr != nil || closeErr != nil || os.Rename(temporary.Name(), path) != nil {
+		os.Remove(temporary.Name())
+	}
 }
 
 func quote(s string) string {

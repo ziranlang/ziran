@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Managed TypeScript supports closures: captured `let`, `const` and `var`
+  bindings live in collector-traced cells, so counters, per-iteration loop
+  bindings, closures in objects and arrays, and recursion through captured
+  bindings behave as in JavaScript on the engine, native ZX and Wasm.
+
 - `std/go_runtime_maps` adds Go maps on the managed heap: make, len, lookup,
   assign, delete, clear, clone, copy and insertion-ordered iteration that skips
   entries deleted before they are reached. Keys hash through their type, and

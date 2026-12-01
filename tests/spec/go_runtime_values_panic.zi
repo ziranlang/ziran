@@ -1,0 +1,35 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+
+NameThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
+
+plainType: Runtime.GoType;
+shapeType: Runtime.GoType;
+plainMethods: [1]Runtime.GoMethod;
+shapeMethods: [2]Runtime.GoMethod;
+
+PlainName :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "plain"
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    layout := Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    unused Runtime.GoLayoutEnd(*gc.registry, layout)
+    plainMethods[0] = .{name = "Name", signature = "func() string"}
+    (cast(*NameThunk)*plainMethods[0].code).* = PlainName
+    plainType = .{key = "example.com/shapes.Plain", name = "shapes.Plain", kind = .Struct, size = 8, layout = layout}
+    plainType.methods = plainMethods[:]
+    shapeMethods[0] = .{name = "Area", signature = "func() int"}
+    shapeMethods[1] = .{name = "Name", signature = "func() string"}
+    shapeType = .{key = "example.com/shapes.Shape", name = "shapes.Shape", kind = .Interface, size = 16, layout = Values.GoLayoutAny(gc)}
+    shapeType.methods = shapeMethods[:]
+    Values.GoTypeRegister(gc, *plainType)
+    Values.GoTypeRegister(gc, *shapeType)
+    plain: Runtime.GoAny = .{type = *plainType, data = Values.GoBox(gc, *plainType)}
+    unused Values.GoMustIface(gc, *shapeType, plain)
+    Runtime.GoContextEnd(gc)
+    return 0
+}

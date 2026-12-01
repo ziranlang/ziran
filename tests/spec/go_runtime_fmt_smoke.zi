@@ -1,0 +1,1024 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Fmt :: #import "go_fmt"
+
+Point :: struct {
+    x: s64
+    y: s64
+}
+
+Wrap :: struct {
+    lower: s64
+    upper: s64
+}
+
+Inner :: struct {
+    name: string
+    err: Runtime.GoIface
+    any: Runtime.GoAny
+    list: []s64
+    hidden: s64
+}
+
+Label :: struct {
+    n: s64
+}
+
+TextThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
+UnwrapThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> Runtime.GoIface;
+UnwrapAllThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> []Runtime.GoIface;
+AddInvoke :: #type (gc: *Runtime.GoContext, env: *void, x: s64) -> s64;
+
+UnwrapTab :: struct {
+    inter: *Runtime.GoType
+    type: *Runtime.GoType
+    Unwrap: UnwrapThunk
+}
+
+UnwrapAllTab :: struct {
+    inter: *Runtime.GoType
+    type: *Runtime.GoType
+    Unwrap: UnwrapAllThunk
+}
+
+Layouts :: struct {
+    byte1: s32
+    word4: s32
+    word8: s32
+    pair: s32
+    slice: s32
+    triple: s32
+    inner: s32
+    roots: s32
+}
+
+StressRounds :: 120;
+
+failures: s32 = 0;
+zero: float64 = 0.0;
+layouts: Layouts;
+
+boolType: Runtime.GoType;
+intType: Runtime.GoType;
+int8Type: Runtime.GoType;
+int32Type: Runtime.GoType;
+int64Type: Runtime.GoType;
+uint8Type: Runtime.GoType;
+uint64Type: Runtime.GoType;
+float32Type: Runtime.GoType;
+float64Type: Runtime.GoType;
+complexType: Runtime.GoType;
+stringType: Runtime.GoType;
+intSlice: Runtime.GoType;
+byteSlice: Runtime.GoType;
+int8Array: Runtime.GoType;
+pointType: Runtime.GoType;
+pointPointer: Runtime.GoType;
+celsiusType: Runtime.GoType;
+wrapType: Runtime.GoType;
+innerType: Runtime.GoType;
+anyType: Runtime.GoType;
+funcType: Runtime.GoType;
+labelType: Runtime.GoType;
+labelPointer: Runtime.GoType;
+unwrapType: Runtime.GoType;
+unwrapAllType: Runtime.GoType;
+
+pointFields: [2]Runtime.GoField;
+wrapFields: [2]Runtime.GoField;
+innerFields: [5]Runtime.GoField;
+labelFields: [1]Runtime.GoField;
+celsiusMethods: [1]Runtime.GoMethod;
+labelMethods: [1]Runtime.GoMethod;
+unwrapMethods: [1]Runtime.GoMethod;
+unwrapAllMethods: [1]Runtime.GoMethod;
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+    }
+}
+
+OffsetOf :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+Pin :: (gc: *Runtime.GoContext, frame: s64, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+ForceCollect :: (gc: *Runtime.GoContext, round: s64, phase: s64) {
+    if round % 3 == phase {
+        Runtime.GoHeapSetPressure(gc, 65536)
+    }
+}
+
+Nan :: () -> float64 {
+    return zero / zero
+}
+
+Infinity :: (sign: float64) -> float64 {
+    return sign / zero
+}
+
+NegativeZero :: () -> float64 {
+    return -zero
+}
+
+MinInt64 :: () -> s64 {
+    value: s64 = -9223372036854775807
+    return value - 1
+}
+
+MaxUint64 :: () -> u64 {
+    value: u64 = 0
+    return ~value
+}
+
+CelsiusString :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    if (cast(*s64)recv).* < 0 { return "cold" }
+    return "warm"
+}
+
+LabelString :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    label := cast(*Label)recv
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    pack := NewPack(gc, frame, 1)
+    pack[0] = Int(gc, label.n)
+    text := Fmt.GoSprintf(gc, "L%d", pack[0:1])
+    Runtime.GoFrameClose(gc, frame)
+    return text
+}
+
+Layout :: (gc: *Runtime.GoContext, size: s64, align: s64) -> s32 {
+    layout := Runtime.GoLayoutBegin(*gc.registry, size, align)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layout), 1000)
+    return layout
+}
+
+Basic :: (type: *Runtime.GoType, key: string, kind: Runtime.GoKind, size: s64, layout: s32, equal: Runtime.GoEqual, hash: Runtime.GoHash) {
+    type.key = key
+    type.name = key
+    type.kind = kind
+    type.size = size
+    type.layout = layout
+    type.equal = equal
+    type.hash = hash
+}
+
+Interface :: (gc: *Runtime.GoContext, type: *Runtime.GoType, key: string, methods: []Runtime.GoMethod) {
+    Basic(type, key, .Interface, cast(s64)size_of(Runtime.GoIface), Values.GoLayoutAny(gc), Values.GoEqualIface, Values.GoHashIface)
+    type.methods = methods
+}
+
+Define :: (gc: *Runtime.GoContext) {
+    word := cast(s64)size_of(usize)
+    layouts.byte1 = Layout(gc, 1, 1)
+    layouts.word4 = Layout(gc, 4, 4)
+    layouts.word8 = Layout(gc, 8, 8)
+    layouts.pair = Layout(gc, 16, 8)
+    layouts.triple = Layout(gc, 3, 1)
+    layouts.slice = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of([]s64), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.slice, 0)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.slice), 1000)
+    probe: Inner
+    probeBase := cast(*void)*probe
+    layouts.inner = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Inner), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.inner, OffsetOf(cast(*void)*probe.name, probeBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.inner, OffsetOf(cast(*void)*probe.err.data, probeBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.inner, OffsetOf(cast(*void)*probe.any.data, probeBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.inner, OffsetOf(cast(*void)*probe.list, probeBase))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.inner), 1000)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 16, word)
+    for slot: cast(s64)0..15 {
+        Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word * slot)
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1000)
+
+    Basic(*boolType, "bool", .Bool, 1, layouts.byte1, Values.GoEqualBits8, Values.GoHashBits8)
+    Basic(*intType, "int", .Int, 8, layouts.word8, Values.GoEqualBits64, Values.GoHashBits64)
+    Basic(*int8Type, "int8", .Int8, 1, layouts.byte1, Values.GoEqualBits8, Values.GoHashBits8)
+    Basic(*int32Type, "int32", .Int32, 4, layouts.word4, Values.GoEqualBits32, Values.GoHashBits32)
+    Basic(*int64Type, "int64", .Int64, 8, layouts.word8, Values.GoEqualBits64, Values.GoHashBits64)
+    Basic(*uint8Type, "uint8", .Uint8, 1, layouts.byte1, Values.GoEqualBits8, Values.GoHashBits8)
+    Basic(*uint64Type, "uint64", .Uint64, 8, layouts.word8, Values.GoEqualBits64, Values.GoHashBits64)
+    Basic(*float32Type, "float32", .Float32, 4, layouts.word4, Values.GoEqualFloat32, Values.GoHashFloat32)
+    Basic(*float64Type, "float64", .Float64, 8, layouts.word8, Values.GoEqualFloat64, Values.GoHashFloat64)
+    Basic(*complexType, "complex128", .Complex128, 16, layouts.pair, Values.GoEqualComplex128, Values.GoHashComplex128)
+    Basic(*stringType, "string", .String, cast(s64)size_of(string), Values.GoLayoutString(gc), Values.GoEqualString, Values.GoHashString)
+    Basic(*intSlice, "[]int", .Slice, cast(s64)size_of([]s64), layouts.slice, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    intSlice.elem = *intType
+    Basic(*byteSlice, "[]uint8", .Slice, cast(s64)size_of([]u8), layouts.slice, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    byteSlice.elem = *uint8Type
+    Basic(*int8Array, "[3]int8", .Array, 3, layouts.triple, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    int8Array.elem = *int8Type
+    int8Array.length = 3
+
+    pointProbe: Point
+    pointFields[0] = .{name = "X", type = *intType, offset = OffsetOf(cast(*void)*pointProbe.x, cast(*void)*pointProbe)}
+    pointFields[1] = .{name = "Y", type = *intType, offset = OffsetOf(cast(*void)*pointProbe.y, cast(*void)*pointProbe)}
+    Basic(*pointType, "example.com/main.Point", .Struct, cast(s64)size_of(Point), layouts.pair, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    pointType.name = "main.Point"
+    pointType.fields = pointFields[:]
+    Basic(*pointPointer, "*example.com/main.Point", .Pointer, word, cast(s32)-1, Values.GoEqualWord, Values.GoHashWord)
+    pointPointer.name = "*main.Point"
+    pointPointer.direct = true
+    pointPointer.elem = *pointType
+
+    celsiusMethods[0] = .{name = "String", signature = "func() string"}
+    (cast(*TextThunk)*celsiusMethods[0].code).* = CelsiusString
+    Basic(*celsiusType, "example.com/main.Celsius", .Int, 8, layouts.word8, Values.GoEqualBits64, Values.GoHashBits64)
+    celsiusType.name = "main.Celsius"
+    celsiusType.methods = celsiusMethods[:]
+
+    wrapProbe: Wrap
+    wrapFields[0] = .{name = "c", type = *celsiusType, offset = OffsetOf(cast(*void)*wrapProbe.lower, cast(*void)*wrapProbe)}
+    wrapFields[1] = .{name = "C", type = *celsiusType, offset = OffsetOf(cast(*void)*wrapProbe.upper, cast(*void)*wrapProbe)}
+    Basic(*wrapType, "example.com/main.Wrap", .Struct, cast(s64)size_of(Wrap), layouts.pair, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    wrapType.name = "main.Wrap"
+    wrapType.fields = wrapFields[:]
+
+    empty: []Runtime.GoMethod
+    Interface(gc, *anyType, "interface {}", empty)
+    anyType.equal = Values.GoEqualAny
+    anyType.hash = Values.GoHashAny
+
+    innerFields[0] = .{name = "Name", type = *stringType, offset = OffsetOf(cast(*void)*probe.name, probeBase)}
+    innerFields[1] = .{name = "Err", type = Values.GoErrorType(gc), offset = OffsetOf(cast(*void)*probe.err, probeBase)}
+    innerFields[2] = .{name = "Any", type = *anyType, offset = OffsetOf(cast(*void)*probe.any, probeBase)}
+    innerFields[3] = .{name = "List", type = *intSlice, offset = OffsetOf(cast(*void)*probe.list, probeBase)}
+    innerFields[4] = .{name = "hidden", type = *intType, offset = OffsetOf(cast(*void)*probe.hidden, probeBase)}
+    Basic(*innerType, "example.com/main.Inner", .Struct, cast(s64)size_of(Inner), layouts.inner, cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+    innerType.name = "main.Inner"
+    innerType.fields = innerFields[:]
+
+    Basic(*funcType, "func(int) int", .Func, cast(s64)size_of(Runtime.GoFunc(AddInvoke)), Values.GoLayoutFunc(gc), cast(Runtime.GoEqual)null, cast(Runtime.GoHash)null)
+
+    labelFields[0] = .{name = "n", type = *intType, offset = 0}
+    Basic(*labelType, "example.com/main.Label", .Struct, 8, layouts.word8, Values.GoEqualBits64, Values.GoHashBits64)
+    labelType.name = "main.Label"
+    labelType.fields = labelFields[:]
+    labelMethods[0] = .{name = "String", signature = "func() string"}
+    (cast(*TextThunk)*labelMethods[0].code).* = LabelString
+    Basic(*labelPointer, "*example.com/main.Label", .Pointer, word, cast(s32)-1, Values.GoEqualWord, Values.GoHashWord)
+    labelPointer.name = "*main.Label"
+    labelPointer.direct = true
+    labelPointer.elem = *labelType
+    labelPointer.methods = labelMethods[:]
+
+    unwrapMethods[0] = .{name = "Unwrap", signature = "func() error"}
+    Interface(gc, *unwrapType, "interface { Unwrap() error }", unwrapMethods[:])
+    unwrapAllMethods[0] = .{name = "Unwrap", signature = "func() []error"}
+    Interface(gc, *unwrapAllType, "interface { Unwrap() []error }", unwrapAllMethods[:])
+
+    Values.GoTypeRegister(gc, *boolType)
+    Values.GoTypeRegister(gc, *intType)
+    Values.GoTypeRegister(gc, *int8Type)
+    Values.GoTypeRegister(gc, *int32Type)
+    Values.GoTypeRegister(gc, *int64Type)
+    Values.GoTypeRegister(gc, *uint8Type)
+    Values.GoTypeRegister(gc, *uint64Type)
+    Values.GoTypeRegister(gc, *float32Type)
+    Values.GoTypeRegister(gc, *float64Type)
+    Values.GoTypeRegister(gc, *complexType)
+    Values.GoTypeRegister(gc, *stringType)
+    Values.GoTypeRegister(gc, *intSlice)
+    Values.GoTypeRegister(gc, *byteSlice)
+    Values.GoTypeRegister(gc, *int8Array)
+    Values.GoTypeRegister(gc, *pointType)
+    Values.GoTypeRegister(gc, *pointPointer)
+    Values.GoTypeRegister(gc, *celsiusType)
+    Values.GoTypeRegister(gc, *wrapType)
+    Values.GoTypeRegister(gc, *anyType)
+    Values.GoTypeRegister(gc, *innerType)
+    Values.GoTypeRegister(gc, *funcType)
+    Values.GoTypeRegister(gc, *labelType)
+    Values.GoTypeRegister(gc, *labelPointer)
+    Values.GoTypeRegister(gc, *unwrapType)
+    Values.GoTypeRegister(gc, *unwrapAllType)
+}
+
+NewPack :: (gc: *Runtime.GoContext, frame: s64, count: s64) -> *Runtime.GoAny {
+    pack := cast(*Runtime.GoAny)Runtime.GoNewElements(gc, Values.GoLayoutAny(gc), count)
+    Pin(gc, frame, 0, cast(*void)pack)
+    return pack
+}
+
+Box :: (gc: *Runtime.GoContext, type: *Runtime.GoType) -> Runtime.GoAny {
+    return .{type = type, data = Values.GoBox(gc, type)}
+}
+
+Nil :: () -> Runtime.GoAny {
+    none: Runtime.GoAny
+    return none
+}
+
+Int :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *intType)
+    (cast(*s64)result.data).* = value
+    return result
+}
+
+Int8 :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *int8Type)
+    (cast(*s8)result.data).* = cast(s8)value
+    return result
+}
+
+Int32 :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *int32Type)
+    (cast(*s32)result.data).* = cast(s32)value
+    return result
+}
+
+Int64 :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *int64Type)
+    (cast(*s64)result.data).* = value
+    return result
+}
+
+Uint8 :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *uint8Type)
+    (cast(*u8)result.data).* = cast(u8)value
+    return result
+}
+
+Uint64 :: (gc: *Runtime.GoContext, value: u64) -> Runtime.GoAny {
+    result := Box(gc, *uint64Type)
+    (cast(*u64)result.data).* = value
+    return result
+}
+
+Float64 :: (gc: *Runtime.GoContext, value: float64) -> Runtime.GoAny {
+    result := Box(gc, *float64Type)
+    (cast(*float64)result.data).* = value
+    return result
+}
+
+Float32 :: (gc: *Runtime.GoContext, value: float64) -> Runtime.GoAny {
+    result := Box(gc, *float32Type)
+    (cast(*float32)result.data).* = cast(float32)value
+    return result
+}
+
+Complex :: (gc: *Runtime.GoContext, real: float64, imaginary: float64) -> Runtime.GoAny {
+    result := Box(gc, *complexType)
+    parts := cast(*float64)result.data
+    parts[0] = real
+    parts[1] = imaginary
+    return result
+}
+
+StringBox :: struct {
+    value: string
+}
+
+Str :: (gc: *Runtime.GoContext, value: string) -> Runtime.GoAny {
+    result := Box(gc, *stringType)
+    (cast(*StringBox)result.data).value = value
+    return result
+}
+
+Bool :: (gc: *Runtime.GoContext, value: bool) -> Runtime.GoAny {
+    result := Box(gc, *boolType)
+    (cast(*u8)result.data).* = ifx value then cast(u8)1 else cast(u8)0
+    return result
+}
+
+PointValue :: (gc: *Runtime.GoContext, x: s64, y: s64) -> Runtime.GoAny {
+    result := Box(gc, *pointType)
+    point := cast(*Point)result.data
+    point.x = x
+    point.y = y
+    return result
+}
+
+PointRef :: (gc: *Runtime.GoContext, x: s64, y: s64) -> Runtime.GoAny {
+    point := cast(*Point)Runtime.GoNew(gc, layouts.pair)
+    point.x = x
+    point.y = y
+    return .{type = *pointPointer, data = cast(*void)point}
+}
+
+NilPointRef :: () -> Runtime.GoAny {
+    return .{type = *pointPointer, data = null}
+}
+
+IntSlice :: (gc: *Runtime.GoContext, pack: *Runtime.GoAny, index: s64, a: s64, b: s64, c: s64) {
+    pack[index] = Box(gc, *intSlice)
+    data := cast(*s64)Runtime.GoNewElements(gc, layouts.word8, 3)
+    data[0] = a
+    data[1] = b
+    data[2] = c
+    (cast(*[]s64)pack[index].data).* = data[0:3]
+}
+
+NilIntSlice :: (gc: *Runtime.GoContext) -> Runtime.GoAny {
+    return Box(gc, *intSlice)
+}
+
+ByteSlice :: (gc: *Runtime.GoContext, pack: *Runtime.GoAny, index: s64, text: string) {
+    pack[index] = Box(gc, *byteSlice)
+    data := cast(*u8)Runtime.GoNewElements(gc, layouts.byte1, text.count)
+    for at: cast(s64)0..text.count - 1 {
+        data[at] = text[at]
+    }
+    (cast(*[]u8)pack[index].data).* = data[0:text.count]
+}
+
+Int8Array :: (gc: *Runtime.GoContext, a: s64, b: s64, c: s64) -> Runtime.GoAny {
+    result := Box(gc, *int8Array)
+    items := cast(*s8)result.data
+    items[0] = cast(s8)a
+    items[1] = cast(s8)b
+    items[2] = cast(s8)c
+    return result
+}
+
+Celsius :: (gc: *Runtime.GoContext, value: s64) -> Runtime.GoAny {
+    result := Box(gc, *celsiusType)
+    (cast(*s64)result.data).* = value
+    return result
+}
+
+WrapValue :: (gc: *Runtime.GoContext, lower: s64, upper: s64) -> Runtime.GoAny {
+    result := Box(gc, *wrapType)
+    wrap := cast(*Wrap)result.data
+    wrap.lower = lower
+    wrap.upper = upper
+    return result
+}
+
+InnerFull :: (gc: *Runtime.GoContext, pack: *Runtime.GoAny, index: s64) {
+    pack[index] = Box(gc, *innerType)
+    inner := cast(*Inner)pack[index].data
+    inner.name = "n"
+    inner.err = Fmt.GoErrorsNew(gc, "boom")
+    inner.any = Celsius(gc, -5)
+    data := cast(*s64)Runtime.GoNewElements(gc, layouts.word8, 2)
+    data[0] = 1
+    data[1] = 2
+    inner.list = data[0:2]
+    inner.hidden = 7
+}
+
+InnerEmpty :: (gc: *Runtime.GoContext, pack: *Runtime.GoAny, index: s64) {
+    pack[index] = Box(gc, *innerType)
+    inner := cast(*Inner)pack[index].data
+    inner.name = "m"
+    inner.hidden = 1
+}
+
+NilFunc :: (gc: *Runtime.GoContext) -> Runtime.GoAny {
+    return Box(gc, *funcType)
+}
+
+LabelRef :: (gc: *Runtime.GoContext, n: s64) -> Runtime.GoAny {
+    label := cast(*Label)Runtime.GoNew(gc, layouts.word8)
+    label.n = n
+    return .{type = *labelPointer, data = cast(*void)label}
+}
+
+Check :: (gc: *Runtime.GoContext, format: string, pack: *Runtime.GoAny, count: s64, expected: string, id: s32) {
+    text := Fmt.GoSprintf(gc, format, pack[0:count])
+    if text != expected {
+        failures = id
+        print("case % got [%] want [%]\n", id, text, expected)
+    }
+}
+
+CheckPrint :: (gc: *Runtime.GoContext, mode: s64, pack: *Runtime.GoAny, count: s64, expected: string, id: s32) {
+    text := ifx mode == 1 then Fmt.GoSprint(gc, pack[0:count]) else Fmt.GoSprintln(gc, pack[0:count])
+    if text != expected {
+        failures = id
+        print("case % got [%] want [%]\n", id, text, expected)
+    }
+}
+
+CheckError :: (gc: *Runtime.GoContext, frame: s64, err: Runtime.GoIface, expected: string, id: s32) {
+    pack := NewPack(gc, frame, 2)
+    pack[0] = Values.GoAnyOf(err)
+    pack[1] = Values.GoAnyOf(err)
+    Check(gc, "%v|%T", pack, 2, expected, id)
+}
+
+UnwrapOne :: (gc: *Runtime.GoContext, err: Runtime.GoIface) -> Runtime.GoIface {
+    view := Values.GoMustIface(gc, *unwrapType, Values.GoAnyOf(err))
+    return (cast(*UnwrapTab)Values.GoIfaceTab(gc, view)).Unwrap(gc, view.data)
+}
+
+UnwrapAll :: (gc: *Runtime.GoContext, err: Runtime.GoIface) -> []Runtime.GoIface {
+    view := Values.GoMustIface(gc, *unwrapAllType, Values.GoAnyOf(err))
+    return (cast(*UnwrapAllTab)Values.GoIfaceTab(gc, view)).Unwrap(gc, view.data)
+}
+
+Same :: (a: Runtime.GoIface, b: Runtime.GoIface) -> bool {
+    return a.tab == b.tab && a.data == b.data
+}
+
+Cases :: (gc: *Runtime.GoContext) {
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    pack: *Runtime.GoAny = null
+    pack = NewPack(gc, frame, 12)
+    pack[0] = Int(gc, 42)
+    pack[1] = Int(gc, 42)
+    pack[2] = Int(gc, 42)
+    pack[3] = Int(gc, 42)
+    pack[4] = Int(gc, 42)
+    pack[5] = Int(gc, 42)
+    pack[6] = Int(gc, 42)
+    pack[7] = Int(gc, 42)
+    pack[8] = Int(gc, 42)
+    pack[9] = Int(gc, 42)
+    pack[10] = Int(gc, 42)
+    pack[11] = Int(gc, 42)
+    Check(gc, "%d|%5d|%-5d|%05d|%x|%X|%#x|%o|%#o|%O|%b|%08b", pack, 12, "42|   42|42   |00042|2a|2A|0x2a|52|052|0o52|101010|00101010", 1)
+    pack = NewPack(gc, frame, 8)
+    pack[0] = Int(gc, 5)
+    pack[1] = Int(gc, 5)
+    pack[2] = Int(gc, -5)
+    pack[3] = Int(gc, -255)
+    pack[4] = Int(gc, 7)
+    pack[5] = Int(gc, 0)
+    pack[6] = Int(gc, 1)
+    pack[7] = Int(gc, 5)
+    Check(gc, "%+d|% d|%+d|%x|%5.3d|%.0d|%.0d|%-08d|", pack, 8, "+5| 5|-5|-ff|  007||1|5       |", 2)
+    pack = NewPack(gc, frame, 8)
+    pack[0] = Int(gc, 6)
+    pack[1] = Int(gc, 42)
+    pack[2] = Int(gc, 6)
+    pack[3] = Str(gc, "ab")
+    pack[4] = Int(gc, -6)
+    pack[5] = Str(gc, "cd")
+    pack[6] = Int(gc, 2)
+    pack[7] = Float64(gc, 3.14159)
+    Check(gc, "%*d|%-*s|%*s|%.*f|%[2]*[1]d|", pack, 8, "    42|ab    |cd    |3.14|                                         6|", 3)
+    pack = NewPack(gc, frame, 11)
+    pack[0] = Float64(gc, 3.14159)
+    pack[1] = Float64(gc, 3.14159)
+    pack[2] = Float64(gc, 314.159)
+    pack[3] = Float64(gc, 0.000314159)
+    pack[4] = Float64(gc, 3.14159)
+    pack[5] = Float64(gc, 1e-7)
+    pack[6] = Float64(gc, 3.14159)
+    pack[7] = Float64(gc, 3.14159)
+    pack[8] = Float64(gc, 12345.678)
+    pack[9] = Float64(gc, -3.14159)
+    pack[10] = Float64(gc, 3.14159)
+    Check(gc, "%.3f|%f|%e|%E|%g|%G|%8.2f|%-8.2f|%+.2e|%08.3f|%6.3v|", pack, 11, "3.142|3.141590|3.141590e+02|3.141590E-04|3.14159|1E-07|    3.14|3.14    |+1.23e+04|-003.142|  3.14|", 4)
+    pack = NewPack(gc, frame, 7)
+    pack[0] = Float64(gc, 1e21)
+    pack[1] = Float64(gc, 123456789.0)
+    pack[2] = Float64(gc, 0.000012)
+    pack[3] = Float64(gc, 100000.0)
+    pack[4] = Float64(gc, 1000000.0)
+    pack[5] = Float64(gc, 5e-324)
+    pack[6] = Float64(gc, 1.7976931348623157e308)
+    Check(gc, "%v|%v|%v|%v|%v|%v|%v", pack, 7, "1e+21|1.23456789e+08|1.2e-05|100000|1e+06|5e-324|1.7976931348623157e+308", 5)
+    pack = NewPack(gc, frame, 15)
+    pack[0] = Float32(gc, 0.1)
+    pack[1] = Float32(gc, 16777216.0)
+    pack[2] = Float64(gc, 2.5)
+    pack[3] = Float64(gc, 3.5)
+    pack[4] = Float64(gc, 1.0005)
+    pack[5] = Float64(gc, 0.1)
+    pack[6] = Float64(gc, 1e-5)
+    pack[7] = Float64(gc, 1234.5678)
+    pack[8] = Float64(gc, 1.0)
+    pack[9] = Float64(gc, 1.0)
+    pack[10] = Float64(gc, 1.0)
+    pack[11] = Float64(gc, 1.0)
+    pack[12] = Float64(gc, -0.5)
+    pack[13] = Float64(gc, 1.0)
+    pack[14] = Float64(gc, 100.0)
+    Check(gc, "%v|%v|%.0f|%.0f|%.3f|%.20e|%g|%.3g|%#g|%#.3x|%b|%x|%X|%#v|%v", pack, 15, "0.1|1.6777216e+07|2|4|1.000|1.00000000000000005551e-01|1e-05|1.23e+03|1.00000|0x1.000p+00|4503599627370496p-52|0x1p+00|-0X1P-01|1|100", 6)
+    pack = NewPack(gc, frame, 8)
+    pack[0] = Float64(gc, Nan())
+    pack[1] = Float64(gc, Infinity(1.0))
+    pack[2] = Float64(gc, NegativeZero())
+    pack[3] = Float64(gc, Nan())
+    pack[4] = Float64(gc, Infinity(-1.0))
+    pack[5] = Float64(gc, Nan())
+    pack[6] = Float64(gc, Nan())
+    pack[7] = Float64(gc, 0.1)
+    Check(gc, "%v|%v|%v|%5.1f|%05.1f|%+v|% v|%v", pack, 8, "NaN|+Inf|-0|  NaN| -Inf|NaN| NaN|0.1", 7)
+    pack = NewPack(gc, frame, 10)
+    pack[0] = Str(gc, "hi\x0a\x00\x7f\x09")
+    pack[1] = Str(gc, "\xe6\x97\xa5\xe6\x9c\xac\xc2\xa0\xe2\x80\x8b\xef\xbf\xbd")
+    pack[2] = Str(gc, "\xe6\x97\xa5\xe6\x9c\xac")
+    pack[3] = Str(gc, "back`tick")
+    pack[4] = Str(gc, "plain")
+    pack[5] = Str(gc, "hello")
+    pack[6] = Str(gc, "hello")
+    pack[7] = Str(gc, "hello")
+    pack[8] = Str(gc, "hello")
+    pack[9] = Str(gc, "\xe6\x97\xa5")
+    Check(gc, "%q|%q|%+q|%#q|%#q|%x|% x|%#x|% #X|%X", pack, 10, "\"hi\\n\\x00\\x7f\\t\"|\"\xe6\x97\xa5\xe6\x9c\xac\\u00a0\\u200b\xef\xbf\xbd\"|\"\\u65e5\\u672c\"|\"back`tick\"|`plain`|68656c6c6f|68 65 6c 6c 6f|0x68656c6c6f|0X68 0X65 0X6C 0X6C 0X6F|E697A5", 8)
+    pack = NewPack(gc, frame, 7)
+    pack[0] = Str(gc, "hello")
+    pack[1] = Str(gc, "hello")
+    pack[2] = Str(gc, "hello")
+    pack[3] = Str(gc, "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e")
+    pack[4] = Str(gc, "abcdef")
+    pack[5] = Str(gc, "\xe6\x97\xa5\xe6\x9c\xac")
+    pack[6] = Str(gc, "bad\xc3\xbfbyte")
+    Check(gc, "%s|%10s|%-10s|%.2s|%10.3q|%5.1s|%s", pack, 7, "hello|     hello|hello     |\xe6\x97\xa5\xe6\x9c\xac|     \"abc\"|    \xe6\x97\xa5|bad\xc3\xbfbyte", 9)
+    pack = NewPack(gc, frame, 8)
+    pack[0] = Int32(gc, 65)
+    pack[1] = Int32(gc, 128512)
+    pack[2] = Int32(gc, 128512)
+    pack[3] = Int32(gc, 26085)
+    pack[4] = Int32(gc, 128512)
+    pack[5] = Int32(gc, -1)
+    pack[6] = Int32(gc, 10)
+    pack[7] = Int32(gc, 26085)
+    Check(gc, "%c|%q|%U|%#U|%+q|%c|%q|%q", pack, 8, "A|'\xf0\x9f\x98\x80'|U+1F600|U+65E5 '\xe6\x97\xa5'|'\\U0001f600'|\xef\xbf\xbd|'\\n'|'\xe6\x97\xa5'", 10)
+    pack = NewPack(gc, frame, 5)
+    pack[0] = Bool(gc, true)
+    pack[1] = Bool(gc, false)
+    pack[2] = Bool(gc, true)
+    pack[3] = Bool(gc, true)
+    pack[4] = Bool(gc, true)
+    Check(gc, "%t|%v|%d|%s|%5t|", pack, 5, "true|false|%!d(bool=true)|%!s(bool=true)| true|", 11)
+    pack = NewPack(gc, frame, 11)
+    pack[0] = PointValue(gc, 1, 2)
+    pack[1] = PointValue(gc, 1, 2)
+    pack[2] = PointValue(gc, 1, 2)
+    pack[3] = PointRef(gc, 1, 2)
+    pack[4] = PointRef(gc, 3, 4)
+    pack[5] = PointValue(gc, 0, 0)
+    pack[6] = PointRef(gc, 0, 0)
+    pack[7] = NilPointRef()
+    pack[8] = NilPointRef()
+    pack[9] = PointValue(gc, 1, 2)
+    pack[10] = PointValue(gc, 1, 2)
+    Check(gc, "%v|%+v|%#v|%v|%+v|%T|%T|%v|%#v|%d|%s", pack, 11, "{1 2}|{X:1 Y:2}|main.Point{X:1, Y:2}|&{1 2}|&{X:3 Y:4}|main.Point|*main.Point|<nil>|(*main.Point)(nil)|{1 2}|{%!s(int=1) %!s(int=2)}", 12)
+    pack = NewPack(gc, frame, 13)
+    IntSlice(gc, pack, 0, 1, 2, 3)
+    IntSlice(gc, pack, 1, 1, 2, 3)
+    IntSlice(gc, pack, 2, 1, 2, 3)
+    pack[3] = NilIntSlice(gc)
+    pack[4] = NilIntSlice(gc)
+    ByteSlice(gc, pack, 5, "hi")
+    ByteSlice(gc, pack, 6, "hi")
+    ByteSlice(gc, pack, 7, "hi")
+    ByteSlice(gc, pack, 8, "hi")
+    ByteSlice(gc, pack, 9, "hi")
+    ByteSlice(gc, pack, 10, "hi")
+    ByteSlice(gc, pack, 11, "hi")
+    ByteSlice(gc, pack, 12, "hi")
+    Check(gc, "%v|%d|%#v|%v|%#v|%s|%x|%v|%q|%T|%#v|%X|% x", pack, 13, "[1 2 3]|[1 2 3]|[]int{1, 2, 3}|[]|[]int(nil)|hi|6869|[104 105]|\"hi\"|[]uint8|[]byte{0x68, 0x69}|6869|68 69", 13)
+    pack = NewPack(gc, frame, 6)
+    pack[0] = Int8Array(gc, 1, -2, 3)
+    pack[1] = Int8Array(gc, 1, -2, 3)
+    pack[2] = Int8Array(gc, 1, -2, 3)
+    pack[3] = Int8Array(gc, 1, -2, 3)
+    pack[4] = Uint8(gc, 200)
+    pack[5] = Int8Array(gc, 1, -2, 3)
+    Check(gc, "%v|%d|%x|%T|%v|%#v", pack, 6, "[1 -2 3]|[1 -2 3]|[1 -2 3]|[3]int8|200|[3]int8{1, -2, 3}", 14)
+    pack = NewPack(gc, frame, 9)
+    pack[0] = Celsius(gc, -5)
+    pack[1] = Celsius(gc, -5)
+    pack[2] = Celsius(gc, -5)
+    pack[3] = Celsius(gc, -5)
+    pack[4] = Celsius(gc, -5)
+    pack[5] = Celsius(gc, 3)
+    pack[6] = Celsius(gc, 3)
+    pack[7] = Celsius(gc, 3)
+    pack[8] = Celsius(gc, 3)
+    Check(gc, "%v|%s|%d|%x|%q|%v|%T|%5v|%-6s|", pack, 9, "cold|cold|-5|636f6c64|\"cold\"|warm|main.Celsius| warm|warm  |", 15)
+    pack = NewPack(gc, frame, 7)
+    pack[0] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[1] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[2] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[3] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[4] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[5] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    pack[6] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    Check(gc, "%v|%s|%+v|%T|%q|%x|%d", pack, 7, "boom|boom|boom|*errors.errorString|\"boom\"|626f6f6d|&{%!d(string=boom)}", 16)
+    pack = NewPack(gc, frame, 6)
+    InnerFull(gc, pack, 0)
+    InnerFull(gc, pack, 1)
+    InnerEmpty(gc, pack, 2)
+    InnerEmpty(gc, pack, 3)
+    pack[4] = WrapValue(gc, -5, -5)
+    pack[5] = WrapValue(gc, 3, -5)
+    Check(gc, "%v|%+v|%#v|%v|%v|%+v", pack, 6, "{n boom cold [1 2] 7}|{Name:n Err:boom Any:cold List:[1 2] hidden:7}|main.Inner{Name:\"m\", Err:error(nil), Any:interface {}(nil), List:[]int(nil), hidden:1}|{m <nil> <nil> [] 1}|{-5 cold}|{c:3 C:cold}", 17)
+    pack = NewPack(gc, frame, 9)
+    pack[0] = Uint8(gc, 200)
+    pack[1] = Int8(gc, -5)
+    pack[2] = Uint64(gc, MaxUint64())
+    pack[3] = Int64(gc, MinInt64())
+    pack[4] = Complex(gc, 1.0, -2.0)
+    pack[5] = Complex(gc, 1.25, 0.0)
+    pack[6] = Uint64(gc, cast(u64)3)
+    pack[7] = Int8(gc, -128)
+    pack[8] = Uint64(gc, cast(u64)8)
+    Check(gc, "%v|%d|%v|%v|%v|%+.1f|%#v|%x|%o", pack, 9, "200|-5|18446744073709551615|-9223372036854775808|(1-2i)|(+1.2+0.0i)|0x3|-80|10", 18)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Str(gc, "hi")
+    Check(gc, "%d", pack, 1, "%!d(string=hi)", 19)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Int(gc, 3)
+    Check(gc, "%z", pack, 1, "%!z(int=3)", 20)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Nil()
+    Check(gc, "%d", pack, 1, "%!d(<nil>)", 21)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Int(gc, 1)
+    Check(gc, "%d %d", pack, 1, "1 %!d(MISSING)", 22)
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Int(gc, 1)
+    pack[1] = Int(gc, 2)
+    Check(gc, "%d", pack, 2, "1%!(EXTRA int=2)", 23)
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Int(gc, 1)
+    pack[1] = Int(gc, 2)
+    Check(gc, "%[2]d %[1]d", pack, 2, "2 1", 24)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Int(gc, 1)
+    Check(gc, "%[3]d|%[0]d|%[x]d|%[1", pack, 1, "%!d(BADINDEX)|%!d(BADINDEX)|%!d(BADINDEX)|%!(NOVERB)", 25)
+    pack = NewPack(gc, frame, 4)
+    pack[0] = Str(gc, "x")
+    pack[1] = Int(gc, 1)
+    pack[2] = Str(gc, "y")
+    pack[3] = Int(gc, 2)
+    Check(gc, "%*d|%.*d|", pack, 4, "%!(BADWIDTH)1|%!(BADPREC)2|", 26)
+    pack = NewPack(gc, frame, 1)
+    Check(gc, "%", pack, 0, "%!(NOVERB)", 27)
+    pack = NewPack(gc, frame, 1)
+    Check(gc, "%-", pack, 0, "%!(NOVERB)", 28)
+    pack = NewPack(gc, frame, 1)
+    Check(gc, "%!", pack, 0, "%!!(MISSING)", 29)
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    Check(gc, "%w", pack, 1, "%!w(*errors.errorString=&{boom})", 30)
+    pack = NewPack(gc, frame, 4)
+    pack[0] = Nil()
+    pack[1] = NilFunc(gc)
+    pack[2] = NilFunc(gc)
+    pack[3] = NilPointRef()
+    Check(gc, "%v %v %T %v", pack, 4, "<nil> <nil> func(int) int <nil>", 31)
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Float64(gc, 99.5)
+    pack[1] = Int32(gc, 233)
+    Check(gc, "%6.2f%%|%%|%5%|%c", pack, 2, " 99.50%|%|%|\xc3\xa9", 32)
+    pack = NewPack(gc, frame, 4)
+    pack[0] = LabelRef(gc, 7)
+    pack[1] = LabelRef(gc, 8)
+    pack[2] = LabelRef(gc, 9)
+    pack[3] = LabelRef(gc, 10)
+    Check(gc, "%s|%v|%10v|%d", pack, 4, "L7|L8|        L9|&{10}", 33)
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Celsius(gc, -5)
+    pack[1] = Nil()
+    Check(gc, "%v|%s", pack, 2, "cold|%!s(<nil>)", 34)
+    pack = NewPack(gc, frame, 4)
+    pack[0] = Int(gc, 1)
+    pack[1] = Int(gc, 2)
+    pack[2] = Int(gc, 3)
+    pack[3] = Nil()
+    Check(gc, "%v %v", pack, 4, "1 2%!(EXTRA int=3, <nil>)", 35)
+    pack = NewPack(gc, frame, 3)
+    pack[0] = Int(gc, 1)
+    pack[1] = Int(gc, 2)
+    pack[2] = Int(gc, 3)
+    Check(gc, "%[2]v %v", pack, 3, "2 3", 36)
+    pack = NewPack(gc, frame, 8)
+    pack[0] = Str(gc, "a")
+    pack[1] = Int(gc, 1)
+    pack[2] = Int(gc, 2)
+    pack[3] = Str(gc, "b")
+    pack[4] = Float64(gc, 3.5)
+    pack[5] = Nil()
+    pack[6] = PointValue(gc, 1, 2)
+    pack[7] = Values.GoAnyOf(Fmt.GoErrorsNew(gc, "boom"))
+    CheckPrint(gc, 1, pack, 8, "a1 2b3.5 <nil> {1 2} boom", 37)
+    pack = NewPack(gc, frame, 5)
+    pack[0] = Str(gc, "a")
+    pack[1] = Int(gc, 1)
+    pack[2] = Bool(gc, true)
+    pack[3] = Nil()
+    pack[4] = Celsius(gc, -5)
+    CheckPrint(gc, 2, pack, 5, "a 1 true <nil> cold\x0a", 38)
+    pack = NewPack(gc, frame, 1)
+    CheckPrint(gc, 1, pack, 0, "", 39)
+    pack = NewPack(gc, frame, 1)
+    CheckPrint(gc, 2, pack, 0, "\x0a", 40)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+Errors :: (gc: *Runtime.GoContext) {
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    pack: *Runtime.GoAny = null
+    base := Fmt.GoErrorsNew(gc, "boom")
+    Pin(gc, frame, 1, base.data)
+    first: Runtime.GoIface
+    made: Runtime.GoIface
+    errs: [6]Runtime.GoIface
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Int(gc, 3)
+    pack[1] = Values.GoAnyOf(base)
+    made = Fmt.GoErrorf(gc, "wrap %d: %w", pack[0:2])
+    Pin(gc, frame, 3, made.data)
+    CheckError(gc, frame, made, "wrap 3: boom|*fmt.wrapError", 100)
+    first = made
+    errs[0] = made
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Values.GoAnyOf(base)
+    pack[1] = Values.GoAnyOf(first)
+    made = Fmt.GoErrorf(gc, "two: %w + %w", pack[0:2])
+    Pin(gc, frame, 4, made.data)
+    CheckError(gc, frame, made, "two: boom + wrap 3: boom|*fmt.wrapErrors", 101)
+    errs[1] = made
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Str(gc, "x")
+    made = Fmt.GoErrorf(gc, "plain %s", pack[0:1])
+    Pin(gc, frame, 5, made.data)
+    CheckError(gc, frame, made, "plain x|*errors.errorString", 102)
+    errs[2] = made
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Int(gc, 3)
+    made = Fmt.GoErrorf(gc, "bad %w", pack[0:1])
+    Pin(gc, frame, 6, made.data)
+    CheckError(gc, frame, made, "bad %!w(int=3)|*fmt.wrapError", 103)
+    errs[3] = made
+    pack = NewPack(gc, frame, 1)
+    pack[0] = Nil()
+    made = Fmt.GoErrorf(gc, "nil %w", pack[0:1])
+    Pin(gc, frame, 7, made.data)
+    CheckError(gc, frame, made, "nil %!w(<nil>)|*fmt.wrapError", 104)
+    errs[4] = made
+    pack = NewPack(gc, frame, 2)
+    pack[0] = Values.GoAnyOf(base)
+    pack[1] = Values.GoAnyOf(first)
+    made = Fmt.GoErrorf(gc, "%[2]w %[1]w %[2]w", pack[0:2])
+    Pin(gc, frame, 8, made.data)
+    CheckError(gc, frame, made, "wrap 3: boom boom wrap 3: boom|*fmt.wrapErrors", 105)
+    errs[5] = made
+    Expect(Same(UnwrapOne(gc, errs[0]), base), 120)
+    all := UnwrapAll(gc, errs[1])
+    Expect(all.count == 2 && Same(all[0], base) && Same(all[1], first), 121)
+    ok := true
+    unused Values.GoAssertIface(gc, *unwrapType, Values.GoAnyOf(errs[2]), *ok)
+    Expect(!ok, 122)
+    Expect(UnwrapOne(gc, errs[3]).tab == null && UnwrapOne(gc, errs[4]).tab == null, 123)
+    again := UnwrapAll(gc, errs[5])
+    Expect(again.count == 2 && Same(again[0], base) && Same(again[1], first), 124)
+    Expect(Values.GoAnyEqual(gc, Values.GoAnyOf(first), Values.GoAnyOf(errs[0])), 125)
+    Expect(!Values.GoAnyEqual(gc, Values.GoAnyOf(first), Values.GoAnyOf(errs[2])), 125)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+Poison :: (gc: *Runtime.GoContext, words: s64) {
+    garbage := cast(*u64)Runtime.GoNewElements(gc, layouts.word8, words)
+    for slot: cast(s64)0..words - 1 {
+        garbage[slot] = MaxUint64()
+    }
+}
+
+ExpectedLine :: (round: s64, previous: string, chain: string) -> Text {
+    line: Vec(u8)
+    BuilderPrint(*line, "%:", round)
+    cut := previous
+    if cut.count > 12 { cut = cut[0:12] }
+    BuilderAppend(line, cut)
+    BuilderPrint(*line, ":&{% 2}:L%:", round, round)
+    tail := chain
+    if tail.count > 24 { tail = tail[0:24] }
+    BuilderAppend(line, tail)
+    return BuilderFinish(line)
+}
+
+ChainText :: (round: s64, chain: string) -> Text {
+    line: Vec(u8)
+    BuilderPrint(*line, "e%: ", round)
+    BuilderAppend(line, chain)
+    return BuilderFinish(line)
+}
+
+Records :: (gc: *Runtime.GoContext, frame: s64) {
+    pad := "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+-"
+    second := Fmt.GoErrorsNew(gc, "two")
+    Pin(gc, frame, 4, second.data)
+    for size: cast(s64)0..63 {
+        prefix := pad[0:size]
+        pack := NewPack(gc, frame, 3)
+        pack[0] = Str(gc, prefix)
+        pack[1] = Values.GoAnyOf(second)
+        pack[2] = Values.GoAnyOf(second)
+        plain := Fmt.GoErrorf(gc, "%s", pack[0:1])
+        Pin(gc, frame, 5, plain.data)
+        Poison(gc, 2)
+        wrapped := Fmt.GoErrorf(gc, "%s%w", pack[0:2])
+        Pin(gc, frame, 6, wrapped.data)
+        Poison(gc, 4)
+        both := Fmt.GoErrorf(gc, "%s%w%w", pack[0:3])
+        Pin(gc, frame, 7, both.data)
+        Poison(gc, 8)
+        withTwo: Text
+        BuilderAppend(withTwo.bytes, prefix)
+        BuilderAppend(withTwo.bytes, "two")
+        withBoth: Text
+        BuilderAppend(withBoth.bytes, prefix)
+        BuilderAppend(withBoth.bytes, "twotwo")
+        check := NewPack(gc, frame, 3)
+        check[0] = Values.GoAnyOf(plain)
+        check[1] = Values.GoAnyOf(wrapped)
+        check[2] = Values.GoAnyOf(both)
+        Expect(Fmt.GoSprintf(gc, "%v", check[0:1]) == prefix, 135)
+        Expect(Fmt.GoSprintf(gc, "%v", check[1:2]) == TextView(withTwo), 136)
+        Expect(Fmt.GoSprintf(gc, "%v", check[2:3]) == TextView(withBoth), 137)
+        Expect(Same(UnwrapOne(gc, wrapped), second), 138)
+        all := UnwrapAll(gc, both)
+        Expect(all.count == 2 && Same(all[0], second) && Same(all[1], second), 139)
+    }
+    Pin(gc, frame, 4, null)
+    Pin(gc, frame, 5, null)
+    Pin(gc, frame, 6, null)
+    Pin(gc, frame, 7, null)
+}
+
+Stress :: (gc: *Runtime.GoContext) {
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.word8, 10000)
+    ballastHandle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    chain := Fmt.GoErrorsNew(gc, "boom")
+    Pin(gc, frame, 1, chain.data)
+    previous := Box(gc, *stringType)
+    (cast(*string)previous.data).* = "start"
+    Pin(gc, frame, 2, previous.data)
+    expectedPrevious: Text = TextCopy("start")
+    expectedChain: Text = TextCopy("boom")
+    for round: cast(s64)0..StressRounds - 1 {
+        ForceCollect(gc, round, 0)
+        pack := NewPack(gc, frame, 5)
+        pack[0] = Int(gc, round)
+        pack[1] = previous
+        ForceCollect(gc, round, 1)
+        pack[2] = PointRef(gc, round, 2)
+        pack[3] = LabelRef(gc, round)
+        pack[4] = Values.GoAnyOf(chain)
+        ForceCollect(gc, round, 2)
+        next := Box(gc, *stringType)
+        Pin(gc, frame, 3, next.data)
+        text := Fmt.GoSprintf(gc, "%d:%.12s:%v:%v:%.24v", pack[0:5])
+        (cast(*string)next.data).* = text
+        expected: Text = ExpectedLine(round, TextView(expectedPrevious), TextView(expectedChain))
+        if text != TextView(expected) {
+            failures = 130
+            print("stress % got [%] want [%]\n", round, text, TextView(expected))
+        }
+        previous = next
+        Pin(gc, frame, 2, previous.data)
+        VecSwap(expectedPrevious.bytes, expected.bytes)
+        wrapPack := NewPack(gc, frame, 2)
+        wrapPack[0] = Int(gc, round)
+        wrapPack[1] = Values.GoAnyOf(chain)
+        chain = Fmt.GoErrorf(gc, "e%d: %w", wrapPack[0:2])
+        Pin(gc, frame, 1, chain.data)
+        Poison(gc, 2)
+        Poison(gc, 4)
+        Poison(gc, 8)
+        nextChain: Text = ChainText(round, TextView(expectedChain))
+        VecSwap(expectedChain.bytes, nextChain.bytes)
+    }
+    Records(gc, frame)
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 131)
+    depth: s64 = 0
+    walk := chain
+    while walk.tab != null && depth <= StressRounds {
+        ok := false
+        view := Values.GoAssertIface(gc, *unwrapType, Values.GoAnyOf(walk), *ok)
+        if !ok { break }
+        walk = (cast(*UnwrapTab)Values.GoIfaceTab(gc, view)).Unwrap(gc, view.data)
+        depth += 1
+    }
+    Expect(depth == StressRounds && walk.tab != null, 132)
+    finalPack := NewPack(gc, frame, 1)
+    finalPack[0] = Values.GoAnyOf(chain)
+    Expect(Fmt.GoSprintf(gc, "%v", finalPack[0:1]) == TextView(expectedChain), 133)
+    Pin(gc, frame, 0, null)
+    Pin(gc, frame, 1, null)
+    Pin(gc, frame, 2, null)
+    Pin(gc, frame, 3, null)
+    Runtime.GoDrop(gc, ballastHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 134)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    Define(gc)
+    Cases(gc)
+    Errors(gc)
+    Stress(gc)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

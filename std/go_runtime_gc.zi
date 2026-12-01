@@ -1,5 +1,6 @@
 #import "go_runtime_types"
 #import "go_runtime_platform"
+#import "hash_map"
 #import "option"
 
 #scope_export
@@ -82,6 +83,107 @@ GoContext :: struct {
     registry: GoLayoutRegistry
     heap: GoHeap
     stack: GoStack
+    values: GoValues
+}
+
+GoKind :: enum u8 {
+    Invalid; Bool; Int; Int8; Int16; Int32; Int64; Uint; Uint8; Uint16; Uint32; Uint64; Uintptr;
+    Float32; Float64; Complex64; Complex128; Array; Chan; Func; Interface; Map; Pointer; Slice;
+    String; Struct; UnsafePointer;
+}
+
+GoEqual :: #type (gc: *GoContext, left: *void, right: *void) -> bool;
+GoHash :: #type (gc: *GoContext, value: *void, seed: u64) -> u64;
+GoMethodCode :: #type (gc: *GoContext) -> s64;
+
+GoMethod :: struct {
+    name: string
+    signature: string
+    code: GoMethodCode
+}
+
+GoField :: struct {
+    name: string
+    type: *GoType
+    offset: s64
+}
+
+GoType :: struct {
+    key: string
+    name: string
+    kind: GoKind
+    size: s64
+    layout: s32
+    direct: bool
+    equal: GoEqual
+    hash: GoHash
+    elem: *GoType
+    mapKey: *GoType
+    length: s64
+    fields: []GoField
+    methods: []GoMethod
+    canonical: *GoType
+    owner: *GoContext
+    index: s64
+}
+
+GoItab :: struct {
+    inter: *GoType
+    type: *GoType
+}
+
+GoAny :: struct {
+    type: *GoType
+    data: *void
+}
+
+GoIface :: struct {
+    tab: *GoItab
+    data: *void
+}
+
+GoFunc :: struct($Invoke: Type) {
+    code: Invoke
+    env: *void
+}
+
+GoFmtTypes :: struct {
+    ready: bool
+    wrapLayout: s32
+    wrapsLayout: s32
+    sliceLayout: s32
+    stringType: GoType
+    errorSlice: GoType
+    errorString: GoType
+    errorStringPointer: GoType
+    wrapError: GoType
+    wrapErrorPointer: GoType
+    wrapErrors: GoType
+    wrapErrorsPointer: GoType
+    errorStringFields: [1]GoField
+    wrapErrorFields: [2]GoField
+    wrapErrorsFields: [2]GoField
+    errorStringMethods: [1]GoMethod
+    wrapErrorMethods: [2]GoMethod
+    wrapErrorsMethods: [2]GoMethod
+}
+
+GoValues :: struct {
+    types: HashMap(string, *GoType)
+    itabs: HashMap(u64, *GoItab)
+    itabBlocks: Vec(Vec(u64))
+    typeCount: s64
+    bytesLayout: s32
+    stringLayout: s32
+    anyLayout: s32
+    funcLayout: s32
+    nanState: u64
+    errorMethods: [1]GoMethod
+    stringerMethods: [1]GoMethod
+    errorType: GoType
+    stringerType: GoType
+    printing: GoFmtTypes
+    ready: bool
 }
 
 #scope_file
@@ -507,6 +609,13 @@ GoContextEnd :: (gc: *GoContext) {
         gc.heap.error = 8
         GoFatalAbort("Go collector: runtime invariant failed")
     }
+    for index: cast(s64)0..gc.values.itabBlocks.count - 1 {
+        VecFree(gc.values.itabBlocks[index])
+    }
+    VecFree(gc.values.itabBlocks)
+    HashMapFree(*gc.values.types)
+    HashMapFree(*gc.values.itabs)
+    gc.values.ready = false
     block := gc.stack.headBlock
     while block != null {
         next := block.next

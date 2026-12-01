@@ -1,7 +1,17 @@
+#import "stdio"
 libc :: #system_library "libc";
 
 AbortRaw :: () #foreign libc "abort";
+ExitRaw :: (status: s32) #foreign libc "exit";
 
 GoFatalAbort :: (message: string) {
+    unused PrintError(message)
+    unused PrintError("\n")
     AbortRaw()
+}
+
+GoPanicExit :: (message: string) {
+    unused PrintError(message)
+    unused PrintError("\n")
+    ExitRaw(2)
 }

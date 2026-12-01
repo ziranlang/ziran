@@ -1,0 +1,586 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+
+Rect :: struct {
+    w: s64
+    h: s64
+}
+
+Square :: struct {
+    side: s64
+}
+
+Plain :: struct {
+    label: string
+}
+
+Cell :: struct {
+    total: s64
+}
+
+AddEnv :: struct {
+    cell: *Cell
+    bias: s64
+}
+
+AreaThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> s64;
+NameThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
+AddInvoke :: #type (gc: *Runtime.GoContext, env: *void, x: s64) -> s64;
+AreaInvoke :: #type (gc: *Runtime.GoContext, env: *void) -> s64;
+
+ShapeTab :: struct {
+    inter: *Runtime.GoType
+    type: *Runtime.GoType
+    Area: AreaThunk
+    Name: NameThunk
+}
+
+NamerTab :: struct {
+    inter: *Runtime.GoType
+    type: *Runtime.GoType
+    Name: NameThunk
+}
+
+StringerTab :: struct {
+    inter: *Runtime.GoType
+    type: *Runtime.GoType
+    String: NameThunk
+}
+
+Holder :: struct {
+    shape: Runtime.GoIface
+    boxed: Runtime.GoAny
+    add: Runtime.GoFunc(AddInvoke)
+    area: Runtime.GoFunc(AreaInvoke)
+    next: *Holder
+}
+
+Layouts :: struct {
+    scalar: s32
+    rect: s32
+    square: s32
+    plain: s32
+    cell: s32
+    env: s32
+    holder: s32
+    roots: s32
+    pinned: s32
+}
+
+StressRounds :: 150;
+StressKeep :: 30;
+StressCut :: 25;
+
+failures: s32 = 0;
+
+intType: Runtime.GoType;
+intAgain: Runtime.GoType;
+stringType: Runtime.GoType;
+floatType: Runtime.GoType;
+rectType: Runtime.GoType;
+rectPointer: Runtime.GoType;
+squareType: Runtime.GoType;
+plainType: Runtime.GoType;
+celsiusType: Runtime.GoType;
+mapType: Runtime.GoType;
+funcType: Runtime.GoType;
+anyType: Runtime.GoType;
+shapeType: Runtime.GoType;
+namerType: Runtime.GoType;
+stringerType: Runtime.GoType;
+
+rectFields: [2]Runtime.GoField;
+rectPointerMethods: [2]Runtime.GoMethod;
+squareMethods: [2]Runtime.GoMethod;
+plainMethods: [1]Runtime.GoMethod;
+celsiusMethods: [1]Runtime.GoMethod;
+shapeMethods: [2]Runtime.GoMethod;
+namerMethods: [1]Runtime.GoMethod;
+stringerMethods: [1]Runtime.GoMethod;
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+    }
+}
+
+OffsetOf :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+ForceCollect :: (gc: *Runtime.GoContext, round: s64, phase: s64) {
+    if round % 3 == phase {
+        Runtime.GoHeapSetPressure(gc, 65536)
+    }
+}
+
+RectArea :: (gc: *Runtime.GoContext, recv: *void) -> s64 {
+    rect := cast(*Rect)recv
+    return rect.w * rect.h
+}
+
+RectName :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "rect"
+}
+
+SquareArea :: (gc: *Runtime.GoContext, recv: *void) -> s64 {
+    square := cast(*Square)recv
+    return square.side * square.side
+}
+
+SquareName :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return "square"
+}
+
+PlainName :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    return Values.GoStringAt(cast(*void)*(cast(*Plain)recv).label)
+}
+
+CelsiusString :: (gc: *Runtime.GoContext, recv: *void) -> string {
+    if (cast(*s64)recv).* < 0 { return "cold" }
+    return "warm"
+}
+
+AddClosure :: (gc: *Runtime.GoContext, env: *void, x: s64) -> s64 {
+    captured := cast(*AddEnv)env
+    captured.cell.total += x
+    return captured.cell.total + captured.bias
+}
+
+RectAreaValue :: (gc: *Runtime.GoContext, env: *void) -> s64 {
+    return RectArea(gc, env)
+}
+
+SquareAreaValue :: (gc: *Runtime.GoContext, env: *void) -> s64 {
+    return SquareArea(gc, env)
+}
+
+RectEqual :: (gc: *Runtime.GoContext, left: *void, right: *void) -> bool {
+    a := cast(*Rect)left
+    b := cast(*Rect)right
+    return a.w == b.w && a.h == b.h
+}
+
+RectHash :: (gc: *Runtime.GoContext, value: *void, seed: u64) -> u64 {
+    rect := cast(*Rect)value
+    hash := Values.GoHashBits64(gc, cast(*void)*rect.w, seed)
+    return Values.GoHashBits64(gc, cast(*void)*rect.h, hash)
+}
+
+Scalar :: (type: *Runtime.GoType, key: string, kind: Runtime.GoKind, size: s64, layout: s32) {
+    type.key = key
+    type.name = key
+    type.kind = kind
+    type.size = size
+    type.layout = layout
+    type.direct = false
+}
+
+Interface :: (type: *Runtime.GoType, key: string, name: string, methods: []Runtime.GoMethod, gc: *Runtime.GoContext) {
+    type.key = key
+    type.name = name
+    type.kind = .Interface
+    type.size = cast(s64)size_of(Runtime.GoIface)
+    type.layout = Values.GoLayoutAny(gc)
+    type.direct = false
+    type.equal = Values.GoEqualIface
+    type.hash = Values.GoHashIface
+    type.methods = methods
+}
+
+DefineLayouts :: (gc: *Runtime.GoContext) -> Layouts {
+    word := cast(s64)size_of(usize)
+    layouts: Layouts
+    layouts.scalar = Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.scalar), 1)
+    layouts.rect = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Rect), word)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.rect), 1)
+    layouts.square = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Square), word)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.square), 1)
+    plainProbe: Plain
+    layouts.plain = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Plain), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.plain, OffsetOf(cast(*void)*plainProbe.label, cast(*void)*plainProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.plain), 1)
+    layouts.cell = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Cell), word)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.cell), 1)
+    envProbe: AddEnv
+    layouts.env = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(AddEnv), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.env, OffsetOf(cast(*void)*envProbe.cell, cast(*void)*envProbe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.env), 1)
+    holderProbe: Holder
+    holderBase := cast(*void)*holderProbe
+    layouts.holder = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Holder), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.holder, OffsetOf(cast(*void)*holderProbe.shape.data, holderBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.holder, OffsetOf(cast(*void)*holderProbe.boxed.data, holderBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.holder, OffsetOf(cast(*void)*holderProbe.add.env, holderBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.holder, OffsetOf(cast(*void)*holderProbe.area.env, holderBase))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.holder, OffsetOf(cast(*void)*holderProbe.next, holderBase))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.holder), 1)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 2, word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.roots, 0)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1)
+    layouts.pinned = Runtime.GoLayoutBegin(*gc.registry, word * 16, word)
+    for slot: cast(s64)0..15 {
+        Runtime.GoLayoutPointer(*gc.registry, layouts.pinned, word * slot)
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.pinned), 1)
+    return layouts
+}
+
+DefineTypes :: (gc: *Runtime.GoContext, layouts: Layouts) {
+    word := cast(s64)size_of(usize)
+    Scalar(*intType, "int", .Int, 8, layouts.scalar)
+    intType.equal = Values.GoEqualBits64
+    intType.hash = Values.GoHashBits64
+    Scalar(*intAgain, "int", .Int, 8, layouts.scalar)
+    intAgain.equal = Values.GoEqualBits64
+    intAgain.hash = Values.GoHashBits64
+    Scalar(*stringType, "string", .String, cast(s64)size_of(string), Values.GoLayoutString(gc))
+    stringType.equal = Values.GoEqualString
+    stringType.hash = Values.GoHashString
+    Scalar(*floatType, "float64", .Float64, 8, layouts.scalar)
+    floatType.equal = Values.GoEqualFloat64
+    floatType.hash = Values.GoHashFloat64
+
+    rectProbe: Rect
+    rectFields[0] = .{name = "W", type = *intType, offset = OffsetOf(cast(*void)*rectProbe.w, cast(*void)*rectProbe)}
+    rectFields[1] = .{name = "H", type = *intType, offset = OffsetOf(cast(*void)*rectProbe.h, cast(*void)*rectProbe)}
+    Scalar(*rectType, "example.com/shapes.Rect", .Struct, cast(s64)size_of(Rect), layouts.rect)
+    rectType.name = "shapes.Rect"
+    rectType.equal = RectEqual
+    rectType.hash = RectHash
+    rectType.fields = rectFields[:]
+
+    rectPointerMethods[0] = .{name = "Area", signature = "func() int"}
+    (cast(*AreaThunk)*rectPointerMethods[0].code).* = RectArea
+    rectPointerMethods[1] = .{name = "Name", signature = "func() string"}
+    (cast(*NameThunk)*rectPointerMethods[1].code).* = RectName
+    Scalar(*rectPointer, "*example.com/shapes.Rect", .Pointer, word, cast(s32)-1)
+    rectPointer.name = "*shapes.Rect"
+    rectPointer.direct = true
+    rectPointer.equal = Values.GoEqualWord
+    rectPointer.hash = Values.GoHashWord
+    rectPointer.elem = *rectType
+    rectPointer.methods = rectPointerMethods[:]
+
+    squareMethods[0] = .{name = "Area", signature = "func() int"}
+    (cast(*AreaThunk)*squareMethods[0].code).* = SquareArea
+    squareMethods[1] = .{name = "Name", signature = "func() string"}
+    (cast(*NameThunk)*squareMethods[1].code).* = SquareName
+    Scalar(*squareType, "example.com/shapes.Square", .Struct, cast(s64)size_of(Square), layouts.square)
+    squareType.name = "shapes.Square"
+    squareType.equal = Values.GoEqualBits64
+    squareType.hash = Values.GoHashBits64
+    squareType.methods = squareMethods[:]
+
+    plainMethods[0] = .{name = "Name", signature = "func() string"}
+    (cast(*NameThunk)*plainMethods[0].code).* = PlainName
+    Scalar(*plainType, "example.com/shapes.Plain", .Struct, cast(s64)size_of(Plain), layouts.plain)
+    plainType.name = "shapes.Plain"
+    plainType.equal = Values.GoEqualString
+    plainType.hash = Values.GoHashString
+    plainType.methods = plainMethods[:]
+
+    celsiusMethods[0] = .{name = "String", signature = "func() string"}
+    (cast(*NameThunk)*celsiusMethods[0].code).* = CelsiusString
+    Scalar(*celsiusType, "example.com/temp.Celsius", .Int, 8, layouts.scalar)
+    celsiusType.name = "temp.Celsius"
+    celsiusType.equal = Values.GoEqualBits64
+    celsiusType.hash = Values.GoHashBits64
+    celsiusType.methods = celsiusMethods[:]
+
+    Scalar(*mapType, "map[string]int", .Map, word, cast(s32)-1)
+    mapType.direct = true
+    mapType.elem = *intType
+    mapType.mapKey = *stringType
+
+    Scalar(*funcType, "func(int) int", .Func, cast(s64)size_of(Runtime.GoFunc(AddInvoke)), Values.GoLayoutFunc(gc))
+
+    empty: []Runtime.GoMethod
+    Interface(*anyType, "interface {}", "interface {}", empty, gc)
+    anyType.equal = Values.GoEqualAny
+    anyType.hash = Values.GoHashAny
+    shapeMethods[0] = .{name = "Area", signature = "func() int"}
+    shapeMethods[1] = .{name = "Name", signature = "func() string"}
+    Interface(*shapeType, "example.com/shapes.Shape", "shapes.Shape", shapeMethods[:], gc)
+    namerMethods[0] = .{name = "Name", signature = "func() string"}
+    Interface(*namerType, "example.com/shapes.Namer", "shapes.Namer", namerMethods[:], gc)
+    stringerMethods[0] = .{name = "String", signature = "func() string"}
+    Interface(*stringerType, "fmt.Stringer", "fmt.Stringer", stringerMethods[:], gc)
+
+    Values.GoTypeRegister(gc, *intType)
+    Values.GoTypeRegister(gc, *intAgain)
+    Values.GoTypeRegister(gc, *stringType)
+    Values.GoTypeRegister(gc, *floatType)
+    Values.GoTypeRegister(gc, *rectType)
+    Values.GoTypeRegister(gc, *rectPointer)
+    Values.GoTypeRegister(gc, *squareType)
+    Values.GoTypeRegister(gc, *plainType)
+    Values.GoTypeRegister(gc, *celsiusType)
+    Values.GoTypeRegister(gc, *mapType)
+    Values.GoTypeRegister(gc, *funcType)
+    Values.GoTypeRegister(gc, *anyType)
+    Values.GoTypeRegister(gc, *shapeType)
+    Values.GoTypeRegister(gc, *namerType)
+    Values.GoTypeRegister(gc, *stringerType)
+}
+
+BoxInt :: (gc: *Runtime.GoContext, type: *Runtime.GoType, value: s64) -> Runtime.GoAny {
+    box := Values.GoBox(gc, type)
+    (cast(*s64)box).* = value
+    return .{type = type, data = box}
+}
+
+BoxFloat :: (gc: *Runtime.GoContext, value: float64) -> Runtime.GoAny {
+    box := Values.GoBox(gc, *floatType)
+    (cast(*float64)box).* = value
+    return .{type = *floatType, data = box}
+}
+
+StringBox :: struct {
+    value: string
+}
+
+BoxString :: (gc: *Runtime.GoContext, value: string) -> Runtime.GoAny {
+    box := cast(*StringBox)Values.GoBox(gc, *stringType)
+    box.value = value
+    return .{type = *stringType, data = cast(*void)box}
+}
+
+Classify :: (gc: *Runtime.GoContext, value: Runtime.GoAny) -> s64 {
+    if value.type == null { return 1 }
+    if Values.GoIsType(value, *intType) { return 2 }
+    ok := false
+    unused Values.GoAssertIface(gc, *shapeType, value, *ok)
+    if ok { return 3 }
+    return 4
+}
+
+Area :: (gc: *Runtime.GoContext, shape: Runtime.GoIface) -> s64 {
+    return (cast(*ShapeTab)Values.GoIfaceTab(gc, shape)).Area(gc, shape.data)
+}
+
+Name :: (gc: *Runtime.GoContext, shape: Runtime.GoIface) -> string {
+    return (cast(*ShapeTab)Values.GoIfaceTab(gc, shape)).Name(gc, shape.data)
+}
+
+Pin :: (gc: *Runtime.GoContext, frame: s64, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+Values :: (gc: *Runtime.GoContext, layouts: Layouts) {
+    Expect(Values.GoSameType(*intType, *intAgain), 2)
+    Expect(Values.GoSameType(*stringerType, Values.GoStringerType(gc)), 3)
+    Expect(!Values.GoSameType(*intType, *stringType), 4)
+
+    frame := Runtime.GoFrameOpen(gc, layouts.pinned)
+    seven := BoxInt(gc, *intType, 7)
+    Pin(gc, frame, 0, seven.data)
+    again := BoxInt(gc, *intAgain, 7)
+    Pin(gc, frame, 1, again.data)
+    Expect(Values.GoAnyEqual(gc, seven, again), 5)
+    Expect(Values.GoAnyHash(gc, seven, 11) == Values.GoAnyHash(gc, again, 11), 6)
+    text := BoxString(gc, "7")
+    Pin(gc, frame, 2, text.data)
+    Expect(!Values.GoAnyEqual(gc, seven, text), 7)
+    none: Runtime.GoAny
+    Expect(Values.GoAnyEqual(gc, none, none) && !Values.GoAnyEqual(gc, none, seven), 8)
+    Expect(Values.GoAnyHash(gc, none, 5) == 5, 8)
+
+    positive := BoxFloat(gc, 0.0)
+    Pin(gc, frame, 3, positive.data)
+    negative := BoxFloat(gc, -0.0)
+    Pin(gc, frame, 4, negative.data)
+    Expect(Values.GoAnyEqual(gc, positive, negative), 9)
+    Expect(Values.GoAnyHash(gc, positive, 3) == Values.GoAnyHash(gc, negative, 3), 9)
+    zero := 0.0
+    nan := BoxFloat(gc, zero / zero)
+    Pin(gc, frame, 5, nan.data)
+    Expect(!Values.GoAnyEqual(gc, nan, nan), 10)
+    Expect(Values.GoAnyHash(gc, nan, 3) != Values.GoAnyHash(gc, nan, 3), 11)
+
+    typedNil: Runtime.GoAny = .{type = *rectPointer, data = null}
+    otherNil: Runtime.GoAny = .{type = *rectPointer, data = null}
+    Expect(typedNil.type != null && !Values.GoAnyEqual(gc, typedNil, none), 12)
+    Expect(Values.GoAnyEqual(gc, typedNil, otherNil), 12)
+
+    built: Text
+    BuilderAppend(built.bytes, "ab")
+    BuilderAppend(built.bytes, "c")
+    joined := TextView(built)
+    left := BoxString(gc, joined)
+    Pin(gc, frame, 6, left.data)
+    right := BoxString(gc, "abc")
+    Pin(gc, frame, 7, right.data)
+    Expect(Values.GoAnyEqual(gc, left, right), 13)
+    Expect(Values.GoAnyHash(gc, left, 9) == Values.GoAnyHash(gc, right, 9), 13)
+
+    rect := cast(*Rect)Runtime.GoNew(gc, layouts.rect)
+    Pin(gc, frame, 8, cast(*void)rect)
+    rect.w = 3
+    rect.h = 4
+    shape := Values.GoIfaceOf(gc, *shapeType, *rectPointer, cast(*void)rect)
+    Expect(Area(gc, shape) == 12 && Name(gc, shape) == "rect", 14)
+    square := cast(*Square)Values.GoBox(gc, *squareType)
+    Pin(gc, frame, 9, cast(*void)square)
+    square.side = 5
+    boxedSquare := Values.GoIfaceOf(gc, *shapeType, *squareType, cast(*void)square)
+    Expect(Area(gc, boxedSquare) == 25 && Name(gc, boxedSquare) == "square", 15)
+    Expect(Values.GoItabOf(gc, *shapeType, *rectPointer) == shape.tab, 16)
+
+    plain := cast(*Plain)Values.GoBox(gc, *plainType)
+    Pin(gc, frame, 10, cast(*void)plain)
+    plain.label = "plain"
+    plainAny: Runtime.GoAny = .{type = *plainType, data = cast(*void)plain}
+    ok := true
+    missing := Values.GoAssertIface(gc, *shapeType, plainAny, *ok)
+    Expect(!ok && missing.tab == null && missing.data == null, 17)
+    rectAny: Runtime.GoAny = .{type = *rectPointer, data = cast(*void)rect}
+    asserted := Values.GoAssertIface(gc, *shapeType, rectAny, *ok)
+    Expect(ok && Area(gc, asserted) == 12, 18)
+    unwrapped := Values.GoAnyOf(shape)
+    Expect(unwrapped.type == *rectPointer && unwrapped.data == cast(*void)rect, 19)
+    blank: Runtime.GoIface
+    Expect(Values.GoAnyOf(blank).type == null, 19)
+    namer := Values.GoIfaceConvert(gc, *namerType, Values.GoAnyOf(boxedSquare))
+    Expect((cast(*NamerTab)Values.GoIfaceTab(gc, namer)).Name(gc, namer.data) == "square", 20)
+    plainNamer := Values.GoMustIface(gc, *namerType, plainAny)
+    Expect((cast(*NamerTab)Values.GoIfaceTab(gc, plainNamer)).Name(gc, plainNamer.data) == "plain", 20)
+    emptyConvert := Values.GoIfaceConvert(gc, *namerType, none)
+    Expect(emptyConvert.tab == null, 20)
+
+    cold := BoxInt(gc, *celsiusType, -5)
+    Pin(gc, frame, 11, cold.data)
+    stringerTab := Values.GoItabOf(gc, Values.GoStringerType(gc), *celsiusType)
+    Expect(stringerTab != null && (cast(*StringerTab)stringerTab).String(gc, cold.data) == "cold", 21)
+    Expect(Values.GoItabOf(gc, *stringerType, *celsiusType) == stringerTab, 22)
+    Expect(Values.GoItabOf(gc, Values.GoStringerType(gc), *intType) == null, 23)
+    Expect(Values.GoItabOf(gc, Values.GoErrorType(gc), *celsiusType) == null, 23)
+
+    Expect(Classify(gc, none) == 1 && Classify(gc, seven) == 2 && Classify(gc, rectAny) == 3, 24)
+    Expect(Classify(gc, Values.GoAnyOf(boxedSquare)) == 3 && Classify(gc, plainAny) == 4 && Classify(gc, typedNil) == 3, 24)
+    Expect((cast(*s64)Values.GoMustType(gc, seven, *anyType, *intAgain)).* == 7, 25)
+    Expect(Values.GoMustType(gc, typedNil, *anyType, *rectPointer) == null, 25)
+    must := Values.GoMustIface(gc, *shapeType, rectAny)
+    Expect(must.tab == shape.tab && must.data == cast(*void)rect, 26)
+
+    env := cast(*AddEnv)Runtime.GoNew(gc, layouts.env)
+    Pin(gc, frame, 12, cast(*void)env)
+    cell := cast(*Cell)Runtime.GoNew(gc, layouts.cell)
+    env.cell = cell
+    env.bias = 100
+    add: Runtime.GoFunc(AddInvoke) = .{code = AddClosure, env = cast(*void)env}
+    copy := add
+    Values.GoFuncCheck(gc, copy)
+    Expect(copy.code(gc, copy.env, 5) == 105 && add.code(gc, add.env, 1) == 106 && cell.total == 6, 27)
+    unset: Runtime.GoFunc(AddInvoke)
+    Expect(unset.code == null && unset.env == null, 28)
+    byPointer: Runtime.GoFunc(AreaInvoke) = .{code = RectAreaValue, env = cast(*void)rect}
+    rect.w = 10
+    Expect(byPointer.code(gc, byPointer.env) == 40, 29)
+    squareCopy := cast(*Square)Runtime.GoNew(gc, layouts.square)
+    Pin(gc, frame, 13, cast(*void)squareCopy)
+    squareCopy.* = square.*
+    byValue: Runtime.GoFunc(AreaInvoke) = .{code = SquareAreaValue, env = cast(*void)squareCopy}
+    square.side = 6
+    Expect(byValue.code(gc, byValue.env) == 25, 30)
+    nilReceiver: Runtime.GoFunc(AreaInvoke) = .{code = RectAreaValue, env = null}
+    Expect(nilReceiver.code != null, 31)
+    funcBox := Values.GoBox(gc, *funcType)
+    Pin(gc, frame, 14, funcBox)
+    (cast(*Runtime.GoFunc(AddInvoke))funcBox).* = add
+    funcAny: Runtime.GoAny = .{type = *funcType, data = funcBox}
+    unboxed := (cast(*Runtime.GoFunc(AddInvoke))Values.GoMustType(gc, funcAny, *anyType, *funcType)).*
+    Expect(unboxed.code(gc, unboxed.env, 1) == 107, 32)
+    Expect(Classify(gc, funcAny) == 4, 32)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+Stress :: (gc: *Runtime.GoContext, layouts: Layouts) {
+    word := cast(s64)size_of(usize)
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.scalar, 10000)
+    ballastHandle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    frame := Runtime.GoFrameOpen(gc, layouts.roots)
+    head: *Holder = null
+    for round: cast(s64)0..StressRounds - 1 {
+        ForceCollect(gc, round, 0)
+        holder := cast(*Holder)Runtime.GoNew(gc, layouts.holder)
+        Runtime.GoFrameSet(gc, frame, word, cast(*void)holder)
+        holder.next = head
+        rect := cast(*Rect)Runtime.GoNew(gc, layouts.rect)
+        rect.w = round
+        rect.h = 2
+        holder.shape = Values.GoIfaceOf(gc, *shapeType, *rectPointer, cast(*void)rect)
+        ForceCollect(gc, round, 1)
+        holder.boxed = BoxInt(gc, *intType, round)
+        env := cast(*AddEnv)Runtime.GoNew(gc, layouts.env)
+        holder.add = .{code = AddClosure, env = cast(*void)env}
+        env.bias = round
+        ForceCollect(gc, round, 2)
+        env.cell = cast(*Cell)Runtime.GoNew(gc, layouts.cell)
+        squareCopy := cast(*Square)Runtime.GoNew(gc, layouts.square)
+        squareCopy.side = round % 9 + 1
+        holder.area = .{code = SquareAreaValue, env = cast(*void)squareCopy}
+        garbage := BoxString(gc, "garbage")
+        garbageRect := cast(*Rect)Runtime.GoNew(gc, layouts.rect)
+        garbageRect.w = cast(s64)garbage.data
+        head = holder
+        Runtime.GoFrameSet(gc, frame, 0, cast(*void)head)
+        Runtime.GoFrameSet(gc, frame, word, null)
+        if round % StressCut == StressCut - 1 && round >= StressKeep {
+            cut := head
+            for step: cast(s64)1..StressKeep - 1 {
+                cut = cut.next
+            }
+            cut.next = null
+        }
+    }
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 33)
+    listed: s64 = 0
+    expected := StressRounds - 1
+    walk := head
+    while walk != null {
+        Expect(Area(gc, walk.shape) == expected * 2 && Name(gc, walk.shape) == "rect", 34)
+        Expect((cast(*s64)Values.GoMustType(gc, walk.boxed, *anyType, *intType)).* == expected, 35)
+        Expect(walk.add.code(gc, walk.add.env, 1) == expected + 1, 36)
+        Expect(walk.area.code(gc, walk.area.env) == (expected % 9 + 1) * (expected % 9 + 1), 37)
+        listed += 1
+        expected -= 1
+        walk = walk.next
+    }
+    Expect(listed == StressKeep, 38)
+    Runtime.GoFrameSet(gc, frame, 0, null)
+    Runtime.GoDrop(gc, ballastHandle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 39)
+    Runtime.GoFrameClose(gc, frame)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    layouts := DefineLayouts(gc)
+    DefineTypes(gc, layouts)
+    Values(gc, layouts)
+    Stress(gc, layouts)
+    Runtime.GoContextEnd(gc)
+    Expect(context.values.itabBlocks.capacity == 0 && !context.values.ready, 40)
+
+    second: Runtime.GoContext
+    next := *second
+    Runtime.GoContextInit(next)
+    scalar := Runtime.GoLayoutBegin(*next.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*next.registry, scalar), 41)
+    intType.layout = scalar
+    Values.GoTypeRegister(next, *intType)
+    Expect(intType.owner == next && intType.canonical == *intType, 41)
+    one := BoxInt(next, *intType, 1)
+    Expect(Values.GoAnyEqual(next, one, one), 41)
+    Runtime.GoContextEnd(next)
+    return failures
+}

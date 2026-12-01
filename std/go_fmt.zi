@@ -1,0 +1,1829 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+#import "option"
+UnicodeData :: #import "unicode_data"
+
+#scope_file
+TextThunk :: #type (gc: *GoContext, recv: *void) -> string;
+UnwrapThunk :: #type (gc: *GoContext, recv: *void) -> GoIface;
+UnwrapAllThunk :: #type (gc: *GoContext, recv: *void) -> []GoIface;
+
+ErrorString :: struct {
+    s: string
+}
+
+WrapError :: struct {
+    msg: string
+    err: GoIface
+}
+
+WrapErrors :: struct {
+    msg: string
+    errs: []GoIface
+}
+
+Printer :: struct {
+    gc: *GoContext
+    out: Text
+    wrapped: Vec(s64)
+    current: *GoType
+    currentAt: *void
+    wid: s64
+    prec: s64
+    widPresent: bool
+    precPresent: bool
+    minus: bool
+    plus: bool
+    sharp: bool
+    space: bool
+    zero: bool
+    plusV: bool
+    sharpV: bool
+    erroring: bool
+    wrapErrs: bool
+    reordered: bool
+    goodArgNum: bool
+}
+
+Decimal :: struct {
+    d: [800]u8
+    nd: s64
+    dp: s64
+    trunc: bool
+}
+
+Rune :: struct {
+    value: s32
+    width: s64
+}
+
+LowerDigits :: "0123456789abcdefx";
+UpperDigits :: "0123456789ABCDEFX";
+RuneError :: 65533;
+MaxRune :: 1114111;
+MaxShift :: 60;
+
+ViewBytes :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+NewString :: (gc: *GoContext, text: string) -> string {
+    if text.count == 0 { return "" }
+    data := cast(*u8)GoNewElements(gc, GoLayoutBytes(gc), text.count)
+    for index: cast(s64)0..text.count - 1 {
+        data[index] = text[index]
+    }
+    return ViewBytes(data[0:text.count])
+}
+
+DecodeRune :: (text: string, at: s64) -> Rune {
+    result: Rune = .{value = RuneError, width = 1}
+    first := cast(s32)text[at]
+    if first < 128 { result.value = first; return result }
+    left := text.count - at
+    if first >= 194 && first <= 223 {
+        if left < 2 { return result }
+        b1 := cast(s32)text[at + 1]
+        if b1 < 128 || b1 > 191 { return result }
+        result.value = ((first & 31) << 6) | (b1 & 63)
+        result.width = 2
+        return result
+    }
+    if first >= 224 && first <= 239 {
+        if left < 3 { return result }
+        b1 := cast(s32)text[at + 1]
+        low: s32 = 128
+        high: s32 = 191
+        if first == 224 { low = 160 }
+        if first == 237 { high = 159 }
+        if b1 < low || b1 > high { return result }
+        b2 := cast(s32)text[at + 2]
+        if b2 < 128 || b2 > 191 { return result }
+        result.value = ((first & 15) << 12) | ((b1 & 63) << 6) | (b2 & 63)
+        result.width = 3
+        return result
+    }
+    if first >= 240 && first <= 244 {
+        if left < 4 { return result }
+        b1 := cast(s32)text[at + 1]
+        low: s32 = 128
+        high: s32 = 191
+        if first == 240 { low = 144 }
+        if first == 244 { high = 143 }
+        if b1 < low || b1 > high { return result }
+        b2 := cast(s32)text[at + 2]
+        b3 := cast(s32)text[at + 3]
+        if b2 < 128 || b2 > 191 || b3 < 128 || b3 > 191 { return result }
+        result.value = ((first & 7) << 18) | ((b1 & 63) << 12) | ((b2 & 63) << 6) | (b3 & 63)
+        result.width = 4
+        return result
+    }
+    return result
+}
+
+RuneCount :: (text: string) -> s64 {
+    count: s64 = 0
+    at: s64 = 0
+    while at < text.count {
+        at += DecodeRune(text, at).width
+        count += 1
+    }
+    return count
+}
+
+ValidRune :: (value: s64) -> bool {
+    if value < 0 || value > MaxRune { return false }
+    return value < 55296 || value > 57343
+}
+
+AppendRune :: (out: *Vec(u8), value: s64) {
+    point := value
+    if !ValidRune(point) { point = RuneError }
+    if point < 128 {
+        VecPush(<<out, cast(u8)point)
+    } else if point < 2048 {
+        VecPush(<<out, cast(u8)(192 | (point >> 6)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    } else if point < 65536 {
+        VecPush(<<out, cast(u8)(224 | (point >> 12)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 6) & 63)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    } else {
+        VecPush(<<out, cast(u8)(240 | (point >> 18)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 12) & 63)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 6) & 63)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    }
+}
+
+IsPrint :: (value: s64) -> bool {
+    if value < 128 { return value >= 32 && value < 127 }
+    if !ValidRune(value) { return false }
+    return (UnicodeData.Property(cast(u32)value) & 32) != 0
+}
+
+Hex :: (out: *Vec(u8), value: s64, digits: s64) {
+    shift := (digits - 1) * 4
+    while shift >= 0 {
+        VecPush(<<out, LowerDigits[(value >> shift) & 15])
+        shift -= 4
+    }
+}
+
+EscapedRune :: (out: *Vec(u8), value: s64, quote: u8, ascii: bool) {
+    if value == cast(s64)quote || value == 92 {
+        VecPush(<<out, 92)
+        VecPush(<<out, cast(u8)value)
+        return
+    }
+    if ascii {
+        if value < 128 && IsPrint(value) {
+            VecPush(<<out, cast(u8)value)
+            return
+        }
+    } else if IsPrint(value) {
+        AppendRune(out, value)
+        return
+    }
+    if value == 7 { BuilderAppend(<<out, "\\a"); return }
+    if value == 8 { BuilderAppend(<<out, "\\b"); return }
+    if value == 12 { BuilderAppend(<<out, "\\f"); return }
+    if value == 10 { BuilderAppend(<<out, "\\n"); return }
+    if value == 13 { BuilderAppend(<<out, "\\r"); return }
+    if value == 9 { BuilderAppend(<<out, "\\t"); return }
+    if value == 11 { BuilderAppend(<<out, "\\v"); return }
+    if value < 32 || value == 127 {
+        BuilderAppend(<<out, "\\x")
+        Hex(out, value, 2)
+        return
+    }
+    point := value
+    if !ValidRune(point) { point = RuneError }
+    if point < 65536 {
+        BuilderAppend(<<out, "\\u")
+        Hex(out, point, 4)
+        return
+    }
+    BuilderAppend(<<out, "\\U")
+    Hex(out, point, 8)
+}
+
+AppendQuoted :: (out: *Vec(u8), text: string, ascii: bool) {
+    VecPush(<<out, 34)
+    at: s64 = 0
+    while at < text.count {
+        decoded := DecodeRune(text, at)
+        if decoded.width == 1 && decoded.value == RuneError {
+            BuilderAppend(<<out, "\\x")
+            Hex(out, cast(s64)text[at], 2)
+        } else {
+            EscapedRune(out, cast(s64)decoded.value, 34, ascii)
+        }
+        at += decoded.width
+    }
+    VecPush(<<out, 34)
+}
+
+AppendQuotedRune :: (out: *Vec(u8), value: s64, ascii: bool) {
+    point := value
+    if !ValidRune(point) { point = RuneError }
+    VecPush(<<out, 39)
+    EscapedRune(out, point, 39, ascii)
+    VecPush(<<out, 39)
+}
+
+CanBackquote :: (text: string) -> bool {
+    at: s64 = 0
+    while at < text.count {
+        decoded := DecodeRune(text, at)
+        at += decoded.width
+        if decoded.width > 1 {
+            if decoded.value == 65279 { return false }
+            continue
+        }
+        if decoded.value == RuneError { return false }
+        value := decoded.value
+        if (value < 32 && value != 9) || value == 96 || value == 127 { return false }
+    }
+    return true
+}
+
+ClearFlags :: (p: *Printer) {
+    p.wid = 0
+    p.prec = 0
+    p.widPresent = false
+    p.precPresent = false
+    p.minus = false
+    p.plus = false
+    p.sharp = false
+    p.space = false
+    p.zero = false
+    p.plusV = false
+    p.sharpV = false
+}
+
+WritePadding :: (p: *Printer, count: s64) {
+    if count <= 0 { return }
+    pad: u8 = 32
+    if p.zero && !p.minus { pad = 48 }
+    for index: cast(s64)0..count - 1 { VecPush(p.out.bytes, pad) }
+}
+
+Pad :: (p: *Printer, piece: string) {
+    if !p.widPresent || p.wid == 0 {
+        BuilderAppend(p.out.bytes, piece)
+        return
+    }
+    width := p.wid - RuneCount(piece)
+    if !p.minus {
+        WritePadding(p, width)
+        BuilderAppend(p.out.bytes, piece)
+    } else {
+        BuilderAppend(p.out.bytes, piece)
+        WritePadding(p, width)
+    }
+}
+
+Truncate :: (p: *Printer, text: string) -> string {
+    if !p.precPresent { return text }
+    remaining := p.prec
+    at: s64 = 0
+    while at < text.count {
+        remaining -= 1
+        if remaining < 0 { return text[0:at] }
+        at += DecodeRune(text, at).width
+    }
+    return text
+}
+
+FmtS :: (p: *Printer, text: string) {
+    Pad(p, Truncate(p, text))
+}
+
+FmtQ :: (p: *Printer, text: string) {
+    cut := Truncate(p, text)
+    piece: Text
+    if p.sharp && CanBackquote(cut) {
+        VecPush(piece.bytes, 96)
+        BuilderAppend(piece.bytes, cut)
+        VecPush(piece.bytes, 96)
+    } else {
+        AppendQuoted(*piece.bytes, cut, p.plus)
+    }
+    Pad(p, TextView(piece))
+}
+
+FmtSbx :: (p: *Printer, text: string, digits: string) {
+    length := text.count
+    if p.precPresent && p.prec < length { length = p.prec }
+    width := 2 * length
+    if width > 0 {
+        if p.space {
+            if p.sharp { width *= 2 }
+            width += length - 1
+        } else if p.sharp {
+            width += 2
+        }
+    } else {
+        if p.widPresent { WritePadding(p, p.wid) }
+        return
+    }
+    if p.widPresent && p.wid > width && !p.minus { WritePadding(p, p.wid - width) }
+    if p.sharp {
+        VecPush(p.out.bytes, 48)
+        VecPush(p.out.bytes, digits[16])
+    }
+    for index: cast(s64)0..length - 1 {
+        if p.space && index > 0 {
+            VecPush(p.out.bytes, 32)
+            if p.sharp {
+                VecPush(p.out.bytes, 48)
+                VecPush(p.out.bytes, digits[16])
+            }
+        }
+        c := text[index]
+        VecPush(p.out.bytes, digits[c >> 4])
+        VecPush(p.out.bytes, digits[c & 15])
+    }
+    if p.widPresent && p.wid > width && p.minus { WritePadding(p, p.wid - width) }
+}
+
+FmtInteger :: (p: *Printer, value: u64, base: u64, signed: bool, verb: s64, digits: string) {
+    u := value
+    negative := signed && cast(s64)u < 0
+    if negative { u = ~u + 1 }
+    prec: s64 = 0
+    if p.precPresent {
+        prec = p.prec
+        if prec == 0 && u == 0 {
+            oldZero := p.zero
+            p.zero = false
+            WritePadding(p, p.wid)
+            p.zero = oldZero
+            return
+        }
+    } else if p.zero && !p.minus && p.widPresent {
+        prec = p.wid
+        if negative || p.plus || p.space { prec -= 1 }
+    }
+    reversed: Vec(u8)
+    while u >= base {
+        VecPush(reversed, digits[u % base])
+        u = u / base
+    }
+    VecPush(reversed, digits[u])
+    while reversed.count < prec { VecPush(reversed, 48) }
+    if p.sharp {
+        if base == 2 {
+            VecPush(reversed, 98)
+            VecPush(reversed, 48)
+        } else if base == 8 {
+            if reversed[reversed.count - 1] != 48 { VecPush(reversed, 48) }
+        } else if base == 16 {
+            VecPush(reversed, digits[16])
+            VecPush(reversed, 48)
+        }
+    }
+    if verb == 79 {
+        VecPush(reversed, 111)
+        VecPush(reversed, 48)
+    }
+    if negative {
+        VecPush(reversed, 45)
+    } else if p.plus {
+        VecPush(reversed, 43)
+    } else if p.space {
+        VecPush(reversed, 32)
+    }
+    piece: Text
+    index := reversed.count - 1
+    while index >= 0 {
+        VecPush(piece.bytes, reversed[index])
+        index -= 1
+    }
+    VecFree(reversed)
+    oldZero := p.zero
+    p.zero = false
+    Pad(p, TextView(piece))
+    p.zero = oldZero
+}
+
+Fmt0x64 :: (p: *Printer, value: u64, leading: bool) {
+    sharp := p.sharp
+    p.sharp = leading
+    FmtInteger(p, value, 16, false, 118, LowerDigits)
+    p.sharp = sharp
+}
+
+FmtC :: (p: *Printer, value: u64) {
+    point: s64 = RuneError
+    if value <= cast(u64)MaxRune { point = cast(s64)value }
+    piece: Text
+    AppendRune(*piece.bytes, point)
+    Pad(p, TextView(piece))
+}
+
+FmtQc :: (p: *Printer, value: u64) {
+    point: s64 = RuneError
+    if value <= cast(u64)MaxRune { point = cast(s64)value }
+    piece: Text
+    AppendQuotedRune(*piece.bytes, point, p.plus)
+    Pad(p, TextView(piece))
+}
+
+FmtUnicode :: (p: *Printer, value: u64) {
+    prec: s64 = 4
+    if p.precPresent && p.prec > 4 { prec = p.prec }
+    reversed: Vec(u8)
+    if p.sharp && value <= cast(u64)MaxRune && IsPrint(cast(s64)value) {
+        VecPush(reversed, 39)
+        encoded: Vec(u8)
+        AppendRune(*encoded, cast(s64)value)
+        index := encoded.count - 1
+        while index >= 0 { VecPush(reversed, encoded[index]); index -= 1 }
+        VecFree(encoded)
+        VecPush(reversed, 39)
+        VecPush(reversed, 32)
+    }
+    u := value
+    while u >= 16 {
+        VecPush(reversed, UpperDigits[u & 15])
+        prec -= 1
+        u = u >> 4
+    }
+    VecPush(reversed, UpperDigits[u])
+    prec -= 1
+    while prec > 0 { VecPush(reversed, 48); prec -= 1 }
+    VecPush(reversed, 43)
+    VecPush(reversed, 85)
+    piece: Text
+    index := reversed.count - 1
+    while index >= 0 { VecPush(piece.bytes, reversed[index]); index -= 1 }
+    VecFree(reversed)
+    oldZero := p.zero
+    p.zero = false
+    Pad(p, TextView(piece))
+    p.zero = oldZero
+}
+
+DecTrim :: (a: *Decimal) {
+    while a.nd > 0 && a.d[a.nd - 1] == 48 { a.nd -= 1 }
+    if a.nd == 0 { a.dp = 0 }
+}
+
+DecAssign :: (a: *Decimal, value: u64) {
+    reversed: [24]u8
+    count: s64 = 0
+    v := value
+    while v > 0 {
+        next := v / 10
+        reversed[count] = cast(u8)(v - 10 * next) + 48
+        count += 1
+        v = next
+    }
+    a.nd = 0
+    a.trunc = false
+    index := count - 1
+    while index >= 0 {
+        a.d[a.nd] = reversed[index]
+        a.nd += 1
+        index -= 1
+    }
+    a.dp = a.nd
+    DecTrim(a)
+}
+
+DecRightShift :: (a: *Decimal, k: u64) {
+    r: s64 = 0
+    w: s64 = 0
+    n: u64 = 0
+    while (n >> k) == 0 {
+        if r >= a.nd {
+            if n == 0 {
+                a.nd = 0
+                return
+            }
+            while (n >> k) == 0 {
+                n = n * 10
+                r += 1
+            }
+            break
+        }
+        n = n * 10 + cast(u64)(a.d[r] - 48)
+        r += 1
+    }
+    a.dp -= r - 1
+    mask: u64 = (cast(u64)1 << k) - 1
+    while r < a.nd {
+        c := cast(u64)(a.d[r] - 48)
+        digit := n >> k
+        n = n & mask
+        a.d[w] = cast(u8)digit + 48
+        w += 1
+        n = n * 10 + c
+        r += 1
+    }
+    while n > 0 {
+        digit := n >> k
+        n = n & mask
+        if w < 800 {
+            a.d[w] = cast(u8)digit + 48
+            w += 1
+        } else if digit > 0 {
+            a.trunc = true
+        }
+        n = n * 10
+    }
+    a.nd = w
+    DecTrim(a)
+}
+
+DecLeftShift :: (a: *Decimal, k: u64) {
+    spill: [824]u8
+    w: s64 = 824
+    carry: u64 = 0
+    r := a.nd - 1
+    while r >= 0 {
+        n := (cast(u64)(a.d[r] - 48) << k) + carry
+        carry = n / 10
+        w -= 1
+        spill[w] = cast(u8)(n - carry * 10) + 48
+        r -= 1
+    }
+    while carry > 0 {
+        next := carry / 10
+        w -= 1
+        spill[w] = cast(u8)(carry - next * 10) + 48
+        carry = next
+    }
+    count := 824 - w
+    a.dp += count - a.nd
+    kept := count
+    if kept > 800 { kept = 800 }
+    for index: cast(s64)0..kept - 1 {
+        a.d[index] = spill[w + index]
+    }
+    for index: kept..count - 1 {
+        if spill[w + index] != 48 { a.trunc = true }
+    }
+    a.nd = kept
+    DecTrim(a)
+}
+
+DecShift :: (a: *Decimal, k: s64) {
+    if a.nd == 0 { return }
+    shift := k
+    if shift > 0 {
+        while shift > MaxShift {
+            DecLeftShift(a, cast(u64)MaxShift)
+            shift -= MaxShift
+        }
+        DecLeftShift(a, cast(u64)shift)
+    } else if shift < 0 {
+        while shift < -MaxShift {
+            DecRightShift(a, cast(u64)MaxShift)
+            shift += MaxShift
+        }
+        DecRightShift(a, cast(u64)-shift)
+    }
+}
+
+DecShouldRoundUp :: (a: *Decimal, nd: s64) -> bool {
+    if a.d[nd] == 53 && nd + 1 == a.nd {
+        if a.trunc { return true }
+        return nd > 0 && ((a.d[nd - 1] - 48) % 2) == 1
+    }
+    return a.d[nd] >= 53
+}
+
+DecRoundDown :: (a: *Decimal, nd: s64) {
+    if nd < 0 || nd >= a.nd { return }
+    a.nd = nd
+    DecTrim(a)
+}
+
+DecRoundUp :: (a: *Decimal, nd: s64) {
+    if nd < 0 || nd >= a.nd { return }
+    index := nd - 1
+    while index >= 0 {
+        if a.d[index] < 57 {
+            a.d[index] += 1
+            a.nd = index + 1
+            return
+        }
+        index -= 1
+    }
+    a.d[0] = 49
+    a.nd = 1
+    a.dp += 1
+}
+
+DecRound :: (a: *Decimal, nd: s64) {
+    if nd < 0 || nd >= a.nd { return }
+    if DecShouldRoundUp(a, nd) { DecRoundUp(a, nd) } else { DecRoundDown(a, nd) }
+}
+
+RoundShortest :: (d: *Decimal, mant: u64, exp: s64, mantbits: s64, bias: s64) {
+    if mant == 0 {
+        d.nd = 0
+        return
+    }
+    minexp := bias + 1
+    if exp > minexp && 332 * (d.dp - d.nd) >= 100 * (exp - mantbits) { return }
+    upper: Decimal
+    DecAssign(*upper, mant * 2 + 1)
+    DecShift(*upper, exp - mantbits - 1)
+    mantlo: u64 = 0
+    explo: s64 = 0
+    if mant > (cast(u64)1 << cast(u64)mantbits) || exp == minexp {
+        mantlo = mant - 1
+        explo = exp
+    } else {
+        mantlo = mant * 2 - 1
+        explo = exp - 1
+    }
+    lower: Decimal
+    DecAssign(*lower, mantlo * 2 + 1)
+    DecShift(*lower, explo - mantbits - 1)
+    inclusive := mant % 2 == 0
+    upperdelta: s64 = 0
+    ui: s64 = 0
+    while true {
+        mi := ui - upper.dp + d.dp
+        if mi >= d.nd { return }
+        li := ui - upper.dp + lower.dp
+        l: u8 = 48
+        if li >= 0 && li < lower.nd { l = lower.d[li] }
+        m: u8 = 48
+        if mi >= 0 { m = d.d[mi] }
+        u: u8 = 48
+        if ui < upper.nd { u = upper.d[ui] }
+        okdown := l != m || (inclusive && li + 1 == lower.nd)
+        if upperdelta == 0 && m + 1 < u {
+            upperdelta = 2
+        } else if upperdelta == 0 && m != u {
+            upperdelta = 1
+        } else if upperdelta == 1 && (m != 57 || u != 48) {
+            upperdelta = 2
+        }
+        okup := upperdelta > 0 && (inclusive || upperdelta > 1 || ui + 1 < upper.nd)
+        if okdown && okup {
+            DecRound(d, mi + 1)
+            return
+        }
+        if okdown {
+            DecRoundDown(d, mi + 1)
+            return
+        }
+        if okup {
+            DecRoundUp(d, mi + 1)
+            return
+        }
+        ui += 1
+    }
+}
+
+AppendDecimal :: (out: *Vec(u8), value: u64) {
+    reversed: [24]u8
+    count: s64 = 0
+    v := value
+    while true {
+        next := v / 10
+        reversed[count] = cast(u8)(v - next * 10) + 48
+        count += 1
+        v = next
+        if v == 0 { break }
+    }
+    index := count - 1
+    while index >= 0 {
+        VecPush(<<out, reversed[index])
+        index -= 1
+    }
+}
+
+FtoaE :: (out: *Vec(u8), neg: bool, d: *Decimal, prec: s64, fmt: u8) {
+    if neg { VecPush(<<out, 45) }
+    first: u8 = 48
+    if d.nd != 0 { first = d.d[0] }
+    VecPush(<<out, first)
+    if prec > 0 {
+        VecPush(<<out, 46)
+        index: s64 = 1
+        limit := d.nd
+        if prec + 1 < limit { limit = prec + 1 }
+        while index < limit {
+            VecPush(<<out, d.d[index])
+            index += 1
+        }
+        while index <= prec {
+            VecPush(<<out, 48)
+            index += 1
+        }
+    }
+    VecPush(<<out, fmt)
+    exp := d.dp - 1
+    if d.nd == 0 { exp = 0 }
+    if exp < 0 {
+        VecPush(<<out, 45)
+        exp = -exp
+    } else {
+        VecPush(<<out, 43)
+    }
+    if exp < 10 {
+        VecPush(<<out, 48)
+        VecPush(<<out, cast(u8)exp + 48)
+    } else if exp < 100 {
+        VecPush(<<out, cast(u8)(exp / 10) + 48)
+        VecPush(<<out, cast(u8)(exp % 10) + 48)
+    } else {
+        VecPush(<<out, cast(u8)(exp / 100) + 48)
+        VecPush(<<out, cast(u8)((exp / 10) % 10) + 48)
+        VecPush(<<out, cast(u8)(exp % 10) + 48)
+    }
+}
+
+FtoaF :: (out: *Vec(u8), neg: bool, d: *Decimal, prec: s64) {
+    if neg { VecPush(<<out, 45) }
+    if d.dp > 0 {
+        m := d.nd
+        if d.dp < m { m = d.dp }
+        for index: cast(s64)0..m - 1 { VecPush(<<out, d.d[index]) }
+        while m < d.dp {
+            VecPush(<<out, 48)
+            m += 1
+        }
+    } else {
+        VecPush(<<out, 48)
+    }
+    if prec > 0 {
+        VecPush(<<out, 46)
+        for index: cast(s64)1..prec {
+            ch: u8 = 48
+            j := d.dp + index - 1
+            if j >= 0 && j < d.nd { ch = d.d[j] }
+            VecPush(<<out, ch)
+        }
+    }
+}
+
+FtoaB :: (out: *Vec(u8), neg: bool, mant: u64, exp: s64, mantbits: s64) {
+    if neg { VecPush(<<out, 45) }
+    AppendDecimal(out, mant)
+    VecPush(<<out, 112)
+    e := exp - mantbits
+    if e >= 0 {
+        VecPush(<<out, 43)
+        AppendDecimal(out, cast(u64)e)
+    } else {
+        VecPush(<<out, 45)
+        AppendDecimal(out, cast(u64)-e)
+    }
+}
+
+FtoaX :: (out: *Vec(u8), prec: s64, fmt: u8, neg: bool, mantissa: u64, exponent: s64, mantbits: s64) {
+    mant := mantissa
+    exp := exponent
+    if mant == 0 { exp = 0 }
+    mant = mant << cast(u64)(60 - mantbits)
+    top: u64 = cast(u64)1 << 60
+    while mant != 0 && (mant & top) == 0 {
+        mant = mant << 1
+        exp -= 1
+    }
+    if prec >= 0 && prec < 15 {
+        shift := cast(u64)(prec * 4)
+        extra := (mant << shift) & (top - 1)
+        mant = mant >> (60 - shift)
+        if (extra | (mant & 1)) > (cast(u64)1 << 59) { mant += 1 }
+        mant = mant << (60 - shift)
+        if (mant & (cast(u64)1 << 61)) != 0 {
+            mant = mant >> 1
+            exp += 1
+        }
+    }
+    digits := LowerDigits
+    if fmt == 88 { digits = UpperDigits }
+    if neg { VecPush(<<out, 45) }
+    VecPush(<<out, 48)
+    VecPush(<<out, fmt)
+    VecPush(<<out, cast(u8)((mant >> 60) & 1) + 48)
+    mant = mant << 4
+    if prec < 0 && mant != 0 {
+        VecPush(<<out, 46)
+        while mant != 0 {
+            VecPush(<<out, digits[(mant >> 60) & 15])
+            mant = mant << 4
+        }
+    } else if prec > 0 {
+        VecPush(<<out, 46)
+        for index: cast(s64)0..prec - 1 {
+            VecPush(<<out, digits[(mant >> 60) & 15])
+            mant = mant << 4
+        }
+    }
+    VecPush(<<out, ifx fmt == 88 then cast(u8)80 else cast(u8)112)
+    if exp < 0 {
+        VecPush(<<out, 45)
+        exp = -exp
+    } else {
+        VecPush(<<out, 43)
+    }
+    if exp < 100 {
+        VecPush(<<out, cast(u8)(exp / 10) + 48)
+        VecPush(<<out, cast(u8)(exp % 10) + 48)
+    } else if exp < 1000 {
+        VecPush(<<out, cast(u8)(exp / 100) + 48)
+        VecPush(<<out, cast(u8)((exp / 10) % 10) + 48)
+        VecPush(<<out, cast(u8)(exp % 10) + 48)
+    } else {
+        VecPush(<<out, cast(u8)(exp / 1000) + 48)
+        VecPush(<<out, cast(u8)((exp / 100) % 10) + 48)
+        VecPush(<<out, cast(u8)((exp / 10) % 10) + 48)
+        VecPush(<<out, cast(u8)(exp % 10) + 48)
+    }
+}
+
+FormatFloat :: (out: *Vec(u8), value: float64, fmt: u8, precision: s64, bitSize: s64) {
+    bits: u64 = 0
+    mantbits: s64 = 52
+    expbits: s64 = 11
+    bias: s64 = -1023
+    if bitSize == 32 {
+        narrow := cast(float32)value
+        bits = cast(u64)(cast(*u32)*narrow).*
+        mantbits = 23
+        expbits = 8
+        bias = -127
+    } else {
+        wide := value
+        bits = (cast(*u64)*wide).*
+    }
+    neg := (bits >> cast(u64)(expbits + mantbits)) != 0
+    exp := cast(s64)((bits >> cast(u64)mantbits) & ((cast(u64)1 << cast(u64)expbits) - 1))
+    mant := bits & ((cast(u64)1 << cast(u64)mantbits) - 1)
+    if exp == (1 << expbits) - 1 {
+        if mant != 0 {
+            BuilderAppend(<<out, "NaN")
+        } else if neg {
+            BuilderAppend(<<out, "-Inf")
+        } else {
+            BuilderAppend(<<out, "+Inf")
+        }
+        return
+    }
+    if exp == 0 {
+        exp += 1
+    } else {
+        mant = mant | (cast(u64)1 << cast(u64)mantbits)
+    }
+    exp += bias
+    if fmt == 98 {
+        FtoaB(out, neg, mant, exp, mantbits)
+        return
+    }
+    if fmt == 120 || fmt == 88 {
+        FtoaX(out, precision, fmt, neg, mant, exp, mantbits)
+        return
+    }
+    d: Decimal
+    DecAssign(*d, mant)
+    DecShift(*d, exp - mantbits)
+    prec := precision
+    shortest := prec < 0
+    if shortest {
+        RoundShortest(*d, mant, exp, mantbits, bias)
+        if fmt == 101 || fmt == 69 {
+            prec = d.nd - 1
+        } else if fmt == 102 {
+            prec = d.nd - d.dp
+            if prec < 0 { prec = 0 }
+        } else if fmt == 103 || fmt == 71 {
+            prec = d.nd
+        }
+    } else {
+        if fmt == 101 || fmt == 69 {
+            DecRound(*d, prec + 1)
+        } else if fmt == 102 {
+            DecRound(*d, d.dp + prec)
+        } else if fmt == 103 || fmt == 71 {
+            if prec == 0 { prec = 1 }
+            DecRound(*d, prec)
+        }
+    }
+    if fmt == 101 || fmt == 69 {
+        FtoaE(out, neg, *d, prec, fmt)
+        return
+    }
+    if fmt == 102 {
+        FtoaF(out, neg, *d, prec)
+        return
+    }
+    eprec := prec
+    if eprec > d.nd && d.nd >= d.dp { eprec = d.nd }
+    if shortest { eprec = 6 }
+    exponent := d.dp - 1
+    if exponent < -4 || exponent >= eprec {
+        if prec > d.nd { prec = d.nd }
+        FtoaE(out, neg, *d, prec - 1, fmt + 101 - 103)
+        return
+    }
+    if prec > d.dp { prec = d.nd }
+    fraction := prec - d.dp
+    if fraction < 0 { fraction = 0 }
+    FtoaF(out, neg, *d, fraction)
+}
+
+SharpFloat :: (num: *Vec(u8), verb: u8, precision: s64) {
+    digits: s64 = 0
+    if verb == 118 || verb == 103 || verb == 71 || verb == 120 {
+        digits = precision
+        if digits == -1 { digits = 6 }
+    }
+    tail: Vec(u8)
+    cut := num.count
+    hasPoint := false
+    sawNonzero := false
+    index: s64 = 1
+    while index < num.count {
+        c := (<<num)[index]
+        if c == 46 {
+            hasPoint = true
+        } else if c == 112 || c == 80 {
+            cut = index
+            break
+        } else if (c == 101 || c == 69) && verb != 120 && verb != 88 {
+            cut = index
+            break
+        } else {
+            if c != 48 { sawNonzero = true }
+            if sawNonzero { digits -= 1 }
+        }
+        index += 1
+    }
+    for at: cut..num.count - 1 { VecPush(tail, (<<num)[at]) }
+    while num.count > cut { unused VecPop(<<num) }
+    if !hasPoint {
+        if num.count == 2 && (<<num)[1] == 48 { digits -= 1 }
+        VecPush(<<num, 46)
+    }
+    while digits > 0 {
+        VecPush(<<num, 48)
+        digits -= 1
+    }
+    for tail { VecPush(<<num, it) }
+    VecFree(tail)
+}
+
+FmtFloatFlags :: (p: *Printer, value: float64, size: s64, verb: u8, precision: s64) {
+    prec := precision
+    if p.precPresent { prec = p.prec }
+    raw: Vec(u8)
+    VecPush(raw, 43)
+    FormatFloat(*raw, value, verb, prec, size)
+    start: s64 = 0
+    if raw[1] == 45 || raw[1] == 43 {
+        start = 1
+    } else {
+        raw[0] = 43
+    }
+    if p.space && raw[start] == 43 && !p.plus { raw[start] = 32 }
+    num: Text
+    for index: start..raw.count - 1 { VecPush(num.bytes, raw[index]) }
+    VecFree(raw)
+    if num.bytes[1] == 73 || num.bytes[1] == 78 {
+        oldZero := p.zero
+        p.zero = false
+        view := TextView(num)
+        if num.bytes[1] == 78 && !p.space && !p.plus { view = view[1:view.count] }
+        Pad(p, view)
+        p.zero = oldZero
+        return
+    }
+    if p.sharp && verb != 98 { SharpFloat(*num.bytes, verb, prec) }
+    view := TextView(num)
+    if p.plus || num.bytes[0] != 43 {
+        if p.zero && !p.minus && p.widPresent && p.wid > view.count {
+            VecPush(p.out.bytes, num.bytes[0])
+            WritePadding(p, p.wid - view.count)
+            BuilderAppend(p.out.bytes, view[1:view.count])
+            return
+        }
+        Pad(p, view)
+        return
+    }
+    Pad(p, view[1:view.count])
+}
+
+SetCurrent :: (p: *Printer, type: *GoType, at: *void) {
+    p.current = type
+    p.currentAt = at
+}
+
+BadVerb :: (p: *Printer, verb: s64) {
+    p.erroring = true
+    BuilderAppend(p.out.bytes, "%!")
+    AppendRune(*p.out.bytes, verb)
+    VecPush(p.out.bytes, 40)
+    if p.current == null {
+        BuilderAppend(p.out.bytes, "<nil>")
+    } else {
+        BuilderAppend(p.out.bytes, p.current.name)
+        VecPush(p.out.bytes, 61)
+        PrintValue(p, p.current, p.currentAt, 118, 0, false)
+    }
+    VecPush(p.out.bytes, 41)
+    p.erroring = false
+}
+
+FmtBool :: (p: *Printer, value: bool, verb: s64) {
+    if verb == 116 || verb == 118 {
+        Pad(p, ifx value then "true" else "false")
+        return
+    }
+    BadVerb(p, verb)
+}
+
+FmtIntegerVerb :: (p: *Printer, value: u64, signed: bool, verb: s64) {
+    if verb == 118 {
+        if p.sharpV && !signed {
+            Fmt0x64(p, value, true)
+        } else {
+            FmtInteger(p, value, 10, signed, verb, LowerDigits)
+        }
+    } else if verb == 100 {
+        FmtInteger(p, value, 10, signed, verb, LowerDigits)
+    } else if verb == 98 {
+        FmtInteger(p, value, 2, signed, verb, LowerDigits)
+    } else if verb == 111 || verb == 79 {
+        FmtInteger(p, value, 8, signed, verb, LowerDigits)
+    } else if verb == 120 {
+        FmtInteger(p, value, 16, signed, verb, LowerDigits)
+    } else if verb == 88 {
+        FmtInteger(p, value, 16, signed, verb, UpperDigits)
+    } else if verb == 99 {
+        FmtC(p, value)
+    } else if verb == 113 {
+        FmtQc(p, value)
+    } else if verb == 85 {
+        FmtUnicode(p, value)
+    } else {
+        BadVerb(p, verb)
+    }
+}
+
+FmtFloatVerb :: (p: *Printer, value: float64, size: s64, verb: s64) {
+    if verb == 118 {
+        FmtFloatFlags(p, value, size, 103, -1)
+    } else if verb == 98 || verb == 103 || verb == 71 || verb == 120 || verb == 88 {
+        FmtFloatFlags(p, value, size, cast(u8)verb, -1)
+    } else if verb == 102 || verb == 101 || verb == 69 {
+        FmtFloatFlags(p, value, size, cast(u8)verb, 6)
+    } else if verb == 70 {
+        FmtFloatFlags(p, value, size, 102, 6)
+    } else {
+        BadVerb(p, verb)
+    }
+}
+
+FmtComplex :: (p: *Printer, real: float64, imaginary: float64, size: s64, verb: s64) {
+    if verb == 118 || verb == 98 || verb == 103 || verb == 71 || verb == 120 || verb == 88 || verb == 102 || verb == 70 || verb == 101 || verb == 69 {
+        oldPlus := p.plus
+        VecPush(p.out.bytes, 40)
+        FmtFloatVerb(p, real, size / 2, verb)
+        p.plus = true
+        FmtFloatVerb(p, imaginary, size / 2, verb)
+        BuilderAppend(p.out.bytes, "i)")
+        p.plus = oldPlus
+        return
+    }
+    BadVerb(p, verb)
+}
+
+FmtString :: (p: *Printer, value: string, verb: s64) {
+    if verb == 118 {
+        if p.sharpV { FmtQ(p, value) } else { FmtS(p, value) }
+    } else if verb == 115 {
+        FmtS(p, value)
+    } else if verb == 120 {
+        FmtSbx(p, value, LowerDigits)
+    } else if verb == 88 {
+        FmtSbx(p, value, UpperDigits)
+    } else if verb == 113 {
+        FmtQ(p, value)
+    } else {
+        BadVerb(p, verb)
+    }
+}
+
+Word :: (at: *void) -> *void {
+    return (cast(**void)at).*
+}
+
+Offset :: (at: *void, bytes: s64) -> *void {
+    return cast(*void)(cast(u64)at + cast(u64)bytes)
+}
+
+SliceCount :: (at: *void) -> s64 {
+    view := cast(*[]u8)at
+    return (<<view).count
+}
+
+ReadSigned :: (at: *void, size: s64) -> s64 {
+    if size == 1 { return cast(s64)(cast(*s8)at).* }
+    if size == 2 { return cast(s64)(cast(*s16)at).* }
+    if size == 4 { return cast(s64)(cast(*s32)at).* }
+    return (cast(*s64)at).*
+}
+
+ReadUnsigned :: (at: *void, size: s64) -> u64 {
+    if size == 1 { return cast(u64)(cast(*u8)at).* }
+    if size == 2 { return cast(u64)(cast(*u16)at).* }
+    if size == 4 { return cast(u64)(cast(*u32)at).* }
+    return (cast(*u64)at).*
+}
+
+Exported :: (name: string) -> bool {
+    if name.count == 0 { return false }
+    first := name[0]
+    return first >= 65 && first <= 90
+}
+
+ValueAddress :: (type: *GoType, data: *void, slot: *void) -> *void {
+    if type.direct { return slot }
+    return data
+}
+
+Receiver :: (type: *GoType, at: *void) -> *void {
+    if type.direct { return Word(at) }
+    return at
+}
+
+CallText :: (gc: *GoContext, tab: *GoItab, recv: *void) -> string {
+    code := (cast(*TextThunk)Offset(cast(*void)tab, cast(s64)size_of(GoItab))).*
+    return code(gc, recv)
+}
+
+HandleMethods :: (p: *Printer, type: *GoType, at: *void, verb: s64) -> bool {
+    if p.erroring { return false }
+    method := verb
+    if method == 119 {
+        isError := GoItabOf(p.gc, GoErrorType(p.gc), type) != null
+        if !isError || !p.wrapErrs {
+            BadVerb(p, verb)
+            return true
+        }
+        method = 118
+    }
+    if p.sharpV { return false }
+    if method != 118 && method != 115 && method != 120 && method != 88 && method != 113 { return false }
+    if type.methods.count == 0 { return false }
+    tab := GoItabOf(p.gc, GoErrorType(p.gc), type)
+    if tab == null { tab = GoItabOf(p.gc, GoStringerType(p.gc), type) }
+    if tab == null { return false }
+    FmtString(p, CallText(p.gc, tab, Receiver(type, at)), method)
+    return true
+}
+
+FmtPointer :: (p: *Printer, type: *GoType, at: *void, verb: s64) {
+    u: u64 = 0
+    kind := type.kind
+    if kind == .Chan || kind == .Map || kind == .Pointer || kind == .UnsafePointer || kind == .Slice {
+        u = cast(u64)Word(at)
+    } else if kind == .Func {
+        code := (cast(*GoMethodCode)at).*
+        if code != null { u = cast(u64)at }
+    } else {
+        BadVerb(p, verb)
+        return
+    }
+    if verb == 118 {
+        if p.sharpV {
+            VecPush(p.out.bytes, 40)
+            BuilderAppend(p.out.bytes, type.name)
+            BuilderAppend(p.out.bytes, ")(")
+            if u == 0 { BuilderAppend(p.out.bytes, "nil") } else { Fmt0x64(p, u, true) }
+            VecPush(p.out.bytes, 41)
+        } else {
+            if u == 0 { Pad(p, "<nil>") } else { Fmt0x64(p, u, !p.sharp) }
+        }
+    } else if verb == 112 {
+        Fmt0x64(p, u, !p.sharp)
+    } else if verb == 98 || verb == 111 || verb == 100 || verb == 120 || verb == 88 {
+        FmtIntegerVerb(p, u, false, verb)
+    } else {
+        BadVerb(p, verb)
+    }
+}
+
+PrintElements :: (p: *Printer, type: *GoType, name: string, base: *void, count: s64, verb: s64, depth: s64, readOnly: bool, isNil: bool) {
+    elem := type.elem
+    if verb == 115 || verb == 113 || verb == 120 || verb == 88 {
+        if elem.kind == .Uint8 {
+            bytes: string = ""
+            if count > 0 { bytes = ViewBytes((cast(*u8)base)[0:count]) }
+            if verb == 115 { FmtS(p, bytes) } else if verb == 113 { FmtQ(p, bytes) } else if verb == 120 { FmtSbx(p, bytes, LowerDigits) } else { FmtSbx(p, bytes, UpperDigits) }
+            return
+        }
+    }
+    if p.sharpV {
+        BuilderAppend(p.out.bytes, name)
+        if isNil {
+            BuilderAppend(p.out.bytes, "(nil)")
+            return
+        }
+        VecPush(p.out.bytes, 123)
+        for index: cast(s64)0..count - 1 {
+            if index > 0 { BuilderAppend(p.out.bytes, ", ") }
+            PrintValue(p, elem, Offset(base, index * elem.size), verb, depth + 1, readOnly)
+        }
+        VecPush(p.out.bytes, 125)
+        return
+    }
+    VecPush(p.out.bytes, 91)
+    for index: cast(s64)0..count - 1 {
+        if index > 0 { VecPush(p.out.bytes, 32) }
+        PrintValue(p, elem, Offset(base, index * elem.size), verb, depth + 1, readOnly)
+    }
+    VecPush(p.out.bytes, 93)
+}
+
+PrintValue :: (p: *Printer, type: *GoType, at: *void, verb: s64, depth: s64, readOnly: bool) {
+    if depth > 0 && !readOnly && type.kind != .Interface {
+        SetCurrent(p, type, at)
+        if HandleMethods(p, type, at, verb) { return }
+    }
+    SetCurrent(p, type, at)
+    kind := type.kind
+    if kind == .Bool {
+        FmtBool(p, (cast(*u8)at).* != 0, verb)
+    } else if kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 {
+        FmtIntegerVerb(p, cast(u64)ReadSigned(at, type.size), true, verb)
+    } else if kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr {
+        FmtIntegerVerb(p, ReadUnsigned(at, type.size), false, verb)
+    } else if kind == .Float32 {
+        FmtFloatVerb(p, cast(float64)(cast(*float32)at).*, 32, verb)
+    } else if kind == .Float64 {
+        FmtFloatVerb(p, (cast(*float64)at).*, 64, verb)
+    } else if kind == .Complex64 {
+        FmtComplex(p, cast(float64)(cast(*float32)at).*, cast(float64)(cast(*float32)Offset(at, 4)).*, 64, verb)
+    } else if kind == .Complex128 {
+        FmtComplex(p, (cast(*float64)at).*, (cast(*float64)Offset(at, 8)).*, 128, verb)
+    } else if kind == .String {
+        FmtString(p, (cast(*string)at).*, verb)
+    } else if kind == .Map {
+        GoFatalAbort("Go fmt: map values are not formattable yet")
+    } else if kind == .Struct {
+        if p.sharpV { BuilderAppend(p.out.bytes, type.name) }
+        VecPush(p.out.bytes, 123)
+        for index: cast(s64)0..type.fields.count - 1 {
+            field := type.fields[index]
+            if index > 0 {
+                if p.sharpV { BuilderAppend(p.out.bytes, ", ") } else { VecPush(p.out.bytes, 32) }
+            }
+            if (p.plusV || p.sharpV) && field.name.count > 0 {
+                BuilderAppend(p.out.bytes, field.name)
+                VecPush(p.out.bytes, 58)
+            }
+            PrintValue(p, field.type, Offset(at, field.offset), verb, depth + 1, readOnly || !Exported(field.name))
+        }
+        VecPush(p.out.bytes, 125)
+    } else if kind == .Interface {
+        dynamic: *GoType = null
+        data := Word(Offset(at, cast(s64)size_of(*void)))
+        if type.methods.count == 0 {
+            dynamic = (cast(*GoAny)at).type
+        } else {
+            tab := (cast(*GoIface)at).tab
+            if tab != null { dynamic = tab.type }
+        }
+        if dynamic == null {
+            if p.sharpV {
+                BuilderAppend(p.out.bytes, type.name)
+                BuilderAppend(p.out.bytes, "(nil)")
+            } else {
+                BuilderAppend(p.out.bytes, "<nil>")
+            }
+            return
+        }
+        PrintValue(p, dynamic, ValueAddress(dynamic, data, Offset(at, cast(s64)size_of(*void))), verb, depth + 1, readOnly)
+    } else if kind == .Array {
+        PrintElements(p, type, type.name, at, type.length, verb, depth, readOnly, false)
+    } else if kind == .Slice {
+        data := Word(at)
+        PrintElements(p, type, type.name, data, SliceCount(at), verb, depth, readOnly, data == null)
+    } else if kind == .Pointer {
+        pointee := Word(at)
+        if depth == 0 && pointee != null && type.elem != null {
+            elemKind := type.elem.kind
+            if elemKind == .Array || elemKind == .Slice || elemKind == .Struct || elemKind == .Map {
+                VecPush(p.out.bytes, 38)
+                PrintValue(p, type.elem, pointee, verb, depth + 1, readOnly)
+                return
+            }
+        }
+        FmtPointer(p, type, at, verb)
+    } else if kind == .Chan || kind == .Func || kind == .UnsafePointer {
+        FmtPointer(p, type, at, verb)
+    } else {
+        VecPush(p.out.bytes, 63)
+        BuilderAppend(p.out.bytes, type.name)
+        VecPush(p.out.bytes, 63)
+    }
+}
+
+ArgAddress :: (arg: *GoAny) -> *void {
+    return ValueAddress(arg.type, arg.data, cast(*void)*arg.data)
+}
+
+PrintArg :: (p: *Printer, arg: *GoAny, verb: s64) {
+    if arg.type == null {
+        SetCurrent(p, null, null)
+        if verb == 84 || verb == 118 { Pad(p, "<nil>") } else { BadVerb(p, verb) }
+        return
+    }
+    at := ArgAddress(arg)
+    SetCurrent(p, arg.type, at)
+    if verb == 84 {
+        FmtS(p, arg.type.name)
+        return
+    }
+    if verb == 112 {
+        FmtPointer(p, arg.type, at, 112)
+        return
+    }
+    if arg.type.key == "[]uint8" {
+        data := Word(at)
+        PrintElements(p, arg.type, "[]byte", data, SliceCount(at), verb, 0, false, data == null)
+        return
+    }
+    if !HandleMethods(p, arg.type, at, verb) { PrintValue(p, arg.type, at, verb, 0, false) }
+}
+
+ParseNumber :: (format: string, start: s64, end: s64) -> (num: s64, isnum: bool, next: s64) {
+    if start >= end { return 0, false, end }
+    num: s64 = 0
+    isnum := false
+    at := start
+    while at < end && format[at] >= 48 && format[at] <= 57 {
+        if num > 1000000 || num < -1000000 { return 0, false, end }
+        num = num * 10 + cast(s64)(format[at] - 48)
+        isnum = true
+        at += 1
+    }
+    return num, isnum, at
+}
+
+ArgNumber :: (p: *Printer, argNum: s64, format: string, at: s64, numArgs: s64) -> (index: s64, next: s64, found: bool) {
+    if format.count <= at || format[at] != 91 { return argNum, at, false }
+    p.reordered = true
+    rest := format.count - at
+    if rest < 3 {
+        p.goodArgNum = false
+        return argNum, at + 1, false
+    }
+    close := at + 1
+    while close < format.count {
+        if format[close] == 93 {
+            width, ok, after := ParseNumber(format, at + 1, close)
+            if !ok || after != close {
+                p.goodArgNum = false
+                return argNum, close + 1, false
+            }
+            index := width - 1
+            if index >= 0 && index < numArgs { return index, close + 1, true }
+            p.goodArgNum = false
+            return argNum, close + 1, true
+        }
+        close += 1
+    }
+    p.goodArgNum = false
+    return argNum, at + 1, false
+}
+
+IntFromArg :: (args: []GoAny, argNum: s64) -> (num: s64, isInt: bool, next: s64) {
+    if argNum >= args.count { return 0, false, argNum }
+    arg := args[argNum]
+    num: s64 = 0
+    isInt := false
+    if arg.type != null {
+        kind := arg.type.kind
+        if kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 {
+            num = ReadSigned(arg.data, arg.type.size)
+            isInt = true
+        } else if kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr {
+            n := ReadUnsigned(arg.data, arg.type.size)
+            if n <= cast(u64)9223372036854775807 {
+                num = cast(s64)n
+                isInt = true
+            }
+        }
+    }
+    if num > 1000000 || num < -1000000 {
+        num = 0
+        isInt = false
+    }
+    return num, isInt, argNum + 1
+}
+
+PrintVerb :: (p: *Printer, args: []GoAny, argNum: s64, verb: s64) {
+    if verb == 119 { VecPush(p.wrapped, argNum) }
+    if verb == 118 || verb == 119 {
+        p.sharpV = p.sharp
+        p.sharp = false
+        p.plusV = p.plus
+        p.plus = false
+    }
+    PrintArg(p, *args[argNum], verb)
+}
+
+DoPrintf :: (p: *Printer, format: string, args: []GoAny) {
+    end := format.count
+    argNum: s64 = 0
+    afterIndex := false
+    p.reordered = false
+    i: s64 = 0
+    while i < end {
+        p.goodArgNum = true
+        last := i
+        while i < end && format[i] != 37 { i += 1 }
+        if i > last { BuilderAppend(p.out.bytes, format[last:i]) }
+        if i >= end { break }
+        i += 1
+        ClearFlags(p)
+        simple := false
+        while i < end {
+            c := format[i]
+            if c == 35 {
+                p.sharp = true
+            } else if c == 48 {
+                p.zero = true
+            } else if c == 43 {
+                p.plus = true
+            } else if c == 45 {
+                p.minus = true
+            } else if c == 32 {
+                p.space = true
+            } else {
+                if c >= 97 && c <= 122 && argNum < args.count {
+                    PrintVerb(p, args, argNum, cast(s64)c)
+                    argNum += 1
+                    i += 1
+                    simple = true
+                }
+                break
+            }
+            i += 1
+        }
+        if simple { continue }
+        argNum, i, afterIndex = ArgNumber(p, argNum, format, i, args.count)
+        if i < end && format[i] == 42 {
+            i += 1
+            wid, present, next := IntFromArg(args, argNum)
+            p.wid = wid
+            p.widPresent = present
+            argNum = next
+            if !p.widPresent { BuilderAppend(p.out.bytes, "%!(BADWIDTH)") }
+            if p.wid < 0 {
+                p.wid = -p.wid
+                p.minus = true
+                p.zero = false
+            }
+            afterIndex = false
+        } else {
+            wid, present, next := ParseNumber(format, i, end)
+            p.wid = wid
+            p.widPresent = present
+            i = next
+            if afterIndex && p.widPresent { p.goodArgNum = false }
+        }
+        if i + 1 < end && format[i] == 46 {
+            i += 1
+            if afterIndex { p.goodArgNum = false }
+            argNum, i, afterIndex = ArgNumber(p, argNum, format, i, args.count)
+            if i < end && format[i] == 42 {
+                i += 1
+                prec, present, next := IntFromArg(args, argNum)
+                p.prec = prec
+                p.precPresent = present
+                argNum = next
+                if p.prec < 0 {
+                    p.prec = 0
+                    p.precPresent = false
+                }
+                if !p.precPresent { BuilderAppend(p.out.bytes, "%!(BADPREC)") }
+                afterIndex = false
+            } else {
+                prec, present, next := ParseNumber(format, i, end)
+                p.prec = prec
+                p.precPresent = present
+                i = next
+                if !p.precPresent {
+                    p.prec = 0
+                    p.precPresent = true
+                }
+            }
+        }
+        if !afterIndex {
+            argNum, i, afterIndex = ArgNumber(p, argNum, format, i, args.count)
+        }
+        if i >= end {
+            BuilderAppend(p.out.bytes, "%!(NOVERB)")
+            break
+        }
+        decoded := DecodeRune(format, i)
+        verb := cast(s64)decoded.value
+        i += decoded.width
+        if verb == 37 {
+            VecPush(p.out.bytes, 37)
+        } else if !p.goodArgNum {
+            BuilderAppend(p.out.bytes, "%!")
+            AppendRune(*p.out.bytes, verb)
+            BuilderAppend(p.out.bytes, "(BADINDEX)")
+        } else if argNum >= args.count {
+            BuilderAppend(p.out.bytes, "%!")
+            AppendRune(*p.out.bytes, verb)
+            BuilderAppend(p.out.bytes, "(MISSING)")
+        } else {
+            PrintVerb(p, args, argNum, verb)
+            argNum += 1
+        }
+    }
+    if !p.reordered && argNum < args.count {
+        ClearFlags(p)
+        BuilderAppend(p.out.bytes, "%!(EXTRA ")
+        for index: argNum..args.count - 1 {
+            if index > argNum { BuilderAppend(p.out.bytes, ", ") }
+            arg := *args[index]
+            if arg.type == null {
+                BuilderAppend(p.out.bytes, "<nil>")
+            } else {
+                BuilderAppend(p.out.bytes, arg.type.name)
+                VecPush(p.out.bytes, 61)
+                PrintArg(p, arg, 118)
+            }
+        }
+        VecPush(p.out.bytes, 41)
+    }
+}
+
+DoPrint :: (p: *Printer, args: []GoAny) {
+    prevString := false
+    for index: cast(s64)0..args.count - 1 {
+        arg := *args[index]
+        isString := arg.type != null && arg.type.kind == .String
+        if index > 0 && !isString && !prevString { VecPush(p.out.bytes, 32) }
+        PrintArg(p, arg, 118)
+        prevString = isString
+    }
+}
+
+DoPrintln :: (p: *Printer, args: []GoAny) {
+    for index: cast(s64)0..args.count - 1 {
+        if index > 0 { VecPush(p.out.bytes, 32) }
+        PrintArg(p, *args[index], 118)
+    }
+    VecPush(p.out.bytes, 10)
+}
+
+Finish :: (p: *Printer) -> string {
+    result := NewString(p.gc, TextView(p.out))
+    VecFree(p.out.bytes)
+    VecFree(p.wrapped)
+    return result
+}
+
+OffsetOf :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(u64)field - cast(u64)base)
+}
+
+ErrorStringError :: (gc: *GoContext, recv: *void) -> string {
+    return GoStringAt(cast(*void)*(cast(*ErrorString)recv).s)
+}
+
+WrapErrorError :: (gc: *GoContext, recv: *void) -> string {
+    return GoStringAt(cast(*void)*(cast(*WrapError)recv).msg)
+}
+
+WrapErrorUnwrap :: (gc: *GoContext, recv: *void) -> GoIface {
+    return (cast(*WrapError)recv).err
+}
+
+WrapErrorsError :: (gc: *GoContext, recv: *void) -> string {
+    return GoStringAt(cast(*void)*(cast(*WrapErrors)recv).msg)
+}
+
+Elements :: (items: []GoIface) -> []GoIface {
+    return items
+}
+
+WrapErrorsUnwrap :: (gc: *GoContext, recv: *void) -> []GoIface {
+    errs := cast(*void)*(cast(*WrapErrors)recv).errs
+    count := SliceCount(errs)
+    if count == 0 {
+        empty: []GoIface
+        return empty
+    }
+    return Elements((cast(*GoIface)Word(errs))[0:count])
+}
+
+WrapErrorEqual :: (gc: *GoContext, left: *void, right: *void) -> bool {
+    a := cast(*WrapError)left
+    b := cast(*WrapError)right
+    if a.msg != b.msg { return false }
+    return GoEqualIface(gc, cast(*void)*a.err, cast(*void)*b.err)
+}
+
+WrapErrorHash :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
+    wrap := cast(*WrapError)value
+    hash := GoHashString(gc, cast(*void)*wrap.msg, seed)
+    return GoHashIface(gc, cast(*void)*wrap.err, hash)
+}
+
+Describe :: (type: *GoType, key: string, kind: GoKind, size: s64, layout: s32) {
+    type.key = key
+    type.name = key
+    type.kind = kind
+    type.size = size
+    type.layout = layout
+}
+
+PointerTo :: (type: *GoType, key: string, elem: *GoType, methods: []GoMethod) {
+    Describe(type, key, .Pointer, cast(s64)size_of(*void), cast(s32)-1)
+    type.direct = true
+    type.equal = GoEqualWord
+    type.hash = GoHashWord
+    type.elem = elem
+    type.methods = methods
+}
+
+EndLayout :: (gc: *GoContext, layout: s32) -> s32 {
+    if !GoLayoutEnd(*gc.registry, layout) { GoFatalAbort("Go collector: invalid layout") }
+    return layout
+}
+
+FmtTypes :: (gc: *GoContext) -> *GoFmtTypes {
+    stringLayout := GoLayoutString(gc)
+    types := *gc.values.printing
+    if types.ready { return types }
+    word := cast(s64)size_of(*void)
+    wrapProbe: WrapError
+    wrapBase := cast(*void)*wrapProbe
+    types.wrapLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(WrapError), word)
+    GoLayoutPointer(*gc.registry, types.wrapLayout, OffsetOf(cast(*void)*wrapProbe.msg, wrapBase))
+    GoLayoutPointer(*gc.registry, types.wrapLayout, OffsetOf(cast(*void)*wrapProbe.err.data, wrapBase))
+    unused EndLayout(gc, types.wrapLayout)
+    wrapsProbe: WrapErrors
+    wrapsBase := cast(*void)*wrapsProbe
+    types.wrapsLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(WrapErrors), word)
+    GoLayoutPointer(*gc.registry, types.wrapsLayout, OffsetOf(cast(*void)*wrapsProbe.msg, wrapsBase))
+    GoLayoutPointer(*gc.registry, types.wrapsLayout, OffsetOf(cast(*void)*wrapsProbe.errs, wrapsBase))
+    unused EndLayout(gc, types.wrapsLayout)
+    types.sliceLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of([]GoIface), word)
+    GoLayoutPointer(*gc.registry, types.sliceLayout, 0)
+    unused EndLayout(gc, types.sliceLayout)
+
+    Describe(*types.stringType, "string", .String, cast(s64)size_of(string), stringLayout)
+    types.stringType.equal = GoEqualString
+    types.stringType.hash = GoHashString
+    Describe(*types.errorSlice, "[]error", .Slice, cast(s64)size_of([]GoIface), types.sliceLayout)
+    types.errorSlice.elem = GoErrorType(gc)
+
+    types.errorStringFields[0] = .{name = "s", type = *types.stringType, offset = 0}
+    Describe(*types.errorString, "errors.errorString", .Struct, cast(s64)size_of(ErrorString), stringLayout)
+    types.errorString.equal = GoEqualString
+    types.errorString.hash = GoHashString
+    types.errorString.fields = types.errorStringFields[:]
+    types.errorStringMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*types.errorStringMethods[0].code).* = ErrorStringError
+    PointerTo(*types.errorStringPointer, "*errors.errorString", *types.errorString, types.errorStringMethods[:])
+
+    types.wrapErrorFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapProbe.msg, wrapBase)}
+    types.wrapErrorFields[1] = .{name = "err", type = GoErrorType(gc), offset = OffsetOf(cast(*void)*wrapProbe.err, wrapBase)}
+    Describe(*types.wrapError, "fmt.wrapError", .Struct, cast(s64)size_of(WrapError), types.wrapLayout)
+    types.wrapError.equal = WrapErrorEqual
+    types.wrapError.hash = WrapErrorHash
+    types.wrapError.fields = types.wrapErrorFields[:]
+    types.wrapErrorMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*types.wrapErrorMethods[0].code).* = WrapErrorError
+    types.wrapErrorMethods[1] = .{name = "Unwrap", signature = "func() error"}
+    (cast(*UnwrapThunk)*types.wrapErrorMethods[1].code).* = WrapErrorUnwrap
+    PointerTo(*types.wrapErrorPointer, "*fmt.wrapError", *types.wrapError, types.wrapErrorMethods[:])
+
+    types.wrapErrorsFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapsProbe.msg, wrapsBase)}
+    types.wrapErrorsFields[1] = .{name = "errs", type = *types.errorSlice, offset = OffsetOf(cast(*void)*wrapsProbe.errs, wrapsBase)}
+    Describe(*types.wrapErrors, "fmt.wrapErrors", .Struct, cast(s64)size_of(WrapErrors), types.wrapsLayout)
+    types.wrapErrors.fields = types.wrapErrorsFields[:]
+    types.wrapErrorsMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*types.wrapErrorsMethods[0].code).* = WrapErrorsError
+    types.wrapErrorsMethods[1] = .{name = "Unwrap", signature = "func() []error"}
+    (cast(*UnwrapAllThunk)*types.wrapErrorsMethods[1].code).* = WrapErrorsUnwrap
+    PointerTo(*types.wrapErrorsPointer, "*fmt.wrapErrors", *types.wrapErrors, types.wrapErrorsMethods[:])
+
+    GoTypeRegister(gc, *types.stringType)
+    GoTypeRegister(gc, *types.errorSlice)
+    GoTypeRegister(gc, *types.errorString)
+    GoTypeRegister(gc, *types.errorStringPointer)
+    GoTypeRegister(gc, *types.wrapError)
+    GoTypeRegister(gc, *types.wrapErrorPointer)
+    GoTypeRegister(gc, *types.wrapErrors)
+    GoTypeRegister(gc, *types.wrapErrorsPointer)
+    types.ready = true
+    return types
+}
+
+AsError :: (gc: *GoContext, arg: GoAny) -> GoIface {
+    ok := false
+    return GoAssertIface(gc, GoErrorType(gc), arg, *ok)
+}
+
+#scope_export
+GoSprintf :: (gc: *GoContext, format: string, args: []GoAny) -> string {
+    p: Printer
+    p.gc = gc
+    DoPrintf(*p, format, args)
+    return Finish(*p)
+}
+
+GoSprint :: (gc: *GoContext, args: []GoAny) -> string {
+    p: Printer
+    p.gc = gc
+    DoPrint(*p, args)
+    return Finish(*p)
+}
+
+GoSprintln :: (gc: *GoContext, args: []GoAny) -> string {
+    p: Printer
+    p.gc = gc
+    DoPrintln(*p, args)
+    return Finish(*p)
+}
+
+GoErrorsNew :: (gc: *GoContext, text: string) -> GoIface {
+    types := FmtTypes(gc)
+    record := cast(*ErrorString)GoNew(gc, GoLayoutString(gc))
+    record.s = text
+    return GoIfaceOf(gc, GoErrorType(gc), *types.errorStringPointer, cast(*void)record)
+}
+
+GoErrorf :: (gc: *GoContext, format: string, args: []GoAny) -> GoIface {
+    types := FmtTypes(gc)
+    p: Printer
+    p.gc = gc
+    p.wrapErrs = true
+    DoPrintf(*p, format, args)
+    frame := GoFrameOpen(gc, GoLayoutString(gc))
+    result: GoIface
+    if p.wrapped.count == 0 {
+        record := cast(*ErrorString)GoNew(gc, GoLayoutString(gc))
+        GoFrameSet(gc, frame, 0, cast(*void)record)
+        record.s = Finish(*p)
+        result = GoIfaceOf(gc, GoErrorType(gc), *types.errorStringPointer, cast(*void)record)
+    } else if p.wrapped.count == 1 {
+        record := cast(*WrapError)GoNew(gc, types.wrapLayout)
+        GoFrameSet(gc, frame, 0, cast(*void)record)
+        record.err = AsError(gc, args[p.wrapped[0]])
+        record.msg = Finish(*p)
+        result = GoIfaceOf(gc, GoErrorType(gc), *types.wrapErrorPointer, cast(*void)record)
+    } else {
+        record := cast(*WrapErrors)GoNew(gc, types.wrapsLayout)
+        GoFrameSet(gc, frame, 0, cast(*void)record)
+        if p.reordered { SortIndexes(*p.wrapped) }
+        count: s64 = 0
+        for index: cast(s64)0..p.wrapped.count - 1 {
+            if index > 0 && p.wrapped[index - 1] == p.wrapped[index] { continue }
+            if AsError(gc, args[p.wrapped[index]]).tab != null { count += 1 }
+        }
+        if count > 0 {
+            errs := cast(*GoIface)GoNewElements(gc, GoLayoutAny(gc), count)
+            record.errs = errs[0:count]
+            at: s64 = 0
+            for index: cast(s64)0..p.wrapped.count - 1 {
+                if index > 0 && p.wrapped[index - 1] == p.wrapped[index] { continue }
+                err := AsError(gc, args[p.wrapped[index]])
+                if err.tab != null {
+                    errs[at] = err
+                    at += 1
+                }
+            }
+        }
+        record.msg = Finish(*p)
+        result = GoIfaceOf(gc, GoErrorType(gc), *types.wrapErrorsPointer, cast(*void)record)
+    }
+    GoFrameClose(gc, frame)
+    return result
+}
+
+#scope_file
+SortIndexes :: (values: *Vec(s64)) {
+    for index: cast(s64)1..values.count - 1 {
+        value := (<<values)[index]
+        at := index - 1
+        while at >= 0 && (<<values)[at] > value {
+            (<<values)[at + 1] = (<<values)[at]
+            at -= 1
+        }
+        (<<values)[at + 1] = value
+    }
+}

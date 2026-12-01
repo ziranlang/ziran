@@ -1,8 +1,10 @@
+#import "stdio"
 libc :: #system_library "libc";
 
 MallocRaw :: (size: usize) -> *void #foreign libc "malloc";
 FreeRaw :: (memory: *void) #foreign libc "free";
 AbortRaw :: () #foreign libc "abort";
+ExitRaw :: (status: s32) #foreign libc "exit";
 
 GoLargeAlloc :: (bytes: s64) -> *void {
     if bytes <= 0 { return null }
@@ -14,5 +16,13 @@ GoLargeFree :: (memory: *void) {
 }
 
 GoFatalAbort :: (message: string) {
+    unused PrintError(message)
+    unused PrintError("\n")
     AbortRaw()
+}
+
+GoPanicExit :: (message: string) {
+    unused PrintError(message)
+    unused PrintError("\n")
+    ExitRaw(2)
 }

@@ -8,6 +8,9 @@
 - Native Go conversion supports direct `strings.Builder` methods through the
   portable runtime, preserving receiver identity, traced buffers, string views,
   byte counts, nil errors and copy/negative-count/nil-receiver panics.
+- Native Go conversion lowers managed maps through the portable runtime,
+  including global literals, comma-ok reads, mutation, nil behavior and traced
+  key/value range iteration with the same deterministic order across targets.
 
 ## [0.10.7] - 2026-12-01
 

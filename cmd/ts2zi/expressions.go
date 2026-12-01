@@ -639,7 +639,7 @@ func (l *lowerer) callArguments(node *ast.Node, signature *checker.Signature, se
 				continue
 			}
 			span := l.span(node)
-			args = append(args, fmt.Sprintf("%s = .{fully_pathed_filename = %s, line_number = %d, column_number = %d}", l.name(parameter.Name()), quoteZiran(span.Path), span.Line, span.Column))
+			args = append(args, fmt.Sprintf("%s = .{fully_pathed_filename = %s, line_number = %d, column_number = %d}", l.name(parameter.Name()), quoteZiran(sourceLocationPath(l.program, span.Path)), span.Line, span.Column))
 		}
 	} else if authored {
 		for _, parameter := range parameters[min(len(args), len(parameters)):] {

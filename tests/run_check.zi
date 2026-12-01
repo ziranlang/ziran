@@ -71,6 +71,8 @@ ReadCheckOptions :: (arguments: []string, options: *CheckOptions) -> bool {
     return true
 }
 
+CheckCacheBytes :: 1073741824
+
 CheckEnvironment :: (options: CheckOptions, self: string) -> Vec(string) {
     environment: Vec(string)
     removals := string.["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
@@ -100,6 +102,13 @@ CheckEnvironment :: (options: CheckOptions, self: string) -> Vec(string) {
             if code == 0 && cache != "" && cache != "off" { VecPush(environment, CheckConcat("GOCACHE=", cache)) }
         }
     }
+    cache := CheckPath(PathParent(options.bin), "tests/cache")
+    if !CreateDirectories(cache) { return .{} }
+    VecPush(environment, CheckConcat("XDG_CACHE_HOME=", cache))
+    budget := CheckNumber(CheckCacheBytes)
+    budgets := string.["ZIRAN_FRONTEND_CACHE_MAX_BYTES=", "ZIRAN_SCRIPT_CACHE_MAX_BYTES=",
+        "ZIRAN_ARTIFACT_CACHE_MAX_BYTES=", "ZIRAN_OBJECT_CACHE_MAX_BYTES=", "ZIRAN_SOURCE_CACHE_MAX_BYTES="]
+    for name: budgets { VecPush(environment, CheckConcat(name, budget)) }
     return environment
 }
 

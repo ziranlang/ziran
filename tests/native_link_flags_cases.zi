@@ -12,6 +12,7 @@ using Vectors :: #import "std/vec"
 LinkBuild :: (test: *NativeTest, command: []string, output: string, profile: string, flags: string, expected: s32, reuse: bool = false, fail: bool = false) -> bool {
     base := test.environment.count
     VecPush(test.environment, CheckConcat("CFLAGS=", flags))
+    unused RemoveTree(CheckPath(test.work, "objects"))
     result := NativeInvoke(test, command)
     unused VecResize(test.environment, base)
     if !NativeAssert(test, ifx fail then result.code > 0 && result.code < 124 else result.code == 0, CheckConcat("unexpected link result\n", result.error)) { return false }
@@ -55,6 +56,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     profile := CheckPath(test.work, "profile.jsonl")
     VecPush(test.environment, CheckConcat("CC=", compiler)); VecPush(test.environment, "LDFLAGS="); VecPush(test.environment, "LDLIBS=")
     VecPush(test.environment, CheckConcat("ZIRAN_PROFILE=", profile))
+    VecPush(test.environment, CheckConcat("ZIRAN_OBJECT_CACHE_DIR=", CheckPath(test.work, "objects")))
     command := string.[test.ziran, "build", "--target=c", "--exe", "--entry", "flags:Answer", "--diagnostics=json", "--root", test.work, "-o", output, source]
     variants := string.["-Wl,--wrap=host", "-Xlinker --wrap=host", "-fuse-ld=bfd -Wl,--wrap=host"]
     for variant: variants {

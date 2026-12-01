@@ -560,6 +560,13 @@ CompileAndLink :: (out: string, name: string, forced_language: bool, base: *Vect
     requested_pipe := Cache.RequestedPipe(base_text[:])
     cache := Cache.Open(base_text[:], out, name)
     VecFree(base_text)
+    problem := Cache.Problem(cache)
+    if problem.count > 0 {
+        Cache.Close(cache)
+        Report(false, "zir_c.object_store", problem)
+        ReleaseBuildValues(base, tail, files, objects, log)
+        return false
+    }
     workers := WorkerLimit()
     if workers > files.count { workers = cast(s32)files.count }
     for slot: 0..workers - 1 { ProfileCount("native_worker_slots") }
@@ -585,8 +592,9 @@ CompileAndLink :: (out: string, name: string, forced_language: bool, base: *Vect
     while running > 0 || (compile_ok && next_file < files.count) {
         for slot: 0..cast(s64)workers - 1 {
             if !compile_ok || next_file >= files.count || slots[slot].file >= 0 { continue }
-            while next_file < files.count && Cache.Hit(cache, CText((<<objects)[next_file])) {
-                ProfileCount("native_object_reuse")
+            while next_file < files.count {
+                if Cache.Hit(cache, CText((<<objects)[next_file])) { ProfileCount("native_object_reuse") }
+                else if !Cache.Fetch(cache, CText((<<objects)[next_file]), CText((<<files)[next_file])) { break }
                 next_file += 1
             }
             if next_file >= files.count { break }

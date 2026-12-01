@@ -214,7 +214,7 @@ struct __type_a62c3df80303f6fb {
     int64_t capacity;
 };
 #endif
-extern __type_9f828aa1372cb21a zir_g_c34287dd490587d8;
+extern __type_9f828aa1372cb21a zir_g_cb6c4f94f18b36d0;
 #ifdef __APPLE__
 int64_t zir_foreign_compiler_backend_process__SysconfByName(int32_t name) __asm__("_sysconf");
 #else

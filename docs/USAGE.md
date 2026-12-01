@@ -1983,6 +1983,17 @@ and header contents (including system headers), compiler executables and their
 reported subtools, command flags, the environment and header search locations.
 New headers that shadow an earlier dependency invalidate reuse too. The driver
 always links again, so changed libraries reach the executable.
+Supported compiles also publish their objects to a shared store under
+`$XDG_CACHE_HOME/ziran/objects` (`~/.cache/ziran/objects`;
+`ZIRAN_OBJECT_CACHE_DIR` moves it), so identical generated C in another output
+directory, such as the standard modules many programs reach, is copied instead
+of compiled. A store key leaves out the output directory's path unless `-g` is
+set, and an entry is used only when every recorded header and the object's own
+digest still match. Entries are published by renaming complete files. After a
+build that published, at most one compiler every five minutes trims the store
+to `ZIRAN_OBJECT_CACHE_MAX_BYTES` (default 2 GiB), least recently used first;
+a value that is not a positive byte count fails the build with
+`zir_c.object_store`.
 
 Compiler wrappers, unsupported flags, time macros, nonliteral header probes and
 assembly includes use ordinary compilation. Missing or damaged cache files

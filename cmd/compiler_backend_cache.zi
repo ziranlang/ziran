@@ -12,7 +12,14 @@ ItemMaximum :: 16384
 ProbeMaximum :: 65536
 PathMaximum :: 4096
 CacheMagic :: "Ziran C cache 1\n"
-IdentitySeed :: "Ziran native object cache 4"
+IdentitySeed :: "Ziran native object cache 5"
+StoreMagic :: "Ziran object store 1\n"
+StoreSuffix :: ".zo"
+StoreDefaultBytes :: 2147483648
+StoreEntryMaximum :: 268435456
+StoreSweepSeconds :: 300
+StoreStaleSeconds :: 3600
+OutputToken :: "\x01output\x01"
 
 Digest :: struct { bytes: [32]u8 }
 Fingerprint :: struct {
@@ -35,7 +42,15 @@ BuildCache :: struct {
     files: Vectors.Vec(Fingerprint)
     candidates: Vectors.Vec(Fingerprint)
     piped: bool
+    shared: Digest
+    alias: string
+    portable: bool
+    store: string
+    budget: s64
+    problem: string
+    published: bool
 }
+StoreItem :: struct { name: string; size: s64; used: s64 }
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -49,13 +64,18 @@ FreeOwned :: (memory: *void) #foreign libc "free";
 ProfileCountForeign :: (name: *u8) #foreign compiler "ProfileCount";
 OwnProcessId :: () -> s32 #foreign libc "getpid";
 CurrentDirectory :: (output: *u8, size: usize) -> *u8 #foreign libc "getcwd";
+UpdateTimesRaw :: (directory: s32, path: *u8, times: *void, flags: s32) -> s32 #foreign libc "utimensat";
+OpenLockRaw :: (path: *u8, flags: s32, mode: u32) -> s32 #foreign libc "open";
+LockRaw :: (descriptor: s32, operation: s32) -> s32 #foreign libc "flock";
+CloseRaw :: (descriptor: s32) -> s32 #foreign libc "close";
 ProfileNames: Vectors.Vec(string);
 
 HashState :: struct { bytes: [128]u8 }
 HashNew :: () -> HashState { result: HashState; ShaBegin(cast(*void)*result); return result }
-HashByte :: (hash: *HashState, value: u8) { byte: u8 = value; ShaAdd(cast(*void)hash, cast(*u8)*byte, 1) }
 HashBytes :: (hash: *HashState, value: string) {
-    for byte: value { HashByte(hash, byte) }
+    if value.count == 0 { return }
+    descriptor := cast(*View)(*value)
+    ShaAdd(cast(*void)hash, descriptor.data, cast(usize)value.count)
 }
 HashInteger :: (hash: *HashState, value: u64) {
     bytes: [8]u8
@@ -64,7 +84,7 @@ HashInteger :: (hash: *HashState, value: u64) {
 }
 HashText :: (hash: *HashState, value: string) {
     HashInteger(hash, cast(u64)value.count)
-    for byte: value { HashByte(hash, byte) }
+    HashBytes(hash, value)
 }
 HashFinish :: (hash: *HashState, output: *Digest) { ShaEnd(cast(*void)hash, output.bytes.data) }
 ProfileCount :: (name: string) {
@@ -378,7 +398,9 @@ SpellingDigest :: (cache: *BuildCache, spelling: string, root: string) -> s64 {
         while at < spelling.count && at > -1 {
             candidate := JoinPath(directory, spelling[at:spelling.count])
             if candidate.count == 0 { return -1 }
-            HashText(*hash, candidate)
+            portable := Normalized(cache, candidate)
+            HashText(*hash, portable)
+            Release(portable)
             info := Snapshots.PathStatus(candidate)
             Release(candidate)
             if info.identity_valid {
@@ -417,14 +439,14 @@ CompilerEnvironment :: (entry: string) -> bool {
     for prefix: prefixes { if HasPrefix(entry, prefix) { return true } }
     return HasSuffix(name, "_DEPLOYMENT_TARGET")
 }
-HashEnvironment :: (hash: *HashState) -> bool {
+HashEnvironment :: (hash: *HashState, shared: *HashState) -> bool {
     bytes: Vectors.Vec(u8)
     if !Files.ReadFileInto("/proc/self/environ", *bytes) { VecFree(bytes); return false }
     entries: Vectors.Vec(string)
     ok := EnvironmentEntries(bytes[:], *entries)
     if ok {
         Sorting.SortText(entries[:])
-        for entry: entries[:] { if CompilerEnvironment(entry) { HashText(hash, entry) } }
+        for entry: entries[:] { if CompilerEnvironment(entry) { HashText(hash, entry); HashText(shared, entry) } }
     }
     VecFree(entries)
     VecFree(bytes)
@@ -533,15 +555,20 @@ Open :: (arguments: []string, output: string, executable: string) -> *BuildCache
     resolved_output := Resolved(output)
     if resolved_output.count == 0 { Close(cache); Release(compiler); return null }
     cache.output = resolved_output
+    cache.alias = Owned(output)
+    cache.portable = !DebugArguments(arguments)
     cache.executable = Owned(executable)
     clock: ClockValue
-    if cache.executable.count == 0 { Close(cache); Release(compiler); return null }
+    if cache.executable.count == 0 || cache.alias.count == 0 { Close(cache); Release(compiler); return null }
     if ClockRaw(0, *clock) != 0 { Close(cache); Release(compiler); return null }
     cache.started_seconds = cast(s64)clock.seconds
     cache.started_nanoseconds = cast(s64)clock.nanoseconds
     hash := HashNew()
+    shared := HashNew()
     HashText(*hash, IdentitySeed)
+    HashText(*shared, StoreMagic)
     HashInteger(*hash, ifx piped then 1 else 0)
+    HashInteger(*shared, ifx piped then 1 else 0)
     directory: [4096]u8
     working_pointer := CurrentDirectory(*directory[0], 4096)
     working_length: s64 = 0
@@ -550,24 +577,101 @@ Open :: (arguments: []string, output: string, executable: string) -> *BuildCache
     }
     if working_length == 0 { Close(cache); Release(compiler); return null }
     HashText(*hash, TextView(directory[0:working_length]))
-    for argument: arguments { HashText(*hash, argument) }
-    if !HashEnvironment(*hash) { Close(cache); Release(compiler); return null }
+    if !cache.portable || RelativeArguments(arguments) { HashText(*shared, TextView(directory[0:working_length])) }
+    for argument: arguments { HashPair(cache, *hash, *shared, argument) }
+    if !HashEnvironment(*hash, *shared) { Close(cache); Release(compiler); return null }
     info := Snapshots.PathStatus(compiler)
     HashText(*hash, compiler)
+    HashText(*shared, compiler)
     HashSnapshot(*hash, info)
+    HashSnapshot(*shared, info)
     Release(compiler)
     probe := Probe(arguments, piped)
     probe_text := TextView(probe[:])
-    if probe.count == 0 || (piped && !HashProbeOutput(*hash, probe_text)) {
-        VecFree(probe); Close(cache); return null
+    portable_probe := Normalized(cache, probe_text)
+    if probe.count == 0 || (piped && (!HashProbeOutput(*hash, probe_text) || !HashProbeOutput(*shared, portable_probe))) {
+        Release(portable_probe); VecFree(probe); Close(cache); return null
     }
-    if !ParseProbe(cache, *hash, probe_text, piped) {
+    Release(portable_probe)
+    if !ParseProbe(cache, *hash, *shared, probe_text, piped) {
         VecFree(probe); Close(cache); return null
     }
     VecFree(probe)
     if !AppendOwned(*cache.roots, cache.output) { Close(cache); return null }
     HashFinish(*hash, *cache.identity)
+    HashFinish(*shared, *cache.shared)
+    StoreOpen(cache)
     return cache
+}
+HashPair :: (cache: *BuildCache, hash: *HashState, shared: *HashState, value: string) {
+    HashText(hash, value)
+    portable := Normalized(cache, value)
+    HashText(shared, portable)
+    Release(portable)
+}
+DebugArguments :: (arguments: []string) -> bool {
+    for argument: arguments { if HasPrefix(argument, "-g") && argument != "-g0" { return true } }
+    return false
+}
+PathOption :: (value: string) -> bool {
+    options: [9]string = .["-I", "-isystem", "-iquote", "-idirafter", "-include", "-imacros", "-isysroot", "--sysroot", "-B"]
+    for option: options { if value == option { return true } }
+    return false
+}
+RelativeArguments :: (arguments: []string) -> bool {
+    index: s64 = 1
+    while index < arguments.count {
+        value := arguments[index]
+        if PairedArgument(value) {
+            if PathOption(value) && index + 1 < arguments.count && !HasPrefix(arguments[index + 1], "/") { return true }
+            index += 2
+            continue
+        }
+        joined: [4]string = .["-I", "-B", "--sysroot=", "-fuse-ld="]
+        for prefix: joined {
+            if HasPrefix(value, prefix) && value.count > prefix.count && value[prefix.count] != #char "/" && prefix != "-fuse-ld=" { return true }
+        }
+        if value.count > 0 && value[0] != #char "-" && value[0] != #char "/" { return true }
+        index += 1
+    }
+    return false
+}
+OutputLength :: (cache: *BuildCache, value: string, at: s64) -> s64 {
+    candidates: [2]string = .[cache.output, cache.alias]
+    for candidate: candidates {
+        if candidate.count == 0 || at + candidate.count > value.count { continue }
+        if value[at:at + candidate.count] != candidate { continue }
+        end := at + candidate.count
+        if end == value.count || value[end] == #char "/" || Ordering.TextIsSpace(value[end]) || value[end] == #char "\"" || value[end] == #char "'" { return candidate.count }
+    }
+    return 0
+}
+Normalized :: (cache: *BuildCache, value: string) -> string {
+    if !cache.portable { return Owned(value) }
+    builder: Vectors.Vec(u8)
+    start: s64 = 0
+    at: s64 = 0
+    while at < value.count {
+        length := OutputLength(cache, value, at)
+        if length == 0 { at += 1; continue }
+        if !BuilderAppend(builder, value[start:at]) || !BuilderAppend(builder, OutputToken) { VecFree(builder); return "" }
+        at += length
+        start = at
+    }
+    if !BuilderAppend(builder, value[start:value.count]) { VecFree(builder); return "" }
+    return TextDetach(TextCopy(TextView(builder[:])))
+}
+Denormalized :: (cache: *BuildCache, value: string) -> string {
+    builder: Vectors.Vec(u8)
+    start: s64 = 0
+    at := Ordering.TextFind(value, OutputToken, 0)
+    while at >= 0 {
+        if !BuilderAppend(builder, value[start:at]) || !BuilderAppend(builder, cache.output) { VecFree(builder); return "" }
+        start = at + OutputToken.count
+        at = Ordering.TextFind(value, OutputToken, start)
+    }
+    if !BuilderAppend(builder, value[start:value.count]) { VecFree(builder); return "" }
+    return TextDetach(TextCopy(TextView(builder[:])))
 }
 HashSnapshot :: (hash: *HashState, info: Snapshots.PathInfo) {
     HashInteger(hash, cast(u64)info.device_major)
@@ -592,7 +696,7 @@ ToolFromLine :: (line: string) -> string {
     while at < value.count && !Ordering.TextIsSpace(value[at]) { at += 1 }
     return value[0:at]
 }
-ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) -> bool {
+ParseProbe :: (cache: *BuildCache, hash: *HashState, shared: *HashState, text: string, piped: bool) -> bool {
     programs: Vectors.Vec(string)
     searching := false
     ended := false
@@ -614,7 +718,7 @@ ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) 
             framework := Ordering.TextFind(path, " (framework directory)", 0)
             if framework >= 0 { path = path[0:framework] }
             if piped && Snapshots.PathStatus(path).kind != .Directory { ok = false }
-            if ok && AppendOwned(*cache.roots, path) { HashText(hash, path) } else { ok = false }
+            if ok && AppendOwned(*cache.roots, path) { HashPair(cache, hash, shared, path) } else { ok = false }
         } else if searching && piped && HasPrefix(line, "GNU assembler version ") && Contains(line, " using BFD version ") {
         } else if searching && piped { ok = false }
         else if HasPrefix(line, "ignoring nonexistent directory \"") {
@@ -622,7 +726,7 @@ ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) 
             last := Ordering.TextFindLast(line, "\"")
             if first >= 0 && last > first {
                 path := line[first + 1:last]
-                if AppendOwned(*cache.roots, path) { HashText(hash, path) } else { ok = false }
+                if AppendOwned(*cache.roots, path) { HashPair(cache, hash, shared, path) } else { ok = false }
             }
         } else if line == " (in-process)" {
         } else if line.count > 1 && line[0] == #char " " && !Ordering.TextIsSpace(line[1]) {
@@ -637,7 +741,7 @@ ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) 
                 Release(resolved)
             }
         } else if !piped && (HasPrefix(line, "Compiler executable checksum:") || Contains(line, " version ")) {
-            HashText(hash, line)
+            HashPair(cache, hash, shared, line)
         }
     }
     VecFree(lines)
@@ -647,12 +751,15 @@ ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) 
     if piped && tools < 2 { ClearNames(*programs); return false }
     Sorting.SortText(programs[:])
     HashInteger(hash, cast(u64)programs.count)
+    HashInteger(shared, cast(u64)programs.count)
     for index: 0..programs.count - 1 {
         path := programs[index]
         info := Snapshots.PathStatus(path)
         if info.kind != .File { ClearNames(*programs); return false }
         HashText(hash, path)
+        HashText(shared, path)
         HashSnapshot(hash, info)
+        HashSnapshot(shared, info)
     }
     ClearNames(*programs)
     resolved_roots: Vectors.Vec(string)
@@ -674,7 +781,17 @@ ParseProbe :: (cache: *BuildCache, hash: *HashState, text: string, piped: bool) 
     VecFree(resolved_roots)
     return true
 }
-SpellingKey :: (cache: *BuildCache, hash: *HashState, spelling: string, parents: *Vectors.Vec(string), recordable: *bool) -> bool {
+OutputRelative :: (cache: *BuildCache, path: string) -> string {
+    candidates: [2]string = .[cache.output, cache.alias]
+    for candidate: candidates {
+        if candidate.count > 0 && path.count > candidate.count + 1 && HasPrefix(path, candidate) && path[candidate.count] == #char "/" {
+            return path[candidate.count + 1:path.count]
+        }
+    }
+    return path
+}
+SpellingKey :: (cache: *BuildCache, hash: *HashState, written: string, parents: *Vectors.Vec(string), recordable: *bool) -> bool {
+    spelling := OutputRelative(cache, written)
     item := SpellingDigest(cache, spelling, "")
     if item < 0 { return false }
     HashBytes(hash, TextView(cache.candidates[item].digest.bytes[:]))
@@ -876,13 +993,6 @@ AppendNumber :: (output: *Vectors.Vec(u8), value: s64) -> bool {
     return AppendBytes(output, digits[at:24])
 }
 
-TemporaryInputPath :: (object: string, attempt: s64) -> string {
-    bytes: Vectors.Vec(u8)
-    if !AppendText(*bytes, object) || !AppendText(*bytes, ".inputs.") ||
-        !AppendNumber(*bytes, attempt) { VecFree(bytes); return "" }
-    return TextDetach(TextCopy(TextView(bytes[:])))
-}
-
 Record :: (cache: *BuildCache, object: string, source: string) {
     if cache == null || object.count == 0 || object.count >= PathMaximum || source.count == 0 || source.count >= PathMaximum { return }
     dependencies: Vectors.Vec(string)
@@ -904,50 +1014,265 @@ Record :: (cache: *BuildCache, object: string, source: string) {
     } else { ok = false }
     compiled := ifx ok then FileDigest(cache, object) else -1
     if compiled < 0 { ok = false }
-    if !ok { ClearNames(*dependencies); return }
-    bytes: Vectors.Vec(u8)
-    if !AppendText(*bytes, CacheMagic) || !AppendDigest(*bytes, cache.identity) ||
-        !AppendDigest(*bytes, cache.files[compiled].digest) || !AppendDigest(*bytes, lookup) ||
-        !AppendCount(*bytes, cast(u32)dependencies.count) { VecFree(bytes); ClearNames(*dependencies); return }
-    for index: 0..dependencies.count - 1 {
-        if !ok { break }
-        item := FileDigest(cache, dependencies[index])
-        if item < 0 || cache.files[item].unsafe ||
-            !OlderThanBuild(cache, cache.files[item].info, false) ||
-            !OlderThanBuild(cache, cache.files[item].info, true) ||
-            !AppendCount(*bytes, cast(u32)dependencies[index].count) ||
-            !AppendText(*bytes, dependencies[index]) ||
-            !AppendDigest(*bytes, cache.files[item].digest) { ok = false }
-    }
-    if ok {
-        attempt: s64 = 0
-        temporary := ""
-        file: Files.FileHandle
-        while attempt < 128 {
-            attempt += 1
-            temporary = TemporaryInputPath(object, OwnProcessId() * 128 + attempt)
-            if temporary.count == 0 { break }
-            file = Files.OpenExclusivePrivate(temporary)
-            if file.valid { break }
-            Release(temporary)
-            temporary = ""
-        }
-        if temporary.count > 0 && file.valid {
-            written := Files.WriteAt(file, bytes[:], 0)
-            closed := Files.SyncFile(file) && Files.CloseFile(file)
-            if written == bytes.count && closed {
-                final := JoinTemporary(object, ".inputs")
-                if final.count > 0 {
-                    ok = Files.RenamePath(temporary, final)
-                    Release(final)
-                }
-            }
-            if !ok { Files.RemoveFile(temporary) }
-            Release(temporary)
-        }
-    }
-    VecFree(bytes)
+    if ok { ok = WriteInputs(cache, object, *dependencies, lookup, cache.files[compiled].digest) }
+    if ok { Publish(cache, object, source, *dependencies, lookup, cache.files[compiled].digest) }
     ClearNames(*dependencies)
+}
+
+WriteInputs :: (cache: *BuildCache, object: string, dependencies: *Vectors.Vec(string), lookup: Digest, compiled: Digest) -> bool {
+    bytes: Vectors.Vec(u8)
+    defer { VecFree(bytes) }
+    if !AppendText(*bytes, CacheMagic) || !AppendDigest(*bytes, cache.identity) ||
+        !AppendDigest(*bytes, compiled) || !AppendDigest(*bytes, lookup) ||
+        !AppendCount(*bytes, cast(u32)dependencies.count) { return false }
+    for index: 0..dependencies.count - 1 {
+        item := FileDigest(cache, (<<dependencies)[index])
+        if item < 0 || cache.files[item].unsafe ||
+            !AppendCount(*bytes, cast(u32)(<<dependencies)[index].count) ||
+            !AppendText(*bytes, (<<dependencies)[index]) ||
+            !AppendDigest(*bytes, cache.files[item].digest) { return false }
+    }
+    final := JoinTemporary(object, ".inputs")
+    if final.count == 0 { return false }
+    defer { Release(final) }
+    return PlaceFile(object, ".inputs.", final, bytes[:])
+}
+
+PlaceFile :: (near: string, marker: string, final: string, bytes: []u8) -> bool {
+    attempt: s64 = 0
+    while attempt < 128 {
+        attempt += 1
+        temporary := TemporaryPath(near, marker, OwnProcessId() * 128 + attempt)
+        if temporary.count == 0 { return false }
+        file := Files.OpenExclusivePrivate(temporary)
+        if !file.valid { Release(temporary); continue }
+        written := Files.WriteAt(file, bytes, 0)
+        closed := Files.CloseFile(file)
+        placed := written == bytes.count && closed && Files.RenamePath(temporary, final)
+        if !placed { Files.RemoveFile(temporary) }
+        Release(temporary)
+        return placed
+    }
+    return false
+}
+
+TemporaryPath :: (near: string, marker: string, attempt: s64) -> string {
+    bytes: Vectors.Vec(u8)
+    if !AppendText(*bytes, near) || !AppendText(*bytes, marker) ||
+        !AppendNumber(*bytes, attempt) { VecFree(bytes); return "" }
+    return TextDetach(TextCopy(TextView(bytes[:])))
+}
+
+ReadWhole :: (path: string, bytes: *Vectors.Vec(u8), maximum: s64) -> bool {
+    file := Files.OpenRead(path)
+    if !file.valid { return false }
+    size := Files.FileSize(file)
+    buffer: Vectors.Vec(u8)
+    if size < 0 || size > maximum || !VecResize(buffer, size) { VecFree(buffer); unused Files.CloseFile(file); return false }
+    offset: s64 = 0
+    while offset < size {
+        count := Files.ReadAt(file, buffer[offset:size], offset)
+        if count <= 0 { break }
+        offset += count
+    }
+    VecSwap(buffer, <<bytes)
+    VecFree(buffer)
+    return Files.CloseFile(file) && offset == size
+}
+
+StoreOpen :: (cache: *BuildCache) {
+    limit := EnvironmentValues.EnvironmentText("ZIRAN_OBJECT_CACHE_MAX_BYTES")
+    cache.budget = StoreDefaultBytes
+    if limit.count > 0 {
+        value: s64 = 0
+        for byte: limit {
+            if byte < #char "0" || byte > #char "9" || value > 92233720368547758 { value = -1; break }
+            value = value * 10 + cast(s64)(byte - #char "0")
+        }
+        if value <= 0 {
+            cache.problem = "ZIRAN_OBJECT_CACHE_MAX_BYTES must be a whole number of bytes above zero"
+            return
+        }
+        cache.budget = value
+    }
+    directory := EnvironmentValues.EnvironmentText("ZIRAN_OBJECT_CACHE_DIR")
+    owned := ""
+    if directory.count == 0 {
+        base := EnvironmentValues.EnvironmentText("XDG_CACHE_HOME")
+        if base.count > 0 { owned = JoinPath(base, "ziran/objects") }
+        else {
+            home := EnvironmentValues.EnvironmentText("HOME")
+            if home.count == 0 { return }
+            owned = JoinPath(home, ".cache/ziran/objects")
+        }
+        directory = owned
+    }
+    if directory.count == 0 || !Snapshots.CreateDirectories(directory, 448) {
+        cache.problem = "cannot create the native object cache directory"
+        Release(owned)
+        return
+    }
+    cache.store = Owned(directory)
+    Release(owned)
+}
+
+Problem :: (cache: *BuildCache) -> string {
+    if cache == null { return "" }
+    return cache.problem
+}
+
+StorePath :: (cache: *BuildCache, source: string, digest: Digest) -> string {
+    hash := HashNew()
+    HashText(*hash, StoreSuffix)
+    HashBytes(*hash, TextView(cache.shared.bytes[:]))
+    portable := Normalized(cache, source)
+    HashText(*hash, portable)
+    Release(portable)
+    HashBytes(*hash, TextView(digest.bytes[:]))
+    key: Digest
+    HashFinish(*hash, *key)
+    alphabet := "0123456789abcdef"
+    name: [67]u8
+    for index: 0..31 {
+        name[index * 2] = alphabet[cast(s64)(key.bytes[index] >> cast(u8)4)]
+        name[index * 2 + 1] = alphabet[cast(s64)(key.bytes[index] & cast(u8)15)]
+    }
+    for index: 0..2 { name[64 + index] = StoreSuffix[index] }
+    return JoinPath(cache.store, TextView(name[:]))
+}
+
+Fetch :: (cache: *BuildCache, object: string, source: string) -> bool {
+    if cache == null || cache.store.count == 0 { return false }
+    item := FileDigest(cache, source)
+    if item < 0 || cache.files[item].unsafe { return false }
+    path := StorePath(cache, source, cache.files[item].digest)
+    if path.count == 0 { return false }
+    defer { Release(path) }
+    bytes: Vectors.Vec(u8)
+    defer { VecFree(bytes) }
+    if !ReadWhole(path, *bytes, StoreEntryMaximum) { return false }
+    data := TextView(bytes[:])
+    if data.count < StoreMagic.count || data[0:StoreMagic.count] != StoreMagic { return false }
+    at: s64 = StoreMagic.count
+    identity: Digest
+    lookup: Digest
+    count: u32
+    if !ReadDigest(bytes[:], *at, *identity) || !SameDigest(identity, cache.shared) ||
+        !ReadDigest(bytes[:], *at, *lookup) || !ReadInteger(bytes[:], *at, *count) ||
+        count == 0 || count > ItemMaximum { return false }
+    dependencies: Vectors.Vec(string)
+    defer { ClearNames(*dependencies) }
+    for index: 0..cast(s64)count - 1 {
+        length: u32
+        if !ReadInteger(bytes[:], *at, *length) || length == 0 || at + cast(s64)length > data.count { return false }
+        dependency := Denormalized(cache, data[at:at + cast(s64)length])
+        at += cast(s64)length
+        saved: Digest
+        if dependency.count == 0 || !VecPush(dependencies, dependency) { Release(dependency); return false }
+        if !ReadDigest(bytes[:], *at, *saved) { return false }
+        found := FileDigest(cache, dependency)
+        if found < 0 || cache.files[found].unsafe || !SameDigest(cache.files[found].digest, saved) { return false }
+    }
+    compiled: Digest
+    size: u32
+    if !ReadDigest(bytes[:], *at, *compiled) || !ReadInteger(bytes[:], *at, *size) || at + cast(s64)size != data.count { return false }
+    current: Digest
+    if !LookupDigest(cache, *dependencies, *current, false) || !SameDigest(current, lookup) { return false }
+    hash := HashNew()
+    HashBytes(*hash, data[at:data.count])
+    observed: Digest
+    HashFinish(*hash, *observed)
+    if !SameDigest(observed, compiled) || !PlaceFile(object, ".fetch.", object, bytes[at:data.count]) { return false }
+    placed := FileDigest(cache, object)
+    if placed < 0 || !SameDigest(cache.files[placed].digest, compiled) { return false }
+    unused WriteInputs(cache, object, *dependencies, lookup, compiled)
+    StoreTouch(path)
+    ProfileCount("native_object_shared")
+    return true
+}
+
+Publish :: (cache: *BuildCache, object: string, source: string, dependencies: *Vectors.Vec(string), lookup: Digest, compiled: Digest) {
+    if cache.store.count == 0 { return }
+    item := FileDigest(cache, source)
+    if item < 0 { return }
+    path := StorePath(cache, source, cache.files[item].digest)
+    if path.count == 0 { return }
+    defer { Release(path) }
+    contents: Vectors.Vec(u8)
+    defer { VecFree(contents) }
+    if !ReadWhole(object, *contents, StoreEntryMaximum) { return }
+    bytes: Vectors.Vec(u8)
+    defer { VecFree(bytes) }
+    if !AppendText(*bytes, StoreMagic) || !AppendDigest(*bytes, cache.shared) || !AppendDigest(*bytes, lookup) ||
+        !AppendCount(*bytes, cast(u32)dependencies.count) { return }
+    for index: 0..dependencies.count - 1 {
+        dependency := (<<dependencies)[index]
+        found := FileDigest(cache, dependency)
+        portable := Normalized(cache, dependency)
+        ok := found >= 0 && portable.count > 0 && AppendCount(*bytes, cast(u32)portable.count) &&
+            AppendText(*bytes, portable) && AppendDigest(*bytes, cache.files[found].digest)
+        Release(portable)
+        if !ok { return }
+    }
+    if !AppendDigest(*bytes, compiled) || !AppendCount(*bytes, cast(u32)contents.count) || !AppendBytes(*bytes, contents[:]) { return }
+    marker := JoinTemporary(cache.store, "/.tmp-")
+    if marker.count == 0 { return }
+    defer { Release(marker) }
+    if PlaceFile(marker, "", path, bytes[:]) { cache.published = true }
+}
+
+StoreTouch :: (path: string) {
+    name: [4096]u8
+    if CStrings.CopyCString(path, name[:]) { unused UpdateTimesRaw(-100, *name[0], null, 0) }
+}
+
+StoreSweep :: (cache: *BuildCache) {
+    marker := JoinPath(cache.store, ".swept")
+    lock := JoinPath(cache.store, ".lock")
+    defer { Release(marker); Release(lock) }
+    now := cache.started_seconds
+    swept := Snapshots.PathStatus(marker, false)
+    if swept.kind == .File && swept.modified <= now && swept.modified > now - StoreSweepSeconds { return }
+    name: [4096]u8
+    if !CStrings.CopyCString(lock, name[:]) { return }
+    descriptor := OpenLockRaw(*name[0], 2 | 64 | 524288, 384)
+    if descriptor < 0 { return }
+    defer { unused CloseRaw(descriptor) }
+    if LockRaw(descriptor, 2 | 4) != 0 { return }
+    names: Vectors.Vec(string)
+    if !Snapshots.ListDirectory(cache.store, *names) { Snapshots.FreeDirectoryNames(*names); return }
+    defer { Snapshots.FreeDirectoryNames(*names) }
+    items: Vectors.Vec(StoreItem)
+    defer { VecFree(items) }
+    keys: Vectors.Vec(s64)
+    defer { VecFree(keys) }
+    total: s64 = 0
+    for entry: names {
+        full := JoinPath(cache.store, entry)
+        if full.count == 0 { continue }
+        info := Snapshots.PathStatus(full, false)
+        if HasPrefix(entry, ".tmp-") {
+            if info.kind == .File && info.modified < now - StoreStaleSeconds { unused Files.RemoveFile(full) }
+        } else if HasSuffix(entry, StoreSuffix) && info.kind == .File && items.count < 1048575 {
+            if VecPush(items, StoreItem.{full, cast(s64)info.size, info.modified}) {
+                total += cast(s64)info.size
+                full = ""
+            }
+        }
+        Release(full)
+    }
+    if total > cache.budget {
+        for item, index: items[:] { unused VecPush(keys, (item.used << 20) | cast(s64)index) }
+        Sorting.Sort(keys[:])
+        target := cache.budget - cache.budget / 10
+        for key: keys[:] {
+            if total <= target { break }
+            item := items[key & 1048575]
+            if Files.RemoveFile(item.name) { total -= item.size }
+        }
+    }
+    for item: items[:] { Release(item.name) }
+    unused Snapshots.ReplaceFile(marker, "")
 }
 
 ReleaseFingerprints :: (values: *Vectors.Vec(Fingerprint)) {
@@ -964,9 +1289,12 @@ ReleaseFingerprints :: (values: *Vectors.Vec(Fingerprint)) {
 
 Close :: (cache: *BuildCache) {
     if cache == null { return }
+    if cache.published { StoreSweep(cache) }
     ClearNames(*cache.roots)
     VecFree(cache.roots)
     Release(cache.output)
+    Release(cache.alias)
+    Release(cache.store)
     Release(cache.executable)
     ReleaseFingerprints(*cache.files)
     ReleaseFingerprints(*cache.candidates)

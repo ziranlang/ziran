@@ -2,12 +2,76 @@
 #ifndef ZIRAN_SORT_H
 #define ZIRAN_SORT_H
 
+#include <stdint.h>
+#include <stdbool.h>
 #include "zir_slice.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 void sort_SortText(Slice values);
+void sort_sort_Sort_for_s64(Slice values);
+void sort_sort_SortSiftDown_for_s64(Slice values, int64_t root, int64_t end);
+
+/* Small procedures other modules inline; sort.c defines them. */
+#if !defined(__cplusplus) && !defined(ZIRAN_SORT_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
+#include <stdint.h>
+#include <stdbool.h>
+static inline void sort_sort_Sort_for_s64_ziran_inline(Slice values);
+#define sort_sort_Sort_for_s64(...) sort_sort_Sort_for_s64_ziran_inline(__VA_ARGS__)
+static inline void sort_sort_SortSiftDown_for_s64_ziran_inline(Slice values, int64_t root, int64_t end);
+#define sort_sort_SortSiftDown_for_s64(...) sort_sort_SortSiftDown_for_s64_ziran_inline(__VA_ARGS__)
+
+static inline void
+sort_sort_Sort_for_s64_ziran_inline(Slice values)
+{
+    int64_t count = (int64_t)(values).length;
+    int64_t start = count / 2LL;
+    while (start > 0LL) {
+        start = (int64_t)((uint64_t)start - UINT64_C(1));
+        sort_sort_SortSiftDown_for_s64(values, start, count);
+    }
+    int64_t end = count;
+    while (end > 1LL) {
+        end = (int64_t)((uint64_t)end - UINT64_C(1));
+        int64_t saved = ((int64_t *)(values).data)[0];
+        int64_t* value_0 = &(((int64_t *)(values).data)[0]);
+        (*value_0) = ((int64_t *)(values).data)[end];
+        int64_t* value_1 = &(((int64_t *)(values).data)[end]);
+        (*value_1) = saved;
+        sort_sort_SortSiftDown_for_s64(values, 0LL, end);
+    }
+}
+
+static inline void
+sort_sort_SortSiftDown_for_s64_ziran_inline(Slice values, int64_t root, int64_t end)
+{
+    int64_t parent = root;
+    while ((int64_t)(((uint64_t)parent * UINT64_C(2)) + UINT64_C(1)) < end) {
+        int64_t child = (int64_t)(((uint64_t)parent * UINT64_C(2)) + UINT64_C(1));
+        bool value_0 = (int64_t)((uint64_t)child + UINT64_C(1)) < end;
+        if (value_0) {
+            int64_t value_1 = ((int64_t *)(values).data)[child];
+            int64_t value_2 = ((int64_t *)(values).data)[((int64_t)((uint64_t)child + UINT64_C(1)))];
+            value_0 = (value_1 < value_2);
+        }
+        if (value_0) {
+            child = (int64_t)((uint64_t)child + UINT64_C(1));
+        }
+        int64_t value_3 = ((int64_t *)(values).data)[parent];
+        int64_t value_4 = ((int64_t *)(values).data)[child];
+        if (!(value_3 < value_4)) {
+            return;
+        }
+        int64_t saved = ((int64_t *)(values).data)[parent];
+        int64_t* value_5 = &(((int64_t *)(values).data)[parent]);
+        (*value_5) = ((int64_t *)(values).data)[child];
+        int64_t* value_6 = &(((int64_t *)(values).data)[child]);
+        (*value_6) = saved;
+        parent = child;
+    }
+}
+#endif
 
 #ifdef __cplusplus
 }

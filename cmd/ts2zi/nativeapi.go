@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
 
+	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/astnav"
+	"github.com/microsoft/TypeScript/tsc/internal/compiler"
 	"github.com/microsoft/TypeScript/tsc/internal/core"
 	"github.com/microsoft/TypeScript/tsc/internal/module"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
@@ -127,4 +131,76 @@ func readNativeAPI(fs vfs.FS, path string, modules map[string]string) (string, n
 		return fail("invalid checked native language declarations")
 	}
 	return tspath.ToRootedFilePath(api.Globals[0], root).AsString(), importTable, typescriptSources, nil
+}
+
+func projectCallableExports(ctx context.Context, program *compiler.Program, imports nativeImportTable) sourceRewrites {
+	var rewrites sourceRewrites
+	for _, file := range program.GetSourceFiles() {
+		resolutions := imports[file.FileName()]
+		if !file.IsDeclarationFile || len(resolutions) == 0 {
+			continue
+		}
+		opened := make(map[string]bool)
+		for _, statement := range file.Statements.Nodes {
+			if statement.Kind != ast.KindExportDeclaration {
+				continue
+			}
+			export := statement.AsExportDeclaration()
+			if export.ModuleSpecifier != nil && export.ExportClause == nil && !export.IsTypeOnly {
+				opened[export.ModuleSpecifier.Text()] = true
+			}
+		}
+		next := 0
+		rewrite := &sourceRewrite{original: file}
+		for _, statement := range file.Statements.Nodes {
+			if statement.Kind != ast.KindExportDeclaration {
+				continue
+			}
+			export := statement.AsExportDeclaration()
+			if export.ModuleSpecifier == nil || export.ExportClause == nil || export.ExportClause.Kind != ast.KindNamespaceExport {
+				continue
+			}
+			module := export.ModuleSpecifier.Text()
+			if !opened[module] || resolutions[module] == "" {
+				continue
+			}
+			if !authoredProcedureExport(ctx, program, program.GetSourceFile(resolutions[module]), export.ExportClause.Name().Text()) {
+				continue
+			}
+			start := astnav.GetStartOfNode(statement, file, false)
+			rewrite.copy(next, start)
+			for _, char := range []byte(file.Text()[start:statement.End()]) {
+				if char == '\n' || char == '\r' {
+					rewrite.text.WriteByte(char)
+				} else {
+					rewrite.text.WriteByte(' ')
+				}
+			}
+			next = statement.End()
+		}
+		if next != 0 {
+			rewrite.copy(next, len(file.Text()))
+			if rewrites == nil {
+				rewrites = make(sourceRewrites)
+			}
+			rewrites[file.FileName()] = rewrite
+		}
+	}
+	return rewrites
+}
+
+func authoredProcedureExport(ctx context.Context, program *compiler.Program, source *ast.SourceFile, name string) bool {
+	if source == nil || source.IsDeclarationFile {
+		return false
+	}
+	check, done := program.GetTypeCheckerForFile(ctx, source)
+	defer done()
+	if module := check.GetSymbolOfNode(source.AsNode()); module != nil {
+		for _, export := range check.GetExportsOfModule(module) {
+			if export.Name() == name && export.Flags()&ast.SymbolFlagsFunction != 0 {
+				return true
+			}
+		}
+	}
+	return false
 }

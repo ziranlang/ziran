@@ -283,6 +283,11 @@ Outside a project, name the package's module directory instead:
 `--module-path kryon=../kryon/src/ui` serves `kryon/NAME` imports from that
 directory (and only those; repeat it for more directories). A package
 builds the same way in both modes when each export has its module's name.
+Use `--package-map FILE` with standalone `ziran bundle`, `build`, `check`,
+`api`, or `ir` when an export key differs from its source module name. The
+driver passes the resolved map file to the TypeScript checker and the selected
+compiler tool. Use the map generated for the source graph you are building.
+`--project` computes its own map and cannot be combined with `--package-map`.
 With `--project`, `--module-path DIR` adds a folder of generated modules to
 the project's own package only; see
 [generated modules](PACKAGES.md#generated-modules).

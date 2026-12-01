@@ -61,6 +61,9 @@ func main() {
 }
 
 func cliMain() {
+	fix := flag.Bool("fix", false, "plan checked edits to authored native TypeScript")
+	write := flag.Bool("write", false, "write edits planned by --fix")
+	editRoot := flag.String("edit-root", "", "directory whose authored files may be edited by --fix")
 	project := flag.String("project", "", "TypeScript project configuration")
 	root := flag.String("root", "", "TypeScript source root for file arguments")
 	out := flag.String("out", "", "new output directory")
@@ -99,7 +102,7 @@ func cliMain() {
 		return nil
 	})
 	flag.Parse()
-	if *out == "" || (*project != "" && *root != "") || (*root != "" && flag.NArg() == 0) || (*root == "" && *project == "" && flag.NArg() != 0) {
+	if (!*fix && (*write || *editRoot != "" || *out == "")) || (*fix && *out != "") || (*project != "" && *root != "") || (*root != "" && flag.NArg() == 0) || (*root == "" && *project == "" && flag.NArg() != 0) {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -110,13 +113,13 @@ func cliMain() {
 	if *checkTool != "" {
 		checker = []string{*checkTool, "--check-only"}
 	}
-	if err := convert(context.Background(), *project, *root, flag.Args(), checker, *out, *globals, *nativeAPI, *apiTool, nativeModules, native); err != nil {
+	if err := convert(context.Background(), *project, *root, flag.Args(), checker, *out, *globals, *nativeAPI, *apiTool, nativeModules, native, fixOptions{*fix, *write, *editRoot}); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func convert(ctx context.Context, project, root string, sources, checker []string, output, globals, nativeAPI, apiTool string, nativeModules map[string]string, native nativeOptions) error {
+func convert(ctx context.Context, project, root string, sources, checker []string, output, globals, nativeAPI, apiTool string, nativeModules map[string]string, native nativeOptions, fixes fixOptions) error {
 	fs := osvfs.FS()
 	var imports nativeImportTable
 	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
@@ -154,6 +157,9 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 			return err
 		}
 		globals = filepath.ToSlash(globals)
+	}
+	if fixes.enabled {
+		return fixProject(ctx, fs, project, root, sources, globals, imports, nativeModules, fixes)
 	}
 	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules)
 	if err != nil {

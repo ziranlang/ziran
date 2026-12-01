@@ -60,6 +60,9 @@ func (c *converter) discoverManaged() {
 				}
 			}
 			pkg, name := c.foreignSymbol(call.Fun)
+			if managedSortSymbol(pkg, name) {
+				c.managed = &managedConversion{}
+			}
 			if pkg == "fmt" && (name == "Sprintf" || name == "Sprint" || name == "Sprintln" || name == "Errorf") || pkg == "errors" && name == "New" {
 				c.managed = &managedConversion{}
 			}

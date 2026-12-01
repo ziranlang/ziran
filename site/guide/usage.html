@@ -63,6 +63,12 @@ expressions, for nonvariadic methods with at most one result. Empty record
 layouts, complex comma-ok assignment targets and broader method signatures still
 report unsupported diagnostics. Slice capacity and nonempty native slice literals
 remain unfinished.</p>
+<p>Native calls to <code>slices.SortFunc</code>, <code>slices.SortStableFunc</code> and <code>slices.Sort</code>
+use <code>std/go_sort</code>. Comparator adapters preserve the checked element types and
+keep the backing storage and captured state rooted while a comparator allocates.
+The runtime follows Go's comparison order and stable-sort behavior. A nil
+comparator panics only if the sort invokes it; empty and single-element slices
+make no comparator calls.</p>
 <p>Generic, variadic and multiple-result closure calls, named closure results,
 managed globals and captured three-clause loop initializer variables remain
 unsupported and report a diagnostic at the Go source. Ordinary Go library
@@ -1238,6 +1244,17 @@ and float formatting and parsing with <code>*strconv.NumError</code> results, <c
 and <code>IsPrint</code>. A <code>GoBuilder</code> is a zero-ready <code>strings.Builder</code> that grows as
 Go's appends do and hands out its contents without copying; keep it in rooted
 storage, since growth allocates.</p>
+<p><code>std/go_sort</code> sorts in place with Go's own algorithms, pattern-defeating
+quicksort and insertion-block merge sort, so every callback runs in the same
+order, with the same arguments, as in Go. <code>GoSlicesSortFunc</code>,
+<code>GoSlicesSortStableFunc</code> and <code>GoSlicesBinarySearchFunc</code> hand the comparator the
+addresses of the two elements, <code>GoSortSlice</code> and <code>GoSortSliceStable</code> hand
+<code>less</code> two indexes, and <code>GoSortSort</code> and <code>GoSortStable</code> take <code>less</code> and <code>swap</code>
+for a <code>sort.Interface</code>. <code>GoSlicesSort</code> and <code>GoSlicesBinarySearch</code> order
+integers, floats (NaN first) and strings by the element type's kind, and
+<code>GoSortSearch</code> is <code>sort.Search</code>. The caller keeps the slice, the callback's
+environment and the search target rooted; a callback may allocate and collect,
+and a nil one panics only when it is first called.</p>
 <p>A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints <code>panic:</code> and Go's
 runtime message and ends the program with status 2, through <code>Fail</code> on the ZX
@@ -1778,8 +1795,13 @@ A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C 
 and other <code>extern</code> variables from system headers with a scalar or pointer type
 become read-only foreign data declarations; other types keep <code>c2zi.reference</code>,
 and writes fail with <code>c2zi.foreign.data-write</code>. <code>ctime</code> converts as a C call.
-A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local
-initializes it. <code>sizeof</code> on records, unions and arrays of them folds to their
+A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local,
+or a whole field of a record local, initializes it. Record locals are tracked
+per field: element writes to array fields, reads of a union through another
+member of equal size, and writes and reads through a pointer to the record or
+one of its array fields held in a local or in another local's field count
+when that pointer is never reassigned, copied or passed on.
+<code>sizeof</code> on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep <code>c2zi.sizeof.type</code>. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as <code>f32</code>,
 <code>i64</code>, <code>nil</code>, <code>size_of</code> or <code>VecPush</code>, convert with a <code>c2zi_</code> prefix; exported

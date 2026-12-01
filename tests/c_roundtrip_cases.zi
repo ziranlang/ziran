@@ -657,6 +657,48 @@ int main(void) {
 }
 C
         },
+        .{name = "record_local_aliases", code = 42, cgo = true, pipeline = true, engine_import = "libc:memcpy", handwritten = #string C
+#include <string.h>
+struct memory { int *one; double *two; struct memory *mm; };
+typedef struct pair { int a[2]; } pair;
+int main(void) {
+    struct memory dm;
+    int value = 5;
+    dm.one = &value;
+    struct memory *m = &dm;
+    m->two = 0;
+    m->mm = 0;
+    (void)(m);
+    int source[2] = { 30, 1 };
+    pair copy;
+    int *view = (int *)copy.a;
+    memcpy(copy.a, source, sizeof(int) * 2);
+    return *dm.one + view[0] + (dm.mm == 0) + 6;
+}
+C
+        },
+        .{name = "record_partial_writes", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
+#include <string.h>
+typedef struct pair { int a[2]; } pair;
+struct node { int tag; union { int count; unsigned bits; } link; };
+struct star { int sa, sb, sc; };
+struct holder { struct star *target; int count; };
+int main(void) {
+    pair values;
+    values.a[0] = 42;
+    memset(values.a, 0, sizeof(int) * 2);
+    values.a[1] = 9;
+    struct node head;
+    head.link.count = 11;
+    unsigned found = head.link.bits;
+    struct holder in;
+    struct star st;
+    in.target = &st;
+    in.target->sa = 20;
+    return values.a[0] + values.a[1] + (int)found + (head.link.count == 11) + in.target->sa + 1;
+}
+C
+        },
         .{name = "time_text", code = 42, cgo = true, pipeline = true, engine_import = "libc:ctime", handwritten = #string C
 #include <string.h>
 #include <time.h>

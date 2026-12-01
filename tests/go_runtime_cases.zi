@@ -116,6 +116,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     ExpectPass(*test, *routes, "go_runtime_maps_smoke")
     ExpectPass(*test, *routes, "go_runtime_errors_smoke")
     ExpectPass(*test, *routes, "go_runtime_strings_smoke")
+    ExpectPass(*test, *routes, "go_runtime_sort_smoke")
     ExpectPanic(*test, *routes, "go_runtime_maps_panic", "panic: hash of unhashable type: []int")
     ExpectPanic(*test, *routes, "go_runtime_values_panic", "panic: interface conversion: shapes.Plain is not shapes.Shape: missing method Area")
     return ifx test.failed then 1 else 0

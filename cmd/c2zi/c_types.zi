@@ -439,6 +439,7 @@ CTypeLayout :: (c: *CTranslation, type_name: string) -> (size: s64, align: s64) 
     record := CRecordNode(c, type_name)
     if record < 0 {
         size := CSize(c, type_name)
+        for procedure: c.procedure_types { if procedure.name == type_name { size = cast(s64)c.pointer_size } }
         return size, size
     }
     union := CField(c, record, "tagUsed") == "union"

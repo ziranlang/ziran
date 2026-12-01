@@ -60,9 +60,9 @@ CByteCount :: (c: *CTranslation, node: s32) -> (count: s64, ok: bool) {
     return number, valid
 }
 
-CWholeObjectWrite :: (c: *CTranslation, node: s32, id: string) -> bool {
+CMemoryWriteTarget :: (c: *CTranslation, node: s32) -> s32 {
     name := CCallName(c, node)
-    if (name != "memcpy" && name != "memmove" && name != "memset") || CProgramDefinesFunction(c, name) { return false }
+    if (name != "memcpy" && name != "memmove" && name != "memset") || CProgramDefinesFunction(c, name) { return -1 }
     target := CChild(c, node, 1)
     while target >= 0 {
         kind := CNodeKind(c, target)
@@ -75,11 +75,19 @@ CWholeObjectWrite :: (c: *CTranslation, node: s32, id: string) -> bool {
         break
     }
     if target >= 0 && CNodeKind(c, target) == "UnaryOperator" && CField(c, target, "opcode") == "&" { target = CTransparent(c, CChild(c, target)) }
-    if target < 0 || CNodeKind(c, target) != "DeclRefExpr" || CField(c, CRef(c, target), "id") != id { return false }
-    if CVariableReferences(c, node, id) != 1 { return false }
-    size, _ := CTypeLayout(c, CType(c, CTypeName(c, CRef(c, target))))
+    return target
+}
+
+CMemoryWriteCovers :: (c: *CTranslation, node: s32, target: s32) -> bool {
+    size, _ := CTypeLayout(c, CType(c, CTypeName(c, target)))
     count, counted := CByteCount(c, CChild(c, node, 3))
     return size > 0 && counted && count == size
+}
+
+CWholeObjectWrite :: (c: *CTranslation, node: s32, id: string) -> bool {
+    target := CMemoryWriteTarget(c, node)
+    if target < 0 || CNodeKind(c, target) != "DeclRefExpr" || CField(c, CRef(c, target), "id") != id { return false }
+    return CVariableReferences(c, node, id) == 1 && CMemoryWriteCovers(c, node, target)
 }
 
 CVariableReferences :: (c: *CTranslation, node: s32, id: string) -> s64 {
@@ -353,8 +361,7 @@ CRecordInitializationField :: struct { id: string; initialized: bool }
 CUnionMemberSizes :: (c: *CTranslation, record: s32, sizes: *Vec(s64)) -> bool {
     member := CChild(c, record)
     while member >= 0 {
-        type_name := CType(c, CTypeName(c, member))
-        size := CSize(c, type_name)
+        size, _ := CTypeLayout(c, CType(c, CTypeName(c, member)))
         if CNodeKind(c, member) != "FieldDecl" || CFlag(c, member, "isBitfield") || size <= 0 { return false }
         unused VecPush(<<sizes, size)
         member = CNext(c, member)
@@ -481,6 +488,9 @@ CRecordLeavesInitialized :: (fields: []CRecordInitializationField, leaf: string)
     all := true
     for field: fields {
         if field.id == leaf { return field.initialized }
+        ancestor: Vec(u8)
+        BuilderPrint(*ancestor, "%.", field.id)
+        if TextHasPrefix(leaf, TextView(ancestor[:])) { return field.initialized }
         if TextHasPrefix(field.id, needle) {
             any = true
             all = all && field.initialized
@@ -494,10 +504,14 @@ CRecordInitializationReads :: (c: *CTranslation, node: s32, id: string, fields: 
     if CNodeKind(c, value) == "DeclRefExpr" {
         return CField(c, CRef(c, value), "id") != id || CRecordInitializationComplete(fields)
     }
-    if CNodeKind(c, value) == "MemberExpr" && !CFlag(c, value, "isArrow") {
+    kind := CNodeKind(c, value)
+    if kind == "MemberExpr" || kind == "ArraySubscriptExpr" || (kind == "UnaryOperator" && CField(c, value, "opcode") == "*") {
         found: bool = false
         leaf := CRecordMemberPath(c, value, id, *found)
-        if found { return CRecordLeavesInitialized(fields, leaf) }
+        if found {
+            index := ifx kind == "ArraySubscriptExpr" then CChild(c, value, 1) else -1
+            return CRecordLeavesInitialized(fields, leaf) && (index < 0 || CRecordInitializationReads(c, index, id, fields))
+        }
     }
     child := CChild(c, value)
     while child >= 0 {
@@ -527,6 +541,46 @@ CRecordMarkWritten :: (c: *CTranslation, member: s32, id: string, fields: []CRec
         }
     }
     return false
+}
+
+CRecordMarkTree :: (fields: []CRecordInitializationField, path: string) -> bool {
+    prefix: Vec(u8)
+    BuilderPrint(*prefix, "%.", path)
+    marked := false
+    for index: 0..fields.count - 1 {
+        if path == "" || fields[index].id == path || TextHasPrefix(fields[index].id, TextView(prefix[:])) {
+            fields[index].initialized = true
+            marked = true
+        }
+    }
+    return marked
+}
+
+CRecordElementWrite :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> bool {
+    subscript := CTransparent(c, CChild(c, node))
+    if CNodeKind(c, subscript) != "ArraySubscriptExpr" { return false }
+    base := CChild(c, subscript)
+    while base >= 0 && (CNodeKind(c, base) == "ImplicitCastExpr" || CNodeKind(c, base) == "ParenExpr") { base = CChild(c, base) }
+    if base < 0 || CNodeKind(c, base) != "MemberExpr" || CFlag(c, base, "isArrow") { return false }
+    found: bool = false
+    unused CRecordMemberPath(c, base, id, *found)
+    return found && CRecordInitializationReads(c, CChild(c, subscript, 1), id, fields) &&
+        CRecordInitializationReads(c, CChild(c, node, 1), id, fields)
+}
+
+CRecordMemoryWrite :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> s32 {
+    target := CMemoryWriteTarget(c, node)
+    if target < 0 { return 0 }
+    found: bool = false
+    path := CRecordMemberPath(c, target, id, *found)
+    if !found { return 0 }
+    argument := CNext(c, CChild(c, node, 1))
+    while argument >= 0 {
+        if !CRecordInitializationReads(c, argument, id, fields) { return -1 }
+        argument = CNext(c, argument)
+    }
+    if !CMemoryWriteCovers(c, node, target) { return -1 }
+    return ifx CRecordMarkTree(fields, path) then 1 else -1
 }
 
 CRecordCapturedWrite :: (c: *CTranslation, declaration: s32, id: string) -> (member: s32, assignment: s32) {
@@ -585,9 +639,15 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
         for index: 0..fields.count - 1 { fields[index].initialized = left[index].initialized && right[index].initialized }
         return true
     }
+    if kind == "CallExpr" {
+        written := CRecordMemoryWrite(c, value, id, fields)
+        if written != 0 { return written > 0 }
+    }
+    if kind == "BinaryOperator" && CField(c, value, "opcode") == "=" && CRecordElementWrite(c, value, id, fields) { return true }
+    if CRecordAliasRegister(c, value, id) { return true }
     if kind == "BinaryOperator" && CField(c, value, "opcode") == "=" {
         member := CTransparent(c, CChild(c, value))
-        if CNodeKind(c, member) == "MemberExpr" && !CFlag(c, member, "isArrow") {
+        if CNodeKind(c, member) == "MemberExpr" {
             found: bool = false
             unused CRecordMemberPath(c, member, id, *found)
             if found {
@@ -609,7 +669,7 @@ CUnionEqualMembers :: (c: *CTranslation, record: s32) -> bool {
     size: s64 = -1
     count: s64 = 0
     while member >= 0 {
-        member_size := CSize(c, CType(c, CTypeName(c, member)))
+        member_size, _ := CTypeLayout(c, CType(c, CTypeName(c, member)))
         if CNodeKind(c, member) != "FieldDecl" || CFlag(c, member, "isBitfield") || member_size <= 0 { return false }
         if size < 0 { size = member_size }
         else if member_size != size { return false }
@@ -627,6 +687,12 @@ CRecordFieldKind :: (c: *CTranslation, field: s32, type_name: string) -> (scalar
     scalar := CIsInteger(type_name) || type_name == "bool" || type_name == "float32" || type_name == "float64" ||
         TextHasPrefix(type_name, "*") || procedure
     if scalar { return true, false, -1 }
+    if TextHasPrefix(type_name, "[") {
+        element := type_name[TextFind(type_name, "]") + 1:]
+        element_scalar, _, _ := CRecordFieldKind(c, field, element)
+        size, _ := CTypeLayout(c, type_name)
+        return element_scalar && size > 0, false, -1
+    }
     nested := CRecordNode(c, type_name)
     if nested >= 0 && CField(c, nested, "tagUsed") == "union" && CUnionEqualMembers(c, nested) { return false, true, -1 }
     if nested >= 0 && CField(c, nested, "tagUsed") == "struct" { return false, false, nested }
@@ -659,10 +725,130 @@ CRecordCollectFields :: (c: *CTranslation, record: s32, prefix: string, fields: 
     return true
 }
 
+CMemberKey :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "DeclRefExpr" { return CReferenceId(c, value) }
+    if CNodeKind(c, value) != "MemberExpr" || CFlag(c, value, "isArrow") { return "" }
+    base := CMemberKey(c, CChild(c, value))
+    if base == "" { return "" }
+    key: Vec(u8)
+    BuilderPrint(*key, "%.%", base, CField(c, value, "referencedMemberDecl"))
+    return BuilderFinish(key)
+}
+
+CKeyCovers :: (outer: string, inner: string) -> bool {
+    return inner != "" && TextHasPrefix(outer, inner) && (outer.count == inner.count || outer[inner.count] == #char ".")
+}
+
+CAliasSource :: (c: *CTranslation, node: s32, id: string) -> (path: string, ok: bool) {
+    value := node
+    while value >= 0 {
+        kind := CNodeKind(c, value)
+        cast_kind := CField(c, value, "castKind")
+        if kind == "ParenExpr" || ((kind == "ImplicitCastExpr" || kind == "CStyleCastExpr") &&
+            (cast_kind == "BitCast" || cast_kind == "NoOp" || cast_kind == "ArrayToPointerDecay")) {
+            value = CChild(c, value)
+            continue
+        }
+        break
+    }
+    if value < 0 { return "", false }
+    decayed := CNodeKind(c, value) == "MemberExpr" && TextHasPrefix(CType(c, CTypeName(c, value)), "[")
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "&" { value = CChild(c, value) }
+    else if !decayed { return "", false }
+    found: bool = false
+    path := CRecordMemberPath(c, value, id, *found)
+    return path, found
+}
+
+CAliasFind :: (c: *CTranslation, node: s32) -> s64 {
+    key := CMemberKey(c, node)
+    if key == "" { return -1 }
+    for index: 0..c.record_aliases.count - 1 { if c.record_aliases[index].key == key { return index } }
+    return -1
+}
+
+CRecordAliasRoot :: (c: *CTranslation, node: s32, key: string, id: string) -> bool {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    op := CField(c, value, "opcode")
+    if kind == "CStyleCastExpr" && CField(c, value, "castKind") == "ToVoid" && CKeyCovers(key, CMemberKey(c, CChild(c, value))) { return true }
+    if (kind == "MemberExpr" && CFlag(c, value, "isArrow")) || kind == "ArraySubscriptExpr" || (kind == "UnaryOperator" && op == "*") {
+        if CMemberKey(c, CChild(c, value)) == key {
+            index := CNext(c, CChild(c, value))
+            return index < 0 || CRecordAliasRoot(c, index, key, id)
+        }
+    }
+    if kind == "MemberExpr" && !CFlag(c, value, "isArrow") && CMemberKey(c, value) != "" && !CKeyCovers(CMemberKey(c, value), key) { return true }
+    if kind == "DeclRefExpr" && CKeyCovers(key, CReferenceId(c, value)) { return false }
+    if kind == "MemberExpr" && CKeyCovers(key, CMemberKey(c, value)) { return false }
+    writes := kind == "CompoundAssignOperator" || (kind == "BinaryOperator" && op == "=") || (kind == "UnaryOperator" && (op == "++" || op == "--"))
+    if writes && CKeyCovers(key, CMemberKey(c, CChild(c, value))) {
+        if kind != "BinaryOperator" || op != "=" { return false }
+        _, aliased := CAliasSource(c, CChild(c, value, 1), id)
+        return aliased && CRecordAliasRoot(c, CChild(c, value, 1), key, id)
+    }
+    child := CChild(c, value)
+    while child >= 0 {
+        if !CRecordAliasRoot(c, child, key, id) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CRecordAliasRegister :: (c: *CTranslation, node: s32, id: string) -> bool {
+    value := CTransparent(c, node)
+    target: s32 = -1
+    source: s32 = -1
+    key := ""
+    if CNodeKind(c, value) == "BinaryOperator" && CField(c, value, "opcode") == "=" {
+        target = CTransparent(c, CChild(c, value))
+        key = CMemberKey(c, target)
+        source = CChild(c, value, 1)
+    } else if CNodeKind(c, value) == "DeclStmt" {
+        local := CChild(c, value)
+        if local < 0 || CNext(c, local) >= 0 || CNodeKind(c, local) != "VarDecl" || CChild(c, local) < 0 { return false }
+        if CField(c, local, "storageClass") != "" { return false }
+        key = CField(c, local, "id")
+        source = CChild(c, local)
+    }
+    if key == "" || source < 0 { return false }
+    path, aliased := CAliasSource(c, source, id)
+    if !aliased { return false }
+    if target >= 0 {
+        root := target
+        while CNodeKind(c, root) == "MemberExpr" { root = CTransparent(c, CChild(c, root)) }
+        variable := CRef(c, root)
+        if CReferenceId(c, root) == id || CGlobalVariable(c, CField(c, variable, "name")) >= 0 ||
+            CField(c, variable, "storageClass") != "" { return false }
+    }
+    if !CRecordAliasRoot(c, c.declaration, key, id) { return false }
+    for alias: c.record_aliases { if alias.key == key { return false } }
+    unused VecPush(c.record_aliases, .{key = key, base = path})
+    return true
+}
+
+CAliasPath :: (base: string, segment: string) -> string {
+    if base == "" { return segment }
+    if segment == "" { return base }
+    joined: Vec(u8)
+    BuilderPrint(*joined, "%.%", base, segment)
+    return BuilderFinish(joined)
+}
+
 CRecordMemberPath :: (c: *CTranslation, node: s32, id: string, found: *bool) -> string {
     value := CTransparent(c, node)
     if CNodeKind(c, value) == "DeclRefExpr" && CReferenceId(c, value) == id { <<found = true; return "" }
-    if CNodeKind(c, value) != "MemberExpr" || CFlag(c, value, "isArrow") { return "" }
+    kind := CNodeKind(c, value)
+    if (kind == "MemberExpr" && CFlag(c, value, "isArrow")) || kind == "ArraySubscriptExpr" ||
+        (kind == "UnaryOperator" && CField(c, value, "opcode") == "*") {
+        alias := CAliasFind(c, CChild(c, value))
+        if alias < 0 { return "" }
+        <<found = true
+        segment := ifx kind == "MemberExpr" then CField(c, value, "referencedMemberDecl") else ""
+        return CAliasPath(c.record_aliases[alias].base, segment)
+    }
+    if CNodeKind(c, value) != "MemberExpr" { return "" }
     prefix := CRecordMemberPath(c, CChild(c, value), id, found)
     if !<<found { return "" }
     segment := CField(c, value, "referencedMemberDecl")
@@ -681,6 +867,8 @@ CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) 
     defer VecFree(fields)
     if !CRecordCollectFields(c, record, "", *fields) || fields.count == 0 { return false }
     id := CField(c, local, "id")
+    VecClear(c.record_aliases)
+    defer VecClear(c.record_aliases)
     statement := CNext(c, declaration)
     while statement >= 0 {
         member, assigned := CRecordCapturedWrite(c, statement, id)

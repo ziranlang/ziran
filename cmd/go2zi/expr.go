@@ -780,6 +780,9 @@ func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
 }
 
 func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
+	if text, ok := c.managedSort(e, pkg, symbol); ok {
+		return text
+	}
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 || len(e.Args) != sig.Params().Len() {
 		return c.fail(e, "Go call %s.%s needs checked variadic, generic, or multiple-result bindings", pkg, symbol)
@@ -807,6 +810,9 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 }
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	if text, ok := c.managedSort(e, pkg, symbol); ok {
+		return text
+	}
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 {
 		return c.fail(e, "Go call %s.%s needs a typed variadic or generic binding", pkg, symbol)

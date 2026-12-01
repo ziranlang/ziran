@@ -72,6 +72,13 @@ layouts, complex comma-ok assignment targets and broader method signatures still
 report unsupported diagnostics. Slice capacity and nonempty native slice literals
 remain unfinished.
 
+Native calls to `slices.SortFunc`, `slices.SortStableFunc` and `slices.Sort`
+use `std/go_sort`. Comparator adapters preserve the checked element types and
+keep the backing storage and captured state rooted while a comparator allocates.
+The runtime follows Go's comparison order and stable-sort behavior. A nil
+comparator panics only if the sort invokes it; empty and single-element slices
+make no comparator calls.
+
 Generic, variadic and multiple-result closure calls, named closure results,
 managed globals and captured three-clause loop initializer variables remain
 unsupported and report a diagnostic at the Go source. Ordinary Go library
@@ -1424,6 +1431,18 @@ and `IsPrint`. A `GoBuilder` is a zero-ready `strings.Builder` that grows as
 Go's appends do and hands out its contents without copying; keep it in rooted
 storage, since growth allocates.
 
+`std/go_sort` sorts in place with Go's own algorithms, pattern-defeating
+quicksort and insertion-block merge sort, so every callback runs in the same
+order, with the same arguments, as in Go. `GoSlicesSortFunc`,
+`GoSlicesSortStableFunc` and `GoSlicesBinarySearchFunc` hand the comparator the
+addresses of the two elements, `GoSortSlice` and `GoSortSliceStable` hand
+`less` two indexes, and `GoSortSort` and `GoSortStable` take `less` and `swap`
+for a `sort.Interface`. `GoSlicesSort` and `GoSlicesBinarySearch` order
+integers, floats (NaN first) and strings by the element type's kind, and
+`GoSortSearch` is `sort.Search`. The caller keeps the slice, the callback's
+environment and the search target rooted; a callback may allocate and collect,
+and a nil one panics only when it is first called.
+
 A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints `panic: ` and Go's
 runtime message and ends the program with status 2, through `Fail` on the ZX
@@ -1995,8 +2014,13 @@ A `FILE *` converts to an opaque `*void` handle for the C stream functions
 and other `extern` variables from system headers with a scalar or pointer type
 become read-only foreign data declarations; other types keep `c2zi.reference`,
 and writes fail with `c2zi.foreign.data-write`. `ctime` converts as a C call.
-A `memcpy`, `memmove` or `memset` whose constant length covers a whole local
-initializes it. `sizeof` on records, unions and arrays of them folds to their
+A `memcpy`, `memmove` or `memset` whose constant length covers a whole local,
+or a whole field of a record local, initializes it. Record locals are tracked
+per field: element writes to array fields, reads of a union through another
+member of equal size, and writes and reads through a pointer to the record or
+one of its array fields held in a local or in another local's field count
+when that pointer is never reassigned, copied or passed on.
+`sizeof` on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,
 `i64`, `nil`, `size_of` or `VecPush`, convert with a `c2zi_` prefix; exported

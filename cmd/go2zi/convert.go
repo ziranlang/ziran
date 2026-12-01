@@ -39,6 +39,7 @@ type module struct {
 	simd           bool
 	retained       []*module
 	body           positionBuffer
+	externLines    map[string][]token.Position
 }
 
 type enumMember struct {
@@ -46,6 +47,7 @@ type enumMember struct {
 }
 
 type converter struct {
+	managed         *managedConversion
 	position        token.Position
 	lineMaps        map[string]moduleLines
 	boundMethods    map[types.Object]boundMethod
@@ -727,13 +729,18 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 	if err := c.index(entryName); err != nil {
 		return nil, result, err
 	}
+	c.discoverManaged()
 	result.Package = c.pkg.Name()
 	if c.entry != nil {
 		b, ok := c.bindings[c.entry]
 		if !ok {
 			return nil, result, fmt.Errorf("could not recover the executable entry")
 		}
-		result.Entry = strings.TrimSuffix(b.module.source, ".zi") + ":" + b.name
+		name := b.name
+		if c.managed != nil {
+			name = c.managed.entry
+		}
+		result.Entry = strings.TrimSuffix(b.module.source, ".zi") + ":" + name
 	}
 	for _, file := range c.files {
 		m := c.modules[file]
@@ -741,6 +748,9 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			continue
 		}
 		c.active = m
+		if c.managed != nil {
+			m.moduleImports = append(m.moduleImports, "go_managed_context", "go_runtime", "go_runtime_values", "go_fmt", "go_runtime_platform")
+		}
 		if m.host != nil {
 			c.hostDeclarations(m.host, &m.body)
 		}
@@ -778,12 +788,25 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			}
 		}
 	}
+	if c.managed != nil && c.entry == nil {
+		for _, file := range c.files {
+			for _, decl := range file.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.IsExported() {
+					return nil, result, located("go2zi.managed_export", c.fset.Position(fn.Pos()), "ordinary Go export "+fn.Name.Name+" over managed code needs a lifetime adapter; native callers must own and pass an execution session")
+				}
+			}
+		}
+	}
 	c.position = token.Position{}
 	c.restoreMapTemplates()
 	c.restoreResultTemplate()
 	c.restoreVectorTemplates()
 	c.retainEmptyModules()
 	files := make(map[string][]byte)
+	if c.managed != nil {
+		files["go_managed_context.zi"] = c.managedModule()
+		result.Sources = append(result.Sources, "go_managed_context.zi")
+	}
 	for _, file := range c.files {
 		m := c.modules[file]
 		if m == nil {
@@ -849,12 +872,19 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		if out.Len() > 0 {
 			out.WriteByte('\n')
 		}
+		lines := make([]token.Position, strings.Count(out.String(), "\n"))
+		for _, external := range m.externs {
+			start := len(lines)
+			lines = append(lines, make([]token.Position, strings.Count(external, "\n")+1)...)
+			copy(lines[start:], m.externLines[external])
+			out.WriteString(external + "\n")
+		}
 		if len(m.externs) > 0 {
-			out.WriteString(strings.Join(m.externs, "\n") + "\n\n")
+			out.WriteByte('\n')
+			lines = append(lines, token.Position{})
 		}
 		body := m.body.String()
 		trimmed := strings.TrimSpace(body)
-		lines := make([]token.Position, strings.Count(out.String(), "\n"))
 		skipped := strings.Count(body[:strings.Index(body, trimmed)], "\n")
 		lines = append(lines, m.body.lines[min(skipped, len(m.body.lines)):]...)
 		out.WriteString(trimmed + "\n")
@@ -997,10 +1027,17 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 	case *types.Slice:
 		return "[]" + c.typename(t.Elem(), node)
 	case *types.Signature:
+		if c.managed != nil && !c.active.generated {
+			return c.managedFunctionType(t, node)
+		}
+
 		if t.Variadic() || t.Results().Len() > 1 || t.TypeParams().Len() != 0 {
 			return c.fail(node, "Go procedure value has unsupported variadic, result or generic semantics")
 		}
 		var params []string
+		if c.managed != nil {
+			params = append(params, "*GoManagedExecution")
+		}
 		for i := 0; i < t.Params().Len(); i++ {
 			params = append(params, c.typename(t.Params().At(i).Type(), node))
 		}
@@ -1018,6 +1055,9 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 	case *types.Named:
 		obj := t.Obj()
 		if obj.Pkg() == nil && obj.Name() == "error" {
+			if c.managed != nil {
+				return "GoIface"
+			}
 			c.native = true
 			c.active.stdlib["go_types"] = true
 			return "Error"
@@ -1038,6 +1078,9 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		return c.typename(types.Unalias(t), node)
 	case *types.Interface:
 		if t.Empty() {
+			if c.managed != nil {
+				return "GoAny"
+			}
 			c.native = true
 			c.active.stdlib["go_types"] = true
 			return "Any"

@@ -1,0 +1,343 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/types"
+	"strings"
+)
+
+type managedConversion struct {
+	cells     map[types.Object]bool
+	functions []managedFunctionType
+	types     []managedType
+	frames    []string
+	frame     *managedFrame
+	entry     string
+}
+type managedType struct {
+	typ                           types.Type
+	name, base, kind, equal, hash string
+	elem                          string
+	direct                        bool
+}
+type managedFrame struct {
+	name     string
+	slots    int
+	bindings map[types.Object]int
+	heap     map[types.Object]bool
+}
+
+func (c *converter) discoverManaged() {
+	for _, f := range c.files {
+		if c.modules[f] == nil || c.modules[f].generated {
+			continue
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			if _, ok := n.(*ast.FuncLit); ok {
+				c.managed = &managedConversion{}
+			}
+			if exp, ok := n.(ast.Expr); ok {
+				if t := c.info.TypeOf(exp); t != nil {
+					if _, ok := t.Underlying().(*types.Interface); ok {
+						c.managed = &managedConversion{}
+					}
+				}
+			}
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			if sig, ok := c.info.TypeOf(call.Fun).(*types.Signature); ok && sig.Variadic() && !call.Ellipsis.IsValid() && len(call.Args) >= sig.Params().Len() {
+				if fn, ok := c.info.Uses[ident(call.Fun)].(*types.Func); ok && fn.Pkg() == c.pkg {
+					c.managed = &managedConversion{}
+				}
+			}
+			pkg, name := c.foreignSymbol(call.Fun)
+			if pkg == "fmt" && (name == "Sprintf" || name == "Sprint" || name == "Sprintln" || name == "Errorf") || pkg == "errors" && name == "New" {
+				c.managed = &managedConversion{}
+			}
+			return true
+		})
+	}
+	if c.managed != nil && c.entry != nil {
+		b := c.bindings[c.entry]
+		c.managed.entry = b.name
+		b.name = c.fresh("go_managed_body_")
+		c.bindings[c.entry] = b
+	}
+}
+func (c *converter) managedType(t types.Type, node ast.Node) string {
+	t = types.Default(types.Unalias(t))
+	for _, d := range c.managed.types {
+		if types.Identical(d.typ, t) {
+			return d.name
+		}
+	}
+	if pointer, ok := t.Underlying().(*types.Pointer); ok {
+		if _, ok := pointer.Elem().Underlying().(*types.Basic); !ok {
+			return c.fail(node, "managed pointer %s needs a traced aggregate descriptor", t)
+		}
+		elem := c.managedType(pointer.Elem(), node)
+		d := managedType{typ: t, name: fmt.Sprintf("type_%d", len(c.managed.types)), base: "*void", kind: "Pointer", equal: "Word", hash: "Word", elem: elem, direct: true}
+		c.managed.types = append(c.managed.types, d)
+		return d.name
+	}
+	basic, ok := t.Underlying().(*types.Basic)
+	if !ok {
+		return c.fail(node, "managed interface boxing for %s needs a traced aggregate descriptor", t)
+	}
+	d := managedType{typ: t, name: fmt.Sprintf("type_%d", len(c.managed.types)), base: c.typename(basic, node)}
+	switch basic.Kind() {
+	case types.Bool:
+		d.kind = "Bool"
+		d.equal = "Bits8"
+	case types.Int:
+		d.kind = "Int"
+		d.equal = "Bits64"
+	case types.Int8:
+		d.kind = "Int8"
+		d.equal = "Bits8"
+	case types.Int16:
+		d.kind = "Int16"
+		d.equal = "Bits16"
+	case types.Int32:
+		d.kind = "Int32"
+		d.equal = "Bits32"
+	case types.Int64:
+		d.kind = "Int64"
+		d.equal = "Bits64"
+	case types.Uint:
+		d.kind = "Uint"
+		d.equal = "Bits64"
+	case types.Uint8:
+		d.kind = "Uint8"
+		d.equal = "Bits8"
+	case types.Uint16:
+		d.kind = "Uint16"
+		d.equal = "Bits16"
+	case types.Uint32:
+		d.kind = "Uint32"
+		d.equal = "Bits32"
+	case types.Uint64:
+		d.kind = "Uint64"
+		d.equal = "Bits64"
+	case types.Float32:
+		d.kind = "Float32"
+		d.equal = "Float32"
+	case types.Float64:
+		d.kind = "Float64"
+		d.equal = "Float64"
+	case types.String:
+		d.kind = "String"
+		d.equal = "String"
+	default:
+		return c.fail(node, "managed scalar boxing for %s is not implemented", t)
+	}
+	d.hash = d.equal
+	c.managed.types = append(c.managed.types, d)
+	return d.name
+}
+func (c *converter) managedSlot() int { return c.managedReserve(1) }
+func (c *converter) managedFormat(call *ast.CallExpr) (string, bool) {
+	if c.managed == nil {
+		return "", false
+	}
+	pkg, name := c.foreignSymbol(call.Fun)
+	runtime := ""
+	fixed := 0
+	result := "string"
+	switch {
+	case pkg == "fmt":
+		switch name {
+		case "Sprintf":
+			runtime = "GoSprintf"
+			fixed = 1
+		case "Sprint":
+			runtime = "GoSprint"
+		case "Sprintln":
+			runtime = "GoSprintln"
+		case "Errorf":
+			runtime = "GoErrorf"
+			fixed = 1
+			result = "GoIface"
+		}
+	case pkg == "errors" && name == "New":
+		runtime = "GoErrorsNew"
+		fixed = 1
+		result = "GoIface"
+	}
+	if runtime == "" {
+		return "", false
+	}
+	if c.managed.frame == nil {
+		return c.fail(call, "managed formatting requires an execution context"), true
+	}
+	if call.Ellipsis.IsValid() {
+		var args = []string{"*__go_execution.gc"}
+		for i, arg := range call.Args {
+			if i < fixed {
+				args = append(args, c.exprAs(arg, types.Typ[types.String]))
+				continue
+			}
+			slice, ok := c.info.TypeOf(arg).Underlying().(*types.Slice)
+			if !ok {
+				return c.fail(arg, "format spread requires an interface slice"), true
+			}
+			inter, ok := slice.Elem().Underlying().(*types.Interface)
+			if !ok || !inter.Empty() {
+				return c.fail(arg, "format spread requires an empty-interface slice"), true
+			}
+			args = append(args, c.managedRoot(c.expr(arg), c.info.TypeOf(arg)))
+		}
+		return runtime + "(" + strings.Join(args, ", ") + ")", true
+	}
+	helper := c.fresh("GoManagedFormat_")
+	params := []string{"__go_execution: *GoManagedExecution"}
+	args := []string{"__go_execution"}
+	var desc []string
+	for i, arg := range call.Args {
+		t := types.Default(c.info.TypeOf(arg))
+		typ := "string"
+		if i >= fixed {
+			typ = c.typename(t, arg)
+			if inter, ok := t.Underlying().(*types.Interface); ok {
+				if inter.Empty() {
+					desc = append(desc, "@any")
+				} else {
+					desc = append(desc, "@iface")
+				}
+			} else {
+				desc = append(desc, c.managedType(t, arg))
+			}
+		}
+		params = append(params, fmt.Sprintf("arg_%d: %s", i, typ))
+		args = append(args, c.expr(arg))
+	}
+	var body strings.Builder
+	fmt.Fprintf(&body, "%s :: (%s) -> %s {\n gc := *__go_execution.gc\n", helper, strings.Join(params, ", "), result)
+	n := len(desc)
+	layoutField := c.fresh("fmt_layout_")
+	c.managed.frames = append(c.managed.frames, layoutField)
+	fmt.Fprintf(&body, " if __go_execution.%s < 0 {\n", layoutField)
+	fmt.Fprintf(&body, " layout := GoLayoutBegin(*gc.registry, %d * cast(s64)size_of(usize), cast(s64)size_of(usize))\n", n+1)
+	for i := 0; i <= n; i++ {
+		fmt.Fprintf(&body, " GoLayoutPointer(*gc.registry, layout, %d * cast(s64)size_of(usize))\n", i)
+	}
+	fmt.Fprintf(&body, " unused GoLayoutEnd(*gc.registry, layout)\n __go_execution.%s = layout\n }\n frame := GoFrameOpen(gc, __go_execution.%s)\n defer GoFrameClose(gc, frame)\n", layoutField, layoutField)
+	if n > 0 {
+		fmt.Fprintf(&body, " data := cast(*GoAny)GoNewElements(gc, GoLayoutAny(gc), %d)\n GoFrameSet(gc, frame, 0, cast(*void)data)\n", n)
+		for i, d := range desc {
+			if d == "@any" || d == "@iface" {
+				value := fmt.Sprintf("arg_%d", i+fixed)
+				if d == "@iface" {
+					value = "GoAnyOf(" + value + ")"
+				}
+				fmt.Fprintf(&body, " data[%d] = %s\n", i, value)
+				continue
+			}
+			typ := c.managed.types[0].base
+			for _, item := range c.managed.types {
+				if item.name == d {
+					typ = item.base
+					break
+				}
+			}
+			direct := false
+			for _, item := range c.managed.types {
+				if item.name == d {
+					direct = item.direct
+					break
+				}
+			}
+			if direct {
+				fmt.Fprintf(&body, " data[%d] = .{type = *__go_execution.%s, data = cast(*void)arg_%d}\n", i, d, i+fixed)
+				continue
+			}
+			fmt.Fprintf(&body, " box_%d := GoBox(gc, *__go_execution.%s)\n GoFrameSet(gc, frame, %d * cast(s64)size_of(usize), box_%d)\n GoManagedCopy(box_%d, cast(*void)*arg_%d, cast(s64)size_of(%s))\n data[%d] = .{type = *__go_execution.%s, data = box_%d}\n", i, d, i+1, i, i, i+fixed, typ, i, d, i)
+		}
+	}
+	var invoke []string
+	invoke = append(invoke, "gc")
+	if fixed == 1 {
+		invoke = append(invoke, "arg_0")
+	}
+	if runtime != "GoErrorsNew" {
+		if n > 0 {
+			invoke = append(invoke, fmt.Sprintf("data[:%d]", n))
+		} else {
+			body.WriteString(" empty: []GoAny\n")
+			invoke = append(invoke, "empty")
+		}
+	}
+	fmt.Fprintf(&body, " return %s(%s)\n}", runtime, strings.Join(invoke, ", "))
+	c.active.externs = append(c.active.externs, body.String())
+	return helper + "(" + strings.Join(args, ", ") + ")", true
+}
+func (c *converter) managedModule() []byte {
+	var b strings.Builder
+	b.WriteString("#import \"go_runtime\"\n#import \"go_runtime_values\"\n#import \"go_fmt\"\n#import \"go_runtime_platform\"\nGoManagedExecution :: struct {\n gc: GoContext\n")
+	for _, d := range c.managed.types {
+		fmt.Fprintf(&b, " %s: GoType\n", d.name)
+	}
+	for _, f := range c.managed.frames {
+		fmt.Fprintf(&b, " %s: s32\n", f)
+	}
+	b.WriteString("}\nGoManagedBegin :: (execution: *GoManagedExecution) {\n gc := *execution.gc\n GoContextInit(gc)\n")
+	for _, f := range c.managed.frames {
+		fmt.Fprintf(&b, " execution.%s = -1\n", f)
+	}
+	for _, d := range c.managed.types {
+		key := types.TypeString(d.typ, func(p *types.Package) string { return p.Path() })
+		name := types.TypeString(d.typ, func(p *types.Package) string { return p.Name() })
+		fmt.Fprintf(&b, " execution.%s.key = %s\n execution.%s.name = %s\n execution.%s.kind = .%s\n execution.%s.size = cast(s64)size_of(%s)\n", d.name, quote(key), d.name, quote(name), d.name, d.kind, d.name, d.base)
+		if d.direct {
+			fmt.Fprintf(&b, " execution.%s.layout = GoLayoutBegin(*gc.registry, cast(s64)size_of(*void), cast(s64)size_of(*void))\n GoLayoutPointer(*gc.registry, execution.%s.layout, 0)\n if !GoLayoutEnd(*gc.registry, execution.%s.layout) { GoFatalAbort(\"Go collector: invalid generated pointer storage\") }\n execution.%s.direct = true\n execution.%s.elem = *execution.%s\n", d.name, d.name, d.name, d.name, d.name, d.elem)
+		} else if d.kind == "String" {
+			fmt.Fprintf(&b, " execution.%s.layout = GoLayoutString(gc)\n", d.name)
+		} else {
+			fmt.Fprintf(&b, " execution.%s.layout = GoLayoutBegin(*gc.registry, cast(s64)size_of(%s), cast(s64)size_of(%s))\n unused GoLayoutEnd(*gc.registry, execution.%s.layout)\n", d.name, d.base, d.base, d.name)
+		}
+		fmt.Fprintf(&b, " execution.%s.equal = GoEqual%s\n execution.%s.hash = GoHash%s\n", d.name, d.equal, d.name, d.hash)
+		if d.kind == "Int" || d.kind == "Uint" {
+			fmt.Fprintf(&b, " if size_of(%s) == 4 { execution.%s.equal = GoEqualBits32; execution.%s.hash = GoHashBits32 }\n", d.base, d.name, d.name)
+		}
+		fmt.Fprintf(&b, " GoTypeRegister(gc, *execution.%s)\n", d.name)
+	}
+	b.WriteString("}\nGoManagedCopy :: (output: *void, input: *void, count: s64) {\n target := cast(*u8)output\n source := cast(*u8)input\n for i: cast(s64)0..count - 1 { target[i] = source[i] }\n}\nGoManagedRootString :: (execution: *GoManagedExecution, frame: s64, slot: s64, value: string) -> string {\n GoFrameSet(*execution.gc, frame, slot * cast(s64)size_of(usize), GoStringData(value))\n return value\n}\n")
+	return []byte(b.String())
+}
+
+func (c *converter) managedPack(call *ast.CallExpr, slice types.Type, values []ast.Expr) string {
+	if c.managed == nil || c.managed.frame == nil {
+		return c.fail(call, "variadic argument packs require an owned execution context")
+	}
+	element := slice.Underlying().(*types.Slice).Elem()
+	layout := ""
+	if inter, ok := element.Underlying().(*types.Interface); ok && inter.Empty() {
+		layout = "GoLayoutAny(*__go_execution.gc)"
+	} else {
+		layout = "__go_execution." + c.managedType(element, call) + ".layout"
+	}
+	typ := c.typename(element, call)
+	helper := c.fresh("GoManagedPack_")
+	params := []string{"__go_execution: *GoManagedExecution", "frame: s64", "slot: s64"}
+	args := []string{"__go_execution", "__go_frame", fmt.Sprint(c.managedSlot())}
+	for i, v := range values {
+		params = append(params, fmt.Sprintf("arg_%d: %s", i, typ))
+		args = append(args, c.exprAs(v, element))
+	}
+	var body strings.Builder
+	fmt.Fprintf(&body, "%s :: (%s) -> []%s {\n data := cast(*%s)GoNewElements(*__go_execution.gc, %s, %d)\n GoFrameSet(*__go_execution.gc, frame, slot * cast(s64)size_of(usize), cast(*void)data)\n", helper, strings.Join(params, ", "), typ, typ, layout, len(values))
+	for i := range values {
+		fmt.Fprintf(&body, " GoManagedCopy(cast(*void)*data[%d], cast(*void)*arg_%d, cast(s64)size_of(%s))\n", i, i, typ)
+	}
+	fmt.Fprintf(&body, " return data[:%d]\n}", len(values))
+	c.active.externs = append(c.active.externs, body.String())
+	return helper + "(" + strings.Join(args, ", ") + ")"
+}
+
+func entryScalar(t types.Type) bool {
+	b, ok := t.Underlying().(*types.Basic)
+	return ok && b.Info()&(types.IsBoolean|types.IsInteger|types.IsFloat) != 0
+}

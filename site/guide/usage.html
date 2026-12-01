@@ -47,8 +47,22 @@ same toolchain's headers and runtime. Ordinary application builds use their
 pinned toolchain; this option does not rewrite the project or lock.</p>
 <p>The backend drivers share the frontend and checked IR. <code>make install-user</code>
 installs those tools. The standalone <code>go2zi</code> tool converts a Go package into
-editable <code>.zi</code> source.
-<code>ziran fmt</code> formats Ziran source. <code>ziran guide</code> prints a short reference from the
+editable <code>.zi</code> source.</p>
+<p>Native Go conversion supports function values with zero or one unnamed result,
+including returned, copied, nested and recursive closures. Captures share
+collector-traced variable cells. Bound method values preserve value receiver
+snapshots or pointer receiver identity; captured and address-taken range
+variables declared with <code>:=</code> get a fresh cell on each iteration. Managed <code>fmt</code>
+string construction and empty-interface argument packs use the Go runtime
+values layer.</p>
+<p>Generic, variadic and multiple-result closure calls, named closure results,
+managed globals and captured three-clause loop initializer variables remain
+unsupported and report a diagnostic at the Go source. Ordinary Go library
+exports over managed code report <code>go2zi.managed_export</code>: native bindings need
+an explicit caller-owned execution session, and returned managed values must
+remain within that session's lifetime. The session binding adapter is not yet
+implemented. Full Go package and tsgo conversion remain unfinished.</p>
+<p><code>ziran fmt</code> formats Ziran source. <code>ziran guide</code> prints a short reference from the
 installed compiler, including current safety and target limits.
 <code>ziran capabilities --target=go --json</code> reports a versioned machine-readable
 target summary; see the <a href="capabilities.html">capability schema</a>.

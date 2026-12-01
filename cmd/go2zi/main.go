@@ -577,6 +577,15 @@ func (b *positionBuffer) WriteByte(value byte) error {
 	return b.Buffer.WriteByte(value)
 }
 
+func writePositioned(out io.Writer, body *positionBuffer) {
+	if mapped, ok := out.(*positionBuffer); ok {
+		mapped.Buffer.Write(body.Bytes())
+		mapped.lines = append(mapped.lines, body.lines...)
+		return
+	}
+	out.Write(body.Bytes())
+}
+
 type moduleLines struct {
 	authored string
 	lines    []token.Position

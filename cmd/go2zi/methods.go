@@ -62,6 +62,9 @@ func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string 
 		value, _ := c.selectedPath(c.expr(e.X), sel.Recv(), sel.Index(), e)
 		return value
 	}
+	if c.managed != nil && !c.active.generated && sel.Kind() == types.MethodVal {
+		return c.managedMethodValue(e, sel)
+	}
 	if sel.Kind() == types.MethodExpr {
 		fn := sel.Obj().(*types.Func)
 		if fn.Pkg() != c.pkg {
@@ -75,6 +78,10 @@ func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string 
 		receiver := c.fresh("go_receiver_")
 		params := []string{receiver + ": " + c.typename(sel.Recv(), e)}
 		args := []string{c.selectedReceiver(receiver, sel, e)}
+		if c.managed != nil {
+			params = append([]string{"__go_execution: *GoManagedExecution", "__go_environment: *void"}, params...)
+			args = append([]string{"__go_execution"}, args...)
+		}
 		for i := 1; i < sig.Params().Len(); i++ {
 			param := c.fresh("go_argument_")
 			params = append(params, param+": "+c.typename(sig.Params().At(i).Type(), e))
@@ -86,6 +93,12 @@ func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string 
 			prefix = "return "
 		}
 		c.active.externs = append(c.active.externs, name+" :: ("+strings.Join(params, ", ")+")"+result+" { "+prefix+c.ref(fn)+"("+strings.Join(args, ", ")+") }")
+		if c.managed != nil {
+			typ := c.managedFunctionType(sig, e)
+			create := c.fresh("GoManagedMethodExpression_")
+			c.active.externs = append(c.active.externs, create+" :: () -> "+typ+" { value: "+typ+" = .{code = "+name+", env = null};return value }")
+			return create + "()"
+		}
 		return name
 	}
 	return c.fail(e, "bound method value requires receiver capture storage")
@@ -101,6 +114,9 @@ func (c *converter) methodCall(e *ast.SelectorExpr, sel *types.Selection, call *
 		return c.fail(call, "method call has unsupported variadic or multiple results")
 	}
 	args := []string{c.selectedReceiver(c.expr(e.X), sel, e)}
+	if c.managed != nil {
+		args = append([]string{"__go_execution"}, args...)
+	}
 	if sig.Variadic() {
 		args = append(args, c.variadicArguments(call, sig)...)
 	} else {
@@ -117,6 +133,9 @@ type boundMethod struct {
 }
 
 func (c *converter) bindMethodValue(stmt *ast.AssignStmt, out io.Writer, depth int) bool {
+	if c.managed != nil && !c.active.generated {
+		return false
+	}
 	if stmt.Tok != token.DEFINE || len(stmt.Lhs) != 1 || len(stmt.Rhs) != 1 {
 		return false
 	}
@@ -154,7 +173,7 @@ func (c *converter) bindMethodValue(stmt *ast.AssignStmt, out io.Writer, depth i
 		}
 	}
 	name := c.fresh("go_bound_receiver_")
-	receiver := c.selectedReceiver(c.expr(selector.X), sel, selector)
+	receiver := c.managedRoot(c.selectedReceiver(c.expr(selector.X), sel, selector), sig.Recv().Type())
 	writeLine(out, depth, name+": "+c.typename(sig.Recv().Type(), selector)+" = "+receiver+";")
 	if c.boundMethods == nil {
 		c.boundMethods = make(map[types.Object]boundMethod)

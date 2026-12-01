@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native Go conversion supports scalar and record slice literals, including
+  keyed placement, named slices and empty non-nil slices, with managed backing
+  storage retained across allocating element initializers.
+- Exported TypeScript `let`, `const` and `var` bindings stay live across
+  named imports and static namespace access.
+- `ziran fetch`, `lock` and `add` no longer hang when a Git host's SSH port
+  never answers: SSH attempts time out after five seconds per address, and
+  the rest of the run uses HTTPS for that host.
 - Go export preserves left-to-right call argument evaluation when a later
   argument needs a temporary, including calls that return records.
 - TypeScript caller locations use package-relative paths, so the same

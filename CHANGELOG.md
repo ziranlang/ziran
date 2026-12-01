@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Native Go source panics use portable stderr messages and exit status 2 on
+  every target, including named values, allocating Error/String methods and
+  explicit nested panics while formatting.
 - Native Go conversion supports ordered `slices.BinarySearch`, preserving
   duplicate insertion indexes, floating-point NaN ordering and managed string
   targets through the existing runtime.

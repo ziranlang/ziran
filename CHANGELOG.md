@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `--checks` accepts a text view read through an explicit dereference, such as
+  `(<<rows[i]).id`, like the same read through automatic dereference.
 - Native Go source panics use portable stderr messages and exit status 2 on
   every target, including named values, allocating Error/String methods and
   explicit nested panics while formatting.

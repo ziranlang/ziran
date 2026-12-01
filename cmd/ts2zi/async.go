@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 )
@@ -19,17 +18,19 @@ type asyncCell struct {
 }
 
 type asyncActivation struct {
-	cells   []asyncCell
-	name    string
-	step    string
-	layout  string
-	fields  []asyncField
-	symbols map[*ast.Symbol]string
-	count   int
-	states  map[*ast.Node]int
-	ranges  map[*ast.Node][2]int
-	pending map[*ast.Node]string
-	inner   map[*ast.Node]bool
+	cells       []asyncCell
+	name        string
+	step        string
+	layout      string
+	fields      []asyncField
+	symbols     map[*ast.Symbol]string
+	count       int
+	states      map[*ast.Node]int
+	ranges      map[*ast.Node][2]int
+	pending     map[*ast.Node]string
+	expressions map[*ast.Node]*asyncExpressionPlan
+	values      map[*ast.Node]string
+	inner       map[*ast.Node]bool
 }
 
 func asyncFunction(node *ast.Node) bool {
@@ -121,14 +122,15 @@ func (l *lowerer) asyncProject(value string, symbol *ast.Symbol) string {
 func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActivation {
 	decl := plan.node
 	activation := &asyncActivation{
-		name:    fmt.Sprintf("__ts_activation_%d", plan.id),
-		step:    name + "__ts_step",
-		layout:  fmt.Sprintf("__ts_activation_layout_%d", plan.id),
-		symbols: make(map[*ast.Symbol]string),
-		states:  make(map[*ast.Node]int),
-		ranges:  make(map[*ast.Node][2]int),
-		pending: make(map[*ast.Node]string),
-		inner:   make(map[*ast.Node]bool),
+		name:        fmt.Sprintf("__ts_activation_%d", plan.id),
+		step:        name + "__ts_step",
+		layout:      fmt.Sprintf("__ts_activation_layout_%d", plan.id),
+		symbols:     make(map[*ast.Symbol]string),
+		states:      make(map[*ast.Node]int),
+		ranges:      make(map[*ast.Node][2]int),
+		pending:     make(map[*ast.Node]string),
+		expressions: make(map[*ast.Node]*asyncExpressionPlan),
+		inner:       make(map[*ast.Node]bool),
 	}
 	add := func(node *ast.Node, symbol *ast.Symbol) {
 		if _, ok := activation.symbols[symbol]; ok {
@@ -271,6 +273,9 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 		if ast.IsFunctionLike(child) {
 			return false
 		}
+		if activation.expressions[child] != nil {
+			return false
+		}
 		if _, condition := activation.states[child]; condition {
 			return false
 		}
@@ -279,11 +284,15 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 			if operand := awaitOperand(condition); operand != nil && !containsAwait(operand) {
 				activation.count++
 				activation.states[condition] = activation.count
+			} else if containsAwait(condition) {
+				activation.expressions[condition] = l.asyncPlanExpression(condition, activation)
 			}
 		}
 		if operand := asyncAwaitStatement(child); operand != nil && !containsAwait(operand) {
 			activation.count++
 			activation.states[child] = activation.count
+		} else if expression := asyncExpressionRoot(child); expression != nil && containsAwait(expression) {
+			activation.expressions[child] = l.asyncPlanExpression(expression, activation)
 		} else if child.Kind == ast.KindAwaitExpression {
 			l.fail(child, "lower.async.await_position", "await inside this expression requires a saved resume point")
 			return true
@@ -300,6 +309,11 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 			activation.count++
 			activation.states[node] = activation.count
 			activation.ranges[node] = [2]int{activation.count, activation.count}
+		} else if containsAwait(node) {
+			if plan := l.asyncPlanExpression(node, activation); plan != nil {
+				activation.expressions[node] = plan
+				activation.ranges[node] = plan.span
+			}
 		}
 		return
 	}
@@ -332,7 +346,10 @@ func (l *lowerer) asyncLayoutLines(decl *ast.Node, activation *asyncActivation) 
 	}
 	l.line(decl, "if "+activation.layout+" < 0 {")
 	l.line(decl, "__ts_probe: "+activation.name)
-	l.line(decl, fmt.Sprintf("__ts_offsets: [%d]s64 = .[%s]", len(offsets), strings.Join(offsets, ", ")))
+	l.line(decl, fmt.Sprintf("__ts_offsets: [%d]s64", len(offsets)))
+	for index, offset := range offsets {
+		l.line(decl, fmt.Sprintf("__ts_offsets[%d] = %s", index, offset))
+	}
 	l.line(decl, activation.layout+" = __ts_closures.LayoutForPointers(__ts_execution, cast(s64)type_info("+activation.name+").size, cast(s64)type_info("+activation.name+").align, __ts_offsets[:])")
 	l.line(decl, "}")
 }
@@ -433,7 +450,7 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 			}
 			l.statement(statement)
 		}
-	} else if _, ok := activation.states[body]; ok {
+	} else if activation.states[body] != 0 || activation.expressions[body] != nil {
 		l.asyncStatementHook(body)
 	} else if containsAwait(body) {
 		l.fail(body, "lower.async.await_position", "await inside an expression requires a statement-capable expression plan")
@@ -480,8 +497,10 @@ func (l *lowerer) asyncStatementHook(node *ast.Node) bool {
 		return true
 	}
 	l.line(node, "if !__ts_resuming || "+l.asyncInRange(span)+" {")
-	if state, ok := a.states[node]; ok {
-		l.asyncAwait(node, state, a)
+	if state := a.states[node]; state != 0 {
+		l.asyncAwait(node, state)
+	} else if plan := a.expressions[node]; plan != nil {
+		l.asyncExpressionStatement(node, plan)
 	} else {
 		switch node.Kind {
 		case ast.KindBlock, ast.KindTryStatement, ast.KindLabeledStatement:
@@ -547,8 +566,10 @@ func (l *lowerer) asyncFor(node *ast.Node) {
 			l.line(initializer, "}")
 		}
 		l.asyncResumeBlock(initializer)
-		if state, ok := l.async.states[initializer]; ok {
-			l.asyncAwait(initializer, state, l.async)
+		if state := l.async.states[initializer]; state != 0 {
+			l.asyncAwait(initializer, state)
+		} else if plan := l.async.expressions[initializer]; plan != nil {
+			l.asyncExpressionStatement(initializer, plan)
 		} else if initializer.Kind == ast.KindVariableDeclarationList {
 			l.variableList(initializer, false)
 		} else {
@@ -570,8 +591,10 @@ func (l *lowerer) asyncFor(node *ast.Node) {
 	if step := statement.Incrementor; step != nil {
 		l.line(step, "if !"+first+" {")
 		l.asyncResumeBlock(step)
-		if state, ok := l.async.states[step]; ok {
-			l.asyncAwait(step, state, l.async)
+		if state := l.async.states[step]; state != 0 {
+			l.asyncAwait(step, state)
+		} else if plan := l.async.expressions[step]; plan != nil {
+			l.asyncExpressionStatement(step, plan)
 		} else {
 			l.expressionStatement(step)
 		}
@@ -596,8 +619,10 @@ func (l *lowerer) asyncLoopTest(condition *ast.Node) {
 
 func (l *lowerer) asyncResumeBlock(node *ast.Node) {
 	guard := "!__ts_resuming"
-	if state, ok := l.async.states[node]; ok {
+	if state := l.async.states[node]; state != 0 {
 		guard += " || " + l.asyncInRange([2]int{state, state})
+	} else if plan := l.async.expressions[node]; plan != nil {
+		guard += " || " + l.asyncInRange(plan.span)
 	}
 	l.line(node, "if "+guard+" {")
 }
@@ -606,6 +631,9 @@ func (l *lowerer) asyncTest(condition *ast.Node) string {
 	if state, ok := l.async.states[condition]; ok {
 		l.asyncSuspend(condition, awaitOperand(condition), state)
 		return l.scalarOperation("ScalarTruthy") + "(job.input.value)"
+	}
+	if plan := l.async.expressions[condition]; plan != nil {
+		return l.scalarOperation("ScalarTruthy") + "(" + l.asyncEvaluate(plan) + ")"
 	}
 	return l.condition(condition)
 }
@@ -623,8 +651,13 @@ func (l *lowerer) asyncSuspend(node, operand *ast.Node, state int) {
 	l.line(node, "}")
 }
 
-func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
+func (l *lowerer) asyncAwait(node *ast.Node, state int) {
 	l.asyncSuspend(node, asyncAwaitStatement(node), state)
+	l.asyncStoreResult(node, "job.input.value")
+}
+
+func (l *lowerer) asyncStoreResult(node *ast.Node, value string) {
+	a := l.async
 	list := node
 	if node.Kind == ast.KindVariableStatement {
 		list = node.AsVariableStatement().DeclarationList
@@ -633,14 +666,14 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 		binding := list.AsVariableDeclarationList().Declarations.Nodes[0]
 		symbol := l.check.GetSymbolOfDeclaration(binding)
 		if captured := l.capturedBinding(symbol); captured != nil && captured.cell {
-			l.line(node, l.closuresOperation("CellInitialize")+"("+a.symbols[symbol]+", job.input.value)")
+			l.line(node, l.closuresOperation("CellInitialize")+"("+a.symbols[symbol]+", "+value+")")
 		} else {
-			l.line(node, a.symbols[symbol]+" = "+l.asyncProject("job.input.value", symbol))
+			l.line(node, a.symbols[symbol]+" = "+l.asyncProject(value, symbol))
 		}
 		return
 	}
 	if node.Kind == ast.KindReturnStatement || node.Parent != nil && ast.IsFunctionLike(node.Parent) && node.Parent.Body() == node {
-		l.asyncReturn(node, "job.input.value")
+		l.asyncReturn(node, value)
 		return
 	}
 	expression := node
@@ -648,13 +681,13 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 		expression = node.Expression()
 	}
 	expression = unwrapParens(expression)
-	if expression.Kind == ast.KindBinaryExpression {
+	if expression.Kind == ast.KindBinaryExpression && expression.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 		target := unwrapParens(expression.AsBinaryExpression().Left)
 		symbol := l.check.GetSymbolAtLocation(target)
-		if write := l.closureWrite(target, symbol, l.capturedBinding(symbol), "job.input.value"); write != "" {
+		if write := l.closureWrite(target, symbol, l.capturedBinding(symbol), value); write != "" {
 			l.line(node, write)
 		} else {
-			l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", symbol))
+			l.line(node, l.reference(target)+" = "+l.asyncProject(value, symbol))
 		}
 	}
 }

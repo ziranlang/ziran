@@ -20,6 +20,12 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	if l.err != nil {
 		return ""
 	}
+	if value := l.asyncPlannedValue(node); value != "" {
+		if keepTag {
+			return value
+		}
+		return l.closureProject(node, value)
+	}
 	if value, ok := l.stagedValue(node); ok {
 		return value
 	}

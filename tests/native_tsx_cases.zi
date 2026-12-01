@@ -1064,6 +1064,7 @@ async function Probe(): Promise<void> {
     }
     const completion = await Finally();
     if (completion !== 129) { throw completion; }
+    await Expressions();
     throw order;
 }
 async function Held(): Promise<number[]> {
@@ -1113,6 +1114,46 @@ async function Finally(): Promise<number> {
         } finally { await step; value += step; }
     }
     return value;
+}
+async function BadNumber(): Promise<number> { throw 7; }
+async function Value(): Promise<number> { await 0; return 4; }
+async function Plus(value: number): Promise<number> { return value + 1; }
+function Add(left: number, middle: number, right: number): number { return left + middle + right; }
+function Maybe(): number | undefined { return undefined; }
+function Present(): number | undefined { return 3; }
+async function Expressions(): Promise<void> {
+    let order = 0;
+    const getOrder = (): number => order;
+    const mark = (digit: number): number => { order = order * 10 + digit; return digit; };
+    const number = Add(mark(1), (await Value()) + mark(2), await (await mark(3)));
+    if (number !== 10 || getOrder() !== 123) { throw 90; }
+    const kept = Present() ?? await BadNumber();
+    const alternate = Maybe() ?? (await Value()) + 1;
+    if (kept !== 3 || alternate !== 5) { throw 91; }
+    const condition = (await Yes()) ? mark(4) + (await Value()) : await BadNumber();
+    if (condition !== 8 || getOrder() !== 1234) { throw 92; }
+    if ((await Yes()) && (await Value()) === 4) { mark(5); }
+    if (getOrder() !== 12345 || !(true || (await BadNumber()) === 7)) { throw 93; }
+    let steps = 0;
+    for (let j = 1 + (await 0); (await j) < 3; j = 1 + (await j)) { steps = steps * 10 + j; }
+    if (steps !== 12) { throw 94; }
+    let errorCode = 0;
+    try { const failed = mark(6) + (await BadNumber()) + mark(9); throw failed; }
+    catch (error: unknown) { if (error === 7) { errorCode = 7; } }
+    if (getOrder() !== 123456 || errorCode !== 7) { throw 95; }
+    try { throw await getOrder(); }
+    catch (error: unknown) { if (error !== 123456) { throw 96; } }
+    const nestedCall = await Plus(await Value());
+    if (nestedCall !== 5) { throw 97; }
+    let transform = (value: number): number => value + 10;
+    const replace = async (): Promise<number> => {
+        transform = (value: number): number => value + 20;
+        return 4;
+    };
+    const dispatched = transform(await replace());
+    if (dispatched !== 14 || transform(4) !== 24) { throw 98; }
+    const array = [mark(7), , await Value(), mark(8)];
+    if (array.length !== 4 || 1 in array || array[2] !== 4 || getOrder() !== 12345678) { throw 99; }
 }
 TS
     ) { return false }

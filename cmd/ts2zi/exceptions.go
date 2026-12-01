@@ -937,7 +937,7 @@ func (l *lowerer) containsThrowingCall(node *ast.Node) bool {
 	found := false
 	var visit func(*ast.Node) bool
 	visit = func(child *ast.Node) bool {
-		if found || ast.IsFunctionLike(child) {
+		if found || ast.IsFunctionLike(child) || l.asyncPlannedValue(child) != "" {
 			return found
 		}
 		if child.Kind == ast.KindCallExpression && (l.throwingCallee(child) != nil || l.selectedThrowingCall(child)) {
@@ -970,7 +970,7 @@ func (l *lowerer) stageExpression(root *ast.Node) {
 			return true
 		}
 		switch {
-		case ast.IsFunctionLike(node):
+		case ast.IsFunctionLike(node) || l.asyncPlannedValue(node) != "":
 			return false
 		case node.Kind == ast.KindCallExpression && l.selectedThrowingCall(node):
 			l.fail(node, "lower.exceptions.branch_call", "a conditionally selected callee that may throw requires a statement-capable expression plan")

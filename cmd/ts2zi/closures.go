@@ -563,10 +563,10 @@ func (l *lowerer) closureBox(node *ast.Node, value string) string {
 }
 
 func (l *lowerer) closureArgumentValue(node *ast.Node) string {
-	if l.scalarNeedsTag(node) {
+	if l.scalarNeedsTag(node) || l.valueTagged(l.check.GetContextualType(node, 0)) {
 		return l.scalarValue(node)
 	}
-	return l.closureBox(node, l.valueFor(node, l.check.GetContextualType(node, 0)))
+	return l.closureBox(node, l.expression(node))
 }
 
 func (l *lowerer) closureSlot() int {
@@ -854,6 +854,9 @@ func (l *lowerer) closureDispatchReceiver() string {
 }
 
 func (l *lowerer) closureDispatchReference(node *ast.Node) closureDispatch {
+	if value := l.asyncPlannedValue(node); value != "" {
+		return closureDispatch{callee: value, receiver: l.closureDispatchReceiver()}
+	}
 	current := node
 	for current != nil && current.Kind == ast.KindParenthesizedExpression {
 		current = current.Expression()

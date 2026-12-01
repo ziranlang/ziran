@@ -846,10 +846,63 @@ PkgPublishEntry :: (sources: string, id: string, destination: string, url: strin
     init := string.["git", "init", "--quiet", temporary]
     origin := string.["git", "-C", temporary, "remote", "add", "origin", url]
     fetch := string.["git", "-C", temporary, "fetch", "--quiet", "--no-tags", "--depth", "1", url, commit]
-    if PkgCapture(init[:], "").code != 0 || PkgCapture(origin[:], "").code != 0 ||
-        PkgRemoteCapture(fetch[:], 8).code != 0 || !PkgCheckoutAt(temporary, commit) {
+    donor := PkgFetchDonor(sources, url)
+    if PkgCapture(init[:], "").code != 0 {
         PkgRemoveTemporary(temporary)
-        unused PkgFail(PkgJoin3("cannot check out ", url, PkgJoin(" at ", commit)))
+        unused PkgFail("cannot initialize the fetch of a package checkout")
+        return ""
+    }
+    alternates := ""
+    if donor.count > 0 {
+        alternates = PkgJoin(temporary, "/.git/objects/info/alternates")
+        if !PkgWrite(alternates, PkgJoin(donor, "/.git/objects\n")) {
+            PkgRemoveTemporary(temporary)
+            unused PkgFail("cannot record shared package objects for the fetch")
+            return ""
+        }
+    }
+    if PkgCapture(origin[:], "").code != 0 ||
+        PkgRemoteCapture(fetch[:], 8).code != 0 || !PkgCheckoutAt(temporary, commit) {
+        if alternates.count == 0 {
+            PkgRemoveTemporary(temporary)
+            unused PkgFail(PkgJoin3("cannot check out ", url, PkgJoin(" at ", commit)))
+            return ""
+        }
+        PkgRemoveTemporary(temporary)
+        temporary = PkgTemporaryEntry(sources, id)
+        if temporary.count == 0 {
+            unused PkgFail(PkgJoin("cannot create a temporary package checkout in ", sources))
+            return ""
+        }
+        init = string.["git", "init", "--quiet", temporary]
+        origin = string.["git", "-C", temporary, "remote", "add", "origin", url]
+        fetch = string.["git", "-C", temporary, "fetch", "--quiet", "--no-tags", "--depth", "1", url, commit]
+        alternates = ""
+        if PkgCapture(init[:], "").code != 0 {
+            PkgRemoveTemporary(temporary)
+            unused PkgFail("cannot initialize the fetch of a package checkout")
+            return ""
+        }
+        if PkgCapture(origin[:], "").code != 0 ||
+            PkgRemoteCapture(fetch[:], 8).code != 0 || !PkgCheckoutAt(temporary, commit) {
+            PkgRemoveTemporary(temporary)
+            unused PkgFail(PkgJoin3("cannot check out ", url, PkgJoin(" at ", commit)))
+            return ""
+        }
+    }
+    if alternates.count > 0 {
+        repack := string.["git", "-C", temporary, "repack", "--quiet", "-a", "-d"]
+        if PkgCapture(repack[:], "").code != 0 || !RemoveFile(alternates) ||
+            !PkgCheckoutAt(temporary, commit) {
+            PkgRemoveTemporary(temporary)
+            unused PkgFail("cannot publish a self-contained package checkout")
+            return ""
+        }
+    }
+    pin := string.["git", "-C", temporary, "update-ref", "refs/heads/pinned", commit]
+    if PkgCapture(pin[:], "").code != 0 {
+        PkgRemoveTemporary(temporary)
+        unused PkgFail("cannot record the pinned package ref")
         return ""
     }
     if RenameNoReplace(temporary, destination) { return destination }
@@ -859,6 +912,32 @@ PkgPublishEntry :: (sources: string, id: string, destination: string, url: strin
         return ""
     }
     return PkgUseEntry(destination, url, commit, false)
+}
+
+PkgFetchDonor :: (sources: string, url: string) -> string {
+    cursor := OpenDirectory(sources)
+    if !cursor.valid { PkgFail("cannot scan the package cache for shared objects"); return "" }
+    donor: string = ""
+    failed: bool = false
+    while true {
+        entry := NextDirectoryEntry(*cursor)
+        if !entry.valid {
+            failed = cursor.failed
+            break
+        }
+        if entry.name_count != 17 { continue }
+        if entry.name[0] != cast(u8)112 { continue }
+        candidate := PkgJoin3(sources, "/", TextFromBytes(entry.name[0:cast(s64)entry.name_count]))
+        origin: [6]string = .["git", "-C", candidate, "config", "--get-all", "remote.origin.url"]
+        actual := PkgCapture(origin[:], "")
+        if actual.code != 0 || !PkgSameSource(actual.text, url) { continue }
+        if !PkgCheckoutAt(candidate, PkgGitHead(candidate)) { continue }
+        donor = candidate
+        break
+    }
+    CloseDirectory(*cursor)
+    if failed { PkgFail("cannot read the package cache for shared objects"); return "" }
+    return donor
 }
 
 PkgAppend :: (builder: *PkgBuilder, value: string) -> void {

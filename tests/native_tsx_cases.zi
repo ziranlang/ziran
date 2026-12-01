@@ -1030,6 +1030,39 @@ TS
     return TsxNodeVerify(test, source) && TsxManagedBundle(test, root, source, "main:Verify")
 }
 
+TsxClosureAbi :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "closure-abi")
+    source := CheckPath(root, "main.ts")
+    if !NativeWrite(test, source, #string TS
+import { Probe as check } from "./closure.ts";
+import * as closures from "./closure.ts";
+export function Verify(): boolean {
+    const value = (check)(5, false);
+    const correct = closures.IsEight(value);
+    const tagged: number | boolean = closures.Echo(true);
+    if (!correct || tagged !== true) return false;
+    try { closures.Bomb(7); } catch (problem) { return problem === 7; }
+    return false;
+}
+TS
+    ) || !NativeWrite(test, CheckPath(root, "closure.ts"), #string TS
+import { adjust } from "./adjust.ts";
+export function Probe(value: number, first: boolean): number {
+    const values = [value, adjust(value)];
+    return values[first ? 0 : 1];
+}
+export function IsEight(value: number): boolean { return value === 8; }
+export function Echo(value: number | boolean): number | boolean { return value; }
+export function Bomb(code: number): void {
+    const raise = () => { throw code; };
+    raise();
+}
+TS
+    ) || !NativeWrite(test, CheckPath(root, "adjust.ts"),
+        "export function adjust(value: number): number { return value + 3; }\n") { return false }
+    return TsxNodeVerify(test, source) && TsxManagedBundle(test, root, source, "main:Verify")
+}
+
 TsxAwaitConditions :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "await_conditions")
     source := CheckPath(root, "conditions.ts")
@@ -1650,7 +1683,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
        !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
-       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxClosureImports(*test) ||
+       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxClosureImports(*test) || !TsxClosureAbi(*test) ||
        !TsxManagedClasses(*test) || !TsxManagedNumericArrays(*test) ||
        !TsxAwaitConditions(*test) || !TsxWorkshopPasses(*test) || !TsxModuleInitialization(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")

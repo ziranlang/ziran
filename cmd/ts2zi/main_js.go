@@ -68,21 +68,15 @@ func browserConvert(this js.Value, args []js.Value) any {
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}
-	spans := make(map[string][]sourceSpan, len(modules))
 	for _, module := range modules {
 		if !filesystem.Call("writeFile", filepath.Join(request.Output, module.Path), module.text).Bool() {
 			return map[string]any{"error": fmt.Sprintf("ts2zi.output: cannot write %s", module.Path)}
 		}
-		spans[module.Path] = module.Lines
 	}
 	if !filesystem.Call("writeFile", filepath.Join(request.Output, "sources.map"), encodeSourceMap(modules)).Bool() {
 		return map[string]any{"error": "ts2zi.output: cannot write sources.map"}
 	}
-	encodedSpans, err := json.Marshal(spans)
-	if err != nil {
-		return map[string]any{"error": fmt.Sprintf("ts2zi.output: cannot encode source spans: %s", err)}
-	}
-	return map[string]any{"manifest": filepath.Join(request.Output, "sources.map"), "spans": string(encodedSpans)}
+	return map[string]any{"manifest": filepath.Join(request.Output, "sources.map")}
 }
 
 type browserFS struct{ js.Value }

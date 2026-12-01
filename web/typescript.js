@@ -97,8 +97,7 @@
     };
   }
 
-  function withAuthoredDiagnostics(manifest, spans, run) {
-    const root = manifest.slice(0, manifest.lastIndexOf('/') + 1);
+  function formatCompilerDiagnostics(run) {
     const report = err;
     err = line => {
       let diagnostic;
@@ -108,13 +107,11 @@
         report(line);
         return;
       }
-      const path = diagnostic.path.startsWith(root) ? diagnostic.path.slice(root.length) : diagnostic.path;
-      const source = Object.hasOwn(spans, path) ? spans[path][diagnostic.line - 1] : undefined;
-      const {path: file, line: row, column} = source || diagnostic;
-      report(`${file}:${row}:${column}: ${diagnostic.code}: ${diagnostic.message}`);
+      const {path, line: row, column, code, message} = diagnostic;
+      report(`${path}:${row}:${column}: ${code}: ${message}`);
     };
     try {
-      return run(manifest);
+      return run();
     } finally {
       err = report;
     }
@@ -155,7 +152,7 @@
         err(result.error);
         return 1;
       }
-      return withAuthoredDiagnostics(result.manifest, JSON.parse(result.spans), run);
+      return formatCompilerDiagnostics(() => run(result.manifest));
     } catch (error) {
       err(`ts2zi.browser: ${error.message}`);
       return 1;

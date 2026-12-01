@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- TypeScript `number[]` and `Array<number>` use managed JavaScript arrays.
+  Indexed writes, sparse slots, length changes, iteration and spread preserve
+  array identity and hole behavior. Invalid lengths throw `RangeError`.
+  Supported methods include `at`, `push`, `pop`, `reverse`, `slice`, searches,
+  `map`, `filter`, `forEach`, `find`, `findIndex`, `some` and `every`.
+
 - Optimizer passes hand programs to each other in memory instead of encoding
   and decoding them, and the C backend cache scans each source once for
   hazards; both speed up compiles with identical output.

@@ -133,6 +133,38 @@ CheckGoAdapterTest :: (self: string, root: string) -> bool {
         TextHasPrefix(output, "build\n-tags\nexample\n")
 }
 
+CheckStaleSweepTest :: (self: string, root: string) -> bool {
+    if !WriteEntireFile(CheckPath(root, "tests/fixture.sh"), "exit 0\n") { return false }
+    tests := CheckPath(root, "build/tests")
+    names := string.["fixture-Ab12Cd", "fixture-Ef34Gh", "fixture-Ij56Kl", "fixture-cached", "fixture-Mn78Op"]
+    for name: names {
+        folder := CheckPath(tests, name)
+        if !CreateDirectories(folder) || !WriteEntireFile(CheckPath(folder, "data"), "kept\n") { return false }
+    }
+    for name: names {
+        if name == "fixture-Ij56Kl" { continue }
+        touch := string.["touch", "-d", "7 hours ago", CheckPath(tests, name)]
+        touched, touch_code := CheckCapture(touch[:])
+        if touch_code != 0 { print("%\n", touched); return false }
+    }
+    flags: [0]string
+    held := LockPath(CheckPath(tests, ".check-runner.lock"), false)
+    blocked, blocked_code := CheckTestInvoke(self, root, flags[:])
+    UnlockPath(held)
+    if held < 0 || blocked_code != 0 || TextContains(blocked, "Removed stale") || !IsDirectory(CheckPath(tests, "fixture-Ab12Cd")) { return false }
+    sleep := string.["sleep", "60"]
+    holder: ProcessOptions = .{.arguments = sleep[:], .directory = CheckPath(tests, "fixture-Ef34Gh")}
+    sleeper: ProcessRun
+    if !StartProcess(holder, *sleeper) { return false }
+    output, code := CheckTestInvoke(self, root, flags[:])
+    unused SignalProcess(*sleeper, 9)
+    unused WaitProcess(*sleeper)
+    return code == 0 && TextContains(output, "Removed stale test directories left by stopped runs: 2,") &&
+        !PathExists(CheckPath(tests, "fixture-Ab12Cd")) && !PathExists(CheckPath(tests, "fixture-Mn78Op")) &&
+        IsDirectory(CheckPath(tests, "fixture-Ef34Gh")) && IsDirectory(CheckPath(tests, "fixture-Ij56Kl")) &&
+        IsDirectory(CheckPath(tests, "fixture-cached"))
+}
+
 CheckRunnerTests :: (self: string, repo: string) -> s32 {
     if !CheckPlanTest() { print("check planner regression\n"); return 1 }
     parent := CheckPath(repo, "build/check-logs")
@@ -143,9 +175,10 @@ CheckRunnerTests :: (self: string, repo: string) -> s32 {
     if !CheckCacheTest(self, root) { print("native incremental cache regression\n"); return 2 }
     if !CheckScratchAndFailureTest(self, root) { print("native scratch or failure-log regression\n"); return 3 }
     if !CheckGoAdapterTest(self, root) { print("native Go adapter regression\n"); return 4 }
+    if !CheckStaleSweepTest(self, root) { print("stale test directory sweep regression\n"); return 7 }
     if CheckCost(CheckPath(root, "tests/fixture.sh")) != 0 { return 5 }
     if !WriteEntireFile(CheckPath(root, "tests/cost.sh"), "#!/bin/sh\n# check-cost: 815\nset -eu\n") ||
         CheckCost(CheckPath(root, "tests/cost.sh")) != 815 { return 6 }
-    print("Native Ziran check-controller tests: complete selection, cache invalidation, failures, private scratch and Go constraints passed\n")
+    print("Native Ziran check-controller tests: complete selection, cache invalidation, failures, private scratch, stale test directory sweep and Go constraints passed\n")
     return 0
 }

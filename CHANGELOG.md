@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- C slot null comparisons through a dereferenced slot pointer, and Go records
+  whose fields are named like Go packages (`fmt`, `strconv`, `math`,
+  `unsafe`), now compile.
+
 - On x86_64 without SHA-NI, the compiler's SHA-256 hashing uses a checked
   assembly path. `ZIRAN_SHA256_PORTABLE=1` selects the portable code and
   `ZIRAN_SHA256_ASM=1` the assembly path; otherwise SHA-NI hardware is used

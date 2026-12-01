@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- `std/go_runtime_values` adds Go interface and func values on the managed
+  heap: registered `GoType` descriptors with one identity per key, `GoAny` and
+  `GoIface` values, method tables built on first use, assertions, type
+  switches, Go equality and hashing, and `GoFunc` closures with a traced
+  environment. `std/go_fmt` adds `GoSprintf`, `GoSprint`, `GoSprintln`,
+  `GoErrorf` with `%w` wrapping and `GoErrorsNew` with Go's verbs, flags and
+  error forms. Go panics from this layer print Go's message and exit with
+  status 2. Collector failures on C and Go now print their message before
+  aborting.
+
 - `c2zi` converts C `FILE *` stream code (`fopen`, `tmpfile`, `fputs`, `fgets`,
   `fputc`, `fgetc`, `feof`, `ftell`, `fseek`, `rewind`, `fread`, `fwrite`,
   `fclose` and related calls) to Ziran through an opaque handle.

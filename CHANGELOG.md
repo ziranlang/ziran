@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Native Go conversion binds `unicode/utf8.DecodeRuneInString` to the
+  portable runtime with exact rune and byte-width results for valid, empty
+  and malformed input.
 - Native Go conversion supports non-recursive defined function types with
   traced captured environments, checked conversions, methods and named
   interface identity; recursive signatures reject before output is published.

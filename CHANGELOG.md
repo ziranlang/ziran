@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-01
+
+- Standalone `ziran bundle`, `build`, `check`, `api` and `ir` accept
+  `--package-map FILE` and share that map between TypeScript checking and
+  compilation, so a provider-rooted native artifact can build its TSX entry
+  through the driver. With `--project` it fails with
+  `package.map_with_project`; a missing or unreadable map fails with
+  `package.map_missing`. Project commands keep their generated map.
+
+- `ts2zi --fix` proposes checked `nativeSet` and `nativeInit` edits for
+  writes to native module variables and for partial native record literals;
+  `--write` applies the verified edits to the authored files.
+
+- Native fixed arrays project their element type and literal length without
+  a shared alias that could collide with an exported type, and a native
+  procedure keeps its callable signature when an exported namespace has the
+  same name.
+
+- `ziran ir` saves generic procedures whose record-type parameters come with
+  default arguments, and invalid saved IR names the faulty construct at its
+  source.
+
+- A ZX export whose parameters or result hold a procedure value fails by
+  export and type name, since a host can neither receive nor pass one, and
+  every lowered-IR rejection names the procedure, the instruction and the
+  problem in words instead of a number.
+
 ## [0.10.4] - 2026-12-01
 
 - TypeScript and TSX exports resolve through native `using` facades, including

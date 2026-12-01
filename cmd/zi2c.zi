@@ -7,6 +7,7 @@ IR :: #import "compiler_ir"
 CLI :: #import "compiler_cli"
 Backend :: #import "compiler_c_backend"
 Runtime :: #import "compiler_runtime_emit"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -27,7 +28,6 @@ DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 DiagnosticCountReportedError :: () #foreign compiler "DiagnosticCountReportedError";
 DiagnosticEnsureFailureReported :: (status: s32, command: *u8) -> s32 #foreign compiler "DiagnosticEnsureFailureReported";
 DiagnosticJsonEnabled :: () -> s32 #foreign compiler "DiagnosticJsonEnabled";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
                             defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
@@ -63,23 +63,11 @@ CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerCo
 CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
-StandardError :: () -> *void #foreign compiler "CompilerStandardError";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
 
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
-fseek :: (file: *void, offset: isize, whence: s32) -> s32 #foreign libc "fseek";
 ftell :: (file: *void) -> isize #foreign libc "ftell";
 fread :: (output: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 malloc :: (size: usize) -> *void #foreign libc "malloc";
 realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
@@ -88,10 +76,7 @@ close :: (descriptor: s32) -> s32 #foreign libc "close";
 ExitChild :: (code: s32) #foreign libc "_exit";
 Pipe :: (descriptors: *s32, error: *s32) -> s32 #foreign compiler "ZiranCommandPipe";
 Fork :: (error: *s32) -> s32 #foreign compiler "ZiranCommandFork";
-ReadRetry :: (descriptor: s32, output: *void, count: usize, error: *s32) -> isize #foreign compiler "ZiranCommandReadRetry";
 WriteAll :: (descriptor: s32, bytes: *void, count: usize) -> s32 #foreign compiler "ZiranCommandWriteAll";
-WaitRetry :: (process: s32, status: *s32, error: *s32) -> isize #foreign compiler "ZiranCommandWaitRetry";
-LastError :: () -> s32 #foreign compiler "ZiranCommandLastError";
 ErrorText :: (error: s32) -> *u8 #foreign compiler "ZiranCommandErrorText";
 
 NoSpan :: () -> IR.ZirSourceSpan {

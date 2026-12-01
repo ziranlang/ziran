@@ -11,6 +11,7 @@
 #include "compiler_parse_s14_types.h"
 #include "compiler_check_types.h"
 #include "compiler_text.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -59,6 +59,7 @@ typedef void (*AssemblyOperandResolver)(void*, int32_t, uint8_t*, size_t);
 #endif
 #include "compiler_ir.h"
 #include "compiler_native_names.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -207,34 +208,9 @@ int32_t zir_foreign_compiler_inline_asm__memcmp(uint8_t* a, uint8_t* b, size_t n
 int32_t zir_foreign_compiler_inline_asm__memcmp(uint8_t* a, uint8_t* b, size_t n) __asm__("memcmp");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_inline_asm__strlen(uint8_t* s) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_inline_asm__strlen(uint8_t* s) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_inline_asm__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_inline_asm__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_inline_asm__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_inline_asm__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_inline_asm__strchr(uint8_t* s, int32_t c) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_inline_asm__strchr(uint8_t* s, int32_t c) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_inline_asm__strstr(uint8_t* s, uint8_t* needle) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_compiler_inline_asm__strstr(uint8_t* s, uint8_t* needle) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_inline_asm__strcpy(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_compiler_inline_asm__strcpy(uint8_t* dst, uint8_t* src) __asm__("strcpy");
 #endif
 #ifdef __APPLE__
 ptrdiff_t zir_foreign_compiler_inline_asm__strtol(uint8_t* s, uint8_t** end, int32_t base) __asm__("_strtol");
@@ -242,24 +218,9 @@ ptrdiff_t zir_foreign_compiler_inline_asm__strtol(uint8_t* s, uint8_t** end, int
 ptrdiff_t zir_foreign_compiler_inline_asm__strtol(uint8_t* s, uint8_t** end, int32_t base) __asm__("strtol");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_inline_asm__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_inline_asm__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_inline_asm__fprintf(void* stream, uint8_t* fmt, ...) __asm__("_fprintf");
 #else
 int32_t zir_foreign_compiler_inline_asm__fprintf(void* stream, uint8_t* fmt, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_inline_asm__fputs(uint8_t* s, void* stream) __asm__("_fputs");
-#else
-int32_t zir_foreign_compiler_inline_asm__fputs(uint8_t* s, void* stream) __asm__("fputs");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_inline_asm__fputc(int32_t c, void* stream) __asm__("_fputc");
-#else
-int32_t zir_foreign_compiler_inline_asm__fputc(int32_t c, void* stream) __asm__("fputc");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_inline_asm__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
@@ -270,11 +231,6 @@ void* zir_foreign_compiler_inline_asm__AllocateOrExit(size_t size) __asm__("Allo
 void zir_foreign_compiler_inline_asm__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_inline_asm__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_inline_asm__KeepText(uint8_t* text) __asm__("_KeepText");
-#else
-uint8_t* zir_foreign_compiler_inline_asm__KeepText(uint8_t* text) __asm__("KeepText");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_inline_asm__KeepName(uint8_t* text) __asm__("_KeepName");
@@ -315,11 +271,6 @@ uint8_t* zir_foreign_compiler_inline_asm__trim_in_place(uint8_t* s) __asm__("tri
 uint8_t* zir_foreign_compiler_inline_asm__ScalarType(uint8_t* type) __asm__("_ScalarType");
 #else
 uint8_t* zir_foreign_compiler_inline_asm__ScalarType(uint8_t* type) __asm__("ScalarType");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_inline_asm__TargetTypeZiran(void* type, int32_t target) __asm__("_TargetTypeZiran");
-#else
-void* zir_foreign_compiler_inline_asm__TargetTypeZiran(void* type, int32_t target) __asm__("TargetTypeZiran");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_inline_asm__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");

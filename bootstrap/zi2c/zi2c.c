@@ -54,11 +54,6 @@ int32_t zir_foreign_zi2c__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEn
 int32_t zir_foreign_zi2c__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
 #endif
 #ifdef __APPLE__
-void zir_foreign_zi2c__SetFormatArguments(int32_t argc, uint8_t** argv) __asm__("_SetDiagnosticFormatFromArguments");
-#else
-void zir_foreign_zi2c__SetFormatArguments(int32_t argc, uint8_t** argv) __asm__("SetDiagnosticFormatFromArguments");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_zi2c__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("_ProgramsLoadWithDefines");
 #else
 int32_t zir_foreign_zi2c__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("ProgramsLoadWithDefines");
@@ -224,59 +219,14 @@ void zir_foreign_zi2c__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("_Pr
 void zir_foreign_zi2c__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_zi2c__StandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_zi2c__StandardError(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__StandardOutput(void) __asm__("_CompilerStandardOutput");
-#else
-void* zir_foreign_zi2c__StandardOutput(void) __asm__("CompilerStandardOutput");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_zi2c__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_zi2c__strlen(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_zi2c__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
 #else
 int32_t zir_foreign_zi2c__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_zi2c__strrchr(uint8_t* text, int32_t byte) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_zi2c__strrchr(uint8_t* text, int32_t byte) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zi2c__strchr(uint8_t* text, int32_t byte) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_zi2c__strchr(uint8_t* text, int32_t byte) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_zi2c__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_zi2c__fprintf(void* file, uint8_t* format, ...) __asm__("_fprintf");
 #else
 int32_t zir_foreign_zi2c__fprintf(void* file, uint8_t* format, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__fopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_zi2c__fopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__fclose(void* file) __asm__("_fclose");
-#else
-int32_t zir_foreign_zi2c__fclose(void* file) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__fseek(void* file, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_foreign_zi2c__fseek(void* file, ptrdiff_t offset, int32_t whence) __asm__("fseek");
 #endif
 #ifdef __APPLE__
 ptrdiff_t zir_foreign_zi2c__ftell(void* file) __asm__("_ftell");
@@ -287,16 +237,6 @@ ptrdiff_t zir_foreign_zi2c__ftell(void* file) __asm__("ftell");
 size_t zir_foreign_zi2c__fread(void* output, size_t size, size_t count, void* file) __asm__("_fread");
 #else
 size_t zir_foreign_zi2c__fread(void* output, size_t size, size_t count, void* file) __asm__("fread");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__fflush(void* file) __asm__("_fflush");
-#else
-int32_t zir_foreign_zi2c__fflush(void* file) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__remove(uint8_t* path) __asm__("_remove");
-#else
-int32_t zir_foreign_zi2c__remove(uint8_t* path) __asm__("remove");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_zi2c__calloc(size_t count, size_t size) __asm__("_calloc");
@@ -339,24 +279,9 @@ int32_t zir_foreign_zi2c__Fork(int32_t* error) __asm__("_ZiranCommandFork");
 int32_t zir_foreign_zi2c__Fork(int32_t* error) __asm__("ZiranCommandFork");
 #endif
 #ifdef __APPLE__
-ptrdiff_t zir_foreign_zi2c__ReadRetry(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("_ZiranCommandReadRetry");
-#else
-ptrdiff_t zir_foreign_zi2c__ReadRetry(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("ZiranCommandReadRetry");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_zi2c__WriteAll(int32_t descriptor, void* bytes, size_t count) __asm__("_ZiranCommandWriteAll");
 #else
 int32_t zir_foreign_zi2c__WriteAll(int32_t descriptor, void* bytes, size_t count) __asm__("ZiranCommandWriteAll");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_zi2c__WaitRetry(int32_t process, int32_t* status, int32_t* error) __asm__("_ZiranCommandWaitRetry");
-#else
-ptrdiff_t zir_foreign_zi2c__WaitRetry(int32_t process, int32_t* status, int32_t* error) __asm__("ZiranCommandWaitRetry");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__LastError(void) __asm__("_ZiranCommandLastError");
-#else
-int32_t zir_foreign_zi2c__LastError(void) __asm__("ZiranCommandLastError");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_zi2c__ErrorText(int32_t error) __asm__("_ZiranCommandErrorText");
@@ -383,6 +308,81 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
     return a < 0 ? ~(~a >> s) : a >> s;
 }
 #endif
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(uint8_t* path, uint8_t* mode) __asm__("_fopen");
+#else
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(uint8_t* path, uint8_t* mode) __asm__("fopen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_60(void) __asm__("_ZiranCommandLastError");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_60(void) __asm__("ZiranCommandLastError");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(void* stream) __asm__("_fclose");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(void* stream) __asm__("fclose");
+#endif
+#ifdef __APPLE__
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("_ZiranCommandReadRetry");
+#else
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("ZiranCommandReadRetry");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+#else
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(uint8_t* s, int32_t c) __asm__("_strrchr");
+#else
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(uint8_t* s, int32_t c) __asm__("strrchr");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
+#endif
+#ifdef __APPLE__
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(int32_t process, int32_t* status, int32_t* error) __asm__("_ZiranCommandWaitRetry");
+#else
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(int32_t process, int32_t* status, int32_t* error) __asm__("ZiranCommandWaitRetry");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_68(void) __asm__("_CompilerStandardOutput");
+#else
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_68(void) __asm__("CompilerStandardOutput");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(void* ziran_keyword___stream_0) __asm__("_fflush");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(void* ziran_keyword___stream_0) __asm__("fflush");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_70(void) __asm__("_CompilerStandardError");
+#else
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_70(void) __asm__("CompilerStandardError");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(int32_t argc, uint8_t** argv) __asm__("_SetDiagnosticFormatFromArguments");
+#else
+void zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(int32_t argc, uint8_t** argv) __asm__("SetDiagnosticFormatFromArguments");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(uint8_t* path) __asm__("_remove");
+#else
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(uint8_t* path) __asm__("remove");
 #endif
 
 uint8_t*
@@ -502,7 +502,7 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, Zir
         String value_4 = value_1;
         value_2 = ((zi2c_StaticText*)(&(value_4)))->data;
     }
-    void* out = zir_foreign_zi2c__fopen(value_0, value_2);
+    void* out = zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(value_0, value_2);
     if (out == ((void *)0)) {
         ZirSourceSpan value_5 = function->span;
         String value_6 = StringLiteral("zir.output");
@@ -518,7 +518,7 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, Zir
             value_11 = ((zi2c_StaticText*)(&(value_13)))->data;
         }
         uint8_t* value_14 = path;
-        zir_foreign_zi2c__Diagnostic(value_5, value_7, value_11, value_14, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
+        zir_foreign_zi2c__Diagnostic(value_5, value_7, value_11, value_14, zir_foreign_zi2c__ErrorText(zir_encoded_foreign_ff1748612364581b____ziran_foreign_60()));
         return 0;
     }
     void* value_15 = out;
@@ -538,7 +538,7 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, Zir
     }
     zir_foreign_zi2c__fprintf(value_20, value_22, &(stem[0]));
     zir_foreign_zi2c__EmitNativeMain(out, module, function, 0);
-    if (zir_foreign_zi2c__fclose(out) != 0) {
+    if (zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(out) != 0) {
         ZirSourceSpan value_25 = function->span;
         String value_26 = StringLiteral("zir.output");
         uint8_t* value_27 = (void *)0;
@@ -553,7 +553,7 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, Zir
             value_31 = ((zi2c_StaticText*)(&(value_33)))->data;
         }
         uint8_t* value_34 = path;
-        zir_foreign_zi2c__Diagnostic(value_25, value_27, value_31, value_34, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
+        zir_foreign_zi2c__Diagnostic(value_25, value_27, value_31, value_34, zir_foreign_zi2c__ErrorText(zir_encoded_foreign_ff1748612364581b____ziran_foreign_60()));
         return 0;
     }
     return 1;
@@ -582,7 +582,7 @@ zi2c_ReadWorkerOutputs(int32_t descriptor)
             capacity = grown_capacity;
         }
         int32_t error = 0;
-        ptrdiff_t length = zir_foreign_zi2c__ReadRetry(descriptor, (void*)(((size_t)(text) + used)), (capacity - used) - 1, &(error));
+        ptrdiff_t length = zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(descriptor, (void*)(((size_t)(text) + used)), (capacity - used) - 1, &(error));
         if (length < 0) {
             ok = 0;
             break;
@@ -598,7 +598,7 @@ zi2c_ReadWorkerOutputs(int32_t descriptor)
         (*value_1) = 0;
         uint8_t* line = text;
         while (line[0] != 0) {
-            uint8_t* end = zir_foreign_zi2c__strchr(line, 10);
+            uint8_t* end = zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(line, 10);
             if (end == ((void *)0)) {
                 ok = 0;
                 break;
@@ -625,7 +625,7 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
     int64_t count = zir_foreign_zi2c__GeneratedPathCount();
     while (i < count) {
         uint8_t* path = zir_foreign_zi2c__GeneratedPath(i);
-        uint8_t* name = zir_foreign_zi2c__strrchr(path, 47);
+        uint8_t* name = zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(path, 47);
         uint8_t* leaf = path;
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));
@@ -651,12 +651,12 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
     count = zir_foreign_zi2c__GeneratedPathCount();
     while (ok != 0 && i < count) {
         uint8_t* path = zir_foreign_zi2c__GeneratedPath(i);
-        size_t length = zir_foreign_zi2c__strlen(path);
+        size_t length = zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(path);
         if (length < 2 || path[(length - 2)] != 46 || (path[(length - 1)] != 99 && path[(length - 1)] != 104)) {
             i = (int64_t)((uint64_t)i + UINT64_C(1));
             continue;
         }
-        uint8_t* name = zir_foreign_zi2c__strrchr(path, 47);
+        uint8_t* name = zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(path, 47);
         uint8_t* leaf = path;
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));
@@ -672,13 +672,13 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
             String value_7 = value_4;
             value_5 = ((zi2c_StaticText*)(&(value_7)))->data;
         }
-        void* file = zir_foreign_zi2c__fopen(path, value_5);
+        void* file = zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(path, value_5);
         if (file == ((void *)0)) {
             ok = 0;
             break;
         }
         ptrdiff_t size = -1;
-        if (zir_foreign_zi2c__fseek(file, 0, 2) == 0) {
+        if (zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(file, 0, 2) == 0) {
             size = zir_foreign_zi2c__ftell(file);
         }
         uint8_t* text = (void *)0;
@@ -692,12 +692,12 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
             text = (uint8_t*)(value_10);
         }
         bool value_11 = text == ((void *)0);
-        bool value_12 = value_11 || zir_foreign_zi2c__fseek(file, 0, 0) != 0;
+        bool value_12 = value_11 || zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(file, 0, 0) != 0;
         bool value_13 = value_12;
         if (value_13 || zir_foreign_zi2c__fread((void*)(text), 1, (size_t)(size), file) != (size_t)(size)) {
             ok = 0;
         }
-        if (zir_foreign_zi2c__fclose(file) != 0) {
+        if (zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(file) != 0) {
             ok = 0;
         }
         if (ok != 0) {
@@ -711,7 +711,7 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
     if (ok != 0 && uses.names.count > 0) {
         zi2c_StaticText value_15 = {0};
         value_15.data = out_dir;
-        size_t value_16 = zir_foreign_zi2c__strlen(out_dir);
+        size_t value_16 = zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(out_dir);
         value_15.count = value_16;
         zi2c_StaticText directory = value_15;
         bool value_17 = zir_foreign_zi2c__EmitSimdOps(directory, &(uses));
@@ -755,7 +755,7 @@ zi2c_ShutdownWorkers(int32_t started, int32_t* reports, int32_t* pids, int32_t* 
         int32_t collected = zi2c_ReadWorkerOutputs(reports[(size_t)(w)]);
         int32_t status = 0;
         int32_t error = 0;
-        ptrdiff_t waited = zir_foreign_zi2c__WaitRetry(pids[(size_t)(w)], &(status), &(error));
+        ptrdiff_t waited = zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(pids[(size_t)(w)], &(status), &(error));
         bool exited = waited == (ptrdiff_t)(pids[(size_t)(w)]) && ((int32_t)((uint32_t)status & 127u)) == 0;
         if (exited && ((int32_t)((uint32_t)((ZiShrS32(status, (uint64_t)(8), 32))) & 255u)) != 0) {
             zir_foreign_zi2c__DiagnosticCountReportedError();
@@ -860,8 +860,8 @@ zi2c_LowerPrograms(ZirProgram** progs, int32_t count, uint8_t* root, uint8_t* ou
     int32_t ok = 1;
     int32_t start_error = 0;
     uint64_t profile_started = zir_foreign_zi2c__ProfileStart();
-    zir_foreign_zi2c__fflush(zir_foreign_zi2c__StandardOutput());
-    zir_foreign_zi2c__fflush(zir_foreign_zi2c__StandardError());
+    zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(zir_encoded_foreign_ff1748612364581b____ziran_foreign_68());
+    zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(zir_encoded_foreign_ff1748612364581b____ziran_foreign_70());
     while (started < workers) {
         int32_t descriptors[2] = {0};
         if (zir_foreign_zi2c__Pipe(&(descriptors[0]), &(start_error)) != 0) {
@@ -900,7 +900,7 @@ zi2c_LowerPrograms(ZirProgram** progs, int32_t count, uint8_t* root, uint8_t* ou
                 if (!value_0) { break; }
                 uint8_t* path = zir_foreign_zi2c__GeneratedPath(k);
                 int32_t value_2 = (descriptors)[1];
-                bool value_3 = zir_foreign_zi2c__WriteAll(value_2, (void*)(path), zir_foreign_zi2c__strlen(path)) == 0;
+                bool value_3 = zir_foreign_zi2c__WriteAll(value_2, (void*)(path), zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(path)) == 0;
                 bool value_4 = value_3;
                 if (!value_4) {
                     int32_t value_5 = (descriptors)[1];
@@ -937,7 +937,7 @@ zi2c_LowerPrograms(ZirProgram** progs, int32_t count, uint8_t* root, uint8_t* ou
                     String value_22 = value_19;
                     value_20 = ((zi2c_StaticText*)(&(value_22)))->data;
                 }
-                zir_foreign_zi2c__Diagnostic(value_12, value_16, value_20, zir_foreign_zi2c__ErrorText(zir_foreign_zi2c__LastError()));
+                zir_foreign_zi2c__Diagnostic(value_12, value_16, value_20, zir_foreign_zi2c__ErrorText(zir_encoded_foreign_ff1748612364581b____ziran_foreign_60()));
                 lowered = 0;
             }
             if (lowered == 0) {
@@ -949,8 +949,8 @@ zi2c_LowerPrograms(ZirProgram** progs, int32_t count, uint8_t* root, uint8_t* ou
                 }
                 zir_foreign_zi2c__DiagnosticEnsureFailureReported(1, value_24);
             }
-            zir_foreign_zi2c__fflush(zir_foreign_zi2c__StandardOutput());
-            zir_foreign_zi2c__fflush(zir_foreign_zi2c__StandardError());
+            zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(zir_encoded_foreign_ff1748612364581b____ziran_foreign_68());
+            zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(zir_encoded_foreign_ff1748612364581b____ziran_foreign_70());
             int32_t exit_code = 1;
             if (lowered != 0) {
                 exit_code = 0;
@@ -1138,7 +1138,7 @@ main(int argc, char **arguments)
     uint8_t* host_modules[16] = {0};
     int32_t host_module_count = 0;
     int32_t target_os = 0;
-    zir_foreign_zi2c__SetFormatArguments(argc, argv);
+    zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(argc, argv);
     compiler_cli_CommandLowerPriority();
     CommandOption value_25[18] = {0};
     CommandOption value_26 = {0};
@@ -2858,8 +2858,8 @@ main(int argc, char **arguments)
             String value_517 = value_514;
             value_515 = ((zi2c_StaticText*)(&(value_517)))->data;
         }
-        zir_foreign_zi2c__snprintf(&(wrapper[0]), value_513, value_515, out_dir);
-        zir_foreign_zi2c__remove(&(wrapper[0]));
+        zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(&(wrapper[0]), value_513, value_515, out_dir);
+        zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(&(wrapper[0]));
         bool value_518 = emit_main != 0 && entry_fn != main_fn;
         if (value_518 && zi2c_WriteEntryMain(entry_owner, entry_fn, &(wrapper[0]), syms, syms_count) == 0) {
             int32_t cleanup_return_26 = result;
@@ -3182,7 +3182,7 @@ main(int argc, char **arguments)
     }
     if (exe != 0) {
         compiler_cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0]));
-        uint8_t* name = zir_foreign_zi2c__strrchr(&(entry_module[0]), 47);
+        uint8_t* name = zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(&(entry_module[0]), 47);
         uint8_t* leaf = (uint8_t*)(&(entry_module[0]));
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));

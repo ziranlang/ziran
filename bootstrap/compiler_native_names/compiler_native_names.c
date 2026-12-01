@@ -6,6 +6,8 @@
 #include "compiler_native_names.h"
 #undef ZIRAN_COMPILER_NATIVE_NAMES_H_PRIVATE
 #include "compiler_type.h"
+#include "compiler_foreign.h"
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_native_names__CScalarType(uint8_t* type) __asm__("_ScalarType");
 #else
@@ -20,11 +22,6 @@ int32_t zir_foreign_compiler_native_names__CSliceElementType(uint8_t* type, uint
 void zir_foreign_compiler_native_names__TargetBindingName(ZirFunction* function, ZirTarget target, uint8_t* name, uint8_t* output, size_t size) __asm__("_TargetBindingName");
 #else
 void zir_foreign_compiler_native_names__TargetBindingName(ZirFunction* function, ZirTarget target, uint8_t* name, uint8_t* output, size_t size) __asm__("TargetBindingName");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_native_names__CNativeHeaderKeyword(uint8_t* name) __asm__("_NativeHeaderKeyword");
-#else
-int32_t zir_foreign_compiler_native_names__CNativeHeaderKeyword(uint8_t* name) __asm__("NativeHeaderKeyword");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_native_names__NativeNamesReset(void) __asm__("_NativeNamesReset");
@@ -55,6 +52,11 @@ void zir_foreign_compiler_native_names__DiagnosticOutOfMemory(void) __asm__("Dia
 int32_t zir_foreign_compiler_native_names__CQualifyNativeTypeNames(ZirProgram** programs, int32_t count) __asm__("_QualifyNativeTypeNames");
 #else
 int32_t zir_foreign_compiler_native_names__CQualifyNativeTypeNames(ZirProgram** programs, int32_t count) __asm__("QualifyNativeTypeNames");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_ab9febbcabff1329____ziran_foreign_14(uint8_t* name) __asm__("_NativeHeaderKeyword");
+#else
+int32_t zir_encoded_foreign_ab9febbcabff1329____ziran_foreign_14(uint8_t* name) __asm__("NativeHeaderKeyword");
 #endif
 #include "ziran_compiler.h"
 static int32_t compiler_native_names_CSameTypeApplication(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) ZIRAN_MAYBE_UNUSED;
@@ -274,7 +276,7 @@ PrepareNativeNames(ZirProgram** programs, int32_t count)
                             }
                             uint8_t mapped[256] = {0};
                             zir_foreign_compiler_native_names__TargetBindingName((void *)0, ZirTarget_ZIR_GO, &(type->name[0]), &(mapped[0]), (size_t)(256));
-                            bool value_20 = zir_foreign_compiler_native_names__CNativeHeaderKeyword(&(type->name[0])) != 0;
+                            bool value_20 = zir_encoded_foreign_ab9febbcabff1329____ziran_foreign_14(&(type->name[0])) != 0;
                             bool value_21 = value_20;
                             if (!value_21) {
                                 String value_22 = compiler_ir_CText(&(mapped[0]));

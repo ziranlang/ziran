@@ -38,11 +38,7 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_check_text__CheckStandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_compiler_check_text__CheckStandardError(void) __asm__("CompilerStandardError");
-#endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void* zir_foreign_compiler_check_text__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
@@ -54,29 +50,9 @@ int32_t zir_foreign_compiler_check_text__ArrayElementType(uint8_t* type, uint8_t
 int32_t zir_foreign_compiler_check_text__ArrayElementType(uint8_t* type, uint8_t* element, size_t element_size, int32_t* capacity) __asm__("ArrayElementType");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_check_text__CompilerCalloc(size_t count, size_t size) __asm__("_CompilerCalloc");
-#else
-void* zir_foreign_compiler_check_text__CompilerCalloc(size_t count, size_t size) __asm__("CompilerCalloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_check_text__CompilerFree(void* pointer) __asm__("_CompilerFree");
-#else
-void zir_foreign_compiler_check_text__CompilerFree(void* pointer) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_check_text__CompilerMalloc(size_t size) __asm__("_CompilerMalloc");
-#else
-void* zir_foreign_compiler_check_text__CompilerMalloc(size_t size) __asm__("CompilerMalloc");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_check_text__CompilerParseExprTyped(ZirFunction* arg0, ZirModule* arg1, void* arg2, ZirSourceSpan arg3, void* arg4) __asm__("_CompilerParseExprTyped");
 #else
 int32_t zir_foreign_compiler_check_text__CompilerParseExprTyped(ZirFunction* arg0, ZirModule* arg1, void* arg2, ZirSourceSpan arg3, void* arg4) __asm__("CompilerParseExprTyped");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_check_text__CompilerRealloc(void* pointer, size_t size) __asm__("_CompilerRealloc");
-#else
-void* zir_foreign_compiler_check_text__CompilerRealloc(void* pointer, size_t size) __asm__("CompilerRealloc");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_check_text__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
@@ -97,16 +73,6 @@ ZirExpr* zir_foreign_compiler_check_text__FunctionAddExpr(ZirFunction* fn, ZirEx
 uint8_t* zir_foreign_compiler_check_text__KeepName(uint8_t* text) __asm__("_KeepName");
 #else
 uint8_t* zir_foreign_compiler_check_text__KeepName(uint8_t* text) __asm__("KeepName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_check_text__KeepNameFormat(uint8_t* format, ...) __asm__("_KeepNameFormat");
-#else
-uint8_t* zir_foreign_compiler_check_text__KeepNameFormat(uint8_t* format, ...) __asm__("KeepNameFormat");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_check_text__KeepText(uint8_t* text) __asm__("_KeepText");
-#else
-uint8_t* zir_foreign_compiler_check_text__KeepText(uint8_t* text) __asm__("KeepText");
 #endif
 #ifdef __APPLE__
 ZirParameters* zir_foreign_compiler_check_text__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
@@ -159,16 +125,6 @@ int32_t zir_foreign_compiler_check_text__fprintf(void* ziran_keyword___stream_0,
 int32_t zir_foreign_compiler_check_text__fprintf(void* ziran_keyword___stream_0, uint8_t* ziran_keyword___format_0, ...) __asm__("fprintf");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_text__isdigit(int32_t arg0) __asm__("_isdigit");
-#else
-int32_t zir_foreign_compiler_check_text__isdigit(int32_t arg0) __asm__("isdigit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_check_text__isspace(int32_t arg0) __asm__("_isspace");
-#else
-int32_t zir_foreign_compiler_check_text__isspace(int32_t arg0) __asm__("isspace");
-#endif
-#ifdef __APPLE__
 void* zir_foreign_compiler_check_text__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("_memcpy");
 #else
 void* zir_foreign_compiler_check_text__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
@@ -194,34 +150,79 @@ uint8_t* zir_foreign_compiler_check_text__skip_ws(uint8_t* s) __asm__("_skip_ws"
 uint8_t* zir_foreign_compiler_check_text__skip_ws(uint8_t* s) __asm__("skip_ws");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_text__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_check_text__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_check_text__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_check_text__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_check_text__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_check_text__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_check_text__strcspn(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("_strcspn");
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_27(size_t size) __asm__("_CompilerMalloc");
 #else
-size_t zir_foreign_compiler_check_text__strcspn(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("strcspn");
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_27(size_t size) __asm__("CompilerMalloc");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_text__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+void zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28(void* memory) __asm__("_CompilerFree");
 #else
-int32_t zir_foreign_compiler_check_text__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
+void zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28(void* memory) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_check_text__strrchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strrchr");
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_29(size_t count, size_t size) __asm__("_CompilerCalloc");
 #else
-uint8_t* zir_foreign_compiler_check_text__strrchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strrchr");
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_29(size_t count, size_t size) __asm__("CompilerCalloc");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_30(void* pointer, size_t size) __asm__("_CompilerRealloc");
+#else
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_30(void* pointer, size_t size) __asm__("CompilerRealloc");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_31(int32_t arg0) __asm__("_isdigit");
+#else
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_31(int32_t arg0) __asm__("isdigit");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_32(uint8_t* s, int32_t c) __asm__("_strrchr");
+#else
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_32(uint8_t* s, int32_t c) __asm__("strrchr");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+#else
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(uint8_t* text) __asm__("_KeepText");
+#else
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(uint8_t* text) __asm__("KeepText");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_36(int32_t arg0) __asm__("_isspace");
+#else
+int32_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_36(int32_t arg0) __asm__("isspace");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_37(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("_strcspn");
+#else
+size_t zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_37(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("strcspn");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_38(uint8_t* format, ...) __asm__("_KeepNameFormat");
+#else
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_38(uint8_t* format, ...) __asm__("KeepNameFormat");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_39(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+#else
+uint8_t* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_39(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_40(void) __asm__("_CompilerStandardError");
+#else
+void* zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_40(void) __asm__("CompilerStandardError");
 #endif
 #include "ziran_compiler.h"
 static int32_t compiler_check_text_parents_build(ZirFunction* fn, Parents* parents) ZIRAN_MAYBE_UNUSED;
@@ -306,13 +307,13 @@ compiler_check_text_parents_build(ZirFunction* fn, Parents* parents)
     int32_t* value_0 = &(parents->count);
     (*value_0) = fn->expr_count;
     int32_t** value_1 = &(parents->of);
-    void* value_2 = zir_foreign_compiler_check_text__CompilerMalloc((size_t)(((uint64_t)((uint64_t)(((size_t)(fn->expr_count) + (size_t)(1LL))) * (uint64_t)(sizeof(int32_t))))));
+    void* value_2 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_27((size_t)(((uint64_t)((uint64_t)(((size_t)(fn->expr_count) + (size_t)(1LL))) * (uint64_t)(sizeof(int32_t))))));
     (*value_1) = (int32_t*)(value_2);
-    void* value_3 = zir_foreign_compiler_check_text__CompilerMalloc((size_t)(((uint64_t)((uint64_t)(((size_t)(fn->expr_count) + (size_t)(1LL))) * (uint64_t)(sizeof(int32_t))))));
+    void* value_3 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_27((size_t)(((uint64_t)((uint64_t)(((size_t)(fn->expr_count) + (size_t)(1LL))) * (uint64_t)(sizeof(int32_t))))));
     int32_t* pending = (int32_t*)(value_3);
     if (parents->of == (int32_t*)(((void *)0)) || pending == (int32_t*)(((void *)0))) {
-        zir_foreign_compiler_check_text__CompilerFree((void*)(parents->of));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(pending));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents->of));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(pending));
         int32_t** value_4 = &(parents->of);
         (*value_4) = (void *)0;
         return 0;
@@ -365,7 +366,7 @@ compiler_check_text_parents_build(ZirFunction* fn, Parents* parents)
                 }
             }
             compiler_check_types_CheckPost0(&(s));
-            zir_foreign_compiler_check_text__CompilerFree((void*)(roots_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(roots_storage_0));
         }
     }
     while (true) {
@@ -422,9 +423,9 @@ compiler_check_text_parents_build(ZirFunction* fn, Parents* parents)
                 child = (fn->exprs[child]).next_sibling;
             }
         }
-        zir_foreign_compiler_check_text__CompilerFree((void*)(children_storage_1));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(children_storage_1));
     }
-    zir_foreign_compiler_check_text__CompilerFree((void*)(pending));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(pending));
     return 1;
 }
 
@@ -934,7 +935,7 @@ compiler_check_text_answer_for(TextScope* scope, ZirFunction* fn)
             value_0 = (size_t)(256LL);
         }
         size_t capacity = value_0;
-        void* value_1 = zir_foreign_compiler_check_text__CompilerCalloc(capacity, (size_t)((uint64_t)(sizeof(ScopeAnswer))));
+        void* value_1 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_29(capacity, (size_t)((uint64_t)(sizeof(ScopeAnswer))));
         ScopeAnswer* grown = (ScopeAnswer*)(value_1);
         if (grown == (ScopeAnswer*)(((void *)0))) {
             int32_t* value_2 = &(scope->failed);
@@ -970,7 +971,7 @@ compiler_check_text_answer_for(TextScope* scope, ZirFunction* fn)
             }
             zir_loop_break_1: ;
         }
-        zir_foreign_compiler_check_text__CompilerFree((void*)(scope->answers));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scope->answers));
         ScopeAnswer** value_5 = &(scope->answers);
         (*value_5) = grown;
         size_t* value_6 = &(scope->capacity);
@@ -1023,7 +1024,7 @@ compiler_check_text_field_answer(TextScope* scope, ZirFunction* fn, int32_t para
             value_3 = (size_t)(64LL);
         }
         size_t capacity = value_3;
-        void* value_4 = zir_foreign_compiler_check_text__CompilerRealloc((void*)(scope->fields), (size_t)(((uint64_t)((uint64_t)(capacity) * (uint64_t)(sizeof(FieldAnswer))))));
+        void* value_4 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_30((void*)(scope->fields), (size_t)(((uint64_t)((uint64_t)(capacity) * (uint64_t)(sizeof(FieldAnswer))))));
         FieldAnswer* grown = (FieldAnswer*)(value_4);
         if (grown == (FieldAnswer*)(((void *)0))) {
             int32_t* value_5 = &(scope->failed);
@@ -1287,7 +1288,7 @@ compiler_check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunct
             }
             zir_loop_break_3: ;
         }
-        zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
     }
     int32_t* value_55 = &(scope->borrowed);
     (*value_55) = borrowed;
@@ -1715,7 +1716,7 @@ compiler_check_text_call_writes(TextScope* scope, ZirModule* module, ZirFunction
             if (!value_8) {
                 bool value_9 = (int32_t)((int8_t)(type[0])) == 115 || (int32_t)((int8_t)(type[0])) == 117 || (int32_t)((int8_t)(type[0])) == 102;
                 bool value_10 = value_9;
-                bool value_11 = value_10 && zir_foreign_compiler_check_text__isdigit((int32_t)(type[1])) != 0;
+                bool value_11 = value_10 && zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_31((int32_t)(type[1])) != 0;
                 value_8 = value_11;
             }
             int32_t value_12 = 0;
@@ -1865,7 +1866,7 @@ compiler_check_text_call_argument(ZirFunction* fn, uint8_t* arguments, int32_t i
 static uint8_t*
 compiler_check_text_call_arguments(ZirFunction* fn)
 {
-    void* value_0 = zir_foreign_compiler_check_text__CompilerCalloc((size_t)(fn->expr_count) + (size_t)(1LL), (size_t)(1LL));
+    void* value_0 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_29((size_t)(fn->expr_count) + (size_t)(1LL), (size_t)(1LL));
     uint8_t* arguments = (uint8_t*)(value_0);
     if (arguments == (uint8_t*)(((void *)0))) {
         return (void *)0;
@@ -2039,7 +2040,7 @@ compiler_check_text_function_writes(TextScope* scope, ZirModule* module, ZirFunc
             compiler_check_types_CheckPost0(&(x));
         }
     }
-    zir_foreign_compiler_check_text__CompilerFree((void*)(arguments));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(arguments));
     answer = compiler_check_text_answer_for(scope, fn);
     if (answer != (ScopeAnswer*)(((void *)0))) {
         uint8_t* value_13 = &(answer->writes);
@@ -2065,7 +2066,7 @@ compiler_check_text_text_detach_call(ZirFunction* fn, int32_t index)
     if (value_0 || (fn->exprs[e->first_child]).next_sibling >= 0 || (int32_t)(((ZirExprKind)((fn->exprs[e->first_child]).kind))) != 5) {
         return 0;
     }
-    uint8_t* dot = zir_foreign_compiler_check_text__strrchr((uint8_t*)e->name, 46);
+    uint8_t* dot = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_32((uint8_t*)e->name, 46);
     bool value_1 = dot == (uint8_t*)(((void *)0));
     if (value_1 || zir_foreign_compiler_check_text__strcmp(dot, compiler_check_types_CheckCString(StringLiteral(".TextDetach"))) != 0) {
         return 0;
@@ -2075,9 +2076,9 @@ compiler_check_text_text_detach_call(ZirFunction* fn, int32_t index)
     zir_foreign_compiler_check_text__memset((void*)(owner_storage_0), 0, sizeof(CheckArray128_u8));
     uint8_t* value_3 = compiler_check_types_CheckCString(StringLiteral("%.*s"));
     int64_t value_4 = ZiDivS64((int64_t)((ptrdiff_t)(((size_t)(dot) - (size_t)(((uint8_t*)e->name))))), sizeof(uint8_t), INT64_MIN);
-    zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((owner_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_3, (int32_t)(value_4), (uint8_t*)e->name);
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((owner_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_3, (int32_t)(value_4), (uint8_t*)e->name);
     int32_t cleanup_return_0 = zir_foreign_compiler_check_text__StandardModuleName((uint8_t*)(&((owner_storage_0[0]).items)), compiler_check_types_CheckCString(StringLiteral("vec")));
-    zir_foreign_compiler_check_text__CompilerFree((void*)(owner_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(owner_storage_0));
     return cleanup_return_0;
 }
 
@@ -2087,7 +2088,7 @@ compiler_check_text_scoped_name(uint8_t* name)
     bool value_0 = name != (uint8_t*)(((void *)0));
     bool value_1 = value_0;
     if (value_1) {
-        bool value_2 = zir_foreign_compiler_check_text__strncmp(name, compiler_check_types_CheckCString(StringLiteral("text_scope_")), (size_t)(11ULL)) != 0;
+        bool value_2 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(name, compiler_check_types_CheckCString(StringLiteral("text_scope_")), (size_t)(11ULL)) != 0;
         value_1 = !value_2;
     }
     int32_t value_3 = 0;
@@ -2207,7 +2208,7 @@ compiler_check_text_handed_to_call(ZirFunction* fn, int32_t index)
                                 value_0 = value_2;
                             }
                             uint8_t* type = value_0;
-                            uint8_t* dot = zir_foreign_compiler_check_text__strrchr(type, 46);
+                            uint8_t* dot = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_32(type, 46);
                             bool value_3 = zir_foreign_compiler_check_text__strcmp(type, compiler_check_types_CheckCString(StringLiteral("void"))) != 0;
                             bool value_4 = !value_3;
                             if (!value_4) {
@@ -2504,13 +2505,13 @@ compiler_check_text_earlier_settled(ZirFunction* fn, int32_t parent, int32_t chi
             }
             if (((order_storage_0[0]).items)[i] == child) {
                 int32_t cleanup_return_0 = 1;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(order_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(order_storage_0));
                 return cleanup_return_0;
             }
             bool value_12 = compiler_check_text_settled(fn, ((order_storage_0[0]).items)[i], globals) != 0;
             if (!value_12) {
                 int32_t cleanup_return_1 = 0;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(order_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(order_storage_0));
                 return cleanup_return_1;
             }
             compiler_check_types_CheckPost0(&(i));
@@ -2525,20 +2526,20 @@ compiler_check_text_earlier_settled(ZirFunction* fn, int32_t parent, int32_t chi
             }
             if (sibling == child) {
                 int32_t cleanup_return_2 = 1;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(order_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(order_storage_0));
                 return cleanup_return_2;
             }
             bool value_13 = compiler_check_text_settled(fn, sibling, globals) != 0;
             if (!value_13) {
                 int32_t cleanup_return_3 = 0;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(order_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(order_storage_0));
                 return cleanup_return_3;
             }
             sibling = (fn->exprs[sibling]).next_sibling;
         }
     }
     int32_t cleanup_return_4 = 0;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(order_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(order_storage_0));
     return cleanup_return_4;
 }
 
@@ -2680,7 +2681,7 @@ compiler_check_text_insert_statements(ZirFunction* fn, int32_t s, int32_t count)
             }
             capacity = (int32_t)((uint32_t)capacity * 2u);
         }
-        void* value_3 = zir_foreign_compiler_check_text__CompilerRealloc((void*)(fn->stmts), (size_t)(((uint64_t)((uint64_t)((size_t)(capacity)) * (uint64_t)(sizeof(ZirStmt))))));
+        void* value_3 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_30((void*)(fn->stmts), (size_t)(((uint64_t)((uint64_t)((size_t)(capacity)) * (uint64_t)(sizeof(ZirStmt))))));
         ZirStmt* stmts = (ZirStmt*)(value_3);
         if (stmts == (ZirStmt*)(((void *)0))) {
             return (void *)0;
@@ -2725,7 +2726,7 @@ compiler_check_text_fresh_name(ZirFunction* fn, uint8_t* prefix, int32_t* serial
                 break;
             }
             uint8_t* value_0 = compiler_check_types_CheckCString(StringLiteral("%s_%d"));
-            zir_foreign_compiler_check_text__snprintf(name, size, value_0, prefix, compiler_check_types_CheckPre14(serial));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(name, size, value_0, prefix, compiler_check_types_CheckPre14(serial));
             bool value_1 = compiler_check_text_name_used(fn, name) != 0;
             if (!value_1) {
                 goto zir_loop_break_1;
@@ -2746,7 +2747,7 @@ compiler_check_text_scope_text(ZirFunction* fn, int32_t view_node, int32_t call,
     ZirExpr* local = zir_foreign_compiler_check_text__FunctionAddExpr(fn, (ZirExprKind)(1), (uint8_t*)(&((name_storage_0[0]).items)), (fn->exprs[view_node]).span);
     if (local == (ZirExpr*)(((void *)0))) {
         int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(name_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(name_storage_0));
         return cleanup_return_0;
     }
     const char ** value_1 = &(local->name);
@@ -2759,7 +2760,7 @@ compiler_check_text_scope_text(ZirFunction* fn, int32_t view_node, int32_t call,
     ZirStmt* decl = compiler_check_text_insert_statements(fn, s, 1);
     if (decl == (ZirStmt*)(((void *)0))) {
         int32_t cleanup_return_1 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(name_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(name_storage_0));
         return cleanup_return_1;
     }
     ZirStmtKind* value_5 = &(decl->kind);
@@ -2790,7 +2791,7 @@ compiler_check_text_scope_text(ZirFunction* fn, int32_t view_node, int32_t call,
     int32_t* value_18 = &(lent->first_child);
     (*value_18) = view;
     int32_t cleanup_return_2 = 1;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(name_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(name_storage_0));
     return cleanup_return_2;
 }
 
@@ -2863,28 +2864,28 @@ compiler_check_text_builder_text_module(ZirModule* module, ZirFunction* fn, int3
                 ZirFunction* found = (void *)0;
                 if (!((((modules_storage_1[0]).items)[i])[0] != 0)) {
                     compiler_check_types_CheckPost5(&(i));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_2));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_2));
                     goto zir_loop_continue_1;
                 }
                 bool value_24 = zir_foreign_compiler_check_text__strcmp((uint8_t*)(&(module->name)), ((modules_storage_1[0]).items)[i]) != 0;
                 if (!value_24) {
                     uint8_t* cleanup_return_0 = (void *)0;
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_2));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(modules_storage_1));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(scoped_storage_0));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_2));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(modules_storage_1));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scoped_storage_0));
                     return cleanup_return_0;
                 }
                 uint8_t* value_25 = compiler_check_types_CheckCString(StringLiteral("%s.TextFromBuilder"));
-                zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((qualified_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_25, ((modules_storage_1[0]).items)[i]);
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((qualified_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_25, ((modules_storage_1[0]).items)[i]);
                 if (zir_foreign_compiler_check_text__ResolveFunction(module, (uint8_t*)(&((qualified_storage_2[0]).items)), &(owner), &(found)) == 1) {
                     uint8_t* cleanup_return_1 = zir_foreign_compiler_check_text__KeepName(((modules_storage_1[0]).items)[i]);
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_2));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(modules_storage_1));
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(scoped_storage_0));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_2));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(modules_storage_1));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scoped_storage_0));
                     return cleanup_return_1;
                 }
                 compiler_check_types_CheckPost5(&(i));
-                zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_2));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_2));
             }
             zir_loop_continue_1: ;
         }
@@ -2906,30 +2907,30 @@ compiler_check_text_builder_text_module(ZirModule* module, ZirFunction* fn, int3
                 void* value_28 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray128_u8));
                 CheckArray128_u8* type_storage_4 = (CheckArray128_u8*)(value_28);
                 zir_foreign_compiler_check_text__memset((void*)(type_storage_4), 0, sizeof(CheckArray128_u8));
-                zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((qualified_storage_3[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.TextFromBuilder")), (uint8_t*)(&(import_local->name)));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((qualified_storage_3[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.TextFromBuilder")), (uint8_t*)(&(import_local->name)));
                 ZirModule* owner = (void *)0;
                 ZirFunction* found = (void *)0;
                 if (zir_foreign_compiler_check_text__ResolveFunction(module, (uint8_t*)(&((qualified_storage_3[0]).items)), &(owner), &(found)) == 1) {
-                    zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((type_storage_4[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.Text")), (uint8_t*)(&(import_local->name)));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((type_storage_4[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.Text")), (uint8_t*)(&(import_local->name)));
                     ZirType* value_29 = zir_foreign_compiler_check_text__FindType(module, (uint8_t*)(&((type_storage_4[0]).items)), (void *)0);
                     if (value_29 != (ZirType*)(((void *)0))) {
                         uint8_t* cleanup_return_2 = zir_foreign_compiler_check_text__KeepName((uint8_t*)(&(import_local->name)));
-                        zir_foreign_compiler_check_text__CompilerFree((void*)(type_storage_4));
-                        zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_3));
-                        zir_foreign_compiler_check_text__CompilerFree((void*)(modules_storage_1));
-                        zir_foreign_compiler_check_text__CompilerFree((void*)(scoped_storage_0));
+                        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(type_storage_4));
+                        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_3));
+                        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(modules_storage_1));
+                        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scoped_storage_0));
                         return cleanup_return_2;
                     }
                 }
-                zir_foreign_compiler_check_text__CompilerFree((void*)(type_storage_4));
-                zir_foreign_compiler_check_text__CompilerFree((void*)(qualified_storage_3));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(type_storage_4));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(qualified_storage_3));
             }
             compiler_check_types_CheckPost0(&(i));
         }
     }
     uint8_t* cleanup_return_3 = (void *)0;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(modules_storage_1));
-    zir_foreign_compiler_check_text__CompilerFree((void*)(scoped_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(modules_storage_1));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scoped_storage_0));
     return cleanup_return_3;
 }
 
@@ -2942,13 +2943,13 @@ compiler_check_text_builder_text_call(ZirFunction* fn, int32_t finish, uint8_t* 
     void* value_1 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* type_storage_1 = (CheckArray128_u8*)(value_1);
     zir_foreign_compiler_check_text__memset((void*)(type_storage_1), 0, sizeof(CheckArray128_u8));
-    zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((name_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.TextFromBuilder")), vec_module);
-    zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((type_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.Text")), vec_module);
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((name_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.TextFromBuilder")), vec_module);
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((type_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.Text")), vec_module);
     ZirExpr* made = zir_foreign_compiler_check_text__FunctionAddExpr(fn, (ZirExprKind)(5), (uint8_t*)(fn->exprs[finish]).text, (fn->exprs[finish]).span);
     if (made == (ZirExpr*)(((void *)0))) {
         int32_t cleanup_return_0 = -1;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(type_storage_1));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(name_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(type_storage_1));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(name_storage_0));
         return cleanup_return_0;
     }
     int64_t value_2 = ZiDivS64((int64_t)((ptrdiff_t)(((size_t)(made) - (size_t)(fn->exprs)))), sizeof(ZirExpr), INT64_MIN);
@@ -2967,8 +2968,8 @@ compiler_check_text_builder_text_call(ZirFunction* fn, int32_t finish, uint8_t* 
     int32_t* value_9 = &((fn->exprs[finish]).first_child);
     (*value_9) = -1;
     int32_t cleanup_return_1 = index;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(type_storage_1));
-    zir_foreign_compiler_check_text__CompilerFree((void*)(name_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(type_storage_1));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(name_storage_0));
     return cleanup_return_1;
 }
 
@@ -3204,10 +3205,10 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
         ZirExpr* negated = zir_foreign_compiler_check_text__FunctionAddExpr(fn, (ZirExprKind)(7), (uint8_t*)e.text, e.span);
         if (negated == (ZirExpr*)(((void *)0))) {
             int32_t cleanup_return_0 = 0;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(local_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(local_storage_0));
             return cleanup_return_0;
         }
-        zir_foreign_compiler_check_text__snprintf((uint8_t*)(&(negated->op)), (size_t)((uint64_t)(sizeof(CheckArray8_u8))), compiler_check_types_CheckCString(StringLiteral("!")));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&(negated->op)), (size_t)((uint64_t)(sizeof(CheckArray8_u8))), compiler_check_types_CheckCString(StringLiteral("!")));
         int32_t* value_11 = &(negated->right);
         (*value_11) = test;
         const char ** value_12 = &(negated->type);
@@ -3240,14 +3241,14 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
     ZirStmt* st = value_16;
     if (st == (ZirStmt*)(((void *)0))) {
         int32_t cleanup_return_1 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(local_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(local_storage_0));
         return cleanup_return_1;
     }
     uint8_t* value_19 = (void *)0;
     if (((uint8_t*)e.text) != ((void *)0)) {
         value_19 = (uint8_t*)e.text;
     } else {
-        uint8_t* value_20 = zir_foreign_compiler_check_text__KeepText(name);
+        uint8_t* value_20 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(name);
         value_19 = value_20;
     }
     uint8_t* text = value_19;
@@ -3281,11 +3282,11 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
     (*value_32) = first;
     int32_t* value_33 = &((st[2]).expr_root);
     (*value_33) = e.right;
-    zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((st[2]).assignment_op)), (size_t)((uint64_t)(sizeof(CheckArray4_u8))), compiler_check_types_CheckCString(StringLiteral("=")));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((st[2]).assignment_op)), (size_t)((uint64_t)(sizeof(CheckArray4_u8))), compiler_check_types_CheckCString(StringLiteral("=")));
     ZirStmtKind* value_34 = &((st[3]).kind);
     (*value_34) = (ZirStmtKind)(2);
     const char ** value_35 = &((st[3]).text);
-    uint8_t* value_36 = zir_foreign_compiler_check_text__KeepText(compiler_check_types_CheckCString(StringLiteral("}")));
+    uint8_t* value_36 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(compiler_check_types_CheckCString(StringLiteral("}")));
     (*value_35) = (const char *)(value_36);
     if (conditional != 0) {
         ZirStmtKind* value_37 = &((st[4]).kind);
@@ -3293,7 +3294,7 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
         int32_t* value_38 = &((st[4]).is_else);
         (*value_38) = 1;
         const char ** value_39 = &((st[4]).text);
-        uint8_t* value_40 = zir_foreign_compiler_check_text__KeepText(compiler_check_types_CheckCString(StringLiteral("else {")));
+        uint8_t* value_40 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(compiler_check_types_CheckCString(StringLiteral("else {")));
         (*value_39) = (const char *)(value_40);
         ZirStmtKind* value_41 = &((st[5]).kind);
         (*value_41) = (ZirStmtKind)(4);
@@ -3303,11 +3304,11 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
         (*value_43) = second;
         int32_t* value_44 = &((st[5]).expr_root);
         (*value_44) = e.third;
-        zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((st[5]).assignment_op)), (size_t)((uint64_t)(sizeof(CheckArray4_u8))), compiler_check_types_CheckCString(StringLiteral("=")));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((st[5]).assignment_op)), (size_t)((uint64_t)(sizeof(CheckArray4_u8))), compiler_check_types_CheckCString(StringLiteral("=")));
         ZirStmtKind* value_45 = &((st[6]).kind);
         (*value_45) = (ZirStmtKind)(2);
         const char ** value_46 = &((st[6]).text);
-        uint8_t* value_47 = zir_foreign_compiler_check_text__KeepText(compiler_check_types_CheckCString(StringLiteral("}")));
+        uint8_t* value_47 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(compiler_check_types_CheckCString(StringLiteral("}")));
         (*value_46) = (const char *)(value_47);
     }
     ZirExpr* read = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(arm) * sizeof(ZirExpr))));
@@ -3316,7 +3317,7 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
     const char ** value_49 = &(read->name);
     (*value_49) = (const char *)(name);
     const char ** value_50 = &(read->text);
-    uint8_t* value_51 = zir_foreign_compiler_check_text__KeepText(name);
+    uint8_t* value_51 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(name);
     (*value_50) = (const char *)(value_51);
     uint8_t* value_52 = &(read->op[0]);
     (*value_52) = 0;
@@ -3327,7 +3328,7 @@ compiler_check_text_rewrite_arm(ZirFunction* fn, int32_t arm, int32_t s, int32_t
     int32_t value_56 = compiler_check_types_CheckSet7(&(read->is_move), compiler_check_types_CheckSet7(&(read->text_owned), 0));
     (*value_55) = value_56;
     int32_t cleanup_return_2 = 1;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(local_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(local_storage_0));
     return cleanup_return_2;
 }
 
@@ -3353,7 +3354,7 @@ compiler_check_text_split_else_if(ZirFunction* fn, int32_t s)
     ZirStmtKind* value_1 = &(close->kind);
     (*value_1) = (ZirStmtKind)(2);
     const char ** value_2 = &(close->text);
-    uint8_t* value_3 = zir_foreign_compiler_check_text__KeepText(compiler_check_types_CheckCString(StringLiteral("}")));
+    uint8_t* value_3 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(compiler_check_types_CheckCString(StringLiteral("}")));
     (*value_2) = (const char *)(value_3);
     ZirSourceSpan* value_4 = &(close->span);
     (*value_4) = (fn->stmts[end]).span;
@@ -3374,24 +3375,24 @@ compiler_check_text_split_else_if(ZirFunction* fn, int32_t s)
     }
     uint8_t* text = value_6;
     uint8_t* value_8 = text;
-    bool value_9 = zir_foreign_compiler_check_text__strncmp(value_8, compiler_check_types_CheckCString(StringLiteral("else")), (size_t)(4ULL)) != 0;
+    bool value_9 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(value_8, compiler_check_types_CheckCString(StringLiteral("else")), (size_t)(4ULL)) != 0;
     if (!value_9) {
         text = (uint8_t*)(((size_t)(text) + ((size_t)(4LL) * sizeof(uint8_t))));
         while (true) {
-            bool check_loop_314 = zir_foreign_compiler_check_text__isspace((int32_t)(text[0])) != 0;
+            bool check_loop_314 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_36((int32_t)(text[0])) != 0;
             if (!check_loop_314) {
                 break;
             }
             compiler_check_types_CheckPost6(&(text));
         }
         const char ** value_10 = &(inner->text);
-        uint8_t* value_11 = zir_foreign_compiler_check_text__KeepText(text);
+        uint8_t* value_11 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(text);
         (*value_10) = (const char *)(value_11);
     }
     int32_t* value_12 = &(outer->expr_root);
     (*value_12) = -1;
     const char ** value_13 = &(outer->text);
-    uint8_t* value_14 = zir_foreign_compiler_check_text__KeepText(compiler_check_types_CheckCString(StringLiteral("else {")));
+    uint8_t* value_14 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_35(compiler_check_types_CheckCString(StringLiteral("else {")));
     (*value_13) = (const char *)(value_14);
     return 1;
 }
@@ -3496,14 +3497,14 @@ compiler_check_text_string_array_type(uint8_t* type)
     bool value_3 = value_1;
     bool value_4 = value_3;
     if (!value_4) {
-        bool value_5 = zir_foreign_compiler_check_text__isdigit((int32_t)(type[0])) != 0;
+        bool value_5 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_31((int32_t)(type[0])) != 0;
         value_4 = !value_5;
     }
     if (value_4) {
         return 0;
     }
     while (true) {
-        bool check_loop_316 = zir_foreign_compiler_check_text__isdigit((int32_t)(type[0])) != 0;
+        bool check_loop_316 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_31((int32_t)(type[0])) != 0;
         if (!check_loop_316) {
             break;
         }
@@ -3856,7 +3857,7 @@ compiler_check_text_place_holds(ZirFunction* fn, int32_t place, uint8_t* name, u
         }
         if (count == 16 || ((uint8_t*)(fn->exprs[place]).name) == (uint8_t*)(((void *)0))) {
             int32_t cleanup_return_0 = 0;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(fields_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(fields_storage_0));
             return cleanup_return_0;
         }
         int32_t value_1 = compiler_check_types_CheckPost0(&(count));
@@ -3869,7 +3870,7 @@ compiler_check_text_place_holds(ZirFunction* fn, int32_t place, uint8_t* name, u
     bool value_5 = value_4;
     if (value_5 || zir_foreign_compiler_check_text__strcmp((uint8_t*)(fn->exprs[place]).name, name) != 0) {
         int32_t cleanup_return_1 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(fields_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(fields_storage_0));
         return cleanup_return_1;
     }
     while (true) {
@@ -3881,13 +3882,13 @@ compiler_check_text_place_holds(ZirFunction* fn, int32_t place, uint8_t* name, u
         memmove(value_6, (fields_storage_0[0]).items, sizeof(value_6));
         int32_t value_7 = compiler_check_types_CheckPre4(&(count));
         uint8_t* field = (value_6)[value_7];
-        size_t value_8 = zir_foreign_compiler_check_text__strcspn(path, compiler_check_types_CheckCString(StringLiteral(".")));
+        size_t value_8 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_37(path, compiler_check_types_CheckCString(StringLiteral(".")));
         size_t n = (size_t)(value_8);
         uint64_t value_9 = compiler_check_types_CheckCStringLength(field);
         uint64_t value_10 = (uint64_t)(n);
-        if (value_9 != value_10 || zir_foreign_compiler_check_text__strncmp(field, path, n) != 0) {
+        if (value_9 != value_10 || zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(field, path, n) != 0) {
             int32_t cleanup_return_2 = 0;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(fields_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(fields_storage_0));
             return cleanup_return_2;
         }
         if (!(path[n] != 0)) {
@@ -3896,13 +3897,13 @@ compiler_check_text_place_holds(ZirFunction* fn, int32_t place, uint8_t* name, u
                 value_11 = 1;
             }
             int32_t cleanup_return_3 = value_11;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(fields_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(fields_storage_0));
             return cleanup_return_3;
         }
         path = (uint8_t*)(((size_t)(path) + ((size_t)((n + (size_t)(1LL))) * sizeof(uint8_t))));
     }
     int32_t cleanup_return_4 = 1;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(fields_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(fields_storage_0));
     return cleanup_return_4;
 }
 
@@ -4077,7 +4078,7 @@ compiler_check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFu
                             goto zir_loop_break_5;
                         }
                         uint8_t* value_15 = rest;
-                        size_t value_16 = zir_foreign_compiler_check_text__strcspn(value_15, compiler_check_types_CheckCString(StringLiteral(".")));
+                        size_t value_16 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_37(value_15, compiler_check_types_CheckCString(StringLiteral(".")));
                         size_t n = (size_t)(value_16);
                         uint8_t* field = (uint8_t*)(fn->exprs[up]).name;
                         bool value_17 = field == (uint8_t*)(((void *)0));
@@ -4088,7 +4089,7 @@ compiler_check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFu
                             value_18 = (value_19 != value_20);
                         }
                         bool value_21 = value_18;
-                        if (value_21 || zir_foreign_compiler_check_text__strncmp(field, rest, n) != 0) {
+                        if (value_21 || zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34(field, rest, n) != 0) {
                             other = 1;
                             goto zir_loop_break_5;
                         }
@@ -4165,10 +4166,10 @@ compiler_check_text_stored_flow(TextScope* scope, ZirModule* module, ZirFunction
     void* value_1 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray128_u8));
     CheckArray128_u8* joined_storage_1 = (CheckArray128_u8*)(value_1);
     zir_foreign_compiler_check_text__memset((void*)(joined_storage_1), 0, sizeof(CheckArray128_u8));
-    if (zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((full_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s")), path) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)))) {
+    if (zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((full_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s")), path) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)))) {
         int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(joined_storage_1));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(full_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(joined_storage_1));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(full_storage_0));
         return cleanup_return_0;
     }
     int32_t place = (fn->stmts[s]).lhs_root;
@@ -4184,13 +4185,13 @@ compiler_check_text_stored_flow(TextScope* scope, ZirModule* module, ZirFunction
         bool value_5 = value_4;
         if (!value_5) {
             uint8_t* value_6 = compiler_check_types_CheckCString(StringLiteral("%s.%s"));
-            bool value_7 = zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((joined_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_6, (uint8_t*)(fn->exprs[place]).name, (uint8_t*)(&((full_storage_0[0]).items))) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)));
+            bool value_7 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((joined_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), value_6, (uint8_t*)(fn->exprs[place]).name, (uint8_t*)(&((full_storage_0[0]).items))) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)));
             value_5 = value_7;
         }
         if (value_5) {
             int32_t cleanup_return_1 = 0;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(joined_storage_1));
-            zir_foreign_compiler_check_text__CompilerFree((void*)(full_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(joined_storage_1));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(full_storage_0));
             return cleanup_return_1;
         }
         zir_foreign_compiler_check_text__memcpy((void*)((uint8_t*)(&((full_storage_0[0]).items))), (void*)((uint8_t*)(&((joined_storage_1[0]).items))), (size_t)((uint64_t)(sizeof(CheckArray128_u8))));
@@ -4225,15 +4226,15 @@ compiler_check_text_stored_flow(TextScope* scope, ZirModule* module, ZirFunction
     }
     if (value_14) {
         int32_t cleanup_return_2 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(joined_storage_1));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(full_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(joined_storage_1));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(full_storage_0));
         return cleanup_return_2;
     }
     uint8_t* value_19 = (uint8_t*)root->name;
     int32_t value_20 = decl;
     int32_t cleanup_return_3 = compiler_check_text_local_record_flow(scope, module, fn, parents, value_19, value_20, s, zir_foreign_compiler_check_text__KeepName((uint8_t*)(&((full_storage_0[0]).items))));
-    zir_foreign_compiler_check_text__CompilerFree((void*)(joined_storage_1));
-    zir_foreign_compiler_check_text__CompilerFree((void*)(full_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(joined_storage_1));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(full_storage_0));
     return cleanup_return_3;
 }
 
@@ -4284,12 +4285,12 @@ compiler_check_text_record_flow(TextScope* scope, ZirModule* module, ZirFunction
                 return 0;
             }
             uint8_t* value_7 = path;
-            size_t value_8 = zir_foreign_compiler_check_text__strcspn(value_7, compiler_check_types_CheckCString(StringLiteral(".")));
+            size_t value_8 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_37(value_7, compiler_check_types_CheckCString(StringLiteral(".")));
             size_t n = (size_t)(value_8);
             uint64_t value_9 = compiler_check_types_CheckCStringLength((uint8_t*)e->name);
             uint64_t value_10 = (uint64_t)(n);
             bool value_11 = value_9 != value_10;
-            if (value_11 || zir_foreign_compiler_check_text__strncmp((uint8_t*)e->name, path, n) != 0) {
+            if (value_11 || zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_34((uint8_t*)e->name, path, n) != 0) {
                 return 1;
             }
             int32_t value_12 = 0;
@@ -4325,7 +4326,7 @@ compiler_check_text_record_flow(TextScope* scope, ZirModule* module, ZirFunction
             Parents* value_22 = parents;
             int32_t value_23 = record;
             uint8_t* value_24 = compiler_check_types_CheckCString(StringLiteral("%s.%s"));
-            return compiler_check_text_record_flow(value_19, value_20, value_21, value_22, value_23, zir_foreign_compiler_check_text__KeepNameFormat(value_24, (uint8_t*)e->name, path));
+            return compiler_check_text_record_flow(value_19, value_20, value_21, value_22, value_23, zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_38(value_24, (uint8_t*)e->name, path));
         } else {
             return 0;
         }
@@ -4508,10 +4509,10 @@ compiler_check_text_infer_local_texts(TextScope* scope, ZirModule* module, ZirFu
                     value_29 = !value_30;
                 }
                 if (value_29) {
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
                     return 0;
                 }
-                zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
                 int32_t** value_31 = &(parents.of);
                 (*value_31) = (void *)0;
                 compiler_check_types_CheckSet7(changed, 1);
@@ -4521,7 +4522,7 @@ compiler_check_text_infer_local_texts(TextScope* scope, ZirModule* module, ZirFu
         }
         zir_loop_break_1: ;
     }
-    zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
     return 1;
 }
 
@@ -4645,7 +4646,7 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                         }
                         int32_t globals = value_46;
                         if (scope->failed != 0) {
-                            zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+                            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
                             return 0;
                         }
                         int32_t else_if = 0;
@@ -4653,7 +4654,7 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                         if (s < 0) {
                             int32_t rewritten = compiler_check_text_rewrite_condition(scope, module, fn, &(parents), x, globals, else_if, &(serial));
                             if (rewritten < 0) {
-                                zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+                                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
                                 return 0;
                             }
                             int32_t value_47 = 0;
@@ -4678,7 +4679,7 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                             value_50 = !value_51;
                         }
                         if (value_50) {
-                            zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+                            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
                             return 0;
                         }
                         done = 0;
@@ -4688,7 +4689,7 @@ compiler_check_text_scope_function(TextScope* scope, ZirModule* module, ZirFunct
                 }
                 zir_loop_break_2: ;
             }
-            zir_foreign_compiler_check_text__CompilerFree((void*)(parents.of));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(parents.of));
             if (done != 0) {
                 bool value_52 = serial == 0 && !(inferred != 0);
                 bool value_53 = value_52 || zir_foreign_compiler_check_text__rebuild_conversion_layout(fn) != 0;
@@ -4722,10 +4723,10 @@ compiler_check_text_fields_read_only(TextScope* scope, ZirModule* owner, ZirFunc
             void* value_1 = zir_foreign_compiler_check_text__AllocateOrExit(sizeof(CheckArray128_u8));
             CheckArray128_u8* at_storage_0 = (CheckArray128_u8*)(value_1);
             zir_foreign_compiler_check_text__memset((void*)(at_storage_0), 0, sizeof(CheckArray128_u8));
-            if (zir_foreign_compiler_check_text__snprintf((uint8_t*)(&((at_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.%s")), prefix, (uint8_t*)(&(field.name))) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)))) {
-                zir_foreign_compiler_check_text__snprintf(kept, size, compiler_check_types_CheckCString(StringLiteral("%s")), prefix);
+            if (zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33((uint8_t*)(&((at_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), compiler_check_types_CheckCString(StringLiteral("%s.%s")), prefix, (uint8_t*)(&(field.name))) >= (int32_t)((uint64_t)(sizeof(CheckArray128_u8)))) {
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(kept, size, compiler_check_types_CheckCString(StringLiteral("%s")), prefix);
                 int32_t cleanup_return_0 = 0;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(at_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(at_storage_0));
                 return cleanup_return_0;
             }
             bool value_2 = zir_foreign_compiler_check_text__strcmp(type, compiler_check_types_CheckCString(StringLiteral("string"))) != 0;
@@ -4733,17 +4734,17 @@ compiler_check_text_fields_read_only(TextScope* scope, ZirModule* owner, ZirFunc
                 bool value_3 = p >= 64 || fn->is_extern != 0 || fn->is_template != 0;
                 bool value_4 = value_3;
                 if (!value_4) {
-                    uint8_t* value_5 = zir_foreign_compiler_check_text__strchr((uint8_t*)(&((at_storage_0[0]).items)), 46);
+                    uint8_t* value_5 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_39((uint8_t*)(&((at_storage_0[0]).items)), 46);
                     bool value_6 = compiler_check_text_parameter_flow(scope, owner, fn, p, zir_foreign_compiler_check_text__KeepName((uint8_t*)(((size_t)(value_5) + ((size_t)(1LL) * sizeof(uint8_t)))))) != 1;
                     value_4 = value_6;
                 }
                 if (value_4) {
-                    zir_foreign_compiler_check_text__snprintf(kept, size, compiler_check_types_CheckCString(StringLiteral("%s")), (uint8_t*)(&((at_storage_0[0]).items)));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(kept, size, compiler_check_types_CheckCString(StringLiteral("%s")), (uint8_t*)(&((at_storage_0[0]).items)));
                     int32_t cleanup_return_1 = 0;
-                    zir_foreign_compiler_check_text__CompilerFree((void*)(at_storage_0));
+                    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(at_storage_0));
                     return cleanup_return_1;
                 }
-                zir_foreign_compiler_check_text__CompilerFree((void*)(at_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(at_storage_0));
                 goto zir_loop_continue_1;
             }
             ZirModule* inner_types = (void *)0;
@@ -4770,10 +4771,10 @@ compiler_check_text_fields_read_only(TextScope* scope, ZirModule* owner, ZirFunc
             }
             if (value_11) {
                 int32_t cleanup_return_2 = 0;
-                zir_foreign_compiler_check_text__CompilerFree((void*)(at_storage_0));
+                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(at_storage_0));
                 return cleanup_return_2;
             }
-            zir_foreign_compiler_check_text__CompilerFree((void*)(at_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(at_storage_0));
         }
         zir_loop_continue_1: ;
     }
@@ -4824,7 +4825,7 @@ compiler_check_text_reads_only(TextScope* scope, ZirModule* owner, ZirFunction* 
                             uint8_t* value_7 = kept;
                             size_t value_8 = size;
                             uint8_t* value_9 = compiler_check_types_CheckCString(StringLiteral("%s"));
-                            zir_foreign_compiler_check_text__snprintf(value_7, value_8, value_9, name);
+                            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_33(value_7, value_8, value_9, name);
                             return 0;
                         }
                     }
@@ -4918,19 +4919,19 @@ compiler_check_text_holds_reads_slot(ZirModule* module, uint8_t* type, int32_t d
     ZirType* record = (void *)0;
     if (type == (uint8_t*)(((void *)0)) || depth > 16) {
         int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_0;
     }
     type = zir_foreign_compiler_check_text__skip_ws(type);
     ZirType* value_1 = compiler_check_text_reads_slot(module, type);
     if (value_1 != (ZirType*)(((void *)0))) {
         int32_t cleanup_return_1 = 1;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_1;
     }
     if (zir_foreign_compiler_check_text__ArrayElementType(type, (uint8_t*)(&((element_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (void *)0) != 0) {
         int32_t cleanup_return_2 = compiler_check_text_holds_reads_slot(module, (uint8_t*)(&((element_storage_0[0]).items)), (int32_t)((uint32_t)depth + 1u));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_2;
     }
     bool value_2 = compiler_check_text_pointer_type(type) != 0;
@@ -4945,7 +4946,7 @@ compiler_check_text_holds_reads_slot(ZirModule* module, uint8_t* type, int32_t d
     bool value_5 = record == (ZirType*)(((void *)0)) || record->is_enum != 0 || record->is_procedure_type != 0 || record->is_extern != 0;
     if (value_5 || record->is_record_template != 0) {
         int32_t cleanup_return_3 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_3;
     }
     size_t offset = (size_t)(0LL);
@@ -4963,12 +4964,12 @@ compiler_check_text_holds_reads_slot(ZirModule* module, uint8_t* type, int32_t d
         }
         if (compiler_check_text_holds_reads_slot(value_6, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0) {
             int32_t cleanup_return_4 = 1;
-            zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
             return cleanup_return_4;
         }
     }
     int32_t cleanup_return_5 = 0;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
     return cleanup_return_5;
 }
 
@@ -4980,7 +4981,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
     zir_foreign_compiler_check_text__memset((void*)(element_storage_0), 0, sizeof(CheckArray128_u8));
     if (index < 0 || index >= probe->expr_count || type == (uint8_t*)(((void *)0)) || depth > 16) {
         int32_t cleanup_return_0 = 1;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_0;
     }
     ZirExpr* e = (ZirExpr*)(((size_t)(probe->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
@@ -5005,7 +5006,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         if (value_6 || compiler_check_text_reads_only(scope, owner, callee, (uint8_t*)(&((kept_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0) {
             int32_t cleanup_return_1 = 1;
             compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_1));
-            zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+            zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
             return cleanup_return_1;
         }
         ZirSourceSpan value_7 = global->span;
@@ -5014,12 +5015,12 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         zir_foreign_compiler_check_text__Diagnostic(value_7, value_8, value_9, name, (uint8_t*)(&((kept_storage_1[0]).items)), (uint8_t*)(&(slot->name)));
         int32_t cleanup_return_2 = 0;
         compiler_check_types_CheckScratchRelease(&(ScratchKey_kept_slot), (void*)(kept_storage_1));
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_2;
     }
     if ((int32_t)(((ZirExprKind)(e->kind))) != 12) {
         int32_t cleanup_return_3 = 1;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_3;
     }
     int32_t ok = 1;
@@ -5044,7 +5045,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
             }
         }
         int32_t cleanup_return_4 = ok;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_4;
     }
     ZirModule* owner = (void *)0;
@@ -5060,7 +5061,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
     bool value_16 = record == (ZirType*)(((void *)0)) || record->is_enum != 0 || record->is_procedure_type != 0 || record->is_extern != 0;
     if (value_16 || record->is_record_template != 0) {
         int32_t cleanup_return_5 = 1;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
         return cleanup_return_5;
     }
     int32_t ordinal = 0;
@@ -5129,7 +5130,7 @@ compiler_check_text_check_reads_initializer(TextScope* scope, ZirModule* scope_m
         zir_loop_break_2: ;
     }
     int32_t cleanup_return_6 = ok;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(element_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(element_storage_0));
     return cleanup_return_6;
 }
 
@@ -5197,7 +5198,7 @@ private_check_ScopeTextArguments(ZirProgram** programs, int32_t count)
                                     compiler_check_types_CheckPost0(&(g));
                                     goto zir_loop_continue_4;
                                 }
-                                void* value_8 = zir_foreign_compiler_check_text__CompilerCalloc((size_t)(1LL), (size_t)((uint64_t)(sizeof(ZirFunction))));
+                                void* value_8 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_29((size_t)(1LL), (size_t)((uint64_t)(sizeof(ZirFunction))));
                                 ZirFunction* probe = (ZirFunction*)(value_8);
                                 if (probe == (ZirFunction*)(((void *)0))) {
                                     int32_t* value_9 = &((scope_storage_0[0]).failed);
@@ -5209,8 +5210,8 @@ private_check_ScopeTextArguments(ZirProgram** programs, int32_t count)
                                 if (!value_10) {
                                     kept = 1;
                                 }
-                                zir_foreign_compiler_check_text__CompilerFree((void*)(probe->exprs));
-                                zir_foreign_compiler_check_text__CompilerFree((void*)(probe));
+                                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(probe->exprs));
+                                zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(probe));
                                 compiler_check_types_CheckPost0(&(g));
                             }
                             zir_loop_continue_4: ;
@@ -5224,10 +5225,10 @@ private_check_ScopeTextArguments(ZirProgram** programs, int32_t count)
         }
     }
     if (kept != 0) {
-        zir_foreign_compiler_check_text__CompilerFree((void*)((scope_storage_0[0]).answers));
-        zir_foreign_compiler_check_text__CompilerFree((void*)((scope_storage_0[0]).fields));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)((scope_storage_0[0]).answers));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)((scope_storage_0[0]).fields));
         int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_check_text__CompilerFree((void*)(scope_storage_0));
+        zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scope_storage_0));
         return cleanup_return_0;
     }
     {
@@ -5274,14 +5275,14 @@ private_check_ScopeTextArguments(ZirProgram** programs, int32_t count)
             compiler_check_types_CheckPost0(&(p));
         }
     }
-    zir_foreign_compiler_check_text__CompilerFree((void*)((scope_storage_0[0]).answers));
-    zir_foreign_compiler_check_text__CompilerFree((void*)((scope_storage_0[0]).fields));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)((scope_storage_0[0]).answers));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)((scope_storage_0[0]).fields));
     if (!(ok != 0)) {
-        void* value_12 = zir_foreign_compiler_check_text__CheckStandardError();
+        void* value_12 = zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_40();
         zir_foreign_compiler_check_text__fprintf(value_12, compiler_check_types_CheckCString(StringLiteral("ziran: out of memory scoping text arguments\n")));
     }
     int32_t cleanup_return_1 = ok;
-    zir_foreign_compiler_check_text__CompilerFree((void*)(scope_storage_0));
+    zir_encoded_foreign_6114fa739cbf9163____ziran_foreign_28((void*)(scope_storage_0));
     return cleanup_return_1;
 }
 

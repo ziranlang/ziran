@@ -5,6 +5,7 @@ using Parser :: #import "compiler_parse_types"
 S14 :: #import "compiler_parse_s14_types"
 Check :: #import "compiler_check_types"
 Text :: #import "compiler_text"
+#import "compiler_foreign"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
@@ -12,31 +13,17 @@ CompilerEmitMessage :: (message: *CompilerMessage) #foreign compiler "CompilerEm
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 FrontendCacheDiagnostic :: () #foreign compiler "FrontendCacheDiagnostic";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
-S15FlagClear :: (arg0: *void) #foreign compiler "S15FlagClear";
 S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
-S15IntAdd :: (arg0: *void, arg1: s32) -> s32 #foreign compiler "S15IntAdd";
-S15IntCompare :: (arg0: *void, arg1: *s32, arg2: s32) -> s32 #foreign compiler "S15IntCompare";
-S15IntLoad :: (arg0: *void) -> s32 #foreign compiler "S15IntLoad";
-S15IntStore :: (arg0: *void, arg1: s32) #foreign compiler "S15IntStore";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 exit :: (__status: s32) #foreign libc "exit";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (__s: *u8, __stream: *void) -> s32 #foreign libc "fputs";
 free :: (__ptr: *void) #foreign libc "free";
 fwrite :: (__ptr: *void, __size: usize, __n: usize, __s: *void) -> usize #foreign libc "fwrite";
 getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 malloc :: (__size: usize) -> *void #foreign libc "malloc";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 realloc :: (__ptr: *void, __size: usize) -> *void #foreign libc "realloc";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-CompilerStandardError :: () -> *void #foreign compiler "CompilerStandardError";
-fopen :: (__filename: *u8, __modes: *u8) -> *void #foreign libc "fopen";
-fgets :: (__s: *u8, __n: s32, __stream: *void) -> *u8 #foreign libc "fgets";
-fclose :: (__stream: *void) -> s32 #foreign libc "fclose";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
 DocumentWithSuffix :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentWithSuffix";
 diagnostic_diagnostic_json: s32 = ((-1));
 diagnostic_diagnostic_lock: u8 = 0;

@@ -5,6 +5,7 @@
 IR :: #import "compiler_ir"
 Wasm :: #import "compiler_zx_wasm_types"
 CLI :: #import "compiler_cli"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -16,20 +17,13 @@ LowerExecutable :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #for
 LowerExecutableUnbounded :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #foreign compiler "ziran_engine_compiler_zx_wasm_LowerExecutableUnbounded";
 ImageFree :: (image: *Wasm.ZxWasmImage) #foreign compiler "ziran_engine_compiler_zx_wasm_ImageFree";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 SetFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
 GeneratedOutputOpen :: (path: *u8, temp: *u8, size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
 GeneratedOutputReplace :: (temp: *u8, path: *u8) -> s32 #foreign compiler "GeneratedOutputReplace";
 
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
 memcpy :: (output: *void, input: *void, count: usize) -> *void #foreign libc "memcpy";
 fwrite :: (bytes: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
 free :: (memory: *void) #foreign libc "free";
 
 NoSpan :: () -> IR.ZirSourceSpan {

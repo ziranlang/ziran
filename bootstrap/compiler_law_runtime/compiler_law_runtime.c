@@ -30,6 +30,7 @@ static inline int64_t ZiRemS64(int64_t a, int64_t b) {
 }
 #endif
 #endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void* zir_foreign_compiler_law_runtime__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
@@ -49,11 +50,6 @@ int32_t zir_foreign_compiler_law_runtime__ArrayValueType(uint8_t* type) __asm__(
 int32_t zir_foreign_compiler_law_runtime__AssemblyBlockOperands(ZirFunction* function, int32_t statement, uint8_t** names, uint8_t** types, int32_t capacity, int32_t* outputs) __asm__("_AssemblyBlockOperands");
 #else
 int32_t zir_foreign_compiler_law_runtime__AssemblyBlockOperands(ZirFunction* function, int32_t statement, uint8_t** names, uint8_t** types, int32_t capacity, int32_t* outputs) __asm__("AssemblyBlockOperands");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_law_runtime__CompilerFree(void* pointer) __asm__("_CompilerFree");
-#else
-void zir_foreign_compiler_law_runtime__CompilerFree(void* pointer) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_law_runtime__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
@@ -104,11 +100,6 @@ ZirLaw* zir_foreign_compiler_law_runtime__FindVisibleLaw(ZirModule* module, uint
 void zir_foreign_compiler_law_runtime__FreeBoundCondition(void* condition) __asm__("_FreeBoundCondition");
 #else
 void zir_foreign_compiler_law_runtime__FreeBoundCondition(void* condition) __asm__("FreeBoundCondition");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_law_runtime__KeepText(uint8_t* text) __asm__("_KeepText");
-#else
-uint8_t* zir_foreign_compiler_law_runtime__KeepText(uint8_t* text) __asm__("KeepText");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_law_runtime__MapPrimitiveName(uint8_t* name) __asm__("_MapPrimitiveName");
@@ -191,11 +182,6 @@ int32_t zir_foreign_compiler_law_runtime__fprintf(void* ziran_keyword___stream_0
 int32_t zir_foreign_compiler_law_runtime__fprintf(void* ziran_keyword___stream_0, uint8_t* ziran_keyword___format_0, ...) __asm__("fprintf");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_law_runtime__fputc(int32_t ziran_keyword___c_0, void* ziran_keyword___stream_0) __asm__("_fputc");
-#else
-int32_t zir_foreign_compiler_law_runtime__fputc(int32_t ziran_keyword___c_0, void* ziran_keyword___stream_0) __asm__("fputc");
-#endif
-#ifdef __APPLE__
 void* zir_foreign_compiler_law_runtime__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("_memcpy");
 #else
 void* zir_foreign_compiler_law_runtime__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
@@ -211,19 +197,9 @@ uint8_t* zir_foreign_compiler_law_runtime__skip_ws(uint8_t* s) __asm__("_skip_ws
 uint8_t* zir_foreign_compiler_law_runtime__skip_ws(uint8_t* s) __asm__("skip_ws");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_law_runtime__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_law_runtime__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_law_runtime__split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size) __asm__("_split_top_level");
 #else
 int32_t zir_foreign_compiler_law_runtime__split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size) __asm__("split_top_level");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_law_runtime__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_law_runtime__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_law_runtime__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("_strcmp");
@@ -231,34 +207,59 @@ int32_t zir_foreign_compiler_law_runtime__strcmp(uint8_t* ziran_keyword___s1_0, 
 int32_t zir_foreign_compiler_law_runtime__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_law_runtime__strlen(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_law_runtime__strlen(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_law_runtime__strstr(uint8_t* ziran_keyword___haystack_0, uint8_t* ziran_keyword___needle_0) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_compiler_law_runtime__strstr(uint8_t* ziran_keyword___haystack_0, uint8_t* ziran_keyword___needle_0) __asm__("strstr");
-#endif
-#ifdef __APPLE__
 uint8_t* zir_foreign_compiler_law_runtime__trim_in_place(uint8_t* s) __asm__("_trim_in_place");
 #else
 uint8_t* zir_foreign_compiler_law_runtime__trim_in_place(uint8_t* s) __asm__("trim_in_place");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_law_runtime__isalnum(int32_t byte) __asm__("_isalnum");
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
 #else
-int32_t zir_foreign_compiler_law_runtime__isalnum(int32_t byte) __asm__("isalnum");
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_law_runtime__isalpha(int32_t byte) __asm__("_isalpha");
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
 #else
-int32_t zir_foreign_compiler_law_runtime__isalpha(int32_t byte) __asm__("isalpha");
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_law_runtime__isspace(int32_t byte) __asm__("_isspace");
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
 #else
-int32_t zir_foreign_compiler_law_runtime__isspace(int32_t byte) __asm__("isspace");
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_44(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_44(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_af2245f47e28b724____ziran_foreign_45(void* memory) __asm__("_CompilerFree");
+#else
+void zir_encoded_foreign_af2245f47e28b724____ziran_foreign_45(void* memory) __asm__("CompilerFree");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_46(int32_t arg0) __asm__("_isspace");
+#else
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_46(int32_t arg0) __asm__("isspace");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_47(int32_t arg0) __asm__("_isalnum");
+#else
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_47(int32_t arg0) __asm__("isalnum");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_48(int32_t arg0) __asm__("_isalpha");
+#else
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_48(int32_t arg0) __asm__("isalpha");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_49(uint8_t* text) __asm__("_KeepText");
+#else
+uint8_t* zir_encoded_foreign_af2245f47e28b724____ziran_foreign_49(uint8_t* text) __asm__("KeepText");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_50(int32_t c, void* stream) __asm__("_fputc");
+#else
+int32_t zir_encoded_foreign_af2245f47e28b724____ziran_foreign_50(int32_t c, void* stream) __asm__("fputc");
 #endif
 #include "ziran_compiler.h"
 static int32_t compiler_law_runtime_ParserPost0(int32_t* p) ZIRAN_MAYBE_UNUSED;
@@ -434,25 +435,25 @@ compiler_law_runtime_evaluate_type_law(ZirModule* module, ZirLaw* law, uint8_t* 
     if (type == (ZirType*)(((void *)0))) {
         uint8_t* value_0 = detail;
         size_t value_1 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_0, value_1, compiler_parse_types_ParserCString(StringLiteral("no visible type named %s")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_0, value_1, compiler_parse_types_ParserCString(StringLiteral("no visible type named %s")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     if (type->is_record_template != 0 || type->is_extern != 0 || type->is_procedure_type != 0) {
         uint8_t* value_2 = detail;
         size_t value_3 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_2, value_3, compiler_parse_types_ParserCString(StringLiteral("%s is generic or external; no concrete layout to check")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_2, value_3, compiler_parse_types_ParserCString(StringLiteral("%s is generic or external; no concrete layout to check")), (uint8_t*)(&(law->payload)));
         return 2;
     }
     if (type->is_enum != 0) {
         if (zir_foreign_compiler_law_runtime__EnumMemberValue(type, (void *)0, (void *)0) != 0) {
             uint8_t* value_4 = detail;
             size_t value_5 = size;
-            zir_foreign_compiler_law_runtime__snprintf(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("%s is a concrete enum")), (uint8_t*)(&(law->payload)));
+            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("%s is a concrete enum")), (uint8_t*)(&(law->payload)));
             return 0;
         }
         uint8_t* value_6 = detail;
         size_t value_7 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_6, value_7, compiler_parse_types_ParserCString(StringLiteral("%s has no valid member")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_6, value_7, compiler_parse_types_ParserCString(StringLiteral("%s has no valid member")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     size_t bytes = 0;
@@ -461,12 +462,12 @@ compiler_law_runtime_evaluate_type_law(ZirModule* module, ZirLaw* law, uint8_t* 
         uint8_t* value_8 = detail;
         size_t value_9 = size;
         uint8_t* value_10 = compiler_parse_types_ParserCString(StringLiteral("%s lays out as %zu bytes"));
-        zir_foreign_compiler_law_runtime__snprintf(value_8, value_9, value_10, (uint8_t*)(&(law->payload)), bytes);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_8, value_9, value_10, (uint8_t*)(&(law->payload)), bytes);
         return 0;
     }
     uint8_t* value_11 = detail;
     size_t value_12 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_11, value_12, compiler_parse_types_ParserCString(StringLiteral("%s has an incomplete field layout")), (uint8_t*)(&(law->payload)));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_11, value_12, compiler_parse_types_ParserCString(StringLiteral("%s has an incomplete field layout")), (uint8_t*)(&(law->payload)));
     return 1;
 }
 
@@ -491,7 +492,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 if (!check_loop_1) {
                     break;
                 }
-                uint8_t* op = zir_foreign_compiler_law_runtime__strstr((uint8_t*)(&(law->payload)), (ops.items)[o]);
+                uint8_t* op = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42((uint8_t*)(&(law->payload)), (ops.items)[o]);
                 if (op == (uint8_t*)(((void *)0))) {
                     int32_t* value_5 = &(o);
                     int32_t value_6 = 0;
@@ -518,13 +519,13 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 (*value_12) = 0;
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(buffers->type.items)));
                 uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(wanted_text.items)));
                 bool value_14 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
                 if (!value_14) {
                     uint8_t* value_15 = detail;
                     size_t value_16 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison bound %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison bound %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
                     return 2;
                 }
                 uint8_t* cursor = (uint8_t*)(&(buffers->type.items));
@@ -587,9 +588,9 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                     zir_loop_break_2: ;
                 }
                 uint8_t* value_29 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(buffers->resolved.items)), (size_t)(sizeof(CoreArray4096_u8)), value_29, cursor);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(buffers->resolved.items)), (size_t)(sizeof(CoreArray4096_u8)), value_29, cursor);
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(buffers->resolved.items)));
-                uint8_t* close = zir_foreign_compiler_law_runtime__strchr((uint8_t*)(&(buffers->resolved.items)), 93);
+                uint8_t* close = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43((uint8_t*)(&(buffers->resolved.items)), 93);
                 CoreArray128_u8 bound_text = {0};
                 bool value_30 = close == (uint8_t*)(((void *)0));
                 if (!value_30) {
@@ -599,7 +600,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 if (value_30) {
                     uint8_t* value_32 = detail;
                     size_t value_33 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_32, value_33, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(buffers->type.items)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_32, value_33, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(buffers->type.items)));
                     return 1;
                 }
                 uint8_t* value_34 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->resolved.items))) + ((size_t)(1LL) * sizeof(uint8_t))));
@@ -613,7 +614,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 if (!value_38) {
                     uint8_t* value_39 = detail;
                     size_t value_40 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_39, value_40, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the evaluator cannot fold")), (uint8_t*)(&(buffers->type.items)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_39, value_40, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the evaluator cannot fold")), (uint8_t*)(&(buffers->type.items)));
                     return 2;
                 }
                 int32_t value_41 = 0;
@@ -644,7 +645,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
                 uint8_t* value_46 = detail;
                 size_t value_47 = size;
                 uint8_t* value_48 = compiler_parse_types_ParserCString(StringLiteral("%s bound %jd %s %jd"));
-                zir_foreign_compiler_law_runtime__snprintf(value_46, value_47, value_48, (uint8_t*)(&(buffers->type.items)), bound, (ops.items)[o], wanted);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_46, value_47, value_48, (uint8_t*)(&(buffers->type.items)), bound, (ops.items)[o], wanted);
                 int32_t value_49 = 0;
                 if (holds != 0) {
                     value_49 = 0;
@@ -719,7 +720,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
         }
         zir_loop_break_4: ;
     }
-    bool value_62 = zir_foreign_compiler_law_runtime__strlen(resolved) >= (size_t)(sizeof(CoreArray4096_u8));
+    bool value_62 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_44(resolved) >= (size_t)(sizeof(CoreArray4096_u8));
     bool value_63 = value_62;
     if (!value_63) {
         bool value_64 = zir_foreign_compiler_law_runtime__ArrayElementType(resolved, (uint8_t*)(&(element.items)), (size_t)(sizeof(CoreArray128_u8)), &(capacity)) != 0;
@@ -728,17 +729,17 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
     if (value_63) {
         uint8_t* value_65 = detail;
         size_t value_66 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("%s does not name a fixed-array type")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     if (capacity > 0) {
         uint8_t* value_67 = detail;
         size_t value_68 = size;
         uint8_t* value_69 = compiler_parse_types_ParserCString(StringLiteral("%s has the resolved bound %d"));
-        zir_foreign_compiler_law_runtime__snprintf(value_67, value_68, value_69, (uint8_t*)(&(law->payload)), capacity);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_67, value_68, value_69, (uint8_t*)(&(law->payload)), capacity);
         return 0;
     }
-    uint8_t* close = zir_foreign_compiler_law_runtime__strchr(resolved, 93);
+    uint8_t* close = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43(resolved, 93);
     CoreArray128_u8 bound = {0};
     int64_t value = 0LL;
     size_t length = 0;
@@ -761,7 +762,7 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
     if (value_71 || length >= (size_t)(sizeof(CoreArray128_u8))) {
         uint8_t* value_80 = detail;
         size_t value_81 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_80, value_81, compiler_parse_types_ParserCString(StringLiteral("%s has a malformed bound")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_80, value_81, compiler_parse_types_ParserCString(StringLiteral("%s has a malformed bound")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(bound.items))), (void*)((uint8_t*)(((size_t)(resolved) + ((size_t)(1LL) * sizeof(uint8_t))))), length);
@@ -773,18 +774,18 @@ compiler_law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw*
             uint8_t* value_83 = detail;
             size_t value_84 = size;
             uint8_t* value_85 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
-            zir_foreign_compiler_law_runtime__snprintf(value_83, value_84, value_85, (uint8_t*)(&(law->payload)), value);
+            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_83, value_84, value_85, (uint8_t*)(&(law->payload)), value);
             return 0;
         }
         uint8_t* value_86 = detail;
         size_t value_87 = size;
         uint8_t* value_88 = compiler_parse_types_ParserCString(StringLiteral("%s folds its bound to %jd"));
-        zir_foreign_compiler_law_runtime__snprintf(value_86, value_87, value_88, (uint8_t*)(&(law->payload)), value);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_86, value_87, value_88, (uint8_t*)(&(law->payload)), value);
         return 1;
     }
     uint8_t* value_89 = detail;
     size_t value_90 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_89, value_90, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the compile-time evaluator cannot fold")), (uint8_t*)(&(law->payload)));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_89, value_90, compiler_parse_types_ParserCString(StringLiteral("%s has a bound the compile-time evaluator cannot fold")), (uint8_t*)(&(law->payload)));
     return 2;
 }
 
@@ -812,7 +813,7 @@ compiler_law_runtime_portable_signature_type(ZirModule* module, uint8_t* type, i
     if (value_0[0] != 0) {
         return 1;
     }
-    dot = zir_foreign_compiler_law_runtime__strchr(type, 46);
+    dot = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43(type, 46);
     if (dot != (uint8_t*)(((void *)0)) && (ptrdiff_t)(((size_t)(dot) - (size_t)(type))) / (ptrdiff_t)(sizeof(uint8_t)) < (ptrdiff_t)((size_t)(sizeof(CoreArray128_u8)))) {
         zir_foreign_compiler_law_runtime__memcpy((void*)((uint8_t*)(&(name.items))), (void*)(type), (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(type))) / (ptrdiff_t)(sizeof(uint8_t)))));
         uint8_t* value_1 = &(name.items[((ptrdiff_t)(((size_t)(dot) - (size_t)(type))) / (ptrdiff_t)(sizeof(uint8_t)))]);
@@ -900,18 +901,18 @@ compiler_law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* d
         if (value_1 != (ZirImport*)(((void *)0))) {
             uint8_t* value_2 = detail;
             size_t value_3 = size;
-            zir_foreign_compiler_law_runtime__snprintf(value_2, value_3, compiler_parse_types_ParserCString(StringLiteral("%s is foreign; its ABI is the host contract")), (uint8_t*)(&(law->payload)));
+            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_2, value_3, compiler_parse_types_ParserCString(StringLiteral("%s is foreign; its ABI is the host contract")), (uint8_t*)(&(law->payload)));
             return 2;
         }
         uint8_t* value_4 = detail;
         size_t value_5 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("no visible procedure named %s")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("no visible procedure named %s")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     if (fn->is_extern != 0) {
         uint8_t* value_6 = detail;
         size_t value_7 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_6, value_7, compiler_parse_types_ParserCString(StringLiteral("%s is foreign; its ABI is the host contract")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_6, value_7, compiler_parse_types_ParserCString(StringLiteral("%s is foreign; its ABI is the host contract")), (uint8_t*)(&(law->payload)));
         return 2;
     }
     ZirParameters* parameters = zir_foreign_compiler_law_runtime__ParametersOf(compiler_law_runtime_FunctionArgs(fn));
@@ -934,7 +935,7 @@ compiler_law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* d
                 uint8_t* value_11 = detail;
                 size_t value_12 = size;
                 uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral("%s parameter %d is outside the portable ABI"));
-                zir_foreign_compiler_law_runtime__snprintf(value_11, value_12, value_13, (uint8_t*)(&(law->payload)), p);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_11, value_12, value_13, (uint8_t*)(&(law->payload)), p);
                 return 1;
             }
             int32_t* value_14 = &(p);
@@ -953,12 +954,12 @@ compiler_law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* d
     if (!value_20) {
         uint8_t* value_21 = detail;
         size_t value_22 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_21, value_22, compiler_parse_types_ParserCString(StringLiteral("%s result is outside the portable ABI")), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_21, value_22, compiler_parse_types_ParserCString(StringLiteral("%s result is outside the portable ABI")), (uint8_t*)(&(law->payload)));
         return 1;
     }
     uint8_t* value_23 = detail;
     size_t value_24 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_23, value_24, compiler_parse_types_ParserCString(StringLiteral("%s has a portable signature")), (uint8_t*)(&(law->payload)));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_23, value_24, compiler_parse_types_ParserCString(StringLiteral("%s has a portable signature")), (uint8_t*)(&(law->payload)));
     return 0;
 }
 
@@ -983,7 +984,7 @@ compiler_law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* 
                 if (!check_loop_9) {
                     break;
                 }
-                uint8_t* op = zir_foreign_compiler_law_runtime__strstr((uint8_t*)(&(law->payload)), (ops.items)[o]);
+                uint8_t* op = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42((uint8_t*)(&(law->payload)), (ops.items)[o]);
                 CoreArray4096_u8 type = {0};
                 CoreArray128_u8 wanted_text = {0};
                 size_t bytes = (size_t)(0LL);
@@ -1013,20 +1014,20 @@ compiler_law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* 
                 (*value_12) = 0;
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(type.items)));
                 uint8_t* value_13 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(wanted_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_13, zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(op) + ((size_t)(2LL) * sizeof(uint8_t))))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(wanted_text.items)));
                 bool value_14 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(wanted_text.items)), law->span, 0, &(wanted)) != 0;
                 if (!value_14) {
                     uint8_t* value_15 = detail;
                     size_t value_16 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison size %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_15, value_16, compiler_parse_types_ParserCString(StringLiteral("comparison size %s is not a compile-time value")), (uint8_t*)(&(wanted_text.items)));
                     return 2;
                 }
                 bool value_17 = zir_foreign_compiler_law_runtime__TypeLayout(module, (uint8_t*)(&(type.items)), &(bytes), &(alignment)) != 0;
                 if (!value_17) {
                     uint8_t* value_18 = detail;
                     size_t value_19 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_18, value_19, compiler_parse_types_ParserCString(StringLiteral("%s has no concrete layout")), (uint8_t*)(&(type.items)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_18, value_19, compiler_parse_types_ParserCString(StringLiteral("%s has no concrete layout")), (uint8_t*)(&(type.items)));
                     return 1;
                 }
                 int32_t value_20 = 0;
@@ -1057,7 +1058,7 @@ compiler_law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* 
                 uint8_t* value_25 = detail;
                 size_t value_26 = size;
                 uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("%s lays out as %zu bytes %s %jd"));
-                zir_foreign_compiler_law_runtime__snprintf(value_25, value_26, value_27, (uint8_t*)(&(type.items)), bytes, (ops.items)[o], wanted);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_25, value_26, value_27, (uint8_t*)(&(type.items)), bytes, (ops.items)[o], wanted);
                 int32_t value_28 = 0;
                 if (holds != 0) {
                     value_28 = 0;
@@ -1072,7 +1073,7 @@ compiler_law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* 
     }
     uint8_t* value_29 = detail;
     size_t value_30 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("size laws need `Type == N`, `>= N`, or `<= N`")));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("size laws need `Type == N`, `>= N`, or `<= N`")));
     return 1;
 }
 
@@ -1084,7 +1085,7 @@ compiler_law_runtime_evaluate_custom_law(ZirModule* module, ZirLaw* law, uint8_t
         uint8_t* value_0 = detail;
         size_t value_1 = size;
         uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("payload evaluated to %d"));
-        zir_foreign_compiler_law_runtime__snprintf(value_0, value_1, value_2, truth);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_0, value_1, value_2, truth);
         int32_t value_3 = 0;
         if (truth != 0) {
             value_3 = 0;
@@ -1095,7 +1096,7 @@ compiler_law_runtime_evaluate_custom_law(ZirModule* module, ZirLaw* law, uint8_t
     }
     uint8_t* value_4 = detail;
     size_t value_5 = size;
-    zir_foreign_compiler_law_runtime__snprintf(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("payload is outside the compile-time evaluator")));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_4, value_5, compiler_parse_types_ParserCString(StringLiteral("payload is outside the compile-time evaluator")));
     return 2;
 }
 
@@ -1105,7 +1106,7 @@ compiler_law_runtime_evaluate_forall_law(ZirModule* module, ZirLaw* law, uint8_t
     void* value_0 = zir_foreign_compiler_law_runtime__AllocateOrExit((size_t)(sizeof(ForallBuffers)));
     ForallBuffers* buffers = (ForallBuffers*)(value_0);
     int32_t status = compiler_law_runtime_evaluate_forall_law_with(module, law, detail, size, buffers, evidence);
-    zir_foreign_compiler_law_runtime__CompilerFree((void*)(buffers));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_45((void*)(buffers));
     return status;
 }
 
@@ -1125,7 +1126,7 @@ compiler_law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t
             int64_t value = 0;
             while (true) {
                 bool value_0 = (int32_t)((int8_t)(cursor[0])) == 44;
-                bool check_loop_11 = value_0 || zir_foreign_compiler_law_runtime__isspace((int32_t)(cursor[0])) != 0;
+                bool check_loop_11 = value_0 || zir_encoded_foreign_af2245f47e28b724____ziran_foreign_46((int32_t)(cursor[0])) != 0;
                 if (!check_loop_11) {
                     break;
                 }
@@ -1144,7 +1145,7 @@ compiler_law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t
                 goto zir_loop_break_1;
             }
             while (true) {
-                bool value_7 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(cursor[0])) != 0;
+                bool value_7 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_47((int32_t)(cursor[0])) != 0;
                 bool check_loop_12 = (value_7 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(CoreArray128_u8));
                 if (!check_loop_12) {
                     break;
@@ -1230,7 +1231,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
     CoreArray8_s32 is_enum = {0};
     CoreArray8_s32 array_length = {0};
     CoreArray128_u8* exprs = (CoreArray128_u8*)(&(buffers->exprs.items));
-    uint8_t* arrow = zir_foreign_compiler_law_runtime__strstr((uint8_t*)(&(law->payload)), compiler_parse_types_ParserCString(StringLiteral("=>")));
+    uint8_t* arrow = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42((uint8_t*)(&(law->payload)), compiler_parse_types_ParserCString(StringLiteral("=>")));
     uint8_t* body = (void *)0;
     int64_t total = 1LL;
     int64_t checked = 0LL;
@@ -1238,19 +1239,19 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
     if (arrow == (uint8_t*)(((void *)0))) {
         uint8_t* value_0 = detail;
         size_t value_1 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_0, value_1, compiler_parse_types_ParserCString(StringLiteral("forall laws need `NAME: LO..HI => condition`")));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_0, value_1, compiler_parse_types_ParserCString(StringLiteral("forall laws need `NAME: LO..HI => condition`")));
         return 1;
     }
     body = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(arrow) + ((size_t)(2LL) * sizeof(uint8_t)))));
     uint8_t* value_2 = head;
     uint8_t* value_3 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
     ptrdiff_t value_4 = (ptrdiff_t)(((size_t)(arrow) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
-    zir_foreign_compiler_law_runtime__snprintf(value_2, (size_t)(4096LL), value_3, (int32_t)(value_4), (uint8_t*)(&(law->payload)));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_2, (size_t)(4096LL), value_3, (int32_t)(value_4), (uint8_t*)(&(law->payload)));
     count = zir_foreign_compiler_law_runtime__split_top_level(head, (uint8_t*)(&(((parts[0]).items)[0])), 8, (size_t)(sizeof(CoreArray4096_u8)));
     if (count <= 0 || (int32_t)((int8_t)(body[0])) == 0) {
         uint8_t* value_5 = detail;
         size_t value_6 = size;
-        zir_foreign_compiler_law_runtime__snprintf(value_5, value_6, compiler_parse_types_ParserCString(StringLiteral("forall laws need variables and a condition")));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_5, value_6, compiler_parse_types_ParserCString(StringLiteral("forall laws need variables and a condition")));
         return 1;
     }
     {
@@ -1260,13 +1261,13 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
             if (!check_loop_14) {
                 break;
             }
-            uint8_t* colon = zir_foreign_compiler_law_runtime__strchr((uint8_t*)(&(((parts[v]).items)[0])), 58);
+            uint8_t* colon = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43((uint8_t*)(&(((parts[v]).items)[0])), 58);
             uint8_t* dots = (void *)0;
             if (colon == (uint8_t*)(((void *)0))) {
                 uint8_t* value_7 = detail;
                 size_t value_8 = size;
                 uint8_t* value_9 = compiler_parse_types_ParserCString(StringLiteral("variable %d needs `NAME: LO..HI`"));
-                zir_foreign_compiler_law_runtime__snprintf(value_7, value_8, value_9, v);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_7, value_8, value_9, v);
                 return 1;
             }
             uint8_t value_10 = 0;
@@ -1279,12 +1280,12 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
             }
             (void)value_10;
             zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(((parts[v]).items)[0])));
-            zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((names[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(((parts[v]).items)[0])));
-            bool value_15 = zir_foreign_compiler_law_runtime__isalpha((int32_t)(((names[v]).items)[0])) != 0;
+            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(((names[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(((parts[v]).items)[0])));
+            bool value_15 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_48((int32_t)(((names[v]).items)[0])) != 0;
             if (!value_15 && (int32_t)((int8_t)(((names[v]).items)[0])) != 95) {
                 uint8_t* value_16 = detail;
                 size_t value_17 = size;
-                zir_foreign_compiler_law_runtime__snprintf(value_16, value_17, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_16, value_17, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
                 return 1;
             }
             {
@@ -1294,11 +1295,11 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!check_loop_15) {
                         break;
                     }
-                    bool value_18 = zir_foreign_compiler_law_runtime__isalnum((int32_t)(n[0])) != 0;
+                    bool value_18 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_47((int32_t)(n[0])) != 0;
                     if (!value_18 && (int32_t)((int8_t)(n[0])) != 95) {
                         uint8_t* value_19 = detail;
                         size_t value_20 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_19, value_20, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_19, value_20, compiler_parse_types_ParserCString(StringLiteral("invalid quantified binding")));
                         return 1;
                     }
                     uint8_t** value_21 = &(n);
@@ -1324,7 +1325,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!value_27) {
                         uint8_t* value_28 = detail;
                         size_t value_29 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_28, value_29, compiler_parse_types_ParserCString(StringLiteral("duplicate quantified binding %s")), (uint8_t*)(&(((names[v]).items)[0])));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_28, value_29, compiler_parse_types_ParserCString(StringLiteral("duplicate quantified binding %s")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     int32_t* value_30 = &(prior);
@@ -1350,7 +1351,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (!value_36) {
                         uint8_t* value_37 = detail;
                         size_t value_38 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_37, value_38, compiler_parse_types_ParserCString(StringLiteral("quantified binding %s shadows a constant")), (uint8_t*)(&(((names[v]).items)[0])));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_37, value_38, compiler_parse_types_ParserCString(StringLiteral("quantified binding %s shadows a constant")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     int32_t* value_39 = &(d);
@@ -1374,11 +1375,11 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
             int64_t* value_48 = &(element_span.items[v]);
             (*value_48) = 0LL;
             uint8_t* value_49 = (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t))));
-            dots = zir_foreign_compiler_law_runtime__strstr(value_49, compiler_parse_types_ParserCString(StringLiteral("..")));
+            dots = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42(value_49, compiler_parse_types_ParserCString(StringLiteral("..")));
             uint8_t* value_50 = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
             if ((int32_t)((int8_t)(value_50[0])) == 91 && dots != (uint8_t*)(((void *)0))) {
                 uint8_t* open = zir_foreign_compiler_law_runtime__skip_ws((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                uint8_t* close = zir_foreign_compiler_law_runtime__strchr(open, 93);
+                uint8_t* close = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_43(open, 93);
                 CoreArray128_u8 length_text = {0};
                 CoreArray128_u8 lo_text = {0};
                 CoreArray128_u8 hi_text = {0};
@@ -1393,17 +1394,17 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 if (value_51) {
                     uint8_t* value_53 = detail;
                     size_t value_54 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_53, value_54, compiler_parse_types_ParserCString(StringLiteral("%s needs `[N]LO..HI`")), (uint8_t*)(&(((names[v]).items)[0])));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_53, value_54, compiler_parse_types_ParserCString(StringLiteral("%s needs `[N]LO..HI`")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 1;
                 }
                 uint8_t* value_55 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
                 ptrdiff_t value_56 = ((ptrdiff_t)(((size_t)(close) - (size_t)(open))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(length_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_55, (int32_t)(value_56), (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(length_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_55, (int32_t)(value_56), (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))));
                 uint8_t* value_57 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
                 ptrdiff_t value_58 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(close))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_57, (int32_t)(value_58), (uint8_t*)(((size_t)(close) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_57, (int32_t)(value_58), (uint8_t*)(((size_t)(close) + ((size_t)(1LL) * sizeof(uint8_t)))));
                 uint8_t* value_59 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_59, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_59, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(length_text.items)));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(lo_text.items)));
                 zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(hi_text.items)));
@@ -1421,7 +1422,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 if (value_63) {
                     uint8_t* value_65 = detail;
                     size_t value_66 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("sequence bounds of %s are not compile-time values")), (uint8_t*)(&(((names[v]).items)[0])));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_65, value_66, compiler_parse_types_ParserCString(StringLiteral("sequence bounds of %s are not compile-time values")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 2;
                 }
                 bool value_67 = length < 1LL || length > 16LL;
@@ -1432,7 +1433,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 if (value_67) {
                     uint8_t* value_69 = detail;
                     size_t value_70 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_69, value_70, compiler_parse_types_ParserCString(StringLiteral("%s needs a length of 1..16 and a non-empty range")), (uint8_t*)(&(((names[v]).items)[0])));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_69, value_70, compiler_parse_types_ParserCString(StringLiteral("%s needs a length of 1..16 and a non-empty range")), (uint8_t*)(&(((names[v]).items)[0])));
                     return 1;
                 }
                 uint64_t distance = (uint64_t)((uint64_t)(high) - (uint64_t)((low.items)[v]));
@@ -1445,7 +1446,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 if (value_72 || high > 2147483647LL) {
                     uint8_t* value_74 = detail;
                     size_t value_75 = size;
-                    zir_foreign_compiler_law_runtime__snprintf(value_74, value_75, compiler_parse_types_ParserCString(StringLiteral("sequence domain exceeds evaluator width or budget")));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_74, value_75, compiler_parse_types_ParserCString(StringLiteral("sequence domain exceeds evaluator width or budget")));
                     return 2;
                 }
                 int64_t* value_76 = &(element_span.items[v]);
@@ -1463,7 +1464,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                         if (cases > value_78) {
                             uint8_t* value_79 = detail;
                             size_t value_80 = size;
-                            zir_foreign_compiler_law_runtime__snprintf(value_79, value_80, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+                            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_79, value_80, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                             return 2;
                         }
                         cases = (int64_t)((uint64_t)cases * (uint64_t)((element_span.items)[v]));
@@ -1482,32 +1483,32 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 int64_t* value_87 = &(span_count.items[v]);
                 (*value_87) = cases;
                 uint8_t* value_88 = compiler_parse_types_ParserCString(StringLiteral("[%jd]s32"));
-                zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), value_88, length);
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), value_88, length);
             } else {
                 if (dots == (uint8_t*)(((void *)0))) {
                     ZirType* type = (void *)0;
                     CoreArray128_u8 type_name = {0};
                     int32_t members = 0;
                     uint8_t* value_89 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(type_name.items)), (size_t)(sizeof(CoreArray128_u8)), value_89, (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(type_name.items)), (size_t)(sizeof(CoreArray128_u8)), value_89, (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(type_name.items)));
                     type = zir_foreign_compiler_law_runtime__FindType(module, (uint8_t*)(&(type_name.items)), (void *)0);
                     if (type == (ZirType*)(((void *)0)) || !(type->is_enum != 0)) {
                         uint8_t* value_90 = detail;
                         size_t value_91 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_90, value_91, compiler_parse_types_ParserCString(StringLiteral("%s needs a range LO..HI or an enum type")), (uint8_t*)(&(((names[v]).items)[0])));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_90, value_91, compiler_parse_types_ParserCString(StringLiteral("%s needs a range LO..HI or an enum type")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     members = compiler_law_runtime_forall_enum_members(type, (int64_t*)(&(((buffers->members.items[v]).items)[0])), 256);
                     if (members <= 0) {
                         uint8_t* value_92 = detail;
                         size_t value_93 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_92, value_93, compiler_parse_types_ParserCString(StringLiteral("enum %s has no usable members")), (uint8_t*)(&(type_name.items)));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_92, value_93, compiler_parse_types_ParserCString(StringLiteral("enum %s has no usable members")), (uint8_t*)(&(type_name.items)));
                         return 1;
                     }
                     int32_t* value_94 = &(is_enum.items[v]);
                     (*value_94) = 1;
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(type->name)));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(((types[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(type->name)));
                     int64_t* value_95 = &(low.items[v]);
                     (*value_95) = 0LL;
                     int64_t* value_96 = &(span_count.items[v]);
@@ -1518,9 +1519,9 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     int64_t high = 0LL;
                     uint8_t* value_97 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
                     ptrdiff_t value_98 = ((ptrdiff_t)(((size_t)(dots) - (size_t)(colon))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_97, (int32_t)(value_98), (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(lo_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_97, (int32_t)(value_98), (uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
                     uint8_t* value_99 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_99, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(hi_text.items)), (size_t)(sizeof(CoreArray128_u8)), value_99, (uint8_t*)(((size_t)(dots) + ((size_t)(2LL) * sizeof(uint8_t)))));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(lo_text.items)));
                     zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(hi_text.items)));
                     bool value_100 = zir_foreign_compiler_law_runtime__EvaluateCompileExpression(module, (uint8_t*)(&(lo_text.items)), law->span, 0, (int64_t*)(((size_t)((int64_t*)(&(low.items))) + ((size_t)(v) * sizeof(int64_t))))) != 0;
@@ -1532,14 +1533,14 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (value_101) {
                         uint8_t* value_103 = detail;
                         size_t value_104 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_103, value_104, compiler_parse_types_ParserCString(StringLiteral("range of %s is not a compile-time value")), (uint8_t*)(&(((names[v]).items)[0])));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_103, value_104, compiler_parse_types_ParserCString(StringLiteral("range of %s is not a compile-time value")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 2;
                     }
                     int64_t value_105 = (low.items)[v];
                     if (high < value_105) {
                         uint8_t* value_106 = detail;
                         size_t value_107 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_106, value_107, compiler_parse_types_ParserCString(StringLiteral("range of %s is empty")), (uint8_t*)(&(((names[v]).items)[0])));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_106, value_107, compiler_parse_types_ParserCString(StringLiteral("range of %s is empty")), (uint8_t*)(&(((names[v]).items)[0])));
                         return 1;
                     }
                     uint64_t distance = (uint64_t)((uint64_t)(high) - (uint64_t)((low.items)[v]));
@@ -1547,7 +1548,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (distance >= value_108) {
                         uint8_t* value_109 = detail;
                         size_t value_110 = size;
-                        zir_foreign_compiler_law_runtime__snprintf(value_109, value_110, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+                        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_109, value_110, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                         return 2;
                     }
                     int64_t* value_111 = &(span_count.items[v]);
@@ -1564,7 +1565,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
             if (value_114) {
                 uint8_t* value_116 = detail;
                 size_t value_117 = size;
-                zir_foreign_compiler_law_runtime__snprintf(value_116, value_117, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
+                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_116, value_117, compiler_parse_types_ParserCString(StringLiteral("domain exceeds the budget of %jd cases")), (int64_t)((ptrdiff_t)(1000000LL)));
                 return 2;
             }
             total = (int64_t)((uint64_t)total * (uint64_t)((span_count.items)[v]));
@@ -1612,7 +1613,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                         if ((array_length.items)[v] > 0) {
                             CoreArray16_s64 digits = {0};
                             int64_t rest = (index.items)[v];
-                            int32_t value_128 = zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(((exprs[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("s32.[")));
+                            int32_t value_128 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(((exprs[v]).items)[0])), (size_t)(128LL), compiler_parse_types_ParserCString(StringLiteral("s32.[")));
                             size_t used = (size_t)(value_128);
                             {
                                 int32_t e = (int32_t)((uint32_t)((array_length.items)[v]) - 1u);
@@ -1656,7 +1657,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                         uint8_t* value_143 = compiler_parse_types_ParserCString(StringLiteral(""));
                                         value_141 = value_143;
                                     }
-                                    int32_t value_144 = zir_foreign_compiler_law_runtime__snprintf(value_138, value_139, value_140, value_141, (digits.items)[e]);
+                                    int32_t value_144 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_138, value_139, value_140, value_141, (digits.items)[e]);
                                     used = value_136 + (size_t)(value_144);
                                     int32_t* value_145 = &(e);
                                     int32_t value_146 = 0;
@@ -1674,7 +1675,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                 uint8_t* value_151 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
                                 uint8_t* value_152 = value_151;
                                 size_t value_153 = (size_t)(128LL) - used;
-                                zir_foreign_compiler_law_runtime__snprintf(value_152, value_153, compiler_parse_types_ParserCString(StringLiteral("]")));
+                                zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_152, value_153, compiler_parse_types_ParserCString(StringLiteral("]")));
                             }
                         }
                         int32_t* value_154 = &(v);
@@ -1693,7 +1694,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                 if (!value_160) {
                     uint8_t* value_161 = detail;
                     size_t value_162 = size;
-                    int32_t value_163 = zir_foreign_compiler_law_runtime__snprintf(value_161, value_162, compiler_parse_types_ParserCString(StringLiteral("condition is outside the compile-time evaluator at")));
+                    int32_t value_163 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_161, value_162, compiler_parse_types_ParserCString(StringLiteral("condition is outside the compile-time evaluator at")));
                     size_t used = (size_t)(value_163);
                     {
                         int32_t v = 0;
@@ -1714,7 +1715,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                 uint8_t* value_170 = compiler_parse_types_ParserCString(StringLiteral(" "));
                                 value_168 = value_170;
                             }
-                            int32_t value_171 = zir_foreign_compiler_law_runtime__snprintf(value_165, value_166, value_167, value_168, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                            int32_t value_171 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_165, value_166, value_167, value_168, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
                             used = value_164 + (size_t)(value_171);
                             int32_t* value_172 = &(v);
                             int32_t value_173 = 0;
@@ -1739,7 +1740,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                     if (evidence != ((void *)0)) {
                         uint8_t* out = (uint8_t*)(&(evidence->counterexample));
                         uint8_t* value_179 = out;
-                        int32_t value_180 = zir_foreign_compiler_law_runtime__snprintf(value_179, (size_t)(4096LL), compiler_parse_types_ParserCString(StringLiteral("{")));
+                        int32_t value_180 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_179, (size_t)(4096LL), compiler_parse_types_ParserCString(StringLiteral("{")));
                         size_t used = (size_t)(value_180);
                         {
                             int32_t v = 0;
@@ -1761,7 +1762,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                         uint8_t* value_187 = compiler_parse_types_ParserCString(StringLiteral(""));
                                         value_185 = value_187;
                                     }
-                                    int32_t value_188 = zir_foreign_compiler_law_runtime__snprintf(value_182, value_183, value_184, value_185, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
+                                    int32_t value_188 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_182, value_183, value_184, value_185, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
                                     used = value_181 + (size_t)(value_188);
                                 } else {
                                     size_t value_189 = used;
@@ -1776,7 +1777,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                         uint8_t* value_195 = compiler_parse_types_ParserCString(StringLiteral(""));
                                         value_193 = value_195;
                                     }
-                                    int32_t value_196 = zir_foreign_compiler_law_runtime__snprintf(value_190, value_191, value_192, value_193, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                                    int32_t value_196 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_190, value_191, value_192, value_193, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
                                     used = value_189 + (size_t)(value_196);
                                 }
                                 int32_t* value_197 = &(v);
@@ -1794,12 +1795,12 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                         if (used < (size_t)(4096LL)) {
                             uint8_t* value_203 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
                             size_t value_204 = (size_t)(4096LL) - used;
-                            zir_foreign_compiler_law_runtime__snprintf(value_203, value_204, compiler_parse_types_ParserCString(StringLiteral("}")));
+                            zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_203, value_204, compiler_parse_types_ParserCString(StringLiteral("}")));
                         }
                     }
                     uint8_t* value_205 = detail;
                     size_t value_206 = size;
-                    int32_t value_207 = zir_foreign_compiler_law_runtime__snprintf(value_205, value_206, compiler_parse_types_ParserCString(StringLiteral("counterexample")));
+                    int32_t value_207 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_205, value_206, compiler_parse_types_ParserCString(StringLiteral("counterexample")));
                     size_t used = (size_t)(value_207);
                     {
                         int32_t v = 0;
@@ -1821,7 +1822,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                     uint8_t* value_214 = compiler_parse_types_ParserCString(StringLiteral(" "));
                                     value_212 = value_214;
                                 }
-                                int32_t value_215 = zir_foreign_compiler_law_runtime__snprintf(value_209, value_210, value_211, value_212, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
+                                int32_t value_215 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_209, value_210, value_211, value_212, (uint8_t*)(&(((names[v]).items)[0])), (uint8_t*)(&(((exprs[v]).items)[0])));
                                 used = value_208 + (size_t)(value_215);
                             } else {
                                 size_t value_216 = used;
@@ -1836,7 +1837,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
                                     uint8_t* value_222 = compiler_parse_types_ParserCString(StringLiteral(" "));
                                     value_220 = value_222;
                                 }
-                                int32_t value_223 = zir_foreign_compiler_law_runtime__snprintf(value_217, value_218, value_219, value_220, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
+                                int32_t value_223 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_217, value_218, value_219, value_220, (uint8_t*)(&(((names[v]).items)[0])), (values.items)[v]);
                                 used = value_216 + (size_t)(value_223);
                             }
                             int32_t* value_224 = &(v);
@@ -1912,7 +1913,7 @@ compiler_law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, ui
         uint8_t* value_252 = detail;
         size_t value_253 = size;
         uint8_t* value_254 = compiler_parse_types_ParserCString(StringLiteral("held for all %jd cases"));
-        zir_foreign_compiler_law_runtime__snprintf(value_252, value_253, value_254, checked);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_252, value_253, value_254, checked);
     }
     return status;
 }
@@ -1936,7 +1937,7 @@ EvaluateLaw(ZirProgram* program, ZirModule* module, ZirLaw* law, uint8_t* detail
     int32_t* value_3 = &(cached->evaluated_status);
     (*value_3) = status;
     const char ** value_4 = &(cached->evaluated_detail);
-    uint8_t* value_5 = zir_foreign_compiler_law_runtime__KeepText(detail);
+    uint8_t* value_5 = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_49(detail);
     (*value_4) = (const char *)(value_5);
     return status;
 }
@@ -1976,7 +1977,7 @@ compiler_law_runtime_evaluate_law_uncached(ZirModule* module, ZirLaw* law, uint8
         value_2 = value_5;
     }
     zir_foreign_compiler_law_runtime__copy_text((uint8_t*)(&(evidence->method)), (size_t)(sizeof(CoreArray16_u8)), value_2);
-    uint8_t* arrow = zir_foreign_compiler_law_runtime__strstr((uint8_t*)(&(law->payload)), compiler_parse_types_ParserCString(StringLiteral("=>")));
+    uint8_t* arrow = zir_encoded_foreign_af2245f47e28b724____ziran_foreign_42((uint8_t*)(&(law->payload)), compiler_parse_types_ParserCString(StringLiteral("=>")));
     bool value_11 = arrow != ((void *)0);
     bool value_12 = value_11;
     if (value_12) {
@@ -1991,7 +1992,7 @@ compiler_law_runtime_evaluate_law_uncached(ZirModule* module, ZirLaw* law, uint8
     if (value_12) {
         uint8_t* value_16 = compiler_parse_types_ParserCString(StringLiteral("%.*s"));
         ptrdiff_t value_17 = (ptrdiff_t)(((size_t)(arrow) - (size_t)((uint8_t*)(&(law->payload))))) / (ptrdiff_t)(sizeof(uint8_t));
-        zir_foreign_compiler_law_runtime__snprintf((uint8_t*)(&(evidence->domain)), (size_t)(sizeof(CoreArray4096_u8)), value_16, (int32_t)(value_17), (uint8_t*)(&(law->payload)));
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41((uint8_t*)(&(evidence->domain)), (size_t)(sizeof(CoreArray4096_u8)), value_16, (int32_t)(value_17), (uint8_t*)(&(law->payload)));
         zir_foreign_compiler_law_runtime__trim_in_place((uint8_t*)(&(evidence->domain)));
     } else {
         zir_foreign_compiler_law_runtime__copy_text((uint8_t*)(&(evidence->domain)), (size_t)(sizeof(CoreArray4096_u8)), (uint8_t*)(&(law->payload)));
@@ -2034,7 +2035,7 @@ compiler_law_runtime_evaluate_law_uncached(ZirModule* module, ZirLaw* law, uint8
                                 } else {
                                     uint8_t* value_29 = detail;
                                     size_t value_30 = size;
-                                    zir_foreign_compiler_law_runtime__snprintf(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("no checker for kind %s")), (uint8_t*)(&(law->kind)));
+                                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_29, value_30, compiler_parse_types_ParserCString(StringLiteral("no checker for kind %s")), (uint8_t*)(&(law->kind)));
                                     status = 2;
                                 }
                             }
@@ -2456,7 +2457,7 @@ CheckLawGates(ZirProgram** programs, int32_t count)
 static void
 compiler_law_runtime_print_json_string(void* out, uint8_t* text)
 {
-    zir_foreign_compiler_law_runtime__fputc(34, out);
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_50(34, out);
     {
         uint8_t* p = (uint8_t*)(text);
         while (true) {
@@ -2472,7 +2473,7 @@ compiler_law_runtime_print_json_string(void* out, uint8_t* text)
                     uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("\\u%04x"));
                     zir_foreign_compiler_law_runtime__fprintf(out, value_1, (int32_t)(p[0]));
                 } else {
-                    zir_foreign_compiler_law_runtime__fputc((int32_t)(p[0]), out);
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_50((int32_t)(p[0]), out);
                 }
             }
             uint8_t** value_2 = &(p);
@@ -2487,7 +2488,7 @@ compiler_law_runtime_print_json_string(void* out, uint8_t* text)
             (void)value_3;
         }
     }
-    zir_foreign_compiler_law_runtime__fputc(34, out);
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_50(34, out);
 }
 
 void
@@ -2828,7 +2829,7 @@ compiler_law_runtime_destination_identifier(ZirFunction* fn, int32_t root, uint8
         uint8_t* value_10 = out;
         size_t value_11 = size;
         uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-        zir_foreign_compiler_law_runtime__snprintf(value_10, value_11, value_12, (uint8_t*)expr->name);
+        zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_10, value_11, value_12, (uint8_t*)expr->name);
         return 1;
     }
     {
@@ -2844,7 +2845,7 @@ compiler_law_runtime_destination_identifier(ZirFunction* fn, int32_t root, uint8
                     uint8_t* value_13 = out;
                     size_t value_14 = size;
                     uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                    zir_foreign_compiler_law_runtime__snprintf(value_13, value_14, value_15, (uint8_t*)cursor->name);
+                    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_41(value_13, value_14, value_15, (uint8_t*)cursor->name);
                     return 1;
                 }
                 if ((int32_t)(((ZirExprKind)(cursor->kind))) == 10) {
@@ -6284,7 +6285,7 @@ compiler_law_runtime_check_parallel_region(ZirProgram* program, ZirModule* modul
     value_0.count = 0;
     ZirExprWalk walk = value_0;
     int32_t ok = compiler_law_runtime_check_parallel_region_in(program, module, fn, while_index, walk);
-    zir_foreign_compiler_law_runtime__CompilerFree((void*)(((int32_t*)walk.pending)));
+    zir_encoded_foreign_af2245f47e28b724____ziran_foreign_45((void*)(((int32_t*)walk.pending)));
     return ok;
 }
 

@@ -7,8 +7,6 @@
 // elsewhere, and RunEntry runs the entry with its blocks.
 ExecI386Open :: (instance: *Exec.LirExecInstance) -> *void #foreign compiler "ExecI386Open";
 ExecI386RunEntry :: (instance: *Exec.LirExecInstance, ran: *Exec.LirExecResult, cache: *void) -> s32 #foreign compiler "ExecI386RunEntry";
-ExecI386Close :: (cache: *void) #foreign compiler "ExecI386Close";
-IntAdd :: (slot: *void, value: s32) -> s32 #foreign compiler "S15IntAdd";
 
 ExecCall :: struct {
     owner: *ExecInstance

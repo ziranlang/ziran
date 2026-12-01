@@ -2,80 +2,16 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "compiler_zx_assets.h"
-#ifdef __APPLE__
-void* zir_foreign_compiler_zx_assets__CompilerMalloc(size_t size) __asm__("_CompilerMalloc");
-#else
-void* zir_foreign_compiler_zx_assets__CompilerMalloc(size_t size) __asm__("CompilerMalloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_zx_assets__CompilerRealloc(void* memory, size_t size) __asm__("_CompilerRealloc");
-#else
-void* zir_foreign_compiler_zx_assets__CompilerRealloc(void* memory, size_t size) __asm__("CompilerRealloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_assets__CompilerStrdup(uint8_t* text) __asm__("_CompilerStrdup");
-#else
-uint8_t* zir_foreign_compiler_zx_assets__CompilerStrdup(uint8_t* text) __asm__("CompilerStrdup");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_zx_assets__CompilerFree(void* memory) __asm__("_CompilerFree");
-#else
-void zir_foreign_compiler_zx_assets__CompilerFree(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_zx_assets__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
-#else
-void* zir_foreign_compiler_zx_assets__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_assets__CompilerFclose(void* file) __asm__("_CompilerFclose");
-#else
-int32_t zir_foreign_compiler_zx_assets__CompilerFclose(void* file) __asm__("CompilerFclose");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_compiler_zx_assets__CompilerFileTell(void* file) __asm__("_CompilerFileTell");
-#else
-int64_t zir_foreign_compiler_zx_assets__CompilerFileTell(void* file) __asm__("CompilerFileTell");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_assets__CompilerFileSeek(void* file, int64_t offset, int32_t origin) __asm__("_CompilerFileSeek");
-#else
-int32_t zir_foreign_compiler_zx_assets__CompilerFileSeek(void* file, int64_t offset, int32_t origin) __asm__("CompilerFileSeek");
-#endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void* zir_foreign_compiler_zx_assets__CompilerDirectoryOpen(uint8_t* path) __asm__("_CompilerDirectoryOpen");
 #else
 void* zir_foreign_compiler_zx_assets__CompilerDirectoryOpen(uint8_t* path) __asm__("CompilerDirectoryOpen");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_assets__CompilerDirectoryNext(void* directory) __asm__("_CompilerDirectoryNext");
-#else
-uint8_t* zir_foreign_compiler_zx_assets__CompilerDirectoryNext(void* directory) __asm__("CompilerDirectoryNext");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_assets__CompilerDirectoryCloseStatus(void* directory) __asm__("_CompilerDirectoryCloseStatus");
-#else
-int32_t zir_foreign_compiler_zx_assets__CompilerDirectoryCloseStatus(void* directory) __asm__("CompilerDirectoryCloseStatus");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_assets__CompilerPathEntryKindNoLinks(uint8_t* path) __asm__("_CompilerPathEntryKindNoLinks");
-#else
-int32_t zir_foreign_compiler_zx_assets__CompilerPathEntryKindNoLinks(uint8_t* path) __asm__("CompilerPathEntryKindNoLinks");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zx_assets__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_zx_assets__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_assets__strchr(uint8_t* text, int32_t byte) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_zx_assets__strchr(uint8_t* text, int32_t byte) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_zx_assets__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_zx_assets__strlen(uint8_t* text) __asm__("strlen");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_zx_assets__memcpy(void* out, void* data, size_t size) __asm__("_memcpy");
@@ -93,14 +29,79 @@ size_t zir_foreign_compiler_zx_assets__fread(void* out, size_t width, size_t cou
 size_t zir_foreign_compiler_zx_assets__fread(void* out, size_t width, size_t count, void* file) __asm__("fread");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_assets__fgetc(void* file) __asm__("_fgetc");
-#else
-int32_t zir_foreign_compiler_zx_assets__fgetc(void* file) __asm__("fgetc");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zx_assets__ferror(void* file) __asm__("_ferror");
 #else
 int32_t zir_foreign_compiler_zx_assets__ferror(void* file) __asm__("ferror");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12(void* memory) __asm__("_CompilerFree");
+#else
+void zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12(void* memory) __asm__("CompilerFree");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_13(uint8_t* text) __asm__("_CompilerStrdup");
+#else
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_13(uint8_t* text) __asm__("CompilerStrdup");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_14(size_t size) __asm__("_CompilerMalloc");
+#else
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_14(size_t size) __asm__("CompilerMalloc");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_15(void* pointer, size_t size) __asm__("_CompilerRealloc");
+#else
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_15(void* pointer, size_t size) __asm__("CompilerRealloc");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_16(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+#else
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_16(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_17(uint8_t* path) __asm__("_CompilerPathEntryKindNoLinks");
+#else
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_17(uint8_t* path) __asm__("CompilerPathEntryKindNoLinks");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_18(void* directory) __asm__("_CompilerDirectoryNext");
+#else
+uint8_t* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_18(void* directory) __asm__("CompilerDirectoryNext");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_19(void* directory) __asm__("_CompilerDirectoryCloseStatus");
+#else
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_19(void* directory) __asm__("CompilerDirectoryCloseStatus");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_20(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
+#else
+void* zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_20(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_21(void* file) __asm__("_CompilerFclose");
+#else
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_21(void* file) __asm__("CompilerFclose");
+#endif
+#ifdef __APPLE__
+int64_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_22(void* file) __asm__("_CompilerFileTell");
+#else
+int64_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_22(void* file) __asm__("CompilerFileTell");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_23(void* file, int64_t offset, int32_t origin) __asm__("_CompilerFileSeek");
+#else
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_23(void* file, int64_t offset, int32_t origin) __asm__("CompilerFileSeek");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_24(void* stream) __asm__("_fgetc");
+#else
+int32_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_24(void* stream) __asm__("fgetc");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_25(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_25(uint8_t* ziran_keyword___s_0) __asm__("strlen");
 #endif
 #include "ziran_compiler.h"
 static bool compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path) ZIRAN_MAYBE_UNUSED;
@@ -116,11 +117,11 @@ ZxAssetsFree(ZxAssets* assets)
     }
     size_t i = 0;
     while (i < assets->count) {
-        zir_foreign_compiler_zx_assets__CompilerFree((void*)(((uint8_t*)(assets->items[i]).name)));
-        zir_foreign_compiler_zx_assets__CompilerFree((void*)((assets->items[i]).data));
+        zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(((uint8_t*)(assets->items[i]).name)));
+        zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)((assets->items[i]).data));
         i = i + 1;
     }
-    zir_foreign_compiler_zx_assets__CompilerFree((void*)(assets->items));
+    zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(assets->items));
     ZxAssets* value_0 = &(assets[0]);
     (*value_0) = (ZxAssets){0};
 }
@@ -146,7 +147,7 @@ compiler_zx_assets_ZxAssetsAdd(ZxAssets* assets, uint8_t* name, void* data, size
         return 0;
     }
     ZxAsset value_0 = {0};
-    uint8_t* value_1 = zir_foreign_compiler_zx_assets__CompilerStrdup(name);
+    uint8_t* value_1 = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_13(name);
     value_0.name = (char *)(value_1);
     size_t value_2 = 0;
     if (size != 0) {
@@ -154,18 +155,18 @@ compiler_zx_assets_ZxAssetsAdd(ZxAssets* assets, uint8_t* name, void* data, size
     } else {
         value_2 = 1;
     }
-    void* value_3 = zir_foreign_compiler_zx_assets__CompilerMalloc(value_2);
+    void* value_3 = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_14(value_2);
     value_0.data = (uint8_t*)(value_3);
     value_0.size = (uint32_t)(size);
     ZxAsset item = value_0;
     ZxAsset* items = (void *)0;
     if (((uint8_t*)item.name) != ((void *)0) && item.data != ((void *)0)) {
-        void* value_4 = zir_foreign_compiler_zx_assets__CompilerRealloc((void*)(assets->items), (assets->count + 1) * sizeof(ZxAsset));
+        void* value_4 = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_15((void*)(assets->items), (assets->count + 1) * sizeof(ZxAsset));
         items = (ZxAsset*)(value_4);
     }
     if (items == ((void *)0)) {
-        zir_foreign_compiler_zx_assets__CompilerFree((void*)(((uint8_t*)item.name)));
-        zir_foreign_compiler_zx_assets__CompilerFree((void*)(item.data));
+        zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(((uint8_t*)item.name)));
+        zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(item.data));
         return 0;
     }
     if (size != 0) {
@@ -187,7 +188,7 @@ compiler_zx_assets_ZxAssetsCollect(ZxAssets* assets, uint8_t* spec)
     if (spec == ((void *)0)) {
         return 0;
     }
-    uint8_t* separator = zir_foreign_compiler_zx_assets__strchr(spec, 61);
+    uint8_t* separator = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_16(spec, 61);
     if (separator == ((void *)0) || separator == spec || separator[1] == 0) {
         return 0;
     }
@@ -199,7 +200,7 @@ compiler_zx_assets_ZxAssetsCollect(ZxAssets* assets, uint8_t* spec)
         value_2 = 1;
     }
     int32_t cleanup_return_0 = value_2;
-    zir_foreign_compiler_zx_assets__CompilerFree((void*)(name));
+    zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(name));
     return cleanup_return_0;
 }
 
@@ -210,7 +211,7 @@ compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path)
     if (!value_0) {
         return false;
     }
-    int32_t kind = zir_foreign_compiler_zx_assets__CompilerPathEntryKindNoLinks(path);
+    int32_t kind = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_17(path);
     if (kind == 2) {
         void* directory = zir_foreign_compiler_zx_assets__CompilerDirectoryOpen(path);
         if (directory == ((void *)0)) {
@@ -218,7 +219,7 @@ compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path)
         }
         bool okay = true;
         while (okay) {
-            uint8_t* entry = zir_foreign_compiler_zx_assets__CompilerDirectoryNext(directory);
+            uint8_t* entry = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_18(directory);
             if (entry == ((void *)0)) {
                 break;
             }
@@ -230,10 +231,10 @@ compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path)
             uint8_t* child_path = compiler_zx_assets_join_path(path, entry);
             bool value_1 = child_name != ((void *)0) && child_path != ((void *)0);
             okay = value_1 && compiler_zx_assets_collect_path(assets, child_name, child_path);
-            zir_foreign_compiler_zx_assets__CompilerFree((void*)(child_name));
-            zir_foreign_compiler_zx_assets__CompilerFree((void*)(child_path));
+            zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(child_name));
+            zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12((void*)(child_path));
         }
-        if (zir_foreign_compiler_zx_assets__CompilerDirectoryCloseStatus(directory) != 0) {
+        if (zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_19(directory) != 0) {
             return false;
         }
         return okay;
@@ -241,7 +242,7 @@ compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path)
     if (kind != 1) {
         return false;
     }
-    void* input = zir_foreign_compiler_zx_assets__CompilerFopen(path, compiler_parse_types_ParserCString(StringLiteral("rb")));
+    void* input = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_20(path, compiler_parse_types_ParserCString(StringLiteral("rb")));
     if (input == ((void *)0)) {
         return false;
     }
@@ -249,22 +250,22 @@ compiler_zx_assets_collect_path(ZxAssets* assets, uint8_t* name, uint8_t* path)
     void* data = compiler_zx_assets_read_rest(input, &(size));
     bool value_2 = data != ((void *)0);
     bool okay = value_2 && compiler_zx_assets_ZxAssetsAdd(assets, name, data, size) != 0;
-    if (zir_foreign_compiler_zx_assets__CompilerFclose(input) != 0) {
+    if (zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_21(input) != 0) {
         okay = false;
     }
-    zir_foreign_compiler_zx_assets__CompilerFree(data);
+    zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12(data);
     return okay;
 }
 
 static void*
 compiler_zx_assets_read_rest(void* file, size_t* size)
 {
-    int64_t start = zir_foreign_compiler_zx_assets__CompilerFileTell(file);
-    if (start < 0LL || zir_foreign_compiler_zx_assets__CompilerFileSeek(file, 0LL, 2) != 0) {
+    int64_t start = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_22(file);
+    if (start < 0LL || zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_23(file, 0LL, 2) != 0) {
         return (void *)0;
     }
-    int64_t end = zir_foreign_compiler_zx_assets__CompilerFileTell(file);
-    if (end < start || zir_foreign_compiler_zx_assets__CompilerFileSeek(file, start, 0) != 0) {
+    int64_t end = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_22(file);
+    if (end < start || zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_23(file, start, 0) != 0) {
         return (void *)0;
     }
     uint64_t value_0 = (uint64_t)(((int64_t)((uint64_t)end - (uint64_t)start)));
@@ -280,19 +281,19 @@ compiler_zx_assets_read_rest(void* file, size_t* size)
     } else {
         value_3 = 1;
     }
-    void* bytes = zir_foreign_compiler_zx_assets__CompilerMalloc(value_3);
+    void* bytes = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_14(value_3);
     bool value_4 = bytes != ((void *)0);
     bool value_5 = value_4;
     if (value_5) {
         size_t value_6 = zir_foreign_compiler_zx_assets__fread(bytes, 1, size[0], file);
         bool value_7 = value_6 != size[0];
-        bool value_8 = value_7 || zir_foreign_compiler_zx_assets__fgetc(file) != -1;
+        bool value_8 = value_7 || zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_24(file) != -1;
         bool value_9 = value_8;
         bool value_10 = value_9 || zir_foreign_compiler_zx_assets__ferror(file) != 0;
         value_5 = value_10;
     }
     if (value_5) {
-        zir_foreign_compiler_zx_assets__CompilerFree(bytes);
+        zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_12(bytes);
         return (void *)0;
     }
     return bytes;
@@ -301,12 +302,12 @@ compiler_zx_assets_read_rest(void* file, size_t* size)
 static uint8_t*
 compiler_zx_assets_join_path(uint8_t* left, uint8_t* right)
 {
-    size_t left_size = zir_foreign_compiler_zx_assets__strlen(left);
-    size_t right_size = zir_foreign_compiler_zx_assets__strlen(right);
+    size_t left_size = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_25(left);
+    size_t right_size = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_25(right);
     if (left_size > ((size_t)(-1LL) - right_size) - 2) {
         return (void *)0;
     }
-    void* value_0 = zir_foreign_compiler_zx_assets__CompilerMalloc((left_size + right_size) + 2);
+    void* value_0 = zir_encoded_foreign_a11fe5ec7915a0f5____ziran_foreign_14((left_size + right_size) + 2);
     uint8_t* out = (uint8_t*)(value_0);
     if (out != ((void *)0)) {
         zir_foreign_compiler_zx_assets__memcpy((void*)(out), (void*)(left), left_size);

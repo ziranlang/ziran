@@ -193,6 +193,7 @@ typedef void* (*BundleShrink)(void*, size_t);
 #define ZIRAN_CALLABLE_FindBinding
 typedef HostBinding* (*FindBinding)(void*, uint8_t*, uint8_t*);
 #endif
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -571,11 +572,6 @@ size_t zir_foreign_compiler_host_api__ZxWasmLiveBytes(void* wasm) __asm__("_ZxWa
 size_t zir_foreign_compiler_host_api__ZxWasmLiveBytes(void* wasm) __asm__("ZxWasmLiveBytes");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_host_api__NativeInstanceStateCount(void* instance) __asm__("_NativeInstanceStateCount");
-#else
-size_t zir_foreign_compiler_host_api__NativeInstanceStateCount(void* instance) __asm__("NativeInstanceStateCount");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_host_api__NativeInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("_NativeInstanceStateAt");
 #else
 int32_t zir_foreign_compiler_host_api__NativeInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("NativeInstanceStateAt");
@@ -586,44 +582,14 @@ int32_t zir_foreign_compiler_host_api__NativeInstanceStateStore(void* instance, 
 int32_t zir_foreign_compiler_host_api__NativeInstanceStateStore(void* instance, HostValue** values) __asm__("NativeInstanceStateStore");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_host_api__NativeInstanceLiveBytes(void* instance) __asm__("_NativeInstanceLiveBytes");
-#else
-size_t zir_foreign_compiler_host_api__NativeInstanceLiveBytes(void* instance) __asm__("NativeInstanceLiveBytes");
-#endif
-#ifdef __APPLE__
 uint8_t* zir_foreign_compiler_host_api__realloc(uint8_t* memory, size_t size) __asm__("_realloc");
 #else
 uint8_t* zir_foreign_compiler_host_api__realloc(uint8_t* memory, size_t size) __asm__("realloc");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_host_api__strdup(uint8_t* text) __asm__("_strdup");
-#else
-uint8_t* zir_foreign_compiler_host_api__strdup(uint8_t* text) __asm__("strdup");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_host_api__strchr(uint8_t* text, int32_t c) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_host_api__strchr(uint8_t* text, int32_t c) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__strncmp(uint8_t* a, uint8_t* b, size_t count) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_host_api__strncmp(uint8_t* a, uint8_t* b, size_t count) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
 uint8_t* zir_foreign_compiler_host_api__memchr(uint8_t* data, int32_t c, size_t count) __asm__("_memchr");
 #else
 uint8_t* zir_foreign_compiler_host_api__memchr(uint8_t* data, int32_t c, size_t count) __asm__("memchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__snprintf(uint8_t* out, size_t size, uint8_t* format, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_host_api__snprintf(uint8_t* out, size_t size, uint8_t* format, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__fgetc(void* file) __asm__("_fgetc");
-#else
-int32_t zir_foreign_compiler_host_api__fgetc(void* file) __asm__("fgetc");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_host_api__ferror(void* file) __asm__("_ferror");
@@ -656,21 +622,6 @@ int32_t zir_foreign_compiler_host_api__ExecBundleModuleParameterCount(void* exec
 int32_t zir_foreign_compiler_host_api__ExecBundleModuleParameterCount(void* exec, size_t host) __asm__("ExecBundleModuleParameterCount");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("_S15FileIdentity");
-#else
-int32_t zir_foreign_compiler_host_api__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("S15FileIdentity");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__FlagTake(void* flag) __asm__("_S15FlagTake");
-#else
-int32_t zir_foreign_compiler_host_api__FlagTake(void* flag) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_host_api__FlagClear(void* flag) __asm__("_S15FlagClear");
-#else
-void zir_foreign_compiler_host_api__FlagClear(void* flag) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
 uint8_t* zir_foreign_compiler_host_api__malloc(size_t size) __asm__("_malloc");
 #else
 uint8_t* zir_foreign_compiler_host_api__malloc(size_t size) __asm__("malloc");
@@ -696,29 +647,9 @@ uint8_t* zir_foreign_compiler_host_api__memset(uint8_t* dst, int32_t value, size
 uint8_t* zir_foreign_compiler_host_api__memset(uint8_t* dst, int32_t value, size_t count) __asm__("memset");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_host_api__strlen(uint8_t* s) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_host_api__strlen(uint8_t* s) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_host_api__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_host_api__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_host_api__fopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_compiler_host_api__fopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__fclose(void* file) __asm__("_fclose");
-#else
-int32_t zir_foreign_compiler_host_api__fclose(void* file) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__fseek(void* file, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_foreign_compiler_host_api__fseek(void* file, ptrdiff_t offset, int32_t whence) __asm__("fseek");
 #endif
 #ifdef __APPLE__
 ptrdiff_t zir_foreign_compiler_host_api__ftell(void* file) __asm__("_ftell");
@@ -759,16 +690,6 @@ void zir_foreign_compiler_host_api__ProfileEnd(uint8_t* phase, uint64_t started)
 int32_t zir_foreign_compiler_host_api__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
 #else
 int32_t zir_foreign_compiler_host_api__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("SliceElementType");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_host_api__IntStore(void* slot, int32_t value) __asm__("_S15IntStore");
-#else
-void zir_foreign_compiler_host_api__IntStore(void* slot, int32_t value) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__IntLoad(void* slot) __asm__("_S15IntLoad");
-#else
-int32_t zir_foreign_compiler_host_api__IntLoad(void* slot) __asm__("S15IntLoad");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_host_api__Sha256Begin(Sha256* hash) __asm__("_Sha256Begin");
@@ -916,11 +837,6 @@ int32_t zir_foreign_compiler_host_api__ZxWasmFailure(void* wasm, uint8_t** messa
 int32_t zir_foreign_compiler_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) __asm__("ZxWasmFailure");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_NativeInstanceFailure");
-#else
-int32_t zir_foreign_compiler_host_api__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("NativeInstanceFailure");
-#endif
-#ifdef __APPLE__
 void zir_foreign_compiler_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("_ZxWasmLimitSteps");
 #else
 void zir_foreign_compiler_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("ZxWasmLimitSteps");
@@ -959,31 +875,6 @@ void zir_foreign_compiler_host_api__NativeBundleSlotClose(NativeBundleSlot* slot
 void* zir_foreign_compiler_host_api__NativeInstanceOpen(void* code, void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("_NativeInstanceOpen");
 #else
 void* zir_foreign_compiler_host_api__NativeInstanceOpen(void* code, void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("NativeInstanceOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__NativeInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("_NativeInstanceRun");
-#else
-int32_t zir_foreign_compiler_host_api__NativeInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("NativeInstanceRun");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_host_api__NativeInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("_NativeInstanceLimitSteps");
-#else
-void zir_foreign_compiler_host_api__NativeInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("NativeInstanceLimitSteps");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_host_api__NativeInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("_NativeInstanceMatchFieldsByName");
-#else
-void zir_foreign_compiler_host_api__NativeInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("NativeInstanceMatchFieldsByName");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_host_api__NativeInstanceClose(void* instance) __asm__("_NativeInstanceClose");
-#else
-void zir_foreign_compiler_host_api__NativeInstanceClose(void* instance) __asm__("NativeInstanceClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_host_api__NativePlatformBackend(void) __asm__("_BundleNativePlatformBackend");
-#else
-int32_t zir_foreign_compiler_host_api__NativePlatformBackend(void) __asm__("BundleNativePlatformBackend");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_host_api__AutoPlatformBackend(void) __asm__("_BundleAutoPlatformBackend");

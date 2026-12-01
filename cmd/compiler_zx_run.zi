@@ -12,6 +12,7 @@ Opt :: #import "compiler_opt"
 Link :: #import "compiler_exec_link"
 Assets :: #import "compiler_bundle"
 Lowering :: #import "compiler_zir_lower"
+#import "compiler_foreign"
 #if OS != .WEB {
     Host :: #import "std/bundle_host"
     Guest :: #import "std/guest_host"
@@ -28,26 +29,16 @@ calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (memory: *u8) #foreign libc "free";
 memcmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "memcmp";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strrchr";
-strndup :: (s: *u8, count: usize) -> *u8 #foreign libc "strndup";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 // C long is pointer-sized on every target, wasm32 included.
-fseek :: (file: *void, offset: isize, whence: s32) -> s32 #foreign libc "fseek";
 ftell :: (file: *void) -> isize #foreign libc "ftell";
 fread :: (data: *u8, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
-fgetc :: (file: *void) -> s32 #foreign libc "fgetc";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
 fprintf :: (file: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-StandardError :: () -> *void #foreign compiler "CompilerStandardError";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 ScalarWidth :: (type: *u8) -> u32 #foreign compiler "ScalarWidthZiran";
 // zir_text.h's ZirParameters begins with its count.

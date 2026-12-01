@@ -247,6 +247,7 @@ typedef void (*CoreCallback0)(void*);
 #include "compiler_type.h"
 #include "compiler_text.h"
 #include "compiler_enum.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

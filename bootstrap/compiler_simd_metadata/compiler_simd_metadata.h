@@ -34,6 +34,7 @@ typedef void (*SimdInitializer)(void);
 #endif
 #include "compiler_ir.h"
 #include "compiler_runtime_emit.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

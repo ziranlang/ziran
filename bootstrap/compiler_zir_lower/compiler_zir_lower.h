@@ -262,6 +262,7 @@ typedef struct __type_b1913ece2700738b __type_b1913ece2700738b;
 #include "compiler_ir.h"
 #include "compiler_lowered_ir.h"
 #include "compiler_services.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

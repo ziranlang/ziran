@@ -9,6 +9,7 @@ Native :: #import "compiler_native_names"
 
 #load "compiler_inline_asm_check.zi";
 #load "compiler_inline_asm_emit.zi";
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -22,22 +23,13 @@ memmove :: (dst: *u8, src: *u8, count: usize) -> *u8 #foreign libc "memmove";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
 memchr :: (s: *u8, c: s32, n: usize) -> *u8 #foreign libc "memchr";
 memcmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "memcmp";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "strncmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strstr :: (s: *u8, needle: *u8) -> *u8 #foreign libc "strstr";
-strcpy :: (dst: *u8, src: *u8) -> *u8 #foreign libc "strcpy";
 // C long is pointer-sized on every target, wasm32 included.
 strtol :: (s: *u8, end: **u8, base: s32) -> isize #foreign libc "strtol";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
-fputc :: (c: s32, stream: *void) -> s32 #foreign libc "fputc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 RawTextExpand :: (text: *u8) -> *u8 #foreign compiler "RawTextExpand";
 DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
@@ -47,7 +39,6 @@ skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
 is_ident_char :: (c: s32) -> s32 #foreign compiler "is_ident_char";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-TargetTypeZiran :: (type: *void, target: s32) -> *void #foreign compiler "TargetTypeZiran";
 SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 TemplateParameterIndex :: (list: *u8, name: *u8, length: usize) -> s32 #foreign compiler "TemplateParameterIndex";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";

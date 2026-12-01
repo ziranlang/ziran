@@ -5,6 +5,7 @@
 #define ZIRAN_COMPILER_C_RANGE_FACTS_H_PRIVATE 1
 #include "compiler_c_range_facts.h"
 #undef ZIRAN_COMPILER_C_RANGE_FACTS_H_PRIVATE
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void* zir_foreign_compiler_c_range_facts__calloc(size_t count, size_t size) __asm__("_calloc");
 #else
@@ -14,11 +15,6 @@ void* zir_foreign_compiler_c_range_facts__calloc(size_t count, size_t size) __as
 void* zir_foreign_compiler_c_range_facts__realloc(void* memory, size_t size) __asm__("_realloc");
 #else
 void* zir_foreign_compiler_c_range_facts__realloc(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_c_range_facts__CFree(void* memory) __asm__("_free");
-#else
-void zir_foreign_compiler_c_range_facts__CFree(void* memory) __asm__("free");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_c_range_facts__memcpy(void* destination, void* source, size_t count) __asm__("_memcpy");
@@ -69,6 +65,11 @@ int32_t zir_foreign_compiler_c_range_facts__CResolveFunction(ZirModule* module, 
 int32_t zir_foreign_compiler_c_range_facts__CNativeProgramMain(ZirModule* module, ZirFunction* fn) __asm__("_NativeProgramMain");
 #else
 int32_t zir_foreign_compiler_c_range_facts__CNativeProgramMain(ZirModule* module, ZirFunction* fn) __asm__("NativeProgramMain");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_cbfaf6764db493ec____ziran_foreign_15(void* memory) __asm__("_free");
+#else
+void zir_encoded_foreign_cbfaf6764db493ec____ziran_foreign_15(void* memory) __asm__("free");
 #endif
 #include "ziran_compiler.h"
 static RangeParameters* compiler_c_range_facts_Parameters(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
@@ -152,7 +153,7 @@ compiler_c_range_facts_GrowMemory(void* memory, int64_t size)
 void
 compiler_c_range_facts_ReleaseMemory(void* memory)
 {
-    zir_foreign_compiler_c_range_facts__CFree(memory);
+    zir_encoded_foreign_cbfaf6764db493ec____ziran_foreign_15(memory);
 }
 
 void

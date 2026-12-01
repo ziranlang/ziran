@@ -2,15 +2,11 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "compiler_target_bridge.h"
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 ZirTargetFacts* zir_foreign_compiler_target_bridge__CompilerTargetFactsAddress(void) __asm__("_CompilerTargetFactsAddress");
 #else
 ZirTargetFacts* zir_foreign_compiler_target_bridge__CompilerTargetFactsAddress(void) __asm__("CompilerTargetFactsAddress");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_target_bridge__CompilerTargetOptionsAddress(void) __asm__("_CompilerTargetOptionsAddress");
-#else
-uint8_t* zir_foreign_compiler_target_bridge__CompilerTargetOptionsAddress(void) __asm__("CompilerTargetOptionsAddress");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_target_bridge__UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native) __asm__("_UnionFieldsSupported");
@@ -28,9 +24,14 @@ void zir_foreign_compiler_target_bridge__DiagnosticDetailed(ZirSourceSpan span, 
 void zir_foreign_compiler_target_bridge__DiagnosticDetailed(ZirSourceSpan span, uint8_t* code, DiagnosticDetails* details, uint8_t* format, ...) __asm__("DiagnosticDetailed");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_target_bridge__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("_snprintf");
+uint8_t* zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_10(void) __asm__("_CompilerTargetOptionsAddress");
 #else
-int32_t zir_foreign_compiler_target_bridge__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("snprintf");
+uint8_t* zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_10(void) __asm__("CompilerTargetOptionsAddress");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_11(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_11(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
 #endif
 static String os_names[6] = {{"NONE", sizeof("NONE") - 1}, {"LINUX", sizeof("LINUX") - 1}, {"WINDOWS", sizeof("WINDOWS") - 1}, {"MACOS", sizeof("MACOS") - 1}, {"ANDROID", sizeof("ANDROID") - 1}, {"WEB", sizeof("WEB") - 1}};
 static String cpu_names[5] = {{"NONE", sizeof("NONE") - 1}, {"X64", sizeof("X64") - 1}, {"ARM64", sizeof("ARM64") - 1}, {"WASM32", sizeof("WASM32") - 1}, {"ARMV7", sizeof("ARMV7") - 1}};
@@ -127,11 +128,11 @@ CompilerConfigureTarget(int32_t target, int32_t os, int32_t cpu)
 {
     (void)sizeof("ziran.c.export-root");
     ZirTargetFacts* facts = zir_foreign_compiler_target_bridge__CompilerTargetFactsAddress();
-    uint8_t* options = zir_foreign_compiler_target_bridge__CompilerTargetOptionsAddress();
+    uint8_t* options = zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_10();
     uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("target=%s os=%s cpu=%s"));
     uint8_t* value_1 = CompilerTargetBackendName(target);
     uint8_t* value_2 = CompilerTargetOSName(os);
-    zir_foreign_compiler_target_bridge__snprintf(options, 128, value_0, value_1, value_2, CompilerTargetCPUName(cpu));
+    zir_encoded_foreign_dc460c31bc6d7644____ziran_foreign_11(options, 128, value_0, value_1, value_2, CompilerTargetCPUName(cpu));
     ZirTargetFacts* value_3 = &(facts[0]);
     (*value_3) = (ZirTargetFacts){.target = target, .os = os, .cpu = cpu, .options = (const char *)(options)};
 }

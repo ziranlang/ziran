@@ -2,6 +2,7 @@
 // A string argument is a length-delimited view. A *u8 argument or result
 // at the native interface is a C string.
 IR :: #import "compiler_ir";
+#import "compiler_foreign"
 
 Diagnose :: (span: IR.ZirSourceSpan, code: string, message: string) { ZiranDiagnose(span, code, message) }
 // MESSAGE SUBJECT TAIL as one message, cut to fit.
@@ -34,17 +35,12 @@ AddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: string, targe
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerFree :: (p: *void) #foreign compiler "CompilerFree";
 CopyBytes :: (output: *void, input: *void, size: usize) -> *void #foreign libc "memcpy";
-KeepCText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
-KeepCName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
-KeepCParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 ReportDiagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
 CSpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
                       function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
-CMapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
 AddCImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8,
               signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
 

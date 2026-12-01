@@ -7,6 +7,7 @@ Diagnostics :: #import "diagnostics"
 #import "byte_text_linux"
 #import "c_string"
 #import "number_text"
+#import "compiler_foreign"
 
 #scope_export
 PkgLocked :: struct {
@@ -741,8 +742,6 @@ PkgDropCheckout :: (destination: string) {
 #scope_file
 libc :: #system_library "libc";
 PkgMkdtempRaw :: (template: *u8) -> *u8 #foreign libc "mkdtemp";
-PkgFlockRaw :: (fd: s32, operation: s32) -> s32 #foreign libc "flock";
-PkgFcntlRaw :: (fd: s32, command: s32, value: ..any) -> s32 #foreign libc "fcntl";
 
 #scope_export
 

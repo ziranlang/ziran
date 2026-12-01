@@ -33,6 +33,7 @@ typedef struct ZirPackageMap ZirPackageMap;
 #include "compiler_files.h"
 #include "compiler_source_store.h"
 #include "compiler_parse_types.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

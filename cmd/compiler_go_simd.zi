@@ -2,6 +2,7 @@
 using IR :: #import "compiler_ir"
 using Native :: #import "compiler_native_names"
 using Simd :: #import "compiler_simd_metadata"
+#import "compiler_foreign"
 
 #scope_file
 
@@ -14,16 +15,9 @@ exit :: (status: s32) #foreign libc "exit";
 memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy";
 memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset";
 memcmp :: (a: *void, b: *void, count: usize) -> s32 #foreign libc "memcmp";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "strncmp";
-strstr :: (haystack: *u8, needle: *u8) -> *u8 #foreign libc "strstr";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
 ferror :: (stream: *void) -> s32 #foreign libc "ferror";
-fclose :: (stream: *void) -> s32 #foreign libc "fclose";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
@@ -38,9 +32,7 @@ GoSimdText :: struct {
     text: *u8
 }
 
-ZirGoSimdBodyCount :: () -> usize #foreign compiler "ZirGoSimdBodyCount";
 ZirGoSimdBodyAt :: (i: usize) -> *GoSimdText #foreign compiler "ZirGoSimdBodyAt";
-ZirGoSimdLaneCount :: () -> usize #foreign compiler "ZirGoSimdLaneCount";
 ZirGoSimdLaneAt :: (i: usize) -> *GoSimdText #foreign compiler "ZirGoSimdLaneAt";
 
 StaticText :: struct { data: *u8; length: usize }

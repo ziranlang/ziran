@@ -1,4 +1,5 @@
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 // Native process transport for the package command. The argument vector goes
 // straight to execvp; package decisions and filesystem policy stay in callers.
 #scope_file
@@ -9,14 +10,10 @@ Pipe :: (fds: *s32) -> s32 #foreign libc "pipe";
 Fork :: () -> s32 #foreign libc "fork";
 Duplicate :: (source: s32, destination: s32) -> s32 #foreign libc "dup2";
 Close :: (fd: s32) -> s32 #foreign libc "close";
-ChangeDirectory :: (path: *u8) -> s32 #foreign libc "chdir";
-SetEnvironment :: (name: *u8, value: *u8, overwrite: s32) -> s32 #foreign libc "setenv";
-UnsetEnvironment :: (name: *u8) -> s32 #foreign libc "unsetenv";
 Execute :: (path: *u8, arguments: *ProcessPointer) -> s32 #foreign libc "execvp";
 Exit :: (code: s32) #foreign libc "_exit";
 Wait :: (pid: s32, status: *s32, options: s32) -> s32 #foreign libc "waitpid";
 Read :: (fd: s32, output: *u8, count: usize) -> isize #foreign libc "read";
-Flush :: (stream: *void) -> s32 #foreign libc "fflush";
 #if #defined(__APPLE__) {
     LastError :: () -> *s32 #foreign libc "__error";
 } else #if OS == .ANDROID {

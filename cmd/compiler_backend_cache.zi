@@ -7,6 +7,7 @@ using Ordering :: #import "std/text_tools"
 using Sorting :: #import "std/sort"
 using Processes :: #import "std/process_run_linux"
 using CStrings :: #import "std/c_string"
+#import "compiler_foreign"
 
 ItemMaximum :: 16384
 ProbeMaximum :: 65536
@@ -60,15 +61,7 @@ compiler :: #system_library "ziran";
 ClockRaw :: (clock: s32, value: *ClockValue) -> s32 #foreign libc "clock_gettime";
 ClockValue :: struct { seconds: isize; nanoseconds: isize }
 ShaBegin :: (hash: *void) #foreign compiler "Sha256Begin";
-ShaAdd :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
 ShaEnd :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
-AllocateRaw :: (count: usize, size: usize) -> *void #foreign libc "calloc";
-FreeOwned :: (memory: *void) #foreign libc "free";
-ProfileCountForeign :: (name: *u8) #foreign compiler "ProfileCount";
-OwnProcessId :: () -> s32 #foreign libc "getpid";
-CurrentDirectory :: (output: *u8, size: usize) -> *u8 #foreign libc "getcwd";
-UpdateTimesRaw :: (directory: s32, path: *u8, times: *void, flags: s32) -> s32 #foreign libc "utimensat";
-OpenLockRaw :: (path: *u8, flags: s32, mode: u32) -> s32 #foreign libc "open";
 LockRaw :: (descriptor: s32, operation: s32) -> s32 #foreign libc "flock";
 CloseRaw :: (descriptor: s32) -> s32 #foreign libc "close";
 ProfileNames: Vectors.Vec(string);

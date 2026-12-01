@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -14,8 +15,6 @@ ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s3
 ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
 CheckAssembly :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> s32 #foreign compiler "CheckAssembly";
 CheckAssemblyBlock :: (function: *IR.ZirFunction, statement: s32, binding: S12Callback0, context: *void) -> s32 #foreign compiler "CheckAssemblyBlock";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
@@ -24,7 +23,6 @@ KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
 ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
 SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
-TargetTypeZiran :: (type: *void, target: s32) -> *void #foreign compiler "TargetTypeZiran";
 TemplateBinderPrefix :: (type: *u8) -> s32 #foreign compiler "TemplateBinderPrefix";
 TemplateParameterIndex :: (list: *u8, name: *u8, length: usize) -> s32 #foreign compiler "TemplateParameterIndex";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
@@ -52,8 +50,6 @@ global_owned_place :: (c: *State.Checker, index: s32) -> s32 #foreign compiler "
 go_field_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "go_field_ident";
 if_case_error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_if_case_error";
 in_lookup_file :: (module: *IR.ZirModule, is_file_private: s32, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_in_lookup_file";
-isalnum :: (arg0: s32) -> s32 #foreign libc "isalnum";
-isalpha :: (arg0: s32) -> s32 #foreign libc "isalpha";
 lexical_owned_binding :: (c: *State.Checker, index: s32) -> *State.Binding #foreign compiler "private_check_lexical_owned_binding";
 local_owned_place :: (c: *State.Checker, index: s32, path: *u8, capacity: usize) -> *State.Binding #foreign compiler "private_check_local_owned_place";
 local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
@@ -80,15 +76,9 @@ select_first_result :: (c: *State.Checker, index: s32) -> *u8 #foreign compiler 
 select_lookup_file :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) #foreign compiler "private_check_select_lookup_file";
 sequence_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 #foreign compiler "private_check_sequence_returns";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
 starts_word :: (source: *u8, word: *u8) -> s32 #foreign compiler "private_check_starts_word";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
 text_type :: (type: *u8) -> s32 #foreign compiler "private_check_text_type";
 top_level_assignment :: (s: *u8) -> *u8 #foreign compiler "top_level_assignment";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";

@@ -15,6 +15,7 @@ typedef struct CleanupLoopScope CleanupLoopScope;
 #include "compiler_statement.h"
 #include "compiler_source.h"
 #include "compiler_declaration.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

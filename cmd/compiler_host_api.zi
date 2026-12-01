@@ -15,18 +15,15 @@ compiler :: #system_library "ziran";
 #load "compiler_host_api_state.zi";
 #load "compiler_host_api_linkage.zi";
 #load "compiler_host_api_modules.zi";
+#import "compiler_foreign"
 
 malloc :: (size: usize) -> *u8 #foreign libc "malloc";
 calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (memory: *u8) #foreign libc "free";
 memcpy :: (dst: *u8, src: *u8, count: usize) -> *u8 #foreign libc "memcpy";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 // C long is pointer-sized on every target libziran builds for, wasm32 included.
-fseek :: (file: *void, offset: isize, whence: s32) -> s32 #foreign libc "fseek";
 ftell :: (file: *void) -> isize #foreign libc "ftell";
 fread :: (data: *u8, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
 BindingOrder :: #type (left: *void, right: *void) -> s32 #c_call;
@@ -45,8 +42,6 @@ Span :: (path: *u8, line: s32, column: s32) -> ZirSourceSpan #foreign compiler "
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
-IntStore :: (slot: *void, value: s32) #foreign compiler "S15IntStore";
-IntLoad :: (slot: *void) -> s32 #foreign compiler "S15IntLoad";
 
 Sha256 :: struct {
     state: [8]u32
@@ -170,7 +165,6 @@ ZxWasmOpenExec :: (bundle: *void, find: FindBinding, context: *void, max_steps: 
 ZxWasmRun :: (wasm: *void, result: *s64, has_result: *s32) -> s32 #foreign compiler "ZxWasmRun";
 ExecInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "ExecInstanceFailure";
 ZxWasmFailure :: (wasm: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "ZxWasmFailure";
-NativeInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "NativeInstanceFailure";
 ZxWasmLimitSteps :: (wasm: *void, max_steps: s64) #foreign compiler "ZxWasmLimitSteps";
 ZxWasmMatchFieldsByName :: (wasm: *void, enabled: s32) #foreign compiler "ZxWasmMatchFieldsByName";
 ZxWasmClose :: (wasm: *void) #foreign compiler "ZxWasmClose";
@@ -179,13 +173,8 @@ NativeBundleSlotCode :: (slot: *NativeBundleSlot, bundle: *void, unbounded: s32)
 NativeBundleSlotProblem :: (slot: *NativeBundleSlot, bundle: *void) -> *u8 #foreign compiler "NativeBundleSlotProblem";
 NativeBundleSlotClose :: (slot: *NativeBundleSlot) #foreign compiler "NativeBundleSlotClose";
 NativeInstanceOpen :: (code: *void, bundle: *void, find: FindBinding, context: *void, max_steps: s64) -> *void #foreign compiler "NativeInstanceOpen";
-NativeInstanceRun :: (instance: *void, result: *s64, has_result: *s32) -> s32 #foreign compiler "NativeInstanceRun";
-NativeInstanceLimitSteps :: (instance: *void, max_steps: s64) #foreign compiler "NativeInstanceLimitSteps";
-NativeInstanceMatchFieldsByName :: (instance: *void, enabled: s32) #foreign compiler "NativeInstanceMatchFieldsByName";
-NativeInstanceClose :: (instance: *void) #foreign compiler "NativeInstanceClose";
 // The platform's native backend and the backend Auto selects; a platform
 // decision kept beside the native loader, never a per-bundle probe.
-NativePlatformBackend :: () -> s32 #foreign compiler "BundleNativePlatformBackend";
 AutoPlatformBackend :: () -> s32 #foreign compiler "BundleAutoPlatformBackend";
 
 Bundle :: struct {

@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -11,11 +12,9 @@ libc :: #system_library "libc";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 HoldsNativeVector :: (type: *u8) -> s32 #foreign compiler "HoldsNativeVector";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 SimdModule :: (module: *IR.ZirModule) -> s32 #foreign compiler "SimdModule";
@@ -32,10 +31,7 @@ in_lookup_file :: (module: *IR.ZirModule, is_file_private: s32, span: IR.ZirSour
 lookup_lexical :: (c: *State.Checker, name: *u8) -> *u8 #foreign compiler "private_check_lookup_lexical";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strtoll :: (__nptr: *u8, __endptr: **u8, __base: s32) -> s64 #foreign libc "strtoll";
 widen_expression :: (c: *State.Checker, index: s32, to: *u8) -> *u8 #foreign compiler "private_check_widen_expression";
 
 #scope_file

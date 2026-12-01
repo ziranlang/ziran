@@ -4,6 +4,7 @@ using IR :: #import "compiler_lowered_ir"
 using Verify :: #import "compiler_lowered_verify"
 using Serial :: #import "compiler_exec_serial"
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 
 // The revision-30 executable bridge. Bundle owns the outer section contract;
 // Serial owns the pointer-free LIR encoding and verified allocation. This
@@ -79,8 +80,6 @@ BudgetFitsBytes :: (budget: *ZxExecBudget, count: s64) -> bool {
 // alignment. Reuse its block streaming, shared constants and CPU dispatch.
 compiler :: #system_library "ziran";
 ShaBeginRaw :: (state: *void) #foreign compiler "Sha256Begin";
-ShaAddRaw :: (state: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
-ShaEndRaw :: (state: *void, output: *u8) #foreign compiler "Sha256End";
 
 Sha256State :: struct {
     state: [8]u32

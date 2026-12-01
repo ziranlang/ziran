@@ -5,15 +5,12 @@
 #include "compiler_portable_body.h"
 #undef ZIRAN_COMPILER_PORTABLE_BODY_H_PRIVATE
 #include "compiler_native_names.h"
+#include "compiler_foreign.h"
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 ZirType* zir_foreign_compiler_portable_body__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
 #else
 ZirType* zir_foreign_compiler_portable_body__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_portable_body__CArrayElement(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("_ArrayElementType");
-#else
-int32_t zir_foreign_compiler_portable_body__CArrayElement(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("ArrayElementType");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_portable_body__CSliceElement(uint8_t* name, uint8_t* element, size_t capacity) __asm__("_SliceElementType");
@@ -36,19 +33,9 @@ Parameters* zir_foreign_compiler_portable_body__CParameters(uint8_t* text) __asm
 Parameters* zir_foreign_compiler_portable_body__CParameters(uint8_t* text) __asm__("ParametersOf");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_portable_body__CProfileCount(uint8_t* counter) __asm__("_ProfileCount");
-#else
-void zir_foreign_compiler_portable_body__CProfileCount(uint8_t* counter) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
 BodyMemo* zir_foreign_compiler_portable_body__BodyMemoAddress(void) __asm__("_CompilerBodyMemoAddress");
 #else
 BodyMemo* zir_foreign_compiler_portable_body__BodyMemoAddress(void) __asm__("CompilerBodyMemoAddress");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_portable_body__BodyScratchAddress(void) __asm__("_CompilerBodyScratchAddress");
-#else
-void* zir_foreign_compiler_portable_body__BodyScratchAddress(void) __asm__("CompilerBodyScratchAddress");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_portable_body__CompilerScratchCached(void* cache, uint8_t* key, DestroyScratch destroy) __asm__("_CompilerScratchCached");
@@ -66,11 +53,6 @@ int32_t zir_foreign_compiler_portable_body__CompilerScratchPut(void* pool, void*
 int32_t zir_foreign_compiler_portable_body__CompilerScratchPut(void* pool, void* memory) __asm__("CompilerScratchPut");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_portable_body__CompilerMemoryRecovering(void) __asm__("_CompilerMemoryRecovering");
-#else
-int32_t zir_foreign_compiler_portable_body__CompilerMemoryRecovering(void) __asm__("CompilerMemoryRecovering");
-#endif
-#ifdef __APPLE__
 void* zir_foreign_compiler_portable_body__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
 #else
 void* zir_foreign_compiler_portable_body__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
@@ -81,9 +63,29 @@ void zir_foreign_compiler_portable_body__Free(void* memory) __asm__("_CompilerFr
 void zir_foreign_compiler_portable_body__Free(void* memory) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_portable_body__ClearBytes(void* memory, int32_t byte, size_t size) __asm__("_memset");
+int32_t zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_15(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("_ArrayElementType");
 #else
-void* zir_foreign_compiler_portable_body__ClearBytes(void* memory, int32_t byte, size_t size) __asm__("memset");
+int32_t zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_15(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("ArrayElementType");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_16(uint8_t* counter) __asm__("_ProfileCount");
+#else
+void zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_16(uint8_t* counter) __asm__("ProfileCount");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_17(void) __asm__("_CompilerBodyScratchAddress");
+#else
+void* zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_17(void) __asm__("CompilerBodyScratchAddress");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_18(void) __asm__("_CompilerMemoryRecovering");
+#else
+int32_t zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_18(void) __asm__("CompilerMemoryRecovering");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_19(void* memory, int32_t byte, size_t size) __asm__("_memset");
+#else
+void* zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_19(void* memory, int32_t byte, size_t size) __asm__("memset");
 #endif
 #include "ziran_compiler.h"
 static void compiler_portable_body_ReleaseBodySupport(void* memory) ZIRAN_MAYBE_UNUSED;
@@ -199,7 +201,7 @@ compiler_portable_body_PortableType(ZirModule* module, uint8_t* type, TypePath* 
             return true;
         }
     }
-    if (zir_foreign_compiler_portable_body__CArrayElement(type, &(element[0]), 128, (void *)0) != 0) {
+    if (zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_15(type, &(element[0]), 128, (void *)0) != 0) {
         return compiler_portable_body_PortableType(module, &(element[0]), path);
     }
     ZirModule* owner = (void *)0;
@@ -254,7 +256,7 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
             String value_3 = value_0;
             value_1 = ((compiler_portable_body_StaticText*)(&(value_3)))->data;
         }
-        zir_foreign_compiler_portable_body__CProfileCount(value_1);
+        zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_16(value_1);
         return support[index] == 2;
     }
     uint8_t* value_4 = &(support[index]);
@@ -265,7 +267,7 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
         String value_8 = value_5;
         value_6 = ((compiler_portable_body_StaticText*)(&(value_8)))->data;
     }
-    zir_foreign_compiler_portable_body__CProfileCount(value_6);
+    zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_16(value_6);
     ZirExpr* expr = &(fn->exprs[index]);
     if (compiler_portable_body_MemoType(module, (uint8_t*)expr->type) == 0) {
         return false;
@@ -274,7 +276,7 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
     if (kind == ((ZirExprKind)(12))) {
         ZirType* record = zir_foreign_compiler_portable_body__CFindType(module, (uint8_t*)expr->name, (void *)0);
         bool value_9 = record == ((void *)0) || record->is_enum != 0 || record->is_procedure_type != 0;
-        if (value_9 && zir_foreign_compiler_portable_body__CArrayElement((uint8_t*)expr->name, (void *)0, 0, (void *)0) == 0) {
+        if (value_9 && zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_15((uint8_t*)expr->name, (void *)0, 0, (void *)0) == 0) {
             return false;
         }
     } else if (kind == ((ZirExprKind)(11))) {
@@ -389,9 +391,9 @@ CanEmitBody(ZirModule* module, ZirFunction* fn)
     if (fn->checked == 0 || fn->is_extern != 0 || fn->expr_count < 0) {
         return 0;
     }
-    void* value_0 = zir_foreign_compiler_portable_body__BodyScratchAddress();
+    void* value_0 = zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_17();
     void* pool = zir_foreign_compiler_portable_body__CompilerScratchCached(value_0, &(body_scratch_key), compiler_portable_body_ReleaseBodySupport);
-    bool value_1 = zir_foreign_compiler_portable_body__CompilerMemoryRecovering() == 0;
+    bool value_1 = zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_18() == 0;
     BodySupport* value_2 = (void *)0;
     if (value_1) {
         void* value_3 = zir_foreign_compiler_portable_body__CompilerScratchTake(pool);
@@ -410,18 +412,18 @@ CanEmitBody(ZirModule* module, ZirFunction* fn)
     }
     uint8_t* marks = (uint8_t*)(((size_t)(support) + sizeof(BodySupport)));
     if (count != 0) {
-        zir_foreign_compiler_portable_body__ClearBytes((void*)(marks), 0, count);
+        zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_19((void*)(marks), 0, count);
     }
     BodyMemo* memo = zir_foreign_compiler_portable_body__BodyMemoAddress();
     uint32_t* value_6 = &(memo->pass);
     (*value_6) = (uint32_t)((uint32_t)((*value_6)) + 1u);
     if (memo->pass == 0) {
-        zir_foreign_compiler_portable_body__ClearBytes((void*)(&(memo->slots[0])), 0, (512) * (sizeof(BodyMemoSlot)));
+        zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_19((void*)(&(memo->slots[0])), 0, (512) * (sizeof(BodyMemoSlot)));
         uint32_t* value_7 = &(memo->pass);
         (*value_7) = 1;
     }
     int32_t answer = CanEmitBodyZiran(module, fn, marks);
-    bool value_8 = zir_foreign_compiler_portable_body__CompilerMemoryRecovering() != 0;
+    bool value_8 = zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_18() != 0;
     if (value_8 || zir_foreign_compiler_portable_body__CompilerScratchPut(pool, (void*)(support)) == 0) {
         zir_foreign_compiler_portable_body__Free((void*)(support));
     }

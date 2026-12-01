@@ -15,6 +15,7 @@ Link :: #import "compiler_exec_link"
 Serial :: #import "compiler_exec_serial"
 Assets :: #import "compiler_bundle"
 Debug :: #import "compiler_exec_debug"
+#import "compiler_foreign"
 
 // Shared with the loaded files, so declared at module scope.
 libc :: #system_library "libc";
@@ -25,29 +26,18 @@ calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 realloc :: (memory: *u8, size: usize) -> *u8 #foreign libc "realloc";
 free :: (memory: *u8) #foreign libc "free";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "strncmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strrchr";
 memchr :: (data: *u8, c: s32, count: usize) -> *u8 #foreign libc "memchr";
 // C long is pointer-sized on every target, wasm32 included.
 strtol :: (s: *u8, end: **u8, base: s32) -> isize #foreign libc "strtol";
-snprintf :: (out: *u8, size: usize, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
 memcpy :: (dst: *u8, src: *u8, count: usize) -> *u8 #foreign libc "memcpy";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
 memcmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "memcmp";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 fwrite :: (data: *u8, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
-isatty :: (descriptor: s32) -> s32 #foreign libc "isatty";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
-StandardError :: () -> *void #foreign compiler "CompilerStandardError";
 FormatPrintFloat :: (value: float64, single: s32, out: *u8, capacity: usize) #foreign compiler "FormatPrintFloat";
 Diagnostic :: (span: ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
 Span :: (path: *u8, line: s32, column: s32) -> ZirSourceSpan #foreign compiler "Span";
 ZxRunControlRequested :: (control: *ZxRunControl) -> s32 #foreign compiler "ZxRunControlRequested";
 // The instance whose host call this thread is running (zir_atomics.c).
-ThreadEngine :: () -> *void #foreign compiler "S15ThreadEngine";
-SetThreadEngine :: (engine: *void) #foreign compiler "S15SetThreadEngine";
 Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
 Sha256Add :: (hash: *Sha256, data: *u8, size: usize) #foreign compiler "Sha256Add";
 Sha256End :: (hash: *Sha256, digest: *u8) #foreign compiler "Sha256End";

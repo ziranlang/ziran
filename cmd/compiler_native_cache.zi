@@ -5,10 +5,10 @@
 using Image :: #import "compiler_machine_image"
 using Target :: #import "compiler_target"
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 
 compiler :: #system_library "ziran";
 ShaBegin :: (hash: *void) #foreign compiler "Sha256Begin";
-ShaAdd :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
 ShaEnd :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
 
 // Bump when the framing or the payload layout changes.

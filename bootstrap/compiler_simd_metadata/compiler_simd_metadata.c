@@ -28,6 +28,7 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void zir_foreign_compiler_simd_metadata__free(void* memory) __asm__("_free");
 #else
@@ -49,29 +50,9 @@ int32_t zir_foreign_compiler_simd_metadata__memcmp(void* a, void* b, size_t coun
 int32_t zir_foreign_compiler_simd_metadata__memcmp(void* a, void* b, size_t count) __asm__("memcmp");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_simd_metadata__strlen(uint8_t* s) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_simd_metadata__strlen(uint8_t* s) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_simd_metadata__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_simd_metadata__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_simd_metadata__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_simd_metadata__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_simd_metadata__strcpy(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_compiler_simd_metadata__strcpy(uint8_t* dst, uint8_t* src) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_simd_metadata__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_simd_metadata__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_simd_metadata__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
@@ -82,11 +63,6 @@ void* zir_foreign_compiler_simd_metadata__AllocateOrExit(size_t size) __asm__("A
 uint8_t* zir_foreign_compiler_simd_metadata__ScalarType(uint8_t* type) __asm__("_ScalarType");
 #else
 uint8_t* zir_foreign_compiler_simd_metadata__ScalarType(uint8_t* type) __asm__("ScalarType");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_compiler_simd_metadata__ScalarWidthZiran(void* type) __asm__("_ScalarWidthZiran");
-#else
-uint32_t zir_foreign_compiler_simd_metadata__ScalarWidthZiran(void* type) __asm__("ScalarWidthZiran");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_simd_metadata__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
@@ -117,6 +93,31 @@ uint8_t* zir_foreign_compiler_simd_metadata__NativeVectorName(uint8_t* lane) __a
 void zir_foreign_compiler_simd_metadata__ZirSimdInitialize(SimdInitializer initialize) __asm__("_ZirSimdInitialize");
 #else
 void zir_foreign_compiler_simd_metadata__ZirSimdInitialize(SimdInitializer initialize) __asm__("ZirSimdInitialize");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+#else
+int32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_89c878bda89adecc____ziran_foreign_18(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
+#else
+uint8_t* zir_encoded_foreign_89c878bda89adecc____ziran_foreign_18(uint8_t* dst, uint8_t* src) __asm__("strcpy");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_19(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_19(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_20(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_20(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+uint32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_21(void* type) __asm__("_ScalarWidthZiran");
+#else
+uint32_t zir_encoded_foreign_89c878bda89adecc____ziran_foreign_21(void* type) __asm__("ScalarWidthZiran");
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_simd_metadata_CStr(String s) ZIRAN_MAYBE_UNUSED;
@@ -477,7 +478,7 @@ SimdOpChecked(uint8_t* name)
             String value_5 = value_2;
             value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_6 = zir_foreign_compiler_simd_metadata__strncmp(name, value_3, 8) != 0;
+        bool value_6 = zir_encoded_foreign_89c878bda89adecc____ziran_foreign_17(name, value_3, 8) != 0;
         value_1 = value_6;
     }
     if (value_1) {
@@ -583,7 +584,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
             String value_8 = value_5;
             value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_6);
+        zir_encoded_foreign_89c878bda89adecc____ziran_foreign_18(&(inner[0]), value_6);
     } else if (zir_foreign_compiler_simd_metadata__SliceElementType(type, &(inner[0]), 128) != 0) {
         kind = 1;
     } else if (zir_foreign_compiler_simd_metadata__ArrayElementType(type, &(inner[0]), 128, &(count)) != 0) {
@@ -598,7 +599,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
                 size_t value_14 = 1;
                 value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
             }
-            bool value_15 = zir_foreign_compiler_simd_metadata__strlen(value_11) < 128;
+            bool value_15 = zir_encoded_foreign_89c878bda89adecc____ziran_foreign_19(value_11) < 128;
             value_10 = value_15;
         }
         if (value_10) {
@@ -609,7 +610,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
                 size_t value_19 = 1;
                 value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
             }
-            zir_foreign_compiler_simd_metadata__strcpy(&(inner[0]), value_16);
+            zir_encoded_foreign_89c878bda89adecc____ziran_foreign_18(&(inner[0]), value_16);
         } else {
             return 0;
         }
@@ -628,7 +629,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
         } else {
             value_24 = &(inner[0]);
         }
-        zir_foreign_compiler_simd_metadata__snprintf(element, size, value_21, value_24);
+        zir_encoded_foreign_89c878bda89adecc____ziran_foreign_20(element, size, value_21, value_24);
     }
     if (capacity != ((void *)0)) {
         int32_t* value_25 = &((*(capacity)));
@@ -650,7 +651,7 @@ compiler_simd_metadata_IntegerScalar(uint8_t* type)
         return true;
     }
     uint8_t* scalar = zir_foreign_compiler_simd_metadata__ScalarType(type);
-    bool value_4 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar)) > 0;
+    bool value_4 = zir_encoded_foreign_89c878bda89adecc____ziran_foreign_21((void*)(scalar)) > 0;
     bool value_5 = value_4;
     if (!value_5) {
         String value_6 = StringLiteral("isize");
@@ -770,7 +771,7 @@ compiler_simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
     }
     uint32_t value_38 = 0;
     if (scalar[0] != 0) {
-        uint32_t value_39 = zir_foreign_compiler_simd_metadata__ScalarWidthZiran((void*)(scalar));
+        uint32_t value_39 = zir_encoded_foreign_89c878bda89adecc____ziran_foreign_21((void*)(scalar));
         value_38 = value_39;
     } else {
         value_38 = 0;
@@ -802,7 +803,7 @@ compiler_simd_metadata_Wider(SimdVector* vector, int32_t lanes)
         String value_4 = value_1;
         value_2 = ((StaticText*)(&(value_4)))->data;
     }
-    zir_foreign_compiler_simd_metadata__snprintf(&(lane[0]), 8, value_2, ch, (int32_t)((uint32_t)(vector->lane_bits) * 2u));
+    zir_encoded_foreign_89c878bda89adecc____ziran_foreign_20(&(lane[0]), 8, value_2, ch, (int32_t)((uint32_t)(vector->lane_bits) * 2u));
     return zir_foreign_compiler_simd_metadata__VectorTypeName(&(lane[0]), lanes);
 }
 
@@ -933,7 +934,7 @@ compiler_simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* opera
                 String value_52 = value_49;
                 value_50 = ((StaticText*)(&(value_52)))->data;
             }
-            zir_foreign_compiler_simd_metadata__snprintf(&(lane[0]), 8, value_50, a.lane_bits);
+            zir_encoded_foreign_89c878bda89adecc____ziran_foreign_20(&(lane[0]), 8, value_50, a.lane_bits);
             return zir_foreign_compiler_simd_metadata__VectorTypeName(&(lane[0]), a.lanes);
         }
         return a.name;

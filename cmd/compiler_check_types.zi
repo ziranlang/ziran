@@ -1,5 +1,6 @@
 // Checker state and transitional C ABI records.
 using IR :: #import "compiler_ir"
+#import "compiler_foreign"
 
 
 CheckArray128_u8 :: struct {
@@ -484,8 +485,6 @@ Destroy :: #type (memory: *void) #c_call;
 CompilerContextScratch :: (key: *void, destroy: Destroy) -> *void #foreign compiler "CompilerContextScratch";
 CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
 CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
-CompilerMemoryRecovering :: () -> s32 #foreign compiler "CompilerMemoryRecovering";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CheckDestroy :: (memory: *void) { CompilerFree(memory) }
 #scope_export

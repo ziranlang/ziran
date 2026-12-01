@@ -2,17 +2,14 @@
 using IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
 Source :: #import "compiler_source"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
-die :: (format: *u8, args: ..any) #foreign compiler "private_parse_die";
 die_at :: (span: IR.ZirSourceSpan, format: *u8, args: ..any) #foreign compiler "private_parse_die_at";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
-CompilerRealloc :: (memory: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 RawTextRegister :: (body: *u8, length: usize) -> s32 #foreign compiler "RawTextRegister";
 DocumentMarkRewritten :: (path: *u8) #foreign compiler "DocumentMarkRewritten";
@@ -24,18 +21,10 @@ skip_ws :: (text: *u8) -> *u8 #foreign compiler "skip_ws";
 copy_text :: (output: *u8, capacity: usize, text: *u8) #foreign compiler "copy_text";
 trim_in_place :: (text: *u8) -> *u8 #foreign compiler "trim_in_place";
 split_top_level :: (text: *u8, parts: *u8, maximum: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, length: usize) -> s32 #foreign libc "strncmp";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (text: *u8, part: *u8) -> *u8 #foreign libc "strstr";
 memchr :: (memory: *void, byte: s32, length: usize) -> *void #foreign libc "memchr";
 memcpy :: (destination: *void, source: *void, length: usize) -> *void #foreign libc "memcpy";
 memmove :: (destination: *void, source: *void, length: usize) -> *void #foreign libc "memmove";
-isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
-isspace :: (byte: s32) -> s32 #foreign libc "isspace";
-snprintf :: (output: *u8, capacity: usize, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 
 PHYSICAL_LINE_LIMIT :: 4095
 LOGICAL_LINE_LIMIT :: 16384

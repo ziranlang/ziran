@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -12,8 +13,6 @@ ExpandProcedureInserts :: (module: *IR.ZirModule, user: *IR.ZirModule, fn: *IR.Z
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextSelect :: (context: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 ExpressionOwners :: (fn: *IR.ZirFunction) -> *s32 #foreign compiler "ExpressionOwners";
 ExpressionLexicalCallTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ExpressionLexicalCallTarget";
@@ -25,7 +24,6 @@ ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #fore
 CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generic: *IR.ZirType, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CanonicalRecordArguments";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: *u8, exported: s32, span: IR.ZirSourceSpan) -> *IR.ZirFunction #foreign compiler "ModuleAddFunction";
 ModuleAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8, signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
@@ -37,9 +35,6 @@ TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) 
 TypeOfOperand :: (source: *u8, operand: *u8, capacity: usize) -> s32 #foreign compiler "TypeOfOperand";
 compiler_link_LinkImports :: (programs: **IR.ZirProgram, count: s32) -> bool #foreign compiler "compiler_link_LinkImports";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
-isalnum :: (arg0: s32) -> s32 #foreign libc "isalnum";
-isalpha :: (arg0: s32) -> s32 #foreign libc "isalpha";
-isspace :: (arg0: s32) -> s32 #foreign libc "isspace";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
@@ -47,13 +42,9 @@ normalize_function_arrays :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32
 replace_template_type :: (target: *u8, capacity: usize, source: *u8, parameter: *u8, concrete: *u8) -> s32 #foreign compiler "private_check_replace_template_type";
 select_lookup_file :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) #foreign compiler "private_check_select_lookup_file";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 specialization_hash :: (owner: *IR.ZirModule, instance_owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8) -> u64 #foreign compiler "private_check_specialization_hash";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
 top_level_assignment :: (s: *u8) -> *u8 #foreign compiler "top_level_assignment";
 template_parameters_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunction, callee: *u8, args: **u8) -> s32 #foreign compiler "private_check_template_parameters_at_use";
 template_type_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.ZirFunction, callee: *u8, type: *u8, size: usize) -> s32 #foreign compiler "private_check_template_type_at_use";

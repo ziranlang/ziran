@@ -104,6 +104,7 @@ typedef struct HeaderDefinitionWalk HeaderDefinitionWalk;
 #include "compiler_c_emit_call.h"
 #include "compiler_simd_metadata.h"
 #include "compiler_runtime_emit.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -18,6 +18,7 @@ Pe :: #import "compiler_machine_pe"
 Archive :: #import "compiler_x86_archive"
 X64 :: #import "compiler_x86_64"
 Bundle :: #import "compiler_bundle"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -46,40 +47,18 @@ TextDescriptor :: struct { data: *u8; length: usize }
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 MachineVerifySelfBuiltSet :: (enabled: s32) #foreign compiler "MachineVerifySelfBuiltSet";
-HostOS :: () -> s32 #foreign compiler "CompilerHostOS";
-StandardError :: () -> *void #foreign compiler "CompilerStandardError";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
 GeneratedOutputOpen :: (path: *u8, temporary: *u8, size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
 GeneratedOutputReplace :: (temporary: *u8, path: *u8) -> s32 #foreign compiler "GeneratedOutputReplace";
-DirectoryOpen :: (path: *u8) -> *void #foreign compiler "CompilerDirectoryOpen";
-DirectoryNext :: (directory: *void) -> *u8 #foreign compiler "CompilerDirectoryNext";
-DirectoryCloseStatus :: (directory: *void) -> s32 #foreign compiler "CompilerDirectoryCloseStatus";
 PlatformService :: (program: *Lowered.LirProgram, function: s64) -> s32 #foreign compiler "ZxPlatformService";
 Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
 Sha256Add :: (hash: *Sha256, data: *void, size: usize) #foreign compiler "Sha256Add";
 Sha256End :: (hash: *Sha256, digest: *u8) #foreign compiler "Sha256End";
 
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
-strdup :: (text: *u8) -> *u8 #foreign libc "strdup";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
-fputc :: (byte: s32, file: *void) -> s32 #foreign libc "fputc";
-fputs :: (text: *u8, file: *void) -> s32 #foreign libc "fputs";
 fwrite :: (bytes: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
-fileno :: (file: *void) -> s32 #foreign libc "fileno";
-fchmod :: (descriptor: s32, mode: u32) -> s32 #foreign libc "fchmod";
-chmod :: (path: *u8, mode: u32) -> s32 #foreign libc "chmod";
-mkdir :: (path: *u8, mode: u32) -> s32 #foreign libc "mkdir";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
 getenv :: (name: *u8) -> *u8 #foreign libc "getenv";
 malloc :: (size: usize) -> *void #foreign libc "malloc";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";

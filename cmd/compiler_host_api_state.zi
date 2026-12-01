@@ -19,10 +19,8 @@ ZxWasmStateCount :: (wasm: *void) -> usize #foreign compiler "ZxWasmStateCount";
 ZxWasmStateAt :: (wasm: *void, index: usize, module: **u8, name: **u8, type: **u8, value: *HostValue) -> s32 #foreign compiler "ZxWasmStateAt";
 ZxWasmStateStore :: (wasm: *void, values: **HostValue) -> s32 #foreign compiler "ZxWasmStateStore";
 ZxWasmLiveBytes :: (wasm: *void) -> usize #foreign compiler "ZxWasmLiveBytes";
-NativeInstanceStateCount :: (instance: *void) -> usize #foreign compiler "NativeInstanceStateCount";
 NativeInstanceStateAt :: (instance: *void, index: usize, module: **u8, name: **u8, type: **u8, value: *HostValue) -> s32 #foreign compiler "NativeInstanceStateAt";
 NativeInstanceStateStore :: (instance: *void, values: **HostValue) -> s32 #foreign compiler "NativeInstanceStateStore";
-NativeInstanceLiveBytes :: (instance: *void) -> usize #foreign compiler "NativeInstanceLiveBytes";
 
 BundleState :: struct {
     values: *BundleStateValue

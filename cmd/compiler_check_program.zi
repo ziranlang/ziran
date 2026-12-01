@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -14,12 +15,9 @@ CheckAssembly :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> s32 #fore
 CheckLawGates :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckLawGates";
 CheckParallelRegions :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckParallelRegions";
 CheckSliceLifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckSliceLifetimes";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextSelect :: (context: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerLexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerParseExpr :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
 CompilerParseExprNoDefaults :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExprNoDefaults";
 CompilerParseExprTyped :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan, arg4: *void) -> s32 #foreign compiler "CompilerParseExprTyped";
@@ -75,9 +73,6 @@ check_contextual_integer :: (c: *State.Checker, index: s32, expected: *u8) #fore
 instantiate_enum_names :: (c: *State.Checker) -> s32 #foreign compiler "private_check_instantiate_enum_names";
 instantiate_specializations :: (checker: *State.Checker) -> s32 #foreign compiler "private_check_instantiate_specializations";
 integer_type :: (type: *u8) -> s32 #foreign compiler "private_check_integer_type";
-isalnum :: (arg0: s32) -> s32 #foreign libc "isalnum";
-isdigit :: (arg0: s32) -> s32 #foreign libc "isdigit";
-isxdigit :: (arg0: s32) -> s32 #foreign libc "isxdigit";
 jai_module_types :: (module: *IR.ZirModule) -> s32 #foreign compiler "private_check_jai_module_types";
 lower_compound_global :: (module: *IR.ZirModule, global: *IR.ZirGlobal, compound: *State.CompoundConstant) -> *u8 #foreign compiler "private_check_lower_compound_global";
 lower_file_record_using :: (module: *IR.ZirModule, source: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_lower_file_record_using";
@@ -95,15 +90,9 @@ reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s3
 rewrite_type_applications :: (module: *IR.ZirModule, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan, recursion: s32) -> s32 #foreign compiler "private_check_rewrite_type_applications";
 select_lookup_file :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) #foreign compiler "private_check_select_lookup_file";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 starts_word :: (source: *u8, word: *u8) -> s32 #foreign compiler "private_check_starts_word";
 storage_type_error :: (module: *IR.ZirModule, source: *u8, path: *State.RecordPath, indirect: s32, checked: *State.ValidatedRecords, detail: *u8, detail_capacity: usize) -> *u8 #foreign compiler "private_check_storage_type_error";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
-strtoll :: (__nptr: *u8, __endptr: **u8, __base: s32) -> s64 #foreign libc "strtoll";
 type_error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, subject: *u8, expected: *u8, actual: *u8, declaration: IR.ZirSourceSpan) #foreign compiler "private_check_type_error";
 widens_losslessly :: (to: *u8, from: *u8) -> s32 #foreign compiler "private_check_widens_losslessly";
 ScratchKey_CheckPrograms: u8;

@@ -2,6 +2,7 @@
 IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
 Check :: #import "compiler_check_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -11,7 +12,6 @@ AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
 AssemblyBlockOperands :: (function: *IR.ZirFunction, statement: s32, names: **u8, types: **u8, capacity: s32, outputs: *s32) -> s32 #foreign compiler "AssemblyBlockOperands";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 EvaluateBoundCondition :: (condition: *void, exprs: *CoreArray128_u8, values: *s64, truth: *s32) -> s32 #foreign compiler "EvaluateBoundCondition";
@@ -22,7 +22,6 @@ EvaluateTheorem :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: u
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 FindVisibleLaw :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirLaw #foreign compiler "FindVisibleLaw";
 FreeBoundCondition :: (condition: *void) #foreign compiler "FreeBoundCondition";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
 ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
 PrepareBoundCondition :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, count: s32) -> *void #foreign compiler "PrepareBoundCondition";
@@ -39,20 +38,12 @@ VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size:
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 effect_rank :: (name: *u8) -> s32 #foreign compiler "effect_rank";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
-fputc :: (__c: s32, __stream: *void) -> s32 #foreign libc "fputc";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
-isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
-isalpha :: (byte: s32) -> s32 #foreign libc "isalpha";
-isspace :: (byte: s32) -> s32 #foreign libc "isspace";
 
 
 CoreArray4096_u8 :: struct {

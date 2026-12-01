@@ -3,19 +3,18 @@ IR :: #import "compiler_ir"
 Type :: #import "compiler_type"
 Check :: #import "compiler_check_types"
 using ParseTypes :: #import "compiler_parse_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
 CompilerTargetFactsAddress :: () -> *IR.ZirTargetFacts #foreign compiler "CompilerTargetFactsAddress";
-CompilerTargetOptionsAddress :: () -> *u8 #foreign compiler "CompilerTargetOptionsAddress";
 UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 #foreign compiler "UnionFieldsSupported";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8,
                      format: *u8, arguments: ..any) #foreign compiler "DiagnosticTarget";
 DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *Check.DiagnosticDetails,
                        format: *u8, arguments: ..any) #foreign compiler "DiagnosticDetailed";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 
 os_names: [6]string = .{"NONE", "LINUX", "WINDOWS", "MACOS", "ANDROID", "WEB"};
 cpu_names: [5]string = .{"NONE", "X64", "ARM64", "WASM32", "ARMV7"};

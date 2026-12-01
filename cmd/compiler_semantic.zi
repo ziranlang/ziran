@@ -5,6 +5,7 @@ using Parser :: #import "compiler_parse_types"
 S14 :: #import "compiler_parse_s14_types"
 Check :: #import "compiler_check_types"
 Text :: #import "compiler_text"
+#import "compiler_foreign"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
@@ -13,9 +14,6 @@ Sha256Add :: (hash: *Sha256, data: *void, size: usize) #foreign compiler "Sha256
 Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
 Sha256End :: (hash: *Sha256, digest: *u8) #foreign compiler "Sha256End";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-CompilerStandardError :: () -> *void #foreign compiler "CompilerStandardError";
 semantic_SemanticId_hex: S14.ParserArray17_u8 = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 
 #scope_export

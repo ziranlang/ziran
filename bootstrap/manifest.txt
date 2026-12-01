@@ -15,6 +15,7 @@ statement	compiler	cmd/compiler_statement.zi	compiler_statement.c compiler_state
 proof_kernel	compiler	cmd/compiler_proof_kernel.zi	compiler_proof_kernel.c compiler_proof_kernel.h vec.h
 bundle	compiler	cmd/compiler_bundle.zi	compiler_bundle.c compiler_bundle.h
 ir	compiler	cmd/compiler_ir.zi	compiler_ir.c compiler_ir.h
+foreign	compiler	cmd/compiler_foreign.zi	compiler_foreign.h
 services	compiler	cmd/compiler_services.zi	compiler_services.c compiler_services.h
 link	compiler	cmd/compiler_link.zi	compiler_link.c compiler_link.h vec.h
 runtime_emit	platform	cmd/compiler_runtime_emit.zi	c_string.c c_string.h compiler_runtime_emit.c compiler_runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h

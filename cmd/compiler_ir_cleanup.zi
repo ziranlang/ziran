@@ -5,19 +5,17 @@ using S14 :: #import "compiler_parse_s14_types"
 Statement :: #import "compiler_statement"
 Source :: #import "compiler_source"
 Declaration :: #import "compiler_declaration"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 ZirLawEvaluationAddress :: () -> *s32 #foreign compiler "ZirLawEvaluationAddress";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerLexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
 CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 LexerNext :: (lx: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 StmtReset :: (stmt: *IR.ZirStmt) #foreign compiler "StmtReset";
@@ -26,18 +24,13 @@ copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text"
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
 scratch_action_kind: u8;
 scratch_LowerCleanup: u8;
 scratch_lower_named_while: u8;
 scratch_BindJaiLoopControls: u8;
 scratch_lower_one_range: u8;
 scratch_lower_one_collection: u8;
-isspace :: (character: s32) -> s32 #foreign libc "isspace";
 
 #scope_file
 fail :: (st: *IR.ZirStmt, message: *u8) -> s32 {

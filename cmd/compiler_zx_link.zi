@@ -10,6 +10,7 @@ using Vectors :: #import "std/vec";
 
 #load "compiler_zx_link_prune.zi";
 #load "compiler_zx_link_reach.zi";
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -22,14 +23,7 @@ exit :: (status: s32) #foreign libc "exit";
 memcpy :: (dst: *u8, src: *u8, count: usize) -> *u8 #foreign libc "memcpy";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
 memchr :: (s: *u8, c: s32, n: usize) -> *u8 #foreign libc "memchr";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "strncmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (s: *u8, needle: *u8) -> *u8 #foreign libc "strstr";
-strcpy :: (dst: *u8, src: *u8) -> *u8 #foreign libc "strcpy";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 getenv :: (name: *u8) -> *u8 #foreign libc "getenv";
 Order :: #type (left: *void, right: *void) -> s32 #c_call;
 qsort :: (base: *u8, count: usize, size: usize, order: Order) #foreign libc "qsort";

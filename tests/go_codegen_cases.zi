@@ -13,6 +13,20 @@ GoArgumentOrder :: (go: *GoCase) {
         argument = CheckConcat("KeepArgumentEvaluationOrderUnchanged(", CheckConcat(argument, ")"))
     }
     source := #string ZI
+Mask8: u8 = ~cast(u8)0;
+complement_calls: s32 = 0;
+ComplementInput :: () -> usize {complement_calls+=1;return 1}
+Complement :: () -> bool {
+    MaskWord: usize = ~cast(usize)0
+    a8: s8=1; a16: s16=1; a32: s32=1; a64: s64=1; aw: isize=1
+    b8: u8=1; b16: u16=1; b32: u32=1; b64: u64=1; bw: usize=1
+    if ~a8 != -2 || ~a16 != -2 || ~a32 != -2 || ~a64 != -2 || ~aw != -2 {return false}
+    if ~b8 != 254 || ~b16 != 65534 || ~b32 != 4294967294 || ~b64 != 18446744073709551614 {return false}
+    if ~bw != MaskWord-1 || Mask8 != 255 || (~cast(usize)0) >> 1 != MaskWord >> 1 {return false}
+    if ~(aw+1) != -3 || ~~bw != bw || ~ComplementInput() != MaskWord-1 || complement_calls != 1 {return false}
+    local: usize=~cast(usize)0
+    return local==MaskWord && (~cast(s32)0)==-1 && (~0)==-1
+}
 Record :: struct { value: s64 }
 trace: s64 = 0;
 First :: () -> Record { trace=trace*10+1;return Record.{value=1} }
@@ -24,6 +38,7 @@ Observe :: (first: Record, second: Record, third: Record) -> s64 {
     return trace
 }
 main :: () -> s32 {
+    if !Complement() {return 2}
     result:=Observe(First(),Second(),ARGUMENT)
     print("%\n", result)
     return ifx result==123 then 0 else 1

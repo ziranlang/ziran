@@ -2550,6 +2550,14 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 ones := ifx e.target == .ZIR_GO then CStr("^uint64(0)") else CStr("UINT64_MAX")
                 Number(e, type, *buffers.a[0], e.fn.exprs[expr.right].type, ones, null, 10, *buffers.result[0], IR.ZIR_TEXT_MAX)
                 atom = 0
+            } else if e.target == .ZIR_GO && strcmp(*expr.op[0], CStr("~")) == 0 {
+                native := CTargetType(type, .ZIR_GO)
+                if native != null {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("^%s(%s)"), native, *buffers.a[0]), IR.ZIR_TEXT_MAX)
+                } else {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("^(%s)"), *buffers.a[0]), IR.ZIR_TEXT_MAX)
+                }
+                atom = 0
             } else if strcmp(*expr.op[0], CStr("&")) == 0 || strcmp(*expr.op[0], CStr("*")) == 0 {
                 CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s(%s)"), *expr.op[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
             } else if buffers.a[0] == expr.op[0] && (expr.op[0] == #char "-" || expr.op[0] == #char "+") {

@@ -1,0 +1,7 @@
+libc :: #system_library "libc";
+
+AbortRaw :: () #foreign libc "abort";
+
+GoFatalAbort :: (message: string) {
+    AbortRaw()
+}

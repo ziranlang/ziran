@@ -1,0 +1,3 @@
+// Precise nonmoving tracing collector for converted Go and TypeScript code: layouts, allocation and roots.
+using GoTypes :: #import "go_runtime_types"
+using GoRuntime :: #import "go_runtime_gc"

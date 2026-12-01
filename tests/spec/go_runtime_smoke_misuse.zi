@@ -1,0 +1,10 @@
+using Runtime :: #import "go_runtime"
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    Runtime.GoContextEnd(gc)
+    Runtime.GoHeapError(gc)
+    return 0
+}

@@ -1,0 +1,101 @@
+#import "native_test"
+#import "check_support"
+#import "std/file_tree_linux"
+#import "std/text_tools"
+
+GoRuntimeRoutes :: struct {
+    runner: string
+    std: string
+    specs: string
+    script: string
+}
+
+Source :: (routes: *GoRuntimeRoutes, module: string) -> string {
+    return CheckPath(routes.specs, CheckConcat(module, ".zi"))
+}
+
+Entry :: (module: string) -> string {
+    return CheckConcat(module, ":main")
+}
+
+Bundle :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string) -> string {
+    output := CheckPath(test.work, CheckConcat(module, ".zx"))
+    build := string.[test.ziran, "bundle", "--entry", Entry(module), "--root", test.repo, "--module-path", routes.std, "-o", output, Source(routes, module)]
+    unused NativeRun(test, build[:])
+    return output
+}
+
+Wasm :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string) -> string {
+    output := CheckPath(test.work, CheckConcat(module, ".wasm"))
+    build := string.[test.ziran, "build", "--target=wasm", "--entry", Entry(module), "--root", test.repo, "--module-path", routes.std, "-o", output, Source(routes, module)]
+    unused NativeRun(test, build[:])
+    return output
+}
+
+CExecutable :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string) -> string {
+    output := CheckPath(test.work, CheckConcat(module, "-c"))
+    build := string.[test.ziran, "build", "--target=c", "--exe", "--entry", Entry(module), "--root", test.repo, "--module-path", routes.std, "-o", output, Source(routes, module)]
+    unused NativeRun(test, build[:])
+    return CheckPath(output, module)
+}
+
+GoExecutable :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string) -> string {
+    output := CheckPath(test.work, CheckConcat(module, "-go"))
+    build := string.[test.ziran, "build", "--target=go", "--exe", "--pkg", "main", "--entry", Entry(module), "--root", test.repo, "--module-path", routes.std, "-o", output, Source(routes, module)]
+    unused NativeRun(test, build[:])
+    compile := string.["go", "build", "-o", "program", "."]
+    unused NativeRun(test, compile[:], output)
+    return CheckPath(output, "program")
+}
+
+ExpectFailure :: (test: *NativeTest, command: []string, status: s32, message: string) {
+    result := NativeRun(test, command, "", status)
+    if test.failed { return }
+    unused NativeAssert(test, TextContains(result.error, message), CheckConcat("missing failure message: ", message))
+}
+
+ExpectPass :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string) {
+    bundle := Bundle(test, routes, module)
+    engineRun := string.[routes.runner, "run", "--backend", "engine", bundle]
+    unused NativeExpect(test, engineRun[:], "0\n")
+    nativeRun := string.[routes.runner, "run", "--backend", "native", bundle]
+    unused NativeExpect(test, nativeRun[:], "0\n")
+    wasmRun := string.["node", routes.script, Wasm(test, routes, module)]
+    unused NativeExpect(test, wasmRun[:], "0\n")
+    cRun := string.[CExecutable(test, routes, module)]
+    unused NativeExpect(test, cRun[:], "")
+    goRun := string.[GoExecutable(test, routes, module)]
+    unused NativeExpect(test, goRun[:], "")
+}
+
+ExpectMisuse :: (test: *NativeTest, routes: *GoRuntimeRoutes, module: string, message: string) {
+    bundle := Bundle(test, routes, module)
+    engineRun := string.[routes.runner, "run", "--backend", "engine", bundle]
+    ExpectFailure(test, engineRun[:], 1, message)
+    nativeRun := string.[routes.runner, "run", "--backend", "native", bundle]
+    ExpectFailure(test, nativeRun[:], 1, message)
+    wasmRun := string.["node", routes.script, Wasm(test, routes, module)]
+    ExpectFailure(test, wasmRun[:], 1, message)
+    cRun := string.[CExecutable(test, routes, module)]
+    unused NativeRun(test, cRun[:], "", 134)
+    goRun := string.[GoExecutable(test, routes, module)]
+    unused NativeRun(test, goRun[:], "", 2)
+}
+
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    test := NativeStart(argc, argv, "go-runtime-heap-")
+    if test.failed { return 1 }
+    defer NativeCleanup(*test)
+    NativeSet(*test, "CGO_ENABLED", "1")
+    NativeSet(*test, "GO111MODULE", "off")
+    routes: GoRuntimeRoutes
+    routes.runner = CheckPath(PathParent(test.ziran), "zi2zx")
+    routes.std = CheckPath(test.repo, "std")
+    routes.specs = CheckPath(test.repo, "tests/spec")
+    routes.script = CheckPath(test.repo, "scripts/site_target_wasm.cjs")
+    ExpectPass(*test, *routes, "go_runtime_smoke")
+    ExpectPass(*test, *routes, "go_runtime_smoke_large")
+    ExpectMisuse(*test, *routes, "go_runtime_smoke_misuse", "Go collector: runtime invariant failed")
+    return ifx test.failed then 1 else 0
+}

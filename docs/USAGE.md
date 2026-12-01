@@ -1253,6 +1253,67 @@ native execution. The allocator uses the `std/temp` API through
 record while one of its temporary views is live is rejected by the normal
 owned-value rules. `ContextEnd(*context)` releases its temporary storage.
 
+### Managed heap
+
+`std/go_runtime` is a precise, nonmoving tracing collector for converted Go
+and TypeScript code. Its state lives in a caller-owned `GoContext`; there is
+no process-global heap. Describe every pointer-bearing type with a layout,
+allocate with `GoNew`, and root each live managed pointer:
+
+```zi
+using Runtime :: #import "std/go_runtime"
+
+Node :: struct {
+    next: *Node
+    value: s64
+}
+
+Sum :: () -> s64 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    defer Runtime.GoContextEnd(gc)
+    node := Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Node), cast(s64)size_of(usize))
+    Runtime.GoLayoutPointer(*gc.registry, node, 0)
+    if !Runtime.GoLayoutEnd(*gc.registry, node) { return -1 }
+    frame := Runtime.GoFrameOpen(gc, node)
+    defer Runtime.GoFrameClose(gc, frame)
+    tail := cast(*Node)Runtime.GoNew(gc, node)
+    tail.value = 2
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)tail)
+    head := cast(*Node)Runtime.GoNew(gc, node)
+    head.value = 1
+    head.next = tail
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)head)
+    Runtime.GoCollectNow(gc)
+    return head.value + head.next.value
+}
+```
+
+Layouts take their sizes and offsets from the target's own records.
+`GoLayoutPointer` marks one pointer word, `GoLayoutSlice` a slice's data word,
+and `GoLayoutInlineStruct` and `GoLayoutInlineArray` embed layouts that are
+already sealed. Slots go to the innermost open layout, `GoLayoutEnd` seals it,
+and `GoLayoutError` reports a builder mistake. `GoNewElements` allocates an
+array of one layout, and `GoNewUnique` returns a distinct object even for a
+zero-size layout, which otherwise shares one address.
+
+Roots are explicit. `GoFrameOpen`, `GoFrameSet` and `GoFrameClose` mirror a
+call's pointer locals in strict last-in, first-out order. `GoKeep` and `GoDrop`
+pin a value across native code, and `GoRootGlobal` and `GoRootRegion` register
+static storage. Root a pointer before the next allocating call: `GoNew` and
+`GoNewElements` collect once allocation passes the pressure threshold (8 MiB,
+then twice the live bytes, or `GoHeapSetPressure`), and `GoCollectNow` collects
+at once. A pointer into the middle of an object keeps the whole object alive.
+
+Allocation never returns null. An invalid layout, exhausted memory, or a call
+on a finished context ends the program with `Go collector: invalid layout`,
+`Go collector: allocation failed` or `Go collector: runtime invariant failed`:
+through `std/guest_process` `Fail` with status 1 on the ZX engine, native ZX
+and Wasm, and through `abort` on C and Go. `GoContextEnd` releases every object
+and the runtime's own storage. The collector runs on C, Go, Wasm, the ZX engine
+and native ZX, for one mutator thread.
+
 ### Binary fields
 
 `std/binary.zi` reads little-endian numbers from byte text such as file or

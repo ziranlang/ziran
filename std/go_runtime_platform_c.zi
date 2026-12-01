@@ -1,0 +1,18 @@
+libc :: #system_library "libc";
+
+MallocRaw :: (size: usize) -> *void #foreign libc "malloc";
+FreeRaw :: (memory: *void) #foreign libc "free";
+AbortRaw :: () #foreign libc "abort";
+
+GoLargeAlloc :: (bytes: s64) -> *void {
+    if bytes <= 0 { return null }
+    return MallocRaw(cast(usize)bytes)
+}
+
+GoLargeFree :: (memory: *void) {
+    FreeRaw(memory)
+}
+
+GoFatalAbort :: (message: string) {
+    AbortRaw()
+}

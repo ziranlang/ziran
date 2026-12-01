@@ -1,0 +1,746 @@
+#import "go_runtime_types"
+#import "go_runtime_platform"
+#import "option"
+
+#scope_export
+GoFrameBlock :: struct {
+    words: [256]*void
+    used: s64
+    next: *GoFrameBlock
+}
+
+GoStackFrame :: struct {
+    layout: s32
+    block: *GoFrameBlock
+    start: s64
+    count: s64
+}
+
+GoStack :: struct {
+    frames: Vec(GoStackFrame)
+    headBlock: *GoFrameBlock
+    curBlock: *GoFrameBlock
+    wordCount: s64
+}
+
+BlockWords :: 256;
+HeaderSlots :: 8;
+HeaderBytes :: 64;
+FlagAllocated :: 1;
+FlagPinned :: 2;
+HeaderUntraced :: cast(s64)-1;
+SmallClassCount :: 9;
+LadderCount :: 8;
+ClassCount :: 17;
+MaxClassSlots :: 524288;
+DefaultPressure :: 8388608;
+HeaderMagic :: 7340032000503407421;
+
+GoHeader :: struct {
+    magic: u64
+    layout: s64
+    classIndex: s64
+    elements: s64
+    payloadSlots: s64
+    epoch: u64
+    flags: s64
+    bytes: s64
+}
+#assert size_of(GoHeader) == HeaderBytes;
+
+GoRoot :: struct {
+    layout: s32
+    address: *void
+    count: s64
+}
+
+GoLargeInfo :: struct {
+    address: u64
+}
+
+GoHeap :: struct {
+    epoch: u64
+    chunks: Vec(*void)
+    sorted: Vec(u64)
+    sortedDirty: bool
+    freeLists: [ClassCount]Vec(u64)
+    worklist: Vec(u64)
+    roots: Vec(GoRoot)
+    handleValues: Vec(*void)
+    handleLive: Vec(bool)
+    largeBlocks: Vec(Vec(u8))
+    largeInfos: Vec(GoLargeInfo)
+    allocatedBytes: s64
+    pressureBytes: s64
+    error: s32
+    ready: bool
+    dead: bool
+    zeroSlot: *void
+}
+
+GoContext :: struct {
+    registry: GoLayoutRegistry
+    heap: GoHeap
+    stack: GoStack
+}
+
+#scope_file
+Chunk8 :: struct { words: [16]u64 }
+Chunk16 :: struct { words: [24]u64 }
+Chunk32 :: struct { words: [40]u64 }
+Chunk64 :: struct { words: [72]u64 }
+Chunk128 :: struct { words: [136]u64 }
+Chunk256 :: struct { words: [264]u64 }
+Chunk512 :: struct { words: [520]u64 }
+Chunk1024 :: struct { words: [1032]u64 }
+Chunk2048 :: struct { words: [2056]u64 }
+Ladder4096 :: struct { words: [4104]u64 }
+Ladder8192 :: struct { words: [8200]u64 }
+Ladder16384 :: struct { words: [16392]u64 }
+Ladder32768 :: struct { words: [32776]u64 }
+Ladder65536 :: struct { words: [65544]u64 }
+Ladder131072 :: struct { words: [131080]u64 }
+Ladder262144 :: struct { words: [262152]u64 }
+Ladder524288 :: struct { words: [524296]u64 }
+
+ClassPayloadSlots :: (class: s64) -> s64 {
+    if class < 0 || class >= ClassCount { return 0 }
+    if class < SmallClassCount { return 8 << class }
+    return 4096 << (class - SmallClassCount)
+}
+
+ClassForSlots :: (payloadSlots: s64) -> s64 {
+    if payloadSlots <= 0 { return -1 }
+    class: s64 = 0
+    boundary: s64 = 8
+    while class < SmallClassCount {
+        if payloadSlots <= boundary { return class }
+        class += 1
+        boundary *= 2
+    }
+    ladder: s64 = 0
+    boundary = 4096
+    while ladder < LadderCount {
+        if payloadSlots <= boundary { return SmallClassCount + ladder }
+        ladder += 1
+        boundary *= 2
+    }
+    return -1
+}
+
+NewChunk :: (gc: *GoContext, class: s64) -> *void {
+    if class == 0 { chunk := New(Chunk8); return cast(*void)chunk }
+    if class == 1 { chunk := New(Chunk16); return cast(*void)chunk }
+    if class == 2 { chunk := New(Chunk32); return cast(*void)chunk }
+    if class == 3 { chunk := New(Chunk64); return cast(*void)chunk }
+    if class == 4 { chunk := New(Chunk128); return cast(*void)chunk }
+    if class == 5 { chunk := New(Chunk256); return cast(*void)chunk }
+    if class == 6 { chunk := New(Chunk512); return cast(*void)chunk }
+    if class == 7 { chunk := New(Chunk1024); return cast(*void)chunk }
+    if class == 8 { chunk := New(Chunk2048); return cast(*void)chunk }
+    if class == 9 { chunk := New(Ladder4096); return cast(*void)chunk }
+    if class == 10 { chunk := New(Ladder8192); return cast(*void)chunk }
+    if class == 11 { chunk := New(Ladder16384); return cast(*void)chunk }
+    if class == 12 { chunk := New(Ladder32768); return cast(*void)chunk }
+    if class == 13 { chunk := New(Ladder65536); return cast(*void)chunk }
+    if class == 14 { chunk := New(Ladder131072); return cast(*void)chunk }
+    if class == 15 { chunk := New(Ladder262144); return cast(*void)chunk }
+    if class == 16 { chunk := New(Ladder524288); return cast(*void)chunk }
+    return null
+}
+
+FreeChunkRecord :: (class: s64, record: *void) {
+    if class == 0 { free(cast(*Chunk8)record); return }
+    if class == 1 { free(cast(*Chunk16)record); return }
+    if class == 2 { free(cast(*Chunk32)record); return }
+    if class == 3 { free(cast(*Chunk64)record); return }
+    if class == 4 { free(cast(*Chunk128)record); return }
+    if class == 5 { free(cast(*Chunk256)record); return }
+    if class == 6 { free(cast(*Chunk512)record); return }
+    if class == 7 { free(cast(*Chunk1024)record); return }
+    if class == 8 { free(cast(*Chunk2048)record); return }
+    if class == 9 { free(cast(*Ladder4096)record); return }
+    if class == 10 { free(cast(*Ladder8192)record); return }
+    if class == 11 { free(cast(*Ladder16384)record); return }
+    if class == 12 { free(cast(*Ladder32768)record); return }
+    if class == 13 { free(cast(*Ladder65536)record); return }
+    if class == 14 { free(cast(*Ladder131072)record); return }
+    if class == 15 { free(cast(*Ladder262144)record); return }
+    if class == 16 { free(cast(*Ladder524288)record); return }
+}
+
+PushFree :: (gc: *GoContext, class: s64, base: u64) {
+    if !VecPush(gc.heap.freeLists[class], base) {
+        gc.heap.error = 6
+        GoFatalAbort("Go collector: allocation failed")
+    }
+}
+
+PopFree :: (gc: *GoContext, class: s64) -> u64 {
+    popped := VecPop(gc.heap.freeLists[class])
+    if !popped.has_value { return 0 }
+    return popped.value
+}
+
+AdvanceBlock :: (gc: *GoContext) {
+    if gc.stack.curBlock.next != null {
+        gc.stack.curBlock.next.used = 0
+        gc.stack.curBlock = gc.stack.curBlock.next
+        return
+    }
+    block := New(GoFrameBlock)
+    if block == null {
+        gc.heap.error = 6
+        GoFatalAbort("Go collector: allocation failed")
+    }
+    gc.stack.curBlock.next = block
+    gc.stack.curBlock = block
+}
+
+EnsureBlockSpace :: (gc: *GoContext, slots: s64) {
+    if gc.stack.curBlock == null {
+        block := New(GoFrameBlock)
+        if block == null {
+            gc.heap.error = 6
+            GoFatalAbort("Go collector: allocation failed")
+        }
+        gc.stack.headBlock = block
+        gc.stack.curBlock = block
+    }
+    remaining := slots
+    while remaining > 0 {
+        if gc.stack.curBlock.used >= BlockWords { AdvanceBlock(gc) }
+        space := BlockWords - gc.stack.curBlock.used
+        if space > remaining { space = remaining }
+        gc.stack.curBlock.used += space
+        remaining -= space
+    }
+}
+
+RequireLive :: (gc: *GoContext) {
+    if gc.heap.dead {
+        gc.heap.error = 9
+        GoFatalAbort("Go collector: runtime invariant failed")
+    }
+}
+
+SortBases :: (gc: *GoContext) {
+    for outer: 1..gc.heap.sorted.count - 1 {
+        value := gc.heap.sorted[outer]
+        inner := outer - 1
+        while inner >= 0 {
+            if gc.heap.sorted[inner] <= value { break }
+            gc.heap.sorted[inner + 1] = gc.heap.sorted[inner]
+            inner -= 1
+        }
+        gc.heap.sorted[inner + 1] = value
+    }
+}
+
+FindChunk :: (gc: *GoContext, address: u64) -> u64 {
+    count := gc.heap.sorted.count
+    if count <= 0 { return 0 }
+    lo: s64 = 0
+    hi := count - 1
+    candidate: s64 = -1
+    while lo <= hi {
+        mid := (lo + hi) / 2
+        base := gc.heap.sorted[mid]
+        if base == address { candidate = mid; break }
+        if base < address { candidate = mid; lo = mid + 1 } else { hi = mid - 1 }
+    }
+    if candidate < 0 { return 0 }
+    base := gc.heap.sorted[candidate]
+    header := cast(*GoHeader)base
+    extent := cast(u64)HeaderBytes + cast(u64)header.payloadSlots * 8
+    if address >= base + extent { return 0 }
+    return base
+}
+
+MarkWord :: (gc: *GoContext, word: u64) {
+    if word == 0 { return }
+    base := FindChunk(gc, word)
+    if base == 0 { return }
+    header := cast(*GoHeader)base
+    if header.epoch == gc.heap.epoch { return }
+    header.epoch = gc.heap.epoch
+    if !VecPush(gc.heap.worklist, base) {
+        gc.heap.error = 6
+        GoFatalAbort("Go collector: allocation failed")
+    }
+}
+
+TraceLayout :: (gc: *GoContext, layout: s32, base: u64, count: s64, stride: s64) {
+    reg := *gc.registry
+    slotCount := GoLayoutSlotCount(reg, layout)
+    for copy: cast(s64)0..count - 1 {
+        at := base + cast(u64)stride * cast(u64)copy
+        for index: cast(s64)0..slotCount - 1 {
+            slot := GoLayoutSlot(reg, layout, index)
+            if slot.kind == .Pointer {
+                slotAddress := cast(**void)(at + cast(u64)slot.offset)
+                word := cast(u64)slotAddress.*
+                MarkWord(gc, word)
+            } else if slot.kind == .InlineStruct {
+                elemStride := GoLayoutSize(reg, slot.elem)
+                TraceLayout(gc, slot.elem, at + cast(u64)slot.offset, 1, elemStride)
+            } else {
+                TraceLayout(gc, slot.elem, at + cast(u64)slot.offset, slot.count, slot.stride)
+            }
+        }
+    }
+}
+
+ScanObject :: (gc: *GoContext, base: u64) {
+    header := cast(*GoHeader)base
+    if header.layout == HeaderUntraced { return }
+    reg := *gc.registry
+    layout := cast(s32)header.layout
+    size := GoLayoutSize(reg, layout)
+    if size <= 0 { return }
+    TraceLayout(gc, layout, base + cast(u64)HeaderBytes, header.elements, size)
+}
+
+ReleaseLarge :: (gc: *GoContext, address: u64) {
+    for probe: cast(s64)0..gc.heap.largeInfos.count - 1 {
+        if gc.heap.largeInfos[probe].address == address {
+            VecFree(gc.heap.largeBlocks[probe])
+            slot := *gc.heap.largeInfos[probe]
+            slot.address = 0
+            return
+        }
+    }
+    gc.heap.error = 12
+    GoFatalAbort("Go collector: runtime invariant failed")
+}
+
+Retained :: (gc: *GoContext, header: *GoHeader) -> bool {
+    return (header.flags & FlagPinned) != 0 || header.epoch == gc.heap.epoch || header.classIndex >= 0
+}
+
+Sweep :: (gc: *GoContext) {
+    gc.heap.allocatedBytes = 0
+    for class: cast(s64)0..ClassCount - 1 {
+        VecClear(gc.heap.freeLists[class])
+    }
+    kept: s64 = 0
+    for read: cast(s64)0..gc.heap.sorted.count - 1 {
+        sortedBase := gc.heap.sorted[read]
+        if Retained(gc, cast(*GoHeader)sortedBase) {
+            gc.heap.sorted[kept] = sortedBase
+            kept += 1
+        }
+    }
+    if !VecResize(gc.heap.sorted, kept) { gc.heap.error = 12; GoFatalAbort("Go collector: runtime invariant failed") }
+    write: s64 = 0
+    for read: cast(s64)0..gc.heap.chunks.count - 1 {
+        chunk := gc.heap.chunks[read]
+        base := cast(u64)chunk
+        header := cast(*GoHeader)chunk
+        pinned := (header.flags & FlagPinned) != 0
+        live := header.epoch == gc.heap.epoch
+        if Retained(gc, header) {
+            if !pinned && !live && header.classIndex >= 0 {
+                header.epoch = 0
+                header.flags = 0
+                header.layout = HeaderUntraced
+                header.bytes = 0
+                PushFree(gc, header.classIndex, base)
+            }
+            if live || pinned {
+                gc.heap.allocatedBytes += header.bytes
+            }
+            gc.heap.chunks[write] = chunk
+            write += 1
+        } else {
+            #if TARGET == .C {
+                GoLargeFree(chunk)
+            } else {
+                ReleaseLarge(gc, base)
+            }
+        }
+    }
+    if !VecResize(gc.heap.chunks, write) { gc.heap.error = 12; GoFatalAbort("Go collector: runtime invariant failed") }
+    gc.heap.pressureBytes = gc.heap.allocatedBytes * 2
+    if gc.heap.pressureBytes < DefaultPressure { gc.heap.pressureBytes = DefaultPressure }
+}
+
+Collect :: (gc: *GoContext) {
+    if gc.heap.sortedDirty {
+        SortBases(gc)
+        gc.heap.sortedDirty = false
+    }
+    gc.heap.epoch += 1
+    VecClear(gc.heap.worklist)
+    for index: cast(s64)0..gc.heap.handleLive.count - 1 {
+        if gc.heap.handleLive[index] {
+            MarkWord(gc, cast(u64)gc.heap.handleValues[index])
+        }
+    }
+    for index: cast(s64)0..gc.heap.roots.count - 1 {
+        root := gc.heap.roots[index]
+        TraceLayout(gc, root.layout, cast(u64)root.address, root.count, GoLayoutSize(*gc.registry, root.layout))
+    }
+    remaining := gc.stack.wordCount
+    block := gc.stack.headBlock
+    while block != null && remaining > 0 {
+        take := block.used
+        if take > remaining { take = remaining }
+        for index: cast(s64)0..take - 1 {
+            MarkWord(gc, cast(u64)block.words[index])
+        }
+        remaining -= take
+        block = block.next
+    }
+    cursor: s64 = 0
+    while cursor < gc.heap.worklist.count {
+        base := gc.heap.worklist[cursor]
+        cursor += 1
+        ScanObject(gc, base)
+    }
+    Sweep(gc)
+}
+
+InitHeader :: (header: *GoHeader, layout: s32, classIndex: s64, elements: s64, payloadSlots: s64, bytes: s64, epoch: u64) {
+    header.magic = HeaderMagic
+    header.layout = cast(s64)layout
+    header.classIndex = classIndex
+    header.elements = elements
+    header.payloadSlots = payloadSlots
+    header.epoch = epoch
+    header.flags = FlagAllocated
+    header.bytes = bytes
+}
+
+ZeroPayload :: (base: u64, payloadSlots: s64) {
+    words := cast(*u64)(base + cast(u64)HeaderBytes)
+    for index: cast(s64)0..payloadSlots - 1 {
+        words[index] = 0
+    }
+}
+
+TrackBase :: (gc: *GoContext, chunk: *void) {
+    if !VecPush(gc.heap.chunks, chunk) || !VecPush(gc.heap.sorted, cast(u64)chunk) {
+        gc.heap.error = 6
+        GoFatalAbort("Go collector: allocation failed")
+    }
+    gc.heap.sortedDirty = true
+}
+
+AllocateObject :: (gc: *GoContext, layout: s32, elements: s64, bytes: s64) -> *void {
+    if bytes > gc.heap.pressureBytes - gc.heap.allocatedBytes {
+        Collect(gc)
+    }
+    payloadSlots := (bytes + 7) / 8
+    base: u64 = 0
+    class: s64 = -1
+    if payloadSlots <= MaxClassSlots {
+        class = ClassForSlots(payloadSlots)
+        base = PopFree(gc, class)
+        if base == 0 {
+            fresh := NewChunk(gc, class)
+            if fresh == null { gc.heap.error = 6; return null }
+            TrackBase(gc, fresh)
+            base = cast(u64)fresh
+        }
+    } else {
+        total := cast(s64)HeaderBytes + bytes
+        #if TARGET == .C {
+            memory := GoLargeAlloc(total)
+            if memory == null { gc.heap.error = 6; return null }
+            base = cast(u64)memory
+            TrackBase(gc, memory)
+        } else {
+            slot: s64 = -1
+            for probe: cast(s64)0..gc.heap.largeInfos.count - 1 {
+                if gc.heap.largeInfos[probe].address == 0 { slot = probe; break }
+            }
+            if slot < 0 {
+                fresh: Vec(u8)
+                if !VecResize(fresh, total) { gc.heap.error = 6; return null }
+                if !VecPush(gc.heap.largeBlocks, fresh) { gc.heap.error = 6; return null }
+                entry: GoLargeInfo
+                if !VecPush(gc.heap.largeInfos, entry) { gc.heap.error = 6; return null }
+                slot = gc.heap.largeInfos.count - 1
+            }
+            if !VecResize(gc.heap.largeBlocks[slot], total) { gc.heap.error = 6; return null }
+            payload := *gc.heap.largeBlocks[slot][0]
+            base = cast(u64)payload
+            slotInfo := *gc.heap.largeInfos[slot]
+            slotInfo.address = base
+            TrackBase(gc, cast(*void)payload)
+        }
+    }
+    InitHeader(cast(*GoHeader)base, layout, class, elements, payloadSlots, bytes, gc.heap.epoch)
+    ZeroPayload(base, payloadSlots)
+    gc.heap.allocatedBytes += bytes
+    return cast(*void)(base + cast(u64)HeaderBytes)
+}
+
+#scope_export
+GoContextInit :: (gc: *GoContext) {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    gc.heap.pressureBytes = DefaultPressure
+    gc.heap.ready = true
+    chunk := New(Chunk8)
+    if chunk == null { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+    base := cast(u64)chunk
+    header := cast(*GoHeader)base
+    InitHeader(header, cast(s32)-1, 0, 0, ClassPayloadSlots(0), 0, gc.heap.epoch)
+    header.flags = FlagAllocated | FlagPinned
+    gc.heap.zeroSlot = cast(*void)(base + cast(u64)HeaderBytes)
+    TrackBase(gc, cast(*void)chunk)
+}
+
+GoContextEnd :: (gc: *GoContext) {
+    if gc == null { return }
+    if gc.heap.dead {
+        gc.heap.error = 9
+        GoFatalAbort("Go collector: runtime invariant failed")
+    }
+    if !gc.heap.ready {
+        gc.heap.error = 8
+        GoFatalAbort("Go collector: runtime invariant failed")
+    }
+    if gc.stack.frames.count != 0 || gc.stack.wordCount != 0 {
+        gc.heap.error = 8
+        GoFatalAbort("Go collector: runtime invariant failed")
+    }
+    block := gc.stack.headBlock
+    while block != null {
+        next := block.next
+        free(block)
+        block = next
+    }
+    for index: cast(s64)0..gc.heap.chunks.count - 1 {
+        chunk := gc.heap.chunks[index]
+        header := cast(*GoHeader)chunk
+        if header.classIndex < 0 {
+            #if TARGET == .C {
+                GoLargeFree(chunk)
+            } else {
+                ReleaseLarge(gc, cast(u64)chunk)
+            }
+        } else {
+            FreeChunkRecord(header.classIndex, chunk)
+        }
+    }
+    VecFree(gc.registry.pending)
+    VecFree(gc.registry.openLayout)
+    VecFree(gc.registry.openBase)
+    VecFree(gc.registry.descriptorSlots)
+    VecFree(gc.registry.descriptors)
+    VecFree(gc.heap.chunks)
+    VecFree(gc.heap.sorted)
+    VecFree(gc.heap.worklist)
+    VecFree(gc.heap.roots)
+    VecFree(gc.heap.handleValues)
+    VecFree(gc.heap.handleLive)
+    VecFree(gc.heap.largeBlocks)
+    VecFree(gc.heap.largeInfos)
+    VecFree(gc.stack.frames)
+    for class: cast(s64)0..ClassCount - 1 {
+        VecFree(gc.heap.freeLists[class])
+    }
+    gc.heap.zeroSlot = null
+    gc.stack.headBlock = null
+    gc.stack.curBlock = null
+    gc.heap.ready = false
+    gc.heap.dead = true
+}
+
+GoFrameOpen :: (gc: *GoContext, layout: s32) -> s64 {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    size := GoLayoutSize(*gc.registry, layout)
+    pointerSize := cast(s64)size_of(usize)
+    slots := (size + pointerSize - 1) / pointerSize
+    if slots < 0 { slots = 0 }
+    firstBlock := gc.stack.curBlock
+    if firstBlock == null {
+        firstBlock = New(GoFrameBlock)
+        if firstBlock == null { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+        gc.stack.headBlock = firstBlock
+        gc.stack.curBlock = firstBlock
+    }
+    start := firstBlock.used
+    EnsureBlockSpace(gc, slots)
+    cur := firstBlock
+    pos := start
+    remaining := slots
+    while remaining > 0 {
+        space := cur.used - pos
+        if space <= 0 {
+            cur = cur.next
+            pos = 0
+            continue
+        }
+        take := space
+        if take > remaining { take = remaining }
+        for index: cast(s64)0..take - 1 {
+            cur.words[pos + index] = null
+        }
+        remaining -= take
+        pos += take
+        if remaining > 0 {
+            cur = cur.next
+            pos = 0
+        }
+    }
+    target: GoStackFrame = .{layout = layout, block = firstBlock, start = start, count = slots}
+    if !VecPush(gc.stack.frames, target) { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+    gc.stack.wordCount += slots
+    return gc.stack.frames.count - 1
+}
+
+GoFrameSet :: (gc: *GoContext, frame: s64, offset: s64, value: *void) {
+    if gc == null { return }
+    RequireLive(gc)
+    if gc.stack.curBlock == null { return }
+    if frame < 0 || frame >= gc.stack.frames.count { gc.heap.error = 10; return }
+    pointerSize := cast(s64)size_of(usize)
+    if offset < 0 || offset % pointerSize != 0 { gc.heap.error = 11; return }
+    word := offset / pointerSize
+    target := *gc.stack.frames[frame]
+    if word >= target.count { gc.heap.error = 11; return }
+    cur := target.block
+    pos := target.start
+    remaining := word
+    while remaining >= cur.used - pos {
+        remaining -= cur.used - pos
+        cur = cur.next
+        pos = 0
+        if cur == null { gc.heap.error = 10; return }
+    }
+    cur.words[pos + remaining] = value
+}
+
+GoFrameClose :: (gc: *GoContext, frame: s64) {
+    if gc == null { return }
+    RequireLive(gc)
+    if gc.stack.curBlock == null { return }
+    if frame < 0 || frame >= gc.stack.frames.count { gc.heap.error = 10; return }
+    if frame != gc.stack.frames.count - 1 { gc.heap.error = 2; return }
+    top := *gc.stack.frames[frame]
+    oldCur := gc.stack.curBlock
+    gc.stack.curBlock = top.block
+    gc.stack.curBlock.used = top.start
+    walker := top.block.next
+    while walker != null {
+        walker.used = 0
+        if walker == oldCur { break }
+        walker = walker.next
+    }
+    gc.stack.wordCount -= top.count
+    if !VecResize(gc.stack.frames, frame) { gc.heap.error = 12; GoFatalAbort("Go collector: runtime invariant failed") }
+}
+
+GoKeep :: (gc: *GoContext, value: *void) -> s64 {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !VecPush(gc.heap.handleValues, value) { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+    if !VecPush(gc.heap.handleLive, true) { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+    return gc.heap.handleValues.count - 1
+}
+
+GoDrop :: (gc: *GoContext, handle: s64) {
+    if gc == null { return }
+    RequireLive(gc)
+    if handle < 0 || handle >= gc.heap.handleLive.count { gc.heap.error = 3; return }
+    if !gc.heap.handleLive[handle] { gc.heap.error = 3; return }
+    gc.heap.handleLive[handle] = false
+}
+
+GoRootGlobal :: (gc: *GoContext, layout: s32, address: *void) {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    entry: GoRoot = .{layout = layout, address = address, count = 1}
+    if !VecPush(gc.heap.roots, entry) { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+}
+
+GoRootRegion :: (gc: *GoContext, layout: s32, address: *void, count: s64) {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    if count < 0 { gc.heap.error = 5; GoFatalAbort("Go collector: runtime invariant failed") }
+    entry: GoRoot = .{layout = layout, address = address, count = count}
+    if !VecPush(gc.heap.roots, entry) { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
+}
+
+GoNew :: (gc: *GoContext, layout: s32) -> *void {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    size := GoLayoutSize(*gc.registry, layout)
+    if size == 0 { return gc.heap.zeroSlot }
+    pointer := AllocateObject(gc, layout, 1, size)
+    if pointer == null { GoFatalAbort("Go collector: allocation failed") }
+    return pointer
+}
+
+GoNewElements :: (gc: *GoContext, layout: s32, count: s64) -> *void {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    if count < 0 { gc.heap.error = 5; GoFatalAbort("Go collector: allocation failed") }
+    if count == 0 { return gc.heap.zeroSlot }
+    size := GoLayoutSize(*gc.registry, layout)
+    if size == 0 { return gc.heap.zeroSlot }
+    if count > 9223372036854775807 / size { gc.heap.error = 5; GoFatalAbort("Go collector: allocation failed") }
+    bytes := count * size
+    pointer := AllocateObject(gc, layout, count, bytes)
+    if pointer == null { GoFatalAbort("Go collector: allocation failed") }
+    return pointer
+}
+
+GoNewUnique :: (gc: *GoContext, layout: s32) -> *void {
+    if gc == null { GoFatalAbort("Go collector: runtime invariant failed") }
+    RequireLive(gc)
+    if !GoLayoutValid(*gc.registry, layout) { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    size := GoLayoutSize(*gc.registry, layout)
+    if size < 0 { gc.heap.error = 1; GoFatalAbort("Go collector: invalid layout") }
+    if size == 0 { size = cast(s64)size_of(usize) }
+    pointer := AllocateObject(gc, layout, 1, size)
+    if pointer == null { GoFatalAbort("Go collector: allocation failed") }
+    return pointer
+}
+
+GoSafePoint :: (gc: *GoContext) {
+    if gc == null { return }
+    RequireLive(gc)
+}
+
+GoCollectNow :: (gc: *GoContext) -> s64 {
+    if gc == null { return -1 }
+    RequireLive(gc)
+    Collect(gc)
+    return gc.heap.allocatedBytes
+}
+
+GoHeapLiveBytes :: (gc: *GoContext) -> s64 {
+    if gc == null { return -1 }
+    RequireLive(gc)
+    return gc.heap.allocatedBytes
+}
+
+GoHeapSetPressure :: (gc: *GoContext, bytes: s64) {
+    if gc == null { return }
+    RequireLive(gc)
+    if bytes < 65536 { bytes = 65536 }
+    gc.heap.pressureBytes = bytes
+}
+
+GoHeapError :: (gc: *GoContext) -> s32 {
+    if gc == null { return 0 }
+    RequireLive(gc)
+    return gc.heap.error
+}
+
+GoHeapClearError :: (gc: *GoContext) {
+    if gc == null { return }
+    RequireLive(gc)
+    gc.heap.error = 0
+}

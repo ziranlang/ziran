@@ -268,6 +268,79 @@ RoundtripGoSource :: (test: *NativeTest, name: string, body: string, probe: stri
     unused NativeRun(test, command[:], "", 42)
 }
 
+RoundtripGoSliceLiterals :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-slice-literals")
+    original := CheckPath(work, "input.go")
+    probe := CheckPath(work, "probe_test.go")
+    unused NativeWrite(test, original, #string GO
+package parity
+import "fmt"
+type MappedPosition struct { Position int32; Label string; Pointer *int32 }
+type Positions []MappedPosition
+var trace int32
+func element(value int32) MappedPosition {trace=trace*10+value;copy:=value;return MappedPosition{value,fmt.Sprintf("%d",value),&copy}}
+func values() Positions {return Positions{3:element(1),0:element(2),element(3)}}
+func retained() *MappedPosition {local:=values();return &local[0]}
+func plain() []MappedPosition {return []MappedPosition{{Position:42}}}
+func Main() int32 {
+ trace=0; first:=values()
+ if trace!=123 || len(first)!=4 || first[3].Position!=1 || first[0].Position!=2 || first[1].Position!=3 {return 1}
+ if first[2].Position!=0 || first[2].Label!="" || first[2].Pointer!=nil {return 2}
+ if *first[3].Pointer!=1 || first[3].Label!="1" || *first[0].Pointer!=2 || first[0].Label!="2" {return 3}
+ alias:=first;first[0].Position=9;if alias[0].Position!=9 {return 4}
+ trace=0;second:=values();if trace!=123 || &first[0]==&second[0] || second[0].Position!=2 {return 5}
+ empty:=[]int32{};var absent []int32;if empty==nil || absent!=nil || nil==empty || nil!=absent || len(empty)!=0 {return 7}
+ mapped:=plain();if len(mapped)!=1 || mapped[0].Position!=42 {return 8}
+ kept:=retained();extra:=values();if kept.Position!=2 || *kept.Pointer!=2 || len(extra)!=4 {return 10}
+ large:=[]int32{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69};if len(large)!=70 || large[69]!=69 {return 9}
+ return 0
+}
+GO
+    )
+    unused NativeWrite(test, probe, "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T) {if value:=Main();value!=0 {t.Fatal(value)}}\n")
+    original_test := string.["go", "test", original, probe]
+    unused NativeRun(test, original_test[:])
+    if test.failed { return }
+    recovered := CheckPath(work, "source")
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    convert := string.[tool, "-ziran", test.ziran, "-std", CheckPath(test.repo, "std"), "-entry", "Main", "-o", recovered, original]
+    unused NativeRun(test, convert[:])
+    if test.failed { return }
+    source := CheckPath(recovered, "input.zi")
+    receipt := NativeRead(test, CheckPath(recovered, "receipt.json"))
+    document: JsonDocument
+    defer JsonReset(*document)
+    if !NativeAssert(test, JsonRead(*document, receipt), "invalid slice literal receipt") { return }
+    entry := CheckField(*document, document.root, "entry")
+    if !NativeAssert(test, entry != "", "slice literal entry was not retained") { return }
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    output := CheckPath(work, "native-c")
+    compile := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", CheckPath(test.repo, "std"), "-o", output, source]
+    unused NativeRun(test, compile[:])
+    if test.failed { return }
+    command := string.[CheckPath(output, "input")]
+    unused NativeRun(test, command[:])
+    if test.failed { return }
+    engine := string.[CheckPath(PathParent(test.ziran), "zi2zx"), "run", "--backend", "engine", "--entry", entry, "--root", recovered, "--module-path", CheckPath(test.repo, "std"), source]
+    unused NativeExpect(test, engine[:], "0\n")
+    if test.failed { return }
+    // The generated managed-runtime inverse has a separate unsupported unsafe
+    // address shape. This case checks the native slice frontend and execution.
+    sources := string.[source]
+    exported := CheckPath(work, "exported-go")
+    RoundtripExport(test, recovered, exported, "main", entry, sources[:])
+    if test.failed { return }
+    NativeSet(test, "CGO_ENABLED", "1")
+    defer NativeSet(test, "CGO_ENABLED", "0")
+    binary := CheckPath(work, "exported-go-bin")
+    go_build := string.["go", "build", "-o", binary, "."]
+    unused NativeRun(test, go_build[:], exported)
+    if test.failed { return }
+    go_run := string.[binary]
+    unused NativeRun(test, go_run[:])
+    if !test.failed { print("Native slice literals passed Go, C, engine and exported Go\n") }
+}
+
 RoundtripGoArrays :: (test: *NativeTest) {
     names := string.["range_mutation", "range_alias", "range_call", "array_len", "array_cap", "array_len_call", "array_cap_call", "nil_array_len", "nil_array_cap", "slice_len", "string_len", "nil_slice_len", "literal_empty", "literal_sparse", "literal_keyed", "literal_mixed", "literal_order", "literal_named", "literal_global", "literal_nested", "literal_zero"]
     bodies := string.[
@@ -505,6 +578,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripPrivateScopes(*test)
     if test.failed { return 1 }
     RoundtripGoArrays(*test)
+    if test.failed { return 1 }
+    RoundtripGoSliceLiterals(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

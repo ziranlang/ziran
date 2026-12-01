@@ -42,6 +42,11 @@ func (c *converter) discoverManaged() {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if literal, ok := n.(*ast.CompositeLit); ok {
+				if _, slice := c.info.TypeOf(literal).Underlying().(*types.Slice); slice {
+					c.managed = &managedConversion{}
+				}
+			}
 			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND {
 				if _, literal := ast.Unparen(address.X).(*ast.CompositeLit); literal {
 					c.managed = &managedConversion{}

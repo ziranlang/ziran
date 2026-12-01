@@ -81,6 +81,9 @@ func (c *converter) expr(exp ast.Expr) string {
 			return text
 		}
 	case *ast.BinaryExpr:
+		if text, ok := c.managedSliceNil(e); ok {
+			return text
+		}
 		if c.managed != nil && (e.Op == token.EQL || e.Op == token.NEQ) {
 			value := e.X
 			if c.info.TypeOf(value) == types.Typ[types.UntypedNil] {
@@ -357,6 +360,9 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 		}
 		return c.typename(t, e) + ".{" + strings.Join(values, ", ") + "}"
 	case *types.Slice:
+		if !c.active.generated {
+			return c.managedSliceLiteral(e, t, u)
+		}
 		// The expression forces distinct backing storage even when the Go
 		// source spells the same literal twice.
 		if len(e.Elts) == 0 {

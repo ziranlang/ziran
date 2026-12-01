@@ -8,6 +8,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
 	"github.com/microsoft/TypeScript/tsc/internal/compiler"
+	"github.com/microsoft/TypeScript/tsc/internal/printer"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 )
 
@@ -20,16 +21,42 @@ func (l *lowerer) analyzeClosureModule() {
 	l.finishClosureAnalysis(l.file)
 }
 
-func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (map[tspath.RootedFilePath]bool, map[*ast.Node]bool, error) {
+func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (map[tspath.RootedFilePath]bool, map[*ast.Node]*ast.Node, map[*ast.Node]bool, error) {
 	closureFiles := make(map[tspath.RootedFilePath]bool)
+	var work []tspath.RootedFilePath
 	for _, file := range files {
 		check, done := program.GetTypeCheckerForFile(ctx, file)
 		l := lowerer{file: file, check: check, program: program, rewrites: rewrites, globals: globals, managed: managed, entryModule: entryModule, entryName: entryName}
 		l.analyzeClosureModule()
-		closureFiles[file.FileName()] = l.closureValues
+		if l.closureValues {
+			closureFiles[file.FileName()] = true
+			work = append(work, file.FileName())
+		}
 		done()
 		if l.err != nil {
-			return nil, nil, l.err
+			return nil, nil, nil, l.err
+		}
+	}
+	if len(work) == 0 {
+		return closureFiles, nil, nil, nil
+	}
+	bindings := make(map[*ast.Node]*ast.Node)
+	callers := make(map[tspath.RootedFilePath][]tspath.RootedFilePath)
+	for _, file := range files {
+		check, done := program.GetTypeCheckerForFile(ctx, file)
+		for use, decl := range runtimeImportedBindings(file, check, program.Options().VerbatimModuleSyntax.IsTrue()) {
+			bindings[use] = decl
+			owner := ast.GetSourceFileOfNode(decl).FileName()
+			callers[owner] = append(callers[owner], file.FileName())
+		}
+		done()
+	}
+	for i := 0; i < len(work); i++ {
+		for _, caller := range callers[work[i]] {
+			if !closureFiles[caller] {
+				closureFiles[caller] = true
+				work = append(work, caller)
+			}
 		}
 	}
 	bridges := make(map[*ast.Node]bool)
@@ -55,10 +82,136 @@ func discoverClosureBridges(ctx context.Context, program *compiler.Program, file
 		visit(file.AsNode())
 		done()
 		if l.err != nil {
-			return nil, nil, l.err
+			return nil, nil, nil, l.err
 		}
 	}
-	return closureFiles, bridges, nil
+	return closureFiles, bindings, bridges, nil
+}
+
+func runtimeImportedBindings(file *ast.SourceFile, check *checker.Checker, verbatim bool) map[*ast.Node]*ast.Node {
+	bindings := make(map[*ast.Node]*ast.Node)
+	namespaces := make(map[*ast.Symbol]bool)
+	var referenced func(*ast.Node) bool
+	for _, node := range file.Statements.Nodes {
+		if node.Kind != ast.KindImportDeclaration || node.AsImportDeclaration().ImportClause == nil {
+			continue
+		}
+		clause := node.AsImportDeclaration().ImportClause.AsImportClause()
+		names := clause.NamedBindings
+		if clause.IsTypeOnly() || names == nil {
+			continue
+		}
+		if !verbatim && referenced == nil {
+			resolver := check.NewEmitResolver(printer.NewEmitContext())
+			resolver.MarkLinkedReferencesRecursively(file)
+			referenced = resolver.IsReferencedAliasDeclaration
+		}
+		if names.Kind == ast.KindNamespaceImport {
+			if verbatim || referenced(names) {
+				namespaces[check.GetSymbolAtLocation(names.Name())] = true
+			}
+			continue
+		}
+		for _, entry := range names.Elements() {
+			if entry.IsTypeOnly() || !verbatim && !referenced(entry) {
+				continue
+			}
+			if decl := exportedVariable(check, check.GetSymbolAtLocation(entry.Name())); decl != nil {
+				bindings[entry] = decl
+			}
+		}
+	}
+	if len(namespaces) != 0 {
+		var visit ast.Visitor
+		visit = func(node *ast.Node) bool {
+			var name *ast.Node
+			switch node.Kind {
+			case ast.KindPropertyAccessExpression:
+				name = node.Name()
+			case ast.KindElementAccessExpression:
+				access := node.AsElementAccessExpression()
+				if access.ArgumentExpression.Kind == ast.KindStringLiteral {
+					name = access.ArgumentExpression
+				}
+			}
+			if name != nil {
+				base := unwrapParens(node.Expression())
+				if base.Kind == ast.KindIdentifier && namespaces[check.GetSymbolAtLocation(base)] {
+					if decl := exportedVariable(check, check.GetSymbolAtLocation(name)); decl != nil {
+						bindings[node] = decl
+					}
+				}
+			}
+			return node.ForEachChild(visit)
+		}
+		file.ForEachChild(visit)
+	}
+	return bindings
+}
+
+func exportedVariable(check *checker.Checker, symbol *ast.Symbol) *ast.Node {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+		symbol = check.GetAliasedSymbol(symbol)
+	}
+	if symbol == nil {
+		return nil
+	}
+	decl := symbol.ValueDeclaration()
+	if decl == nil || decl.Kind != ast.KindVariableDeclaration || decl.Parent == nil || decl.Parent.Parent == nil {
+		return nil
+	}
+	statement := decl.Parent.Parent
+	if statement.Kind != ast.KindVariableStatement || statement.ModifierFlags()&ast.ModifierFlagsAmbient != 0 ||
+		ast.GetCombinedModifierFlags(statement)&ast.ModifierFlagsExport == 0 || ast.GetSourceFileOfNode(statement).IsDeclarationFile {
+		return nil
+	}
+	return decl
+}
+
+func (l *lowerer) importedClosureBinding(use *ast.Node) *ast.Node {
+	decl := l.core.plan.bindings[use]
+	if decl != nil && l.core.plan.closures[ast.GetSourceFileOfNode(decl).FileName()] {
+		return decl
+	}
+	return nil
+}
+
+func importedBindingCell(alias, name string, decl *ast.Node) *bindingCell {
+	return &bindingCell{
+		cell: true, variable: alias + ".__ts_binding_" + name + "()",
+		moduleLexical: decl.Parent.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) != 0,
+	}
+}
+
+func (l *lowerer) namespaceClosureBinding(node *ast.Node) *bindingCell {
+	if !l.closureValues || l.core.plan == nil {
+		return nil
+	}
+	decl := l.importedClosureBinding(node)
+	if decl == nil {
+		return nil
+	}
+	base := unwrapParens(node.Expression())
+	return importedBindingCell(l.imports[l.check.GetSymbolAtLocation(base)], l.name(decl.Name()), decl)
+}
+
+func (l *lowerer) sharedClosureProcedure(call *ast.Node) *ast.Node {
+	if !l.closureValues || l.core.plan == nil || !l.closureImportedCallee(call.Expression()) {
+		return nil
+	}
+	decl := authoredProcedure(l.check, call)
+	if decl != nil && l.core.plan.closures[ast.GetSourceFileOfNode(decl).FileName()] {
+		return decl
+	}
+	return nil
+}
+
+func (l *lowerer) sharedClosureCall(call, decl *ast.Node, keepTag bool) string {
+	if decl.Name() != nil && ast.GetSourceFileOfNode(decl).FileName() == l.entryModule && decl.Name().Text() == l.entryName {
+		return l.fail(call, "closure.cross_module_entry", "a managed program entry cannot be called from another module")
+	}
+	entry := l.expression(unwrapParens(call.Expression()))
+	return l.closureCall(call, closureDispatch{entry: entry, receiver: l.closureDispatchReceiver()}, keepTag)
 }
 
 func (l *lowerer) checkClosureBridge(decl, call *ast.Node) bool {

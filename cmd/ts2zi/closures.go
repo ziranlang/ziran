@@ -454,7 +454,7 @@ func (l *lowerer) closureCompletionPtr() string {
 func init() {
 	externalCallDispatch = func(l *lowerer, call *ast.Node) bool {
 		decl := authoredProcedure(l.check, call)
-		return l.closureValues && decl != nil && l.closurePlans[decl] != nil
+		return l.closureValues && decl != nil && (l.closurePlans[decl] != nil || l.sharedClosureProcedure(call) != nil)
 	}
 }
 
@@ -687,6 +687,9 @@ func (l *lowerer) closureMissingParameter(parameter *ast.Node, index int) string
 }
 
 func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool) {
+	priorHandler := l.handler
+	l.handler = nil
+	defer func() { l.handler = priorHandler }()
 	if l.asyncEntry(plan, name, public) {
 		return
 	}
@@ -881,6 +884,10 @@ func (l *lowerer) closureDispatchReference(node *ast.Node) closureDispatch {
 	for current != nil && current.Kind == ast.KindParenthesizedExpression {
 		current = current.Expression()
 	}
+	if binding := l.namespaceClosureBinding(current); binding != nil {
+		callee := l.closureFrameValue(current, l.closureCellRead(current, binding.variable, binding))
+		return closureDispatch{callee: callee, receiver: l.closureDispatchReceiver()}
+	}
 	switch current.Kind {
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 		return closureDispatch{callee: l.closureFrameValue(current, l.closureArrow(current)), receiver: l.closureDispatchReceiver()}
@@ -893,7 +900,7 @@ func (l *lowerer) closureDispatchReference(node *ast.Node) closureDispatch {
 				}
 				return closureDispatch{callee: l.closureFrameValue(current, l.closureCreation(plan)), receiver: l.closureDispatchReceiver()}
 			}
-			if l.imports[symbol] != "" {
+			if l.imports[symbol] != "" && l.capturedBinding(symbol) == nil {
 				l.fail(current, "closure.cross_module", "imported procedures cannot be dispatched as closure values")
 				return closureDispatch{}
 			}
@@ -1126,6 +1133,9 @@ func (l *lowerer) closureElementRead(node *ast.Node) string {
 }
 
 func (l *lowerer) closureCallResult(node *ast.Node) string {
+	if decl := l.sharedClosureProcedure(node); decl != nil {
+		return l.sharedClosureCall(node, decl, false)
+	}
 	call := node.AsCallExpression()
 	if declaredNode := l.closureDeclaredCallee(call.Expression); declaredNode != nil {
 		return l.closureDirectCall(node, l.closurePlans[declaredNode], false)
@@ -1274,10 +1284,6 @@ func (l *lowerer) prepareClosureModuleBindings() {
 				l.fail(decl, "closure.module_destructuring", "module cells require identifier bindings")
 				return
 			}
-			if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
-				l.fail(decl, "closure.module_export_binding", "exporting a module cell requires live bindings across modules")
-				return
-			}
 			symbol := l.check.GetSymbolAtLocation(decl.Name())
 			if moduleBindings[symbol] {
 				continue
@@ -1303,6 +1309,11 @@ func (l *lowerer) prepareClosureModuleBindings() {
 			binding.initialized = list.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0
 			binding.moduleLexical = !binding.initialized
 			l.moduleLexicalCells = l.moduleLexicalCells || binding.moduleLexical
+			if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
+				name := "__ts_binding_" + l.declaredName(decl.Name())
+				text := name + " :: () -> *" + l.scalarOperation("ValueCell") + " { return " + binding.variable + " }"
+				l.aliases = append(l.aliases, emittedAlias{[]emittedLine{{l.span(decl), text}}, true})
+			}
 		}
 	}
 	for _, plan := range l.closurePlans {
@@ -1324,19 +1335,8 @@ func (l *lowerer) emitClosureModulePrelude() {
 			break
 		}
 	}
-	l.closureLine("__ts_session: " + l.closuresOperation("RealmSession") + ";")
-	l.closureLine("__ts_realm_ready: bool = false;")
-	l.closureLine("")
 	l.closureLine("#scope_file")
-	l.closureLine("EnsureRealm :: () -> *__ts_values.Context {")
-	l.closureLine("    if __ts_realm_ready { return *__ts_session.context }")
-	l.closureLine("    if !" + l.closuresOperation("BeginRealm") + "(*__ts_session) {")
-	l.closureLine("        print(\"execution init failed\\n\")")
-	l.closureLine("        return *__ts_session.context")
-	l.closureLine("    }")
-	l.closureLine("    __ts_realm_ready = true")
-	l.closureLine("    return *__ts_session.context")
-	l.closureLine("}")
+	l.closureLine("EnsureRealm :: () -> *__ts_values.Context { return " + l.closuresOperation("ModuleRealm") + "() }")
 	l.closureLine("")
 	l.closureLine("__ts_offset :: (field: *void, base: *void) -> s64 {")
 	l.closureLine("    return cast(s64)(cast(usize)field - cast(usize)base)")
@@ -1385,9 +1385,10 @@ func (l *lowerer) emitClosureModuleInit() {
 	var lines []emittedLine
 	lines = append(lines, emittedLine{span, "__ts_prepare_module :: () -> bool {"})
 	lines = append(lines, emittedLine{span, "    __ts_execution := EnsureRealm()"})
-	lines = append(lines, emittedLine{span, "    if !__ts_realm_ready { return false }"})
+	lines = append(lines, emittedLine{span, "    if __ts_execution == null { return false }"})
 	if l.needsClassRealm() {
-		lines = append(lines, emittedLine{span, "    if !__ts_classes.InitializeClassRealm(__ts_execution, *__ts_class_realm) { return false }"})
+		lines = append(lines, emittedLine{span, "    __ts_class_realm = __ts_classes.ModuleClassRealm()"})
+		lines = append(lines, emittedLine{span, "    if __ts_class_realm == null { return false }"})
 	}
 	if l.closureRootCount > 0 || len(l.closureIdentityOrder) > 0 {
 		offsetExpressions := make([]string, 0, l.closureRootCount+len(l.closureIdentityOrder))
@@ -1517,6 +1518,8 @@ func (l *lowerer) emitClosureMainWrapper(node *ast.Node, name string) {
 		if resultType != "" {
 			l.closureLine("    return __ts_result")
 		}
+	} else if isVoid {
+		l.closureLine("    " + name + "_body(EnsureRealm())")
 	} else {
 		l.closureLine("    return " + name + "_body(EnsureRealm())")
 	}
@@ -1567,7 +1570,7 @@ func (l *lowerer) closureValueExpression(node *ast.Node) string {
 		if symbol != nil && l.closureIdentityPlans[symbol] != nil {
 			return l.closureIdentityName(symbol)
 		}
-		if symbol != nil && l.imports[symbol] != "" {
+		if symbol != nil && l.imports[symbol] != "" && l.capturedBinding(symbol) == nil {
 			return l.fail(node, "closure.cross_module", "imported procedures cannot be used as closure values")
 		}
 		return l.closureRead(node, symbol, l.capturedBinding(symbol))
@@ -1966,10 +1969,13 @@ func (l *lowerer) closureImportedCallee(node *ast.Node) bool {
 	for current != nil && current.Kind == ast.KindParenthesizedExpression {
 		current = current.Expression()
 	}
+	if l.namespaceClosureBinding(current) != nil {
+		return false
+	}
 	switch current.Kind {
 	case ast.KindIdentifier:
 		symbol := l.check.GetSymbolAtLocation(current)
-		return symbol != nil && l.imports[symbol] != ""
+		return symbol != nil && l.imports[symbol] != "" && l.capturedBinding(symbol) == nil
 	case ast.KindPropertyAccessExpression:
 		return l.closureImportedCallee(current.AsPropertyAccessExpression().Expression)
 	}

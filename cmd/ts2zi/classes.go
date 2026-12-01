@@ -254,7 +254,7 @@ func (l *lowerer) classPrivateField(name *ast.Node) string {
 }
 
 func (l *lowerer) classPrivateOperation(node *ast.Node, operation, receiver, field, value string) string {
-	return "__ts_classes." + operation + "(__ts_execution, *__ts_class_realm, " + receiver + ", " + field + value + ", " +
+	return "__ts_classes." + operation + "(__ts_execution, __ts_class_realm, " + receiver + ", " + field + value + ", " +
 		l.site(node) + ", " + l.closureCompletionPtr() + ")"
 }
 
@@ -361,7 +361,7 @@ func (l *lowerer) emitClassEntries() {
 	var lines []emittedLine
 	add := func(text string) { lines = append(lines, emittedLine{span, text}) }
 	add("#scope_file")
-	add("__ts_class_realm: __ts_classes.ClassRealm;")
+	add("__ts_class_realm: *__ts_classes.ClassRealm;")
 	if len(l.classes) == 0 {
 		l.writeAliasBlock(lines)
 		return

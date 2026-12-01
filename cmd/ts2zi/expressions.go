@@ -29,6 +29,13 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 	if value, ok := l.stagedValue(node); ok {
 		return value
 	}
+	if binding := l.namespaceClosureBinding(node); binding != nil {
+		value := l.closureCellRead(node, binding.variable, binding)
+		if keepTag {
+			return value
+		}
+		return l.closureProject(node, value)
+	}
 	if typ := l.check.GetTypeAtLocation(node); l.javaScriptArray(typ) && !(l.closureValues && l.closureArrayElements(typ) != nil) {
 		return l.arrayLowering(node)
 	}
@@ -517,6 +524,9 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 			return l.fail(node, "native.cast_arity", "native scalar cast requires one argument")
 		}
 		return "cast(" + castType + ")(" + l.expression(call.Arguments.Nodes[0]) + ")"
+	}
+	if decl := l.sharedClosureProcedure(node); decl != nil {
+		return l.sharedClosureCall(node, decl, keepTag)
 	}
 	if l.numericArrays && l.closureImportedCallee(call.Expression) && l.arraySignature(signature) {
 		return l.fail(node, "array.cross_module", "passing managed arrays across modules requires shared TypeScript execution state")

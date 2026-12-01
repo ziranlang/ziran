@@ -57,6 +57,9 @@ LayoutForPointers :: (context: *Values.Context, size: s64, alignBytes: s64, poin
 }
 
 #scope_file
+moduleSession: RealmSession;
+moduleRealmReady: bool;
+
 Realm :: (context: *Values.Context) -> *ProgramRealm {
     return cast(*ProgramRealm)context.realm
 }
@@ -100,6 +103,14 @@ DispatchFunction :: (context: *Values.Context, target: Values.CallTarget, call: 
 BeginRealm :: (session: *RealmSession) -> bool {
     Runtime.GoContextInit(*session.collector)
     return InitRealm(*session.context, *session.collector, *session.realm)
+}
+
+ModuleRealm :: () -> *Values.Context {
+    if !moduleRealmReady {
+        if !BeginRealm(*moduleSession) { return null }
+        moduleRealmReady = true
+    }
+    return *moduleSession.context
 }
 
 EndRealm :: (session: *RealmSession) {

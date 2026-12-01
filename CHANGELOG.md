@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- `ts2zi` converts ordinary TypeScript records and object literals to managed
+  objects with identity, traced by `std/go_runtime`, and scalar discriminated
+  unions, on C, the ZX engine, native ZX and Wasm; `std/typescript_values` and
+  `std/typescript_objects` hold the runtime. `ziran` forwards the selected
+  `--entry` to `ts2zi`, and an entry signature a managed project cannot call
+  fails with `ts2zi.managed.entry_signature` at its authored span.
+
 - Native TypeScript adds `nativeZero<T>()` for checked zero storage (fixed
   arrays, value records, `Vec` and enums with a zero member), `NativePtr<T>`
   for raw pointers with explicit null and guarded typed reads and writes,

@@ -87,12 +87,10 @@ record_declaration_error :: (record: *IR.ZirType, message: *u8, field: *u8) -> s
 #scope_export
 #program_export "private_check_storage_type_error"
 storage_type_error :: (module: *IR.ZirModule, source: *u8, path: *RecordPath, indirect: s32, checked: *ValidatedRecords, detail: *u8, detail_capacity: usize) -> *u8 {
-    type_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)type_storage_0)
-    memset(cast(*void)type_storage_0, 0, size_of(CheckArray128_u8))
-    element_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_1)
-    memset(cast(*void)element_storage_1, 0, size_of(CheckArray128_u8))
+    type_storage_0_value: CheckArray128_u8
+    type_storage_0 := *type_storage_0_value
+    element_storage_1_value: CheckArray128_u8
+    element_storage_1 := *element_storage_1_value
     owner: *IR.ZirModule = null
     record: *IR.ZirType
     capacity: s32
@@ -102,9 +100,8 @@ storage_type_error :: (module: *IR.ZirModule, source: *u8, path: *RecordPath, in
     if !(strcmp(cast(*u8)(*((type_storage_0[0]).items)), CheckCString("void")) != 0) {
         return (ifx (indirect != 0) then null else CheckCString("stored values cannot have void type"))
     }
-    slice_element_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)slice_element_storage_2)
-    memset(cast(*void)slice_element_storage_2, 0, size_of(CheckArray128_u8))
+    slice_element_storage_2_value: CheckArray128_u8
+    slice_element_storage_2 := *slice_element_storage_2_value
     if (SliceElementType(cast(*u8)(*((type_storage_0[0]).items)), cast(*u8)(*((slice_element_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
         if (((SliceElementType(cast(*u8)(*((slice_element_storage_2[0]).items)), null, cast(usize)(0)) != 0) || !(strcmp(cast(*u8)(*((slice_element_storage_2[0]).items)), CheckCString("char")) != 0)) || !(strcmp(cast(*u8)(*((slice_element_storage_2[0]).items)), CheckCString("const char")) != 0)) {
             return CheckCString("nested slice descriptors are not storable")
@@ -219,9 +216,8 @@ storage_type_error :: (module: *IR.ZirModule, source: *u8, path: *RecordPath, in
 #program_export "private_check_local_storage_error"
 local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 {
     checked: ValidatedRecords = .{}
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
     slice: s32 = SliceElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
     problem: *u8
     if ((slice != 0) && (((cast(s32)(cast(s8)((element_storage_0[0]).items[0])) == 91) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("char")) != 0)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("const char")) != 0))) {
@@ -235,9 +231,8 @@ local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 {
 
 #scope_file
 declared_application_valid_with_buffers :: (module: *IR.ZirModule, text: *u8, depth: s32, buffers: *DeclaredApplicationValidBuffers) -> s32 {
-    name_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(CheckArray128_u8))
+    name_storage_0_value: CheckArray128_u8
+    name_storage_0 := *name_storage_0_value
     length: usize = cast(usize)(0)
     cursor: *u8 = skip_ws(text)
     if (depth > 16) {
@@ -309,9 +304,8 @@ go_getter_contains_owned :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s3
     if (VecElementType(module, type, null, cast(usize)(0)) != 0) {
         return 1
     }
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
     if ((SliceElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) || (ArrayElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), null) != 0)) {
         return go_getter_contains_owned(module, cast(*u8)(*((element_storage_0[0]).items)), (depth + 1))
     }
@@ -418,12 +412,10 @@ check_go_binding :: (module: *IR.ZirModule, binding: *IR.ZirImport, parameters: 
     package_storage_0 := cast(*CheckArray1024_u8)AllocateOrExit(size_of(CheckArray1024_u8))
     defer CompilerFree(cast(*void)package_storage_0)
     memset(cast(*void)package_storage_0, 0, size_of(CheckArray1024_u8))
-    receiver_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)receiver_storage_1)
-    memset(cast(*void)receiver_storage_1, 0, size_of(CheckArray128_u8))
-    symbol_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)symbol_storage_2)
-    memset(cast(*void)symbol_storage_2, 0, size_of(CheckArray128_u8))
+    receiver_storage_1_value: CheckArray128_u8
+    receiver_storage_1 := *receiver_storage_1_value
+    symbol_storage_2_value: CheckArray128_u8
+    symbol_storage_2 := *symbol_storage_2_value
     if !(GoForeignCallParts(cast(*u8)(*((binding).target)), cast(*u8)(*((package_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), cast(*u8)(*((receiver_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((symbol_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
         Diagnostic((binding).span, CheckCString("check.foreign"), CheckCString("invalid Go foreign target"))
         return 0
@@ -555,17 +547,15 @@ check_go_binding :: (module: *IR.ZirModule, binding: *IR.ZirImport, parameters: 
         if !(strcmp(cast(*u8)(*((symbol_storage_2[0]).items)), CheckCString("append")) != 0) {
             slice_colon: *u8 = (ifx (count == 2) then strchr(cast(*u8)(*(((parameters)[0]).items)), 58) else null)
             value_colon: *u8 = (ifx (count == 2) then strchr(cast(*u8)(*(((parameters)[1]).items)), 58) else null)
-            element_storage_4 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-            defer CompilerFree(cast(*void)element_storage_4)
-            memset(cast(*void)element_storage_4, 0, size_of(CheckArray128_u8))
+            element_storage_4_value: CheckArray128_u8
+            element_storage_4 := *element_storage_4_value
             allocation = cast(s32)((((((slice_colon != null) && (value_colon != null)) && !(strcmp(skip_ws(cast(*u8)(cast(usize)(slice_colon) + cast(usize)(1) * size_of(u8))), result) != 0)) && (SliceElementType(result, cast(*u8)(*((element_storage_4[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) && !(strcmp(skip_ws(cast(*u8)(cast(usize)(value_colon) + cast(usize)(1) * size_of(u8))), cast(*u8)(*((element_storage_4[0]).items))) != 0)) && !(contains_vec(module, cast(*u8)(*((element_storage_4[0]).items)), 0) != 0))
         }
         if !(strcmp(cast(*u8)(*((symbol_storage_2[0]).items)), CheckCString("is_nil")) != 0) {
             colon: *u8 = (ifx (count == 1) then strchr(cast(*u8)(*(((parameters)[0]).items)), 58) else null)
             value: *u8 = (ifx (colon != null) then skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) else CheckCString(""))
-            element_storage_5 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-            defer CompilerFree(cast(*void)element_storage_5)
-            memset(cast(*void)element_storage_5, 0, size_of(CheckArray128_u8))
+            element_storage_5_value: CheckArray128_u8
+            element_storage_5 := *element_storage_5_value
             allocation = cast(s32)((((((((colon != null) && !(strcmp(result, CheckCString("bool")) != 0)) && !((binding).go_results != 0)) && !((binding).go_field != 0)) && !((binding).is_varargs != 0)) && (SliceElementType(value, cast(*u8)(*((element_storage_5[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) && (local_storage_error(module, value) == cast(*u8)((null)))) && !(contains_vec(module, cast(*u8)(*((element_storage_5[0]).items)), 0) != 0))
         }
         if !(strcmp(cast(*u8)(*((symbol_storage_2[0]).items)), CheckCString("panic")) != 0) {
@@ -753,9 +743,8 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                             return record_declaration_error(record, CheckCString("duplicate generic record field"), cast(*u8)(*((item).name)))
                         }
                     }
-                    resolved_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                    defer CompilerFree(cast(*void)resolved_storage_0)
-                    memset(cast(*void)resolved_storage_0, 0, size_of(CheckArray128_u8))
+                    resolved_storage_0_value: CheckArray128_u8
+                    resolved_storage_0 := *resolved_storage_0_value
                     if !(SubstituteGenericType(cast(*u8)(*((item).type)), cast(*u8)(*((resolved_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*CheckArray128_u8)(*(((buffers).parameters).items)), cast(*CheckArray128_u8)(*(((buffers).concrete).items)), parameter_count) != 0) {
                         return record_declaration_error(record, CheckCString("generic record field type exceeds size limit"), cast(*u8)(*((item).name)))
                     }
@@ -776,12 +765,10 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                 continue check_loop_128
             }
             if ((record).is_map != 0) {
-                key_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                defer CompilerFree(cast(*void)key_storage_1)
-                memset(cast(*void)key_storage_1, 0, size_of(CheckArray128_u8))
-                value_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                defer CompilerFree(cast(*void)value_storage_2)
-                memset(cast(*void)value_storage_2, 0, size_of(CheckArray128_u8))
+                key_storage_1_value: CheckArray128_u8
+                key_storage_1 := *key_storage_1_value
+                value_storage_2_value: CheckArray128_u8
+                value_storage_2 := *value_storage_2_value
                 if (!(MapTypeParts(module, cast(*u8)(*((record).name)), cast(*u8)(*((key_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) || !(MapKeyComparable(module, cast(*u8)(*((key_storage_1[0]).items)), 0) != 0)) {
                     return record_declaration_error(record, CheckCString("map key must be comparable"), null)
                 }
@@ -873,9 +860,8 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                 return record_declaration_error(record, CheckCString("malformed record field"), null)
             }
             checked: ValidatedRecords = .{}
-            detail_storage_3 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-            defer CompilerFree(cast(*void)detail_storage_3)
-            memset(cast(*void)detail_storage_3, 0, size_of(CheckArray128_u8))
+            detail_storage_3_value: CheckArray128_u8
+            detail_storage_3 := *detail_storage_3_value
             copy_text(cast(*u8)detail_storage_3, size_of(CheckArray128_u8), CheckCString(""))
             error: *u8 = storage_type_error(module, cast(*u8)(*((record).name)), null, 0, *(checked), cast(*u8)(*((detail_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
             CompilerFree(cast(*void)((checked).items))
@@ -1356,15 +1342,12 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
     close: s32
     default_arm: s32
     ok: s32
-    temporary_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)temporary_storage_0)
-    memset(cast(*void)temporary_storage_0, 0, size_of(CheckArray128_u8))
-    active_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)active_storage_1)
-    memset(cast(*void)active_storage_1, 0, size_of(CheckArray128_u8))
-    matched_name_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)matched_name_storage_2)
-    memset(cast(*void)matched_name_storage_2, 0, size_of(CheckArray128_u8))
+    temporary_storage_0_value: CheckArray128_u8
+    temporary_storage_0 := *temporary_storage_0_value
+    active_storage_1_value: CheckArray128_u8
+    active_storage_1 := *active_storage_1_value
+    matched_name_storage_2_value: CheckArray128_u8
+    matched_name_storage_2 := *matched_name_storage_2_value
     length: s32
     has_through: s32
     all_return: s32
@@ -1413,9 +1396,8 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                                 break goto_done
                             }
                             if ((enumeration != cast(*IR.ZirType)((null))) && (cast(s32)(cast(s8)(((buffers).label).items[0])) != 0)) {
-                                member_storage_3 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                                defer CompilerFree(cast(*void)member_storage_3)
-                                memset(cast(*void)member_storage_3, 0, size_of(CheckArray128_u8))
+                                member_storage_3_value: CheckArray128_u8
+                                member_storage_3 := *member_storage_3_value
                                 if !(enum_case_member(enumeration, cast(*u8)(*(((buffers).label).items)), cast(*u8)(*((member_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
                                     if_case_error(c, (statement).span, CheckCString("enum case requires 'case .Member;' or 'case Enum.Member;'"), (statement).text)
                                     break goto_done
@@ -1556,9 +1538,8 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                         break goto_done
                     }
                     if ((enumeration != cast(*IR.ZirType)((null))) && (cast(s32)(cast(s8)(((buffers).label).items[0])) != 0)) {
-                        member_storage_4 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-                        defer CompilerFree(cast(*void)member_storage_4)
-                        memset(cast(*void)member_storage_4, 0, size_of(CheckArray128_u8))
+                        member_storage_4_value: CheckArray128_u8
+                        member_storage_4 := *member_storage_4_value
                         if !(enum_case_member(enumeration, cast(*u8)(*(((buffers).label).items)), cast(*u8)(*((member_storage_4[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
                             break goto_done
                         }
@@ -1962,18 +1943,16 @@ results_first_type :: (c: *Checker, type: *u8, out: *u8, size: usize) -> *u8 {
 #program_export "private_check_select_first_result"
 select_first_result :: (c: *Checker, index: s32) -> *u8 {
     fn: *IR.ZirFunction = (c).fn
-    first_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)first_storage_0)
-    memset(cast(*void)first_storage_0, 0, size_of(CheckArray128_u8))
+    first_storage_0_value: CheckArray128_u8
+    first_storage_0 := *first_storage_0_value
     if ((index < 0) || (results_first_type(c, (((fn).exprs)[index]).type, cast(*u8)(*((first_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) == cast(*u8)((null)))) {
         return null
     }
     if ((c).inference_only != 0) {
         return KeepText(cast(*u8)(*((first_storage_0[0]).items)))
     }
-    name_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_1)
-    memset(cast(*void)name_storage_1, 0, size_of(CheckArray128_u8))
+    name_storage_1_value: CheckArray128_u8
+    name_storage_1 := *name_storage_1_value
     copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((fn).exprs)[index]).name)
     copy_slot: *IR.ZirExpr = FunctionAddExpr(fn, (((fn).exprs)[index]).kind, cast(*u8)(*((name_storage_1[0]).items)), (((fn).exprs)[index]).span)
     if (copy_slot == cast(*IR.ZirExpr)((null))) {
@@ -2098,12 +2077,10 @@ reported_call_slice: s32 = -1;
 #program_export "private_check_slice_vec_place"
 slice_vec_place :: (c: *Checker, index: s32, vector: *u8) -> *u8 {
     fn: *IR.ZirFunction = (c).fn
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
-    slice_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)slice_storage_1)
-    memset(cast(*void)slice_storage_1, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
+    slice_storage_1_value: CheckArray128_u8
+    slice_storage_1 := *slice_storage_1_value
     if (!(VecElementType((c).module, vector, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) || (snprintf(cast(*u8)(*((slice_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("[]%s"), cast(*u8)(*((element_storage_0[0]).items))) >= cast(s32)(cast(u64)size_of(CheckArray128_u8)))) {
         return CheckCString("")
     }
@@ -2130,12 +2107,10 @@ slice_vec_place :: (c: *Checker, index: s32, vector: *u8) -> *u8 {
 #scope_file
 lend_vec_as_slice :: (c: *Checker, index: s32, to: *u8) -> *u8 {
     fn: *IR.ZirFunction = (c).fn
-    element_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)element_storage_0)
-    memset(cast(*void)element_storage_0, 0, size_of(CheckArray128_u8))
-    wanted_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)wanted_storage_1)
-    memset(cast(*void)wanted_storage_1, 0, size_of(CheckArray128_u8))
+    element_storage_0_value: CheckArray128_u8
+    element_storage_0 := *element_storage_0_value
+    wanted_storage_1_value: CheckArray128_u8
+    wanted_storage_1 := *wanted_storage_1_value
     if ((((((cast(s32)((((fn).exprs)[index]).kind) != 1) || !(VecElementType((c).module, (((fn).exprs)[index]).type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) || !(SliceElementType(to, cast(*u8)(*((wanted_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) || !(compatible_checked(c, cast(*u8)(*((wanted_storage_1[0]).items)), cast(*u8)(*((element_storage_0[0]).items))) != 0)) || !(compatible_checked(c, cast(*u8)(*((element_storage_0[0]).items)), cast(*u8)(*((wanted_storage_1[0]).items))) != 0)) || (lexical_vec_binding(c, index) == cast(*Binding)((null)))) {
         return null
     }
@@ -2159,9 +2134,8 @@ lend_text_as_string :: (c: *Checker, index: s32, to: *u8) -> *u8 {
     if ((c).inference_only != 0) {
         return to
     }
-    name_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(CheckArray128_u8))
+    name_storage_0_value: CheckArray128_u8
+    name_storage_0 := *name_storage_0_value
     copy_text(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((fn).exprs)[index]).name)
     added: *IR.ZirExpr = FunctionAddExpr(fn, kind, cast(*u8)(*((name_storage_0[0]).items)), (((fn).exprs)[index]).span)
     if (added == cast(*IR.ZirExpr)((null))) {
@@ -2193,13 +2167,11 @@ lend_text_as_string :: (c: *Checker, index: s32, to: *u8) -> *u8 {
 #program_export "private_check_widen_expression"
 widen_expression :: (c: *Checker, index: s32, to: *u8) -> *u8 {
     fn: *IR.ZirFunction = (c).fn
-    target_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)target_storage_0)
-    memset(cast(*void)target_storage_0, 0, size_of(CheckArray128_u8))
+    target_storage_0_value: CheckArray128_u8
+    target_storage_0 := *target_storage_0_value
     copy_text(cast(*u8)(*((target_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), to)
-    name_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_1)
-    memset(cast(*void)name_storage_1, 0, size_of(CheckArray128_u8))
+    name_storage_1_value: CheckArray128_u8
+    name_storage_1 := *name_storage_1_value
     copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((fn).exprs)[index]).name)
     copy_slot: *IR.ZirExpr = FunctionAddExpr(fn, (((fn).exprs)[index]).kind, cast(*u8)(*((name_storage_1[0]).items)), (((fn).exprs)[index]).span)
     if (copy_slot == cast(*IR.ZirExpr)((null))) {
@@ -2234,13 +2206,11 @@ try_conversion :: (c: *Checker, index: s32, to: *u8, span: IR.ZirSourceSpan) -> 
     from: *u8 = ((((c).fn).exprs)[index]).type
     conversion: *IR.ZirFunction = null
     owner: *IR.ZirModule = null
-    first_storage_0 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)first_storage_0)
-    memset(cast(*void)first_storage_0, 0, size_of(CheckArray128_u8))
+    first_storage_0_value: CheckArray128_u8
+    first_storage_0 := *first_storage_0_value
     if (((strcmp(from, to) != 0) && (results_first_type(c, from, cast(*u8)(*((first_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != cast(*u8)((null)))) && ((compatible_checked(c, to, cast(*u8)(*((first_storage_0[0]).items))) != 0) || (widens_losslessly(to, cast(*u8)(*((first_storage_0[0]).items))) != 0))) {
-        target_storage_1 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-        defer CompilerFree(cast(*void)target_storage_1)
-        memset(cast(*void)target_storage_1, 0, size_of(CheckArray128_u8))
+        target_storage_1_value: CheckArray128_u8
+        target_storage_1 := *target_storage_1_value
         copy_text(cast(*u8)(*((target_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), to)
         selected: *u8 = select_first_result(c, index)
         if ((selected == cast(*u8)((null))) || (compatible_checked(c, cast(*u8)(*((target_storage_1[0]).items)), selected) != 0)) {
@@ -2322,9 +2292,8 @@ try_conversion :: (c: *Checker, index: s32, to: *u8, span: IR.ZirSourceSpan) -> 
     cast(void)(owner)
     chain_next: s32 = ((((c).fn).exprs)[index]).next_sibling
     saved_argument: s32 = ((((c).fn).exprs)[index]).argument_index
-    moved_name_storage_2 := cast(*CheckArray128_u8)AllocateOrExit(size_of(CheckArray128_u8))
-    defer CompilerFree(cast(*void)moved_name_storage_2)
-    memset(cast(*void)moved_name_storage_2, 0, size_of(CheckArray128_u8))
+    moved_name_storage_2_value: CheckArray128_u8
+    moved_name_storage_2 := *moved_name_storage_2_value
     copy_text(cast(*u8)(*((moved_name_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), ((((c).fn).exprs)[index]).name)
     copy_slot: *IR.ZirExpr = FunctionAddExpr((c).fn, ((((c).fn).exprs)[index]).kind, cast(*u8)(*((moved_name_storage_2[0]).items)), ((((c).fn).exprs)[index]).span)
     call: *IR.ZirExpr

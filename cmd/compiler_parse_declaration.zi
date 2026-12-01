@@ -318,9 +318,8 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
             field_assignment: *u8 = top_level_assignment(cast(*u8)(*((fields)[field]).items[0]))
             field_value: *u8 = skip_ws((ifx (field_assignment != cast(*u8)((null))) then cast(*u8)(cast(usize)(field_assignment) + cast(usize)(1) * size_of(u8)) else cast(*u8)(*((fields)[field]).items[0])))
             if !(default_is_scope_independent(field_value, SpanPath((function).span)) != 0) {
-                result_type_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                defer CompilerFree(cast(*void)result_type_storage_0)
-                memset(cast(*void)result_type_storage_0, 0, size_of(ParserArray128_u8))
+                result_type_storage_0_value: ParserArray128_u8
+                result_type_storage_0 := *result_type_storage_0_value
                 if ((!(InferExpressionType(module, field_value, (function).span, cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("void")) != 0)) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("null")) != 0)) {
                     die_at((function).span, ParserCString("cannot resolve polymorphic default field in declaration scope: %s"), cast(*u8)(*((function).name)))
                     unreachable
@@ -332,12 +331,10 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
                         copy_text(cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("float64"))
                     }
                 }
-                base_name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                defer CompilerFree(cast(*void)base_name_storage_1)
-                memset(cast(*void)base_name_storage_1, 0, size_of(ParserArray128_u8))
-                helper_name_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                defer CompilerFree(cast(*void)helper_name_storage_2)
-                memset(cast(*void)helper_name_storage_2, 0, size_of(ParserArray128_u8))
+                base_name_storage_1_value: ParserArray128_u8
+                base_name_storage_1 := *base_name_storage_1_value
+                helper_name_storage_2_value: ParserArray128_u8
+                helper_name_storage_2 := *helper_name_storage_2_value
                 FunctionDefaultHelperName(function, parameter, cast(*u8)(*((base_name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8))
                 written = snprintf(cast(*u8)(*((helper_name_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s_field_%d"), cast(*u8)(*((base_name_storage_1[0]).items)), field)
                 if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray128_u8))) {
@@ -437,9 +434,8 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     S14ParserPost1(*(i))
                 }
             }
-            contextual_storage_0 := cast(*ParserArray64_u8)AllocateOrExit(size_of(ParserArray64_u8))
-            defer CompilerFree(cast(*void)contextual_storage_0)
-            memset(cast(*void)contextual_storage_0, 0, size_of(ParserArray64_u8))
+            contextual_storage_0_value: ParserArray64_u8
+            contextual_storage_0 := *contextual_storage_0_value
             contextual_storage_0[0] = .{}
             {
                 i: s32 = 0
@@ -455,12 +451,10 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         unreachable
                     }
                     S14ParserSet3(colon, cast(u8)(0))
-                    name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)name_storage_1)
-                    memset(cast(*void)name_storage_1, 0, size_of(ParserArray128_u8))
-                    type_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)type_storage_2)
-                    memset(cast(*void)type_storage_2, 0, size_of(ParserArray128_u8))
+                    name_storage_1_value: ParserArray128_u8
+                    name_storage_1 := *name_storage_1_value
+                    type_storage_2_value: ParserArray128_u8
+                    type_storage_2 := *type_storage_2_value
                     copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), trim(cast(*u8)(*((parameters)[i]).items[0])))
                     copy_text(cast(*u8)(*(((buffers).value).items)), cast(usize)size_of(ParserArray4096_u8), trim(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
                     {
@@ -585,12 +579,10 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         die_at((function).span, ParserCString("default parameter needs a type"))
                         unreachable
                     }
-                    helper_name_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)helper_name_storage_3)
-                    memset(cast(*void)helper_name_storage_3, 0, size_of(ParserArray128_u8))
-                    result_type_storage_4 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                    defer CompilerFree(cast(*void)result_type_storage_4)
-                    memset(cast(*void)result_type_storage_4, 0, size_of(ParserArray128_u8))
+                    helper_name_storage_3_value: ParserArray128_u8
+                    helper_name_storage_3 := *helper_name_storage_3_value
+                    result_type_storage_4_value: ParserArray128_u8
+                    result_type_storage_4 := *result_type_storage_4_value
                     span: IR.ZirSourceSpan = (function).span
                     is_public: s32 = (function).is_public
                     is_file_private: s32 = (function).is_file_private
@@ -712,9 +704,8 @@ parse_import_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8,
         unreachable
     }
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
-    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+    name_storage_0_value: ParserArray128_u8
+    name_storage_0 := *name_storage_0_value
     target_storage_1 := cast(*ParserArray1024_u8)AllocateOrExit(size_of(ParserArray1024_u8))
     defer CompilerFree(cast(*void)target_storage_1)
     memset(cast(*void)target_storage_1, 0, size_of(ParserArray1024_u8))
@@ -902,12 +893,10 @@ apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: 
             entry: Declaration.ParameterEntry = Declaration.NextParameter((directive).list, at, cast(bool)(1), cast(s64)(128))
             at = (entry).next
             check_declaration_error(cast(Declaration.DeclarationError)((entry).error), span)
-            name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)name_storage_0)
-            memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
-            type_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-            defer CompilerFree(cast(*void)type_storage_1)
-            memset(cast(*void)type_storage_1, 0, size_of(ParserArray128_u8))
+            name_storage_0_value: ParserArray128_u8
+            name_storage_0 := *name_storage_0_value
+            type_storage_1_value: ParserArray128_u8
+            type_storage_1 := *type_storage_1_value
             copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).name, 0)
             copy_declaration_part(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).type, 0)
             if (ModuleAddParameter(module, cast(*u8)(*((name_storage_0[0]).items)), cast(*u8)(*((type_storage_1[0]).items)), kept_parameter_value((entry).value), span) == cast(*IR.ZirModuleParameter)((null))) {
@@ -995,9 +984,8 @@ parse_foreign_library_line :: (path: *u8, line_no: s32, line: *u8, names: *Parse
     }
     span: IR.ZirSourceSpan = Span(path, line_no, 1)
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
-    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_0)
-    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
+    name_storage_0_value: ParserArray128_u8
+    name_storage_0 := *name_storage_0_value
     copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (declaration).name, 0)
     {
         i: s32 = 0
@@ -1036,12 +1024,10 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
     target_storage_0 := cast(*ParserArray1024_u8)AllocateOrExit(size_of(ParserArray1024_u8))
     defer CompilerFree(cast(*void)target_storage_0)
     memset(cast(*void)target_storage_0, 0, size_of(ParserArray1024_u8))
-    name_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)name_storage_1)
-    memset(cast(*void)name_storage_1, 0, size_of(ParserArray128_u8))
-    symbol_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)symbol_storage_2)
-    memset(cast(*void)symbol_storage_2, 0, size_of(ParserArray128_u8))
+    name_storage_1_value: ParserArray128_u8
+    name_storage_1 := *name_storage_1_value
+    symbol_storage_2_value: ParserArray128_u8
+    symbol_storage_2 := *symbol_storage_2_value
     resolved: Declaration.ForeignTarget = Declaration.ResolveForeignTarget(declaration, declaration_text(library_target), S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((target_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(ParserArray1024_u8) - cast(usize)(1))))), cast(s64)(128))
     check_declaration_error(cast(Declaration.DeclarationError)((resolved).error), span)
     if (cast(u64)(cast(u64)((resolved).count)) >= cast(u64)(cast(usize)size_of(ParserArray1024_u8))) {
@@ -1069,9 +1055,8 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
     }
     imp: *IR.ZirImport = ModuleAddImport(module, cast(IR.ZirImportKind)(3), cast(*u8)(*((name_storage_1[0]).items)), (ifx ((target_storage_0[0]).items[0] != 0) then cast(*u8)(*((target_storage_0[0]).items)) else cast(*u8)(*((name_storage_1[0]).items))), line, 1, span)
     if (imp != cast(*IR.ZirImport)((null))) {
-        parsed_name_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-        defer CompilerFree(cast(*void)parsed_name_storage_3)
-        memset(cast(*void)parsed_name_storage_3, 0, size_of(ParserArray128_u8))
+        parsed_name_storage_3_value: ParserArray128_u8
+        parsed_name_storage_3 := *parsed_name_storage_3_value
         (imp).is_public = scope_public
         (imp).is_package_private = scope_package
         parse_function_header(cast(*u8)(*((parsed_name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((imp).args)), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*((imp).return_type)), cast(usize)size_of(ParserArray128_u8), line)
@@ -1329,12 +1314,10 @@ declare_multiple_results :: (module: *IR.ZirModule, name: *u8, ret: *u8, ret_siz
     if !((results).count != 0) {
         return 0
     }
-    record_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)record_storage_0)
-    memset(cast(*void)record_storage_0, 0, size_of(ParserArray128_u8))
-    parameters_storage_1 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-    defer CompilerFree(cast(*void)parameters_storage_1)
-    memset(cast(*void)parameters_storage_1, 0, size_of(ParserArray128_u8))
+    record_storage_0_value: ParserArray128_u8
+    record_storage_0 := *record_storage_0_value
+    parameters_storage_1_value: ParserArray128_u8
+    parameters_storage_1 := *parameters_storage_1_value
     record_size: s64 = Declaration.ResultsRecord(results, S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((record_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(ParserArray128_u8) - cast(usize)(1))))))
     if (cast(usize)(record_size) >= cast(usize)size_of(ParserArray128_u8)) {
         die_at(span, ParserCString("the result types of %s are too long to combine"), name)

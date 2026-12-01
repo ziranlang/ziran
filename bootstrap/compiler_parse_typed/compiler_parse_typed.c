@@ -667,32 +667,31 @@ compiler_parse_typed_enum_member_spelling(ZirType* enumeration, int64_t value, u
         if (!loop_62) {
             break;
         }
-        void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-        ParserArray128_u8* member_storage_0 = (ParserArray128_u8*)(value_0);
-        zir_foreign_compiler_parse_typed__memset((void*)(member_storage_0), 0, sizeof(ParserArray128_u8));
+        ParserArray128_u8 member_storage_0_value = {0};
+        ParserArray128_u8* member_storage_0 = &(member_storage_0_value);
         size_t length = (size_t)(0LL);
         int64_t member_value = 0;
         while (true) {
-            bool value_1 = (int32_t)((int8_t)(cursor[0])) == 44;
-            bool loop_63 = value_1 || zir_foreign_compiler_parse_typed__isspace((int32_t)(cursor[0])) != 0;
+            bool value_0 = (int32_t)((int8_t)(cursor[0])) == 44;
+            bool loop_63 = value_0 || zir_foreign_compiler_parse_typed__isspace((int32_t)(cursor[0])) != 0;
             if (!loop_63) {
                 break;
             }
             compiler_parse_s14_types_S14ParserPost5(&(cursor));
         }
         while (true) {
-            bool value_2 = zir_foreign_compiler_parse_typed__isalnum((int32_t)(cursor[0])) != 0;
-            bool loop_64 = (value_2 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8));
+            bool value_1 = zir_foreign_compiler_parse_typed__isalnum((int32_t)(cursor[0])) != 0;
+            bool loop_64 = (value_1 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8));
             if (!loop_64) {
                 break;
             }
-            size_t value_3 = compiler_parse_s14_types_S14ParserPost2(&(length));
-            uint8_t* value_4 = &(((member_storage_0[0]).items)[value_3]);
-            uint8_t* value_5 = compiler_parse_s14_types_S14ParserPost5(&(cursor));
-            (*value_4) = value_5[0];
+            size_t value_2 = compiler_parse_s14_types_S14ParserPost2(&(length));
+            uint8_t* value_3 = &(((member_storage_0[0]).items)[value_2]);
+            uint8_t* value_4 = compiler_parse_s14_types_S14ParserPost5(&(cursor));
+            (*value_3) = value_4[0];
         }
-        uint8_t* value_6 = &(((member_storage_0[0]).items)[length]);
-        (*value_6) = 0;
+        uint8_t* value_5 = &(((member_storage_0[0]).items)[length]);
+        (*value_5) = 0;
         while (true) {
             bool loop_65 = cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10;
             if (!loop_65) {
@@ -700,17 +699,14 @@ compiler_parse_typed_enum_member_spelling(ZirType* enumeration, int64_t value, u
             }
             compiler_parse_s14_types_S14ParserPost5(&(cursor));
         }
-        bool value_7 = length != 0;
-        bool value_8 = value_7 && zir_foreign_compiler_parse_typed__EnumMemberValue(enumeration, (uint8_t*)(&((member_storage_0[0]).items)), &(member_value)) != 0;
-        if (value_8 && member_value == value) {
-            uint8_t* value_9 = out;
-            size_t value_10 = size;
-            zir_foreign_compiler_parse_typed__snprintf(value_9, value_10, compiler_parse_types_ParserCString(StringLiteral("%s.%s")), (uint8_t*)(&(enumeration->name)), (uint8_t*)(&((member_storage_0[0]).items)));
-            int32_t cleanup_return_0 = 1;
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(member_storage_0));
-            return cleanup_return_0;
+        bool value_6 = length != 0;
+        bool value_7 = value_6 && zir_foreign_compiler_parse_typed__EnumMemberValue(enumeration, (uint8_t*)(&((member_storage_0[0]).items)), &(member_value)) != 0;
+        if (value_7 && member_value == value) {
+            uint8_t* value_8 = out;
+            size_t value_9 = size;
+            zir_foreign_compiler_parse_typed__snprintf(value_8, value_9, compiler_parse_types_ParserCString(StringLiteral("%s.%s")), (uint8_t*)(&(enumeration->name)), (uint8_t*)(&((member_storage_0[0]).items)));
+            return 1;
         }
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(member_storage_0));
     }
     return 0;
 }
@@ -772,36 +768,33 @@ compiler_parse_typed_compile_store_leave_in_state(EvaluationState* evaluation)
 static int32_t
 compiler_parse_typed_compile_marker(CompileValue* value, int32_t kind, int32_t index)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray32_u8));
-    ParserArray32_u8* text_storage_0 = (ParserArray32_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(text_storage_0), 0, sizeof(ParserArray32_u8));
+    ParserArray32_u8 text_storage_0_value = {0};
+    ParserArray32_u8* text_storage_0 = &(text_storage_0_value);
     int32_t separator = 31;
-    int32_t value_1 = 0;
+    int32_t value_0 = 0;
     if (kind == 5) {
-        value_1 = 66;
+        value_0 = 66;
     } else {
-        value_1 = 80;
+        value_0 = 80;
     }
-    int32_t marker = value_1;
-    uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("\"%c%c%d%c\""));
-    zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((text_storage_0[0]).items)), sizeof(ParserArray32_u8), value_2, separator, marker, index, separator);
-    int32_t* value_3 = &(value->kind);
-    (*value_3) = kind;
-    int64_t* value_4 = &(value->integer);
-    (*value_4) = (int64_t)(index);
-    uint8_t* value_5 = (void *)0;
+    int32_t marker = value_0;
+    uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("\"%c%c%d%c\""));
+    zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((text_storage_0[0]).items)), sizeof(ParserArray32_u8), value_1, separator, marker, index, separator);
+    int32_t* value_2 = &(value->kind);
+    (*value_2) = kind;
+    int64_t* value_3 = &(value->integer);
+    (*value_3) = (int64_t)(index);
+    uint8_t* value_4 = (void *)0;
     if ((uint32_t)(kind) == 5) {
-        uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("Vec(u8)"));
-        value_5 = value_6;
+        uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("Vec(u8)"));
+        value_4 = value_5;
     } else {
-        uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral(""));
-        value_5 = value_7;
+        uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral(""));
+        value_4 = value_6;
     }
-    zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&(value->type.items)), (size_t)(sizeof(ParserArray128_u8)), value_5);
+    zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&(value->type.items)), (size_t)(sizeof(ParserArray128_u8)), value_4);
     zir_foreign_compiler_parse_typed__compile_set_literal(value, (uint8_t*)(&((text_storage_0[0]).items)));
-    int32_t cleanup_return_0 = 1;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(text_storage_0));
-    return cleanup_return_0;
+    return 1;
 }
 
 static int32_t
@@ -1213,30 +1206,27 @@ compiler_parse_typed_compile_compiler_value(uint8_t* member, CompileValue* resul
                         uint8_t* value_15 = member;
                         bool value_16 = zir_foreign_compiler_parse_typed__strcmp(value_15, compiler_parse_types_ParserCString(StringLiteral("Options"))) != 0;
                         if (!value_16) {
-                            void* value_17 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray160_u8));
-                            ParserArray160_u8* literal_storage_1 = (ParserArray160_u8*)(value_17);
-                            zir_foreign_compiler_parse_typed__memset((void*)(literal_storage_1), 0, sizeof(ParserArray160_u8));
-                            uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral("\"%s\""));
-                            uint8_t* value_19 = (void *)0;
+                            ParserArray160_u8 literal_storage_1_value = {0};
+                            ParserArray160_u8* literal_storage_1 = &(literal_storage_1_value);
+                            uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("\"%s\""));
+                            uint8_t* value_18 = (void *)0;
                             if (((uint8_t*)(facts_storage_0[0]).options) != ((void *)0)) {
-                                value_19 = (uint8_t*)(facts_storage_0[0]).options;
+                                value_18 = (uint8_t*)(facts_storage_0[0]).options;
                             } else {
-                                uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral(""));
-                                value_19 = value_20;
+                                uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral(""));
+                                value_18 = value_19;
                             }
-                            int32_t written = zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((literal_storage_1[0]).items)), (size_t)(sizeof(ParserArray160_u8)), value_18, value_19);
+                            int32_t written = zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((literal_storage_1[0]).items)), (size_t)(sizeof(ParserArray160_u8)), value_17, value_18);
                             if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray160_u8))) {
                                 int32_t cleanup_return_0 = 0;
-                                zir_foreign_compiler_parse_typed__CompilerFree((void*)(literal_storage_1));
                                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(facts_storage_0));
                                 return cleanup_return_0;
                             }
-                            int32_t* value_21 = &(result->kind);
-                            (*value_21) = 3;
+                            int32_t* value_20 = &(result->kind);
+                            (*value_20) = 3;
                             zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&(result->type.items)), (size_t)(sizeof(ParserArray128_u8)), compiler_parse_types_ParserCString(StringLiteral("string")));
                             zir_foreign_compiler_parse_typed__compile_set_literal(result, (uint8_t*)(&((literal_storage_1[0]).items)));
                             int32_t cleanup_return_1 = 1;
-                            zir_foreign_compiler_parse_typed__CompilerFree((void*)(literal_storage_1));
                             zir_foreign_compiler_parse_typed__CompilerFree((void*)(facts_storage_0));
                             return cleanup_return_1;
                         } else {
@@ -1249,10 +1239,10 @@ compiler_parse_typed_compile_compiler_value(uint8_t* member, CompileValue* resul
             }
         }
     }
-    int32_t* value_22 = &(result->kind);
-    (*value_22) = 1;
-    int64_t* value_23 = &(result->integer);
-    (*value_23) = value;
+    int32_t* value_21 = &(result->kind);
+    (*value_21) = 1;
+    int64_t* value_22 = &(result->integer);
+    (*value_22) = value;
     zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&(result->type.items)), (size_t)(sizeof(ParserArray128_u8)), type);
     int32_t cleanup_return_3 = zir_foreign_compiler_parse_typed__compile_value_literal(result);
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(facts_storage_0));
@@ -1557,46 +1547,39 @@ compiler_parse_typed_compile_reference_to_in_state(EvaluationState* evaluation, 
                     zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&(result->type.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(binding->type.items)));
                     return 1;
                 }
-                void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-                ParserArray128_u8* element_storage_0 = (ParserArray128_u8*)(value_0);
-                zir_foreign_compiler_parse_typed__memset((void*)(element_storage_0), 0, sizeof(ParserArray128_u8));
+                ParserArray128_u8 element_storage_0_value = {0};
+                ParserArray128_u8* element_storage_0 = &(element_storage_0_value);
                 int32_t capacity = 0;
-                bool value_1 = !(pointer != 0);
-                bool value_2 = value_1;
-                if (value_2) {
-                    bool value_3 = zir_foreign_compiler_parse_typed__ArrayElementType((uint8_t*)(&(binding->type.items)), (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
-                    value_2 = !value_3;
+                bool value_0 = !(pointer != 0);
+                bool value_1 = value_0;
+                if (value_1) {
+                    bool value_2 = zir_foreign_compiler_parse_typed__ArrayElementType((uint8_t*)(&(binding->type.items)), (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
+                    value_1 = !value_2;
                 }
-                if (value_2) {
-                    int32_t cleanup_return_0 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-                    return cleanup_return_0;
+                if (value_1) {
+                    return 0;
                 }
-                bool value_4 = compiler_parse_typed_compile_new_reference_in_state(evaluation, result, body, body->serials[i]) != 0;
-                if (!value_4) {
-                    int32_t cleanup_return_1 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-                    return cleanup_return_1;
+                bool value_3 = compiler_parse_typed_compile_new_reference_in_state(evaluation, result, body, body->serials[i]) != 0;
+                if (!value_3) {
+                    return 0;
                 }
-                uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("%s%s"));
-                uint8_t* value_6 = (void *)0;
+                uint8_t* value_4 = compiler_parse_types_ParserCString(StringLiteral("%s%s"));
+                uint8_t* value_5 = (void *)0;
                 if (pointer != 0) {
-                    uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("*"));
-                    value_6 = value_7;
+                    uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("*"));
+                    value_5 = value_6;
                 } else {
-                    uint8_t* value_8 = compiler_parse_types_ParserCString(StringLiteral("[]"));
-                    value_6 = value_8;
+                    uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("[]"));
+                    value_5 = value_7;
                 }
-                uint8_t* value_9 = (void *)0;
+                uint8_t* value_8 = (void *)0;
                 if (pointer != 0) {
-                    value_9 = (uint8_t*)(&(binding->type.items));
+                    value_8 = (uint8_t*)(&(binding->type.items));
                 } else {
-                    value_9 = (uint8_t*)(&((element_storage_0[0]).items));
+                    value_8 = (uint8_t*)(&((element_storage_0[0]).items));
                 }
-                zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&(result->type.items)), (size_t)(sizeof(ParserArray128_u8)), value_5, value_6, value_9);
-                int32_t cleanup_return_2 = 1;
-                zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-                return cleanup_return_2;
+                zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&(result->type.items)), (size_t)(sizeof(ParserArray128_u8)), value_4, value_5, value_8);
+                return 1;
             }
             zir_loop_continue_1: ;
         }
@@ -3367,45 +3350,41 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
             return cleanup_return_67;
         } else if (choice_77 == ((ZirExprKind)(5))) {
-            void* value_383 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-            ParserArray128_u8* name_storage_3 = (ParserArray128_u8*)(value_383);
-            zir_foreign_compiler_parse_typed__memset((void*)(name_storage_3), 0, sizeof(ParserArray128_u8));
+            ParserArray128_u8 name_storage_3_value = {0};
+            ParserArray128_u8* name_storage_3 = &(name_storage_3_value);
             int32_t count = 0;
             zir_foreign_compiler_parse_typed__copy_text((uint8_t*)(&((name_storage_3[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)expression->name);
-            bool value_384 = zir_foreign_compiler_parse_typed__strcmp((uint8_t*)(&((name_storage_3[0]).items)), compiler_parse_types_ParserCString(StringLiteral("defined"))) != 0;
-            if (!value_384) {
+            bool value_383 = zir_foreign_compiler_parse_typed__strcmp((uint8_t*)(&((name_storage_3[0]).items)), compiler_parse_types_ParserCString(StringLiteral("defined"))) != 0;
+            if (!value_383) {
                 int32_t probe_name = expression->first_child;
                 if (probe_name < 0 || (int32_t)(((ZirExprKind)((probe->exprs[probe_name]).kind))) != 1 || (probe->exprs[probe_name]).next_sibling >= 0) {
                     int32_t cleanup_return_68 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
                     return cleanup_return_68;
                 }
-                int32_t* value_385 = &(result->kind);
-                (*value_385) = 1;
-                int64_t* value_386 = &(result->integer);
-                int32_t value_387 = compiler_parse_typed_compile_name_defined_in_state(evaluation, module, path, (uint8_t*)(probe->exprs[probe_name]).name);
-                (*value_386) = (int64_t)(value_387);
+                int32_t* value_384 = &(result->kind);
+                (*value_384) = 1;
+                int64_t* value_385 = &(result->integer);
+                int32_t value_386 = compiler_parse_typed_compile_name_defined_in_state(evaluation, module, path, (uint8_t*)(probe->exprs[probe_name]).name);
+                (*value_385) = (int64_t)(value_386);
                 int32_t cleanup_return_69 = zir_foreign_compiler_parse_typed__compile_value_literal(result);
-                zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
                 return cleanup_return_69;
             }
             if (!(((name_storage_3[0]).items)[0] != 0) && expression->left >= 0) {
                 ZirExpr* callee = (ZirExpr*)(((size_t)(probe->exprs) + ((size_t)(expression->left) * sizeof(ZirExpr))));
-                bool value_388 = (int32_t)(((ZirExprKind)(callee->kind))) != 8 || callee->left < 0 || (int32_t)(((ZirExprKind)((probe->exprs[callee->left]).kind))) != 1;
+                bool value_387 = (int32_t)(((ZirExprKind)(callee->kind))) != 8 || callee->left < 0 || (int32_t)(((ZirExprKind)((probe->exprs[callee->left]).kind))) != 1;
+                bool value_388 = value_387;
                 bool value_389 = value_388;
-                bool value_390 = value_389;
-                if (!value_390) {
-                    uint8_t* value_391 = compiler_parse_types_ParserCString(StringLiteral("%s.%s"));
-                    bool value_392 = zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((name_storage_3[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_391, (uint8_t*)(probe->exprs[callee->left]).name, (uint8_t*)callee->name) >= (int32_t)((size_t)(sizeof(ParserArray128_u8)));
-                    value_390 = value_392;
+                if (!value_389) {
+                    uint8_t* value_390 = compiler_parse_types_ParserCString(StringLiteral("%s.%s"));
+                    bool value_391 = zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((name_storage_3[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_390, (uint8_t*)(probe->exprs[callee->left]).name, (uint8_t*)callee->name) >= (int32_t)((size_t)(sizeof(ParserArray128_u8)));
+                    value_389 = value_391;
                 }
-                if (value_390) {
+                if (value_389) {
                     int32_t cleanup_return_70 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
                     return cleanup_return_70;
@@ -3419,36 +3398,35 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
                         break;
                     }
                     if (count < 16) {
-                        CompileValue* value_393 = (CompileValue*)(((size_t)((CompileValue*)(&(buffers->args.items))) + ((size_t)(count) * sizeof(CompileValue))));
+                        CompileValue* value_392 = (CompileValue*)(((size_t)((CompileValue*)(&(buffers->args.items))) + ((size_t)(count) * sizeof(CompileValue))));
                         {
-                            CompileValue* value_395 = value_393;
-                            int32_t* value_396 = &(value_395->kind);
-                            (*value_396) = 0;
-                            int64_t* value_397 = &(value_395->integer);
-                            (*value_397) = 0LL;
-                            double* value_398 = &(value_395->real);
-                            (*value_398) = (double)(0LL);
-                            uint8_t* value_399 = &(value_395->type.items[0]);
-                            (*value_399) = 0;
-                            uint8_t** value_400 = &(value_395->kept);
-                            (*value_400) = (void *)0;
-                            uint8_t* value_401 = &(value_395->spelling.items[0]);
-                            (*value_401) = 0;
-                            ZirModule** value_402 = &(value_395->type_owner);
-                            (*value_402) = (void *)0;
+                            CompileValue* value_394 = value_392;
+                            int32_t* value_395 = &(value_394->kind);
+                            (*value_395) = 0;
+                            int64_t* value_396 = &(value_394->integer);
+                            (*value_396) = 0LL;
+                            double* value_397 = &(value_394->real);
+                            (*value_397) = (double)(0LL);
+                            uint8_t* value_398 = &(value_394->type.items[0]);
+                            (*value_398) = 0;
+                            uint8_t** value_399 = &(value_394->kept);
+                            (*value_399) = (void *)0;
+                            uint8_t* value_400 = &(value_394->spelling.items[0]);
+                            (*value_400) = 0;
+                            ZirModule** value_401 = &(value_394->type_owner);
+                            (*value_401) = (void *)0;
                         }
-                        uint8_t* value_403 = &(((buffers->names.items[count]).items)[0]);
-                        (*value_403) = 0;
+                        uint8_t* value_402 = &(((buffers->names.items[count]).items)[0]);
+                        (*value_402) = 0;
                     }
-                    bool value_404 = count == 16;
-                    bool value_405 = value_404;
-                    if (!value_405) {
-                        bool value_406 = private_parse_evaluate_typed_node_in_state(evaluation, probe, child, module, path, (int32_t)((uint32_t)depth + 1u), fuel, (CompileValue*)(((size_t)((CompileValue*)(&(buffers->args.items))) + ((size_t)(count) * sizeof(CompileValue))))) != 0;
-                        value_405 = !value_406;
+                    bool value_403 = count == 16;
+                    bool value_404 = value_403;
+                    if (!value_404) {
+                        bool value_405 = private_parse_evaluate_typed_node_in_state(evaluation, probe, child, module, path, (int32_t)((uint32_t)depth + 1u), fuel, (CompileValue*)(((size_t)((CompileValue*)(&(buffers->args.items))) + ((size_t)(count) * sizeof(CompileValue))))) != 0;
+                        value_404 = !value_405;
                     }
-                    if (value_405) {
+                    if (value_404) {
                         int32_t cleanup_return_71 = 0;
-                        zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
                         zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
                         zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
                         return cleanup_return_71;
@@ -3461,20 +3439,18 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
             int32_t builtin = compiler_parse_typed_compile_builder_call_in_state(evaluation, (uint8_t*)(&((name_storage_3[0]).items)), (CompileValue*)(&(buffers->args.items)), count, result);
             if (builtin >= 0) {
                 int32_t cleanup_return_72 = builtin;
-                zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
                 return cleanup_return_72;
             }
-            ZirSourceSpan value_407 = {0};
+            ZirSourceSpan value_406 = {0};
             if (expression->left >= 0) {
-                value_407 = (probe->exprs[expression->left]).span;
+                value_406 = (probe->exprs[expression->left]).span;
             } else {
-                value_407 = expression->span;
+                value_406 = expression->span;
             }
-            ZirSourceSpan call_span = value_407;
+            ZirSourceSpan call_span = value_406;
             int32_t cleanup_return_73 = compiler_parse_typed_evaluate_typed_function_in_state(evaluation, module, (uint8_t*)(&((name_storage_3[0]).items)), call_span, (CompileValue*)(&(buffers->args.items)), (ParserArray128_u8*)(&(buffers->names.items)), count, (int32_t)((uint32_t)depth + 1u), fuel, result);
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(name_storage_3));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(left_storage_0));
             return cleanup_return_73;
@@ -4225,21 +4201,18 @@ compiler_parse_typed_typed_local_index(TypedBody* body, uint8_t* name)
 static int32_t
 compiler_parse_typed_zero_array_literal(uint8_t* type, CompileText* out)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* element_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(element_storage_0), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 element_storage_0_value = {0};
+    ParserArray128_u8* element_storage_0 = &(element_storage_0_value);
     int32_t capacity = 0;
-    bool value_1 = zir_foreign_compiler_parse_typed__ArrayElementType(type, (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
-    bool value_2 = !value_1 || capacity < 1;
-    bool value_3 = value_2;
-    if (!value_3) {
-        bool value_4 = zir_foreign_compiler_parse_typed__eval_integer_type((uint8_t*)(&((element_storage_0[0]).items)), 0LL) != 0;
-        value_3 = !value_4;
+    bool value_0 = zir_foreign_compiler_parse_typed__ArrayElementType(type, (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
+    bool value_1 = !value_0 || capacity < 1;
+    bool value_2 = value_1;
+    if (!value_2) {
+        bool value_3 = zir_foreign_compiler_parse_typed__eval_integer_type((uint8_t*)(&((element_storage_0[0]).items)), 0LL) != 0;
+        value_2 = !value_3;
     }
-    if (value_3) {
-        int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_0;
+    if (value_2) {
+        return 0;
     }
     zir_foreign_compiler_parse_typed__compile_text_put(out, (uint8_t*)(&((element_storage_0[0]).items)));
     zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(".[")));
@@ -4250,26 +4223,24 @@ compiler_parse_typed_zero_array_literal(uint8_t* type, CompileText* out)
             if (!loop_87) {
                 break;
             }
-            uint8_t* value_5 = (void *)0;
+            uint8_t* value_4 = (void *)0;
             if (i != 0) {
-                uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral(", 0"));
-                value_5 = value_6;
+                uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral(", 0"));
+                value_4 = value_5;
             } else {
-                uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("0"));
-                value_5 = value_7;
+                uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("0"));
+                value_4 = value_6;
             }
-            zir_foreign_compiler_parse_typed__compile_text_put(out, value_5);
+            zir_foreign_compiler_parse_typed__compile_text_put(out, value_4);
             compiler_parse_s14_types_S14ParserPost1(&(i));
         }
     }
     zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("]")));
-    int32_t value_8 = 0;
+    int32_t value_7 = 0;
     if (!(out->failed != 0)) {
-        value_8 = 1;
+        value_7 = 1;
     }
-    int32_t cleanup_return_1 = value_8;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-    return cleanup_return_1;
+    return value_7;
 }
 
 static int64_t
@@ -4650,56 +4621,52 @@ compiler_parse_typed_compile_literal_member_in_state(EvaluationState* evaluation
 static int32_t
 compiler_parse_typed_compile_literal_index_in_state(EvaluationState* evaluation, CompileValue* compound, int64_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* element_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(element_storage_0), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 element_storage_0_value = {0};
+    ParserArray128_u8* element_storage_0 = &(element_storage_0_value);
     int32_t capacity = 0;
-    bool value_1 = zir_foreign_compiler_parse_typed__ArrayElementType((uint8_t*)(&(compound->type.items)), (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
-    if (!value_1 || index < 0LL || index >= (int64_t)(capacity)) {
-        int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_0;
+    bool value_0 = zir_foreign_compiler_parse_typed__ArrayElementType((uint8_t*)(&(compound->type.items)), (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
+    if (!value_0 || index < 0LL || index >= (int64_t)(capacity)) {
+        return 0;
     }
-    void* value_2 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-    CompileText* text_storage_1 = (CompileText*)(value_2);
+    void* value_1 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+    CompileText* text_storage_1 = (CompileText*)(value_1);
     zir_foreign_compiler_parse_typed__memset((void*)(text_storage_1), 0, sizeof(CompileText));
-    CompileText* value_3 = &(text_storage_1[0]);
-    (*value_3) = (CompileText){0};
-    uint8_t* value_4 = (void *)0;
+    CompileText* value_2 = &(text_storage_1[0]);
+    (*value_2) = (CompileText){0};
+    uint8_t* value_3 = (void *)0;
     {
-        CompileValue* value_6 = compound;
-        uint8_t* value_7 = (void *)0;
-        if (value_6->kept != (uint8_t*)(((void *)0))) {
-            value_7 = value_6->kept;
+        CompileValue* value_5 = compound;
+        uint8_t* value_6 = (void *)0;
+        if (value_5->kept != (uint8_t*)(((void *)0))) {
+            value_6 = value_5->kept;
         } else {
-            value_7 = (uint8_t*)(&(value_6->spelling.items));
+            value_6 = (uint8_t*)(&(value_5->spelling.items));
         }
-        value_4 = value_7;
+        value_3 = value_6;
     }
-    int32_t found = compiler_parse_typed_array_element_text(value_4, index, &(text_storage_1[0]));
-    bool value_8 = found != 0;
-    bool value_9 = value_8;
-    if (value_9) {
-        EvaluationState* value_10 = evaluation;
-        ZirModule* value_11 = module;
-        ZirConsts* value_12 = evaluation->evaluation_names;
-        uint8_t* value_13 = (text_storage_1[0]).data;
-        ZirSourceSpan value_14 = zir_foreign_compiler_parse_typed__Span(path, 1, 1);
-        bool value_15 = private_parse_evaluate_typed_expression_in_state(value_10, value_11, value_12, value_13, value_14, (int32_t)((uint32_t)depth + 1u), fuel, result) != 0;
-        value_9 = value_15;
+    int32_t found = compiler_parse_typed_array_element_text(value_3, index, &(text_storage_1[0]));
+    bool value_7 = found != 0;
+    bool value_8 = value_7;
+    if (value_8) {
+        EvaluationState* value_9 = evaluation;
+        ZirModule* value_10 = module;
+        ZirConsts* value_11 = evaluation->evaluation_names;
+        uint8_t* value_12 = (text_storage_1[0]).data;
+        ZirSourceSpan value_13 = zir_foreign_compiler_parse_typed__Span(path, 1, 1);
+        bool value_14 = private_parse_evaluate_typed_expression_in_state(value_9, value_10, value_11, value_12, value_13, (int32_t)((uint32_t)depth + 1u), fuel, result) != 0;
+        value_8 = value_14;
     }
-    bool value_16 = value_9;
-    bool value_17 = value_16 && zir_foreign_compiler_parse_typed__compile_type_value((uint8_t*)(&((element_storage_0[0]).items)), result) != 0;
-    int32_t value_18 = 0;
-    if (value_17) {
-        value_18 = 1;
+    bool value_15 = value_8;
+    bool value_16 = value_15 && zir_foreign_compiler_parse_typed__compile_type_value((uint8_t*)(&((element_storage_0[0]).items)), result) != 0;
+    int32_t value_17 = 0;
+    if (value_16) {
+        value_17 = 1;
     }
-    int32_t ok = value_18;
+    int32_t ok = value_17;
     zir_foreign_compiler_parse_typed__CompilerFree((void*)((text_storage_1[0]).data));
-    int32_t cleanup_return_1 = ok;
+    int32_t cleanup_return_0 = ok;
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(text_storage_1));
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-    return cleanup_return_1;
+    return cleanup_return_0;
 }
 
 static bool
@@ -4739,137 +4706,124 @@ private_parse_compile_type_value_at(ZirModule* module, uint8_t* type, CompileVal
 static int32_t
 compiler_parse_typed_zero_value_literal_in_state(EvaluationState* evaluation, ZirModule* module, uint8_t* type, CompileText* out, int32_t depth)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* element_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(element_storage_0), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 element_storage_0_value = {0};
+    ParserArray128_u8* element_storage_0 = &(element_storage_0_value);
     int32_t capacity = 0;
     if (depth > 16) {
-        int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_0;
+        return 0;
     }
-    bool value_1 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("float32"))) != 0;
-    bool value_2 = !value_1;
-    if (!value_2) {
-        bool value_3 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("float64"))) != 0;
-        value_2 = !value_3;
+    bool value_0 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("float32"))) != 0;
+    bool value_1 = !value_0;
+    if (!value_1) {
+        bool value_2 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("float64"))) != 0;
+        value_1 = !value_2;
     }
-    if (value_2) {
+    if (value_1) {
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("0.0")));
-        int32_t value_4 = 0;
+        int32_t value_3 = 0;
         if (!(out->failed != 0)) {
-            value_4 = 1;
+            value_3 = 1;
         }
-        int32_t cleanup_return_1 = value_4;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_1;
+        return value_3;
     }
-    bool value_5 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("bool"))) != 0;
-    if (!value_5) {
+    bool value_4 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("bool"))) != 0;
+    if (!value_4) {
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("false")));
+        int32_t value_5 = 0;
+        if (!(out->failed != 0)) {
+            value_5 = 1;
+        }
+        return value_5;
+    }
+    if (compiler_parse_typed_ScalarWidth(type) != 0) {
+        zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("0")));
         int32_t value_6 = 0;
         if (!(out->failed != 0)) {
             value_6 = 1;
         }
-        int32_t cleanup_return_2 = value_6;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_2;
+        return value_6;
     }
-    if (compiler_parse_typed_ScalarWidth(type) != 0) {
-        zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("0")));
-        int32_t value_7 = 0;
-        if (!(out->failed != 0)) {
-            value_7 = 1;
-        }
-        int32_t cleanup_return_3 = value_7;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_3;
-    }
-    bool value_8 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("string"))) != 0;
-    if (!value_8) {
+    bool value_7 = zir_foreign_compiler_parse_typed__strcmp(type, compiler_parse_types_ParserCString(StringLiteral("string"))) != 0;
+    if (!value_7) {
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("\"\"")));
-        int32_t value_9 = 0;
+        int32_t value_8 = 0;
         if (!(out->failed != 0)) {
-            value_9 = 1;
+            value_8 = 1;
         }
-        int32_t cleanup_return_4 = value_9;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_4;
+        return value_8;
     }
     if (compiler_parse_typed_compile_builder_type(module, type)) {
-        void* value_10 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
-        CompileValue* builder_storage_1 = (CompileValue*)(value_10);
+        void* value_9 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
+        CompileValue* builder_storage_1 = (CompileValue*)(value_9);
         zir_foreign_compiler_parse_typed__memset((void*)(builder_storage_1), 0, sizeof(CompileValue));
-        CompileValue* value_11 = &(builder_storage_1[0]);
+        CompileValue* value_10 = &(builder_storage_1[0]);
         {
-            CompileValue* value_13 = value_11;
-            int32_t* value_14 = &(value_13->kind);
-            (*value_14) = 0;
-            int64_t* value_15 = &(value_13->integer);
-            (*value_15) = 0LL;
-            double* value_16 = &(value_13->real);
-            (*value_16) = (double)(0LL);
-            uint8_t* value_17 = &(value_13->type.items[0]);
-            (*value_17) = 0;
-            uint8_t** value_18 = &(value_13->kept);
-            (*value_18) = (void *)0;
-            uint8_t* value_19 = &(value_13->spelling.items[0]);
-            (*value_19) = 0;
-            ZirModule** value_20 = &(value_13->type_owner);
-            (*value_20) = (void *)0;
+            CompileValue* value_12 = value_10;
+            int32_t* value_13 = &(value_12->kind);
+            (*value_13) = 0;
+            int64_t* value_14 = &(value_12->integer);
+            (*value_14) = 0LL;
+            double* value_15 = &(value_12->real);
+            (*value_15) = (double)(0LL);
+            uint8_t* value_16 = &(value_12->type.items[0]);
+            (*value_16) = 0;
+            uint8_t** value_17 = &(value_12->kept);
+            (*value_17) = (void *)0;
+            uint8_t* value_18 = &(value_12->spelling.items[0]);
+            (*value_18) = 0;
+            ZirModule** value_19 = &(value_12->type_owner);
+            (*value_19) = (void *)0;
         }
-        bool value_21 = compiler_parse_typed_compile_new_builder_in_state(evaluation, &(builder_storage_1[0])) != 0;
-        if (!value_21) {
-            int32_t cleanup_return_5 = 0;
+        bool value_20 = compiler_parse_typed_compile_new_builder_in_state(evaluation, &(builder_storage_1[0])) != 0;
+        if (!value_20) {
+            int32_t cleanup_return_0 = 0;
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(builder_storage_1));
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-            return cleanup_return_5;
+            return cleanup_return_0;
         }
-        CompileValue* value_22 = &(builder_storage_1[0]);
-        uint8_t* value_23 = (void *)0;
+        CompileValue* value_21 = &(builder_storage_1[0]);
+        uint8_t* value_22 = (void *)0;
         {
-            CompileValue* value_25 = value_22;
-            uint8_t* value_26 = (void *)0;
-            if (value_25->kept != (uint8_t*)(((void *)0))) {
-                value_26 = value_25->kept;
+            CompileValue* value_24 = value_21;
+            uint8_t* value_25 = (void *)0;
+            if (value_24->kept != (uint8_t*)(((void *)0))) {
+                value_25 = value_24->kept;
             } else {
-                value_26 = (uint8_t*)(&(value_25->spelling.items));
+                value_25 = (uint8_t*)(&(value_24->spelling.items));
             }
-            value_23 = value_26;
+            value_22 = value_25;
         }
-        zir_foreign_compiler_parse_typed__compile_text_put(out, value_23);
-        int32_t value_27 = 0;
+        zir_foreign_compiler_parse_typed__compile_text_put(out, value_22);
+        int32_t value_26 = 0;
         if (!(out->failed != 0)) {
-            value_27 = 1;
+            value_26 = 1;
         }
-        int32_t cleanup_return_6 = value_27;
+        int32_t cleanup_return_1 = value_26;
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(builder_storage_1));
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_6;
+        return cleanup_return_1;
     }
     if (zir_foreign_compiler_parse_typed__ArrayElementType(type, (uint8_t*)(&((element_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0) {
-        void* value_28 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-        CompileText* zero_storage_2 = (CompileText*)(value_28);
+        void* value_27 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+        CompileText* zero_storage_2 = (CompileText*)(value_27);
         zir_foreign_compiler_parse_typed__memset((void*)(zero_storage_2), 0, sizeof(CompileText));
-        CompileText* value_29 = &(zero_storage_2[0]);
-        (*value_29) = (CompileText){0};
-        bool value_30 = capacity >= 1;
-        bool value_31 = value_30 && compiler_parse_typed_zero_value_literal_in_state(evaluation, module, (uint8_t*)(&((element_storage_0[0]).items)), &(zero_storage_2[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
-        int32_t value_32 = 0;
-        if (value_31) {
-            value_32 = 1;
+        CompileText* value_28 = &(zero_storage_2[0]);
+        (*value_28) = (CompileText){0};
+        bool value_29 = capacity >= 1;
+        bool value_30 = value_29 && compiler_parse_typed_zero_value_literal_in_state(evaluation, module, (uint8_t*)(&((element_storage_0[0]).items)), &(zero_storage_2[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
+        int32_t value_31 = 0;
+        if (value_30) {
+            value_31 = 1;
         }
-        int32_t ok = value_32;
-        bool value_33 = ok != 0;
-        if (value_33) {
-            uint8_t* value_34 = zir_foreign_compiler_parse_typed__strchr((zero_storage_2[0]).data, 31);
-            value_33 = (value_34 != (uint8_t*)(((void *)0)));
+        int32_t ok = value_31;
+        bool value_32 = ok != 0;
+        if (value_32) {
+            uint8_t* value_33 = zir_foreign_compiler_parse_typed__strchr((zero_storage_2[0]).data, 31);
+            value_32 = (value_33 != (uint8_t*)(((void *)0)));
         }
-        int32_t value_35 = 0;
-        if (value_33) {
-            value_35 = 1;
+        int32_t value_34 = 0;
+        if (value_32) {
+            value_34 = 1;
         }
-        int32_t fresh = value_35;
+        int32_t fresh = value_34;
         if (ok != 0) {
             zir_foreign_compiler_parse_typed__compile_text_put(out, (uint8_t*)(&((element_storage_0[0]).items)));
             zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(".[")));
@@ -4884,8 +4838,8 @@ compiler_parse_typed_zero_value_literal_in_state(EvaluationState* evaluation, Zi
                         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(", ")));
                     }
                     if (fresh != 0 && i != 0) {
-                        size_t* value_36 = &((zero_storage_2[0]).used);
-                        (*value_36) = (size_t)(0LL);
+                        size_t* value_35 = &((zero_storage_2[0]).used);
+                        (*value_35) = (size_t)(0LL);
                         ok = compiler_parse_typed_zero_value_literal_in_state(evaluation, module, (uint8_t*)(&((element_storage_0[0]).items)), &(zero_storage_2[0]), (int32_t)((uint32_t)depth + 1u));
                     }
                     zir_foreign_compiler_parse_typed__compile_text_add(out, (zero_storage_2[0]).data, (zero_storage_2[0]).used);
@@ -4895,119 +4849,109 @@ compiler_parse_typed_zero_value_literal_in_state(EvaluationState* evaluation, Zi
             zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("]")));
         }
         zir_foreign_compiler_parse_typed__CompilerFree((void*)((zero_storage_2[0]).data));
-        int32_t value_37 = 0;
+        int32_t value_36 = 0;
         if (ok != 0 && !(out->failed != 0)) {
-            value_37 = 1;
+            value_36 = 1;
         }
-        int32_t cleanup_return_7 = value_37;
+        int32_t cleanup_return_2 = value_36;
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(zero_storage_2));
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_7;
+        return cleanup_return_2;
     }
     ZirModule* owner = (void *)0;
     ZirType* found = zir_foreign_compiler_parse_typed__FindType(module, type, (void *)0);
     if (found != (ZirType*)(((void *)0)) && found->is_enum != 0) {
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("0")));
-        int32_t value_38 = 0;
+        int32_t value_37 = 0;
         if (!(out->failed != 0)) {
-            value_38 = 1;
+            value_37 = 1;
         }
-        int32_t cleanup_return_8 = value_38;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-        return cleanup_return_8;
+        return value_37;
     }
     ZirType* record = compiler_parse_typed_literal_record(module, type, &(owner));
-    bool value_39 = record != (ZirType*)(((void *)0));
-    bool value_40 = value_39 && compiler_parse_typed_record_literal_in_state(evaluation, owner, record, type, (void *)0, (void *)0, (void *)0, out, (int32_t)((uint32_t)depth + 1u)) != 0;
-    int32_t value_41 = 0;
-    if (value_40) {
-        value_41 = 1;
+    bool value_38 = record != (ZirType*)(((void *)0));
+    bool value_39 = value_38 && compiler_parse_typed_record_literal_in_state(evaluation, owner, record, type, (void *)0, (void *)0, (void *)0, out, (int32_t)((uint32_t)depth + 1u)) != 0;
+    int32_t value_40 = 0;
+    if (value_39) {
+        value_40 = 1;
     }
-    int32_t cleanup_return_9 = value_41;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(element_storage_0));
-    return cleanup_return_9;
+    return value_40;
 }
 
 static int32_t
 compiler_parse_typed_record_literal_in_state(EvaluationState* evaluation, ZirModule* module, ZirType* record, uint8_t* type, uint8_t* literal, uint8_t* path, uint8_t* replacement, CompileText* out, int32_t depth)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* head_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(head_storage_0), 0, sizeof(ParserArray128_u8));
-    uint8_t* value_1 = (uint8_t*)(head_storage_0);
-    zir_foreign_compiler_parse_typed__copy_text(value_1, sizeof(ParserArray128_u8), compiler_parse_types_ParserCString(StringLiteral("")));
+    ParserArray128_u8 head_storage_0_value = {0};
+    ParserArray128_u8* head_storage_0 = &(head_storage_0_value);
+    uint8_t* value_0 = (uint8_t*)(head_storage_0);
+    zir_foreign_compiler_parse_typed__copy_text(value_0, sizeof(ParserArray128_u8), compiler_parse_types_ParserCString(StringLiteral("")));
     uint8_t* rest = (void *)0;
     ZirTypeField field = {0};
     size_t offset = (size_t)(0LL);
     int32_t ok = 1;
-    int32_t value_2 = 0;
+    int32_t value_1 = 0;
     if (path == (uint8_t*)(((void *)0))) {
-        value_2 = 1;
+        value_1 = 1;
     }
-    int32_t replaced = value_2;
+    int32_t replaced = value_1;
     if (depth > 16) {
-        int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-        return cleanup_return_0;
+        return 0;
     }
     if (path != (uint8_t*)(((void *)0))) {
         uint8_t* dot = zir_foreign_compiler_parse_typed__strchr(path, 46);
-        size_t value_3 = 0;
+        size_t value_2 = 0;
         if (dot != (uint8_t*)(((void *)0))) {
-            value_3 = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t))));
+            value_2 = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t))));
         } else {
-            size_t value_4 = zir_foreign_compiler_parse_typed__strlen(path);
-            value_3 = value_4;
+            size_t value_3 = zir_foreign_compiler_parse_typed__strlen(path);
+            value_2 = value_3;
         }
-        size_t length = value_3;
+        size_t length = value_2;
         if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
-            int32_t cleanup_return_1 = 0;
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-            return cleanup_return_1;
+            return 0;
         }
         zir_foreign_compiler_parse_typed__memcpy((void*)((uint8_t*)(&((head_storage_0[0]).items))), (void*)(path), length);
-        uint8_t* value_5 = &(((head_storage_0[0]).items)[length]);
-        (*value_5) = 0;
-        uint8_t* value_6 = (void *)0;
+        uint8_t* value_4 = &(((head_storage_0[0]).items)[length]);
+        (*value_4) = 0;
+        uint8_t* value_5 = (void *)0;
         if (dot != (uint8_t*)(((void *)0))) {
-            value_6 = (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t))));
+            value_5 = (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t))));
         } else {
-            value_6 = (void *)0;
+            value_5 = (void *)0;
         }
-        rest = value_6;
+        rest = value_5;
     }
     zir_foreign_compiler_parse_typed__compile_text_put(out, type);
     zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(".{")));
     int32_t ordinal = 0;
     while (true) {
-        bool value_7 = ok != 0 && !(out->failed != 0);
-        bool loop_97 = value_7 && zir_foreign_compiler_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
+        bool value_6 = ok != 0 && !(out->failed != 0);
+        bool loop_97 = value_6 && zir_foreign_compiler_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
         if (!loop_97) {
             break;
         }
-        void* value_8 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-        CompileText* current_storage_1 = (CompileText*)(value_8);
+        void* value_7 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+        CompileText* current_storage_1 = (CompileText*)(value_7);
         zir_foreign_compiler_parse_typed__memset((void*)(current_storage_1), 0, sizeof(CompileText));
-        CompileText* value_9 = &(current_storage_1[0]);
-        (*value_9) = (CompileText){0};
-        int32_t value_10 = 0;
+        CompileText* value_8 = &(current_storage_1[0]);
+        (*value_8) = (CompileText){0};
+        int32_t value_9 = 0;
         if (literal != (uint8_t*)(((void *)0))) {
-            int32_t value_11 = compiler_parse_typed_record_field_text(literal, (uint8_t*)(&(field.name)), &(current_storage_1[0]));
-            value_10 = value_11;
+            int32_t value_10 = compiler_parse_typed_record_field_text(literal, (uint8_t*)(&(field.name)), &(current_storage_1[0]));
+            value_9 = value_10;
         } else {
-            value_10 = 0;
+            value_9 = 0;
         }
-        int32_t present = value_10;
-        bool value_12 = present < 0;
-        if (!value_12) {
-            bool value_13 = !(present != 0);
-            if (value_13) {
-                bool value_14 = compiler_parse_typed_zero_value_literal_in_state(evaluation, module, (uint8_t*)(&(field.type)), &(current_storage_1[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
-                value_13 = !value_14;
+        int32_t present = value_9;
+        bool value_11 = present < 0;
+        if (!value_11) {
+            bool value_12 = !(present != 0);
+            if (value_12) {
+                bool value_13 = compiler_parse_typed_zero_value_literal_in_state(evaluation, module, (uint8_t*)(&(field.type)), &(current_storage_1[0]), (int32_t)((uint32_t)depth + 1u)) != 0;
+                value_12 = !value_13;
             }
-            value_12 = value_13;
+            value_11 = value_12;
         }
-        if (value_12) {
+        if (value_11) {
             ok = 0;
         }
         if (ordinal != 0) {
@@ -5016,26 +4960,26 @@ compiler_parse_typed_record_literal_in_state(EvaluationState* evaluation, ZirMod
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(".")));
         zir_foreign_compiler_parse_typed__compile_text_put(out, (uint8_t*)(&(field.name)));
         zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral(" = ")));
-        bool value_15 = ok != 0 && path != (uint8_t*)(((void *)0));
-        bool value_16 = value_15;
-        if (value_16) {
-            bool value_17 = zir_foreign_compiler_parse_typed__strcmp((uint8_t*)(&(field.name)), (uint8_t*)(&((head_storage_0[0]).items))) != 0;
-            value_16 = !value_17;
+        bool value_14 = ok != 0 && path != (uint8_t*)(((void *)0));
+        bool value_15 = value_14;
+        if (value_15) {
+            bool value_16 = zir_foreign_compiler_parse_typed__strcmp((uint8_t*)(&(field.name)), (uint8_t*)(&((head_storage_0[0]).items))) != 0;
+            value_15 = !value_16;
         }
-        if (value_16) {
+        if (value_15) {
             replaced = 1;
             if (rest == (uint8_t*)(((void *)0))) {
                 zir_foreign_compiler_parse_typed__compile_text_put(out, replacement);
             } else {
                 ZirModule* owner = (void *)0;
                 ZirType* inner = compiler_parse_typed_literal_record(module, (uint8_t*)(&(field.type)), &(owner));
-                bool value_18 = inner != (ZirType*)(((void *)0));
-                bool value_19 = value_18 && compiler_parse_typed_record_literal_in_state(evaluation, owner, inner, (uint8_t*)(&(field.type)), (current_storage_1[0]).data, rest, replacement, out, (int32_t)((uint32_t)depth + 1u)) != 0;
-                int32_t value_20 = 0;
-                if (value_19) {
-                    value_20 = 1;
+                bool value_17 = inner != (ZirType*)(((void *)0));
+                bool value_18 = value_17 && compiler_parse_typed_record_literal_in_state(evaluation, owner, inner, (uint8_t*)(&(field.type)), (current_storage_1[0]).data, rest, replacement, out, (int32_t)((uint32_t)depth + 1u)) != 0;
+                int32_t value_19 = 0;
+                if (value_18) {
+                    value_19 = 1;
                 }
-                ok = value_20;
+                ok = value_19;
             }
         } else {
             if (ok != 0) {
@@ -5047,13 +4991,11 @@ compiler_parse_typed_record_literal_in_state(EvaluationState* evaluation, ZirMod
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(current_storage_1));
     }
     zir_foreign_compiler_parse_typed__compile_text_put(out, compiler_parse_types_ParserCString(StringLiteral("}")));
-    int32_t value_21 = 0;
+    int32_t value_20 = 0;
     if (ok != 0 && replaced != 0 && !(out->failed != 0)) {
-        value_21 = 1;
+        value_20 = 1;
     }
-    int32_t cleanup_return_2 = value_21;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-    return cleanup_return_2;
+    return value_20;
 }
 
 static int32_t
@@ -5108,28 +5050,25 @@ compiler_parse_typed_canonical_compound_in_state(EvaluationState* evaluation, Zi
 static int32_t
 compiler_parse_typed_record_path_type(ZirModule* module, ZirType* record, uint8_t* path, uint8_t* out, size_t size)
 {
-    void* value_0 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* head_storage_0 = (ParserArray128_u8*)(value_0);
-    zir_foreign_compiler_parse_typed__memset((void*)(head_storage_0), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 head_storage_0_value = {0};
+    ParserArray128_u8* head_storage_0 = &(head_storage_0_value);
     uint8_t* dot = zir_foreign_compiler_parse_typed__strchr(path, 46);
-    size_t value_1 = 0;
+    size_t value_0 = 0;
     if (dot != (uint8_t*)(((void *)0))) {
-        value_1 = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t))));
+        value_0 = (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t))));
     } else {
-        size_t value_2 = zir_foreign_compiler_parse_typed__strlen(path);
-        value_1 = value_2;
+        size_t value_1 = zir_foreign_compiler_parse_typed__strlen(path);
+        value_0 = value_1;
     }
-    size_t length = value_1;
+    size_t length = value_0;
     ZirTypeField field = {0};
     size_t offset = (size_t)(0LL);
     if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
-        int32_t cleanup_return_0 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-        return cleanup_return_0;
+        return 0;
     }
     zir_foreign_compiler_parse_typed__memcpy((void*)((uint8_t*)(&((head_storage_0[0]).items))), (void*)(path), length);
-    uint8_t* value_3 = &(((head_storage_0[0]).items)[length]);
-    (*value_3) = 0;
+    uint8_t* value_2 = &(((head_storage_0[0]).items)[length]);
+    (*value_2) = 0;
     while (true) {
         {
             bool loop_98 = zir_foreign_compiler_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
@@ -5141,28 +5080,22 @@ compiler_parse_typed_record_path_type(ZirModule* module, ZirType* record, uint8_
             }
             if (dot == (uint8_t*)(((void *)0))) {
                 zir_foreign_compiler_parse_typed__copy_text(out, size, (uint8_t*)(&(field.type)));
-                int32_t cleanup_return_1 = 1;
-                zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-                return cleanup_return_1;
+                return 1;
             }
             ZirModule* owner = (void *)0;
             ZirType* inner = compiler_parse_typed_literal_record(module, (uint8_t*)(&(field.type)), &(owner));
-            bool value_4 = inner != (ZirType*)(((void *)0));
-            bool value_5 = value_4 && compiler_parse_typed_record_path_type(owner, inner, (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))), out, size) != 0;
-            int32_t value_6 = 0;
-            if (value_5) {
-                value_6 = 1;
+            bool value_3 = inner != (ZirType*)(((void *)0));
+            bool value_4 = value_3 && compiler_parse_typed_record_path_type(owner, inner, (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))), out, size) != 0;
+            int32_t value_5 = 0;
+            if (value_4) {
+                value_5 = 1;
             }
-            int32_t cleanup_return_2 = value_6;
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-            return cleanup_return_2;
+            return value_5;
         }
         zir_loop_continue_1: ;
     }
     zir_loop_break_1: ;
-    int32_t cleanup_return_3 = 0;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(head_storage_0));
-    return cleanup_return_3;
+    return 0;
 }
 
 static int32_t
@@ -5173,16 +5106,15 @@ compiler_parse_typed_typed_compound_assignment_in_state(EvaluationState* evaluat
     zir_foreign_compiler_parse_typed__memset((void*)(text_storage_0), 0, sizeof(CompileText));
     CompileText* value_1 = &(text_storage_0[0]);
     (*value_1) = (CompileText){0};
-    void* value_2 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray2_u8));
-    ParserArray2_u8* spelled_storage_1 = (ParserArray2_u8*)(value_2);
-    zir_foreign_compiler_parse_typed__memset((void*)(spelled_storage_1), 0, sizeof(ParserArray2_u8));
-    ParserArray2_u8* value_3 = &(spelled_storage_1[0]);
-    ParserArray2_u8 value_4 = {0};
-    uint8_t value_5[2] = {0};
-    value_5[0] = op;
-    value_5[1] = 0;
-    memmove(value_4.items, value_5, sizeof(value_4.items));
-    (*value_3) = value_4;
+    ParserArray2_u8 spelled_storage_1_value = {0};
+    ParserArray2_u8* spelled_storage_1 = &(spelled_storage_1_value);
+    ParserArray2_u8* value_2 = &(spelled_storage_1[0]);
+    ParserArray2_u8 value_3 = {0};
+    uint8_t value_4[2] = {0};
+    value_4[0] = op;
+    value_4[1] = 0;
+    memmove(value_3.items, value_4, sizeof(value_3.items));
+    (*value_2) = value_3;
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), compiler_parse_types_ParserCString(StringLiteral("(")));
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), left);
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), compiler_parse_types_ParserCString(StringLiteral(") ")));
@@ -5190,16 +5122,15 @@ compiler_parse_typed_typed_compound_assignment_in_state(EvaluationState* evaluat
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), compiler_parse_types_ParserCString(StringLiteral(" (")));
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), right);
     zir_foreign_compiler_parse_typed__compile_text_put(&(text_storage_0[0]), compiler_parse_types_ParserCString(StringLiteral(")")));
-    bool value_6 = !((text_storage_0[0]).failed != 0);
-    bool value_7 = value_6 && compiler_parse_typed_typed_body_expression_in_state(evaluation, body, (text_storage_0[0]).data, value) != 0;
-    int32_t value_8 = 0;
-    if (value_7) {
-        value_8 = 1;
+    bool value_5 = !((text_storage_0[0]).failed != 0);
+    bool value_6 = value_5 && compiler_parse_typed_typed_body_expression_in_state(evaluation, body, (text_storage_0[0]).data, value) != 0;
+    int32_t value_7 = 0;
+    if (value_6) {
+        value_7 = 1;
     }
-    int32_t ok = value_8;
+    int32_t ok = value_7;
     zir_foreign_compiler_parse_typed__CompilerFree((void*)((text_storage_0[0]).data));
     int32_t cleanup_return_0 = ok;
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(spelled_storage_1));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(text_storage_0));
     return cleanup_return_0;
 }
@@ -5231,82 +5162,80 @@ compiler_parse_typed_store_at_path_in_state(EvaluationState* evaluation, ZirModu
         }
         return value_6;
     }
-    void* value_7 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* inner_type_storage_0 = (ParserArray128_u8*)(value_7);
-    zir_foreign_compiler_parse_typed__memset((void*)(inner_type_storage_0), 0, sizeof(ParserArray128_u8));
-    void* value_8 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-    CompileText* inner_storage_1 = (CompileText*)(value_8);
+    ParserArray128_u8 inner_type_storage_0_value = {0};
+    ParserArray128_u8* inner_type_storage_0 = &(inner_type_storage_0_value);
+    void* value_7 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+    CompileText* inner_storage_1 = (CompileText*)(value_7);
     zir_foreign_compiler_parse_typed__memset((void*)(inner_storage_1), 0, sizeof(CompileText));
-    CompileText* value_9 = &(inner_storage_1[0]);
-    (*value_9) = (CompileText){0};
-    void* value_10 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-    CompileText* stored_storage_2 = (CompileText*)(value_10);
+    CompileText* value_8 = &(inner_storage_1[0]);
+    (*value_8) = (CompileText){0};
+    void* value_9 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+    CompileText* stored_storage_2 = (CompileText*)(value_9);
     zir_foreign_compiler_parse_typed__memset((void*)(stored_storage_2), 0, sizeof(CompileText));
-    CompileText* value_11 = &(stored_storage_2[0]);
-    (*value_11) = (CompileText){0};
+    CompileText* value_10 = &(stored_storage_2[0]);
+    (*value_10) = (CompileText){0};
     int32_t ok = 0;
     if ((((steps[0]).field).items)[0] != 0) {
         ZirModule* owner = (void *)0;
         ZirType* record = compiler_parse_typed_literal_record(module, type, &(owner));
-        bool value_12 = record != (ZirType*)(((void *)0));
-        bool value_13 = value_12 && compiler_parse_typed_record_path_type(owner, record, (uint8_t*)(&(((steps[0]).field).items)), (uint8_t*)(&((inner_type_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
-        int32_t value_14 = 0;
-        if (value_13) {
-            value_14 = 1;
+        bool value_11 = record != (ZirType*)(((void *)0));
+        bool value_12 = value_11 && compiler_parse_typed_record_path_type(owner, record, (uint8_t*)(&(((steps[0]).field).items)), (uint8_t*)(&((inner_type_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
+        int32_t value_13 = 0;
+        if (value_12) {
+            value_13 = 1;
         }
-        ok = value_14;
+        ok = value_13;
         if (ok != 0) {
             int32_t present = compiler_parse_typed_record_field_text(literal, (uint8_t*)(&(((steps[0]).field).items)), &(inner_storage_1[0]));
-            bool value_15 = present > 0 || (present == 0 && compiler_parse_typed_zero_value_literal_in_state(evaluation, owner, (uint8_t*)(&((inner_type_storage_0[0]).items)), &(inner_storage_1[0]), 0) != 0);
-            int32_t value_16 = 0;
-            if (value_15) {
-                value_16 = 1;
+            bool value_14 = present > 0 || (present == 0 && compiler_parse_typed_zero_value_literal_in_state(evaluation, owner, (uint8_t*)(&((inner_type_storage_0[0]).items)), &(inner_storage_1[0]), 0) != 0);
+            int32_t value_15 = 0;
+            if (value_14) {
+                value_15 = 1;
             }
-            ok = value_16;
+            ok = value_15;
         }
-        bool value_17 = ok != 0 && compiler_parse_typed_store_at_path_in_state(evaluation, owner, (uint8_t*)(&((inner_type_storage_0[0]).items)), (inner_storage_1[0]).data, (StoreStep*)(((size_t)(steps) + ((size_t)(1LL) * sizeof(StoreStep)))), (int32_t)((uint32_t)count - 1u), value, &(stored_storage_2[0])) != 0;
-        bool value_18 = value_17 && compiler_parse_typed_record_literal_in_state(evaluation, owner, record, type, literal, (uint8_t*)(&(((steps[0]).field).items)), (stored_storage_2[0]).data, out, 0) != 0;
-        int32_t value_19 = 0;
-        if (value_18) {
-            value_19 = 1;
+        bool value_16 = ok != 0 && compiler_parse_typed_store_at_path_in_state(evaluation, owner, (uint8_t*)(&((inner_type_storage_0[0]).items)), (inner_storage_1[0]).data, (StoreStep*)(((size_t)(steps) + ((size_t)(1LL) * sizeof(StoreStep)))), (int32_t)((uint32_t)count - 1u), value, &(stored_storage_2[0])) != 0;
+        bool value_17 = value_16 && compiler_parse_typed_record_literal_in_state(evaluation, owner, record, type, literal, (uint8_t*)(&(((steps[0]).field).items)), (stored_storage_2[0]).data, out, 0) != 0;
+        int32_t value_18 = 0;
+        if (value_17) {
+            value_18 = 1;
         }
-        ok = value_19;
+        ok = value_18;
     } else {
         int32_t capacity = 0;
-        bool value_20 = zir_foreign_compiler_parse_typed__ArrayElementType(type, (uint8_t*)(&((inner_type_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
-        bool value_21 = value_20;
-        if (value_21) {
-            int64_t value_22 = (steps[0]).index;
-            value_21 = (value_22 >= 0LL);
+        bool value_19 = zir_foreign_compiler_parse_typed__ArrayElementType(type, (uint8_t*)(&((inner_type_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), &(capacity)) != 0;
+        bool value_20 = value_19;
+        if (value_20) {
+            int64_t value_21 = (steps[0]).index;
+            value_20 = (value_21 >= 0LL);
         }
-        bool value_23 = value_21;
-        if (value_23) {
-            int64_t value_24 = (steps[0]).index;
-            int64_t value_25 = (int64_t)(capacity);
-            value_23 = (value_24 < value_25);
+        bool value_22 = value_20;
+        if (value_22) {
+            int64_t value_23 = (steps[0]).index;
+            int64_t value_24 = (int64_t)(capacity);
+            value_22 = (value_23 < value_24);
         }
-        bool value_26 = value_23;
-        bool value_27 = value_26 && compiler_parse_typed_array_element_text(literal, (steps[0]).index, &(inner_storage_1[0])) != 0;
-        bool value_28 = value_27;
-        bool value_29 = value_28 && compiler_parse_typed_store_at_path_in_state(evaluation, module, (uint8_t*)(&((inner_type_storage_0[0]).items)), (inner_storage_1[0]).data, (StoreStep*)(((size_t)(steps) + ((size_t)(1LL) * sizeof(StoreStep)))), (int32_t)((uint32_t)count - 1u), value, &(stored_storage_2[0])) != 0;
-        bool value_30 = value_29;
-        bool value_31 = value_30 && compiler_parse_typed_store_array_element(literal, (steps[0]).index, (stored_storage_2[0]).data, out) != 0;
-        int32_t value_32 = 0;
-        if (value_31) {
-            value_32 = 1;
+        bool value_25 = value_22;
+        bool value_26 = value_25 && compiler_parse_typed_array_element_text(literal, (steps[0]).index, &(inner_storage_1[0])) != 0;
+        bool value_27 = value_26;
+        bool value_28 = value_27 && compiler_parse_typed_store_at_path_in_state(evaluation, module, (uint8_t*)(&((inner_type_storage_0[0]).items)), (inner_storage_1[0]).data, (StoreStep*)(((size_t)(steps) + ((size_t)(1LL) * sizeof(StoreStep)))), (int32_t)((uint32_t)count - 1u), value, &(stored_storage_2[0])) != 0;
+        bool value_29 = value_28;
+        bool value_30 = value_29 && compiler_parse_typed_store_array_element(literal, (steps[0]).index, (stored_storage_2[0]).data, out) != 0;
+        int32_t value_31 = 0;
+        if (value_30) {
+            value_31 = 1;
         }
-        ok = value_32;
+        ok = value_31;
     }
     zir_foreign_compiler_parse_typed__CompilerFree((void*)((inner_storage_1[0]).data));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)((stored_storage_2[0]).data));
-    int32_t value_33 = 0;
+    int32_t value_32 = 0;
     if (ok != 0 && !(out->failed != 0)) {
-        value_33 = 1;
+        value_32 = 1;
     }
-    int32_t cleanup_return_0 = value_33;
+    int32_t cleanup_return_0 = value_32;
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(stored_storage_2));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(inner_storage_1));
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(inner_type_storage_0));
     return cleanup_return_0;
 }
 
@@ -5379,20 +5308,18 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
         }
         compiler_parse_s14_types_S14ParserPost5(&(cursor));
     }
-    void* value_21 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray128_u8));
-    ParserArray128_u8* root_storage_2 = (ParserArray128_u8*)(value_21);
-    zir_foreign_compiler_parse_typed__memset((void*)(root_storage_2), 0, sizeof(ParserArray128_u8));
+    ParserArray128_u8 root_storage_2_value = {0};
+    ParserArray128_u8* root_storage_2 = &(root_storage_2_value);
     size_t length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(target))) / (ptrdiff_t)(sizeof(uint8_t))));
     if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
         int32_t cleanup_return_1 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
         return cleanup_return_1;
     }
     zir_foreign_compiler_parse_typed__memcpy((void*)((uint8_t*)(&((root_storage_2[0]).items))), (void*)(target), length);
-    uint8_t* value_22 = &(((root_storage_2[0]).items)[length]);
-    (*value_22) = 0;
+    uint8_t* value_21 = &(((root_storage_2[0]).items)[length]);
+    (*value_21) = 0;
     {
         while (true) {
             {
@@ -5400,25 +5327,24 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
                 if (!loop_100) {
                     break;
                 }
-                uint8_t* value_23 = zir_foreign_compiler_parse_typed__skip_ws(cursor);
-                cursor = (uint8_t*)(value_23);
+                uint8_t* value_22 = zir_foreign_compiler_parse_typed__skip_ws(cursor);
+                cursor = (uint8_t*)(value_22);
                 if ((int32_t)((int8_t)(cursor[0])) == 0) {
                     goto zir_loop_break_2;
                 }
                 if (count == 16) {
                     int32_t cleanup_return_2 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
                     return cleanup_return_2;
                 }
-                int32_t value_24 = compiler_parse_s14_types_S14ParserPost1(&(count));
-                StoreStep* step = (StoreStep*)(((size_t)((StoreStep*)(&((steps_storage_0[0]).items))) + ((size_t)(value_24) * sizeof(StoreStep))));
-                uint8_t* value_25 = &(step->field.items[0]);
-                (*value_25) = 0;
+                int32_t value_23 = compiler_parse_s14_types_S14ParserPost1(&(count));
+                StoreStep* step = (StoreStep*)(((size_t)((StoreStep*)(&((steps_storage_0[0]).items))) + ((size_t)(value_23) * sizeof(StoreStep))));
+                uint8_t* value_24 = &(step->field.items[0]);
+                (*value_24) = 0;
                 if ((int32_t)((int8_t)(cursor[0])) == 46) {
-                    uint8_t* value_26 = zir_foreign_compiler_parse_typed__skip_ws((uint8_t*)(((size_t)(cursor) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                    cursor = (uint8_t*)(value_26);
+                    uint8_t* value_25 = zir_foreign_compiler_parse_typed__skip_ws((uint8_t*)(((size_t)(cursor) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    cursor = (uint8_t*)(value_25);
                     uint8_t* name = cursor;
                     while (true) {
                         bool loop_101 = zir_foreign_compiler_parse_typed__is_ident_char((int32_t)(cursor[0])) != 0;
@@ -5430,19 +5356,17 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
                     length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(name))) / (ptrdiff_t)(sizeof(uint8_t))));
                     if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
                         int32_t cleanup_return_3 = 0;
-                        zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
                         zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
                         zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
                         return cleanup_return_3;
                     }
                     zir_foreign_compiler_parse_typed__memcpy((void*)((uint8_t*)(&(step->field.items))), (void*)(name), length);
-                    uint8_t* value_27 = &(step->field.items[length]);
-                    (*value_27) = 0;
+                    uint8_t* value_26 = &(step->field.items[length]);
+                    (*value_26) = 0;
                     goto zir_loop_continue_2;
                 }
                 if ((int32_t)((int8_t)(cursor[0])) != 91) {
                     int32_t cleanup_return_4 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
                     return cleanup_return_4;
@@ -5459,8 +5383,8 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
                             if ((int32_t)((int8_t)(cursor[0])) == 91) {
                                 compiler_parse_s14_types_S14ParserPost1(&(depth));
                             } else {
-                                bool value_28 = (int32_t)((int8_t)(cursor[0])) == 93;
-                                if (value_28 && compiler_parse_s14_types_S14ParserPre7(&(depth)) == 0) {
+                                bool value_27 = (int32_t)((int8_t)(cursor[0])) == 93;
+                                if (value_27 && compiler_parse_s14_types_S14ParserPre7(&(depth)) == 0) {
                                     goto zir_loop_break_4;
                                 }
                             }
@@ -5472,44 +5396,42 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
                 }
                 if ((int32_t)((int8_t)(cursor[0])) != 93) {
                     int32_t cleanup_return_5 = 0;
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
                     return cleanup_return_5;
                 }
                 compiler_parse_s14_types_S14ParserSet3(compiler_parse_s14_types_S14ParserPost5(&(cursor)), 0);
-                void* value_29 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
-                CompileValue* at_storage_3 = (CompileValue*)(value_29);
+                void* value_28 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
+                CompileValue* at_storage_3 = (CompileValue*)(value_28);
                 zir_foreign_compiler_parse_typed__memset((void*)(at_storage_3), 0, sizeof(CompileValue));
-                CompileValue* value_30 = &(at_storage_3[0]);
+                CompileValue* value_29 = &(at_storage_3[0]);
                 {
-                    CompileValue* value_32 = value_30;
-                    int32_t* value_33 = &(value_32->kind);
-                    (*value_33) = 0;
-                    int64_t* value_34 = &(value_32->integer);
-                    (*value_34) = 0LL;
-                    double* value_35 = &(value_32->real);
-                    (*value_35) = (double)(0LL);
-                    uint8_t* value_36 = &(value_32->type.items[0]);
-                    (*value_36) = 0;
-                    uint8_t** value_37 = &(value_32->kept);
-                    (*value_37) = (void *)0;
-                    uint8_t* value_38 = &(value_32->spelling.items[0]);
-                    (*value_38) = 0;
-                    ZirModule** value_39 = &(value_32->type_owner);
-                    (*value_39) = (void *)0;
+                    CompileValue* value_31 = value_29;
+                    int32_t* value_32 = &(value_31->kind);
+                    (*value_32) = 0;
+                    int64_t* value_33 = &(value_31->integer);
+                    (*value_33) = 0LL;
+                    double* value_34 = &(value_31->real);
+                    (*value_34) = (double)(0LL);
+                    uint8_t* value_35 = &(value_31->type.items[0]);
+                    (*value_35) = 0;
+                    uint8_t** value_36 = &(value_31->kept);
+                    (*value_36) = (void *)0;
+                    uint8_t* value_37 = &(value_31->spelling.items[0]);
+                    (*value_37) = 0;
+                    ZirModule** value_38 = &(value_31->type_owner);
+                    (*value_38) = (void *)0;
                 }
-                bool value_40 = compiler_parse_typed_typed_body_expression_in_state(evaluation, body, (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))), &(at_storage_3[0])) != 0;
-                if (!value_40 || (uint32_t)((at_storage_3[0]).kind) != 1) {
+                bool value_39 = compiler_parse_typed_typed_body_expression_in_state(evaluation, body, (uint8_t*)(((size_t)(open) + ((size_t)(1LL) * sizeof(uint8_t)))), &(at_storage_3[0])) != 0;
+                if (!value_39 || (uint32_t)((at_storage_3[0]).kind) != 1) {
                     int32_t cleanup_return_6 = 0;
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(at_storage_3));
-                    zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
                     zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
                     return cleanup_return_6;
                 }
-                int64_t* value_41 = &(step->index);
-                (*value_41) = (at_storage_3[0]).integer;
+                int64_t* value_40 = &(step->index);
+                (*value_40) = (at_storage_3[0]).integer;
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(at_storage_3));
             }
             zir_loop_continue_2: ;
@@ -5519,46 +5441,44 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
     int32_t local = compiler_parse_typed_typed_local_index(body, (uint8_t*)(&((root_storage_2[0]).items)));
     if (local < 0) {
         int32_t cleanup_return_7 = 0;
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
         return cleanup_return_7;
     }
     ZirConst* binding = (ZirConst*)(((size_t)(body->names.items) + ((size_t)(local) * sizeof(ZirConst))));
     TypedBody* owner = body;
-    void* value_42 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
-    CompileValue* held_storage_4 = (CompileValue*)(value_42);
+    void* value_41 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileValue));
+    CompileValue* held_storage_4 = (CompileValue*)(value_41);
     zir_foreign_compiler_parse_typed__memset((void*)(held_storage_4), 0, sizeof(CompileValue));
-    CompileValue* value_43 = &(held_storage_4[0]);
+    CompileValue* value_42 = &(held_storage_4[0]);
     {
-        CompileValue* value_45 = value_43;
-        int32_t* value_46 = &(value_45->kind);
-        (*value_46) = 0;
-        int64_t* value_47 = &(value_45->integer);
-        (*value_47) = 0LL;
-        double* value_48 = &(value_45->real);
-        (*value_48) = (double)(0LL);
-        uint8_t* value_49 = &(value_45->type.items[0]);
-        (*value_49) = 0;
-        uint8_t** value_50 = &(value_45->kept);
-        (*value_50) = (void *)0;
-        uint8_t* value_51 = &(value_45->spelling.items[0]);
-        (*value_51) = 0;
-        ZirModule** value_52 = &(value_45->type_owner);
-        (*value_52) = (void *)0;
+        CompileValue* value_44 = value_42;
+        int32_t* value_45 = &(value_44->kind);
+        (*value_45) = 0;
+        int64_t* value_46 = &(value_44->integer);
+        (*value_46) = 0LL;
+        double* value_47 = &(value_44->real);
+        (*value_47) = (double)(0LL);
+        uint8_t* value_48 = &(value_44->type.items[0]);
+        (*value_48) = 0;
+        uint8_t** value_49 = &(value_44->kept);
+        (*value_49) = (void *)0;
+        uint8_t* value_50 = &(value_44->spelling.items[0]);
+        (*value_50) = 0;
+        ZirModule** value_51 = &(value_44->type_owner);
+        (*value_51) = (void *)0;
     }
-    bool value_53 = count > 0 || through != 0;
-    if (value_53 && compiler_parse_typed_compile_marker_value_in_state(evaluation, binding->expr, &(held_storage_4[0])) != 0) {
-        bool value_54 = (uint32_t)((held_storage_4[0]).kind) != 6;
-        bool value_55 = value_54;
-        if (!value_55) {
-            ZirConst* value_56 = compiler_parse_s14_types_S14ParserSet18(&(binding), compiler_parse_typed_compile_referenced_in_state(evaluation, &(held_storage_4[0]), &(owner)));
-            value_55 = (value_56 == (ZirConst*)(((void *)0)));
+    bool value_52 = count > 0 || through != 0;
+    if (value_52 && compiler_parse_typed_compile_marker_value_in_state(evaluation, binding->expr, &(held_storage_4[0])) != 0) {
+        bool value_53 = (uint32_t)((held_storage_4[0]).kind) != 6;
+        bool value_54 = value_53;
+        if (!value_54) {
+            ZirConst* value_55 = compiler_parse_s14_types_S14ParserSet18(&(binding), compiler_parse_typed_compile_referenced_in_state(evaluation, &(held_storage_4[0]), &(owner)));
+            value_54 = (value_55 == (ZirConst*)(((void *)0)));
         }
-        if (value_55) {
+        if (value_54) {
             int32_t cleanup_return_8 = 0;
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(held_storage_4));
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
             return cleanup_return_8;
@@ -5567,28 +5487,26 @@ compiler_parse_typed_typed_store_path_in_state(EvaluationState* evaluation, Type
         if (through != 0 || !(binding->expr[0] != 0)) {
             int32_t cleanup_return_9 = 0;
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(held_storage_4));
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
             return cleanup_return_9;
         }
     }
-    void* value_57 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
-    CompileText* stored_storage_5 = (CompileText*)(value_57);
+    void* value_56 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(CompileText));
+    CompileText* stored_storage_5 = (CompileText*)(value_56);
     zir_foreign_compiler_parse_typed__memset((void*)(stored_storage_5), 0, sizeof(CompileText));
-    CompileText* value_58 = &(stored_storage_5[0]);
-    (*value_58) = (CompileText){0};
+    CompileText* value_57 = &(stored_storage_5[0]);
+    (*value_57) = (CompileText){0};
     int32_t ok = compiler_parse_typed_store_at_path_in_state(evaluation, owner->module, (uint8_t*)(&(binding->type.items)), binding->expr, (StoreStep*)(&((steps_storage_0[0]).items)), count, &(value_storage_1[0]), &(stored_storage_5[0]));
     if (ok != 0) {
-        uint8_t** value_59 = &(binding->expr);
-        uint8_t* value_60 = zir_foreign_compiler_parse_typed__KeepText((stored_storage_5[0]).data);
-        (*value_59) = value_60;
+        uint8_t** value_58 = &(binding->expr);
+        uint8_t* value_59 = zir_foreign_compiler_parse_typed__KeepText((stored_storage_5[0]).data);
+        (*value_58) = value_59;
     }
     zir_foreign_compiler_parse_typed__CompilerFree((void*)((stored_storage_5[0]).data));
     int32_t cleanup_return_10 = ok;
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(stored_storage_5));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(held_storage_4));
-    zir_foreign_compiler_parse_typed__CompilerFree((void*)(root_storage_2));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_1));
     zir_foreign_compiler_parse_typed__CompilerFree((void*)(steps_storage_0));
     return cleanup_return_10;
@@ -7937,54 +7855,50 @@ compiler_parse_typed_EvaluateCompileRun_in_state(EvaluationState* evaluation, Zi
     if (value_1 != (uint8_t*)(((void *)0))) {
         int64_t integer = 0LL;
         if (compiler_parse_typed_EvaluateCompileExpression_in_state(evaluation, module, source, span, 1, &(integer)) != 0) {
-            void* value_2 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray32_u8));
-            ParserArray32_u8* digits_storage_1 = (ParserArray32_u8*)(value_2);
-            zir_foreign_compiler_parse_typed__memset((void*)(digits_storage_1), 0, sizeof(ParserArray32_u8));
-            uint8_t* value_3 = compiler_parse_types_ParserCString(StringLiteral("%lld"));
-            zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((digits_storage_1[0]).items)), (size_t)(sizeof(ParserArray32_u8)), value_3, integer);
+            ParserArray32_u8 digits_storage_1_value = {0};
+            ParserArray32_u8* digits_storage_1 = &(digits_storage_1_value);
+            uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("%lld"));
+            zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((digits_storage_1[0]).items)), (size_t)(sizeof(ParserArray32_u8)), value_2, integer);
             compiler_parse_s14_types_S14ParserSet6(literal, zir_foreign_compiler_parse_typed__KeepText((uint8_t*)(&((digits_storage_1[0]).items))));
             if (type_owner != (ZirModule**)(((void *)0))) {
                 compiler_parse_s14_types_S14ParserSet8(type_owner, (void *)0);
             }
             int32_t cleanup_return_0 = 1;
-            zir_foreign_compiler_parse_typed__CompilerFree((void*)(digits_storage_1));
             zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_0));
             return cleanup_return_0;
         }
     }
-    bool value_4 = compiler_parse_typed_evaluate_compile_value_in_state(evaluation, module, source, span, 1, &(fuel), &(value_storage_0[0])) != 0;
-    if (!value_4) {
-        int32_t value_5 = 0;
+    bool value_3 = compiler_parse_typed_evaluate_compile_value_in_state(evaluation, module, source, span, 1, &(fuel), &(value_storage_0[0])) != 0;
+    if (!value_3) {
+        int32_t value_4 = 0;
         if (fuel < 0) {
-            value_5 = 1;
+            value_4 = 1;
         }
-        compiler_parse_s14_types_S14ParserSet9(exhausted, value_5);
+        compiler_parse_s14_types_S14ParserSet9(exhausted, value_4);
         int32_t cleanup_return_1 = 0;
         zir_foreign_compiler_parse_typed__CompilerFree((void*)(value_storage_0));
         return cleanup_return_1;
     }
     if ((uint32_t)((value_storage_0[0]).kind) == 1) {
-        void* value_6 = zir_foreign_compiler_parse_typed__AllocateOrExit(sizeof(ParserArray32_u8));
-        ParserArray32_u8* digits_storage_2 = (ParserArray32_u8*)(value_6);
-        zir_foreign_compiler_parse_typed__memset((void*)(digits_storage_2), 0, sizeof(ParserArray32_u8));
-        uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral("%lld"));
-        zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((digits_storage_2[0]).items)), (size_t)(sizeof(ParserArray32_u8)), value_7, (value_storage_0[0]).integer);
+        ParserArray32_u8 digits_storage_2_value = {0};
+        ParserArray32_u8* digits_storage_2 = &(digits_storage_2_value);
+        uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("%lld"));
+        zir_foreign_compiler_parse_typed__snprintf((uint8_t*)(&((digits_storage_2[0]).items)), (size_t)(sizeof(ParserArray32_u8)), value_5, (value_storage_0[0]).integer);
         compiler_parse_s14_types_S14ParserSet6(literal, zir_foreign_compiler_parse_typed__KeepText((uint8_t*)(&((digits_storage_2[0]).items))));
-        zir_foreign_compiler_parse_typed__CompilerFree((void*)(digits_storage_2));
     } else {
-        CompileValue* value_8 = &(value_storage_0[0]);
-        uint8_t* value_9 = (void *)0;
+        CompileValue* value_6 = &(value_storage_0[0]);
+        uint8_t* value_7 = (void *)0;
         {
-            CompileValue* value_11 = value_8;
-            uint8_t* value_12 = (void *)0;
-            if (value_11->kept != (uint8_t*)(((void *)0))) {
-                value_12 = value_11->kept;
+            CompileValue* value_9 = value_6;
+            uint8_t* value_10 = (void *)0;
+            if (value_9->kept != (uint8_t*)(((void *)0))) {
+                value_10 = value_9->kept;
             } else {
-                value_12 = (uint8_t*)(&(value_11->spelling.items));
+                value_10 = (uint8_t*)(&(value_9->spelling.items));
             }
-            value_9 = value_12;
+            value_7 = value_10;
         }
-        compiler_parse_s14_types_S14ParserSet6(literal, zir_foreign_compiler_parse_typed__KeepText(value_9));
+        compiler_parse_s14_types_S14ParserSet6(literal, zir_foreign_compiler_parse_typed__KeepText(value_7));
     }
     if (type_owner != (ZirModule**)(((void *)0))) {
         compiler_parse_s14_types_S14ParserSet8(type_owner, (value_storage_0[0]).type_owner);

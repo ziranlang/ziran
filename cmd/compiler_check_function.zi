@@ -265,9 +265,8 @@ check_go_method :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     offset: usize = cast(usize)(0)
     field: IR.ZirTypeField
     while check_loop_7 := (TypeNextField(record, *(offset), *(field)) == 1) {
-        native_name_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-        defer CompilerFree(cast(*void)native_name_storage_0)
-        memset(cast(*void)native_name_storage_0, 0, size_of(S12Array128_u8))
+        native_name_storage_0_value: S12Array128_u8
+        native_name_storage_0 := *native_name_storage_0_value
         go_field_ident(cast(*u8)(*((field).name)), cast(*u8)(*((native_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)))
         if !(strcmp(cast(*u8)(*((native_name_storage_0[0]).items)), cast(*u8)(*((fn).go_method))) != 0) {
             error(c, (fn).span, CheckCString("#go_method name conflicts with a record field"), cast(*u8)(*((fn).go_method)))
@@ -534,9 +533,8 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                     promote_using_tree(c, (st).expr_root)
                 }
                 if (cast(s32)((st).kind) == 3) {
-                    declared_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                    defer CompilerFree(cast(*void)declared_storage_0)
-                    memset(cast(*void)declared_storage_0, 0, size_of(S12Array128_u8))
+                    declared_storage_0_value: S12Array128_u8
+                    declared_storage_0 := *declared_storage_0_value
                     copy_text(cast(*u8)(*((declared_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (st).type)
                     resolved: s32 = resolve_declared_type_of(c, cast(*u8)(*((declared_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (st).span)
                     st = cast(*IR.ZirStmt)(cast(usize)(((c).fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt))
@@ -815,9 +813,8 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                                 if (converted != cast(*u8)((null))) {
                                     type = converted
                                 } else {
-                                    first_storage_2 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                                    defer CompilerFree(cast(*void)first_storage_2)
-                                    memset(cast(*void)first_storage_2, 0, size_of(S12Array128_u8))
+                                    first_storage_2_value: S12Array128_u8
+                                    first_storage_2 := *first_storage_2_value
                                     dot: *u8 = strrchr(type, 46)
                                     if (((results_first_type(c, cast(*u8)(*(((c).fn).return_type)), cast(*u8)(*((first_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != null) && (dot != cast(*u8)((null)))) && !(strcmp(cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)), cast(*u8)(*(((c).fn).return_type))) != 0)) {
                                         error(c, (st).span, CheckCString("results from another module must be bound before they are returned; write a, b := F(); return a, b"), cast(*u8)(*(((c).fn).name)))

@@ -1748,9 +1748,8 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
     if (((place).root == cast(*BorrowBinding)((null))) || (((place).root).parameter < 0)) {
         return 0
     }
-    type_storage_0 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-    defer CompilerFree(cast(*void)type_storage_0)
-    memset(cast(*void)type_storage_0, 0, size_of(S12Array128_u8))
+    type_storage_0_value: S12Array128_u8
+    type_storage_0 := *type_storage_0_value
     copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((place).root).type).items)))
     parts_storage_1 := cast(*S12Array64__BorrowPath)AllocateOrExit(size_of(S12Array64__BorrowPath))
     defer CompilerFree(cast(*void)parts_storage_1)
@@ -1774,9 +1773,8 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
             }
             part: *BorrowPath = (parts_storage_1[0]).items[(i - 1)]
             if ((part).index != 0) {
-                element_storage_2 := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
-                defer CompilerFree(cast(*void)element_storage_2)
-                memset(cast(*void)element_storage_2, 0, size_of(S12Array128_u8))
+                element_storage_2_value: S12Array128_u8
+                element_storage_2 := *element_storage_2_value
                 if !(ArrayElementType(cast(*u8)(*((type_storage_0[0]).items)), cast(*u8)(*((element_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), null) != 0) {
                     return 0
                 }

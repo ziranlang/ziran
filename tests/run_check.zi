@@ -14,6 +14,8 @@
 #import "std/float_text"
 #import "std/process_run_linux"
 #import "std/timer_linux"
+#import "std/date_time_linux"
+#import "std/c_string"
 using Vectors :: #import "std/vec"
 
 CheckOptions :: struct {
@@ -140,6 +142,98 @@ CheckReport :: (checks: []CheckCase, selection: []s64, elapsed: s64, reused: s64
     return WriteEntireFile(path, JsonWrite(*document, root, JsonPythonStyle(2)))
 }
 
+libc :: #system_library "libc";
+CheckReadLinkRaw :: (path: *u8, output: *u8, capacity: usize) -> isize #foreign libc "readlink";
+
+CheckStaleSeconds :: 21600
+
+CheckTemporaryName :: (name: string) -> bool {
+    if name.count < 8 || (name[name.count - 7] != #char "-" && name[name.count - 7] != #char ".") { return false }
+    mixed := false
+    for byte: name[name.count - 6:] {
+        upper := byte >= #char "A" && byte <= #char "Z"
+        digit := byte >= #char "0" && byte <= #char "9"
+        if !upper && !digit && !(byte >= #char "a" && byte <= #char "z") { return false }
+        if upper || digit { mixed = true }
+    }
+    return mixed
+}
+
+CheckLinkTarget :: (path: string) -> string {
+    name: [4096]u8
+    target: [4096]u8
+    if !CopyCString(path, name[:]) { return "" }
+    count := CheckReadLinkRaw(*name[0], *target[0], 4095)
+    if count <= 0 { return "" }
+    return TextDetach(TextCopy(TextFromBytes(target[0:count])))
+}
+
+CheckLivePaths :: (result: *Vec(string)) {
+    processes: Vec(string)
+    if !ListDirectory("/proc", *processes) { return }
+    for process: processes {
+        if process.count == 0 || process[0] < #char "0" || process[0] > #char "9" { continue }
+        base := CheckPath("/proc", process)
+        cwd := CheckLinkTarget(CheckPath(base, "cwd"))
+        if cwd != "" { VecPush(<<result, cwd) }
+        descriptors: Vec(string)
+        if !ListDirectory(CheckPath(base, "fd"), *descriptors) { continue }
+        for descriptor: descriptors {
+            target := CheckLinkTarget(CheckPath(CheckPath(base, "fd"), descriptor))
+            if target.count > 0 && target[0] == #char "/" { VecPush(<<result, target) }
+        }
+    }
+}
+
+CheckTreeBytes :: (path: string) -> s64 {
+    info := PathStatus(path, false)
+    if info.kind != .Directory { return ifx info.kind == .File then info.size else 0 }
+    names: Vec(string)
+    if !ListDirectory(path, *names) { return 0 }
+    total: s64 = 0
+    for name: names { total += CheckTreeBytes(CheckPath(path, name)) }
+    return total
+}
+
+CheckSweepStale :: (directory: string, live: []string, removed: *s64, freed: *s64) {
+    names: Vec(string)
+    if !ListDirectory(directory, *names) { return }
+    now := UnixNow()
+    for name: names {
+        path := CheckPath(directory, name)
+        info := PathStatus(path, false)
+        if !CheckTemporaryName(name) || info.kind != .Directory || info.modified > now - CheckStaleSeconds { continue }
+        busy := false
+        inside := CheckConcat(path, "/")
+        for used: live { if used == path || TextHasPrefix(used, inside) { busy = true } }
+        if busy { continue }
+        bytes := CheckTreeBytes(path)
+        if RemoveTree(path) {
+            <<removed += 1
+            <<freed += bytes
+        }
+    }
+}
+
+CheckClaimTests :: (options: CheckOptions) -> s32 {
+    tests := CheckPath(options.repo, "build/tests")
+    if !CreateDirectories(tests) { return -1 }
+    lock := CheckPath(tests, ".check-runner.lock")
+    sweeping := LockPath(lock, true, false)
+    if sweeping >= 0 {
+        live: Vec(string)
+        CheckLivePaths(*live)
+        removed: s64
+        freed: s64
+        CheckSweepStale(tests, live[:], *removed, *freed)
+        own := TextDetach(ResolvePath(CheckPath(PathParent(options.bin), "tests")))
+        if own != "" && own != TextDetach(ResolvePath(tests)) { CheckSweepStale(own, live[:], *removed, *freed) }
+        if removed > 0 { print("Removed stale test directories left by stopped runs: %, % MB\n", removed, (freed + 524288) / 1048576) }
+        UnlockPath(sweeping)
+    }
+    return LockPath(lock, false)
+}
+
 ExecuteChecks :: (options: CheckOptions, self: string) -> s32 {
     checks := DiscoverChecks(options.repo, options.bin, options.filter)
     selection := PlanChecks(checks[:])
@@ -148,6 +242,9 @@ ExecuteChecks :: (options: CheckOptions, self: string) -> s32 {
         for index: selection { print("%\n", checks[index].name) }
         return 0
     }
+    runner := CheckClaimTests(options)
+    if runner < 0 { print("cannot lock the test directory\n"); return 1 }
+    defer { UnlockPath(runner) }
     lock := LockPath(CheckPath(options.logs, "incremental.lock"))
     if lock < 0 { print("cannot lock check logs\n"); return 1 }
     defer { UnlockPath(lock) }

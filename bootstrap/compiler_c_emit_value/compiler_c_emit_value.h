@@ -89,6 +89,9 @@ struct Emitter {
     int32_t inline_tail;
     int32_t inline_jumps;
     int32_t inline_depth;
+    ZirModule* value_names_module;
+    int32_t value_names_counts[5];
+    bool value_names_module_mentions;
 };
 #ifdef ZIRAN_COMPILER_C_EMIT_VALUE_H_PRIVATE
 

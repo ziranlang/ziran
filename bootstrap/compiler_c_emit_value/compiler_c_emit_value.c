@@ -305,7 +305,8 @@ static uint64_t compiler_c_emit_value_UINT64_MAX_VAL(void) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_c_emit_value_INT64_MIN_VAL(void) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_ParseU64Base0(uint8_t* s, uint8_t** end_out, uint64_t* value_out) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_ParseNegS64Base0(uint8_t* s, uint8_t** end_out, int64_t* value_out) ZIRAN_MAYBE_UNUSED;
-static bool compiler_c_emit_value_MentionsValueNames(ZirFunction* fn, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static bool compiler_c_emit_value_ModuleMentionsValueNames(Emitter* e, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static bool compiler_c_emit_value_MentionsValueNames(Emitter* e, ZirFunction* fn, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_value_NumericLiteral(uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_value_OwnedCallableField(Emitter* e, ZirType* record, uint8_t* wanted, uint8_t* out, size_t size) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_value_DropOwnedCallable(Emitter* e, uint8_t* value, ZirType* record) ZIRAN_MAYBE_UNUSED;
@@ -639,7 +640,136 @@ zir_emit_fatal(ZirExpr* expr, uint8_t* message)
 }
 
 static bool
-compiler_c_emit_value_MentionsValueNames(ZirFunction* fn, ZirModule* module)
+compiler_c_emit_value_ModuleMentionsValueNames(Emitter* e, ZirModule* module)
+{
+    int32_t counts[5] = {module->global_count, module->define_count, module->function_count, module->type_count, module->import_count};
+    if (e->value_names_module == module) {
+        bool same = true;
+        for (int64_t index = 0LL; index < 5; index++) {
+            int32_t count = (counts)[index];
+            if (count != (e->value_names_counts)[index]) {
+                same = false;
+            }
+        }
+        if (same) {
+            return e->value_names_module_mentions;
+        }
+    }
+    bool mentions = false;
+    {
+        int32_t range_first_13 = 0;
+        int32_t range_last_13 = (int32_t)((uint32_t)(module->global_count) - 1u);
+        int32_t i = range_first_13;
+        if (i <= range_last_13) for (;;) {
+            String value_0 = StringLiteral("value_");
+            uint8_t* value_1 = (void *)0;
+            {
+                String value_3 = value_0;
+                value_1 = ((compiler_c_emit_value_StaticText*)(&(value_3)))->data;
+            }
+            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->globals[i]).name)[0]), value_1, 6) == 0) {
+                mentions = true;
+            }
+            if (i == range_last_13) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    {
+        int32_t range_first_18 = 0;
+        int32_t range_last_18 = (int32_t)((uint32_t)(module->define_count) - 1u);
+        int32_t i = range_first_18;
+        if (i <= range_last_18) for (;;) {
+            String value_4 = StringLiteral("value_");
+            uint8_t* value_5 = (void *)0;
+            {
+                String value_7 = value_4;
+                value_5 = ((compiler_c_emit_value_StaticText*)(&(value_7)))->data;
+            }
+            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->defines[i]).name)[0]), value_5, 6) == 0) {
+                mentions = true;
+            }
+            if (i == range_last_18) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    {
+        int32_t range_first_23 = 0;
+        int32_t range_last_23 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t i = range_first_23;
+        if (i <= range_last_23) for (;;) {
+            String value_8 = StringLiteral("value_");
+            uint8_t* value_9 = (void *)0;
+            {
+                String value_11 = value_8;
+                value_9 = ((compiler_c_emit_value_StaticText*)(&(value_11)))->data;
+            }
+            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->functions[i]).name)[0]), value_9, 6) == 0) {
+                mentions = true;
+            }
+            if (i == range_last_23) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    {
+        int32_t range_first_28 = 0;
+        int32_t range_last_28 = (int32_t)((uint32_t)(module->type_count) - 1u);
+        int32_t i = range_first_28;
+        if (i <= range_last_28) for (;;) {
+            String value_12 = StringLiteral("value_");
+            uint8_t* value_13 = (void *)0;
+            {
+                String value_15 = value_12;
+                value_13 = ((compiler_c_emit_value_StaticText*)(&(value_15)))->data;
+            }
+            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->types[i]).name)[0]), value_13, 6) == 0) {
+                mentions = true;
+            }
+            if (i == range_last_28) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    {
+        int32_t range_first_33 = 0;
+        int32_t range_last_33 = (int32_t)((uint32_t)(module->import_count) - 1u);
+        int32_t i = range_first_33;
+        if (i <= range_last_33) for (;;) {
+            String value_16 = StringLiteral("value_");
+            uint8_t* value_17 = (void *)0;
+            {
+                String value_19 = value_16;
+                value_17 = ((compiler_c_emit_value_StaticText*)(&(value_19)))->data;
+            }
+            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->imports[i]).name)[0]), value_17, 6) == 0) {
+                mentions = true;
+            }
+            if (i == range_last_33) {
+                break;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
+        }
+    }
+    ZirModule** value_20 = &(e->value_names_module);
+    (*value_20) = module;
+    for (int64_t index = 0LL; index < 5; index++) {
+        int32_t count = (counts)[index];
+        int32_t* value_21 = &(e->value_names_counts[index]);
+        (*value_21) = count;
+    }
+    bool* value_22 = &(e->value_names_module_mentions);
+    (*value_22) = mentions;
+    return mentions;
+}
+
+static bool
+compiler_c_emit_value_MentionsValueNames(Emitter* e, ZirFunction* fn, ZirModule* module)
 {
     ZirFunction* value_0 = fn;
     uint8_t* value_1 = (void *)0;
@@ -734,120 +864,20 @@ compiler_c_emit_value_MentionsValueNames(ZirFunction* fn, ZirModule* module)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    {
-        int32_t range_first_13 = 0;
-        int32_t range_last_13 = (int32_t)((uint32_t)(module->global_count) - 1u);
-        int32_t i = range_first_13;
-        if (i <= range_last_13) for (;;) {
-            String value_36 = StringLiteral("value_");
-            uint8_t* value_37 = (void *)0;
-            {
-                String value_39 = value_36;
-                value_37 = ((compiler_c_emit_value_StaticText*)(&(value_39)))->data;
-            }
-            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->globals[i]).name)[0]), value_37, 6) == 0) {
-                return true;
-            }
-            if (i == range_last_13) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-    }
-    {
-        int32_t range_first_18 = 0;
-        int32_t range_last_18 = (int32_t)((uint32_t)(module->define_count) - 1u);
-        int32_t i = range_first_18;
-        if (i <= range_last_18) for (;;) {
-            String value_40 = StringLiteral("value_");
-            uint8_t* value_41 = (void *)0;
-            {
-                String value_43 = value_40;
-                value_41 = ((compiler_c_emit_value_StaticText*)(&(value_43)))->data;
-            }
-            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->defines[i]).name)[0]), value_41, 6) == 0) {
-                return true;
-            }
-            if (i == range_last_18) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-    }
-    {
-        int32_t range_first_23 = 0;
-        int32_t range_last_23 = (int32_t)((uint32_t)(module->function_count) - 1u);
-        int32_t i = range_first_23;
-        if (i <= range_last_23) for (;;) {
-            String value_44 = StringLiteral("value_");
-            uint8_t* value_45 = (void *)0;
-            {
-                String value_47 = value_44;
-                value_45 = ((compiler_c_emit_value_StaticText*)(&(value_47)))->data;
-            }
-            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->functions[i]).name)[0]), value_45, 6) == 0) {
-                return true;
-            }
-            if (i == range_last_23) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-    }
-    {
-        int32_t range_first_28 = 0;
-        int32_t range_last_28 = (int32_t)((uint32_t)(module->type_count) - 1u);
-        int32_t i = range_first_28;
-        if (i <= range_last_28) for (;;) {
-            String value_48 = StringLiteral("value_");
-            uint8_t* value_49 = (void *)0;
-            {
-                String value_51 = value_48;
-                value_49 = ((compiler_c_emit_value_StaticText*)(&(value_51)))->data;
-            }
-            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->types[i]).name)[0]), value_49, 6) == 0) {
-                return true;
-            }
-            if (i == range_last_28) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-    }
-    {
-        int32_t range_first_33 = 0;
-        int32_t range_last_33 = (int32_t)((uint32_t)(module->import_count) - 1u);
-        int32_t i = range_first_33;
-        if (i <= range_last_33) for (;;) {
-            String value_52 = StringLiteral("value_");
-            uint8_t* value_53 = (void *)0;
-            {
-                String value_55 = value_52;
-                value_53 = ((compiler_c_emit_value_StaticText*)(&(value_55)))->data;
-            }
-            if (zir_foreign_compiler_c_emit_value__strncmp(&(((module->imports[i]).name)[0]), value_53, 6) == 0) {
-                return true;
-            }
-            if (i == range_last_33) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
-        }
-    }
-    return false;
+    return compiler_c_emit_value_ModuleMentionsValueNames(e, module);
 }
 
 void
 zir_emit_fresh(Emitter* e, uint8_t* name)
 {
     (void)sizeof("ziran.c.export-root");
-    bool value_0 = compiler_c_emit_value_MentionsValueNames(e->fn, e->module);
+    bool value_0 = compiler_c_emit_value_MentionsValueNames(e, e->fn, e->module);
     bool value_1 = !value_0;
     if (value_1) {
         bool value_2 = e->root_fn == ((void *)0) || e->root_fn == e->fn;
         bool value_3 = value_2;
         if (!value_3) {
-            bool value_4 = compiler_c_emit_value_MentionsValueNames(e->root_fn, e->module);
+            bool value_4 = compiler_c_emit_value_MentionsValueNames(e, e->root_fn, e->module);
             value_3 = !value_4;
         }
         value_1 = value_3;

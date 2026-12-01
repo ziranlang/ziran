@@ -128,9 +128,13 @@ arrow functions and procedure type signatures are currently rejected.
   An `interface Holder<T> { value: T; }` declares a native generic record.
   Nested type arguments are supported. Generic functions, constraints and
   defaults are not implemented in the TSX frontend yet.
-- `any`, `unknown`, `never`, `undefined` and `null` are rejected. Optional values,
-  errors and resources must have explicit native declarations. The frontend
-  does not invent a nullable or serialized representation for them.
+- Native value slots require checked types. `any`, `unknown`, `never` and
+  `null` are rejected. Use `?` to declare an optional record field or
+  procedure parameter. An optional field or parameter accepts omission and
+  explicit `undefined`. Narrow with `=== undefined` or `!== undefined` before
+  reading the payload, or use `??` to supply a default. Empty strings, zero
+  and `false` are present values. The common checker applies native ownership
+  and borrow rules to the payload.
 
 Use `===` and `!==`. Equality is checked for compatible native operands, with
 native value comparison for supported operands and IEEE behavior for floats.
@@ -162,6 +166,15 @@ and `y` to zero. Declared required fields remain required, including fields
 of TS interfaces. Unknown fields, wrong field types and unsafe ownership
 transfers are rejected by the common record checker. This operation uses
 ordinary native record storage and introduces no allocation or wrapper.
+
+A JSX prop can construct a full native record from a checked partial literal:
+
+```tsx
+<Widget style={nativeInit<Style>({width: 100})} />
+```
+
+Omitted native fields receive their native defaults, and the component
+receives a complete `Style`.
 
 `BuilderPrint(nativeRef(builder), "Count: %", count)` appends formatted values
 to a native `Vec<u8>` through the same formatting operations as Ziran. Each `%`

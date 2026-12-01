@@ -69,13 +69,17 @@ func (l *lowerer) expression(node *ast.Node) string {
 		if authoredOptionalField(property) {
 			return l.readOption(node)
 		}
+		if p.Name().Text() == "length" && l.nativeArrayType(l.check.GetTypeAtLocation(p.Expression)) {
+			return "cast(float64)(" + l.expression(p.Expression) + ".count)"
+		}
 		return l.expression(p.Expression) + "." + l.name(node.Name())
 	case ast.KindElementAccessExpression:
 		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 			return l.unsupported(node, "element_access")
 		}
 		e := node.AsElementAccessExpression()
-		if e.ArgumentExpression.Kind == ast.KindNumericLiteral && l.check.GetTypeAtLocation(e.Expression).IsTupleType() {
+		base := l.check.GetTypeAtLocation(e.Expression)
+		if e.ArgumentExpression.Kind == ast.KindNumericLiteral && (base.IsTupleType() || l.nativeArrayType(base)) {
 			index, err := strconv.ParseUint(e.ArgumentExpression.Text(), 10, 64)
 			if err == nil {
 				return l.expression(e.Expression) + "[" + strconv.FormatUint(index, 10) + "]"
@@ -86,8 +90,8 @@ func (l *lowerer) expression(node *ast.Node) string {
 		}
 		return l.expression(e.Expression) + "[" + l.expression(e.ArgumentExpression) + "]"
 	case ast.KindArrayLiteralExpression:
+		typ := l.check.GetContextualType(node, 0)
 		if l.globals == "" {
-			typ := l.check.GetContextualType(node, 0)
 			if typ == nil || !typ.IsTupleType() {
 				return l.unsupported(node, "array_identity")
 			}
@@ -97,8 +101,9 @@ func (l *lowerer) expression(node *ast.Node) string {
 			values = append(values, l.expression(element))
 		}
 		prefix := ""
-		if l.synthetic(node) {
-			typ := l.check.GetContextualType(node, 0)
+		if element := l.nativeArrayLiteralElement(node, typ); element != nil {
+			prefix = l.typeNode(element)
+		} else if l.synthetic(node) {
 			if typ != nil && typ.IsTupleType() {
 				args := l.check.GetTypeArguments(typ)
 				if len(args) > 0 {

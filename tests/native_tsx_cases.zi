@@ -63,6 +63,8 @@ Parts :: (parts: [5]string) -> s32 {
     if parts[0] != "Count: " || parts[1] != "7" || parts[2] != " " || parts[3] != "tail" || parts[4] != "!" { return 2 }
     return 0
 }
+FixedCapacity :: 2;
+SumFixed :: (values: [FixedCapacity]s32) -> s32 { return values[0] + values[1] }
 Report :: () { print("native TSX passed\n") }
 ZI
 
@@ -334,7 +336,17 @@ function SlotCode(slot: s32, high: boolean): s32 {
 function SlotWeight(slot: number, high: boolean): number {
     return slot * 2 + (high ? 0.5 : 0);
 }
+const LOCAL_CAPACITY = 2n;
+const LOCAL_WEIGHT = 0.25;
+type LocalCells = NativeArray<s32, typeof LOCAL_CAPACITY>;
+function FixedCells(): NativeArray<s32, typeof LOCAL_CAPACITY> { return [20n, 22n]; }
 export function main(): s32 {
+    const fixed: LocalCells = [20n, 22n];
+    const projected: NativeArray<s32, typeof Domain.FixedCapacity> = fixed;
+    const empty: NativeArray<s32, 0n> = [];
+    if (Domain.SumFixed(projected) !== 42n || fixed[0] !== 20n || fixed.length !== 2 ||
+        Domain.SumFixed([19n, 23n]) !== 42n || FixedCells()[1] !== 22n || empty.length !== 0 ||
+        float32(LOCAL_WEIGHT) !== float32(0.25) || s32(LOCAL_CAPACITY) !== 2n) { return 59n; }
     if (Closures.Run() !== s32(0)) { return s32(51); }
     if (Logic.Globals() !== s32(23) || Logic.BumpGlobals() !== s32(2) || Logic.Globals() !== s32(24)) { return s32(30); }
     if (Logic.Defaulted(s32(2)) !== s32(7) || Logic.Defaulted(s32(2), s32(1)) !== s32(3) || Logic.defaultStarts !== s32(1)) { return s32(36); }
@@ -896,6 +908,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "integer_float_mixing", "export function main(): s32 { return s32(7) / 2; }", "TS2365") ||
         !TsxReject(*test, root, "integer_comparison_mixing", "export function main(): s32 { if (s32(7) < 2) { return 1n; } return 0n; }", "ts2zi.native.mixed_numeric") ||
         !TsxReject(*test, root, "integer_outside_native_width", "export function main(): u64 { return 18446744073709551616n; }", "ts2zi.native.integer_literal_range") ||
+        !TsxReject(*test, root, "fixed_array_extent", "export interface Value { cells: NativeArray<s32, 1n | 2n>; }", "ts2zi.native.array_extent") ||
+        !TsxReject(*test, root, "fixed_array_length", "export function Value(): s32 { const cells: NativeArray<s32, 2n> = [1n]; return 0n; }", "TS2322") ||
         !TsxReject(*test, root, "integer_outside_context", "export function TooWide(): u8 {\n    return 256n;\n}", "integer literal does not fit u8") ||
         !TsxReject(*test, root, "negative_unsigned_literal", "function Read(value: u8): u8 { return value; } export function TooSmall(): u8 { return Read(-1n); }", "integer literal does not fit u8") ||
         !TsxReject(*test, root, "visibility", "import { HalfImpl } from \"logic\"; export function main(): s32 { return s32(HalfImpl(0)); }", "TS2459") ||

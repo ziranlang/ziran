@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Native Go source conversion can retain returned, copied, nested and recursive
+  closures through collector-traced captures. Bound method values preserve value
+  receiver snapshots and pointer receiver identity; address-taken and captured
+  range declaration variables get a fresh cell on each iteration. Managed
+  formatting and interface argument packs use the Go runtime values layer.
+  Generic, variadic and multiple-result closure calls, named closure results,
+  managed globals and captured three-clause loop bindings still report
+  unsupported diagnostics.
+  Ordinary managed library exports require a caller-owned session adapter and
+  remain rejected until that adapter is implemented.
+
 - c2zi renames C identifiers that clash with Ziran type spellings and builtins,
   folds sizeof on records and unions to their C layout size, treats whole-object
   memcpy/memset as initialization, and converts ctime.

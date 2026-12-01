@@ -25,6 +25,8 @@ Emitter :: struct {
     exports: []string
     library: bool
     direct: bool
+    roundtrip: bool
+    integer_types: [16]bool
     direct_types: []s64
     direct_values: []s64
     managed: []bool
@@ -99,21 +101,21 @@ SpanOf :: (out: *Emitter, id: s32) -> IR.ZirSourceSpan {
 }
 
 BigValue :: (out: *Emitter, function: *LIR.LirFunction, id: s32) {
-    narrow := TypeName(out.program.types[function.values[id]]) != "bigint"
+    narrow := !out.roundtrip && TypeName(out.program.types[function.values[id]]) != "bigint"
     if narrow { Put(out, "BigInt(") }
     Value(out, id)
     if narrow { Put(out, ")") }
 }
 
 OpenInt :: (out: *Emitter, type: LIR.LirType) {
-    if type.bits < 64 { Put(out, "Number(") }
+    if !out.roundtrip && type.bits < 64 { Put(out, "Number(") }
     if type.is_signed { Put(out, "BigInt.asIntN(") } else { Put(out, "BigInt.asUintN(") }
     Number(out, type.bits)
     Put(out, ", ")
 }
 
 CloseInt :: (out: *Emitter, type: LIR.LirType) {
-    Put(out, ifx type.bits < 64 then "))" else ")")
+    Put(out, ifx !out.roundtrip && type.bits < 64 then "))" else ")")
 }
 
 ScalarAccessor :: (out: *Emitter, type: LIR.LirType) {
@@ -888,9 +890,18 @@ DirectArity :: (type: LIR.LirType) -> s64 {
 
 DirectShapeDepth :: 64
 
+RoundtripInteger :: (out: *Emitter, type: LIR.LirType) -> bool {
+    return out.roundtrip && type.kind == .Integer &&
+        (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64)
+}
+
+IntegerTypeIndex :: (bits: s64, signed: bool) -> s64 {
+    return bits / 8 - 1 + (ifx signed then 0 else 8)
+}
+
 DirectType :: (out: *Emitter, id: s32, depth: s64 = 0) -> bool {
     type := out.program.types[id]
-    if type.kind == .Bool || type.kind == .Void || type.kind == .Float && type.bits == 64 { return true }
+    if type.kind == .Bool || type.kind == .Void || type.kind == .Float && type.bits == 64 || RoundtripInteger(out, type) { return true }
     count := DirectArity(type)
     if count == 0 || depth >= DirectShapeDepth { return false }
     known := out.direct_types[id]
@@ -920,11 +931,27 @@ EmitType :: (out: *Emitter, id: s32) {
             EmitType(out, type.element)
         }
         Put(out, "]")
+    } else if RoundtripInteger(out, type) {
+        out.integer_types[IntegerTypeIndex(type.bits, type.is_signed)] = true
+        Name(out, ifx type.is_signed then "s" else "u", type.bits)
     } else { Put(out, TypeName(type)) }
 }
 
 DirectFieldName :: (out: *Emitter, index: s64) {
     unused fprintf(out.file, CString("field%010jd"), index)
+}
+
+IntegerDeclarations :: (out: *Emitter) {
+    for width: 0..3 {
+        bits := cast(s64)8 << width
+        for sign: 0..1 {
+            signed := sign == 0
+            if !out.integer_types[IntegerTypeIndex(bits, signed)] { continue }
+            Put(out, "type ")
+            Name(out, ifx signed then "s" else "u", bits)
+            Put(out, " = bigint;\n")
+        }
+    }
 }
 
 DirectTypes :: (out: *Emitter) {
@@ -982,7 +1009,8 @@ DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
     for instruction, index: function.blocks[0].instructions {
         op := instruction.op
         for operand, at: instruction.operands {
-            if out.program.types[function.values[operand]].kind == .Integer &&
+            operand_type := out.program.types[function.values[operand]]
+            if operand_type.kind == .Integer && !RoundtripInteger(out, operand_type) &&
                 !(op == .Extract && at == 1 || op == .Insert && at == 2) { return "integer_value" }
         }
         if op == .Fuel || op == .Return || op == .Call { continue }
@@ -995,9 +1023,13 @@ DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
         }
         if !DirectType(out, function.values[instruction.result]) { return "value_type" }
         if op == .Aggregate || op == .Negate || op >= .Add && op <= .Remainder { continue }
+        if RoundtripInteger(out, type) {
+            if op == .BitAnd || op == .BitOr || op == .BitXor || op == .BitNot { continue }
+            if op == .Convert && RoundtripInteger(out, out.program.types[function.values[instruction.operands[0]]]) { continue }
+        }
         if op >= .Equal && op <= .GreaterEqual {
             operand := out.program.types[function.values[instruction.operands[0]]]
-            if operand.kind == .Float || operand.kind == .Bool && (op == .Equal || op == .NotEqual) { continue }
+            if RoundtripInteger(out, operand) || operand.kind == .Float || operand.kind == .Bool && (op == .Equal || op == .NotEqual) { continue }
         }
         if op == .Extract || op == .Insert {
             if DirectMember(out, *plan, function, *function.blocks[0].instructions[index]) >= 0 { continue }
@@ -1130,6 +1162,15 @@ DirectReturn :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction,
     return id
 }
 
+NegatedIntegerConstant :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction, instruction: *LIR.LirInstruction) -> *LIR.LirConstant {
+    if !out.roundtrip || instruction.op != .Negate { return null }
+    type := out.program.types[function.values[instruction.result]]
+    if type.kind != .Integer || type.bits != 64 || !type.is_signed { return null }
+    source := plan.definitions[instruction.operands[0]]
+    if source == null || source.op != .Constant { return null }
+    return *out.program.constants[source.symbol]
+}
+
 DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
     instructions := function.blocks[0].instructions
     path: [DirectShapeDepth]s64
@@ -1144,7 +1185,7 @@ DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
             if instruction.result >= 0 { plan.needed[instruction.result] = true }
         }
         id := instruction.result
-        if id < 0 || !plan.needed[id] { continue }
+        if id < 0 || !plan.needed[id] || NegatedIntegerConstant(out, plan, function, *instructions[index]) != null { continue }
         if instruction.op == .Aggregate || instruction.op == .Insert {
             for field: 0..DirectArity(out.program.types[function.values[id]]) - 1 {
                 part := DirectField(out, plan, function, id, field)
@@ -1170,7 +1211,20 @@ DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
         op := instruction.op
         id := instruction.result
         if id >= 0 && !plan.needed[id] { continue }
-        if op == .Return && aggregate_result {
+        constant := NegatedIntegerConstant(out, plan, function, *instructions[index])
+        if constant != null {
+            Indent(out)
+            Put(out, "const ")
+            Value(out, id)
+            Put(out, ": ")
+            EmitType(out, function.values[id])
+            Put(out, " = ")
+            type := out.program.types[function.values[id]]
+            OpenInt(out, type)
+            Big(out, cast(u64)0 - constant.bits)
+            CloseInt(out, type)
+            Put(out, ";\n")
+        } else if op == .Return && aggregate_result {
             returned := DirectReturn(out, plan, function, instruction.operands[0], function.result, path[:], 0, *next)
             if out.failed { break }
             Indent(out)
@@ -1596,7 +1650,7 @@ SelectExports :: (out: *Emitter, exports: []Lowering.AssemblyExportRoot, names: 
 #scope_export
 
 EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.AssemblyExportRoot, roundtrip: bool) -> bool {
-    out := Emitter.{file = file, program = program, library = exports.count > 0, dispatch_end = -1}
+    out := Emitter.{file = file, program = program, library = exports.count > 0, roundtrip = roundtrip, dispatch_end = -1}
     if !Preflight(*out) { return false }
     names: Vec(string)
     if out.library {
@@ -1683,6 +1737,7 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
         if SyntheticDispatch(*out, *program.functions[index]) { continue }
         if !Function(*out, *program.functions[index], index) { return false }
     }
+    if roundtrip { IntegerDeclarations(*out) }
     if !out.direct { for type, index: program.types { if type.kind == .Function { Dispatch(*out, type, index) } } }
     if out.library { LibraryExports(*out, host) } else { Entry(*out, host) }
     return true

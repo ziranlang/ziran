@@ -5,6 +5,7 @@
 #define ZIR_HOST_NATIVE_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 typedef struct ExecBundle ExecBundle;
 struct HostBinding;
@@ -40,6 +41,7 @@ NativeInstance *NativeInstanceOpen(const NativeBundleCode *code, const ExecBundl
 /* A trap prints a zx.runtime diagnostic and leaves the instance terminal. */
 int NativeInstanceRun(NativeInstance *instance, long long *result,
                       int *has_result);
+int NativeInstanceFailure(NativeInstance *instance, uint8_t **message, size_t *length, int32_t *status);
 void NativeInstanceLimitSteps(NativeInstance *instance, long long max_steps);
 void NativeInstanceMatchFieldsByName(NativeInstance *instance, int enabled);
 /* Module state, as the engine gives and takes it: named globals as host

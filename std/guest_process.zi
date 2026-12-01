@@ -10,6 +10,7 @@ ClockTicksHost :: () -> s64 #foreign host_api;
 PageSizeHost :: () -> s64 #foreign host_api;
 SendSignalHost :: (process_id: s32, signal: s32) -> bool #foreign host_api;
 RunShellHost :: (command: string) -> s32 #foreign host_api;
+FailHost :: (message: string, status: s32) #foreign host_api;
 
 #program_export
 ArgumentCount :: () -> s32 { return ArgumentCountHost() }
@@ -45,3 +46,6 @@ SendSignal :: (process_id: s32, signal: s32) -> bool {
 // or -1 if it could not run. Embedded NUL bytes are rejected, never truncated.
 #program_export
 RunShell :: (command: string) -> s32 { return RunShellHost(command) }
+
+#program_export
+Fail :: (message: string, status: s32) { FailHost(message, status) }

@@ -223,7 +223,7 @@ struct GuestRun {
 #endif
 int32_t ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report);
 int32_t ZxRunModuleImageParse(uint8_t* spec, ZxRunModuleImage* image);
-int32_t ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result);
+int32_t ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count, ZxRunModuleImage* images, size_t image_count, compiler_zx_run_BundleInstanceOptions* options, uint8_t** arguments, size_t argument_count, int64_t* result, int32_t* has_result, int32_t* failure);
 int32_t ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBuild* link, int32_t optimize, ZxLowerOwner* owner);
 LirProgram* ZxLowerView(ZxLowerOwner* owner);
 LirOptResult* ZxLowerOptimization(ZxLowerOwner* owner);

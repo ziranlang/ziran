@@ -46,6 +46,7 @@ ExecFindBinding :: #type (context: *void, module: *u8, function: *u8) -> *HostBi
 ExecNativeResolve :: #type (context: *void, token: u64, bytes: usize, writable: s32) -> *void #c_call;
 ExecNativeCreate :: #type (context: *void, address: *void, bytes: usize) -> u64 #c_call;
 HostCallback :: #type (context: *void, module: *u8, function: *u8, args: *HostValue, count: s32, result: *HostValue) -> s32 #c_call;
+HOST_CALL_FAILED :: 2
 
 ExecHosts :: struct {
     engine: *ExecInstance
@@ -69,7 +70,14 @@ ExecHosts :: struct {
     native_create: ExecNativeCreate
     native_pointers: *void
     match_fields_by_name: s32
+    failure_message: *u8
+    failure_length: usize
+    failure_status: s32
+    failure_reported: s32
+    failure_text: [FAILURE_TEXT]u8
 }
+
+FAILURE_TEXT :: 1024
 
 ValueAt :: (values: *HostValue, index: usize) -> *HostValue { return *values[index] }
 FieldValueAt :: (fields: *HostField, index: usize) -> *HostField { return *fields[index] }
@@ -949,7 +957,8 @@ CallHost :: (hosts: *ExecHosts, host: *ExecHost, index: usize, arguments: *ExecH
     call := cast(HostCallback)binding.call
     called := call(binding.context, host.module, host.name, values, cast(s32)count, *returned)
     SetThreadEngine(outer)
-    if called == 0 { return false }
+    if called == HOST_CALL_FAILED { RecordFailure(hosts, *returned) }
+    if called == 0 || called == HOST_CALL_FAILED { return false }
     hosts.back.length = 0
     at = 0
     while at < count {
@@ -968,6 +977,52 @@ CallHost :: (hosts: *ExecHosts, host: *ExecHost, index: usize, arguments: *ExecH
         at += 1
     }
     return ResultValue(hosts, host, *returned, result)
+}
+
+RecordFailure :: (hosts: *ExecHosts, returned: *HostValue) {
+    if hosts.failure_status != 0 || returned.kind != .String || returned.integer < 1 || returned.integer > 255 { return }
+    hosts.failure_status = cast(s32)returned.integer
+    length := returned.length
+    if length == 0 || returned.data == null { return }
+    if length > FAILURE_TEXT {
+        copy := cast(*u8)malloc(length)
+        if copy != null {
+            unused memcpy(copy, returned.data, length)
+            hosts.failure_message = copy
+            hosts.failure_length = length
+            return
+        }
+        length = FAILURE_TEXT
+    }
+    unused memcpy(*hosts.failure_text[0], returned.data, length)
+    hosts.failure_length = length
+}
+
+FailureText :: (hosts: *ExecHosts) -> *u8 {
+    if hosts.failure_message != null { return hosts.failure_message }
+    return *hosts.failure_text[0]
+}
+
+#program_export
+ExecHostsFailure :: (hosts: *ExecHosts, message: **u8, length: *usize, status: *s32) -> s32 {
+    if hosts == null || hosts.failure_status == 0 { return 0 }
+    if message != null { <<message = FailureText(hosts) }
+    if length != null { <<length = hosts.failure_length }
+    if status != null { <<status = hosts.failure_status }
+    return 1
+}
+
+#program_export
+ExecHostsReportFailure :: (hosts: *ExecHosts) -> s32 {
+    if hosts == null || hosts.failure_status == 0 { return 0 }
+    if hosts.failure_reported == 0 {
+        hosts.failure_reported = 1
+        unused fflush(StandardOutput())
+        if hosts.failure_length != 0 { unused fwrite(FailureText(hosts), 1, hosts.failure_length, StandardError()) }
+        unused fwrite(CStr("\n"), 1, 1, StandardError())
+        unused fflush(StandardError())
+    }
+    return 1
 }
 
 // Keeps HOSTS.native_out when it holds more than a result root the caller
@@ -1198,5 +1253,6 @@ ExecHostsClose :: (hosts: *ExecHosts) {
     }
     free(cast(*u8)hosts.retained)
     free(cast(*u8)hosts.bound)
+    free(hosts.failure_message)
     free(cast(*u8)hosts)
 }

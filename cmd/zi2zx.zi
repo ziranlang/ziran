@@ -63,7 +63,7 @@ ZxAssetsFreeRaw :: (assets: *BundleMod.ZxAssets) #foreign compiler "ZxAssetsFree
 RunBundleRaw :: (bundle: *void, path: *u8, roots: **u8, root_count: usize,
                  images: *ZxRun.ZxRunModuleImage, image_count: usize,
                  options: *RunOptions, arguments: **u8, argument_count: usize,
-                 result: *s64, has_result: *s32) -> s32 #foreign compiler "ZxExecRunBundle";
+                 result: *s64, has_result: *s32, failure: *s32) -> s32 #foreign compiler "ZxExecRunBundle";
 ClearError :: () #foreign compiler "ZiranCommandClearError";
 LastError :: () -> s32 #foreign compiler "ZiranCommandLastError";
 ErrorText :: (error: s32) -> *u8 #foreign compiler "ZiranCommandErrorText";
@@ -1122,8 +1122,9 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
     options: RunOptions = .{backend = backend, max_steps = native_steps}
     path: *u8 = null
     if source == 0 { path = argv[0] }
+    failure: s32 = 0
     ok := RunBundleRaw(cast(*void)bundle, path, roots, root_count, images, image_count,
-                       *options, argv, cast(usize)argc, *result_value, *has_result)
+                       *options, argv, cast(usize)argc, *result_value, *has_result, *failure)
     if ok != 0 && has_result != 0 {
         if Host.BundleEntryReturnType(bundle)[0] == #char "u" {
             unused printf(CStr("%llu\n"), result_value)
@@ -1131,7 +1132,7 @@ RunCommand :: (argc: s32, argv: **u8) -> s32 {
             unused printf(CStr("%lld\n"), result_value)
         }
     }
-    status = ifx ok != 0 then 0 else 1
+    status = ifx ok != 0 then 0 else ifx failure != 0 then failure else 1
     Host.BundleClose(bundle)
     free(cast(*void)roots)
     free(cast(*void)images)

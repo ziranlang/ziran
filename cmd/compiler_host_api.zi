@@ -168,6 +168,9 @@ ExecInstanceBorrowHostView :: (instance: *void, module: *u8, function: *u8, para
 ExecInstanceClose :: (instance: *void) #foreign compiler "ExecInstanceClose";
 ZxWasmOpenExec :: (bundle: *void, find: FindBinding, context: *void, max_steps: s64) -> *void #foreign compiler "ZxWasmOpenExec";
 ZxWasmRun :: (wasm: *void, result: *s64, has_result: *s32) -> s32 #foreign compiler "ZxWasmRun";
+ExecInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "ExecInstanceFailure";
+ZxWasmFailure :: (wasm: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "ZxWasmFailure";
+NativeInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "NativeInstanceFailure";
 ZxWasmLimitSteps :: (wasm: *void, max_steps: s64) #foreign compiler "ZxWasmLimitSteps";
 ZxWasmMatchFieldsByName :: (wasm: *void, enabled: s32) #foreign compiler "ZxWasmMatchFieldsByName";
 ZxWasmClose :: (wasm: *void) #foreign compiler "ZxWasmClose";
@@ -781,6 +784,15 @@ BundleInstanceRunControlled :: (instance: *BundleInstance, result: *s64, has_res
         ran = NativeInstanceRun(instance.native, result, has_result)
     }
     return ifx ran != 0 then RUN_OK else RUN_ERROR
+}
+
+#program_export
+BundleInstanceFailure :: (instance: *BundleInstance, message: **u8, length: *usize, status: *s32) -> s32 {
+    if instance == null { return 0 }
+    if instance.exec != null { return ExecInstanceFailure(instance.exec, message, length, status) }
+    if instance.wasm != null { return ZxWasmFailure(instance.wasm, message, length, status) }
+    if instance.native != null { return NativeInstanceFailure(instance.native, message, length, status) }
+    return 0
 }
 
 #program_export

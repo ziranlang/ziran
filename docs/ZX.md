@@ -405,6 +405,17 @@ instances, including a replacement being initialized, need separate states.
 result means unavailable. `SendSignal` follows native signal semantics.
 `RunShell` blocks until the shell returns and preserves its native wait status,
 or returns -1 on failure, including an embedded NUL in the command.
+`Fail(message, status)` ends the current invocation as a failure with a status
+from 1 to 255; nothing after the call runs. The engine, native code and
+in-process Wasm write the message to standard error in place of an execution
+diagnostic, and `zi2zx run` and `zx` exit with the status. After
+`BundleInstanceRun` returns 0, `BundleInstanceFailure` gives an embedder the
+message and status. `site/target-abi.js` throws a `ZxGuestFailure` with
+`message` and `status` from the invocation. The instance stays terminal, and
+the host process keeps running. A `HostCall` ends the invocation the same way
+by returning `HOST_CALL_FAILED` with the message as its string result and the
+status in the result's `integer`. `zx2native` executables have no built-in
+provider and report `assembly.gap.machine-host`.
 
 The bundle runs its own loop and draws its own pixels; the runner only shows
 them and reports input. `zx` answers `std/guest_window` when it was built

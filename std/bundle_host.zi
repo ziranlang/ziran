@@ -5,6 +5,8 @@
 #scope_export
 runtime :: #system_library "ziran";
 
+HostCallFailed :: 2
+
 HostValueKind :: enum {
     HostVoid :: 0
     HostInteger :: 1
@@ -114,6 +116,8 @@ RawBundleInstanceBackend :: (instance: *void) -> BundleExecutionBackend #foreign
 RawBundleNativeProblem :: (bundle: *void) -> *u8 #foreign runtime "BundleNativeProblem";
 RawBundleInstanceRun :: (instance: *void, result: *s64,
     has_result: *s32) -> s32 #foreign runtime "BundleInstanceRun";
+RawBundleInstanceFailure :: (instance: *void, message: **u8, length: *usize,
+    status: *s32) -> s32 #foreign runtime "BundleInstanceFailure";
 RawBundleInstanceClose :: (instance: *void) #foreign runtime "BundleInstanceClose";
 RawBundleInstanceLimitSteps :: (instance: *void, max_steps: s32) #foreign runtime "BundleInstanceLimitSteps";
 RawBundleInstanceMatchFieldsByName :: (instance: *void, enabled: s32) #foreign runtime "BundleInstanceMatchFieldsByName";
@@ -300,6 +304,11 @@ RunBundleInstance :: (instance: *void, result: *s64,
 
 #program_export
 CloseBundleInstance :: (instance: *void) { RawBundleInstanceClose(instance) }
+
+#program_export
+GetBundleInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 {
+    return RawBundleInstanceFailure(instance, message, length, status)
+}
 
 #program_export
 LimitBundleSteps :: (instance: *void, max_steps: s32) {

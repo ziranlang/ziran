@@ -88,6 +88,7 @@ BundleCapabilityCount :: (bundle: *void) -> usize #foreign compiler "BundleCapab
 BundleCapabilityModule :: (bundle: *void, index: usize) -> *u8 #foreign compiler "BundleCapabilityModule";
 BundleCapabilityFunction :: (bundle: *void, index: usize) -> *u8 #foreign compiler "BundleCapabilityFunction";
 BundleInstanceRun :: (instance: *void, result: *s64, has_result: *s32) -> s32 #foreign compiler "BundleInstanceRun";
+BundleInstanceFailure :: (instance: *void, message: **u8, length: *usize, status: *s32) -> s32 #foreign compiler "BundleInstanceFailure";
 BundleInstanceClose :: (instance: *void) #foreign compiler "BundleInstanceClose";
 
 // include/ziran_zx_module.h: the module loader a run with dependency
@@ -423,12 +424,14 @@ GuestRunClose :: (run: *GuestRun) {
 #program_export "ZxExecRunBundle"
 RunBundle :: (bundle: *void, path: *u8, roots: **u8, root_count: usize, images: *ZxRunModuleImage,
               image_count: usize, options: *BundleInstanceOptions, arguments: **u8,
-              argument_count: usize, result: *s64, has_result: *s32) -> s32 {
+              argument_count: usize, result: *s64, has_result: *s32, failure: *s32) -> s32 {
+    <<failure = 0
     run: GuestRun
     if !GuestRunOpen(bundle, path, arguments, argument_count, *run) { return 0 }
     if ZxModuleProgramNeedsLoader(bundle) == 0 {
         instance := BundleInstantiateWithOptions(bundle, cast(*void)run.bindings, run.count, options)
         ok: s32 = ifx instance != null && BundleInstanceRun(instance, result, has_result) != 0 then 1 else 0
+        if ok == 0 { unused BundleInstanceFailure(instance, null, null, failure) }
         BundleInstanceClose(instance)
         GuestRunClose(*run)
         return ok

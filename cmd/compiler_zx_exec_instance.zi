@@ -156,6 +156,7 @@ Run :: (instance: *ExecInstance, initialize: bool, ran: *Exec.LirExecResult, con
     instance.failed = 1
     if ran.problem == .FuelLimit && limit > 0 {
         StoppedAfter(limit)
+    } else if ran.problem == .Host && ExecHostsReportFailure(instance.hosts) != 0 {
     } else {
         problem := Exec.LirExecProblemName(ran.problem)
         text := ZxExecProblemText(ran.problem)
@@ -276,6 +277,12 @@ ExecInstanceBorrowHostView :: (instance: *ExecInstance, module: *u8, function: *
         index += 1
     }
     return 0
+}
+
+#program_export
+ExecInstanceFailure :: (instance: *ExecInstance, message: **u8, length: *usize, status: *s32) -> s32 {
+    if instance == null { return 0 }
+    return ExecHostsFailure(instance.hosts, message, length, status)
 }
 
 #program_export

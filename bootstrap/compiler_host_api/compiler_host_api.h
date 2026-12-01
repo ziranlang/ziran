@@ -906,6 +906,21 @@ int32_t zir_foreign_compiler_host_api__ZxWasmRun(void* wasm, int64_t* result, in
 int32_t zir_foreign_compiler_host_api__ZxWasmRun(void* wasm, int64_t* result, int32_t* has_result) __asm__("ZxWasmRun");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_host_api__ExecInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_ExecInstanceFailure");
+#else
+int32_t zir_foreign_compiler_host_api__ExecInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("ExecInstanceFailure");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) __asm__("_ZxWasmFailure");
+#else
+int32_t zir_foreign_compiler_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) __asm__("ZxWasmFailure");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_host_api__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_NativeInstanceFailure");
+#else
+int32_t zir_foreign_compiler_host_api__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("NativeInstanceFailure");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("_ZxWasmLimitSteps");
 #else
 void zir_foreign_compiler_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("ZxWasmLimitSteps");
@@ -1174,6 +1189,7 @@ int32_t BundleInstanceBackend(BundleInstance* instance);
 uint8_t* BundleNativeProblem(Bundle* bundle);
 int32_t BundleInstanceRun(BundleInstance* instance, int64_t* result, int32_t* has_result);
 int32_t BundleInstanceRunControlled(BundleInstance* instance, int64_t* result, int32_t* has_result, ZxRunControl* control);
+int32_t BundleInstanceFailure(BundleInstance* instance, uint8_t** message, size_t* length, int32_t* status);
 void BundleInstanceLimitSteps(BundleInstance* instance, int32_t max_steps);
 void BundleInstanceMatchFieldsByName(BundleInstance* instance, int32_t enabled);
 int32_t BundleInstanceBorrowHostString(BundleInstance* instance, uint8_t* module, uint8_t* function, size_t parameter);

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-01
+
 - TypeScript and TSX checks project the native API visible to each importer.
   Unused file-private imports no longer block conversion when they contain an
   unsupported native type.

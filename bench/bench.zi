@@ -41,6 +41,7 @@ Benchmark :: struct {
 }
 
 // A bare name removes the variable from the driver's environment.
+BENCHMARK_LOCK :: "/run/lock/ziran-benchmark.lock";
 BENCH_ENVIRONMENT: [9]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
     "SESSION_MANAGER", "XDG_SESSION_ID", "XDG_SESSION_TYPE", "ZIRAN_PROFILE", "ZIRAN_LEARN=off"];
 
@@ -197,6 +198,17 @@ Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
             return 2
         }
     }
+    lock: s32 = -1
+    if item.place == .Host && !local {
+        lock = LockPath(BENCHMARK_LOCK, true, false)
+        if lock < 0 {
+            print("waiting for the CI step on this host to finish\n")
+            unused FlushAll(null)
+            lock = LockPath(BENCHMARK_LOCK, true, true)
+        }
+        if lock < 0 { print("cannot hold the benchmark lock %\n", BENCHMARK_LOCK); return 2 }
+    }
+    defer { UnlockPath(lock) }
     command: Vec(string)
     if item.runner == .Ziran {
         ziran := TextDetach(JoinPath(repo, "build/bin/ziran"))
@@ -215,6 +227,7 @@ Run :: (repo: string, item: Benchmark, extra: []string, local: bool) -> s32 {
     print("benchmark % on % (virtualization %, %)\n", item.name, host, virtualization, mode)
     environment: Vec(string)
     for variable: BENCH_ENVIRONMENT { unused VecPush(environment, variable) }
+    if lock >= 0 { unused VecPush(environment, "ZIRAN_BENCHMARK_LOCK_HELD=1") }
     if item.compiler_library {
         libraries := Concat(Concat(EnvironmentText("LDLIBS"), " "), TextDetach(JoinPath(repo, "build/libziran.a")))
         unused VecPush(environment, Concat("LDLIBS=", libraries))

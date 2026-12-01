@@ -1,4 +1,5 @@
 """One symmetric outlier policy for all published benchmark timings."""
+import fcntl
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import sys
 import threading
 import time
 
+BENCHMARK_LOCK = '/run/lock/ziran-benchmark.lock'
 RULE = 'Tukey 1.5×IQR fences; linearly interpolated inclusive quartiles; both tails; raw samples retained'
 
 
@@ -49,6 +51,18 @@ def busy_share(before, after):
     return (after[0] - before[0]) / max(1, after[1] - before[1])
 
 
+def hold_benchmark_lock():
+    if os.environ.get('ZIRAN_BENCHMARK_LOCK_HELD') == '1':
+        return None
+    descriptor = os.open(BENCHMARK_LOCK, os.O_RDONLY | os.O_CREAT | os.O_CLOEXEC, 0o644)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print('Waiting for the CI step on this host to finish', file=sys.stderr, flush=True)
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+    return descriptor
+
+
 GATE_METHOD = (' Host gate: every measured job runs pinned (inherited affinity, no wrapper) to one logical CPU of the quietest core, '
                'chosen again before each attempt once its other hyperthread has settled, and is repeated '
                'unless that CPU kept its clock within 3% of the job median (10th to 90th percentile), the median reached '
@@ -70,6 +84,7 @@ class HostGate:
     ATTEMPTS = 8
 
     def __init__(self):
+        self.lock = hold_benchmark_lock()
         self.cpus = sorted(os.sched_getaffinity(0))
         self.cores = {}
         for cpu in self.cpus:

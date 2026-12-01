@@ -4,6 +4,9 @@ Closures :: #import "std/typescript_closures";
 Runtime :: #import "std/go_runtime";
 
 #scope_file
+moduleRealm: ClassRealm;
+moduleRealmReady: bool;
+
 PrivateField :: struct {
     next: *PrivateField;
     owner: *ClassState;
@@ -100,6 +103,15 @@ InitializeClassRealm :: (context: *Values.Context, realm: *ClassRealm) -> bool {
     range_name := Closures.MakeString(context, "RangeError")
     Objects.DefineOwnDataWithAttributes(context, intrinsics.rangeErrorPrototype, Values.StringRef(name), range_name, .{writable = true, configurable = true})
     return true
+}
+
+ModuleClassRealm :: () -> *ClassRealm {
+    if !moduleRealmReady {
+        context := Closures.ModuleRealm()
+        if context == null || !InitializeClassRealm(context, *moduleRealm) { return null }
+        moduleRealmReady = true
+    }
+    return *moduleRealm
 }
 
 GetModuleCell :: (context: *Values.Context, cell: *Values.ValueCell, intrinsics: *ClassIntrinsics,

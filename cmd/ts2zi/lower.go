@@ -181,10 +181,11 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		managed = discoverManaged(ctx, program, files, paths, entries)
 	}
 	var bridges map[*ast.Node]bool
+	var importedBindings map[*ast.Node]*ast.Node
 	var closureFiles map[tspath.RootedFilePath]bool
 	if !nativeText {
 		var err error
-		closureFiles, bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
+		closureFiles, importedBindings, bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
 		if err != nil {
 			return nil, err
 		}
@@ -195,6 +196,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
 	plan := moduleRuns(ctx, program, files, paths, closureFiles, nativeText)
+	plan.bindings = importedBindings
 	if len(entries) == 1 {
 		for node := range exceptionsFor(program).entries {
 			file := ast.GetSourceFileOfNode(node)
@@ -253,6 +255,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		entryModule: entryModule, entryName: entryName, core: coreState{plan: plan},
 	}
 	if !nativeText {
+		l.closureValues = plan.closures[file.FileName()]
 		l.analyzeClosureModule()
 	}
 	l.beginCore(file)
@@ -476,10 +479,20 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 	}
 	if bindings.Kind == ast.KindNamespaceImport {
 		l.imports[l.check.GetSymbolAtLocation(bindings.Name())] = alias
+		if l.core.plan.closures[resolved.ResolvedFileName] && l.closureValues {
+			l.moduleLexicalCells = true
+		}
 		return
 	}
 	for _, entry := range bindings.Elements() {
-		l.imports[l.check.GetSymbolAtLocation(entry.Name())] = alias + "." + l.name(entry.PropertyNameOrName())
+		symbol := l.check.GetSymbolAtLocation(entry.Name())
+		name := l.name(entry.PropertyNameOrName())
+		l.imports[symbol] = alias + "." + name
+		if decl := l.importedClosureBinding(entry); decl != nil {
+			binding := importedBindingCell(alias, name, decl)
+			l.capturedSymbols[symbol] = binding
+			l.moduleLexicalCells = l.moduleLexicalCells || binding.moduleLexical
+		}
 	}
 }
 

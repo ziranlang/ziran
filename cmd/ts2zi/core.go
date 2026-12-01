@@ -64,12 +64,14 @@ type modulePlan struct {
 	tdzSeen  map[*ast.Node]bool
 	tdzNodes []*ast.Node
 	runs     map[tspath.RootedFilePath]bool
+	closures map[tspath.RootedFilePath]bool
+	bindings map[*ast.Node]*ast.Node
 	imports  map[*ast.Node]tspath.RootedFilePath
 	entry    tspath.RootedFilePath
 }
 
 func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, closureFiles map[tspath.RootedFilePath]bool, nativeText bool) *modulePlan {
-	plan := &modulePlan{runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath), tdzSeen: make(map[*ast.Node]bool)}
+	plan := &modulePlan{closures: closureFiles, runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath), tdzSeen: make(map[*ast.Node]bool)}
 	var work []tspath.RootedFilePath
 	for _, file := range files {
 		if moduleInitializes(file, closureFiles[file.FileName()], nativeText) {

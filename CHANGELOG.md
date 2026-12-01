@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- `zi2ts --roundtrip` output converts back through `ts2zi` with native value
+  storage again; ordinary TypeScript stays managed.
+
+- A managed TypeScript entry is found when a sibling import widens the
+  converted source root, as in `ziran bundle --entry entry:main entry.ts`.
+
+- `c2zi` proves initialization through `sprintf`/`snprintf` with format
+  arguments, `strto*` end pointers, partially written pointer arrays and
+  `zi2c`'s captured record-field writes, and imports `atol`, the `strtol` and
+  `strtod` family, `remove` and `rename`.
+
+- Generated cgo bridges pass multi-level pointer arguments to standard C
+  functions through `void *`.
+
 - `go2zi`, `ts2zi` and `c2zi` publish through one checker step,
   `ziran check --publish-to OUTPUT`. Each writes a `receipt.json` with
   `schema_version`, `converter` and `sources` in place of `go2zi.json`,

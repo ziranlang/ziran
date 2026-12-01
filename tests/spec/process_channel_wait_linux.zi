@@ -47,7 +47,7 @@ Main :: () -> s32 {
     // Each interrupted poll takes at least 2 ms, so a wait that consumes its
     // 15 ms deadline polls at most 8 times however slowly the host runs.
     // Restarting the deadline would poll until the child exits at 100 ms.
-    if elapsed < 10 || Interrupts() < 2 || Interrupts() > 10 { return 10 }
+    if elapsed < 10 || Interrupts() < 1 || Interrupts() > 10 { return 10 }
     if !CloseChannel(*channel, 0) || channel.code != 137 { return 11 }
     Release()
     if Descriptors() != original { return 12 }

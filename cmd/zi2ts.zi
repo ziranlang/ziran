@@ -38,7 +38,7 @@ TARGET_ZX :: 3
 
 Usage :: () -> s32 {
     span: IR.ZirSourceSpan
-    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ...) -o FILE file.zi|file.zir ..."))
+    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--roundtrip] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ...) -o FILE file.zi|file.zir ..."))
     return 1
 }
 
@@ -63,11 +63,11 @@ ExportRoot :: (program: *IR.ZirProgram, spec: *u8) -> Lowering.AssemblyExportRoo
     return found
 }
 
-Output :: (owner: *Zx.ZxLowerOwner, path: *u8, exports: []Lowering.AssemblyExportRoot) -> s32 {
+Output :: (owner: *Zx.ZxLowerOwner, path: *u8, exports: []Lowering.AssemblyExportRoot, roundtrip: bool) -> s32 {
     temporary: [4096]u8
     file := GeneratedOutputOpen(path, *temporary[0], cast(usize)temporary.count)
     if file == null { return 1 }
-    emitted := TS.EmitTypeScript(file, Zx.LowerView(owner), exports)
+    emitted := TS.EmitTypeScript(file, Zx.LowerView(owner), exports, roundtrip)
     failed := ferror(file) != 0
     closed := fclose(file)
     if emitted && !failed && closed == 0 && GeneratedOutputReplace(*temporary[0], path) == 0 { return 0 }
@@ -84,6 +84,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     output: *u8 = null
     entry: *u8 = null
     checks: s32
+    roundtrip: s32
     define_count: s32
     binding_count: s32
     host_module_count: s32
@@ -103,7 +104,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     bindings := *option_storage[argc]
     host_modules := *option_storage[argc * 2]
     exports := *option_storage[argc * 3]
-    options: [9]CLI.CommandOption = .{
+    options: [10]CLI.CommandOption = .{
         .{name = CString("--root"), value = *root},
         .{name = CString("--module-path"), value = module_paths, count = *module_count, capacity = argc},
         .{name = CString("--define"), value = defines, count = *define_count, capacity = argc, valid = CLI.ValidDefine},
@@ -111,6 +112,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         .{name = CString("--entry"), value = *entry},
         .{name = CString("--export"), value = exports, count = *export_count, capacity = argc},
         .{name = CString("--checks"), flag = *checks},
+        .{name = CString("--roundtrip"), flag = *roundtrip},
         .{name = CString("--bind"), value = bindings, count = *binding_count, capacity = argc},
         .{name = CString("--bind-host"), value = host_modules, count = *host_module_count, capacity = argc},
     }
@@ -158,5 +160,5 @@ main :: (argc: s32, argv: **u8) -> s32 {
     lower: Zx.ZxLowerOwner
     if Zx.LowerBuild(*merged, *entry_module[0], *entry_function[0], *link, 0, *lower) == 0 { return 1 }
     defer Zx.LowerFree(*lower)
-    return DiagnosticEnsureFailureReported(Output(*lower, output, roots), CString("zi2ts"))
+    return DiagnosticEnsureFailureReported(Output(*lower, output, roots, roundtrip != 0), CString("zi2ts"))
 }

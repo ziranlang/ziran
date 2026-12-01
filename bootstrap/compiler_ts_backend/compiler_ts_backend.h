@@ -23,21 +23,43 @@ typedef struct Emitter Emitter;
 typedef struct RegionPlan RegionPlan;
 #endif
 #endif
-#ifndef ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
-#define ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
-typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3938d8ab28c492e4
+#define ZIRAN_CONCRETE_FORWARD___type_3938d8ab28c492e4
+typedef struct __type_3938d8ab28c492e4 __type_3938d8ab28c492e4;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
+#define ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
+typedef struct __type_0b8b94a6b7d2072b __type_0b8b94a6b7d2072b;
 #endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
 #define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
 typedef struct __type_03c9bb6e22816916 __type_03c9bb6e22816916;
 #endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_DirectPlan
+#define ZIRAN_TYPE_FORWARD_DirectPlan
+typedef struct DirectPlan DirectPlan;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_DirectFieldValue
+#define ZIRAN_TYPE_FORWARD_DirectFieldValue
+typedef struct DirectFieldValue DirectFieldValue;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_DirectPath
+#define ZIRAN_TYPE_FORWARD_DirectPath
+typedef struct DirectPath DirectPath;
+#endif
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
+#define ZIRAN_CONCRETE_FORWARD___type_131eebaaeb761e42
+typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
+#endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_9f828aa1372cb21a
 #define ZIRAN_CONCRETE_FORWARD___type_9f828aa1372cb21a
 typedef struct __type_9f828aa1372cb21a __type_9f828aa1372cb21a;
-#endif
-#ifndef ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
-#define ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
-typedef struct __type_0b8b94a6b7d2072b __type_0b8b94a6b7d2072b;
 #endif
 #include "compiler_ir.h"
 #include "compiler_lowered_ir.h"
@@ -52,6 +74,9 @@ extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
 #define MaxNodeBlockDepth 512
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+#define DirectShapeDepth 64
 #endif
 #ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
 
@@ -69,6 +94,8 @@ struct Emitter {
     Slice exports;
     bool library;
     bool direct;
+    Slice direct_types;
+    Slice direct_values;
     Slice managed;
     Slice task_dispatch;
     Slice host_result_views;
@@ -87,29 +114,11 @@ struct RegionPlan {
     Slice ends;
 };
 #endif
-#ifndef ZIRAN_CONCRETE___type_131eebaaeb761e42
-#define ZIRAN_CONCRETE___type_131eebaaeb761e42
+#ifndef ZIRAN_CONCRETE___type_3938d8ab28c492e4
+#define ZIRAN_CONCRETE___type_3938d8ab28c492e4
 
-struct __type_131eebaaeb761e42 {
-    uint8_t* data;
-    int64_t count;
-    int64_t capacity;
-};
-#endif
-#ifndef ZIRAN_CONCRETE___type_03c9bb6e22816916
-#define ZIRAN_CONCRETE___type_03c9bb6e22816916
-
-struct __type_03c9bb6e22816916 {
-    int64_t* data;
-    int64_t count;
-    int64_t capacity;
-};
-#endif
-#ifndef ZIRAN_CONCRETE___type_9f828aa1372cb21a
-#define ZIRAN_CONCRETE___type_9f828aa1372cb21a
-
-struct __type_9f828aa1372cb21a {
-    String* data;
+struct __type_3938d8ab28c492e4 {
+    LirInstruction** data;
     int64_t count;
     int64_t capacity;
 };
@@ -123,7 +132,56 @@ struct __type_0b8b94a6b7d2072b {
     int64_t capacity;
 };
 #endif
-bool compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports);
+#ifndef ZIRAN_CONCRETE___type_03c9bb6e22816916
+#define ZIRAN_CONCRETE___type_03c9bb6e22816916
+
+struct __type_03c9bb6e22816916 {
+    int64_t* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+
+struct DirectPlan {
+    __type_3938d8ab28c492e4 definitions;
+    __type_0b8b94a6b7d2072b needed;
+    __type_03c9bb6e22816916 names;
+};
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+
+struct DirectFieldValue {
+    int32_t value;
+    bool access;
+};
+#endif
+#ifdef ZIRAN_COMPILER_TS_BACKEND_H_PRIVATE
+
+struct DirectPath {
+    int64_t index;
+    struct DirectPath* next;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_131eebaaeb761e42
+#define ZIRAN_CONCRETE___type_131eebaaeb761e42
+
+struct __type_131eebaaeb761e42 {
+    uint8_t* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9f828aa1372cb21a
+#define ZIRAN_CONCRETE___type_9f828aa1372cb21a
+
+struct __type_9f828aa1372cb21a {
+    String* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+bool compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool roundtrip);
 
 #ifdef __cplusplus
 }

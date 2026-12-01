@@ -25,6 +25,8 @@ Emitter :: struct {
     exports: []string
     library: bool
     direct: bool
+    direct_types: []s64
+    direct_values: []s64
     managed: []bool
     task_dispatch: []bool
     host_result_views: []bool
@@ -56,7 +58,9 @@ Name :: (out: *Emitter, prefix: string, number: s64) {
     Number(out, number)
 }
 
-Value :: (out: *Emitter, id: s32) { Name(out, "v", id) }
+Value :: (out: *Emitter, id: s32) {
+    Name(out, "v", ifx out.direct_values.count == 0 then cast(s64)id else out.direct_values[id])
+}
 
 PublicName :: (out: *Emitter, id: s64) -> string {
     if !out.library { return "" }
@@ -234,7 +238,7 @@ Binary :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstr
     } else {
         round := type.kind == .Float && type.bits == 32
         if round { Put(out, "Math.fround(") }
-        if out.program.types[function.values[first]].kind == .Bool {
+        if !out.direct && out.program.types[function.values[first]].kind == .Bool {
             Put(out, "Boolean(")
             Value(out, first)
             Put(out, ")")
@@ -389,7 +393,7 @@ Instruction :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.Lir
     if result >= 0 && op != .Aggregate && op != .Insert && op != .Extract && op != .Allocate {
         if out.linear { Put(out, "const ") }
         Value(out, instruction.result)
-        if out.linear { Put(out, ": "); Put(out, TypeName(out.program.types[result])) }
+        if out.linear { Put(out, ": "); EmitType(out, result) }
         Put(out, " = ")
     }
     operator := BinaryOperator(op)
@@ -876,23 +880,339 @@ ScalarFunction :: (out: *Emitter, function: *LIR.LirFunction) -> bool {
     return true
 }
 
+DirectArity :: (type: LIR.LirType) -> s64 {
+    if type.kind == .Array { return type.count }
+    if type.kind == .Record { return type.fields.count }
+    return 0
+}
+
+DirectShapeDepth :: 64
+
+DirectType :: (out: *Emitter, id: s32, depth: s64 = 0) -> bool {
+    type := out.program.types[id]
+    if type.kind == .Bool || type.kind == .Void || type.kind == .Float && type.bits == 64 { return true }
+    count := DirectArity(type)
+    if count == 0 || depth >= DirectShapeDepth { return false }
+    known := out.direct_types[id]
+    if known > 0 { return depth + known <= DirectShapeDepth }
+    height: s64
+    if type.kind == .Array {
+        if count >= 10000 || !DirectType(out, type.element, depth + 1) { return false }
+        height = out.direct_types[type.element]
+    } else {
+        for field: type.fields {
+            if !DirectType(out, field, depth + 1) { return false }
+            if out.direct_types[field] > height { height = out.direct_types[field] }
+        }
+    }
+    out.direct_types[id] = height + 1
+    return true
+}
+
+EmitType :: (out: *Emitter, id: s32) {
+    type := out.program.types[id]
+    if out.direct && type.kind == .Record {
+        Name(out, "ZiRecord", id)
+    } else if out.direct && type.kind == .Array {
+        Put(out, "[")
+        for index: 0..type.count - 1 {
+            if index > 0 { Put(out, ", ") }
+            EmitType(out, type.element)
+        }
+        Put(out, "]")
+    } else { Put(out, TypeName(type)) }
+}
+
+DirectFieldName :: (out: *Emitter, index: s64) {
+    unused fprintf(out.file, CString("field%010jd"), index)
+}
+
+DirectTypes :: (out: *Emitter) {
+    for type, id: out.program.types {
+        if out.direct_types[id] == 0 || type.kind != .Record { continue }
+        Name(out, "export interface ZiRecord", id)
+        Put(out, " {\n")
+        for field, index: type.fields {
+            Put(out, "    ")
+            DirectFieldName(out, index)
+            Put(out, ": ")
+            EmitType(out, field)
+            Put(out, ";\n")
+        }
+        Put(out, "}\n")
+    }
+}
+
+DirectPlan :: struct {
+    definitions: Vec(*LIR.LirInstruction)
+    needed: Vec(bool)
+    names: Vec(s64)
+}
+
+DirectDefinitions :: (plan: *DirectPlan, function: *LIR.LirFunction) -> bool {
+    if !VecResize(plan.definitions, function.values.count) { return false }
+    instructions := function.blocks[0].instructions
+    for instruction, index: instructions {
+        if instruction.result >= 0 { plan.definitions[instruction.result] = *instructions[index] }
+    }
+    return true
+}
+
+DirectMember :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction, instruction: *LIR.LirInstruction) -> s64 {
+    count := ifx instruction.op == .Insert then 2 else 1
+    if instruction.operands.count == count { return cast(s64)instruction.immediate }
+    definition := plan.definitions[instruction.operands[count]]
+    if definition == null || definition.op != .Constant { return -1 }
+    index := cast(s64)out.program.constants[definition.symbol].bits
+    type := out.program.types[function.values[instruction.operands[0]]]
+    return ifx index >= 0 && index < DirectArity(type) then index else -1
+}
+
+DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
+    if function.external { return "external_call" }
+    if function.blocks.count != 1 { return "control_flow" }
+    if !DirectType(out, function.result) { return "value_type" }
+    for id: function.parameters { if !DirectType(out, id) { return "value_type" } }
+    plan: DirectPlan
+    if !DirectDefinitions(*plan, function) {
+        Diagnostic(SpanOf(out, function.origin), CString("zir_ts.memory"), CString("cannot allocate TypeScript value definitions"))
+        out.failed = true
+        return "memory"
+    }
+    for instruction, index: function.blocks[0].instructions {
+        op := instruction.op
+        for operand, at: instruction.operands {
+            if out.program.types[function.values[operand]].kind == .Integer &&
+                !(op == .Extract && at == 1 || op == .Insert && at == 2) { return "integer_value" }
+        }
+        if op == .Fuel || op == .Return || op == .Call { continue }
+        if instruction.result < 0 { return "instruction" }
+        type := out.program.types[function.values[instruction.result]]
+        if op == .Constant {
+            if type.kind == .Bool || type.kind == .Float && type.bits == 64 && FiniteDouble(out.program.constants[instruction.symbol].bits) { continue }
+            if type.kind == .Integer { continue }
+            return "constant"
+        }
+        if !DirectType(out, function.values[instruction.result]) { return "value_type" }
+        if op == .Aggregate || op == .Negate || op >= .Add && op <= .Remainder { continue }
+        if op >= .Equal && op <= .GreaterEqual {
+            operand := out.program.types[function.values[instruction.operands[0]]]
+            if operand.kind == .Float || operand.kind == .Bool && (op == .Equal || op == .NotEqual) { continue }
+        }
+        if op == .Extract || op == .Insert {
+            if DirectMember(out, *plan, function, *function.blocks[0].instructions[index]) >= 0 { continue }
+            return "dynamic_index"
+        }
+        return "instruction"
+    }
+    return ""
+}
+
+DirectFieldValue :: struct { value: s32; access: bool }
+
+DirectField :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction, value: s32, index: s64) -> DirectFieldValue {
+    while true {
+        definition := plan.definitions[value]
+        if definition == null { break }
+        if definition.op == .Aggregate { return .{definition.operands[index], false} }
+        if definition.op != .Insert { break }
+        if DirectMember(out, plan, function, definition) == index { return .{definition.operands[1], false} }
+        value = definition.operands[0]
+    }
+    return .{value, true}
+}
+
+DirectAccess :: (out: *Emitter, type: LIR.LirType, index: s64) -> s32 {
+    if type.kind == .Record {
+        Put(out, ".")
+        DirectFieldName(out, index)
+        return type.fields[index]
+    } else {
+        Put(out, "[")
+        Number(out, index)
+        Put(out, "]")
+        return type.element
+    }
+}
+
+DirectAggregate :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction, value: s32) {
+    type := out.program.types[function.values[value]]
+    record := type.kind == .Record
+    Put(out, ifx record then "{" else "[")
+    for index: 0..DirectArity(type) - 1 {
+        if index > 0 { Put(out, ", ") }
+        if record { DirectFieldName(out, index); Put(out, ": ") }
+        part := DirectField(out, plan, function, value, index)
+        Value(out, part.value)
+        if part.access { unused DirectAccess(out, type, index) }
+    }
+    Put(out, ifx record then "}" else "]")
+}
+
+DirectPath :: struct { index: s64; next: *DirectPath }
+
+DirectLeaf :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction,
+               value: s32, path: []s64, prefix: *DirectPath, emit: bool) {
+    definition := plan.definitions[value]
+    if definition != null && definition.op == .Extract {
+        access := DirectPath.{DirectMember(out, plan, function, definition), prefix}
+        DirectLeaf(out, plan, function, definition.operands[0], path, *access, emit)
+        return
+    }
+    if prefix != null || path.count > 0 {
+        index := ifx prefix != null then prefix.index else path[0]
+        field := DirectField(out, plan, function, value, index)
+        if !field.access {
+            if prefix != null { DirectLeaf(out, plan, function, field.value, path, prefix.next, emit) }
+            else { DirectLeaf(out, plan, function, field.value, path[1:], null, emit) }
+            return
+        }
+        value = field.value
+    }
+    if !emit {
+        plan.needed[value] = true
+        return
+    }
+    Value(out, value)
+    type := function.values[value]
+    while prefix != null {
+        type = DirectAccess(out, out.program.types[type], prefix.index)
+        prefix = prefix.next
+    }
+    for index: path { type = DirectAccess(out, out.program.types[type], index) }
+}
+
+DirectReturn :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction,
+                 value: s32, type: s32, path: []s64, depth: s64, next: *s64) -> s64 {
+    shape := out.program.types[type]
+    count := DirectArity(shape)
+    if count == 0 {
+        DirectLeaf(out, plan, function, value, path[:depth], null, false)
+        return -1
+    }
+    record := shape.kind == .Record
+    copies: Vec(s64)
+    if next != null && !VecResize(copies, count) {
+        Diagnostic(SpanOf(out, function.origin), CString("zir_ts.memory"), CString("cannot allocate TypeScript return value shapes"))
+        out.failed = true
+        return -1
+    }
+    for index: 0..count - 1 {
+        path[depth] = index
+        member := ifx record then shape.fields[index] else shape.element
+        if next == null {
+            unused DirectReturn(out, plan, function, value, member, path, depth + 1, null)
+        } else {
+            copies[index] = -1
+            if DirectArity(out.program.types[member]) > 0 {
+                copies[index] = DirectReturn(out, plan, function, value, member, path, depth + 1, next)
+                if out.failed { return -1 }
+            }
+        }
+    }
+    if next == null { return -1 }
+    id := <<next
+    <<next += 1
+    Indent(out)
+    Name(out, "const v", id)
+    Put(out, ": ")
+    EmitType(out, type)
+    Put(out, ifx record then " = {" else " = [")
+    for index: 0..count - 1 {
+        if index > 0 { Put(out, ", ") }
+        if record { DirectFieldName(out, index); Put(out, ": ") }
+        if copies[index] < 0 {
+            path[depth] = index
+            DirectLeaf(out, plan, function, value, path[:depth + 1], null, true)
+        } else { Name(out, "v", copies[index]) }
+    }
+    Put(out, ifx record then "};\n" else "];\n")
+    return id
+}
+
+DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
+    instructions := function.blocks[0].instructions
+    path: [DirectShapeDepth]s64
+    aggregate_result := DirectArity(out.program.types[function.result]) > 0
+    for reverse: 0..instructions.count - 1 {
+        index := instructions.count - 1 - reverse
+        instruction := instructions[index]
+        if instruction.op == .Return && aggregate_result {
+            unused DirectReturn(out, plan, function, instruction.operands[0], function.result, path[:], 0, null)
+        } else if instruction.op == .Return || instruction.op == .Call {
+            for operand: instruction.operands { plan.needed[operand] = true }
+            if instruction.result >= 0 { plan.needed[instruction.result] = true }
+        }
+        id := instruction.result
+        if id < 0 || !plan.needed[id] { continue }
+        if instruction.op == .Aggregate || instruction.op == .Insert {
+            for field: 0..DirectArity(out.program.types[function.values[id]]) - 1 {
+                part := DirectField(out, plan, function, id, field)
+                plan.needed[part.value] = true
+            }
+        } else if instruction.op == .Extract {
+            plan.needed[instruction.operands[0]] = true
+        } else {
+            for operand: instruction.operands { plan.needed[operand] = true }
+        }
+    }
+    next := function.parameters.count
+    for id, index: function.blocks[0].parameters { plan.names[id] = index }
+    for instruction: instructions {
+        id := instruction.result
+        if id < 0 || !plan.needed[id] { continue }
+        plan.names[id] = next
+        next += 1
+    }
+    out.direct_values = plan.names[:]
+    positions: []s64
+    for instruction, index: instructions {
+        op := instruction.op
+        id := instruction.result
+        if id >= 0 && !plan.needed[id] { continue }
+        if op == .Return && aggregate_result {
+            returned := DirectReturn(out, plan, function, instruction.operands[0], function.result, path[:], 0, *next)
+            if out.failed { break }
+            Indent(out)
+            Name(out, "return v", returned)
+            Put(out, ";\n")
+        } else if op == .Aggregate || op == .Insert || op == .Extract {
+            Indent(out)
+            Put(out, "const ")
+            Value(out, id)
+            Put(out, ": ")
+            EmitType(out, function.values[id])
+            Put(out, " = ")
+            if op == .Extract {
+                member := DirectMember(out, plan, function, *instructions[index])
+                value := instruction.operands[0]
+                Value(out, value)
+                unused DirectAccess(out, out.program.types[function.values[value]], member)
+            } else { DirectAggregate(out, plan, function, id) }
+            Put(out, ";\n")
+        } else { Instruction(out, function, *instructions[index], positions, 0) }
+    }
+    none: []s64
+    out.direct_values = none
+}
+
 Function :: (out: *Emitter, function: *LIR.LirFunction, id: s64) -> bool {
     out.yielding = out.managed[id]
     Put(out, ifx ExportDirect(out, id) then "\nexport function " else ifx out.yielding then "\nfunction* " else "\nfunction ")
     Procedure(out, id)
     Put(out, "(")
-    out.linear = ScalarFunction(out, function)
+    out.linear = out.direct || ScalarFunction(out, function)
     if out.linear {
         for type, index: function.parameters {
             if index > 0 { Put(out, ", ") }
             Value(out, function.blocks[0].parameters[index])
             Put(out, ": ")
-            Put(out, TypeName(out.program.types[type]))
+            EmitType(out, type)
         }
     } else { Parameters(out, function.parameters, false) }
     Put(out, "): ")
     if out.yielding { Put(out, "Generator<ZiTask, ") }
-    Put(out, TypeName(out.program.types[function.result]))
+    EmitType(out, function.result)
     if out.yielding { Put(out, ", ZiResult>") }
     Put(out, " {\n")
     if function.external {
@@ -907,6 +1227,17 @@ Function :: (out: *Emitter, function: *LIR.LirFunction, id: s64) -> bool {
     }
     if out.linear {
         out.depth = 1
+        if out.direct && !ScalarFunction(out, function) {
+            plan: DirectPlan
+            if !DirectDefinitions(*plan, function) || !VecResize(plan.needed, function.values.count) ||
+                !VecResize(plan.names, function.values.count) {
+                Diagnostic(SpanOf(out, function.origin), CString("zir_ts.memory"), CString("cannot allocate TypeScript value plan"))
+                return false
+            }
+            DirectBody(out, *plan, function)
+            Put(out, "}\n")
+            return !out.failed
+        }
         block := *function.blocks[0]
         positions: []s64
         for index: 0..block.instructions.count - 1 {
@@ -1264,7 +1595,7 @@ SelectExports :: (out: *Emitter, exports: []Lowering.AssemblyExportRoot, names: 
 
 #scope_export
 
-EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.AssemblyExportRoot) -> bool {
+EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.AssemblyExportRoot, roundtrip: bool) -> bool {
     out := Emitter.{file = file, program = program, library = exports.count > 0, dispatch_end = -1}
     if !Preflight(*out) { return false }
     names: Vec(string)
@@ -1292,15 +1623,49 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
             if type.kind == .Function && SignatureMatches(type, *program.functions[index]) { task_dispatch[type_id] = true }
         }
     }
-    out.direct = !recursive && out.library && program.globals.count == 0 && program.initializers.count == 0
+    reason := ""
+    origin: s32 = -1
+    if !out.library { reason = "entry_program" }
+    else if recursive { reason = "recursive_call" }
+    else if program.globals.count > 0 || program.initializers.count > 0 { reason = "global_storage" }
+    out.direct = reason == ""
+    direct_types: Vec(s64)
+    if out.direct {
+        if !VecResize(direct_types, program.types.count) {
+            Diagnostic(SpanOf(*out, -1), CString("zir_ts.memory"), CString("cannot allocate TypeScript value shapes"))
+            return false
+        }
+        out.direct_types = direct_types[:]
+    }
     host := false
     for index: 0..program.functions.count - 1 {
         function := *program.functions[index]
         if SyntheticDispatch(*out, function) { continue }
         if CustomHost(*out, function) { host = true }
-        if !ScalarFunction(*out, function) { out.direct = false }
+        if out.direct && !ScalarFunction(*out, function) {
+            reason = DirectFunction(*out, function)
+            if reason != "" { out.direct = false; origin = function.origin }
+        }
     }
-    if !out.direct { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
+    if out.failed { return false }
+    if roundtrip {
+        if out.direct {
+            for name, index: out.exports {
+                if name != "" && !ExportDirect(*out, index) {
+                    reason = "export_name"
+                    origin = program.functions[index].origin
+                    break
+                }
+            }
+        }
+        if reason != "" {
+            Diagnostic(SpanOf(*out, origin), CString("zir_ts.roundtrip"),
+                CString("export is outside the checked TypeScript round-trip subset: %s"), CString(reason))
+            return false
+        }
+    }
+    if out.direct { DirectTypes(*out) }
+    else { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
     if recursive { Put(*out, Runtime.CallRuntime) }
     host_views: Vec(bool)
     if host {

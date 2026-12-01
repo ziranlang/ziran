@@ -15,7 +15,7 @@ func (c *converter) nilVariadic(typ types.Type, node ast.Node) string {
 
 func (c *converter) variadicCall(call *ast.CallExpr, fn *types.Func) string {
 	sig := fn.Type().(*types.Signature)
-	if c.bindings[fn].module == nil || sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 {
+	if c.bindings[fn].module == nil || sig.TypeParams().Len() != 0 || (sig.Results().Len() > 1 && (c.managed == nil || c.active.generated)) {
 		return c.fail(call, "variadic call requires a checked local concrete procedure")
 	}
 	args := c.variadicArguments(call, sig)

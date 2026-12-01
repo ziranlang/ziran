@@ -10,6 +10,7 @@ import (
 type managedConversion struct {
 	cells     map[types.Object]bool
 	functions []managedFunctionType
+	results   []managedResultType
 	types     []managedType
 	frames    []string
 	frame     *managedFrame
@@ -40,6 +41,11 @@ func (c *converter) discoverManaged() {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if decl, ok := n.(*ast.FuncDecl); ok {
+				if fn, ok := c.object(decl.Name).(*types.Func); ok && fn.Type().(*types.Signature).Results().Len() > 1 {
+					c.managed = &managedConversion{}
+				}
+			}
 			if _, ok := n.(*ast.FuncLit); ok {
 				c.managed = &managedConversion{}
 			}

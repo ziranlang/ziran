@@ -120,7 +120,7 @@ func (c *converter) methodCall(e *ast.SelectorExpr, sel *types.Selection, call *
 		return c.fail(call, "external method %s requires a typed native method binding", fn.Name())
 	}
 	sig := fn.Type().(*types.Signature)
-	if sig.Results().Len() > 1 {
+	if sig.Results().Len() > 1 && (c.managed == nil || c.active.generated) {
 		return c.fail(call, "method call has unsupported variadic or multiple results")
 	}
 	args := []string{c.selectedReceiver(c.expr(e.X), sel, e)}

@@ -131,6 +131,15 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 }
 
 func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, depth int) {
+	if kind == token.VAR && len(s.Names) > 1 && len(s.Values) > 0 {
+		lhs := make([]ast.Expr, len(s.Names))
+		for i, id := range s.Names {
+			lhs[i] = id
+		}
+		if c.managedResultsBinding(lhs, s.Values, out, depth) {
+			return
+		}
+	}
 	if kind == token.VAR && len(s.Names) == 2 && len(s.Values) == 1 && c.managed != nil && !c.active.generated {
 		if assertion, ok := ast.Unparen(s.Values[0]).(*ast.TypeAssertExpr); ok {
 			c.managedAssertionBinding([]ast.Expr{s.Names[0], s.Names[1]}, assertion, out, depth)
@@ -238,13 +247,15 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	obj := c.object(d.Name)
 	sig := obj.Type().(*types.Signature)
-	if sig.TypeParams().Len() != 0 || sig.Results().Len() > 1 || d.Body == nil || d.Name.Name == "init" {
+	if sig.TypeParams().Len() != 0 || (sig.Results().Len() > 1 && (c.managed == nil || c.active.generated)) || d.Body == nil || d.Name.Name == "init" {
 		c.fail(d, "procedure %s needs unsupported Go variadics, type parameters, results, initializer, or native linkage", d.Name.Name)
 		return
 	}
-	if sig.Results().Len() == 1 && sig.Results().At(0).Name() != "" {
-		c.fail(d, "named Go results require a checked return lowering")
-		return
+	for i := 0; i < sig.Results().Len(); i++ {
+		if sig.Results().At(i).Name() != "" {
+			c.fail(d, "named Go results require a checked return lowering")
+			return
+		}
 	}
 	var params []string
 	if c.managed != nil {
@@ -298,6 +309,9 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		writeLine(out, 0, "}")
 	}
 	start := c.ref(obj) + " :: (" + strings.Join(params, ", ") + ")"
+	if sig.Results().Len() > 1 {
+		start += " -> " + c.typename(sig.Results(), d)
+	}
 	if sig.Results().Len() == 1 {
 		if fields := c.resultsRecord(sig.Results().At(0).Type()); fields != nil {
 			start += " -> " + c.resultsSignature(fields, d)
@@ -322,6 +336,9 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	writeLine(out, 0, start+" {")
 	c.resultType = nil
+	if sig.Results().Len() > 1 {
+		c.resultType = sig.Results()
+	}
 	if sig.Results().Len() == 1 {
 		c.resultType = sig.Results().At(0).Type()
 	}
@@ -888,6 +905,9 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		}
 		line(text + ";")
 	case *ast.ReturnStmt:
+		if c.managedResultsReturn(s, out, depth) {
+			return
+		}
 		if text, ok := c.resultsReturn(s); ok {
 			line(text + ";")
 			return
@@ -1015,6 +1035,9 @@ func (c *converter) capturedRange(block *ast.BlockStmt, out io.Writer, depth int
 }
 
 func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
+	if c.managedResultsBinding(s.Lhs, s.Rhs, out, depth) {
+		return
+	}
 	if len(s.Lhs) == 2 && len(s.Rhs) == 1 {
 		if assertion, ok := ast.Unparen(s.Rhs[0]).(*ast.TypeAssertExpr); ok && c.managed != nil && !c.active.generated {
 			c.managedAssertionBinding(s.Lhs, assertion, out, depth)

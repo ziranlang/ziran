@@ -1038,6 +1038,11 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		return "[" + strconv.FormatInt(t.Len(), 10) + "]" + c.typename(t.Elem(), node)
 	case *types.Slice:
 		return "[]" + c.typename(t.Elem(), node)
+	case *types.Tuple:
+		if c.managed != nil && !c.active.generated {
+			return c.managedResultType(t, node)
+		}
+		return c.fail(node, "native result packet needs managed execution")
 	case *types.Signature:
 		if c.managed != nil && !c.active.generated {
 			return c.managedFunctionType(t, node)

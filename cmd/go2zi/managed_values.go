@@ -11,6 +11,9 @@ func (c *converter) managedConvert(exp ast.Expr, expected types.Type) (string, b
 	if c.managed == nil || expected == nil {
 		return "", false
 	}
+	if tuple, ok := expected.(*types.Tuple); ok && !c.active.generated {
+		return c.managedTupleConvert(exp, tuple), true
+	}
 	if _, ok := expected.Underlying().(*types.Signature); ok && c.info.TypeOf(exp) == types.Typ[types.UntypedNil] {
 		typ := c.typename(expected, exp)
 		helper := c.fresh("GoManagedNilFunc_")

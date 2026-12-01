@@ -241,7 +241,14 @@ func (c *converter) managedResultsBinding(lhs, rhs []ast.Expr, out io.Writer, de
 		return false
 	}
 	var tuple *types.Tuple
+	var lookup *ast.IndexExpr
 	if len(rhs) == 1 {
+		if index, ok := ast.Unparen(rhs[0]).(*ast.IndexExpr); ok && nativeMapType(c.info.TypeOf(index.X)) != nil {
+			lookup = index
+			tuple = mapLookupTuple(nativeMapType(c.info.TypeOf(index.X)), index)
+		}
+	}
+	if len(rhs) == 1 && lookup == nil {
 		// Only function calls use the result-packet ABI. go/types also gives
 		// comma-ok assertions, map reads and channel receives tuple types.
 		if _, call := ast.Unparen(rhs[0]).(*ast.CallExpr); !call {
@@ -273,7 +280,13 @@ func (c *converter) managedResultsBinding(lhs, rhs []ast.Expr, out io.Writer, de
 	values := make([]string, len(lhs))
 	if tuple != nil {
 		packet := c.fresh("go_results_packet_")
-		writeLine(out, depth, packet+" := "+c.exprAs(rhs[0], tuple))
+		value := ""
+		if lookup != nil {
+			value = c.managedMapLookup(lookup, true)
+		} else {
+			value = c.exprAs(rhs[0], tuple)
+		}
+		writeLine(out, depth, packet+" := "+value)
 		for i, target := range lhs {
 			want := c.info.TypeOf(target)
 			if want == nil {

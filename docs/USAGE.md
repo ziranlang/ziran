@@ -2064,6 +2064,22 @@ use the same representation. Read methods and `Reset` do not copy-check.
 Promoted calls, method values, deferred calls and interface boxing of Builders
 remain unsupported.
 
+Native executable conversion represents checked Go maps as traced handles
+through `std/go_runtime_maps`. It supports `make`, local and package-global
+literals, zero-valued index reads, comma-ok declarations and assignments,
+index stores and compound updates, `delete`, `clear`, `len` and nil comparisons.
+Map operands and keys are evaluated once; a nil write panics after evaluating
+the right-hand side. Compound shifts preserve negative-count panics and
+oversized-count zero/sign results. Named maps retain checked runtime descriptor identity.
+Range evaluates its map once and copies and roots keys and values before body
+callbacks; declared loop variables receive fresh captured cells. Runtime entry
+sequence supplies the same deterministic iteration policy on every target;
+Go permits arbitrary order. Literals use statement helpers, including large
+global tables, and local references remain live while earlier entries run.
+Multiple-assignment map destinations and range assignments to compound targets
+remain unsupported. Existing zero-size descriptor restrictions also apply to
+map keys and values such as `struct{}`.
+
 Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve
 named Go type identity in interface boxing and assertions. Captured environments

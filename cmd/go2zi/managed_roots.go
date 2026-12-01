@@ -20,7 +20,7 @@ func (c *converter) managedRootWords(t types.Type) int {
 		if u.Info()&types.IsString != 0 {
 			return 1
 		}
-	case *types.Pointer, *types.Slice, *types.Interface, *types.Signature:
+	case *types.Pointer, *types.Slice, *types.Map, *types.Interface, *types.Signature:
 		return 1
 	case *types.Tuple:
 		n := 0
@@ -73,7 +73,7 @@ func (c *converter) managedRootFields(out io.Writer, t types.Type, value, slot, 
 		if u.Info()&types.IsString != 0 {
 			word = "GoStringData(" + value + ")"
 		}
-	case *types.Pointer:
+	case *types.Pointer, *types.Map:
 		word = "cast(*void)(" + value + ")"
 	case *types.Slice:
 		word = "(cast(**void)*(" + value + ")).*"

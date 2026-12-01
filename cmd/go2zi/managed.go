@@ -68,7 +68,7 @@ func (c *converter) discoverManaged() {
 			}
 			if exp, ok := n.(ast.Expr); ok {
 				if t := c.info.TypeOf(exp); t != nil {
-					if managedBuilderType(t) {
+					if managedBuilderType(t) || nativeMapType(t) != nil {
 						c.managed = &managedConversion{}
 					}
 					if _, ok := t.Underlying().(*types.Interface); ok {
@@ -119,6 +119,8 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 		}
 	}
 	switch u := t.Underlying().(type) {
+	case *types.Map:
+		return c.managedMapType(t, node)
 	case *types.Pointer:
 		return c.managedPointerType(t, node)
 	case *types.Struct, *types.Array, *types.Slice, *types.Signature:

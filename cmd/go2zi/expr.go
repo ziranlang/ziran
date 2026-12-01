@@ -142,6 +142,9 @@ func (c *converter) expr(exp ast.Expr) string {
 			return c.expr(owner) + "[" + c.expr(e.Index) + "]"
 		}
 		if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Map); ok {
+			if !c.active.generated {
+				return c.managedMapLookup(e, false)
+			}
 			if c.info.Types[e].HasOk() && c.info.Types[e].Type != nil {
 				if _, multi := c.info.Types[e].Type.(*types.Tuple); multi {
 					return c.fail(e, "a map lookup with comma-ok requires a checked result binding")
@@ -309,6 +312,10 @@ func (c *converter) field(obj *types.Var) string {
 func (c *converter) literal(e *ast.CompositeLit) string {
 	t := c.info.TypeOf(e)
 	switch u := t.Underlying().(type) {
+	case *types.Map:
+		if !c.active.generated {
+			return c.managedMapLiteral(e, t, u)
+		}
 	case *types.Array:
 		if !c.active.generated {
 			if text, ok := c.placedArrayLiteral(e, t, u); ok {
@@ -653,6 +660,9 @@ func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
 }
 
 func (c *converter) builtin(e *ast.CallExpr, name string) string {
+	if text, ok := c.managedMapBuiltin(e, name); ok {
+		return text
+	}
 	switch name {
 	case "min", "max":
 		if !c.active.generated {

@@ -6,6 +6,8 @@
 #import "std/file_tree_linux"
 #import "std/json_document"
 #import "std/text_tools"
+#import "std/c_string"
+#import "std/file_linux"
 using Vectors :: #import "std/vec"
 
 RoundtripExport :: (test: *NativeTest, root: string, output: string, package: string, entry: string, sources: []string) {
@@ -50,21 +52,77 @@ RoundtripCompare :: (test: *NativeTest, before: string, after: string, work: str
     }
 }
 
-RoundtripBehavior :: (test: *NativeTest, before: string, work: string, entry: string, probe: string, host: string, success: bool) {
-    if entry == "" && host == "" {
-        if probe != "" { unused NativeWrite(test, CheckPath(before, "roundtrip_test.go"), probe) }
-        command := string.["go", "test", "."]
-        unused NativeRun(test, command[:], before)
-        return
-    }
+libc :: #system_library "libc";
+RoundtripLinkRaw :: (target: *u8, path: *u8) -> s32 #foreign libc "symlink";
+
+RoundtripLink :: (target: string, path: string) -> bool {
+    from: [4096]u8
+    to: [4096]u8
+    return CopyCString(target, from[:]) && CopyCString(path, to[:]) && RoundtripLinkRaw(*from[0], *to[0]) == 0
+}
+
+RoundtripJob :: struct { name: string; before: string; work: string; library: bool; host: bool; success: bool; built: bool }
+
+roundtrip_jobs: Vec(RoundtripJob);
+
+RoundtripBehavior :: (test: *NativeTest, before: string, work: string, entry: string, probe: string, host: string, success: bool, name: string) {
+    library := entry == "" && host == ""
+    if library && probe != "" { unused NativeWrite(test, CheckPath(before, "roundtrip_test.go"), probe) }
     if host != "" { unused NativeWrite(test, CheckPath(before, "main.go"), host) }
-    binary := CheckPath(work, "before-bin")
-    build := string.["go", "build", "-o", binary, "."]
-    unused NativeRun(test, build[:], before)
-    run := string.[binary, "roundtrip argument", ""]
-    result := NativeInvoke(test, run[:], before)
-    unused NativeAssert(test, !result.timed_out && !result.interrupted && result.code != 127, CheckConcat("Go behavior failed: ", work))
-    if host != "" || success { unused NativeAssert(test, result.code == 0, CheckConcat("Go fixture failed: ", result.error)) }
+    if test.failed { return }
+    VecPush(roundtrip_jobs, RoundtripJob.{name = name, before = before, work = work, library = library, host = host != "", success = success})
+}
+
+RoundtripAlone :: (test: *NativeTest, job: *RoundtripJob) -> bool {
+    command := string.["go", "test", "."]
+    build := string.["go", "build", "-o", CheckPath(job.work, "before-bin"), "."]
+    result := NativeInvoke(test, ifx job.library then command[:] else build[:], job.before)
+    if result.code != 0 { print("Go % failed for %:\n%\n", ifx job.library then "test" else "build", job.name, result.error) }
+    return result.code == 0
+}
+
+RoundtripFinish :: (test: *NativeTest) {
+    stage := CheckPath(test.work, "go-batch")
+    output := CheckPath(stage, "bin")
+    if !NativeAssert(test, CreateDirectories(output), "create the Go batch directory") { return }
+    test_words := string.["go", "test"]
+    build_words := string.["go", "build", "-o", CheckConcat(output, "/")]
+    tests: Vec(string)
+    builds: Vec(string)
+    for word: test_words { VecPush(tests, word) }
+    for word: build_words { VecPush(builds, word) }
+    index: s64 = 0
+    for job: roundtrip_jobs {
+        link := CheckConcat("job", CheckNumber(index))
+        index += 1
+        if !RoundtripLink(job.before, CheckPath(stage, link)) { continue }
+        if job.library { VecPush(tests, CheckConcat("./", link)) } else { VecPush(builds, CheckConcat("./", link)) }
+    }
+    tested: NativeCommand
+    built: NativeCommand
+    if tests.count > test_words.count { tested = NativeInvoke(test, tests[:], stage) }
+    if builds.count > build_words.count { built = NativeInvoke(test, builds[:], stage) }
+    failed := false
+    index = 0
+    for * roundtrip_jobs {
+        binary := CheckPath(output, CheckConcat("job", CheckNumber(index)))
+        index += 1
+        if it.library {
+            it.built = tested.code == 0 || RoundtripAlone(test, it)
+        } else {
+            it.built = (built.code == 0 && RenamePath(binary, CheckPath(it.work, "before-bin"))) || RoundtripAlone(test, it)
+        }
+        if !it.built { failed = true; continue }
+        if !it.library {
+            run := string.[CheckPath(it.work, "before-bin"), "roundtrip argument", ""]
+            result := NativeInvoke(test, run[:], it.before)
+            unused NativeAssert(test, !result.timed_out && !result.interrupted && result.code != 127, CheckConcat("Go behavior failed: ", it.work))
+            if it.host || it.success { unused NativeAssert(test, result.code == 0, CheckConcat("Go fixture failed: ", result.error)) }
+        }
+        if test.failed { failed = true } else { print("roundtrip %\n", it.name) }
+        test.failed = false
+    }
+    test.failed = failed
 }
 
 RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
@@ -99,8 +157,7 @@ RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: st
         again := CheckPath(repeated, translated[reconstructed.count + 1:])
         if !NativeAssert(test, CheckHash(translated) != "" && CheckHash(translated) == CheckHash(again), CheckConcat("second conversion changed ", translated)) { return }
     }
-    RoundtripBehavior(test, before, work, recovered, probe, host, success)
-    if !test.failed { print("roundtrip %\n", name) }
+    RoundtripBehavior(test, before, work, recovered, probe, host, success, name)
 }
 
 RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
@@ -990,5 +1047,7 @@ GO
     reject[4] = changed_startup
     unused NativeReject(*test, reject[:], "go2zi.unsupported")
     unused NativeAssert(*test, !PathExists(reject[3]), "changed startup guard published output")
+    if test.failed { return 1 }
+    RoundtripFinish(*test)
     return ifx test.failed then 1 else 0
 }

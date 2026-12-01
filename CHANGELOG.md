@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Optimizer passes hand programs to each other in memory instead of encoding
+  and decoding them, and the C backend cache scans each source once for
+  hazards; both speed up compiles with identical output.
+
 - Native Go source conversion can retain returned, copied, nested and recursive
   closures through collector-traced captures. Bound method values preserve value
   receiver snapshots and pointer receiver identity; address-taken and captured

@@ -35,6 +35,7 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     if name == "int64_t" { return "s64" }
     if name == "uint64_t" { return "u64" }
     if name == "ptrdiff_t" || name == "intptr_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
+    if name == "time_t" { return ifx c.long_size == 8 then "s64" else "s32" }
     if name == "size_t" || name == "uintptr_t" { return ifx c.pointer_size == 8 then "u64" else "u32" }
     if c.generated && (name == "String" || name == "struct String") { return "string" }
     enumeration := CEnumIntegerType(c, name)
@@ -42,10 +43,16 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     for index: 0..c.bindings.count - 1 {
         binding := c.bindings[index]
         if binding.kind == "RecordDecl" && TextHasPrefix(name, "struct ") && name[7:] == binding.c_name { return binding.name }
+        if binding.kind == "RecordDecl" && TextHasPrefix(name, "union ") && name[6:] == binding.c_name { return binding.name }
+        if binding.kind == "RecordDecl" && name == binding.c_name { return binding.name }
         if binding.kind == "TypedefDecl" && name == binding.c_name { return binding.name }
     }
     if TextHasPrefix(name, "const ") { return CType(c, name[6:]) }
+    if TextHasPrefix(name, "volatile ") { return CType(c, name[9:]) }
     if TextHasSuffix(name, " const") { return CType(c, name[:name.count - 6]) }
+    if TextHasSuffix(name, " volatile") { return CType(c, name[:name.count - 9]) }
+    if TextHasSuffix(name, "*const") { return CType(c, name[:name.count - 5]) }
+    if TextHasSuffix(name, "*volatile") { return CType(c, name[:name.count - 8]) }
     if TextHasSuffix(name, "*") {
         base := CType(c, name[:name.count - 1])
         if base != "" {
@@ -384,6 +391,18 @@ CFunctionResult :: (c: *CTranslation, node: s32) -> string {
 CIsInteger :: (type_name: string) -> bool {
     return type_name == "s8" || type_name == "s16" || type_name == "s32" || type_name == "s64" ||
         type_name == "u8" || type_name == "u16" || type_name == "u32" || type_name == "u64"
+}
+
+CUnqualifiedSpelling :: (spelling: string) -> string {
+    name := TextTrim(spelling)
+    while name.count > 0 {
+        if TextHasPrefix(name, "const ") { name = TextView(name[6:]); continue }
+        if TextHasPrefix(name, "volatile ") { name = TextView(name[9:]); continue }
+        if TextHasSuffix(name, " const") { name = TextView(name[:name.count - 6]); continue }
+        if TextHasSuffix(name, " volatile") { name = TextView(name[:name.count - 9]); continue }
+        break
+    }
+    return name
 }
 
 CSize :: (c: *CTranslation, type_name: string) -> s64 {

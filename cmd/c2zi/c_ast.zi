@@ -29,6 +29,7 @@ CTranslation :: struct {
     imports: Vec(s32)
     header_declarations: Vec(CHeaderDeclaration)
     string_literals: Vec(s32)
+    format_conversions: Vec(CFormatConversion)
     signed_bits_helper: string
     float_to_int_helper: string
     array_return_parameter: s32
@@ -75,6 +76,8 @@ CForeignImport :: struct { symbol: string; library: string; name: string; declar
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
 
 CExpressionValue :: struct { node: s32; name: string; type_name: string }
+
+CFormatConversion :: struct { node: s32; bits: s32; signed: bool }
 
 CLocal :: struct { id: string; name: string }
 
@@ -251,12 +254,22 @@ CTransparent :: (c: *CTranslation, node: s32) -> s32 {
         kind := CNodeKind(c, current)
         cast_kind := CField(c, current, "castKind")
         if kind == "PredefinedExpr" {
-            if CField(c, current, "name") != "__func__" {
-                CFail(c, current, "c2zi.predefined.function-name", CField(c, current, "name"))
+            predefined := CField(c, current, "name")
+            if predefined != "__func__" && predefined != "__PRETTY_FUNCTION__" {
+                CFail(c, current, "c2zi.predefined.function-name", predefined)
                 break
             }
             literal := CChild(c, current)
             canonical := CFirstFunctionName(c, c.declaration)
+            if predefined == "__PRETTY_FUNCTION__" {
+                if CNodeKind(c, c.declaration) != "FunctionDecl" || CNodeKind(c, literal) != "StringLiteral" ||
+                    CNext(c, literal) >= 0 || CTypeName(c, current) != CTypeName(c, literal) {
+                    CFail(c, current, "c2zi.predefined.function-object", "native function-signature object is inconsistent")
+                    break
+                }
+                current = literal
+                continue
+            }
             if CNodeKind(c, c.declaration) != "FunctionDecl" || CNodeKind(c, canonical) != "StringLiteral" ||
                 CNodeKind(c, literal) != "StringLiteral" || CNext(c, literal) >= 0 ||
                 CTypeName(c, current) != CTypeName(c, literal) || CTypeName(c, literal) != CTypeName(c, canonical) ||
@@ -271,6 +284,252 @@ CTransparent :: (c: *CTranslation, node: s32) -> s32 {
         } else { break }
     }
     return current
+}
+
+CIntegerValue :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
+        value = CTransparent(c, CChild(c, value))
+    }
+    if CNodeKind(c, value) == "CharacterLiteral" {
+        number, valid := Json.JsonInteger(c.tree, CMember(c, value, "value"))
+        return (ifx CTypeName(c, value) == "int" then cast(s64)cast(s32)number else number), valid
+    }
+    if CNodeKind(c, value) == "BinaryOperator" {
+        op := CField(c, value, "opcode")
+        if op == "+" || op == "-" || op == "*" || op == "/" || op == "%" {
+            left, left_ok := CIntegerValue(c, CChild(c, value))
+            right, right_ok := CIntegerValue(c, CChild(c, value, 1))
+            if !left_ok || !right_ok { return 0, false }
+            if op == "+" { return left + right, true }
+            if op == "-" { return left - right, true }
+            if left == -9223372036854775807 - 1 || right == -9223372036854775807 - 1 { return 0, false }
+            if op == "*" {
+                left_magnitude := ifx left < 0 then -left else left
+                right_magnitude := ifx right < 0 then -right else right
+                if right_magnitude != 0 && left_magnitude > 9223372036854775807 / right_magnitude { return 0, false }
+                return left * right, true
+            }
+            if right == 0 { return 0, false }
+            if left < 0 || right < 0 { return 0, false }
+            if op == "/" { return left / right, true }
+            return left % right, true
+        }
+        return 0, false
+    }
+    if CNodeKind(c, value) != "IntegerLiteral" { return 0, false }
+    integer, valid := TextInteger(CField(c, value, "value"))
+    return integer, valid
+}
+
+CConstantLocalValue :: (c: *CTranslation, node: s32, stop: s32) -> (number: s64, ok: bool) {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) != "DeclRefExpr" { return 0, false }
+    id := CReferenceId(c, value)
+    local := CFindVariable(c, c.declaration, id)
+    if local < 0 || CField(c, local, "storageClass") != "" { return 0, false }
+    initializer := CChild(c, local)
+    if initializer < 0 { return 0, false }
+    number, valid := CIntegerValue(c, initializer)
+    if !valid { return 0, false }
+    declaration := CFindDeclaration(c, c.declaration, local)
+    statement := CNext(c, declaration)
+    while statement >= 0 {
+        if CChangesVariable(c, statement, id) { return 0, false }
+        if statement == stop { return number, true }
+        statement = CNext(c, statement)
+    }
+    return number, true
+}
+
+CRef :: (c: *CTranslation, node: s32) -> s32 { return CMember(c, node, "referencedDecl") }
+
+CIntegerIdentity :: (c: *CTranslation, spelling: string) -> string {
+    name := TextTrim(spelling)
+    if name == "char" { return ifx c.unsigned_char then "u8" else "s8" }
+    if name == "signed char" || name == "int8_t" { return "s8" }
+    if name == "unsigned char" || name == "uint8_t" { return "u8" }
+    if name == "short" || name == "short int" || name == "int16_t" { return "s16" }
+    if name == "unsigned short" || name == "unsigned short int" || name == "uint16_t" { return "u16" }
+    if name == "int" || name == "int32_t" { return "s32" }
+    if name == "unsigned int" || name == "uint32_t" { return "u32" }
+    if name == "long" || name == "long int" { return ifx c.long_size == 8 then "s64" else "s32" }
+    if name == "unsigned long" || name == "unsigned long int" { return ifx c.long_size == 8 then "u64" else "u32" }
+    if name == "long long" || name == "long long int" || name == "int64_t" { return "s64" }
+    if name == "unsigned long long" || name == "unsigned long long int" || name == "uint64_t" { return "u64" }
+    if name == "ptrdiff_t" || name == "intptr_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
+    if name == "time_t" { return ifx c.long_size == 8 then "s64" else "s32" }
+    if name == "size_t" || name == "uintptr_t" { return ifx c.pointer_size == 8 then "u64" else "u32" }
+    return ""
+}
+
+CReferenceId :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    operand := CChild(c, value)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" &&
+        CIntegerIdentity(c, CTypeName(c, value)) == CIntegerIdentity(c, CTypeName(c, operand)) {
+        value = CTransparent(c, operand)
+    }
+    return CField(c, CRef(c, value), "id")
+}
+
+CFindVariable :: (c: *CTranslation, node: s32, id: string) -> s32 {
+    if id == "" { return -1 }
+    if CNodeKind(c, node) == "VarDecl" && CField(c, node, "id") == id { return node }
+    child := CChild(c, node)
+    while child >= 0 {
+        found := CFindVariable(c, child, id)
+        if found >= 0 { return found }
+        child = CNext(c, child)
+    }
+    return -1
+}
+
+CFindDeclaration :: (c: *CTranslation, node: s32, local: s32) -> s32 {
+    if CNodeKind(c, node) == "DeclStmt" && CChild(c, node) == local { return node }
+    child := CChild(c, node)
+    while child >= 0 {
+        found := CFindDeclaration(c, child, local)
+        if found >= 0 { return found }
+        child = CNext(c, child)
+    }
+    return -1
+}
+
+CChangesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
+    kind := CNodeKind(c, node)
+    op := CField(c, node, "opcode")
+    if (op == "=" || op == "++" || op == "--" || op == "&" || kind == "CompoundAssignOperator") &&
+        CReferenceId(c, CChild(c, node)) == id { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CChangesVariable(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CCharArrayLiteral :: (c: *CTranslation, node: s32) -> s32 {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "BitCast" && CTypeName(c, value) == "const void *" {
+        value = CTransparent(c, CChild(c, value))
+    }
+    if CField(c, value, "castKind") != "ArrayToPointerDecay" { return -1 }
+    literal := CTransparent(c, CChild(c, value))
+    if CNodeKind(c, literal) == "StringLiteral" { return literal }
+    return -1
+}
+
+CStringBytes :: (c: *CTranslation, node: s32, bytes: *Vec(u8)) -> string {
+    raw: Text = Json.JsonString(c.tree, CMember(c, node, "value"))
+    literal := TextView(raw)
+    if literal.count < 2 || literal[0] != #char "\"" || literal[literal.count - 1] != #char "\"" {
+        return "c2zi.string.encoding"
+    }
+    end := literal.count - 1
+    at: s64 = 1
+    while at < end {
+        byte := literal[at]
+        at += 1
+        if byte == #char "\\" {
+            if at == end { return "c2zi.string.escape" }
+            byte = literal[at]
+            at += 1
+            if byte >= #char "0" && byte <= #char "7" {
+                value := cast(s32)(byte - #char "0")
+                digits: s32 = 1
+                while digits < 3 && at < end && literal[at] >= #char "0" && literal[at] <= #char "7" {
+                    value = value * 8 + cast(s32)(literal[at] - #char "0")
+                    at += 1
+                    digits += 1
+                }
+                if value > 255 { return "c2zi.string.escape" }
+                byte = cast(u8)value
+            } else if byte == #char "n" { byte = 10 }
+            else if byte == #char "r" { byte = 13 }
+            else if byte == #char "t" { byte = 9 }
+            else if byte == #char "a" { byte = 7 }
+            else if byte == #char "b" { byte = 8 }
+            else if byte == #char "f" { byte = 12 }
+            else if byte == #char "v" { byte = 11 }
+            else if byte != #char "\"" && byte != #char "'" && byte != #char "\\" && byte != #char "?" {
+                return "c2zi.string.escape"
+            }
+        }
+        unused VecPush(<<bytes, byte)
+    }
+    return ""
+}
+
+CDecodeString :: (c: *CTranslation, node: s32, bytes: *Vec(u8)) {
+    code := CStringBytes(c, node, bytes)
+    if code == "" { return }
+    if code == "c2zi.string.encoding" { CFail(c, node, code, "expected a narrow C string literal") }
+    else { CUnsupported(c, node, code) }
+}
+
+CMonotonicReference :: (c: *CTranslation, node: s32) -> string {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) != "DeclRefExpr" { return "" }
+    return CField(c, CRef(c, value), "id")
+}
+
+CMonotonicState :: struct { id: string; initialized: bool }
+
+CMonotonicScan :: (c: *CTranslation, node: s32, state: *CMonotonicState) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "DeclRefExpr" { return CMonotonicReference(c, node) != state.id || state.initialized }
+    if kind == "UnaryOperator" {
+        op := CField(c, node, "opcode")
+        if op == "++" || op == "--" {
+            if CMonotonicReference(c, CChild(c, node)) == state.id {
+                return op == "++" && state.initialized
+            }
+        }
+        if op == "&" && CMonotonicReference(c, CChild(c, node)) == state.id { return false }
+    }
+    if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" {
+        if CMonotonicReference(c, CChild(c, node)) == state.id {
+            if !CMonotonicScan(c, CChild(c, node, 1), state) { return false }
+            number, literal := CIntegerValue(c, CChild(c, node, 1))
+            if !literal || number < 0 { return false }
+            state.initialized = true
+            return true
+        }
+    }
+    if kind == "CompoundAssignOperator" && CMonotonicReference(c, CChild(c, node)) == state.id { return false }
+    if kind == "DeclStmt" {
+        child := CChild(c, node)
+        while child >= 0 {
+            if CField(c, child, "id") == state.id {
+                if CChild(c, child) >= 0 {
+                    number, literal := CIntegerValue(c, CChild(c, child))
+                    if !literal || number < 0 { return false }
+                    state.initialized = true
+                }
+                return true
+            }
+            child = CNext(c, child)
+        }
+        return true
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CMonotonicScan(c, child, state) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CMonotonicNonNegative :: (c: *CTranslation, node: s32) -> bool {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) != "DeclRefExpr" { return false }
+    ref := CRef(c, value)
+    if CNodeKind(c, ref) != "VarDecl" || CField(c, ref, "storageClass") != "" { return false }
+    id := CField(c, ref, "id")
+    if id == "" { return false }
+    state: CMonotonicState = .{id = id, initialized = false}
+    return CMonotonicScan(c, c.declaration, *state)
 }
 
 CSliceSpelling :: (c: *CTranslation, spelling: string) -> bool {

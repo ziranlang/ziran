@@ -14,14 +14,84 @@ CFormatInteger :: (c: *CTranslation, length: string, signed: bool, promoted: boo
     return ifx signed then "s32" else "u32"
 }
 
+CFormatWidth :: (type_name: string) -> s32 {
+    if type_name == "s8" || type_name == "u8" { return 8 }
+    if type_name == "s16" || type_name == "u16" { return 16 }
+    if type_name == "s32" || type_name == "u32" { return 32 }
+    if type_name == "s64" || type_name == "u64" { return 64 }
+    return 0
+}
+
+CFormatMaximum :: (expected: string) -> s64 {
+    if expected == "u8" { return 255 }
+    if expected == "u16" { return 65535 }
+    if expected == "u32" { return 4294967295 }
+    if expected == "s8" { return 127 }
+    if expected == "s16" { return 32767 }
+    return 2147483647
+}
+
+CFormatBits :: (expected: string) -> (bits: s32, signed: bool) {
+    if expected == "u8" { return 8, false }
+    if expected == "u16" { return 16, false }
+    if expected == "u32" { return 32, false }
+    if expected == "u64" { return 64, false }
+    if expected == "s8" { return 8, true }
+    if expected == "s16" { return 16, true }
+    if expected == "s64" { return 64, true }
+    return 32, true
+}
+
+CFormatStrlenConstant :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) != "CallExpr" || CChild(c, value, 2) >= 0 { return 0, false }
+    callee := CTransparent(c, CChild(c, value))
+    if CNodeKind(c, callee) != "DeclRefExpr" { return 0, false }
+    procedure := CRef(c, callee)
+    if CNodeKind(c, procedure) != "FunctionDecl" || CField(c, procedure, "name") != "strlen" { return 0, false }
+    if CProgramDefinesFunction(c, "strlen") { return 0, false }
+    literal := CCharArrayLiteral(c, CChild(c, value, 1))
+    if literal < 0 { return 0, false }
+    bytes: Vec(u8)
+    if CStringBytes(c, literal, *bytes) != "" { return 0, false }
+    return cast(s64)bytes.count, true
+}
+
+CFormatConstant :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
+    number, integer := CIntegerValue(c, node)
+    if integer { return number, true }
+    return CFormatStrlenConstant(c, node)
+}
+
+CFormatRange :: (c: *CTranslation, node: s32, actual: string, expected: string) -> (preserved: bool, convert: bool) {
+    actual_width := CFormatWidth(actual)
+    expected_width := CFormatWidth(expected)
+    if actual_width == 0 || expected_width == 0 { return false, false }
+    if CIsInteger(actual) != CIsInteger(expected) { return false, false }
+    number, constant := CFormatConstant(c, node)
+    if constant {
+        if number < 0 || number > CFormatMaximum(expected) { return false, false }
+        return true, actual_width != expected_width
+    }
+    if actual_width != expected_width { return false, false }
+    return CMonotonicNonNegative(c, node), false
+}
+
 CFormatArgument :: (c: *CTranslation, argument: *s32, expected: string, pointer: bool = false, conversion: string = "argument") -> bool {
     if <<argument < 0 { CFail(c, c.declaration, "c2zi.format.arity", "format conversion has no argument"); return false }
     actual := CType(c, CTypeName(c, <<argument))
     if actual != expected && (!pointer || !TextHasPrefix(actual, "*")) {
-        detail: Vec(u8)
-        BuilderPrint(*detail, "format % requires % after default argument promotions, received C type % (%); variadic type mismatch has undefined behavior", conversion, expected, CTypeName(c, <<argument), actual)
-        CFail(c, <<argument, "c2zi.format.argument-type", TextView(detail[:]))
-        return false
+        preserved, convert := CFormatRange(c, <<argument, actual, expected)
+        if !preserved {
+            detail: Vec(u8)
+            BuilderPrint(*detail, "format % requires % after default argument promotions, received C type % (%); variadic type mismatch has undefined behavior", conversion, expected, CTypeName(c, <<argument), actual)
+            CFail(c, <<argument, "c2zi.format.argument-type", TextView(detail[:]))
+            return false
+        }
+        if convert {
+            bits, signed := CFormatBits(expected)
+            unused VecPush(c.format_conversions, .{node = <<argument, bits = bits, signed = signed})
+        }
     }
     <<argument = CNext(c, <<argument)
     return true

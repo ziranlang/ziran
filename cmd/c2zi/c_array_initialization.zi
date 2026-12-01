@@ -35,42 +35,6 @@ CArrayShape :: (type_name: string) -> (count: s64, bytes: s64) {
     return count, bytes
 }
 
-CArrayFindVariable :: (c: *CTranslation, node: s32, id: string) -> s32 {
-    if id == "" { return -1 }
-    if CNodeKind(c, node) == "VarDecl" && CField(c, node, "id") == id { return node }
-    child := CChild(c, node)
-    while child >= 0 {
-        found := CArrayFindVariable(c, child, id)
-        if found >= 0 { return found }
-        child = CNext(c, child)
-    }
-    return -1
-}
-
-CArrayFindDeclaration :: (c: *CTranslation, node: s32, local: s32) -> s32 {
-    if CNodeKind(c, node) == "DeclStmt" && CChild(c, node) == local { return node }
-    child := CChild(c, node)
-    while child >= 0 {
-        found := CArrayFindDeclaration(c, child, local)
-        if found >= 0 { return found }
-        child = CNext(c, child)
-    }
-    return -1
-}
-
-CArrayChangesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
-    kind := CNodeKind(c, node)
-    op := CField(c, node, "opcode")
-    if (op == "=" || op == "++" || op == "--" || op == "&" || kind == "CompoundAssignOperator") &&
-        CReferenceId(c, CChild(c, node)) == id { return true }
-    child := CChild(c, node)
-    while child >= 0 {
-        if CArrayChangesVariable(c, child, id) { return true }
-        child = CNext(c, child)
-    }
-    return false
-}
-
 CArrayPointerExposed :: (c: *CTranslation, node: s32, id: string) -> bool {
     if CNodeKind(c, node) == "UnaryOperator" && CField(c, node, "opcode") == "&" && CReferenceId(c, CChild(c, node)) == id { return true }
     child := CChild(c, node)
@@ -159,8 +123,8 @@ CArrayLiteral :: (c: *CTranslation, node: s32, bytes: *Vec(u8)) -> bool {
     }
     if kind == "DeclRefExpr" {
         id := CReferenceId(c, value)
-        local := CArrayFindVariable(c, c.declaration, id)
-        if local < 0 || !TextHasPrefix(CType(c, CTypeName(c, local)), "*") || CArrayChangesVariable(c, c.declaration, id) { return false }
+        local := CFindVariable(c, c.declaration, id)
+        if local < 0 || !TextHasPrefix(CType(c, CTypeName(c, local)), "*") || CChangesVariable(c, c.declaration, id) { return false }
         value = CTransparent(c, CChild(c, local))
         while CNodeKind(c, value) == "ImplicitCastExpr" || CNodeKind(c, value) == "CStyleCastExpr" { value = CTransparent(c, CChild(c, value)) }
         if CNodeKind(c, value) != "StringLiteral" { return false }
@@ -204,7 +168,7 @@ CArraySource :: (c: *CTranslation, state: *CArrayInitialization, node: s32, coun
     source := CTransparent(c, node)
     while CNodeKind(c, source) == "ImplicitCastExpr" { source = CTransparent(c, CChild(c, source)) }
     id := CReferenceId(c, source)
-    local := CArrayFindVariable(c, c.declaration, id)
+    local := CFindVariable(c, c.declaration, id)
     if local < 0 || !TextHasPrefix(CType(c, CTypeName(c, local)), "[") { return false }
     total, bytes := CArrayShape(CType(c, CTypeName(c, local)))
     if bytes != state.bytes || count > total { return false }
@@ -221,6 +185,145 @@ CArraySize :: (c: *CTranslation, node: s32) -> (count: s64, known: bool) {
     if spelling == "" { spelling = CTypeSpelling(c, CMember(c, value, "argType")) }
     count, bytes := CArrayShape(CType(c, spelling))
     return count * bytes, bytes > 0
+}
+
+CFormatDigitCount :: (magnitude: s64, base: s64) -> s64 {
+    count: s64 = 1
+    value := magnitude
+    while value >= base { count += 1; value /= base }
+    return count
+}
+
+CFormatUnsignedDigits :: (value: u64, base: u64) -> s64 {
+    count: s64 = 1
+    while value >= base { count += 1; value /= base }
+    return count
+}
+
+CFormatConstantNumber :: (c: *CTranslation, node: s32, stop: s32) -> (number: s64, ok: bool) {
+    number, ok := CIntegerValue(c, node)
+    if ok { return number, true }
+    found, known := CConstantLocalValue(c, node, stop)
+    return found, known
+}
+
+CFormatCells :: (c: *CTranslation, state: *CArrayInitialization, node: s32, format: []u8, first: s32, written: *Vec(CArrayCell)) -> bool {
+    at: s64 = 0
+    argument := first
+    while at < format.count {
+        if format[at] != #char "%" { at += 1; continue }
+        at += 1
+        if at < format.count && format[at] == #char "%" {
+            unused VecPush(<<written, .{initialized = true, zero = false})
+            at += 1
+            continue
+        }
+        plus := false
+        while at < format.count {
+            if format[at] == #char "-" || format[at] == #char "0" { at += 1; continue }
+            if format[at] == #char "+" { plus = true; at += 1; continue }
+            if format[at] == #char " " { at += 1; plus = true; continue }
+            break
+        }
+        if at < format.count && format[at] == #char "#" { return false }
+        width: s64 = 0
+        while at < format.count && format[at] >= #char "0" && format[at] <= #char "9" {
+            width = width * 10 + cast(s64)(format[at] - #char "0")
+            at += 1
+        }
+        precision: s64 = -1
+        if at < format.count && format[at] == #char "." {
+            at += 1
+            precision = 0
+            while at < format.count && format[at] >= #char "0" && format[at] <= #char "9" {
+                precision = precision * 10 + cast(s64)(format[at] - #char "0")
+                at += 1
+            }
+        }
+        wide := false
+        while at < format.count && (format[at] == #char "l" || format[at] == #char "h" || format[at] == #char "z") {
+            if format[at] != #char "h" { wide = true }
+            at += 1
+        }
+        if at == format.count { return false }
+        conversion := format[at]
+        at += 1
+        if conversion == #char "c" {
+            if argument < 0 || CEffect(c, argument) { return false }
+            number, constant := CFormatConstantNumber(c, argument, node)
+            if !constant { return false }
+            unused VecPush(<<written, .{initialized = true, zero = number == 0})
+            argument = CNext(c, argument)
+            continue
+        }
+        if conversion == #char "s" {
+            if argument < 0 || CEffect(c, argument) { return false }
+            source: Vec(CArrayCell)
+            defer VecFree(source)
+            if !CArraySource(c, state, argument, 0, true, node, *source) { return false }
+            content := source.count
+            if content > 0 && source[content - 1].zero { content -= 1 }
+            if precision >= 0 && content > precision { content = precision }
+            for index: 0..content - 1 { unused VecPush(<<written, source[index]) }
+            argument = CNext(c, argument)
+            continue
+        }
+        if conversion == #char "d" || conversion == #char "i" || conversion == #char "u" ||
+            conversion == #char "o" || conversion == #char "x" || conversion == #char "X" {
+            if argument < 0 || CEffect(c, argument) { return false }
+            number, constant := CFormatConstantNumber(c, argument, node)
+            if !constant { return false }
+            natural: s64 = 0
+            if conversion == #char "d" || conversion == #char "i" {
+                if number == -9223372036854775807 - 1 { return false }
+                sign := number < 0 || plus
+                magnitude := ifx number < 0 then -number else number
+                natural = CFormatDigitCount(magnitude, 10)
+                if sign { natural += 1 }
+                if precision == 0 && number == 0 { natural = ifx sign then 1 else 0 }
+                else if precision > CFormatDigitCount(magnitude, 10) { natural += precision - CFormatDigitCount(magnitude, 10) }
+            } else {
+                cell: u64 = cast(u64)number
+                if !wide { cell = cast(u64)cast(u32)cell }
+                base: u64 = 10
+                if conversion == #char "o" { base = 8 }
+                if conversion == #char "x" || conversion == #char "X" { base = 16 }
+                natural = CFormatUnsignedDigits(cell, base)
+                if precision == 0 && cell == 0 { natural = 0 }
+                else if precision > natural { natural = precision }
+            }
+            if width > natural { natural = width }
+            for index: 0..natural - 1 { unused VecPush(<<written, .{initialized = true, zero = false}) }
+            argument = CNext(c, argument)
+            continue
+        }
+        return false
+    }
+    return argument < 0
+}
+
+CArrayNeutralWalk :: (c: *CTranslation, node: s32) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "UnaryExprOrTypeTraitExpr" { return true }
+    if kind == "CallExpr" || kind == "CompoundAssignOperator" { return false }
+    op := CField(c, node, "opcode")
+    if op == "=" || op == "++" || op == "--" { return false }
+    if kind == "DeclRefExpr" && CNodeKind(c, CRef(c, node)) == "ParmVarDecl" { return false }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CArrayNeutralWalk(c, child) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CArrayCalleeNeutral :: (c: *CTranslation, name: string) -> bool {
+    body := CFunctionNode(c, name)
+    if body < 0 { return false }
+    child := CChild(c, body)
+    while child >= 0 && CNodeKind(c, child) == "ParmVarDecl" { child = CNext(c, child) }
+    if child < 0 || CNodeKind(c, child) != "CompoundStmt" { return false }
+    return CArrayNeutralWalk(c, child)
 }
 
 CArrayCall :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> bool {
@@ -253,19 +356,61 @@ CArrayCall :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> boo
         for index: 0..count - 1 { state.cells[destination + index] = copied[index] }
         return true
     }
-    if name == "strlen" || name == "strcmp" || name == "puts" || name == "printf" {
+    if writes && (name == "sprintf" || name == "snprintf") {
+        if state.bytes != 1 { return false }
+        format_index: s32 = ifx name == "sprintf" then 2 else 3
+        format: Vec(u8)
+        defer VecFree(format)
+        if !CArrayLiteral(c, CChild(c, node, format_index), *format) { return false }
+        written: Vec(CArrayCell)
+        defer VecFree(written)
+        if !CFormatCells(c, state, node, format[:], CChild(c, node, format_index + 1), *written) { return false }
+        if name == "snprintf" {
+            limit, known := CArraySize(c, CChild(c, node, 2))
+            if !known || limit < 0 || CChild(c, node, 4) >= 0 { return false }
+            if limit == 0 { return true }
+            if written.count > limit - 1 { unused VecResize(written, limit - 1) }
+        } else if CChild(c, node, 3) >= 0 { return false }
+        unused VecPush(written, .{initialized = true, zero = true})
+        if !CArrayRange(state, destination, written.count) { return false }
+        for index: 0..written.count - 1 { state.cells[destination + index] = written[index] }
+        return true
+    }
+    if writes && (name == "strcat" || name == "strncat") {
+        if state.bytes != 1 { return false }
+        if !CArrayRead(state, destination, state.cells.count - destination, true) { return false }
+        end := destination
+        while !state.cells[end].zero { end += 1 }
+        source: Vec(CArrayCell)
+        defer VecFree(source)
+        if !CArraySource(c, state, CChild(c, node, 2), 0, true, node, *source) { return false }
+        take := source.count
+        if name == "strncat" {
+            amount, known := CArraySize(c, CChild(c, node, 3))
+            if !known || amount < 0 || CChild(c, node, 4) >= 0 { return false }
+            if amount < source.count - 1 { take = amount + 1 }
+        } else if CChild(c, node, 3) >= 0 { return false }
+        if !CArrayRange(state, end, take) { return false }
+        for index: 0..take - 1 { state.cells[end + index] = source[index] }
+        return true
+    }
+    if name == "strlen" || name == "strcmp" || name == "puts" || name == "printf" ||
+        name == "strchr" || name == "strrchr" || name == "strstr" || name == "strcat" || name == "strncat" ||
+        name == "strcpy" || name == "strncpy" || name == "sprintf" || name == "snprintf" ||
+        name == "strncmp" || name == "memcmp" {
         if name == "printf" {
             format: Vec(u8)
             defer VecFree(format)
-            if !CArrayLiteral(c, CChild(c, node, 1), *format) { return false }
-            at: s64 = 0
-            while at < format.count {
-                if format[at] != #char "%" { at += 1; continue }
-                at += 1
-                if at < format.count && format[at] == #char "%" { at += 1; continue }
-                while at < format.count && TextFind("diouxXcspnfFeEgGaA", TextView(format[at:at + 1])) < 0 { at += 1 }
-                if at == format.count || format[at] == #char "n" { return false }
-                at += 1
+            if CArrayLiteral(c, CChild(c, node, 1), *format) {
+                at: s64 = 0
+                while at < format.count {
+                    if format[at] != #char "%" { at += 1; continue }
+                    at += 1
+                    if at < format.count && format[at] == #char "%" { at += 1; continue }
+                    while at < format.count && TextFind("diouxXcspnfFeEgGaA", TextView(format[at:at + 1])) < 0 { at += 1 }
+                    if at == format.count || format[at] == #char "n" { return false }
+                    at += 1
+                }
             }
         }
         argument := CChild(c, node, 1)
@@ -289,8 +434,23 @@ CArrayValue :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> bo
     kind := CNodeKind(c, value)
     if kind == "CallExpr" {
         name := CCallName(c, value)
-        if name != "strlen" && name != "strcmp" && name != "puts" && name != "printf" { return false }
-        return CArrayCall(c, state, value)
+        if name == "strlen" || name == "strcmp" || name == "puts" || name == "printf" ||
+            name == "strchr" || name == "strrchr" || name == "strstr" || name == "strcat" || name == "strncat" ||
+            name == "strcpy" || name == "strncpy" || name == "sprintf" || name == "snprintf" ||
+            name == "strncmp" || name == "memcmp" {
+            return CArrayCall(c, state, value)
+        }
+        if CProgramDefinesFunction(c, name) {
+            argument := CChild(c, value, 1)
+            while argument >= 0 {
+                _, whole := CArrayAddress(c, state, argument)
+                if whole && !CArrayCalleeNeutral(c, name) { return false }
+                if !whole && !CArrayValue(c, state, argument) { return false }
+                argument = CNext(c, argument)
+            }
+            return true
+        }
+        return false
     }
     if kind == "ArraySubscriptExpr" || (kind == "UnaryOperator" && CField(c, value, "opcode") == "*") {
         offset, known := CArrayAddress(c, state, value)
@@ -310,7 +470,7 @@ CArrayValue :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> bo
 }
 
 CArrayAlias :: (c: *CTranslation, state: *CArrayInitialization, id: string, offset: s64) -> bool {
-    local := CArrayFindVariable(c, c.declaration, id)
+    local := CFindVariable(c, c.declaration, id)
     if local < 0 || CField(c, local, "storageClass") != "" || !TextHasPrefix(CType(c, CTypeName(c, local)), "*") { return false }
     if CArrayPointerExposed(c, c.declaration, id) { return false }
     for index: 0..state.pointers.count - 1 {
@@ -409,15 +569,26 @@ CArrayStatement :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -
 }
 
 CArrayInitializationProof :: (c: *CTranslation, local: s32, stop: s32 = -1, parent: *CArrayInitialization = null) -> bool {
-    if CChild(c, local) >= 0 || CField(c, local, "storageClass") != "" || CInitializationHasGoto(c, c.declaration) { return false }
     type_name := CType(c, CTypeName(c, local))
     if !TextHasPrefix(type_name, "[") { return false }
     count, bytes := CArrayShape(type_name)
-    if count <= 0 || (!c.generated && bytes != 1) { return false }
+    if count <= 0 { return false }
     state: CArrayInitialization = .{id = CField(c, local, "id"), bytes = bytes, parent = parent}
     defer { VecFree(state.cells); VecFree(state.pointers) }
     if !VecResize(state.cells, count) { return false }
-    declaration := CArrayFindDeclaration(c, c.declaration, local)
+    if CChild(c, local) >= 0 {
+        initial := CChild(c, local)
+        while CNodeKind(c, initial) == "ImplicitCastExpr" || CNodeKind(c, initial) == "CStyleCastExpr" { initial = CChild(c, initial) }
+        if bytes != 1 || CNodeKind(c, initial) != "StringLiteral" { return false }
+        literal: Vec(u8)
+        defer VecFree(literal)
+        CDecodeString(c, initial, *literal)
+        unused VecPush(literal, cast(u8)0)
+        if literal.count > count { return false }
+        for index: 0..literal.count - 1 { state.cells[index] = .{initialized = true, zero = literal[index] == 0} }
+    }
+    if CField(c, local, "storageClass") != "" || CInitializationHasGoto(c, c.declaration) { return false }
+    declaration := CFindDeclaration(c, c.declaration, local)
     if CNodeKind(c, declaration) != "DeclStmt" || CNext(c, local) >= 0 { return false }
     statement := CNext(c, declaration)
     while statement >= 0 && statement != stop {

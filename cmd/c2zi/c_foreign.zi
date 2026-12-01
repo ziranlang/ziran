@@ -9,9 +9,9 @@ CForeignType :: (c: *CTranslation, spelling: string) -> string {
 
 CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature: string) {
     size := ifx c.pointer_size == 8 then "u64" else "u32"
+    long := ifx c.long_size == 8 then "s64" else "s32"
     if name == "abs" { return "libc", "s32(s32)" }
     if name == "labs" {
-        long := ifx c.long_size == 8 then "s64" else "s32"
         signature: Vec(u8)
         BuilderPrint(*signature, "%(%)", long, long)
         return "libc", BuilderFinish(signature)
@@ -24,12 +24,18 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     if name == "puts" { return "libc", "s32(*s8)" }
     if name == "putchar" { return "libc", "s32(s32)" }
     if name == "getchar" { return "libc", "s32()" }
+    if name == "tolower" || name == "toupper" { return "libc", "s32(s32)" }
     if name == "openlog" { return "libc", "void(*s8,s32,s32)" }
     if name == "setlogmask" { return "libc", "s32(s32)" }
     if name == "syslog" { return "libc", "void(s32,*s8,...)" }
     if name == "closelog" { return "libc", "void()" }
     if name == "printf" { return "libc", "s32(*s8,...)" }
     if name == "sprintf" { return "libc", "s32(*s8,*s8,...)" }
+    if name == "__assert_fail" { return "libc", "void(*s8,*s8,u32,*s8)" }
+    if name == "__ctype_b_loc" { return "libc", "**u16()" }
+    if name == "__ctype_tolower_loc" { return "libc", "**s32()" }
+    if name == "__ctype_toupper_loc" { return "libc", "**s32()" }
+    if name == "ldexp" { return "m", "float64(float64,s32)" }
     if name == "free" { return "libc", "void(*void)" }
     if name == "exit" { return "libc", "void(s32)" }
     if name == "abort" { return "libc", "void()" }
@@ -44,6 +50,9 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     else if name == "strncmp" { BuilderPrint(*signature, "s32(*s8,*s8,%)", size) }
     else if name == "strncpy" || name == "strncat" { BuilderPrint(*signature, "*s8(*s8,*s8,%)", size) }
     else if name == "snprintf" { BuilderPrint(*signature, "s32(*s8,%,*s8,...)", size) }
+    else if name == "time" { BuilderPrint(*signature, "%(*%)", long, long) }
+    else if name == "strchr" || name == "strrchr" { unused BuilderAppend(signature, "*s8(*s8,s32)") }
+    else if name == "strstr" { unused BuilderAppend(signature, "*s8(*s8,*s8)") }
     if signature.count > 0 { return "libc", BuilderFinish(signature) }
     base := name
     float_type := "float64"
@@ -132,6 +141,23 @@ CForeignDeclarations :: (c: *CTranslation) {
     for imported: c.foreign_imports { CLine(c, imported.declaration) }
 }
 
+CBuiltinPayloadText :: (c: *CTranslation, argument: s32) -> bool {
+    payload := argument
+    while payload >= 0 {
+        kind := CNodeKind(c, payload)
+        cast_kind := CField(c, payload, "castKind")
+        if kind == "ParenExpr" || kind == "ConstantExpr" ||
+            (kind == "ImplicitCastExpr" && (cast_kind == "LValueToRValue" || cast_kind == "NoOp" ||
+            cast_kind == "ArrayToPointerDecay")) {
+            payload = CChild(c, payload)
+            continue
+        }
+        break
+    }
+    if payload < 0 || CNext(c, argument) >= 0 { return false }
+    return CNodeKind(c, payload) == "StringLiteral" && CField(c, payload, "value") == "\"\""
+}
+
 CFloatBuiltinTarget :: (c: *CTranslation, name: string, argument: s32) -> string {
     operation := ""
     if name == "__builtin_signbit" || name == "__builtin_signbitf" { operation = "signbit" }
@@ -141,11 +167,13 @@ CFloatBuiltinTarget :: (c: *CTranslation, name: string, argument: s32) -> string
     else if name == "__builtin_fabs" || name == "__builtin_fabsf" { operation = "fabs" }
     else if name == "__builtin_inf" || name == "__builtin_inff" ||
         name == "__builtin_huge_val" || name == "__builtin_huge_valf" { operation = "infinity" }
+    else if name == "__builtin_nan" || name == "__builtin_nanf" { operation = "nan" }
     if operation == "" { return "" }
-    type_name := ifx operation == "infinity" then (ifx TextHasSuffix(name, "f") then "float32" else "float64") else CType(c, CTypeName(c, argument))
-    if (operation == "infinity" && argument >= 0) || (operation != "infinity" &&
+    type_name := ifx operation == "infinity" || operation == "nan" then (ifx TextHasSuffix(name, "f") then "float32" else "float64") else CType(c, CTypeName(c, argument))
+    if (operation == "infinity" && argument >= 0) || (operation == "nan" && !CBuiltinPayloadText(c, argument)) ||
+        (operation != "infinity" && operation != "nan" &&
         (argument < 0 || CNext(c, argument) >= 0 || (type_name != "float32" && type_name != "float64"))) {
-        CFail(c, argument, "c2zi.builtin.signature", name)
+        if argument >= 0 { CFail(c, argument, "c2zi.builtin.signature", name) }
         return ""
     }
     for helper: c.float_builtins {
@@ -164,9 +192,15 @@ CFloatBuiltinDeclarations :: (c: *CTranslation) {
         sign := ifx helper.type_name == "float32" then 31 else 63
         magnitude := ifx helper.type_name == "float32" then "2147483647" else "9223372036854775807"
         infinity := ifx helper.type_name == "float32" then "2139095040" else "9218868437227405312"
+        quiet_nan := ifx helper.type_name == "float32" then "2143289344" else "9221120237041090560"
         if helper.operation == "infinity" {
             BuilderPrint(*c.output, "% :: () -> % {\n    bits := cast(%)(%)\n    return <<cast(*%)(*bits)\n}\n",
                 helper.name, helper.type_name, bits, infinity, helper.type_name)
+            continue
+        }
+        if helper.operation == "nan" {
+            BuilderPrint(*c.output, "% :: (payload: *s8) -> % {\n    bits := cast(%)(%)\n    return <<cast(*%)(*bits)\n}\n",
+                helper.name, helper.type_name, bits, quiet_nan, helper.type_name)
             continue
         }
         result := ifx helper.operation == "fabs" then helper.type_name else "s32"

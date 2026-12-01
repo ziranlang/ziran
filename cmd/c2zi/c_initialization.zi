@@ -13,24 +13,25 @@ CInitializationHasGoto :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
-CInitializationFlow :: (c: *CTranslation, node: s32, id: string) -> s32 {
+CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []string) -> s32 {
     kind := CNodeKind(c, node)
+    if kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid" { return 0 }
     if kind == "ParenExpr" || kind == "ImplicitCastExpr" || kind == "CStyleCastExpr" {
-        return CInitializationFlow(c, CChild(c, node), id)
+        return CInitializationFlow(c, CChild(c, node), id, aliases)
     }
     if kind == "ForStmt" {
-        flow := CInitializationFlow(c, CChild(c, node), id)
+        flow := CInitializationFlow(c, CChild(c, node), id, aliases)
         if flow != 0 { return flow }
-        return ifx CReferencesVariable(c, node, id) then -1 else 0
+        return ifx CReferencesVariable(c, node, id) || CAliasDereference(c, node, aliases) then -1 else 0
     }
     if kind == "BinaryOperator" && CField(c, node, "opcode") == "," {
-        flow := CInitializationFlow(c, CChild(c, node), id)
-        return ifx flow != 0 then flow else CInitializationFlow(c, CChild(c, node, 1), id)
+        flow := CInitializationFlow(c, CChild(c, node), id, aliases)
+        return ifx flow != 0 then flow else CInitializationFlow(c, CChild(c, node, 1), id, aliases)
     }
     if kind == "CompoundStmt" {
         child := CChild(c, node)
         while child >= 0 {
-            flow := CInitializationFlow(c, child, id)
+            flow := CInitializationFlow(c, child, id, aliases)
             if flow != 0 { return flow }
             child = CNext(c, child)
         }
@@ -38,16 +39,49 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string) -> s32 {
     }
     if kind == "IfStmt" {
         if CReferencesVariable(c, CChild(c, node), id) { return -1 }
-        left := CInitializationFlow(c, CChild(c, node, 1), id)
-        right := CInitializationFlow(c, CChild(c, node, 2), id)
+        left := CInitializationFlow(c, CChild(c, node, 1), id, aliases)
+        right := CInitializationFlow(c, CChild(c, node, 2), id, aliases)
         if left == right { return left }
         if left == 2 { return right }
         if right == 2 { return left }
         return -1
     }
+    if kind == "ConditionalOperator" {
+        if CReferencesVariable(c, CChild(c, node), id) || CAliasDereference(c, CChild(c, node), aliases) { return -1 }
+        left := CInitializationFlow(c, CChild(c, node, 1), id, aliases)
+        right := CInitializationFlow(c, CChild(c, node, 2), id, aliases)
+        if left == right { return left }
+        if left == 2 { return right }
+        if right == 2 { return left }
+        return -1
+    }
+    if kind == "CallExpr" && CCallName(c, node) == "time" && !CProgramDefinesFunction(c, "time") {
+        argument := CTransparent(c, CChild(c, node, 1))
+        if CNodeKind(c, argument) == "UnaryOperator" && CField(c, argument, "opcode") == "&" {
+            target := CAliasUnwrap(c, CChild(c, argument))
+            if CNodeKind(c, target) == "DeclRefExpr" && CField(c, CRef(c, target), "id") == id { return 1 }
+        }
+    }
     if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" {
         left := CChild(c, node)
-        flow := CInitializationFlow(c, CChild(c, node, 1), id)
+        unwrapped := CAliasUnwrap(c, left)
+        if CNodeKind(c, unwrapped) == "UnaryOperator" && CField(c, unwrapped, "opcode") == "*" {
+            if CAliasMatch(c, CChild(c, unwrapped), aliases) {
+                value := CChild(c, node, 1)
+                if CReferencesVariable(c, value, id) || CAliasDereference(c, value, aliases) { return -1 }
+                return 1
+            }
+        }
+        if CNodeKind(c, unwrapped) == "DeclRefExpr" && CField(c, CRef(c, unwrapped), "id") != "" {
+            for alias: aliases {
+                if CField(c, CRef(c, unwrapped), "id") != alias { continue }
+                right := CAliasUnwrap(c, CChild(c, node, 1))
+                if CNodeKind(c, right) == "UnaryOperator" && CField(c, right, "opcode") == "&" &&
+                    CAliasId(c, CChild(c, right)) == id { return 0 }
+                break
+            }
+        }
+        flow := CInitializationFlow(c, CChild(c, node, 1), id, aliases)
         if flow < 0 { return -1 }
         if CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr" && CReferenceId(c, left) == id { return 1 }
         if CReferencesVariable(c, left, id) { return -1 }
@@ -56,7 +90,96 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string) -> s32 {
     if kind == "ReturnStmt" { return ifx CReferencesVariable(c, node, id) then -1 else 2 }
     if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" || kind == "LabelStmt" ||
         kind == "ForStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "SwitchStmt" { return -1 }
-    return ifx CReferencesVariable(c, node, id) then -1 else 0
+    return ifx CReferencesVariable(c, node, id) || CAliasDereference(c, node, aliases) then -1 else 0
+}
+
+CAliasUnwrap :: (c: *CTranslation, node: s32) -> s32 {
+    current := node
+    while current >= 0 {
+        kind := CNodeKind(c, current)
+        cast_kind := CField(c, current, "castKind")
+        if kind == "ParenExpr" || kind == "ConstantExpr" ||
+            (kind == "ImplicitCastExpr" && (cast_kind == "LValueToRValue" || cast_kind == "NoOp")) ||
+            (kind == "CStyleCastExpr" && cast_kind == "NoOp") {
+            current = CChild(c, current)
+            continue
+        }
+        return current
+    }
+    return current
+}
+
+CAliasId :: (c: *CTranslation, node: s32) -> string {
+    value := CAliasUnwrap(c, node)
+    if CNodeKind(c, value) != "DeclRefExpr" { return "" }
+    return CField(c, CRef(c, value), "id")
+}
+
+CAliasMatch :: (c: *CTranslation, operand: s32, aliases: []string) -> bool {
+    direct := CAliasId(c, operand)
+    if direct == "" { return false }
+    for alias: aliases { if direct == alias { return true } }
+    return false
+}
+
+CAliasDereference :: (c: *CTranslation, node: s32, aliases: []string) -> bool {
+    if aliases.count == 0 { return false }
+    if CNodeKind(c, node) == "UnaryOperator" && CField(c, node, "opcode") == "*" {
+        if CAliasMatch(c, CChild(c, node), aliases) { return true }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CAliasDereference(c, child, aliases) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CAliasUse :: (c: *CTranslation, node: s32, alias: string, capture: s32, allowed: bool) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "DeclRefExpr" { return CField(c, CRef(c, node), "id") != alias || allowed }
+    cast_kind := CField(c, node, "castKind")
+    if kind == "ParenExpr" || kind == "ConstantExpr" ||
+        (kind == "ImplicitCastExpr" && (cast_kind == "LValueToRValue" || cast_kind == "NoOp")) ||
+        (kind == "CStyleCastExpr" && cast_kind == "NoOp") {
+        return CAliasUse(c, CChild(c, node), alias, capture, allowed)
+    }
+    if kind == "UnaryOperator" && CField(c, node, "opcode") == "*" {
+        return CAliasUse(c, CChild(c, node), alias, capture, true)
+    }
+    if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" {
+        if !CAliasUse(c, CChild(c, node, 1), alias, capture, false) { return false }
+        return CAliasUse(c, CChild(c, node), alias, capture, node == capture)
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CAliasUse(c, child, alias, capture, false) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CAliasesCollect :: (c: *CTranslation, node: s32, id: string, aliases: *Vec(string)) {
+    if CNodeKind(c, node) == "BinaryOperator" && CField(c, node, "opcode") == "=" {
+        left := CAliasUnwrap(c, CChild(c, node))
+        if CNodeKind(c, left) == "DeclRefExpr" {
+            pointer := CRef(c, left)
+            if CNodeKind(c, pointer) == "VarDecl" && CField(c, pointer, "storageClass") == "" &&
+                TextHasPrefix(CType(c, CTypeName(c, pointer)), "*") {
+                right := CAliasUnwrap(c, CChild(c, node, 1))
+                if CNodeKind(c, right) == "UnaryOperator" && CField(c, right, "opcode") == "&" &&
+                    CAliasId(c, CChild(c, right)) == id {
+                    alias := CField(c, pointer, "id")
+                    if CAliasUse(c, c.declaration, alias, node, false) { unused VecPush(<<aliases, alias) }
+                }
+            }
+        }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        CAliasesCollect(c, child, id, aliases)
+        child = CNext(c, child)
+    }
 }
 
 CInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
@@ -64,19 +187,51 @@ CInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) -> boo
     if CInitializationHasGoto(c, c.declaration) { return false }
     id := CField(c, local, "id")
     if id == "" { return false }
+    aliases: Vec(string)
+    defer VecFree(aliases)
+    type_name := CType(c, CTypeName(c, local))
+    if CIsInteger(type_name) || type_name == "bool" || type_name == "float32" || type_name == "float64" ||
+        TextHasPrefix(type_name, "*") { CAliasesCollect(c, c.declaration, id, *aliases) }
     following := CNext(c, local)
     while following >= 0 {
-        if CReferencesVariable(c, following, id) { return false }
+        if CReferencesVariable(c, following, id) || CAliasDereference(c, following, aliases[:]) { return false }
         following = CNext(c, following)
     }
     statement := CNext(c, declaration)
+    observed := false
     while statement >= 0 {
-        flow := CInitializationFlow(c, statement, id)
+        flow := CInitializationFlow(c, statement, id, aliases[:])
         if flow > 0 { return true }
         if flow < 0 { return false }
+        if !CInitializationUnobserved(c, statement, id, aliases[:]) { observed = true }
         statement = CNext(c, statement)
     }
+    if !observed { return true }
     return false
+}
+
+CInitializationUnobserved :: (c: *CTranslation, node: s32, id: string, aliases: []string) -> bool {
+    if CNodeKind(c, node) == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid" { return true }
+    kind := CNodeKind(c, node)
+    if kind == "ConditionalOperator" || kind == "IfStmt" {
+        if !CInitializationUnobserved(c, CChild(c, node), id, aliases) { return false }
+        if !CInitializationUnobserved(c, CChild(c, node, 1), id, aliases) { return false }
+        else_branch := CChild(c, node, 2)
+        if else_branch >= 0 && !CInitializationUnobserved(c, else_branch, id, aliases) { return false }
+        return true
+    }
+    if kind == "BinaryOperator" && CField(c, node, "opcode") == "," {
+        if !CInitializationUnobserved(c, CChild(c, node), id, aliases) { return false }
+        return CInitializationUnobserved(c, CChild(c, node, 1), id, aliases)
+    }
+    if CReferencesVariable(c, node, id) { return false }
+    if CAliasDereference(c, node, aliases) { return false }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CInitializationUnobserved(c, child, id, aliases) { return false }
+        child = CNext(c, child)
+    }
+    return true
 }
 
 CInitializationFirstReference :: (c: *CTranslation, node: s32, id: string, call: s32 = -1) -> s32 {
@@ -112,9 +267,161 @@ CInitializationReject :: (c: *CTranslation, local: s32) {
 
 CRecordInitializationField :: struct { id: string; initialized: bool }
 
+CUnionMemberSizes :: (c: *CTranslation, record: s32, sizes: *Vec(s64)) -> bool {
+    member := CChild(c, record)
+    while member >= 0 {
+        type_name := CType(c, CTypeName(c, member))
+        size := CSize(c, type_name)
+        if CNodeKind(c, member) != "FieldDecl" || CFlag(c, member, "isBitfield") || size <= 0 { return false }
+        unused VecPush(<<sizes, size)
+        member = CNext(c, member)
+    }
+    return sizes.count > 0
+}
+
+CUnionReferenceSize :: (c: *CTranslation, node: s32, record: s32, sizes: []s64) -> s64 {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) != "MemberExpr" || CFlag(c, value, "isArrow") { return -1 }
+    base := CTransparent(c, CChild(c, value))
+    if CNodeKind(c, base) != "DeclRefExpr" { return -1 }
+    member := CField(c, value, "referencedMemberDecl")
+    index: s64 = 0
+    field := CChild(c, record)
+    while field >= 0 {
+        if CNodeKind(c, field) == "FieldDecl" && CField(c, field, "id") == member {
+            if index >= sizes.count { return -1 }
+            return sizes[index]
+        }
+        field = CNext(c, field)
+        index += 1
+    }
+    return -1
+}
+
+CUnionReads :: (c: *CTranslation, node: s32, id: string, record: s32, sizes: []s64, extent: s64) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "DeclRefExpr" { return CReferenceId(c, node) != id }
+    if kind == "MemberExpr" && !CFlag(c, node, "isArrow") {
+        base := CTransparent(c, CChild(c, node))
+        if CNodeKind(c, base) == "DeclRefExpr" && CReferenceId(c, base) == id {
+            size := CUnionReferenceSize(c, node, record, sizes)
+            return size >= 0 && size <= extent
+        }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CUnionReads(c, child, id, record, sizes, extent) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CUnionStatement :: (c: *CTranslation, node: s32, id: string, record: s32, sizes: []s64, extent: *s64) -> bool {
+    if node < 0 { return true }
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind == "CompoundStmt" {
+        child := CChild(c, value)
+        while child >= 0 {
+            if !CUnionStatement(c, child, id, record, sizes, extent) { return false }
+            child = CNext(c, child)
+        }
+        return true
+    }
+    if kind == "IfStmt" {
+        if CReferencesVariable(c, CChild(c, value), id) {
+            if !CUnionReads(c, CChild(c, value), id, record, sizes, <<extent) { return false }
+        }
+        branch: s64 = <<extent
+        if !CUnionStatement(c, CChild(c, value, 1), id, record, sizes, *branch) { return false }
+        branch = <<extent
+        if !CUnionStatement(c, CChild(c, value, 2), id, record, sizes, *branch) { return false }
+        return true
+    }
+    if kind == "BinaryOperator" && CField(c, value, "opcode") == "=" {
+        left := CTransparent(c, CChild(c, value))
+        if CNodeKind(c, left) == "MemberExpr" && !CFlag(c, left, "isArrow") {
+            base := CTransparent(c, CChild(c, left))
+            if CNodeKind(c, base) == "DeclRefExpr" && CReferenceId(c, base) == id {
+                if CReferencesVariable(c, CChild(c, value, 1), id) { return false }
+                size := CUnionReferenceSize(c, left, record, sizes)
+                if size < 0 { return false }
+                if size > <<extent { <<extent = size }
+                return true
+            }
+        }
+    }
+    if kind == "ReturnStmt" {
+        if CReferencesVariable(c, value, id) {
+            largest: s64 = 0
+            for size: sizes { if size > largest { largest = size } }
+            return largest > 0 && <<extent >= largest
+        }
+        return true
+    }
+    if kind == "IfStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "ForStmt" || kind == "SwitchStmt" ||
+        kind == "GotoStmt" || kind == "LabelStmt" { return !CReferencesVariable(c, value, id) }
+    if CReferencesVariable(c, value, id) { return CUnionReads(c, value, id, record, sizes, <<extent) }
+    return true
+}
+
+CUnionInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
+    if CNext(c, local) >= 0 || CChild(c, local) >= 0 || CField(c, local, "storageClass") != "" ||
+        CInitializationHasGoto(c, c.declaration) { return false }
+    record := CRecordNode(c, CType(c, CTypeName(c, local)))
+    if record < 0 || CField(c, record, "tagUsed") != "union" { return false }
+    id := CField(c, local, "id")
+    if id == "" { return false }
+    sizes: Vec(s64)
+    defer VecFree(sizes)
+    if !CUnionMemberSizes(c, record, *sizes) { return false }
+    extent: s64 = 0
+    statement := CNext(c, declaration)
+    while statement >= 0 {
+        if !CUnionStatement(c, statement, id, record, sizes[:], *extent) { return false }
+        statement = CNext(c, statement)
+    }
+    return true
+}
+
 CRecordInitializationComplete :: (fields: []CRecordInitializationField) -> bool {
     for field: fields { if !field.initialized { return false } }
     return fields.count > 0
+}
+
+CRecordLeavesInitialized :: (fields: []CRecordInitializationField, leaf: string) -> bool {
+    if leaf == "" { return CRecordInitializationComplete(fields) }
+    prefix: Vec(u8)
+    BuilderPrint(*prefix, "%.", leaf)
+    needle := TextView(prefix[:])
+    any := false
+    all := true
+    for field: fields {
+        if field.id == leaf { return field.initialized }
+        if TextHasPrefix(field.id, needle) {
+            any = true
+            all = all && field.initialized
+        }
+    }
+    return any && all
+}
+
+CRecordInitializationReads :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> bool {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "DeclRefExpr" {
+        return CField(c, CRef(c, value), "id") != id || CRecordInitializationComplete(fields)
+    }
+    if CNodeKind(c, value) == "MemberExpr" && !CFlag(c, value, "isArrow") {
+        found: bool = false
+        leaf := CRecordMemberPath(c, value, id, *found)
+        if found { return CRecordLeavesInitialized(fields, leaf) }
+    }
+    child := CChild(c, value)
+    while child >= 0 {
+        if !CRecordInitializationReads(c, child, id, fields) { return false }
+        child = CNext(c, child)
+    }
+    return true
 }
 
 CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> bool {
@@ -130,7 +437,7 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
         return true
     }
     if kind == "IfStmt" {
-        if CReferencesVariable(c, CChild(c, value), id) { return false }
+        if !CRecordInitializationReads(c, CChild(c, value), id, fields) { return false }
         left: Vec(CRecordInitializationField)
         right: Vec(CRecordInitializationField)
         defer { VecFree(left); VecFree(right) }
@@ -142,20 +449,104 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
     }
     if kind == "BinaryOperator" && CField(c, value, "opcode") == "=" {
         member := CTransparent(c, CChild(c, value))
-        base := CTransparent(c, CChild(c, member))
-        if CNodeKind(c, member) == "MemberExpr" && !CFlag(c, member, "isArrow") &&
-            CNodeKind(c, base) == "DeclRefExpr" && CReferenceId(c, base) == id {
-            if CReferencesVariable(c, CChild(c, value, 1), id) { return false }
-            field_id := CField(c, member, "referencedMemberDecl")
-            for index: 0..fields.count - 1 {
-                if fields[index].id == field_id { fields[index].initialized = true; return true }
+        if CNodeKind(c, member) == "MemberExpr" && !CFlag(c, member, "isArrow") {
+            found: bool = false
+            leaf := CRecordMemberPath(c, member, id, *found)
+            if found {
+                if !CRecordInitializationReads(c, CChild(c, value, 1), id, fields) { return false }
+                for index: 0..fields.count - 1 {
+                    if fields[index].id == leaf { fields[index].initialized = true; return true }
+                }
+                first := member
+                inner := CTransparent(c, CChild(c, first))
+                while CNodeKind(c, inner) == "MemberExpr" && !CFlag(c, inner, "isArrow") {
+                    first = inner
+                    inner = CTransparent(c, CChild(c, inner))
+                }
+                first_level := CField(c, first, "referencedMemberDecl")
+                if leaf != first_level {
+                    for index: 0..fields.count - 1 {
+                        if fields[index].id == first_level { fields[index].initialized = true; return true }
+                    }
+                }
+                return false
             }
-            return false
         }
     }
-    if kind == "ReturnStmt" || kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" ||
+    if kind == "ReturnStmt" {
+        return CChild(c, value) < 0 || CRecordInitializationReads(c, CChild(c, value), id, fields)
+    }
+    if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" ||
         kind == "LabelStmt" || kind == "ForStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "SwitchStmt" { return false }
-    return !CReferencesVariable(c, value, id)
+    return CRecordInitializationReads(c, value, id, fields)
+}
+
+CUnionEqualMembers :: (c: *CTranslation, record: s32) -> bool {
+    member := CChild(c, record)
+    size: s64 = -1
+    count: s64 = 0
+    while member >= 0 {
+        member_size := CSize(c, CType(c, CTypeName(c, member)))
+        if CNodeKind(c, member) != "FieldDecl" || CFlag(c, member, "isBitfield") || member_size <= 0 { return false }
+        if size < 0 { size = member_size }
+        else if member_size != size { return false }
+        count += 1
+        member = CNext(c, member)
+    }
+    return count > 0
+}
+
+CRecordFieldKind :: (c: *CTranslation, field: s32, type_name: string) -> (scalar: bool, uniform: bool, nested: s32) {
+    procedure := false
+    for index: 0..c.procedure_types.count - 1 {
+        if c.procedure_types[index].name == type_name { procedure = true; break }
+    }
+    scalar := CIsInteger(type_name) || type_name == "bool" || type_name == "float32" || type_name == "float64" ||
+        TextHasPrefix(type_name, "*") || procedure
+    if scalar { return true, false, -1 }
+    nested := CRecordNode(c, type_name)
+    if nested >= 0 && CField(c, nested, "tagUsed") == "union" && CUnionEqualMembers(c, nested) { return false, true, -1 }
+    if nested >= 0 && CField(c, nested, "tagUsed") == "struct" { return false, false, nested }
+    return false, false, -1
+}
+
+CRecordCollectFields :: (c: *CTranslation, record: s32, prefix: string, fields: *Vec(CRecordInitializationField)) -> bool {
+    field := CChild(c, record)
+    while field >= 0 {
+        if CNodeKind(c, field) == "RecordDecl" {
+            if !CFlag(c, field, "completeDefinition") { return false }
+            field = CNext(c, field)
+            continue
+        }
+        if CNodeKind(c, field) != "FieldDecl" || CFlag(c, field, "isBitfield") || CChild(c, field) >= 0 ||
+            !CIdentifier(CField(c, field, "name")) { return false }
+        id := CField(c, field, "id")
+        path: Vec(u8)
+        if prefix != "" { unused BuilderAppend(path, prefix); unused BuilderAppend(path, ".") }
+        unused BuilderAppend(path, id)
+        scalar, uniform, nested := CRecordFieldKind(c, field, CType(c, CTypeName(c, field)))
+        leaf := BuilderFinish(path)
+        if scalar || uniform {
+            unused VecPush(<<fields, .{id = leaf})
+        } else if nested >= 0 {
+            if !CRecordCollectFields(c, nested, leaf, fields) { return false }
+        } else { return false }
+        field = CNext(c, field)
+    }
+    return true
+}
+
+CRecordMemberPath :: (c: *CTranslation, node: s32, id: string, found: *bool) -> string {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "DeclRefExpr" && CReferenceId(c, value) == id { <<found = true; return "" }
+    if CNodeKind(c, value) != "MemberExpr" || CFlag(c, value, "isArrow") { return "" }
+    prefix := CRecordMemberPath(c, CChild(c, value), id, found)
+    if !<<found { return "" }
+    segment := CField(c, value, "referencedMemberDecl")
+    if prefix == "" { return segment }
+    joined: Vec(u8)
+    BuilderPrint(*joined, "%.%", prefix, segment)
+    return BuilderFinish(joined)
 }
 
 CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) -> bool {
@@ -165,20 +556,12 @@ CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) 
     if record < 0 || CField(c, record, "tagUsed") != "struct" { return false }
     fields: Vec(CRecordInitializationField)
     defer VecFree(fields)
-    field := CChild(c, record)
-    while field >= 0 {
-        type_name := CType(c, CTypeName(c, field))
-        scalar := CIsInteger(type_name) || type_name == "bool" || type_name == "float32" || type_name == "float64" || TextHasPrefix(type_name, "*")
-        if CNodeKind(c, field) != "FieldDecl" || CFlag(c, field, "isBitfield") || CChild(c, field) >= 0 || !scalar { return false }
-        unused VecPush(fields, .{id = CField(c, field, "id")})
-        field = CNext(c, field)
-    }
-    if fields.count == 0 { return false }
+    if !CRecordCollectFields(c, record, "", *fields) || fields.count == 0 { return false }
     statement := CNext(c, declaration)
     while statement >= 0 {
         if !CRecordInitializationFlow(c, statement, CField(c, local, "id"), fields[:]) { return false }
         if CRecordInitializationComplete(fields[:]) { return true }
         statement = CNext(c, statement)
     }
-    return false
+    return true
 }

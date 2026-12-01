@@ -425,6 +425,18 @@ C
         .{name = "uninitialized_branch", source = "int main(void) { int value; if (1) value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
         .{name = "uninitialized_escape", source = "static void touch(int *p) { (void)p; } int main(void) { int value; touch(&value); value = 42; return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
         .{name = "uninitialized_jump", source = "int main(void) { int value; { goto end; value = 42; end:; } return value; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_conditional_capture", source = "int main(int argc, char **argv) { int *p; int v; if (argc) { p = &v; } *p = 1; return v; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_early_read", source = "int main(void) { int *p; int v; int x = 0; p = &v; x = *p; *p = 1; return x; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_escape", source = "int take(int *q) { return *q; } int main(void) { int *p; int v; p = &v; take(p); *p = 1; return v; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_pointer_arithmetic", source = "int main(void) { int *p; int v; p = &v; *(p + 1) = 5; return v; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_second_write", source = "int main(void) { int *p; int v; p = &v; p = 0; *p = 1; return v; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "alias_conditional_write", source = "int main(int argc, char **argv) { int *p; int v; p = &v; if (argc) { *p = 1; } return v; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "nan_payload", source = "int main(void) { double value = __builtin_nanf(\"1\"); return value == value; }\n", code = "c2zi.builtin.signature", line = 1},
+        .{name = "union_unwritten_read", source = "union cell { int number; }; int main(void) { union cell flat; return flat.number; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "union_narrow_read", source = "union cell { int number; char tag; }; int main(void) { union cell flat; flat.tag = 1; return flat.number; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "nested_partial_read", source = "struct outer { int i; struct z { int j; } inner; }; int main(void) { struct outer o; o.inner.j = 2; return o.i; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "record_unwritten_field", source = "struct pair { int left; int right; }; int main(void) { struct pair p; p.left = 1; return p.right; }\n", code = "c2zi.variable.uninitialized", line = 1},
+        .{name = "compound_narrowing", source = "int main(void) { int value = 1; value += 0.5; return value; }\n", code = "c2zi.assignment.promotion", line = 1},
         .{name = "backward_jump", source = "int main(void) { int value = 0; again: if ((++*(&value)) < 1) goto again; return value; }\n",
             code = "c2zi.assignment.value-target", line = 1},
         .{name = "switch_shared_lifetime", source = "void f(int value) { switch (value) { case 0:; int local = 1; LABEL: (void)local; } }\n",
@@ -434,12 +446,12 @@ C
         .{name = "label_incoming", source = "int main(void) { int value = 0; goto again; value++; again: value++; return value; }\n",
             code = "c2zi.goto.label-direction", line = 1},
         .{name = "format", source = "#include <stdio.h>\nint main(void) { printf(\"%lc\\n\", L'x'); }\n", code = "c2zi.format.conversion", line = 2},
-        .{name = "format_argument", source = "#include <stdio.h>\nint main(void) { printf(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
-        .{name = "format_width", source = "#include <stdio.h>\nint main(void) { char out[8] = {0}; return snprintf(out, sizeof(out), \"%*d\", 1L, 2); }\n", code = "c2zi.format.argument-type", line = 2},
+        .{name = "format_argument", source = "#include <stdio.h>\nint main(void) { printf(\"%d\", 4294967296L); }\n", code = "c2zi.format.argument-type", line = 2},
+        .{name = "format_width", source = "#include <stdio.h>\nint main(void) { char out[8] = {0}; long width = 1; return snprintf(out, sizeof(out), \"%*d\", width, 2); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "foreign_signature", source = "int abs(double);\nint main(void) { return abs(-42.0); }\n", code = "c2zi.foreign.signature", line = 1},
         .{name = "foreign_alias_signature", source = "int value(double) __asm__(\"abs\");\nint main(void) { return value(-42.0); }\n", code = "c2zi.foreign.signature", line = 1},
         .{name = "foreign_alias_unknown", source = "int abs(int) __asm__(\"unknown_symbol\");\nint main(void) { return abs(-42); }\n", code = "c2zi.function.external", line = 1},
-        .{name = "foreign_alias_format", source = "int value(const char *, ...) __asm__(\"printf\");\nint main(void) { return value(\"%ld\", 42); }\n", code = "c2zi.format.argument-type", line = 2},
+        .{name = "foreign_alias_format", source = "int value(const char *, ...) __asm__(\"printf\");\nint main(void) { return value(\"%d\", 4294967296L); }\n", code = "c2zi.format.argument-type", line = 2},
         .{name = "bit_field", source = "#include \"fixture.h\"\nint main(void) { return 0; }\n",
             header = "struct Layout {\n    unsigned int bits : 3;\n};\n", code = "c2zi.record.field", line = 2},
         .{name = "legacy_print", source = #string C
@@ -448,6 +460,8 @@ C
 int main(void) { printf("%.*s", 2, "a\0b"); }
 C
         , code = "c2zi.print.legacy-string", line = 3},
+        .{name = "pointer_order_bases", source = "int main(void) { char *x = \"aa\"; char *y = \"bb\"; int t = x < y; return t; }\n", code = "c2zi.pointer.order", line = 1},
+        .{name = "format_arity", source = "#include <stdio.h>\nint main(void) { char buffer[16] = {0}; sprintf(buffer, \"%d %d\", 1); return 42; }\n", code = "c2zi.format.arity", line = 2},
     ]
     for fixture: cases {
         work := CheckPath(test.work, fixture.name)
@@ -707,6 +721,117 @@ int main(void) {
 }
 C
         },
+        .{name = "libm_nan_ldexp", code = 42, cgo = true, pipeline = true, engine_import = "m:ldexp", handwritten = #string C
+#include <math.h>
+int main(void) {
+    double quiet = __builtin_nan("");
+    float narrow = __builtin_nanf("");
+    return isnan(quiet) && isnan(narrow) && isnan(ldexp(NAN, 2)) ? 42 : 1;
+}
+C
+        },
+        .{name = "assert_macro", code = 42, cgo = true, pipeline = true, engine_import = "libc:__assert_fail", handwritten = #string C
+#include <assert.h>
+#include <stddef.h>
+static int twice(int *value) {
+    assert(value != NULL);
+    return *value * 2;
+}
+int main(void) {
+    int number = 21;
+    return twice(&number);
+}
+C
+        },
+        .{name = "alias_initialization", code = 42, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "0 2\n", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    int *ok;
+    int value2;
+    ok = &value2;
+    *ok = 1;
+    int iterator = 0;
+    do {
+        if (iterator == 1) { *ok = 0; }
+        iterator += 1;
+        if (iterator > 10) { break; }
+    } while (*ok);
+    printf("%d %d\n", *ok, iterator);
+    return *ok == 0 && iterator == 2 ? 42 : 1;
+}
+C
+        },
+        .{name = "union_members", code = 42, handwritten = #string C
+union cell { int number; unsigned raw; };
+int main(void) {
+    union cell flat;
+    flat.number = 42;
+    return flat.raw == 42u ? flat.number : 1;
+}
+C
+        },
+        .{name = "nested_records", code = 3, handwritten = #string C
+struct outer { int i; struct z { int j; } inner; };
+int main(void) {
+    struct outer o;
+    o.i = 1;
+    o.inner.j = 2;
+    return o.i + o.inner.j;
+}
+C
+        },
+        .{name = "anonymous_records", code = 8, handwritten = #string C
+typedef struct { double t; } ts_c;
+struct { int a; } m;
+int main(void) {
+    ts_c one;
+    one.t = 1.5;
+    m.a = 7;
+    return (int)one.t + m.a;
+}
+C
+        },
+        .{name = "uniform_union_field", code = 42, handwritten = #string C
+struct holder { union { double first; double second; } value; float extra; };
+int main(void) {
+    struct holder h;
+    h.extra = 1.0f;
+    h.value.first = 4.0;
+    return h.value.second == 4.0 && h.extra == 1.0f ? 42 : 1;
+}
+C
+        },
+        .{name = "record_partial_read", code = 42, handwritten = #string C
+struct pair { int left; int right; };
+int main(void) {
+    struct pair p;
+    p.left = 20;
+    return p.left + 22;
+}
+C
+        },
+        .{name = "function_pointer_member", code = 42, cgo = true, handwritten = #string C
+struct holder { double scale; int (*apply)(int); };
+static int double_value(int x) { return x * 2; }
+int main(void) {
+    struct holder h;
+    h.apply = double_value;
+    return h.apply(21);
+}
+C
+        },
+        .{name = "compound_member_promotion", code = 42, handwritten = #string C
+struct reading { float value; int count; };
+int main(void) {
+    struct reading r;
+    r.value = 1.0f;
+    r.value += 2.5;
+    r.count = 7;
+    r.count *= 6L;
+    return r.value == 3.5f && r.count == 42 ? 42 : 1;
+}
+C
+        },
         .{name = "libc_snprintf", code = 42, cgo = true, pipeline = true, engine_import = "libc:snprintf", handwritten = #string C
 #include <stdio.h>
 int main(void) {
@@ -722,6 +847,15 @@ int main(void) {
     int count = printf("%x %.1f\n", 42u, 1.5);
     puts("end");
     return count == 7 ? 42 : 1;
+}
+C
+        },
+        .{name = "libc_format_constants", code = 42, cgo = true, pipeline = true, engine_import = "libc:printf", expected_stdout = "5 6\n", handwritten = #string C
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    printf("%d %ld\n", strlen("hello"), 6);
+    return 42;
 }
 C
         },
@@ -1024,6 +1158,69 @@ int main(void) {
     int left = signed_value(-128.875);
     unsigned int right = unsigned_value(-0.875);
     return left + right + 170;
+}
+C
+        },
+        .{name = "libc_sprintf_write", code = 42, cgo = true, pipeline = true, engine_import = "libc:sprintf", handwritten = #string C
+#include <stdio.h>
+int main(void) {
+    char buffer[32] = {0};
+    int written = sprintf(buffer, "v=%d x=%s", 42, "ok");
+    return written == 9 && buffer[2] == 52 && buffer[4] == 32 ? 42 : 1;
+}
+C
+        },
+        .{name = "string_chain", code = 42, cgo = true, pipeline = true, engine_import = "libc:strcat", handwritten = #string C
+#include <string.h>
+int main(void) {
+    char chain[24] = "a";
+    strcat(chain, "b");
+    strncat(chain, "cdef", 2);
+    return chain[0] == 97 && chain[1] == 98 && chain[2] == 99 && chain[3] == 100 && chain[4] == 0 ? 42 : 1;
+}
+C
+        },
+        .{name = "time_write", code = 42, cgo = true, pipeline = true, engine_import = "libc:time", handwritten = #string C
+#include <time.h>
+int main(void) {
+    time_t now = 0;
+    time(&now);
+    return now > 1000000000 ? 42 : 1;
+}
+C
+        },
+        .{name = "tovoid_discard", code = 42, pipeline = true, handwritten = #string C
+int main(void) {
+    { double a, b; 0 ? (void)(a) : (void)(b); (void)(a),(void)(b); }
+    { int p, q; (void)(0, p); (void)(q); }
+    return 42;
+}
+C
+        },
+        .{name = "statement_value", code = 42, pipeline = true, handwritten = #string C
+int main(void) {
+    int stmt = ({ int inner = 6; inner * 7; });
+    int base = 3;
+    int comma = ({ int t = (base++, base * 2); t; });
+    int arg = ({ base; }) + 0;
+    return stmt == 42 && comma == 8 && base == 4 && arg == 4 ? 42 : 1;
+}
+C
+        },
+        .{name = "pointer_order", code = 42, pipeline = true, handwritten = #string C
+int main(void) {
+    char text[8] = "aabb";
+    char *left = &text[0];
+    char *right = &text[3];
+    char *str = "aabbcc";
+    char *a = &str[2];
+    char *b = &str[3];
+    if (!(left < right && right > left && left <= right)) return 1;
+    if (!(a < b) || a >= b) return 2;
+    int t = a < b;
+    int eq = a == b;
+    int null = a == 0;
+    return t == 1 && eq == 0 && null == 0 ? 42 : 1;
 }
 C
         },

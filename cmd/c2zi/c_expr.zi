@@ -15,10 +15,12 @@ CCallEffectFree :: (c: *CTranslation, node: s32) -> bool {
     name := CCallName(c, node)
     if CProgramDefinesFunction(c, name) { return false }
     return name == "fabs" || name == "fabsf" || name == "copysign" || name == "copysignf" ||
+        name == "strlen" ||
         name == "__builtin_signbit" || name == "__builtin_signbitf" || name == "__builtin_isnan" ||
         name == "__builtin_isinf_sign" || name == "__builtin_isinf" ||
         name == "__builtin_fabs" || name == "__builtin_fabsf" ||
-        name == "__builtin_inf" || name == "__builtin_inff" || name == "__builtin_huge_val" || name == "__builtin_huge_valf"
+        name == "__builtin_inf" || name == "__builtin_inff" || name == "__builtin_huge_val" || name == "__builtin_huge_valf" ||
+        name == "__builtin_nan" || name == "__builtin_nanf"
 }
 
 CEffect :: (c: *CTranslation, node: s32) -> bool {
@@ -38,8 +40,6 @@ CEffect :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
-CRef :: (c: *CTranslation, node: s32) -> s32 { return CMember(c, node, "referencedDecl") }
-
 CMarkAddress :: (c: *CTranslation, node: s32) {
     kind := CNodeKind(c, node)
     if kind == "DeclRefExpr" {
@@ -58,6 +58,14 @@ CMarkAddress :: (c: *CTranslation, node: s32) {
 CFindAddresses :: (c: *CTranslation, node: s32) {
     if CNodeKind(c, node) == "UnaryExprOrTypeTraitExpr" { return }
     if CNodeKind(c, node) == "UnaryOperator" && CField(c, node, "opcode") == "&" {
+        subscript := CTransparent(c, CChild(c, node))
+        if CNodeKind(c, subscript) == "ArraySubscriptExpr" {
+            base := CPointerUnwrap(c, CChild(c, subscript))
+            if CNodeKind(c, base) == "DeclRefExpr" && TextHasPrefix(CType(c, CTypeName(c, base)), "*") {
+                CFindAddresses(c, CChild(c, subscript, 1))
+                return
+            }
+        }
         CMarkAddress(c, CChild(c, node))
         return
     }
@@ -217,20 +225,6 @@ CNumericHelperCall :: (c: *CTranslation, node: s32, id: string) -> bool {
         CField(c, CRef(c, CTransparent(c, CChild(c, node))), "id") == id
 }
 
-CIntegerValue :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
-    value := CTransparent(c, node)
-    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" {
-        value = CTransparent(c, CChild(c, value))
-    }
-    if CNodeKind(c, value) == "CharacterLiteral" {
-        number, valid := Json.JsonInteger(c.tree, CMember(c, value, "value"))
-        return (ifx CType(c, CTypeName(c, value)) == "s32" then cast(s64)cast(s32)number else number), valid
-    }
-    if CNodeKind(c, value) != "IntegerLiteral" { return 0, false }
-    integer, valid := TextInteger(CField(c, value, "value"))
-    return integer, valid
-}
-
 CFloatText :: (c: *CTranslation, node: s32, type_name: string, value: string) -> string {
     if value.count == 0 || value[0] < #char "0" || value[0] > #char "9" {
         CFail(c, node, "c2zi.literal.nonfinite-float", value)
@@ -281,59 +275,6 @@ CCheckedFloatCast :: (c: *CTranslation, node: s32, type_name: string) -> bool {
     CExpr(c, operand)
     CPut(c, ")")
     return true
-}
-
-CCharArrayLiteral :: (c: *CTranslation, node: s32) -> s32 {
-    value := CTransparent(c, node)
-    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "BitCast" && CTypeName(c, value) == "const void *" {
-        value = CTransparent(c, CChild(c, value))
-    }
-    if CField(c, value, "castKind") != "ArrayToPointerDecay" { return -1 }
-    literal := CTransparent(c, CChild(c, value))
-    if CNodeKind(c, literal) == "StringLiteral" { return literal }
-    return -1
-}
-
-CDecodeString :: (c: *CTranslation, node: s32, bytes: *Vec(u8)) {
-    raw: Text = Json.JsonString(c.tree, CMember(c, node, "value"))
-    literal := TextView(raw)
-    if literal.count < 2 || literal[0] != #char "\"" || literal[literal.count - 1] != #char "\"" {
-        CFail(c, node, "c2zi.string.encoding", "expected a narrow C string literal")
-        return
-    }
-    end := literal.count - 1
-    at: s64 = 1
-    while at < end {
-        byte := literal[at]
-        at += 1
-        if byte == #char "\\" {
-            if at == end { CUnsupported(c, node, "c2zi.string.escape"); return }
-            byte = literal[at]
-            at += 1
-            if byte >= #char "0" && byte <= #char "7" {
-                value := cast(s32)(byte - #char "0")
-                digits: s32 = 1
-                while digits < 3 && at < end && literal[at] >= #char "0" && literal[at] <= #char "7" {
-                    value = value * 8 + cast(s32)(literal[at] - #char "0")
-                    at += 1
-                    digits += 1
-                }
-                if value > 255 { CUnsupported(c, node, "c2zi.string.escape"); return }
-                byte = cast(u8)value
-            } else if byte == #char "n" { byte = 10 }
-            else if byte == #char "r" { byte = 13 }
-            else if byte == #char "t" { byte = 9 }
-            else if byte == #char "a" { byte = 7 }
-            else if byte == #char "b" { byte = 8 }
-            else if byte == #char "f" { byte = 12 }
-            else if byte == #char "v" { byte = 11 }
-            else if byte != #char "\"" && byte != #char "'" && byte != #char "\\" && byte != #char "?" {
-                CUnsupported(c, node, "c2zi.string.escape")
-                return
-            }
-        }
-        unused VecPush(<<bytes, byte)
-    }
 }
 
 CQuote :: (c: *CTranslation, bytes: []u8) {
@@ -530,6 +471,230 @@ CWrappingArithmetic :: (c: *CTranslation, node: s32, sign: string) -> bool {
     return true
 }
 
+CPointerTrack :: struct { id: string; base: string; offset: s64; known: bool }
+
+CPointerContains :: (c: *CTranslation, node: s32, target: s32) -> bool {
+    if node == target { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CPointerContains(c, child, target) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CPointerLocalSafe :: (c: *CTranslation, id: string) -> bool {
+    if CLocalIndex(c, id) < 0 { return false }
+    for exposed: c.address_taken { if exposed == id { return false } }
+    return true
+}
+
+CPointerState :: (table: *Vec(CPointerTrack), id: string) -> (base: string, offset: s64, known: bool) {
+    base: string = ""
+    offset: s64 = 0
+    known: bool = false
+    for index: 0..table.count - 1 {
+        entry := (<<table)[index]
+        if entry.id == id { base = entry.base; offset = entry.offset; known = entry.known }
+    }
+    return base, offset, known
+}
+
+CPointerClear :: (table: *Vec(CPointerTrack)) {
+    for index: 0..table.count - 1 { (<<table)[index].known = false }
+}
+
+CPointerUnwrap :: (c: *CTranslation, node: s32) -> s32 {
+    value := CTransparent(c, node)
+    unwrapped := true
+    while unwrapped {
+        unwrapped = false
+        kind := CNodeKind(c, value)
+        cast_kind := CField(c, value, "castKind")
+        if kind == "ParenExpr" || kind == "ConstantExpr" ||
+            (kind == "ImplicitCastExpr" && (cast_kind == "LValueToRValue" || cast_kind == "ArrayToPointerDecay" || cast_kind == "NoOp" || cast_kind == "NullToPointer")) ||
+            (kind == "CStyleCastExpr" && cast_kind == "NoOp") {
+            value = CTransparent(c, CChild(c, value))
+            unwrapped = true
+        }
+    }
+    return value
+}
+
+CPointerBase :: (c: *CTranslation, table: *Vec(CPointerTrack), node: s32) -> (base: string, offset: s64, ok: bool) {
+    element := CPointerUnwrap(c, node)
+    if CNodeKind(c, element) != "DeclRefExpr" { return "", 0, false }
+    id := CReferenceId(c, element)
+    if TextHasPrefix(CType(c, CTypeName(c, element)), "*") {
+        if !CPointerLocalSafe(c, id) { return "", 0, false }
+        found, at, known := CPointerState(table, id)
+        if !known { return "", 0, false }
+        return found, at, true
+    }
+    return id, 0, true
+}
+
+CPointerSide :: (c: *CTranslation, table: *Vec(CPointerTrack), side: s32) -> (base: string, offset: s64, ok: bool) {
+    value := CTransparent(c, side)
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "&" {
+        subscript := CTransparent(c, CChild(c, value))
+        if CNodeKind(c, subscript) != "ArraySubscriptExpr" { return "", 0, false }
+        index, known := CIntegerValue(c, CChild(c, subscript, 1))
+        if !known { return "", 0, false }
+        base, at, ok := CPointerBase(c, table, CChild(c, subscript))
+        if !ok { return "", 0, false }
+        return base, at + index, true
+    }
+    value = CPointerUnwrap(c, value)
+    if CNodeKind(c, value) == "IntegerLiteral" {
+        number, valid := CIntegerValue(c, value)
+        if valid && number == 0 { return "null", 0, true }
+        return "", 0, false
+    }
+    if CNodeKind(c, value) != "DeclRefExpr" { return "", 0, false }
+    id := CReferenceId(c, value)
+    if !CPointerLocalSafe(c, id) { return "", 0, false }
+    found, at, known := CPointerState(table, id)
+    if !known { return "", 0, false }
+    return found, at, true
+}
+
+CPointerInitializer :: (c: *CTranslation, table: *Vec(CPointerTrack), node: s32) -> (base: string, offset: s64, ok: bool) {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "&" {
+        return CPointerSide(c, table, value)
+    }
+    value = CPointerUnwrap(c, value)
+    if CNodeKind(c, value) == "StringLiteral" {
+        name: Vec(u8)
+        BuilderPrint(*name, "literal_%", node)
+        return BuilderFinish(name), 0, true
+    }
+    if CNodeKind(c, value) == "IntegerLiteral" {
+        number, valid := CIntegerValue(c, value)
+        if valid && number == 0 { return "null", 0, true }
+        return "", 0, false
+    }
+    if CNodeKind(c, value) == "DeclRefExpr" {
+        id := CReferenceId(c, value)
+        if !CPointerLocalSafe(c, id) { return "", 0, false }
+    found, at, known := CPointerState(table, id)
+        if known { return found, at, true }
+        if TextHasPrefix(CType(c, CTypeName(c, value)), "*") { return "", 0, false }
+        return id, 0, true
+    }
+    return "", 0, false
+}
+
+CPointerUpdate :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32) {
+    kind := CNodeKind(c, statement)
+    if kind == "DeclStmt" {
+        child := CChild(c, statement)
+        while child >= 0 {
+            if CNodeKind(c, child) == "VarDecl" && TextHasPrefix(CType(c, CTypeName(c, child)), "*") {
+                id := CField(c, child, "id")
+                initializer := CChild(c, child)
+                if initializer < 0 {
+                    unused VecPush(<<table, .{id = id, base = "", offset = 0, known = false})
+                } else {
+                    base, offset, ok := CPointerInitializer(c, table, initializer)
+                    unused VecPush(<<table, .{id = id, base = base, offset = offset, known = ok})
+                }
+            }
+            child = CNext(c, child)
+        }
+        return
+    }
+    op := CField(c, statement, "opcode")
+    if kind == "BinaryOperator" && op == "=" {
+        left := CTransparent(c, CChild(c, statement))
+        if CNodeKind(c, left) == "DeclRefExpr" && TextHasPrefix(CType(c, CTypeName(c, statement)), "*") {
+            base, offset, ok := CPointerInitializer(c, table, CChild(c, statement, 1))
+            unused VecPush(<<table, .{id = CReferenceId(c, left), base = base, offset = offset, known = ok})
+        }
+        return
+    }
+    if (kind == "CompoundAssignOperator" || (kind == "UnaryOperator" && (op == "++" || op == "--"))) &&
+        TextHasPrefix(CType(c, CTypeName(c, statement)), "*") {
+        left := CTransparent(c, CChild(c, statement))
+        if CNodeKind(c, left) == "DeclRefExpr" {
+            unused VecPush(<<table, .{id = CReferenceId(c, left), base = "", offset = 0, known = false})
+        }
+        return
+    }
+    if kind == "GotoStmt" || kind == "IndirectGotoStmt" || kind == "LabelStmt" { CPointerClear(table) }
+}
+
+CPointerScan :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32, target: s32) -> bool {
+    if !CPointerContains(c, statement, target) {
+        CPointerUpdate(c, table, statement)
+        return false
+    }
+    kind := CNodeKind(c, statement)
+    if kind == "CompoundStmt" {
+        child := CChild(c, statement)
+        while child >= 0 {
+            if CPointerScan(c, table, child, target) { return true }
+            child = CNext(c, child)
+        }
+        return false
+    }
+    if kind == "IfStmt" {
+        condition := CChild(c, statement)
+        if CPointerContains(c, condition, target) { return true }
+        if CEffect(c, condition) { CPointerClear(table) }
+        else_branch := CChild(c, statement, 2)
+        if else_branch >= 0 && CPointerContains(c, else_branch, target) { return CPointerScan(c, table, else_branch, target) }
+        return CPointerScan(c, table, CChild(c, statement, 1), target)
+    }
+    if kind == "WhileStmt" {
+        condition := CChild(c, statement)
+        if CPointerContains(c, condition, target) { CPointerClear(table); return false }
+        CPointerClear(table)
+        return CPointerScan(c, table, CChild(c, statement, 1), target)
+    }
+    if kind == "DoStmt" {
+        CPointerClear(table)
+        return CPointerScan(c, table, CChild(c, statement), target)
+    }
+    if kind == "ForStmt" {
+        init := CChild(c, statement)
+        condition := CChild(c, statement, 2)
+        post := CChild(c, statement, 3)
+        if CPointerContains(c, init, target) { CPointerUpdate(c, table, init); return true }
+        CPointerUpdate(c, table, init)
+        if CPointerContains(c, condition, target) || CPointerContains(c, post, target) { CPointerClear(table); return false }
+        CPointerClear(table)
+        return CPointerScan(c, table, CChild(c, statement, 4), target)
+    }
+    if kind == "SwitchStmt" || kind == "LabelStmt" {
+        CPointerClear(table)
+        return false
+    }
+    return true
+}
+
+CPointerOrder :: (c: *CTranslation, node: s32, left: s32, right: s32, op: string, boolean: bool) -> bool {
+    body: s32 = -1
+    child := CChild(c, c.declaration)
+    while child >= 0 {
+        if CNodeKind(c, child) == "CompoundStmt" { body = child; break }
+        child = CNext(c, child)
+    }
+    if body < 0 { return false }
+    table: Vec(CPointerTrack)
+    scan_ok := CPointerScan(c, *table, body, node)
+    if !scan_ok { return false }
+    left_base, left_offset, left_ok := CPointerSide(c, *table, left)
+    right_base, right_offset, right_ok := CPointerSide(c, *table, right)
+    if !left_ok || !right_ok || left_base != right_base { return false }
+    text: Vec(u8)
+    if boolean { BuilderPrint(*text, "(%) % (%)", left_offset, op, right_offset) }
+    else { BuilderPrint(*text, "cast(s32)((%) % (%))", left_offset, op, right_offset) }
+    CPut(c, BuilderFinish(text))
+    return true
+}
+
 CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     op := CField(c, node, "opcode")
     if op == "," {
@@ -556,10 +721,11 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
             CFail(c, node, "c2zi.pointer.arithmetic", op)
             return
         }
-        if comparison && op != "==" && op != "!=" && TextHasPrefix(left_type, "*") {
-            CFail(c, node, "c2zi.pointer.order", op)
-            return
-        }
+    if comparison && op != "==" && op != "!=" && TextHasPrefix(left_type, "*") {
+        if CPointerOrder(c, node, left, right, op, boolean) { return }
+        CFail(c, node, "c2zi.pointer.order", op)
+        return
+    }
     }
     integer_result := (logical || comparison) && !boolean
     if integer_result { CCastOpen(c, "s32") }
@@ -579,6 +745,8 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
 }
 
 CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
+    mark := c.format_conversions.count
+    defer { unused VecResize(c.format_conversions, mark) }
     if !CCheckCallFormat(c, node) { return }
     if CGeneratedString(c, node) { return }
     if CSliceRange(c, node) {
@@ -670,13 +838,34 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
                 return
             }
             CExpr(c, array)
-        } else { CExpr(c, argument) }
+        } else {
+            conversion := CFormatConversionType(c, argument)
+            if conversion != "" {
+                CPut(c, "cast(")
+                CPut(c, conversion)
+                CPut(c, ")(")
+                CExpr(c, argument)
+                CPut(c, ")")
+            } else { CExpr(c, argument) }
+        }
         argument = CNext(c, argument)
         parameter = CNext(c, parameter)
         parameter_index += 1
         if argument >= 0 { CPut(c, ", ") }
     }
     CPut(c, ")")
+}
+
+CFormatConversionType :: (c: *CTranslation, node: s32) -> string {
+    for index: 0..c.format_conversions.count - 1 {
+        conversion := c.format_conversions[index]
+        if conversion.node != node { continue }
+        if conversion.bits == 8 { return ifx conversion.signed then "s8" else "u8" }
+        if conversion.bits == 16 { return ifx conversion.signed then "s16" else "u16" }
+        if conversion.bits == 64 { return ifx conversion.signed then "s64" else "u64" }
+        return ifx conversion.signed then "s32" else "u32"
+    }
+    return ""
 }
 
 CCheckCallFormat :: (c: *CTranslation, node: s32) -> bool {
@@ -1001,8 +1190,8 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CInitializer(c, child, type_name)
     } else if kind == "UnaryExprOrTypeTraitExpr" {
         if CField(c, value, "name") != "sizeof" { CUnsupported(c, value, "c2zi.expression.type-trait"); return }
-        spelling := CTypeSpelling(c, CMember(c, value, "argType"))
-        if spelling == "" { spelling = CTypeName(c, child) }
+        spelling := CUnqualifiedSpelling(CTypeSpelling(c, CMember(c, value, "argType")))
+        if spelling == "" { spelling = CUnqualifiedSpelling(CTypeName(c, child)) }
         size := CSize(c, CType(c, spelling))
         if size <= 0 { CFail(c, value, "c2zi.sizeof.type", spelling); return }
         literal: Vec(u8)
@@ -1044,6 +1233,8 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 }
                 declaration = CNext(c, declaration)
             }
+            constant := CExternalEnumValue(c, CField(c, ref, "id"))
+            if constant != "" { CPut(c, constant); return }
             CFail(c, value, "c2zi.enum.external-constant", name)
             return
         }
@@ -1061,6 +1252,9 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         if pointer_cast && CField(c, CTransparent(c, child), "castKind") == "NullToPointer" { CPut(c, "null"); return }
         if cast_kind == "ArrayToPointerDecay" {
             literal := CTransparent(c, child)
+            if CNodeKind(c, literal) == "UnaryOperator" && CField(c, literal, "opcode") == "__extension__" {
+                literal = CTransparent(c, CChild(c, literal))
+            }
             if !c.generated && CNodeKind(c, literal) == "StringLiteral" {
                 index: s64 = -1
                 for at: 0..c.string_literals.count - 1 {
@@ -1141,8 +1335,10 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             else { CPut(c, op) }
             CExpr(c, child)
             CPut(c, ")")
-        } else if op == "__extension__" && CCheckedOperator(c, child) { return }
-        else { CFail(c, value, "c2zi.expression.unary", op) }
+        } else if op == "__extension__" {
+            if CCheckedOperator(c, child) { return }
+            CExpr(c, child, boolean)
+        } else { CFail(c, value, "c2zi.expression.unary", op) }
     } else if kind == "CallExpr" { CWriteCall(c, value) }
     else if kind == "MemberExpr" {
         subject := CStringProperty(c, value, "length")
@@ -1196,9 +1392,16 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 CUnsupported(c, value, "c2zi.pointer.subscript")
                 return
             }
-            number, literal := CIntegerValue(c, index)
+            folded := CTransparent(c, index)
+            if (CNodeKind(c, folded) == "CStyleCastExpr" || (CNodeKind(c, folded) == "ImplicitCastExpr" &&
+                CField(c, folded, "castKind") == "IntegralCast")) &&
+                CSize(c, CType(c, CTypeName(c, folded))) >= CSize(c, CType(c, CTypeName(c, CChild(c, folded)))) {
+                folded = CTransparent(c, CChild(c, folded))
+            }
+            number, literal := CIntegerValue(c, folded)
             index_type := CType(c, CTypeName(c, index))
-            if !(literal && number >= 0) && !(CIsInteger(index_type) && index_type[0] == #char "u") {
+            if !(literal && number >= 0) && !(CIsInteger(index_type) && index_type[0] == #char "u") &&
+                !CMonotonicNonNegative(c, folded) {
                 CUnsupported(c, index, "c2zi.pointer.subscript-sign")
                 return
             }
@@ -1216,7 +1419,37 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, " else ")
         CExpr(c, CChild(c, value, 2))
         CPut(c, ")")
+    } else if kind == "StringLiteral" && !c.generated {
+        index: s64 = -1
+        for at: 0..c.string_literals.count - 1 {
+            if c.string_literals[at] == value { index = at; break }
+        }
+        if index < 0 { index = c.string_literals.count; unused VecPush(c.string_literals, value) }
+        BuilderPrint(*c.output, "(*c2zi_string_%[0])", index)
     } else { CUnsupported(c, value, "c2zi.expression") }
+}
+
+CExternalEnumValue :: (c: *CTranslation, id: string) -> string {
+    if id == "" { return "" }
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "EnumDecl" {
+            member := CChild(c, declaration)
+            while member >= 0 {
+                if CNodeKind(c, member) == "EnumConstantDecl" && CField(c, member, "id") == id {
+                    initializer := CChild(c, member)
+                    if CNodeKind(c, initializer) == "ConstantExpr" {
+                        number := CField(c, initializer, "value")
+                        if number != "" { return TextDetach(TextCopy(number)) }
+                    }
+                    return ""
+                }
+                member = CNext(c, member)
+            }
+        }
+        declaration = CNext(c, declaration)
+    }
+    return ""
 }
 
 CReferencesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
@@ -1230,12 +1463,3 @@ CReferencesVariable :: (c: *CTranslation, node: s32, id: string) -> bool {
 }
 
 
-CReferenceId :: (c: *CTranslation, node: s32) -> string {
-    value := CTransparent(c, node)
-    operand := CChild(c, value)
-    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" &&
-        CType(c, CTypeName(c, value)) == "s64" && CType(c, CTypeName(c, operand)) == "s64" {
-        value = CTransparent(c, operand)
-    }
-    return CField(c, CRef(c, value), "id")
-}

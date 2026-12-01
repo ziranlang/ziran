@@ -3,6 +3,7 @@ CLI :: #import "compiler_cli"
 Zx :: #import "compiler_zx_run"
 Lowering :: #import "compiler_zir_lower"
 TS :: #import "compiler_ts_backend"
+Source :: #import "compiler_ts_source"
 
 #scope_file
 libc :: #system_library "libc";
@@ -38,7 +39,7 @@ TARGET_ZX :: 3
 
 Usage :: () -> s32 {
     span: IR.ZirSourceSpan
-    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--roundtrip] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ...) -o FILE file.zi|file.zir ..."))
+    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--roundtrip] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ... | --module NAME) -o FILE file.zi|file.zir ..."))
     return 1
 }
 
@@ -63,10 +64,39 @@ ExportRoot :: (program: *IR.ZirProgram, spec: *u8) -> Lowering.AssemblyExportRoo
     return found
 }
 
+SourceModule :: (set: *IR.ProgramSet, name: string) -> *IR.ZirModule {
+    for program_index: 0..set.count - 1 {
+        program := set.programs[program_index]
+        for index: 0..program.module_count - 1 {
+            module := *program.modules[index]
+            if IR.CText(*module.name[0]) == name { return module }
+        }
+    }
+    return null
+}
+
+OutputUnwritable :: (path: *u8) -> s32 {
+    span: IR.ZirSourceSpan
+    Diagnostic(span, CString("zir.output"), CString("cannot write %s"), path)
+    return 1
+}
+
+SourceOutput :: (module: *IR.ZirModule, path: *u8) -> s32 {
+    temporary: [4096]u8
+    file := GeneratedOutputOpen(path, *temporary[0], cast(usize)temporary.count)
+    if file == null { return OutputUnwritable(path) }
+    emitted := Source.EmitNativeTypeScript(file, module)
+    failed := ferror(file) != 0
+    closed := fclose(file)
+    if emitted && !failed && closed == 0 && GeneratedOutputReplace(*temporary[0], path) == 0 { return 0 }
+    unused unlink(*temporary[0])
+    return 1
+}
+
 Output :: (owner: *Zx.ZxLowerOwner, path: *u8, exports: []Lowering.AssemblyExportRoot, roundtrip: bool) -> s32 {
     temporary: [4096]u8
     file := GeneratedOutputOpen(path, *temporary[0], cast(usize)temporary.count)
-    if file == null { return 1 }
+    if file == null { return OutputUnwritable(path) }
     emitted := TS.EmitTypeScript(file, Zx.LowerView(owner), exports, roundtrip)
     failed := ferror(file) != 0
     closed := fclose(file)
@@ -83,6 +113,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     root: *u8 = null
     output: *u8 = null
     entry: *u8 = null
+    source_module: *u8 = null
     checks: s32
     roundtrip: s32
     define_count: s32
@@ -104,7 +135,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     bindings := *option_storage[argc]
     host_modules := *option_storage[argc * 2]
     exports := *option_storage[argc * 3]
-    options: [10]CLI.CommandOption = .{
+    options: [11]CLI.CommandOption = .{
         .{name = CString("--root"), value = *root},
         .{name = CString("--module-path"), value = module_paths, count = *module_count, capacity = argc},
         .{name = CString("--define"), value = defines, count = *define_count, capacity = argc, valid = CLI.ValidDefine},
@@ -115,9 +146,14 @@ main :: (argc: s32, argv: **u8) -> s32 {
         .{name = CString("--roundtrip"), flag = *roundtrip},
         .{name = CString("--bind"), value = bindings, count = *binding_count, capacity = argc},
         .{name = CString("--bind-host"), value = host_modules, count = *host_module_count, capacity = argc},
+        .{name = CString("--module"), value = *source_module},
     }
     first := CLI.ReadCommandOptions(argc, argv, *options[0], cast(usize)options.count)
-    if first <= 0 || root == null || output == null || (entry == null) == (export_count == 0) ||
+    modes: s32 = 0
+    if entry != null { modes += 1 }
+    if export_count > 0 { modes += 1 }
+    if source_module != null { modes += 1 }
+    if first <= 0 || root == null || output == null || modes != 1 ||
        entry != null && CLI.SplitEntry(entry, *entry_module[0], *entry_function[0]) == 0 { return Usage() }
     context := CompilerContextOpen()
     if context == null { DiagnosticOutOfMemory(); return 1 }
@@ -132,6 +168,15 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if ProgramsLoadWithDefines(*set, root, module_paths, module_count, defines, define_count, *argv[first], argc - first) == 0 { return 1 }
     if checks != 0 { CLI.CommandEnableChecks(*set) }
     if CheckCanonical(set.programs, set.count, set.paths) == 0 { return 1 }
+    if source_module != null {
+        module := SourceModule(*set, IR.CText(source_module))
+        if module == null {
+            span: IR.ZirSourceSpan
+            Diagnostic(span, CString("zir_ts.module"), CString("no checked module named %s"), source_module)
+            return 1
+        }
+        return DiagnosticEnsureFailureReported(SourceOutput(module, output), CString("zi2ts"))
+    }
     merged: IR.ZirProgram
     defer free(cast(*void)merged.modules)
     if CLI.CommandMergePrograms(*set, *merged, ifx entry == null then null else *entry_module[0], argc - first) == 0 { return 1 }

@@ -69,6 +69,13 @@ keep the backing storage and captured state rooted while a comparator allocates.
 The runtime follows Go's comparison order and stable-sort behavior. A nil
 comparator panics only if the sort invokes it; empty and single-element slices
 make no comparator calls.</p>
+<p>Native Go functions and concrete methods support several unnamed results with
+checked packet identities shared across converted files. Results are evaluated
+and rooted in order before transfer; record and array payloads use traced private
+copies. Parallel <code>:=</code>, <code>=</code> and <code>var</code> bindings save all values before writing their
+targets. Forwarded returns and tuple argument lists use the same checked
+conversions, including calls through supported function values and interface
+methods. Map assignment targets and named results remain unsupported.</p>
 <p>Generic, variadic and multiple-result closure calls, named closure results,
 managed globals and captured three-clause loop initializer variables remain
 unsupported and report a diagnostic at the Go source. Ordinary Go library
@@ -1675,6 +1682,18 @@ dependencies' exported modules resolve under their package names; <code>--entry<
 <code>--checks</code> and <code>--roundtrip</code> pass through. A package module path whose files
 resolve outside it, such as a folder of links to another checkout, stops with
 <code>module.package_path</code>.</p>
+<p><code>--module NAME</code> writes one checked module as authored TypeScript in the
+<a href="native-typescript.html">native TypeScript</a> dialect that <code>ts2zi</code> reads, instead
+of the runtime the other modes emit. It works from checked ZIR, so the module
+keeps its names, records, constants and control flow: records become
+interfaces, untyped constants <code>const</code> values, fixed arrays <code>NativeArray&lt;T, N&gt;</code>,
+pointer parameters <code>NativeRef&lt;T&gt;</code>, enums numeric <code>enum</code> declarations, counting
+and collection loops <code>for</code> loops, and storage without an initializer
+<code>nativeZero&lt;T&gt;()</code>. <code>ts2zi</code> turns the output back into the same Ziran, and
+exporting that again reproduces the TypeScript. A construct the dialect cannot
+spell yet stops with <code>zir_ts.native_source</code> naming it. In a project,
+<code>ziran build --target=ts --module NAME -o FILE.ts FILE.zi</code> runs it with the
+package map and converts TypeScript importers first.</p>
 <p>Run <code>make check-zi2ts TSGO=/path/to/tsgo</code> for strict checking and native
 behavior parity. <code>make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi</code>
 runs the scalar library round-trip gate.</p>

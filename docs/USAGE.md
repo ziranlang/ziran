@@ -79,6 +79,14 @@ The runtime follows Go's comparison order and stable-sort behavior. A nil
 comparator panics only if the sort invokes it; empty and single-element slices
 make no comparator calls.
 
+Native Go functions and concrete methods support several unnamed results with
+checked packet identities shared across converted files. Results are evaluated
+and rooted in order before transfer; record and array payloads use traced private
+copies. Parallel `:=`, `=` and `var` bindings save all values before writing their
+targets. Forwarded returns and tuple argument lists use the same checked
+conversions, including calls through supported function values and interface
+methods. Map assignment targets and named results remain unsupported.
+
 Generic, variadic and multiple-result closure calls, named closure results,
 managed globals and captured three-clause loop initializer variables remain
 unsupported and report a diagnostic at the Go source. Ordinary Go library
@@ -1875,6 +1883,19 @@ dependencies' exported modules resolve under their package names; `--entry`,
 `--checks` and `--roundtrip` pass through. A package module path whose files
 resolve outside it, such as a folder of links to another checkout, stops with
 `module.package_path`.
+
+`--module NAME` writes one checked module as authored TypeScript in the
+[native TypeScript](NATIVE_TYPESCRIPT.md) dialect that `ts2zi` reads, instead
+of the runtime the other modes emit. It works from checked ZIR, so the module
+keeps its names, records, constants and control flow: records become
+interfaces, untyped constants `const` values, fixed arrays `NativeArray<T, N>`,
+pointer parameters `NativeRef<T>`, enums numeric `enum` declarations, counting
+and collection loops `for` loops, and storage without an initializer
+`nativeZero<T>()`. `ts2zi` turns the output back into the same Ziran, and
+exporting that again reproduces the TypeScript. A construct the dialect cannot
+spell yet stops with `zir_ts.native_source` naming it. In a project,
+`ziran build --target=ts --module NAME -o FILE.ts FILE.zi` runs it with the
+package map and converts TypeScript importers first.
 
 Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
 behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`

@@ -1,0 +1,1739 @@
+IR :: #import "compiler_ir"
+using Vectors :: #import "vec"
+
+#scope_file
+libc :: #system_library "libc";
+compiler :: #system_library "ziran";
+fwrite :: (data: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
+Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
+TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+ParametersOf :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
+
+Parameter :: struct {
+    text: *u8
+    name: *u8
+    type: *u8
+    binding_name: *u8
+    value_type: *u8
+    default_value: *u8
+    is_using: s32
+}
+
+Parameters :: struct {
+    count: s32
+    items: [1]Parameter
+}
+
+TextParts :: struct { data: *u8; count: s64 }
+CString :: (text: string) -> *u8 { return (cast(*TextParts)*text).data }
+
+ImportUse :: struct {
+    source: *IR.ZirImport
+    module: *IR.ZirModule
+    open: bool
+    named: bool
+    synthetic: bool
+    names: Vec(string)
+}
+
+Emitter :: struct {
+    file: *void
+    module: *IR.ZirModule
+    fn: *IR.ZirFunction
+    depth: s64
+    failed: bool
+    imports: Vec(ImportUse)
+    loops: Vec(s32)
+    zero: bool
+    program_export: bool
+    skipped: Vec(s32)
+}
+
+Loop :: struct {
+    form: s32
+    close: s32
+    head: s32
+    variable: s32
+    collection: s32
+    last: s32
+    step: s32
+    body_begin: s32
+    body_end: s32
+}
+
+LOOP_WALK :: 1
+LOOP_COUNT :: 2
+LOOP_STEP :: 3
+
+PREC_CONDITIONAL :: 2
+PREC_OR :: 3
+PREC_AND :: 4
+PREC_BIT_OR :: 5
+PREC_BIT_XOR :: 6
+PREC_BIT_AND :: 7
+PREC_EQUALITY :: 8
+PREC_RELATION :: 9
+PREC_SHIFT :: 10
+PREC_ADD :: 11
+PREC_MULTIPLY :: 12
+PREC_UNARY :: 14
+PREC_POSTFIX :: 17
+
+Put :: (out: *Emitter, text: string) {
+    if out.file == null || text.count == 0 { return }
+    unused fwrite(cast(*void)CString(text), 1, cast(usize)text.count, out.file)
+}
+
+Line :: (out: *Emitter, text: string) {
+    Indent(out)
+    Put(out, text)
+    Put(out, "\n")
+}
+
+Indent :: (out: *Emitter) {
+    for level: 1..out.depth { Put(out, "    ") }
+}
+
+Gap :: (out: *Emitter, span: IR.ZirSourceSpan, what: *u8) {
+    if out.failed { return }
+    Diagnostic(span, CString("zir_ts.native_source"), CString("not yet expressible in native TypeScript: %s"), what)
+    out.failed = true
+}
+
+Expr :: (out: *Emitter, index: s32) -> *IR.ZirExpr { return *out.fn.exprs[index] }
+
+Text :: (value: *u8) -> string { return IR.CText(value) }
+
+Untyped :: (type: string) -> bool { return type == "" || type == "integer" || type == "real" }
+
+IntegerType :: (type: string) -> bool {
+    return type == "s8" || type == "s16" || type == "s32" || type == "s64" ||
+        type == "u8" || type == "u16" || type == "u32" || type == "u64" ||
+        type == "isize" || type == "usize" || type == "integer"
+}
+
+FloatType :: (type: string) -> bool { return type == "float32" || type == "float64" || type == "real" }
+
+Digits :: (text: string) -> bool {
+    if text.count == 0 { return false }
+    for byte: text { if byte < #char "0" || byte > #char "9" { return false } }
+    return true
+}
+
+IntegerLiteral :: (text: string) -> bool {
+    if text.count == 0 { return false }
+    start: s64 = ifx text[0] == #char "-" then 1 else 0
+    if start >= text.count { return false }
+    if text.count > start + 2 && text[start] == #char "0" && (text[start + 1] == #char "x" || text[start + 1] == #char "X") {
+        for byte: text[start + 2:] {
+            digit := byte >= #char "0" && byte <= #char "9"
+            lower := byte >= #char "a" && byte <= #char "f"
+            upper := byte >= #char "A" && byte <= #char "F"
+            if !digit && !lower && !upper && byte != #char "_" { return false }
+        }
+        return true
+    }
+    for byte: text[start:] { if (byte < #char "0" || byte > #char "9") && byte != #char "_" { return false } }
+    return true
+}
+
+FloatLiteral :: (text: string) -> bool {
+    if text.count == 0 { return false }
+    dot := false
+    start: s64 = ifx text[0] == #char "-" then 1 else 0
+    for byte: text[start:] {
+        if byte == #char "." { dot = true; continue }
+        if (byte < #char "0" || byte > #char "9") && byte != #char "e" && byte != #char "E" && byte != #char "-" && byte != #char "+" { return false }
+    }
+    return dot
+}
+
+Trim :: (text: string) -> string {
+    start: s64 = 0
+    end := text.count
+    while start < end && (text[start] == #char " " || text[start] == #char "\t" || text[start] == #char "\n") { start += 1 }
+    while end > start && (text[end - 1] == #char " " || text[end - 1] == #char "\t" || text[end - 1] == #char "\n") { end -= 1 }
+    return text[start:end]
+}
+
+Declares :: (module: *IR.ZirModule, name: string) -> bool {
+    if module == null { return false }
+    for index: 0..module.type_count - 1 { if Text(*module.types[index].name[0]) == name { return true } }
+    for index: 0..module.function_count - 1 {
+        function := *module.functions[index]
+        if Text(*function.name[0]) == name && function.is_file_private == 0 { return true }
+    }
+    for index: 0..module.define_count - 1 { if Text(*module.defines[index].name[0]) == name { return true } }
+    for index: 0..module.global_count - 1 { if Text(*module.globals[index].name[0]) == name { return true } }
+    return false
+}
+
+Use :: (out: *Emitter, name: string) {
+    if name.count == 0 || Declares(out.module, name) { return }
+    for index: 0..out.imports.count - 1 {
+        use := *out.imports[index]
+        if !use.open || !Declares(use.module, name) { continue }
+        for known: use.names[:] { if known == name { return } }
+        unused VecPush(use.names, name)
+        return
+    }
+}
+
+TypeTail :: (text: string) -> s64 {
+    depth: s64 = 0
+    for byte, index: text {
+        if byte == #char "(" || byte == #char "[" { depth += 1 }
+        if byte == #char ")" || byte == #char "]" { depth -= 1 }
+        if depth == 0 && byte == #char "]" { return index }
+    }
+    return -1
+}
+
+Scope :: struct {
+    module: *IR.ZirModule
+    name: string
+}
+
+Resolve :: (out: *Emitter, name: string) -> Scope {
+    for byte, index: name {
+        if byte != #char "." { continue }
+        alias := name[:index]
+        for position: 0..out.imports.count - 1 {
+            use := *out.imports[position]
+            if use.source != null && use.source.kind == .MODULE && use.module != null && Text(*use.source.name[0]) == alias {
+                return .{module = use.module, name = name[index + 1:]}
+            }
+        }
+        return .{name = name}
+    }
+    return .{name = name}
+}
+
+DeclaredType :: (module: *IR.ZirModule, name: string) -> *IR.ZirType {
+    for index: 0..module.type_count - 1 {
+        if Text(*module.types[index].name[0]) == name { return *module.types[index] }
+    }
+    return null
+}
+
+TypeHome :: (module: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    if module == null { return null }
+    if DeclaredType(module, name) != null { return module }
+    pending: Vec(*IR.ZirModule)
+    defer VecFree(pending)
+    if !VecPush(pending, module) { return null }
+    cursor: s64 = 0
+    while cursor < pending.count {
+        current := pending[cursor]
+        cursor += 1
+        if DeclaredType(current, name) != null { return current }
+        for index: 0..current.import_count - 1 {
+            source := *current.imports[index]
+            next := cast(*IR.ZirModule)source.resolved_module
+            if source.is_using == 0 || next == null { continue }
+            seen := false
+            for known: pending[:] { if known == next { seen = true; break } }
+            if !seen && !VecPush(pending, next) { return null }
+        }
+    }
+    return null
+}
+
+TypeIn :: (module: *IR.ZirModule, name: string) -> *IR.ZirType {
+    home := TypeHome(module, name)
+    if home == null { return null }
+    return DeclaredType(home, name)
+}
+
+FunctionIn :: (module: *IR.ZirModule, name: string) -> *IR.ZirFunction {
+    if module == null { return null }
+    for index: 0..module.function_count - 1 {
+        if Text(*module.functions[index].name[0]) == name { return *module.functions[index] }
+    }
+    return null
+}
+
+ModuleNamed :: (out: *Emitter, scope: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    pending: Vec(*IR.ZirModule)
+    defer VecFree(pending)
+    if !VecPush(pending, scope) || !VecPush(pending, out.module) { return null }
+    cursor: s64 = 0
+    while cursor < pending.count {
+        current := pending[cursor]
+        cursor += 1
+        if current == null { continue }
+        if Text(*current.name[0]) == name { return current }
+        for index: 0..current.import_count - 1 {
+            next := cast(*IR.ZirModule)current.imports[index].resolved_module
+            if next == null { continue }
+            seen := false
+            for known: pending[:] { if known == next { seen = true; break } }
+            if !seen && !VecPush(pending, next) { return null }
+        }
+    }
+    return null
+}
+
+ImportedTypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    if TypeIn(context, name) != null { return context }
+    if context != null {
+        for index: 0..context.import_count - 1 {
+            imported := cast(*IR.ZirModule)context.imports[index].resolved_module
+            if context.imports[index].kind == .OPEN && TypeIn(imported, name) != null { return imported }
+        }
+    }
+    if TypeIn(out.module, name) != null { return out.module }
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if use.open && TypeIn(use.module, name) != null { return use.module }
+    }
+    return null
+}
+
+TypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    for byte, index: name {
+        if byte != #char "." { continue }
+        alias := name[:index]
+        scope := ifx context != null then context else out.module
+        for position: 0..scope.import_count - 1 {
+            source := *scope.imports[position]
+            if source.kind == .MODULE && Text(*source.name[0]) == alias {
+                return TypeHome(cast(*IR.ZirModule)source.resolved_module, name[index + 1:])
+            }
+        }
+        return TypeHome(ModuleNamed(out, scope, alias), name[index + 1:])
+    }
+    found := ImportedTypeOwner(out, context, name)
+    return TypeHome(found, name)
+}
+
+LocalName :: (name: string) -> string {
+    for byte, index: name { if byte == #char "." { return name[index + 1:] } }
+    return name
+}
+
+FindFunction :: (out: *Emitter, name: string) -> *IR.ZirFunction {
+    scope := Resolve(out, name)
+    if scope.module != null { return FunctionIn(scope.module, scope.name) }
+    found := FunctionIn(out.module, name)
+    if found != null { return found }
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if !use.open { continue }
+        found = FunctionIn(use.module, name)
+        if found != null { return found }
+    }
+    return null
+}
+
+ParameterType :: (function: *IR.ZirFunction, position: s32) -> string {
+    if function == null || function.args_text == null || position < 0 { return "" }
+    parameters := ParametersOf(function.args_text)
+    if parameters == null || position >= parameters.count { return "" }
+    items := *parameters.items[0]
+    return Trim(Text(items[position].type))
+}
+
+Type :: (out: *Emitter, text: string, span: IR.ZirSourceSpan) { TypeFrom(out, out.module, text, span) }
+
+TypeFrom :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSourceSpan) {
+    type := Trim(text)
+    if type.count == 0 { Put(out, "void"); return }
+    if type.count > 2 && type[0] == #char "[" && type[1] == #char "]" {
+        Put(out, "NativeSlice<")
+        TypeFrom(out, context, type[2:], span)
+        Put(out, ">")
+        return
+    }
+    if type[0] == #char "[" {
+        close := TypeTail(type)
+        if close <= 1 { Gap(out, span, CString("array type")); return }
+        extent := Trim(type[1:close])
+        Put(out, "NativeArray<")
+        TypeFrom(out, context, type[close + 1:], span)
+        Put(out, ", ")
+        if Digits(extent) {
+            Put(out, extent)
+            Put(out, "n")
+        } else {
+            Put(out, "typeof ")
+            Put(out, ForeignName(out, context, extent))
+        }
+        Put(out, ">")
+        return
+    }
+    if type[0] == #char "*" {
+        Put(out, "NativeRef<")
+        TypeFrom(out, context, type[1:], span)
+        Put(out, ">")
+        return
+    }
+    if type[0] == #char "(" { Gap(out, span, CString("procedure type in a signature")); return }
+    if type == "bool" { Put(out, "boolean"); return }
+    if type == "float64" { Put(out, "number"); return }
+    if type == "void" || type == "string" || IntegerType(type) || type == "float32" { Put(out, type); return }
+    open := -1
+    for byte, index: type { if byte == #char "(" { open = index; break } }
+    if open > 0 {
+        if type[type.count - 1] != #char ")" { Gap(out, span, CString("type application")); return }
+        Put(out, ForeignName(out, context, type[:open]))
+        Put(out, "<")
+        TypeFrom(out, context, type[open + 1:type.count - 1], span)
+        Put(out, ">")
+        return
+    }
+    Put(out, ForeignName(out, context, type))
+}
+
+ImportAlias :: (module: *IR.ZirModule, alias: string) -> bool {
+    for index: 0..module.import_count - 1 {
+        source := *module.imports[index]
+        if source.kind == .MODULE && Text(*source.name[0]) == alias { return true }
+    }
+    return false
+}
+
+ForeignName :: (out: *Emitter, context: *IR.ZirModule, name: string) -> string {
+    prefix := ""
+    for byte, index: name { if byte == #char "." { prefix = name[:index]; break } }
+    if context == out.module && (prefix == "" || Converted(name) || ImportAlias(out.module, prefix)) { return Reference(out, name) }
+    home := TypeOwner(out, context, name)
+    local := LocalName(name)
+    if home == null {
+        if Declares(context, local) { home = context } else { Gap(out, out.module.span, CString("type outside the module's imports")); return name }
+    }
+    return OutName(out, home, local)
+}
+
+OutName :: (out: *Emitter, home: *IR.ZirModule, local: string) -> string {
+    if home == out.module { return local }
+    for index: 0..out.module.import_count - 1 {
+        source := *out.module.imports[index]
+        alias := Text(*source.name[0])
+        if source.kind != .MODULE || Hidden(alias) { continue }
+        imported := cast(*IR.ZirModule)source.resolved_module
+        if imported == home || TypeHome(imported, local) == home {
+            builder: Vec(u8)
+            BuilderAppend(builder, alias)
+            BuilderAppend(builder, ".")
+            BuilderAppend(builder, local)
+            return BuilderFinish(builder)
+        }
+    }
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if use.module == null || (!use.open && !use.named && !use.synthetic) { continue }
+        if use.module != home && TypeHome(use.module, local) != home { continue }
+        for known: use.names[:] { if known == local { return local } }
+        unused VecPush(use.names, local)
+        return local
+    }
+    if Declares(out.module, local) { Gap(out, out.module.span, CString("imported type name collides with a local name")); return local }
+    use := ImportUse.{module = home, synthetic = true}
+    named := VecPush(use.names, local)
+    if !named || !VecPush(out.imports, use) { Gap(out, out.module.span, CString("import list")) }
+    return local
+}
+
+Zero :: (out: *Emitter, text: string, span: IR.ZirSourceSpan) { ZeroIn(out, out.module, text, span) }
+
+ZeroIn :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSourceSpan) {
+    type := Trim(text)
+    if IntegerType(type) { Put(out, "0n"); return }
+    if FloatType(type) { Put(out, "0"); return }
+    if type == "bool" { Put(out, "false"); return }
+    if type == "string" { Put(out, "\"\""); return }
+    if type.count > 0 && type[0] == #char "*" { Gap(out, span, CString("zero pointer")); return }
+    if type.count > 1 && type[0] == #char "[" && type[1] == #char "]" {
+        out.zero = true
+        Put(out, "nativeZero<")
+        TypeFrom(out, context, type, span)
+        Put(out, ">()")
+        return
+    }
+    owner := TypeOwner(out, context, type)
+    record := TypeIn(owner, LocalName(type))
+    if record != null && record.is_enum != 0 {
+        member := EnumZeroMember(record)
+        if member == "" { Gap(out, span, CString("enum without a zero member")); return }
+        TypeFrom(out, context, type, span)
+        Put(out, ".")
+        Put(out, member)
+        return
+    }
+    if record != null && (record.is_union != 0 || record.is_procedure_type != 0) { Gap(out, span, CString("zero value of a union or procedure type")); return }
+    if record != null && record.is_owned_vec == 0 {
+        leaves: s32 = 0
+        if LiteralZero(out, owner, record, *leaves) {
+            ZeroFrom(out, owner, record, span)
+            return
+        }
+    }
+    out.zero = true
+    Put(out, "nativeZero<")
+    TypeFrom(out, context, type, span)
+    Put(out, ">()")
+}
+
+ZERO_LITERAL_LEAVES :: 8
+ZERO_LITERAL_DEPTH :: 4
+
+LiteralZero :: (out: *Emitter, context: *IR.ZirModule, record: *IR.ZirType, leaves: *s32, depth: s32 = 0) -> bool {
+    if depth > ZERO_LITERAL_DEPTH { return false }
+    offset: usize = 0
+    field: IR.ZirTypeField
+    while TypeNextField(record, *offset, *field) != 0 {
+        type := Trim(Text(*field.type[0]))
+        if IntegerType(type) || FloatType(type) || type == "bool" || type == "string" {
+            <<leaves += 1
+            if <<leaves > ZERO_LITERAL_LEAVES { return false }
+            continue
+        }
+        owner := TypeOwner(out, context, type)
+        nested := TypeIn(owner, LocalName(type))
+        if nested == null || nested.is_enum != 0 || nested.is_union != 0 || nested.is_procedure_type != 0 || nested.is_owned_vec != 0 { return false }
+        if nested == record || !LiteralZero(out, owner, nested, leaves, depth + 1) { return false }
+    }
+    return true
+}
+
+ZeroFrom :: (out: *Emitter, owner: *IR.ZirModule, record: *IR.ZirType, span: IR.ZirSourceSpan) {
+    Put(out, "{ ")
+    offset: usize = 0
+    field: IR.ZirTypeField
+    first := true
+    while TypeNextField(record, *offset, *field) != 0 {
+        if !first { Put(out, ", ") }
+        first = false
+        Put(out, Text(*field.name[0]))
+        Put(out, ": ")
+        ZeroIn(out, owner, Text(*field.type[0]), span)
+    }
+    Put(out, " }")
+}
+
+EnumMember :: struct {
+    name: string
+    value: string
+}
+
+EnumMembers :: (type: *IR.ZirType, members: *Vec(EnumMember)) -> bool {
+    body := Text(*type.body[0])
+    start: s64 = 0
+    for index: 0..body.count {
+        if index < body.count && body[index] != #char "\n" { continue }
+        line := Trim(body[start:index])
+        start = index + 1
+        if line.count == 0 { continue }
+        equals: s64 = -1
+        for byte, at: line { if byte == #char "=" { equals = at; break } }
+        if equals <= 0 { return false }
+        if !VecPush(<<members, EnumMember.{name = Trim(line[:equals]), value = Trim(line[equals + 1:])}) { return false }
+    }
+    return true
+}
+
+EnumHas :: (type: *IR.ZirType, name: string) -> bool {
+    members: Vec(EnumMember)
+    defer VecFree(members)
+    if !EnumMembers(type, *members) { return false }
+    for member: members[:] { if member.name == name { return true } }
+    return false
+}
+
+EnumMemberWithValue :: (type: *IR.ZirType, text: string) -> string {
+    wanted: s64 = 0
+    if !DecimalValue(text, *wanted) { return "" }
+    members: Vec(EnumMember)
+    defer VecFree(members)
+    if !EnumMembers(type, *members) { return "" }
+    for member: members[:] {
+        value: s64 = 0
+        if DecimalValue(member.value, *value) && value == wanted { return member.name }
+    }
+    return ""
+}
+
+EnumZeroMember :: (type: *IR.ZirType) -> string {
+    members: Vec(EnumMember)
+    defer VecFree(members)
+    if !EnumMembers(type, *members) { return "" }
+    for member: members[:] { if member.value == "0" { return member.name } }
+    return ""
+}
+
+Enum :: (out: *Emitter, type: *IR.ZirType) {
+    backing := Text(*type.enum_backing[0])
+    if type.is_enum_flags != 0 || backing != "" && backing != "s32" { Gap(out, type.span, CString("enum with a non-s32 backing")); return }
+    members: Vec(EnumMember)
+    defer VecFree(members)
+    if !EnumMembers(type, *members) { Gap(out, type.span, CString("enum members")); return }
+    if type.is_file_private == 0 { Put(out, "export ") }
+    Put(out, "enum ")
+    Put(out, Text(*type.name[0]))
+    Put(out, " {\n")
+    next: s64 = 0
+    for member, index: members[:] {
+        value: s64 = 0
+        if !DecimalValue(member.value, *value) { Gap(out, type.span, CString("enum member value")); return }
+        Put(out, "    ")
+        Put(out, member.name)
+        if value != next {
+            Put(out, " = ")
+            Put(out, member.value)
+        }
+        if index + 1 < members.count { Put(out, ",") }
+        Put(out, "\n")
+        next = value + 1
+    }
+    Put(out, "}\n")
+}
+
+DecimalValue :: (value: string, result: *s64) -> bool {
+    negative := value.count > 0 && value[0] == #char "-"
+    digits := value[ifx negative then 1 else 0:]
+    if digits.count == 0 { return false }
+    number: s64 = 0
+    for byte: digits {
+        if byte < #char "0" || byte > #char "9" { return false }
+        number = number * 10 + cast(s64)(byte - #char "0")
+    }
+    <<result = ifx negative then -number else number
+    return true
+}
+
+BinaryPrecedence :: (op: string) -> s32 {
+    if op == "||" { return PREC_OR }
+    if op == "&&" { return PREC_AND }
+    if op == "|" { return PREC_BIT_OR }
+    if op == "^" { return PREC_BIT_XOR }
+    if op == "&" { return PREC_BIT_AND }
+    if op == "==" || op == "!=" { return PREC_EQUALITY }
+    if op == "<" || op == ">" || op == "<=" || op == ">=" { return PREC_RELATION }
+    if op == "<<" || op == ">>" { return PREC_SHIFT }
+    if op == "+" || op == "-" { return PREC_ADD }
+    if op == "*" || op == "/" || op == "%" { return PREC_MULTIPLY }
+    return 0
+}
+
+ExprType :: (out: *Emitter, index: s32) -> string {
+    if index < 0 { return "" }
+    type := Text(Expr(out, index).type)
+    if Untyped(type) { return "" }
+    return type
+}
+
+Literal :: (out: *Emitter, expr: *IR.ZirExpr, expected: string) {
+    text := Text(expr.text)
+    type := Text(expr.type)
+    if Untyped(type) { type = expected }
+    if FloatType(type) { Put(out, text); return }
+    Put(out, text)
+    Put(out, "n")
+}
+
+Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction) {
+    child := first
+    position: s32 = 0
+    while child >= 0 {
+        argument := Expr(out, child)
+        if position > 0 { Put(out, ", ") }
+        slot := ifx argument.argument_index >= 0 then argument.argument_index else position
+        if argument.argument_name != null && argument.argument_name[0] != 0 && argument.argument_index != position {
+            Gap(out, argument.span, CString("named argument out of order"))
+        }
+        Emit(out, child, ParameterType(callee, slot), PREC_CONDITIONAL)
+        position += 1
+        child = argument.next_sibling
+    }
+}
+
+Compound :: (out: *Emitter, expr: *IR.ZirExpr) {
+    type := Trim(Text(expr.type))
+    if type.count > 0 && type[0] == #char "[" {
+        close := TypeTail(type)
+        element := ifx close > 0 then type[close + 1:] else ""
+        Put(out, "[")
+        child := expr.first_child
+        first := true
+        while child >= 0 {
+            item := Expr(out, child)
+            if !first { Put(out, ", ") }
+            first = false
+            value := ifx item.kind == .FIELD_INIT then item.right else child
+            Emit(out, value, element, PREC_CONDITIONAL)
+            child = item.next_sibling
+        }
+        Put(out, "]")
+        return
+    }
+    owner := TypeOwner(out, out.module, type)
+    record := TypeIn(owner, LocalName(type))
+    if record == null || record.is_union != 0 {
+        if !out.failed { Diagnostic(expr.span, CString("zir_ts.native_source"), CString("not yet expressible in native TypeScript: record literal of type %s"), expr.type) }
+        out.failed = true
+        return
+    }
+    Put(out, "{ ")
+    offset: usize = 0
+    field: IR.ZirTypeField
+    first := true
+    while TypeNextField(record, *offset, *field) != 0 {
+        name := Text(*field.name[0])
+        if !first { Put(out, ", ") }
+        first = false
+        Put(out, name)
+        Put(out, ": ")
+        value: s32 = -1
+        child := expr.first_child
+        while child >= 0 {
+            item := Expr(out, child)
+            if item.kind == .FIELD_INIT && Text(item.name) == name { value = item.right; break }
+            child = item.next_sibling
+        }
+        if value >= 0 { Emit(out, value, Text(*field.type[0]), PREC_CONDITIONAL) }
+        else { ZeroIn(out, owner, Text(*field.type[0]), expr.span) }
+    }
+    Put(out, " }")
+}
+
+Converted :: (name: string) -> bool {
+    prefix := "__ts_import_"
+    return name.count > prefix.count && name[:prefix.count] == prefix
+}
+
+Reference :: (out: *Emitter, name: string) -> string {
+    if !Converted(name) {
+        Use(out, name)
+        return name
+    }
+    for byte, index: name {
+        if byte != #char "." { continue }
+        alias := name[:index]
+        rest := name[index + 1:]
+        imported := rest
+        for part, at: rest { if part == #char "." { imported = rest[:at]; break } }
+        for position: 0..out.imports.count - 1 {
+            use := *out.imports[position]
+            if !use.named || Text(*use.source.name[0]) != alias { continue }
+            for known: use.names[:] { if known == imported { return rest } }
+            unused VecPush(use.names, imported)
+            return rest
+        }
+        Gap(out, out.module.span, CString("converted import"))
+        return rest
+    }
+    return name
+}
+
+Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
+    if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
+    expr := Expr(out, index)
+    if expr.kind == .IDENT {
+        Put(out, Reference(out, Text(expr.name)))
+    } else if expr.kind == .INT {
+        Literal(out, expr, expected)
+    } else if expr.kind == .FLOAT {
+        Put(out, Text(expr.text))
+    } else if expr.kind == .STRING {
+        Put(out, Text(expr.text))
+    } else if expr.kind == .BINARY {
+        op := Text(cast(*u8)*expr.op[0])
+        precedence := BinaryPrecedence(op)
+        if precedence == 0 { Gap(out, expr.span, cast(*u8)*expr.op[0]); return }
+        wrap := precedence < minimum
+        if wrap { Put(out, "(") }
+        left_type := ExprType(out, expr.left)
+        right_type := ExprType(out, expr.right)
+        left_expected := ifx left_type != "" then left_type else ifx right_type != "" then right_type else expected
+        right_expected := ifx right_type != "" then right_type else left_expected
+        if op == "&&" || op == "||" { left_expected = "bool"; right_expected = "bool" }
+        left_minimum := precedence
+        right_minimum := precedence + 1
+        if op == "||" { left_minimum = PREC_OR + 1; right_minimum = PREC_OR + 1 }
+        Emit(out, expr.left, left_expected, left_minimum)
+        Put(out, " ")
+        if op == "==" { Put(out, "===") }
+        else if op == "!=" { Put(out, "!==") }
+        else { Put(out, op) }
+        Put(out, " ")
+        Emit(out, expr.right, right_expected, right_minimum)
+        if wrap { Put(out, ")") }
+    } else if expr.kind == .UNARY {
+        op := Text(cast(*u8)*expr.op[0])
+        operand := ifx expr.right >= 0 then expr.right else expr.left
+        if op == "!" || op == "-" || op == "~" {
+            wrap := PREC_UNARY < minimum
+            if wrap { Put(out, "(") }
+            Put(out, op)
+            Emit(out, operand, expected, PREC_UNARY)
+            if wrap { Put(out, ")") }
+        } else if op == "&" {
+            Put(out, "nativeRef(")
+            Emit(out, operand, "", PREC_CONDITIONAL)
+            Put(out, ")")
+        } else if op == "*" || op == "<<" {
+            Put(out, "nativeDeref(")
+            Emit(out, operand, "", PREC_CONDITIONAL)
+            Put(out, ")")
+        } else {
+            Gap(out, expr.span, cast(*u8)*expr.op[0])
+        }
+    } else if expr.kind == .MEMBER {
+        Emit(out, expr.left, "", PREC_POSTFIX)
+        Put(out, ".")
+        Put(out, Text(expr.name))
+    } else if expr.kind == .POINTER_MEMBER {
+        Emit(out, expr.left, "", PREC_POSTFIX)
+        Put(out, ".")
+        Put(out, Text(expr.name))
+    } else if expr.kind == .INDEX {
+        Put(out, "nativeAt(")
+        Emit(out, expr.left, "", PREC_CONDITIONAL)
+        Put(out, ", ")
+        Emit(out, expr.right, "", PREC_CONDITIONAL)
+        Put(out, ")")
+    } else if expr.kind == .SLICE {
+        Put(out, "nativeSlice(")
+        Emit(out, expr.left, "", PREC_CONDITIONAL)
+        if expr.right >= 0 {
+            Put(out, ", ")
+            Emit(out, expr.right, "", PREC_CONDITIONAL)
+            if expr.third >= 0 {
+                Put(out, ", ")
+                Emit(out, expr.third, "", PREC_CONDITIONAL)
+            }
+        } else if expr.third >= 0 {
+            Put(out, ", 0n, ")
+            Emit(out, expr.third, "", PREC_CONDITIONAL)
+        }
+        Put(out, ")")
+    } else if expr.kind == .CAST {
+        target := Trim(Text(expr.name))
+        if !IntegerType(target) && !FloatType(target) && target != "bool" {
+            enum := TypeIn(TypeOwner(out, out.module, target), LocalName(target))
+            operand := ifx expr.right >= 0 then Expr(out, expr.right) else null
+            member := ""
+            if enum != null && enum.is_enum != 0 && operand != null {
+                if operand.kind == .IDENT && EnumHas(enum, LocalName(Text(operand.name))) { member = LocalName(Text(operand.name)) }
+                if operand.kind == .INT { member = EnumMemberWithValue(enum, Text(operand.text)) }
+            }
+            if member == "" {
+                Gap(out, expr.span, CString("cast to a non-scalar type"))
+                return
+            }
+            Type(out, target, expr.span)
+            Put(out, ".")
+            Put(out, member)
+            return
+        }
+        Put(out, ifx target == "float64" then "float64" else target)
+        Put(out, "(")
+        Emit(out, expr.right, target, PREC_CONDITIONAL)
+        Put(out, ")")
+    } else if expr.kind == .CALL {
+        name := Text(expr.name)
+        callee := FindFunction(out, name)
+        Put(out, Reference(out, name))
+        Put(out, "(")
+        Arguments(out, expr.first_child, callee)
+        Put(out, ")")
+    } else if expr.kind == .CONDITIONAL {
+        wrap := minimum > PREC_CONDITIONAL
+        if wrap { Put(out, "(") }
+        Emit(out, expr.left, "bool", PREC_OR)
+        Put(out, " ? ")
+        Emit(out, expr.right, expected, PREC_CONDITIONAL + 1)
+        Put(out, " : ")
+        Emit(out, expr.third, expected, PREC_CONDITIONAL + 1)
+        if wrap { Put(out, ")") }
+    } else if expr.kind == .COMPOUND {
+        Compound(out, expr)
+    } else {
+        Gap(out, expr.span, CString("this expression kind"))
+    }
+}
+
+BlockEnd :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
+    depth: s32 = 1
+    index := begin + 1
+    while index < end {
+        kind := fn.stmts[index].kind
+        if kind == .IF || kind == .WHILE || kind == .BLOCK_OPEN || kind == .FOR || kind == .CASE || kind == .IF_CASE { depth += 1 }
+        if kind == .BLOCK_CLOSE {
+            depth -= 1
+            if depth == 0 { return index }
+        }
+        index += 1
+    }
+    return end
+}
+
+LhsType :: (out: *Emitter, statement: *IR.ZirStmt) -> string {
+    return ExprType(out, statement.lhs_root)
+}
+
+Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
+    op := Text(cast(*u8)*statement.assignment_op[0])
+    if op == "" { op = "=" }
+    if op.count == 1 && op != "=" {
+        Gap(out, statement.span, CString("assignment operator"))
+        return
+    }
+    target := Expr(out, statement.lhs_root)
+    expected := LhsType(out, statement)
+    Indent(out)
+    if target.kind == .INDEX {
+        compound := op != "="
+        if compound && (Calls(out, target.left) || Calls(out, target.right)) {
+            Gap(out, statement.span, CString("compound assignment to a computed element"))
+            return
+        }
+        Put(out, "nativeSet(")
+        Emit(out, target.left, "", PREC_CONDITIONAL)
+        Put(out, ", ")
+        Emit(out, target.right, "", PREC_CONDITIONAL)
+        Put(out, ", ")
+        if compound {
+            operator := op[:op.count - 1]
+            precedence := BinaryPrecedence(operator)
+            if precedence == 0 { Gap(out, statement.span, CString("assignment operator")); return }
+            Put(out, "nativeAt(")
+            Emit(out, target.left, "", PREC_CONDITIONAL)
+            Put(out, ", ")
+            Emit(out, target.right, "", PREC_CONDITIONAL)
+            Put(out, ") ")
+            Put(out, operator)
+            Put(out, " ")
+            Emit(out, statement.expr_root, expected, precedence + 1)
+        } else {
+            Emit(out, statement.expr_root, expected, PREC_CONDITIONAL)
+        }
+        Put(out, ");\n")
+        return
+    }
+    Emit(out, statement.lhs_root, "", PREC_POSTFIX)
+    Put(out, " ")
+    Put(out, op)
+    Put(out, " ")
+    Emit(out, statement.expr_root, expected, PREC_CONDITIONAL)
+    Put(out, ";\n")
+}
+
+Statement :: (out: *Emitter, index: s32) -> *IR.ZirStmt { return *out.fn.stmts[index] }
+
+DeclPrefix :: (out: *Emitter, index: s32, prefix: string) -> bool {
+    if index < 0 || index >= out.fn.stmt_count { return false }
+    statement := Statement(out, index)
+    if statement.kind != .DECL { return false }
+    name := Text(statement.names.name)
+    return name.count > prefix.count && name[:prefix.count] == prefix
+}
+
+DeclName :: (out: *Emitter, index: s32) -> string { return Text(Statement(out, index).names.name) }
+
+IdentNamed :: (out: *Emitter, index: s32, name: string) -> bool {
+    if index < 0 { return false }
+    expr := Expr(out, index)
+    return expr.kind == .IDENT && Text(expr.name) == name
+}
+
+Mentions :: (out: *Emitter, index: s32, name: string) -> bool {
+    if index < 0 { return false }
+    expr := Expr(out, index)
+    if expr.kind == .IDENT && Text(expr.name) == name { return true }
+    if Mentions(out, expr.left, name) || Mentions(out, expr.right, name) || Mentions(out, expr.third, name) { return true }
+    child := expr.first_child
+    while child >= 0 {
+        if Mentions(out, child, name) { return true }
+        child = Expr(out, child).next_sibling
+    }
+    return false
+}
+
+Calls :: (out: *Emitter, index: s32) -> bool {
+    if index < 0 { return false }
+    expr := Expr(out, index)
+    if expr.kind == .CALL { return true }
+    if Calls(out, expr.left) || Calls(out, expr.right) || Calls(out, expr.third) { return true }
+    child := expr.first_child
+    while child >= 0 {
+        if Calls(out, child) { return true }
+        child = Expr(out, child).next_sibling
+    }
+    return false
+}
+
+RangeMentions :: (out: *Emitter, begin: s32, end: s32, name: string) -> bool {
+    for index: begin..end - 1 {
+        statement := Statement(out, index)
+        if Mentions(out, statement.expr_root, name) || Mentions(out, statement.lhs_root, name) { return true }
+    }
+    return false
+}
+
+Base :: (out: *Emitter, index: s32) -> string {
+    at := index
+    while at >= 0 {
+        expr := Expr(out, at)
+        if expr.kind == .IDENT { return Text(expr.name) }
+        if expr.kind != .MEMBER && expr.kind != .POINTER_MEMBER && expr.kind != .INDEX { return "" }
+        at = expr.left
+    }
+    return ""
+}
+
+AddressTaken :: (out: *Emitter, index: s32, name: string) -> bool {
+    if index < 0 { return false }
+    expr := Expr(out, index)
+    if expr.kind == .UNARY && Text(cast(*u8)*expr.op[0]) == "&" && Base(out, ifx expr.right >= 0 then expr.right else expr.left) == name { return true }
+    if AddressTaken(out, expr.left, name) || AddressTaken(out, expr.right, name) || AddressTaken(out, expr.third, name) { return true }
+    child := expr.first_child
+    while child >= 0 {
+        if AddressTaken(out, child, name) { return true }
+        child = Expr(out, child).next_sibling
+    }
+    return false
+}
+
+Assigned :: (out: *Emitter, begin: s32, end: s32, name: string) -> bool {
+    for index: begin..end - 1 {
+        statement := Statement(out, index)
+        if statement.kind == .ASSIGN && Base(out, statement.lhs_root) == name { return true }
+        if AddressTaken(out, statement.expr_root, name) || AddressTaken(out, statement.lhs_root, name) { return true }
+    }
+    return false
+}
+
+Local :: (out: *Emitter, name: string) -> bool {
+    if out.fn.args_text != null && out.fn.args_text[0] != 0 {
+        parameters := ParametersOf(out.fn.args_text)
+        if parameters != null {
+            items := *parameters.items[0]
+            for position: 0..parameters.count - 1 { if Trim(Text(items[position].name)) == name { return true } }
+        }
+    }
+    for index: 0..out.fn.stmt_count - 1 {
+        statement := Statement(out, index)
+        if statement.kind == .DECL && Text(statement.names.name) == name { return true }
+    }
+    return false
+}
+
+Constant :: (out: *Emitter, name: string) -> bool {
+    for index: 0..out.module.define_count - 1 { if Text(*out.module.defines[index].name[0]) == name { return true } }
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if use.module == null { continue }
+        for index: 0..use.module.define_count - 1 { if Text(*use.module.defines[index].name[0]) == name { return true } }
+    }
+    return false
+}
+
+Stable :: (out: *Emitter, index: s32, begin: s32, end: s32) -> bool {
+    if index < 0 { return true }
+    expr := Expr(out, index)
+    if expr.kind == .CALL || expr.kind == .INDEX { return false }
+    if expr.kind == .IDENT {
+        name := Text(expr.name)
+        if Local(out, name) { return !Assigned(out, begin, end, name) }
+        return Constant(out, name)
+    }
+    if !Stable(out, expr.left, begin, end) || !Stable(out, expr.right, begin, end) || !Stable(out, expr.third, begin, end) { return false }
+    child := expr.first_child
+    while child >= 0 {
+        if !Stable(out, child, begin, end) { return false }
+        child = Expr(out, child).next_sibling
+    }
+    return true
+}
+
+Continues :: (out: *Emitter, begin: s32, end: s32, found: *Vec(s32)) {
+    index := begin
+    while index < end {
+        statement := Statement(out, index)
+        if statement.kind == .WHILE || statement.kind == .FOR {
+            index = BlockEnd(out.fn, index, end) + 1
+            continue
+        }
+        if statement.kind == .CONTINUE && statement.target_id == 0 { unused VecPush(<<found, index) }
+        index += 1
+    }
+}
+
+ContinuesFollowStep :: (out: *Emitter, begin: s32, end: s32, name: string) -> bool {
+    found: Vec(s32)
+    defer VecFree(found)
+    Continues(out, begin, end, *found)
+    for index: found[:] {
+        if index == begin { return false }
+        previous := Statement(out, index - 1)
+        if previous.kind != .ASSIGN || !IdentNamed(out, previous.lhs_root, name) { return false }
+    }
+    return true
+}
+
+MatchLoop :: (out: *Emitter, index: s32, end: s32) -> Loop {
+    none: Loop
+    close := BlockEnd(out.fn, index, end)
+    if close >= end { return none }
+    if DeclPrefix(out, index + 1, "loop_view_") && DeclPrefix(out, index + 2, "loop_count_") &&
+       DeclPrefix(out, index + 3, "loop_cursor_") && index + 4 < close && Statement(out, index + 4).kind == .WHILE &&
+       DeclPrefix(out, index + 5, "loop_index_") && index + 6 < close && Statement(out, index + 6).kind == .DECL {
+        head := index + 4
+        tail := BlockEnd(out.fn, head, end)
+        step := tail - 1
+        view := DeclName(out, index + 1)
+        cursor := DeclName(out, index + 3)
+        position := DeclName(out, index + 5)
+        item := Statement(out, index + 6)
+        element := ifx item.expr_root >= 0 then Expr(out, item.expr_root) else null
+        if tail + 1 != close || Statement(out, step).kind != .ASSIGN || !IdentNamed(out, Statement(out, step).lhs_root, cursor) { return none }
+        if element == null || element.kind != .INDEX || !IdentNamed(out, element.left, view) || !IdentNamed(out, element.right, position) { return none }
+        if RangeMentions(out, index + 7, step, view) || RangeMentions(out, index + 7, step, cursor) || RangeMentions(out, index + 7, step, position) { return none }
+        source := Statement(out, index + 1).expr_root
+        collection := source
+        if source >= 0 && Expr(out, source).kind == .SLICE && Expr(out, source).right < 0 && Expr(out, source).third < 0 { collection = Expr(out, source).left }
+        return .{form = LOOP_WALK, close = close, head = head, variable = index + 6, collection = collection, step = step, body_begin = index + 7, body_end = step}
+    }
+    if DeclPrefix(out, index + 1, "range_first_") && DeclPrefix(out, index + 2, "range_last_") &&
+       index + 4 < close && Statement(out, index + 3).kind == .DECL && Statement(out, index + 4).kind == .WHILE {
+        head := index + 4
+        tail := BlockEnd(out.fn, head, end)
+        step := tail - 1
+        first := DeclName(out, index + 1)
+        last := DeclName(out, index + 2)
+        variable := DeclName(out, index + 3)
+        if tail + 1 != close || !IdentNamed(out, Statement(out, index + 3).expr_root, first) { return none }
+        if Statement(out, step).kind != .ASSIGN || !IdentNamed(out, Statement(out, step).lhs_root, variable) { return none }
+        guard := step - 3
+        if guard <= head || Statement(out, guard).kind != .IF || Statement(out, guard + 1).kind != .BREAK || Statement(out, guard + 2).kind != .BLOCK_CLOSE { return none }
+        if RangeMentions(out, head + 1, guard, first) || RangeMentions(out, head + 1, guard, last) { return none }
+        if Assigned(out, head + 1, guard, variable) { return none }
+        return .{form = LOOP_COUNT, close = close, head = head, variable = index + 3, collection = Statement(out, index + 1).expr_root,
+                 last = Statement(out, index + 2).expr_root, step = step, body_begin = head + 1, body_end = guard}
+    }
+    if index + 2 < close && Statement(out, index + 1).kind == .DECL && Statement(out, index + 2).kind == .WHILE {
+        head := index + 2
+        tail := BlockEnd(out.fn, head, end)
+        step := tail - 1
+        variable := DeclName(out, index + 1)
+        if tail + 1 != close || step <= head || Statement(out, step).kind != .ASSIGN || !IdentNamed(out, Statement(out, step).lhs_root, variable) { return none }
+        begin := head + 1
+        finish := step
+        if Statement(out, begin).kind == .BLOCK_OPEN && BlockEnd(out.fn, begin, end) == step - 1 {
+            begin += 1
+            finish -= 1
+        }
+        if !ContinuesFollowStep(out, begin, finish, variable) { return none }
+        return .{form = LOOP_STEP, close = close, head = head, variable = index + 1, step = step, body_begin = begin, body_end = finish}
+    }
+    return none
+}
+
+Skip :: (out: *Emitter, index: s32) -> bool {
+    for skipped: out.skipped[:] { if skipped == index { return true } }
+    return false
+}
+
+StepCopies :: (out: *Emitter, loop: Loop) {
+    found: Vec(s32)
+    defer VecFree(found)
+    Continues(out, loop.body_begin, loop.body_end, *found)
+    for index: found[:] { unused VecPush(out.skipped, index - 1) }
+}
+
+StepText :: (out: *Emitter, step: s32) {
+    statement := Statement(out, step)
+    op := Text(cast(*u8)*statement.assignment_op[0])
+    if op == "" { op = "=" }
+    Emit(out, statement.lhs_root, "", PREC_POSTFIX)
+    Put(out, " ")
+    Put(out, op)
+    Put(out, " ")
+    Emit(out, statement.expr_root, LhsType(out, statement), PREC_CONDITIONAL)
+}
+
+ForLoop :: (out: *Emitter, loop: Loop) {
+    variable := Statement(out, loop.variable)
+    name := Text(variable.names.name)
+    type := Text(variable.type)
+    unused VecPush(out.loops, -1)
+    if loop.form == LOOP_WALK {
+        Indent(out)
+        Put(out, "for (const ")
+        Put(out, name)
+        Put(out, " of ")
+        Emit(out, loop.collection, "", PREC_CONDITIONAL)
+        Put(out, ") {\n")
+    } else if loop.form == LOOP_COUNT {
+        last := Expr(out, loop.last)
+        hoisted := !Stable(out, loop.last, loop.body_begin, loop.body_end)
+        bound := ""
+        if hoisted {
+            builder: Vec(u8)
+            BuilderAppend(builder, name)
+            BuilderAppend(builder, "_last")
+            bound = BuilderFinish(builder)
+            if Local(out, bound) { Gap(out, variable.span, CString("loop bound name")); return }
+            Indent(out)
+            Put(out, "let ")
+            Put(out, bound)
+            Put(out, ": ")
+            Type(out, type, variable.span)
+            Put(out, " = ")
+            Emit(out, loop.last, type, PREC_CONDITIONAL)
+            Put(out, ";\n")
+        }
+        Indent(out)
+        Put(out, "for (let ")
+        Put(out, name)
+        Put(out, ": ")
+        Type(out, type, variable.span)
+        Put(out, " = ")
+        Emit(out, loop.collection, type, PREC_CONDITIONAL)
+        Put(out, "; ")
+        Put(out, name)
+        if hoisted {
+            Put(out, " <= ")
+            Put(out, bound)
+        } else if last.kind == .BINARY && Text(cast(*u8)*last.op[0]) == "-" && last.right >= 0 &&
+                  Expr(out, last.right).kind == .INT && Text(Expr(out, last.right).text) == "1" {
+            Put(out, " < ")
+            Emit(out, last.left, type, PREC_RELATION + 1)
+        } else {
+            Put(out, " <= ")
+            Emit(out, loop.last, type, PREC_RELATION + 1)
+        }
+        Put(out, "; ")
+        Put(out, name)
+        Put(out, " += 1n) {\n")
+    } else {
+        StepCopies(out, loop)
+        Indent(out)
+        Put(out, "for (let ")
+        Put(out, name)
+        Put(out, ": ")
+        Type(out, type, variable.span)
+        Put(out, " = ")
+        if variable.expr_root >= 0 { Emit(out, variable.expr_root, type, PREC_CONDITIONAL) } else { Zero(out, type, variable.span) }
+        Put(out, "; ")
+        Emit(out, Statement(out, loop.head).expr_root, "bool", PREC_CONDITIONAL)
+        Put(out, "; ")
+        StepText(out, loop.step)
+        Put(out, ") {\n")
+    }
+    out.depth += 1
+    Sequence(out, loop.body_begin, loop.body_end)
+    out.depth -= 1
+    Line(out, "}")
+    unused VecResize(out.loops, out.loops.count - 1)
+}
+
+LoopStep :: (out: *Emitter, head: s32, close: s32) -> s32 {
+    loop_id := Statement(out, head).loop_id
+    if loop_id == 0 { return -1 }
+    index := close - 1
+    while index > head {
+        statement := Statement(out, index)
+        if statement.kind == .ASSIGN && statement.for_step == loop_id { return index }
+        index -= 1
+    }
+    return -1
+}
+
+Sequence :: (out: *Emitter, begin: s32, end: s32) {
+    index := begin
+    while index < end && !out.failed {
+        statement := *out.fn.stmts[index]
+        if Skip(out, index) {
+            index += 1
+            continue
+        }
+        if statement.kind == .DECL {
+            type := Text(statement.type)
+            Indent(out)
+            Put(out, "let ")
+            Put(out, Text(statement.names.name))
+            Put(out, ": ")
+            Type(out, type, statement.span)
+            Put(out, " = ")
+            if statement.expr_root >= 0 { Emit(out, statement.expr_root, type, PREC_CONDITIONAL) }
+            else { Zero(out, type, statement.span) }
+            Put(out, ";\n")
+        } else if statement.kind == .ASSIGN {
+            Assign(out, statement)
+        } else if statement.kind == .EXPR {
+            Indent(out)
+            Emit(out, statement.expr_root, "", PREC_CONDITIONAL)
+            Put(out, ";\n")
+        } else if statement.kind == .UNUSED {
+            Indent(out)
+            Emit(out, statement.expr_root, "", PREC_CONDITIONAL)
+            Put(out, ";\n")
+        } else if statement.kind == .RETURN {
+            Indent(out)
+            if statement.expr_root >= 0 {
+                Put(out, "return ")
+                Emit(out, statement.expr_root, Text(*out.fn.return_type[0]), PREC_CONDITIONAL)
+                Put(out, ";\n")
+            } else {
+                Put(out, "return;\n")
+            }
+        } else if statement.kind == .BREAK {
+            if statement.target_id != 0 { Gap(out, statement.span, CString("labelled break")) }
+            Line(out, "break;")
+        } else if statement.kind == .CONTINUE {
+            if statement.target_id != 0 { Gap(out, statement.span, CString("labelled continue")) }
+            if out.loops.count > 0 && out.loops[out.loops.count - 1] >= 0 {
+                Indent(out)
+                StepText(out, out.loops[out.loops.count - 1])
+                Put(out, ";\n")
+            }
+            Line(out, "continue;")
+        } else if statement.kind == .IF {
+            index = If(out, index, end, false)
+        } else if statement.kind == .WHILE {
+            close := BlockEnd(out.fn, index, end)
+            unused VecPush(out.loops, LoopStep(out, index, close))
+            Indent(out)
+            Put(out, "while (")
+            Emit(out, statement.expr_root, "bool", PREC_CONDITIONAL)
+            Put(out, ") {\n")
+            out.depth += 1
+            Sequence(out, index + 1, close)
+            out.depth -= 1
+            Line(out, "}")
+            unused VecResize(out.loops, out.loops.count - 1)
+            index = close
+        } else if statement.kind == .BLOCK_OPEN {
+            loop := MatchLoop(out, index, end)
+            if loop.form != 0 {
+                ForLoop(out, loop)
+                index = loop.close + 1
+                continue
+            }
+            close := BlockEnd(out.fn, index, end)
+            Line(out, "{")
+            out.depth += 1
+            Sequence(out, index + 1, close)
+            out.depth -= 1
+            Line(out, "}")
+            index = close
+        } else if statement.kind == .BLOCK_CLOSE {
+        } else {
+            Gap(out, statement.span, CString("this statement kind"))
+        }
+        index += 1
+    }
+}
+
+If :: (out: *Emitter, index: s32, end: s32, chained: bool) -> s32 {
+    statement := *out.fn.stmts[index]
+    close := BlockEnd(out.fn, index, end)
+    if !chained { Indent(out) }
+    Put(out, "if (")
+    Emit(out, statement.expr_root, "bool", PREC_CONDITIONAL)
+    Put(out, ") {\n")
+    out.depth += 1
+    Sequence(out, index + 1, close)
+    out.depth -= 1
+    if close + 1 < end && out.fn.stmts[close + 1].kind == .IF && out.fn.stmts[close + 1].is_else != 0 {
+        next := close + 1
+        Indent(out)
+        if out.fn.stmts[next].expr_root >= 0 {
+            Put(out, "} else ")
+            return If(out, next, end, true)
+        }
+        Put(out, "} else {\n")
+        tail := BlockEnd(out.fn, next, end)
+        out.depth += 1
+        Sequence(out, next + 1, tail)
+        out.depth -= 1
+        Line(out, "}")
+        return tail
+    }
+    Line(out, "}")
+    return close
+}
+
+DefaultValue :: (function: *IR.ZirFunction, name: string) -> string {
+    if function.default_args_text == null || function.default_args_text[0] == 0 { return "" }
+    parameters := ParametersOf(function.default_args_text)
+    if parameters == null { return "" }
+    items := *parameters.items[0]
+    for position: 0..parameters.count - 1 {
+        if Trim(Text(items[position].name)) != name || items[position].default_value == null { continue }
+        return Trim(Text(items[position].default_value))
+    }
+    return ""
+}
+
+Function :: (out: *Emitter, function: *IR.ZirFunction) {
+    if function.is_template != 0 { Gap(out, function.span, CString("generic procedure")); return }
+    if function.is_extern != 0 { Gap(out, function.span, CString("foreign procedure")); return }
+    program_export := function.export_symbol[0] != 0 || function.exported != 0
+    out.fn = function
+    if function.is_file_private == 0 { Put(out, "export ") }
+    Put(out, "function ")
+    Put(out, Text(*function.name[0]))
+    Put(out, "(")
+    if function.args_text != null && function.args_text[0] != 0 {
+        parameters := ParametersOf(function.args_text)
+        if parameters == null { Gap(out, function.span, CString("parameter list")); return }
+        items := *parameters.items[0]
+        for position: 0..parameters.count - 1 {
+            if position > 0 { Put(out, ", ") }
+            if items[position].is_using != 0 { Gap(out, function.span, CString("using parameter")); return }
+            name := Trim(Text(items[position].name))
+            type := Text(items[position].type)
+            Put(out, name)
+            Put(out, ": ")
+            Type(out, type, function.span)
+            fallback := DefaultValue(function, name)
+            if fallback != "" {
+                Put(out, " = ")
+                if !GlobalLiteral(out, fallback, Trim(type)) { Gap(out, function.span, CString("default parameter value")); return }
+            }
+        }
+    }
+    Put(out, "): ")
+    result := Text(*function.return_type[0])
+    Type(out, ifx result == "" then "void" else result, function.span)
+    Put(out, " {\n")
+    out.depth = 1
+    Sequence(out, 0, function.stmt_count)
+    out.depth = 0
+    Put(out, "}\n")
+    if program_export {
+        name := Text(*function.name[0])
+        symbol := ifx function.export_symbol[0] != 0 then Text(*function.export_symbol[0]) else name
+        out.program_export = true
+        Put(out, "export declare const ")
+        Put(out, name)
+        Put(out, "Export: ProgramExport<typeof ")
+        Put(out, name)
+        Put(out, ", \"")
+        Put(out, symbol)
+        Put(out, "\">;\n")
+    }
+}
+
+NameStart :: (byte: u8) -> bool { return byte == #char "_" || (byte >= #char "a" && byte <= #char "z") || (byte >= #char "A" && byte <= #char "Z") }
+
+NamePart :: (byte: u8) -> bool { return NameStart(byte) || (byte >= #char "0" && byte <= #char "9") || byte == #char "." }
+
+ConstantExpression :: (text: string) -> bool {
+    named := false
+    for byte: text {
+        if NamePart(byte) { if NameStart(byte) { named = true }; continue }
+        if byte == #char " " || byte == #char "+" || byte == #char "-" || byte == #char "*" ||
+           byte == #char "/" || byte == #char "%" || byte == #char "(" || byte == #char ")" { continue }
+        return false
+    }
+    return named
+}
+
+ConstantText :: (out: *Emitter, text: string) {
+    index: s64 = 0
+    while index < text.count {
+        byte := text[index]
+        if NameStart(byte) {
+            start := index
+            while index < text.count && NamePart(text[index]) { index += 1 }
+            name := text[start:index]
+            Use(out, name)
+            Put(out, name)
+            continue
+        }
+        if byte >= #char "0" && byte <= #char "9" {
+            start := index
+            real := false
+            while index < text.count && NamePart(text[index]) {
+                if text[index] == #char "." { real = true }
+                index += 1
+            }
+            Put(out, text[start:index])
+            if !real { Put(out, "n") }
+            continue
+        }
+        Put(out, text[index:index + 1])
+        index += 1
+    }
+}
+
+LiteralParser :: struct {
+    text: string
+    at: s64
+}
+
+SkipSpace :: (parser: *LiteralParser) {
+    while parser.at < parser.text.count {
+        byte := parser.text[parser.at]
+        if byte != #char " " && byte != #char "\n" && byte != #char "\t" && byte != #char "\r" { break }
+        parser.at += 1
+    }
+}
+
+ElementType :: (type: string) -> string {
+    if type.count == 0 || type[0] != #char "[" { return "" }
+    close := TypeTail(type)
+    if close < 0 { return "" }
+    return Trim(type[close + 1:])
+}
+
+LiteralValue :: (out: *Emitter, parser: *LiteralParser, type: string) -> bool {
+    SkipSpace(parser)
+    if parser.at >= parser.text.count { return false }
+    byte := parser.text[parser.at]
+    if byte == #char "\"" {
+        start := parser.at
+        parser.at += 1
+        while parser.at < parser.text.count && parser.text[parser.at] != #char "\"" {
+            if parser.text[parser.at] == #char "\\" { parser.at += 1 }
+            parser.at += 1
+        }
+        if parser.at >= parser.text.count { return false }
+        parser.at += 1
+        Put(out, parser.text[start:parser.at])
+        return true
+    }
+    if byte == #char "." && parser.at + 1 < parser.text.count && parser.text[parser.at + 1] == #char "[" {
+        parser.at += 2
+        element := ElementType(type)
+        Put(out, "[")
+        first := true
+        while true {
+            SkipSpace(parser)
+            if parser.at >= parser.text.count { return false }
+            if parser.text[parser.at] == #char "]" { parser.at += 1; break }
+            if !first { Put(out, ", ") }
+            first = false
+            if !LiteralValue(out, parser, element) { return false }
+            SkipSpace(parser)
+            if parser.at < parser.text.count && parser.text[parser.at] == #char "," { parser.at += 1 }
+        }
+        Put(out, "]")
+        return true
+    }
+    start := parser.at
+    if byte == #char "-" { parser.at += 1 }
+    while parser.at < parser.text.count && NamePart(parser.text[parser.at]) { parser.at += 1 }
+    token := parser.text[start:parser.at]
+    if token == "" || token == "-" { return false }
+    if token == "true" || token == "false" { Put(out, token); return true }
+    if IntegerLiteral(token) {
+        Put(out, token)
+        if !FloatType(type) { Put(out, "n") }
+        return true
+    }
+    if FloatLiteral(token) { Put(out, token); return true }
+    if token[0] == #char "-" || !NameStart(token[0]) { return false }
+    Put(out, Reference(out, token))
+    return true
+}
+
+GlobalLiteral :: (out: *Emitter, text: string, type: string) -> bool {
+    parser := LiteralParser.{text = text}
+    if !LiteralValue(out, *parser, type) { return false }
+    SkipSpace(*parser)
+    return parser.at == parser.text.count
+}
+
+Define :: (out: *Emitter, define: *IR.ZirDefine) {
+    value := Trim(Text(define.value))
+    if define.is_file_private == 0 { Put(out, "export ") }
+    Put(out, "const ")
+    Put(out, Text(*define.name[0]))
+    if IntegerLiteral(value) {
+        Put(out, " = ")
+        Put(out, value)
+        Put(out, "n;\n")
+    } else if FloatLiteral(value) {
+        Put(out, " = ")
+        Put(out, value)
+        Put(out, ";\n")
+    } else if value.count >= 2 && value[0] == #char "\"" {
+        Put(out, ": string = ")
+        Put(out, value)
+        Put(out, ";\n")
+    } else if ConstantExpression(value) {
+        Put(out, " = ")
+        ConstantText(out, value)
+        Put(out, ";\n")
+    } else if !out.failed {
+        Diagnostic(define.span, CString("zir_ts.native_source"), CString("not yet expressible in native TypeScript: constant %s = %s"), *define.name[0], define.value)
+        out.failed = true
+    }
+}
+
+ProcedureType :: (out: *Emitter, type: *IR.ZirType) {
+    if type.is_c_call != 0 { Gap(out, type.span, CString("C callback type")); return }
+    if type.is_file_private == 0 { Put(out, "export ") }
+    Put(out, "type ")
+    Put(out, Text(*type.name[0]))
+    Put(out, " = (")
+    body := Trim(Text(*type.body[0]))
+    if body.count > 0 {
+        parameters := ParametersOf(*type.body[0])
+        if parameters == null { Gap(out, type.span, CString("procedure type parameters")); return }
+        items := *parameters.items[0]
+        for position: 0..parameters.count - 1 {
+            if position > 0 { Put(out, ", ") }
+            Put(out, Trim(Text(items[position].name)))
+            Put(out, ": ")
+            Type(out, Text(items[position].type), type.span)
+        }
+    }
+    Put(out, ") => ")
+    result := Text(*type.procedure_return_type[0])
+    Type(out, ifx result == "" then "void" else result, type.span)
+    Put(out, ";\n")
+}
+
+TypeParameters :: (out: *Emitter, text: string) -> bool {
+    Put(out, "<")
+    start: s64 = 0
+    for index: 0..text.count {
+        if index < text.count && text[index] != #char "," { continue }
+        name := Trim(text[start:index])
+        if name.count == 0 { return false }
+        for byte: name { if !NamePart(byte) || byte == #char "." { return false } }
+        if start > 0 { Put(out, ", ") }
+        Put(out, name)
+        start = index + 1
+    }
+    Put(out, ">")
+    return true
+}
+
+Record :: (out: *Emitter, type: *IR.ZirType) {
+    if type.is_enum != 0 { Enum(out, type); return }
+    if type.is_union != 0 { Gap(out, type.span, CString("union declaration")); return }
+    if type.is_procedure_type != 0 { ProcedureType(out, type); return }
+    if type.is_synthetic_application != 0 || type.is_type_instance != 0 || type.is_results != 0 || type.template_args[0] != 0 { return }
+    if type.is_file_private == 0 { Put(out, "export ") }
+    Put(out, "interface ")
+    Put(out, Text(*type.name[0]))
+    if type.template_params[0] != 0 && !TypeParameters(out, Text(*type.template_params[0])) {
+        Gap(out, type.span, CString("generic record parameters"))
+        return
+    }
+    Put(out, " {\n")
+    offset: usize = 0
+    field: IR.ZirTypeField
+    while TypeNextField(type, *offset, *field) != 0 {
+        if field.is_using != 0 { Gap(out, type.span, CString("using field")); return }
+        Put(out, "    ")
+        Put(out, Text(*field.name[0]))
+        Put(out, ": ")
+        Type(out, Text(*field.type[0]), type.span)
+        Put(out, ";\n")
+    }
+    Put(out, "}\n")
+}
+
+Specifier :: (out: *Emitter, module: *IR.ZirModule) {
+    if module.standard_name[0] != 0 {
+        Put(out, "std/")
+        Put(out, Text(*module.standard_name[0]))
+        return
+    }
+    name := Text(*module.name[0])
+    for byte, index: name {
+        if byte == #char "_" && index + 1 < name.count && name[index + 1] == #char "_" {
+            Put(out, name[:index])
+            Put(out, "/")
+            Put(out, name[index + 2:])
+            return
+        }
+    }
+    Put(out, name)
+}
+
+Imports :: (out: *Emitter) {
+    if out.program_export { Put(out, "import type { ProgramExport } from \"ziran:contracts\";\n") }
+    if out.zero { Put(out, "import { nativeZero } from \"ziran:contracts\";\n") }
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if use.module == null { continue }
+        if use.open || use.named || use.synthetic {
+            if use.names.count == 0 { continue }
+            Put(out, "import { ")
+            for name, index: use.names[:] {
+                if index > 0 { Put(out, ", ") }
+                Put(out, name)
+            }
+            Put(out, " } from \"")
+        } else {
+            Put(out, "import * as ")
+            Put(out, Text(*use.source.name[0]))
+            Put(out, " from \"")
+        }
+        Specifier(out, use.module)
+        Put(out, "\";\n")
+    }
+}
+
+Hidden :: (name: string) -> bool { return name.count > 1 && name[0] == #char "_" && name[1] == #char "_" }
+
+Body :: (out: *Emitter) {
+    module := out.module
+    for index: 0..module.define_count - 1 {
+        if out.failed { return }
+        Define(out, *module.defines[index])
+    }
+    for index: 0..module.type_count - 1 {
+        if out.failed { return }
+        Record(out, *module.types[index])
+    }
+    for index: 0..module.global_count - 1 {
+        global := *module.globals[index]
+        name := Text(*global.name[0])
+        type := Text(*global.type[0])
+        initial := ""
+        if global.init != null && global.init[0] != 0 { initial = Trim(Text(global.init)) }
+        if global.is_file_private == 0 { Put(out, "export ") }
+        Put(out, "let ")
+        Put(out, name)
+        Put(out, ": ")
+        Type(out, type, global.span)
+        Put(out, " = ")
+        if initial == "" { Zero(out, type, global.span) }
+        else if !GlobalLiteral(out, initial, type) { Gap(out, global.span, CString("global initializer")); return }
+        Put(out, ";\n")
+    }
+    for index: 0..module.function_count - 1 {
+        if out.failed { return }
+        function := *module.functions[index]
+        if function.is_global_initializer != 0 || function.is_specialization != 0 || Hidden(Text(*function.name[0])) { continue }
+        Function(out, function)
+    }
+}
+
+#scope_export
+
+EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
+    out := Emitter.{module = module}
+    for index: 0..module.import_count - 1 {
+        source := *module.imports[index]
+        name := Text(*source.name[0])
+        if source.kind == .EXTERN { continue }
+        named := source.kind == .MODULE && Converted(name)
+        if source.kind == .MODULE && Hidden(name) && !named { continue }
+        use := ImportUse.{source = source, module = cast(*IR.ZirModule)source.resolved_module, open = source.kind == .OPEN, named = named}
+        if !VecPush(out.imports, use) { return false }
+    }
+    Body(*out)
+    if out.failed { return false }
+    out.file = file
+    Imports(*out)
+    blank := out.zero || out.program_export
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if use.module != null && (!use.open && !use.named && !use.synthetic || use.names.count > 0) { blank = true; break }
+    }
+    if blank { Put(*out, "\n") }
+    Body(*out)
+    return !out.failed
+}

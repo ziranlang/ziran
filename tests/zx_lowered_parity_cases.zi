@@ -383,6 +383,112 @@ console.log(input.field0000000000[0], result.field0000000000.field0000000000[0],
     result.field0000000001.field0000000000[0], result.field0000000002);
 JS
 
+TypeScriptSourceModule :: #string ZIRAN
+HOURS :: 24
+Activity :: struct {
+    counts: [HOURS]s32
+    total: s32
+}
+AddHour :: (activity: *Activity, minute: s32) {
+    if minute < 1 || minute > 1440 {
+        return
+    }
+    hour := (minute - 1) / 60
+    activity.counts[hour] += 1
+    activity.total += 1
+}
+Busiest :: (activity: Activity) -> s32 {
+    best: s32 = 0
+    for hour: cast(s32)0..HOURS - 1 {
+        if activity.counts[hour] > activity.counts[best] {
+            best = hour
+        }
+    }
+    return best
+}
+ZIRAN
+
+TypeScriptSourceDriver :: #string ZIRAN
+H :: #import "hours"
+main :: () -> s32 {
+    activity: H.Activity
+    H.AddHour(*activity, 61)
+    H.AddHour(*activity, 125)
+    H.AddHour(*activity, 70)
+    print("% % %\n", activity.total, activity.counts[1], H.Busiest(activity))
+    return 0
+}
+ZIRAN
+
+TypeScriptSourceConvert :: (test: *NativeTest, tools: string, ts2zi: string, api: string, root: string, output: string) {
+    config := CheckPath(root, "tsconfig.json")
+    unused NativeWrite(test, config, "{\"compilerOptions\":{\"target\":\"es2022\",\"module\":\"esnext\",\"moduleResolution\":\"bundler\",\"strict\":true},\"files\":[\"hours.ts\"]}\n")
+    convert := string.[ts2zi, "--out", output, "--check-tool", CheckPath(tools, "zi2zir"), "--native-globals", CheckPath(api, "native.d.ts"),
+        "--api-tool", CheckPath(tools, "zi-api"), "--module-path", root, "--native-target", "zx", "--project", config]
+    unused NativeRun(test, convert[:])
+}
+
+TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32 {
+    work := TextDetach(CreateTemporaryDirectory(test.work, "source-pair-"))
+    if !NativeAssert(test, work != "", "cannot create TypeScript source pair directory") { return 1 }
+    defer { unused RemoveTree(work) }
+    std := CheckPath(test.repo, "std")
+    original := CheckPath(work, "original")
+    authored := CheckPath(work, "authored")
+    again := CheckPath(work, "again")
+    api := CheckPath(work, "api")
+    first := CheckPath(work, "first")
+    second := CheckPath(work, "second")
+    if !NativeAssert(test, CreateDirectories(authored) && CreateDirectories(again), "cannot create TypeScript source pair output directories") { return 1 }
+    unused NativeWrite(test, CheckPath(original, "hours.zi"), TypeScriptSourceModule)
+    declarations := string.[CheckPath(tools, "zi-api"), "--typescript", "--out", api, "--root", std, CheckPath(std, "option.zi")]
+    unused NativeRun(test, declarations[:])
+    exported := string.[CheckPath(tools, "zi2ts"), "--root", original, "--module-path", std, "--module", "hours",
+        "-o", CheckPath(authored, "hours.ts"), CheckPath(original, "hours.zi")]
+    unused NativeRun(test, exported[:])
+    TypeScriptSourceConvert(test, tools, ts2zi, api, authored, first)
+    if test.failed { return 1 }
+    expected := TypeScriptPairBehavior(test, original, TypeScriptSourceDriver)
+    recovered := TypeScriptPairBehavior(test, first, TypeScriptSourceDriver)
+    if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == recovered.output &&
+        expected.output == "3 2 1\n", "zi2ts native source changed the module behavior") { return 1 }
+    exported[2] = first
+    exported[8] = CheckPath(again, "hours.ts")
+    exported[9] = CheckPath(first, "hours.zi")
+    unused NativeRun(test, exported[:])
+    TypeScriptSourceConvert(test, tools, ts2zi, api, again, second)
+    if test.failed { return 1 }
+    if !NativeAssert(test, NativeRead(test, CheckPath(authored, "hours.ts")) == NativeRead(test, CheckPath(again, "hours.ts")) &&
+        NativeRead(test, CheckPath(first, "hours.zi")) == NativeRead(test, CheckPath(second, "hours.zi")),
+        "zi2ts native source and ts2zi did not reach a fixpoint") { return 1 }
+    print("zi2ts native source and ts2zi pair kept the module behavior and reached a TypeScript and Ziran fixpoint\n")
+    return 0
+}
+
+TypeScriptIntegersSource :: #string ZIRAN
+#scope_export
+Calculate :: (a: s64, b: u64, c: s8, d: u8) -> s64 {
+    high := a + cast(s64)1
+    low := c + cast(s8)1
+    bits := d ^ cast(u8)255
+    mask: s64 = -1
+    return high + cast(s64)low + cast(s64)bits + cast(s64)b + mask
+}
+ZIRAN
+
+TypeScriptIntegersDriver :: #string ZIRAN
+S :: #import "scalar"
+main :: () -> s32 {
+    print("% %\n", S.Calculate(9223372036854775807, 18446744073709551615, 127, 254), S.Calculate(-12, 5, -1, 0))
+    return 0
+}
+ZIRAN
+
+TypeScriptIntegersNode :: #string JS
+const {Calculate} = require('./js/scalar.js');
+console.log(Calculate(9223372036854775807n, 18446744073709551615n, 127n, 254n).toString(), Calculate(-12n, 5n, -1n, 0n).toString());
+JS
+
 TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
     scalar := TypeScriptPairCase.{
         "scalar", "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n",
@@ -392,18 +498,23 @@ TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: st
     aggregate := TypeScriptPairCase.{
         "record and fixed array", TypeScriptAggregateSource, TypeScriptAggregateNative, TypeScriptAggregateRecovered, TypeScriptAggregateNode
     }
-    if TypeScriptPair(test, tools, tsgo, ts2zi, scalar) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, aggregate) != 0 { return 1 }
-    source := CheckPath(test.work, "wide.zi")
-    output := CheckPath(test.work, "wide.ts")
-    unused NativeWrite(test, source, "#scope_export\nWide :: (value: s64) -> s64 { return value }\n")
+    integers := TypeScriptPairCase.{
+        "native-width integers", TypeScriptIntegersSource, TypeScriptIntegersDriver, TypeScriptIntegersDriver, TypeScriptIntegersNode
+    }
+    if TypeScriptPair(test, tools, tsgo, ts2zi, scalar) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, aggregate) != 0 ||
+        TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 { return 1 }
+    if TypeScriptSourcePair(test, tools, ts2zi) != 0 { return 1 }
+    source := CheckPath(test.work, "shift.zi")
+    output := CheckPath(test.work, "shift.ts")
+    unused NativeWrite(test, source, "#scope_export\nShift :: (value: s64) -> s64 { return value << 2 }\n")
     rejected := string.[CheckPath(tools, "zi2ts"), "--roundtrip", "--diagnostics=json", "--root", test.work,
-        "--export", "wide:Wide", "-o", output, source]
+        "--export", "shift:Shift", "-o", output, source]
     missing := string.["test", "!", "-e", output]
     result := NativeInvoke(test, rejected[:])
     if !NativeAssert(test, result.code != 0 && TextContains(result.error, "zir_ts.roundtrip") &&
-        TextContains(result.error, "value_type") && NativeInvoke(test, missing[:]).code == 0,
-        "pair gate did not report the fixed-width integer exclusion") { return 1 }
-    print("zi2ts pair excludes native-width integer exports with zir_ts.roundtrip (value_type)\n")
+        TextContains(result.error, "instruction") && NativeInvoke(test, missing[:]).code == 0,
+        "pair gate did not report the fixed-width shift exclusion") { return 1 }
+    print("zi2ts pair excludes fixed-width shifts with zir_ts.roundtrip (instruction)\n")
     return 0
 }
 

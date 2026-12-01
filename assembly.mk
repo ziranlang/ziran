@@ -83,14 +83,15 @@ $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NA
 	done; $(CC) -r -nostdlib -o $@ $$objects
 
 ZI2TS_C := $(BUILD_DIR)/zi2ts-c
-ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler_ts_backend.zi cmd/compiler_ts_runtime.zi cmd/compiler_lir_regions.zi
+ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler_ts_backend.zi cmd/compiler_ts_runtime.zi cmd/compiler_lir_regions.zi \
+    cmd/compiler_ts_source.zi
 $(ZI2TS_C)/.generated: $(ZI2TS_SOURCES) cmd/compiler_cli.zi $(ASSEMBLY_C)/.generated $(BIN_DIR)/zi2c
 	$(BIN_DIR)/zi2c --entry zi2ts:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2TS_C) cmd/zi2ts.zi
 	touch $@
 $(ZI2TS_C)/%.c: $(ZI2TS_C)/.generated
 	@test -f $@
 
-$(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c compiler_ts_backend.c compiler_lir_regions.c) \
+$(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c compiler_ts_backend.c compiler_lir_regions.c compiler_ts_source.c) \
     $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a | $(BIN_DIR)
 	$(NICE) $(CC) $(CFLAGS) -I$(ZI2TS_C) -I$(ASSEMBLY_C) -o $@ $^ $(RUNTIME_LIBS)
 	chmod 755 $@

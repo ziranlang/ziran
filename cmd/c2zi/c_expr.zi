@@ -1355,7 +1355,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         if CField(c, value, "name") != "sizeof" { CUnsupported(c, value, "c2zi.expression.type-trait"); return }
         spelling := CUnqualifiedSpelling(CTypeSpelling(c, CMember(c, value, "argType")))
         if spelling == "" { spelling = CUnqualifiedSpelling(CTypeName(c, child)) }
-        size := CSize(c, CType(c, spelling))
+        size, _ := CTypeLayout(c, CType(c, spelling))
         if size <= 0 { CFail(c, value, "c2zi.sizeof.type", spelling); return }
         literal: Vec(u8)
         BuilderPrint(*literal, "%", size)

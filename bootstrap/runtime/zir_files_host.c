@@ -302,6 +302,32 @@ int CompilerFileSeek(FILE *file, int64_t offset, int origin)
 
 /* The device and inode of PATH and whether it is a regular file: 0, 1 when
  * nothing is there, or -1 for another failure. */
+int S15FileVersion(const char *path, uint64_t *fields)
+{
+#ifdef _WIN32
+    (void)path; (void)fields;
+    return 0;
+#else
+    struct stat info;
+    if(stat(path, &info) != 0 || !S_ISREG(info.st_mode)) return 0;
+    fields[0] = (uint64_t)info.st_dev;
+    fields[1] = (uint64_t)info.st_ino;
+    fields[2] = (uint64_t)info.st_size;
+#if defined(__APPLE__)
+    fields[3] = (uint64_t)info.st_mtimespec.tv_sec;
+    fields[4] = (uint64_t)info.st_mtimespec.tv_nsec;
+    fields[5] = (uint64_t)info.st_ctimespec.tv_sec;
+    fields[6] = (uint64_t)info.st_ctimespec.tv_nsec;
+#else
+    fields[3] = (uint64_t)info.st_mtim.tv_sec;
+    fields[4] = (uint64_t)info.st_mtim.tv_nsec;
+    fields[5] = (uint64_t)info.st_ctim.tv_sec;
+    fields[6] = (uint64_t)info.st_ctim.tv_nsec;
+#endif
+    return 1;
+#endif
+}
+
 int S15FileIdentity(const char *path, uint64_t *device, uint64_t *inode, int *regular)
 {
     struct stat info;

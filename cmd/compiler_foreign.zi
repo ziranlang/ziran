@@ -86,6 +86,7 @@ ExecI386Close :: (cache: *void) #foreign compiler "ExecI386Close";
 FcntlCloexec :: (descriptor: s32, command: s32, value: ..any) -> s32 #foreign libc "fcntl";
 FileError :: (file: *void) -> s32 #foreign libc "ferror";
 FileIdentity :: (path: *u8, device: *u64, inode: *u64, regular: *s32) -> s32 #foreign compiler "S15FileIdentity";
+FileVersion :: (path: *u8, fields: *u64) -> s32 #foreign compiler "S15FileVersion";
 FinishEdit :: (edit: *u8, formatted: string, apply: s32) -> s32 #foreign compiler "ZiranEditFinish";
 FlagClear :: (flag: *void) #foreign compiler "S15FlagClear";
 FlagTake :: (flag: *void) -> s32 #foreign compiler "S15FlagTake";

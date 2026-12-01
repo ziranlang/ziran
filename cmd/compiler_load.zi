@@ -2095,6 +2095,7 @@ frontend_cache_entry_kind :: (name: *u8) -> s32 {
     suffix := cast(*u8)(cast(usize)name + cast(usize)64)
     if strcmp(suffix, ParserCString(".zfc")) == 0 { return 1 }
     if strcmp(suffix, ParserCString(".meta")) == 0 { return 2 }
+    if strcmp(suffix, ParserCString(".exe")) == 0 { return 3 }
     return 0
 }
 
@@ -2111,7 +2112,9 @@ frontend_cache_entry_age :: (directory: *void, name: *u8, now: s64, bytes: *u64,
     unused memcpy(cast(*void)paired, cast(*void)name, cast(usize)64)
     copy_text(cast(*u8)(cast(usize)paired + cast(usize)64), cast(usize)6, extension)
     other_bytes: u64 = 0
-    if CompilerDirectoryFileUsage(directory, paired, *accessed, *modified, *other_bytes) != 0 {
+    if kind == 3 {
+        paired[0] = 0
+    } else if CompilerDirectoryFileUsage(directory, paired, *accessed, *modified, *other_bytes) != 0 {
         if kind == 2 { return -1 }
         if accessed > last_used { last_used = accessed }
         if modified > last_used { last_used = modified }
@@ -2219,15 +2222,86 @@ frontend_cache_enabled :: () -> s32 {
 // The toolchain executable is hashed once per process: every module key
 // includes it, and hashing megabytes per module would cost more than the
 // parse the cache saves.
+frontend_cache_executable_name :: (path: *u8, name: *CacheHex) -> s32 {
+    fields: [7]u64
+    if FileVersion(path, *fields[0]) == 0 { return 0 }
+    hash: CacheHash
+    digest: CacheDigest
+    Sha256Begin(cast(*void)*hash)
+    cache_hash_text(*hash, ParserCString("ziran-frontend-executable/1"))
+    Sha256Add(cast(*void)*hash, cast(*u8)*fields[0], size_of([7]u64))
+    Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
+    cache_hex_encode(*digest, name)
+    return 1
+}
+
+
+cache_hex_value :: (byte: u8) -> s32 {
+    if byte >= 48 && byte <= 57 { return cast(s32)byte - 48 }
+    if byte >= 97 && byte <= 102 { return cast(s32)byte - 87 }
+    return -1
+}
+
+
+frontend_cache_executable_read :: (memo: *CachePath, digest: *CacheDigest) -> s32 {
+    file: *void = CompilerFopen(cast(*u8)(*(((memo).items))), ParserCString("rb"))
+    if file == null { return 0 }
+    text: CacheHex
+    read: usize = fread(cast(*void)*((text).items[0]), 1, size_of(CacheHex), file)
+    failed := ferror(file)
+    closed := CompilerFclose(file)
+    if read != cast(usize)64 || failed != 0 || closed != 0 { return 0 }
+    for i: 0..31 {
+        high := cache_hex_value((text).items[i * 2])
+        low := cache_hex_value((text).items[i * 2 + 1])
+        if high < 0 || low < 0 { return 0 }
+        (digest).bytes[i] = cast(u8)(high * 16 + low)
+    }
+    return 1
+}
+
+
+frontend_cache_executable_write :: (name: *CacheHex) {
+    suffix: CacheSuffix
+    snprintf(cast(*u8)(*((suffix).items)), cast(usize)size_of(CacheSuffix), ParserCString(".%d.exe.tmp"), getpid())
+    tmp: CachePath
+    memo: CachePath
+    if (cache_entry_path(*tmp, name, cast(*u8)(*((suffix).items))) == 0) || (cache_entry_path(*memo, name, ParserCString(".exe")) == 0) { return }
+    text: CacheHex
+    cache_hex_encode(*frontend_cache_executable, *text)
+    file: *void = CompilerFopen(cast(*u8)(*(((tmp).items))), ParserCString("wb"))
+    if file == null { return }
+    written: s32 = fprintf(file, ParserCString("%s"), cast(*u8)(*((text).items)))
+    closed := CompilerFclose(file)
+    if written != 64 || closed != 0 || rename(cast(*u8)(*(((tmp).items))), cast(*u8)(*(((memo).items)))) != 0 {
+        unused remove(cast(*u8)(*(((tmp).items))))
+    }
+}
+
+
 frontend_cache_executable_prepare :: () {
     frontend_cache_executable_state = -1
     executable: ParserArray1024_u8
     if ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(ParserArray1024_u8)) <= 0 { return }
+    path := cast(*u8)(*((executable).items))
+    name: CacheHex
+    memo: CachePath
+    named := (frontend_cache_executable_name(path, *name) != 0) && (cache_entry_path(*memo, *name, ParserCString(".exe")) != 0)
+    remembered: CacheDigest
+    if named && (frontend_cache_executable_read(*memo, *remembered) != 0) {
+        frontend_cache_executable = remembered
+        frontend_cache_executable_state = 1
+        return
+    }
     hash: CacheHash
     Sha256Begin(cast(*void)*hash)
-    if cache_hash_file(*hash, cast(*u8)(*((executable).items))) == 0 { return }
+    if cache_hash_file(*hash, path) == 0 { return }
     Sha256End(cast(*void)*hash, cast(*u8)(*((frontend_cache_executable).bytes)))
     frontend_cache_executable_state = 1
+    after: CacheHex
+    if named && (frontend_cache_executable_name(path, *after) != 0) && (strcmp(cast(*u8)(*((name).items)), cast(*u8)(*((after).items))) == 0) {
+        frontend_cache_executable_write(*name)
+    }
 }
 
 

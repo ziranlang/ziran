@@ -657,6 +657,51 @@ int main(void) {
 }
 C
         },
+        .{name = "time_text", code = 42, cgo = true, pipeline = true, engine_import = "libc:ctime", handwritten = #string C
+#include <string.h>
+#include <time.h>
+int main(void) {
+    time_t now = 946670398;
+    char *text = ctime(&now);
+    if (text == NULL) { return 1; }
+    if (strlen(text) != 25 || text[24] != '\n') { return 2; }
+    if (strncmp(text + 20, "1999", 4) != 0) { return 3; }
+    return text[3] == ' ' && text[7] == ' ' && text[13] == ':' ? 42 : 4;
+}
+C
+        },
+        .{name = "record_sizeof", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
+#include <string.h>
+typedef struct mem { int a; int b; } mem;
+struct padded { char tag; int count; double value; };
+struct outer { char flag; struct padded inner; short tail; };
+union either { char byte; long long wide; };
+int main(void) {
+    mem dest5 = { .a = 2, .b = 3 };
+    memset(&dest5, 0, sizeof(mem));
+    mem dest6[2] = { { .a = 2, .b = 3 }, { .a = 4, .b = 5 } };
+    mem dest7[2];
+    memcpy(dest7, dest6, sizeof(mem) * 2);
+    int layout = (int)sizeof(struct padded) + (int)sizeof(struct outer) + (int)sizeof(union either) + (int)sizeof(mem[3]);
+    return dest5.a + dest7[1].a + dest7[0].b + layout - 45;
+}
+C
+        },
+        .{name = "builtin_names", code = 42, pipeline = true, public_symbol = "f64", handwritten = #string C
+struct pair { int f32; int i64; };
+static int i64 = 3;
+static int f32(int size_of) { return size_of + 1; }
+int f64(int nil) { return nil + 2; }
+static int VecPush(int zi_value) { return zi_value * 2; }
+int main(void) {
+    struct pair pair = {4, 5};
+    int nil = f32(pair.f32);
+    int i32 = f64(nil);
+    int u = VecPush(pair.i64);
+    return nil + i32 + u + i64 + 17;
+}
+C
+        },
         .{name = "standard_streams", code = 42, cgo = true, pipeline = true, engine_import = "libc:stdout", expected_stdout = "streams\n", handwritten = #string C
 #include <getopt.h>
 #include <stdio.h>

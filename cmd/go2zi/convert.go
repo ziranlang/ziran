@@ -172,7 +172,11 @@ func (c *converter) fresh(prefix string) string {
 
 func reservedName(name string) bool {
 	switch name {
-	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64":
+	case "using", "defer", "enum", "union", "struct", "cast", "null", "true", "false", "print", "ifx", "while", "loop", "then", "case", "continue", "break", "unused", "string", "bool", "void", "usize", "isize", "s8", "s16", "s32", "s64", "u8", "u16", "u32", "u64", "float32", "float64",
+		"i8", "i16", "i32", "i64", "f32", "f64", "nil", "size_of", "TextView",
+		"VecPush", "VecReserve", "VecResize", "VecResizeBounded", "VecClear", "VecFree", "VecSwap", "VecPop", "VecGet", "VecClone", "VecSlice",
+		"BuilderAppend", "BuilderFinish", "MapInit", "MapSet", "MapGet", "MapLookup", "MapContains", "MapDelete", "MapClear", "MapCount", "MapKeys",
+		"zi_new", "zi_free", "zi_sqrt":
 		return true
 	}
 	return false

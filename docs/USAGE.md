@@ -1738,7 +1738,11 @@ parsing (`#if` conditions, `#run`, default parameter inference), is never
 stored. `--lint` needs a fresh parse and never uses the cache. Entries live
 under `$XDG_CACHE_HOME/ziran/frontend` (`~/.cache/ziran/frontend`);
 `ZIRAN_FRONTEND_CACHE_DIR` puts them elsewhere and `ZIRAN_FRONTEND_CACHE=0`
-disables the cache. On compiler exit, at most one process per cache sweeps
+disables the cache. The executable's digest is remembered there under its
+device, inode, size and modification and change times, so each toolchain build
+is hashed once rather than on every run; a missing, short or malformed memo is
+a miss, and the executable is hashed again. On compiler exit, at most one
+process per cache sweeps
 every 15 minutes. It removes entries unused for seven days and then trims
 older entries toward an 8 GiB disk budget. Use
 `ZIRAN_FRONTEND_CACHE_MAX_BYTES` to set the budget in bytes. A missing or
@@ -1963,8 +1967,14 @@ A `FILE *` converts to an opaque `*void` handle for the C stream functions
 (`fopen`, `fclose`, `tmpfile`, `fputs`, `fgets`, `fputc`, `fgetc`, `feof`,
 `ftell`, `fseek`, `rewind`, `fread`, `fwrite`). `stdin`, `stdout`, `stderr`
 and other `extern` variables from system headers with a scalar or pointer type
-become read-only foreign data declarations; other types and writes keep
-`c2zi.reference` or fail the Ziran check.
+become read-only foreign data declarations; other types keep `c2zi.reference`,
+and writes fail with `c2zi.foreign.data-write`. `ctime` converts as a C call.
+A `memcpy`, `memmove` or `memset` whose constant length covers a whole local
+initializes it. `sizeof` on records, unions and arrays of them folds to their
+natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
+Ziran keywords, type spellings or builtin procedure names, such as `f32`,
+`i64`, `nil`, `size_of` or `VecPush`, convert with a `c2zi_` prefix; exported
+functions keep their C symbol through `#program_export`.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

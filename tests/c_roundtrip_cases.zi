@@ -5,6 +5,8 @@
 #import "std/environment_linux"
 #import "std/file_tree_linux"
 #import "std/text_tools"
+#import "std/c_string"
+#import "std/file_linux"
 Json :: #import "std/json_document"
 
 CCase :: struct {
@@ -89,6 +91,93 @@ CVerify :: (test: *NativeTest, label: string, command: []string, expected: Nativ
     }
 }
 
+libc :: #system_library "libc";
+CLinkRaw :: (target: *u8, path: *u8) -> s32 #foreign libc "symlink";
+
+CLink :: (target: string, path: string) -> bool {
+    from: [4096]u8
+    to: [4096]u8
+    return CopyCString(target, from[:]) && CopyCString(path, to[:]) && CLinkRaw(*from[0], *to[0]) == 0
+}
+
+CGoJob :: struct { source: string; binary: string; cgo: bool; fixture: s64 }
+CGoCheck :: struct { label: string; binary: string; expected: NativeCommand; arguments: []string; fixture: s64 }
+CGoFixture :: struct { name: string; ready: bool }
+CGoBatch :: struct { jobs: Vec(CGoJob); checks: Vec(CGoCheck); fixtures: Vec(CGoFixture) }
+
+CGoBuild :: (test: *NativeTest, batch: *CGoBatch, source: string, binary: string, cgo: bool) {
+    if batch == null { CGoCompile(test, source, binary, cgo); return }
+    unused VecPush(batch.jobs, CGoJob.{source = source, binary = binary, cgo = cgo, fixture = batch.fixtures.count})
+}
+
+CGoRun :: (test: *NativeTest, batch: *CGoBatch, name: string, label: string, binary: string, expected: NativeCommand, arguments: []string) {
+    run := string.[binary]
+    if batch == null { CVerify(test, label, run[:], expected, arguments); return }
+    unused VecPush(batch.checks, CGoCheck.{label = CheckConcat(label, CheckConcat(" for ", name)), binary = binary,
+        expected = expected, arguments = arguments, fixture = batch.fixtures.count})
+}
+
+CGoFixtureDone :: (batch: *CGoBatch, name: string, ready: bool) {
+    unused VecPush(batch.fixtures, CGoFixture.{name = name, ready = ready})
+}
+
+CGoBuildGroup :: (test: *NativeTest, batch: *CGoBatch, cgo: bool, built: []bool) {
+    group := CheckPath(CheckPath(test.work, "go-batch"), ifx cgo then "cgo" else "plain")
+    output := CheckPath(group, "bin")
+    if !CreateDirectories(output) { return }
+    command: Vec(string)
+    if cgo { unused VecPush(command, "env"); unused VecPush(command, "CGO_ENABLED=1") }
+    words := string.["go", "build", "-p", "2", "-o", CheckConcat(output, "/")]
+    for word: words { unused VecPush(command, word) }
+    members: Vec(s64)
+    for job, index: batch.jobs {
+        if job.cgo != cgo || !batch.fixtures[job.fixture].ready { continue }
+        name := CheckConcat("job", CheckNumber(index))
+        if !CLink(job.source, CheckPath(group, name)) { continue }
+        unused VecPush(command, CheckConcat("./", name))
+        unused VecPush(members, index)
+    }
+    if members.count == 0 { return }
+    result := NativeInvoke(test, command[:], group)
+    for index: members {
+        binary := CheckPath(output, CheckConcat("job", CheckNumber(index)))
+        built[index] = result.code == 0 && RenamePath(binary, batch.jobs[index].binary)
+    }
+    if result.code == 0 { return }
+    for index: members {
+        job := batch.jobs[index]
+        single: Vec(string)
+        if cgo { unused VecPush(single, "env"); unused VecPush(single, "CGO_ENABLED=1") }
+        alone := string.["go", "build", "-p", "2", "-o", job.binary, "."]
+        for word: alone { unused VecPush(single, word) }
+        attempt := NativeInvoke(test, single[:], job.source)
+        built[index] = attempt.code == 0
+        if attempt.code != 0 { print("Go build failed for %:\n%\n", batch.fixtures[job.fixture].name, attempt.error) }
+    }
+}
+
+CGoFinish :: (test: *NativeTest, batch: *CGoBatch) -> bool {
+    built: Vec(bool)
+    if !VecResize(built, batch.jobs.count) { return true }
+    CGoBuildGroup(test, batch, false, built[:])
+    CGoBuildGroup(test, batch, true, built[:])
+    failed := false
+    for fixture, index: batch.fixtures {
+        if !fixture.ready { failed = true; continue }
+        ready := true
+        for job, at: batch.jobs { if job.fixture == index && !built[at] { ready = false } }
+        if !ready { print("Go build failed for %\n", fixture.name) }
+        for check: batch.checks {
+            if !ready || check.fixture != index { continue }
+            run := string.[check.binary]
+            CVerify(test, check.label, run[:], check.expected, check.arguments)
+        }
+        if ready && !test.failed { print("c roundtrip %\n", fixture.name) } else { failed = true }
+        test.failed = false
+    }
+    return failed
+}
+
 CExports :: (test: *NativeTest, binary: string, symbol: string) -> bool {
     command := string.["nm", "-g", "--defined-only", binary]
     result := NativeRun(test, command[:])
@@ -116,7 +205,8 @@ GoToC :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, source: string
 }
 
 CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, converter: string, clang: string, workspace: string,
-    source: string, expected: NativeCommand, arguments: []string, go_entry: string = "", cgo: bool = false) {
+    source: string, expected: NativeCommand, arguments: []string, go_entry: string = "", cgo: bool = false,
+    batch: *CGoBatch = null, name: string = "") {
     c_source := CheckPath(workspace, "pipeline-c")
     go_source := CheckPath(workspace, "pipeline-go")
     c_binary := CheckPath(workspace, "pipeline-c-bin")
@@ -130,9 +220,8 @@ CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, conver
     } else {
         CToGo(test, tools, clang, converter, source, go_source)
     }
-    CGoCompile(test, go_source, go_binary, cgo)
-    go_run := string.[go_binary]
-    CVerify(test, "C to Go pipeline behavior differs", go_run[:], expected, arguments)
+    CGoBuild(test, batch, go_source, go_binary, cgo)
+    CGoRun(test, batch, name, "C to Go pipeline behavior differs", go_binary, expected, arguments)
     if go_entry != "" {
         GoToC(test, tools, zi2c, go_source, final_source)
         CCompile(test, final_source, final_binary)
@@ -140,15 +229,19 @@ CPipelineCase :: (test: *NativeTest, tools: CPipelineTools, zi2c: string, conver
         GoToC(test, tools, zi2c, go_source, c_source)
         CCompile(test, c_source, c_binary)
         CToGo(test, tools, clang, converter, c_source, final_source)
-        CGoCompile(test, final_source, final_binary, cgo)
+        CGoBuild(test, batch, final_source, final_binary, cgo)
     }
     c_run := string.[c_binary]
     CVerify(test, "Go to C pipeline behavior differs", c_run[:], expected, arguments)
-    final_run := string.[final_binary]
-    CVerify(test, "repeated pipeline behavior differs", final_run[:], expected, arguments)
+    if go_entry != "" {
+        final_run := string.[final_binary]
+        CVerify(test, "repeated pipeline behavior differs", final_run[:], expected, arguments)
+    } else {
+        CGoRun(test, batch, name, "repeated pipeline behavior differs", final_binary, expected, arguments)
+    }
 }
 
-COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, clang: string, tools: CPipelineTools) {
+COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, clang: string, tools: CPipelineTools, batch: *CGoBatch) {
     workspace := CheckPath(test.work, fixture.name)
     before := CheckPath(workspace, "before")
     after := CheckPath(workspace, "after")
@@ -213,7 +306,7 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
     go_export := string.[zi2go, "--root", recovered, "--module-path", standard, "--pkg", "main", "--exe", "--entry", entry, "-o", go_output]
     CExportGroup(test, go_export[:], sources[:])
     go_binary := CheckPath(go_output, "program")
-    CGoCompile(test, go_output, go_binary, fixture.cgo)
+    CGoBuild(test, batch, go_output, go_binary, fixture.cgo)
     zx_export := string.[zi2zx, "--root", recovered, "--module-path", standard, "--entry", entry, "-o", bundle]
     CExportGroup(test, zx_export[:], sources[:])
     c_original := string.[c_program]
@@ -229,8 +322,7 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
         present := CExports(test, c_program, fixture.public_symbol) && CExports(test, c_again[0], fixture.public_symbol)
         unused NativeAssert(test, present, CheckConcat("missing public C symbol ", fixture.public_symbol))
     }
-    go_run := string.[go_binary]
-    CVerify(test, "Go behavior differs", go_run[:], expected, fixture.arguments)
+    CGoRun(test, batch, fixture.name, "Go behavior differs", go_binary, expected, fixture.arguments)
     zx_run := string.[zi2zx, "run", "--backend", "engine", bundle]
     engine := expected
     if fixture.code != 0 || fixture.returns_value {
@@ -250,8 +342,8 @@ COne :: (test: *NativeTest, fixture: CCase, zi2c: string, converter: string, cla
     unused NativeRun(test, native_build[:])
     native_run := string.[machine]
     CVerify(test, "native behavior differs", native_run[:], expected, fixture.arguments)
-    if fixture.pipeline && !test.failed { CPipelineCase(test, tools, zi2c, converter, clang, workspace, before, expected, fixture.arguments, "", fixture.cgo) }
-    if !test.failed { print("c roundtrip %\n", fixture.name) }
+    if fixture.pipeline && !test.failed { CPipelineCase(test, tools, zi2c, converter, clang, workspace, before, expected, fixture.arguments, "", fixture.cgo, batch, fixture.name) }
+    CGoFixtureDone(batch, fixture.name, !test.failed)
 }
 
 CGoFirst :: (test: *NativeTest, zi2c: string, converter: string, clang: string, tools: CPipelineTools) {
@@ -1474,11 +1566,13 @@ C
         },
     ]
     failed := false
+    batch: CGoBatch
     for fixture: fixtures {
-        COne(*test, fixture, zi2c, converter, clang, tools)
+        COne(*test, fixture, zi2c, converter, clang, tools, *batch)
         failed = failed || test.failed
         test.failed = false
     }
+    failed = CGoFinish(*test, *batch) || failed
     CGoFirst(*test, zi2c, converter, clang, tools)
     failed = failed || test.failed
     test.failed = false

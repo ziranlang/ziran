@@ -60,7 +60,7 @@ jobs:
         run: |
           rm -rf site/examples
           mkdir site/examples
-          cp examples/*.zi site/examples/
+          cp -R examples/. site/examples/
           make -j2 all
           emcc_path=$(command -v emcc)
           build/bin/ziran run --target=c scripts/build_playground.zi -- --emcc "$emcc_path"

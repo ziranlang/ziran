@@ -655,6 +655,52 @@ TS
     return TsxReject(test, root, "native_contract_law", bad_law, "law.gate")
 }
 
+TsxWorkshopPasses :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.repo, "examples/workshop_passes")
+    source := CheckPath(root, "app.tsx")
+    bundle := CheckPath(test.work, "workshop_passes.zx")
+    wasm := CheckPath(test.work, "workshop_passes.wasm")
+    tools := PathParent(test.ziran)
+    expected := #string HTML
+<section aria-labelledby="workshop-title">
+<h1 id="workshop-title">Workshop passes</h1>
+<p role="status">8 available, 0 reserved</p>
+<table><caption>Reservation activity</caption>
+<thead><tr><th scope="col">Action</th><th scope="col">Passes</th><th scope="col">Result</th><th scope="col">Available</th><th scope="col">Reserved</th></tr></thead>
+<tbody>
+<tr><th scope="row">Reserve</th><td>3</td><td>Accepted</td><td>5</td><td>3</td></tr>
+<tr><th scope="row">Reserve</th><td>6</td><td>Rejected</td><td>5</td><td>3</td></tr>
+<tr><th scope="row">Release</th><td>2</td><td>Accepted</td><td>7</td><td>1</td></tr>
+<tr><th scope="row">Release</th><td>5</td><td>Rejected</td><td>7</td><td>1</td></tr>
+<tr><th scope="row">Reserve</th><td>7</td><td>Accepted</td><td>0</td><td>8</td></tr>
+</tbody></table>
+<p role="status">0 available, 8 reserved</p>
+</section>
+HTML
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "app:main", "-o", bundle, source]
+    unused NativeRun(test, build[:])
+    backends := string.["engine", "native"]
+    for backend: backends {
+        run := string.[CheckPath(tools, "zi2zx"), "run", "--backend", backend, bundle]
+        if test.failed || !NativeExpect(test, run[:], expected) { return false }
+    }
+    c := CheckPath(test.work, "workshop-c")
+    c_build := string.[test.ziran, "build", "--target=c", "--exe", "--root", root, "--entry", "app:main", "-o", c, source]
+    unused NativeRun(test, c_build[:])
+    c_run := string.[CheckPath(c, "app")]
+    if test.failed || !NativeExpect(test, c_run[:], expected) { return false }
+    go := CheckPath(test.work, "workshop-go")
+    go_build := string.[test.ziran, "build", "--target=go", "--pkg", "main", "--exe",
+        "--root", root, "--entry", "app:main", "-o", go, source]
+    unused NativeRun(test, go_build[:])
+    go_run := string.["go", "run", "."]
+    if test.failed || !NativeExpect(test, go_run[:], expected, go) { return false }
+    emit := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, bundle]
+    unused NativeRun(test, emit[:])
+    run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm, "--output"]
+    return !test.failed && NativeExpect(test, run[:], expected)
+}
+
 TsxNestedRecord :: (leaf: string, value: string) -> string {
     source := CheckConcat("import { Scoped } from \"std/callable\";\ntype Action = () => s32;\ninterface Box0 { value: ",
         CheckConcat(leaf, "; }\n"))
@@ -840,7 +886,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_percent", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"% %\", s64(1)); return s32(0); }", "BuilderPrint format has more % than arguments") ||
        !TsxReject(*test, root, "builder_print_arguments", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%\", s64(1), s64(2)); return s32(0); }", "BuilderPrint has more arguments than % in its format") ||
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
-       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxProject(*test) { return 1 }
+       !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
+       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

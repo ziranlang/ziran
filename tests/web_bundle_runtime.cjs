@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const createPlayground = require(process.env.ZIRAN_PLAYGROUND_RUNTIME || '../site/assets/playground-runtime.js');
 
 async function main() {
@@ -76,6 +78,26 @@ async function main() {
   }));
   assert.equal(await bound(imported.replace('example/math', '@local/math'), '/sources/tsconfig.json'),
     0, diagnostics.join('\n'));
+
+  const workshop = '/sources/workshop_passes';
+  const example = path.join(__dirname, '../examples/workshop_passes');
+  const workshopSource = fs.readFileSync(path.join(example, 'app.tsx'), 'utf8');
+  runtime.FS.mkdir(workshop);
+  runtime.FS.writeFile(`${workshop}/inventory.ts`, fs.readFileSync(path.join(example, 'inventory.ts')));
+  async function buildWorkshop(source) {
+    diagnostics = [];
+    runtime.FS.writeFile(`${workshop}/app.tsx`, source);
+    return runtime.buildBundle(workshop, '/std', `${workshop}/app.tsx`, 'app', 'main', '', '/result.zx');
+  }
+  assert.equal(await buildWorkshop(workshopSource), 0, diagnostics.join('\n'));
+  const workshopBundle = runtime.FS.readFile('/result.zx');
+  assert.ok(workshopBundle.length > 100);
+  assert.notEqual(await buildWorkshop(workshopSource.replace('quantity={3n}', 'quantity={3}')), 0);
+  assert.match(diagnostics.join('\n'), /app\.tsx:\d+:\d+: TS2322/);
+  assert.throws(() => runtime.FS.readFile('/result.zx'));
+  assert.equal(await buildWorkshop(workshopSource), 0, diagnostics.join('\n'));
+  assert.deepEqual(runtime.FS.readFile('/result.zx'), workshopBundle);
+
   // Exercise the public seven-string ABI in real Wasm, beyond both old caps.
   const roots = Array.from({length: 273}, (_, i) => `/root${i}`);
   for (const [i, root] of roots.entries()) {

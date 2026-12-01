@@ -7,7 +7,7 @@
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html">Get started</a><a href="examples.html" aria-current="page">Examples</a><a href="targets.html">Targets</a><a href="modules.html">Modules</a><a href="docs.html">Docs</a><a href="status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow">Learn / Examples</p><h1>See Ziran <em>in action.</em></h1><p>Download an example and run it with <code>ziran run hello.zi</code>. The direct runner also accepts <code>zi2zx run hello.zi</code>. <a href="get-started.html">Install Ziran</a> to get started.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><!-- generated:examples_toc --><a href="#hello">Hello, World!</a><a href="#greet">Print values</a><a href="#values">Values</a><a href="#variables">Variables and constants</a><a href="#functions">Functions</a><a href="#conditions">Conditions</a><a href="#loops">Loops</a><a href="#arrays">Arrays and slices</a><a href="#structs">Structs</a><a href="#enums">Enums</a><a href="#text-basics">Strings</a><a href="#defer">Defer</a><a href="#fizzbuzz">FizzBuzz</a><a href="#primes">The Sieve of Eratosthenes</a><a href="#score">Model a score</a><a href="#text-demo">Use a standard module</a><!-- /generated:examples_toc --><a href="#targets">Native targets</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><!-- generated:examples_toc --><a href="#hello">Hello, World!</a><a href="#greet">Print values</a><a href="#values">Values</a><a href="#variables">Variables and constants</a><a href="#functions">Functions</a><a href="#conditions">Conditions</a><a href="#loops">Loops</a><a href="#arrays">Arrays and slices</a><a href="#structs">Structs</a><a href="#enums">Enums</a><a href="#text-basics">Strings</a><a href="#defer">Defer</a><a href="#fizzbuzz">FizzBuzz</a><a href="#primes">The Sieve of Eratosthenes</a><a href="#score">Model a score</a><a href="#text-demo">Use a standard module</a><a href="#workshop-passes">Workshop passes</a><!-- /generated:examples_toc --><a href="#targets">Native targets</a></aside><div class="article-body">
 <!-- generated:examples --><section id="hello"><p class="eyebrow">01 / hello.zi</p><h2>Hello, World!</h2><p>The smallest complete program.</p><pre><code>main :: () {
     print("Hello, World!\n");
 }</code></pre><pre><code>ziran run hello.zi
@@ -365,6 +365,112 @@ Answer :: () -&gt; s32 {
     return 0;
 }</code></pre><pre><code>ziran run --entry text_demo:Answer text_demo.zi
 # 1</code></pre><p><a class="text-link" href="examples/text_demo.zi" download>Download text_demo.zi ↓</a></p></section>
+<section id="workshop-passes"><h2>Workshop passes</h2><p>A TypeScript inventory service and a JSX view in one portable ZX bundle. The example reserves and releases passes, rejects invalid quantities, and prints the reservation ledger as HTML.</p><h3>app.tsx</h3><pre><code>import type {Scoped} from "std/callable";
+import {ReadPasses, Release, Reserve} from "./inventory.ts";
+import type {Passes, Receipt} from "./inventory.ts";
+
+type ShowRows = () =&gt; void;
+type Submit = (quantity: s32) =&gt; Receipt;
+
+interface TableProps {
+    children: Scoped&lt;ShowRows&gt;;
+}
+
+interface ActionProps {
+    name: string;
+    quantity: s32;
+    submit: Submit;
+}
+
+interface TotalsProps {
+    passes: Passes;
+}
+
+function Activity(props: TableProps): void {
+    nativePrint("&lt;table&gt;&lt;caption&gt;Reservation activity&lt;/caption&gt;\n");
+    nativePrint("&lt;thead&gt;&lt;tr&gt;&lt;th scope=\"col\"&gt;Action&lt;/th&gt;&lt;th scope=\"col\"&gt;Passes&lt;/th&gt;");
+    nativePrint("&lt;th scope=\"col\"&gt;Result&lt;/th&gt;&lt;th scope=\"col\"&gt;Available&lt;/th&gt;");
+    nativePrint("&lt;th scope=\"col\"&gt;Reserved&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;\n&lt;tbody&gt;\n");
+    props.children();
+    nativePrint("&lt;/tbody&gt;&lt;/table&gt;\n");
+}
+
+function Action(props: ActionProps): void {
+    const receipt: Receipt = props.submit(props.quantity);
+    const result: string = receipt.accepted ? "Accepted" : "Rejected";
+    nativePrint("&lt;tr&gt;&lt;th scope=\"row\"&gt;%&lt;/th&gt;&lt;td&gt;%&lt;/td&gt;&lt;td&gt;%&lt;/td&gt;&lt;td&gt;%&lt;/td&gt;&lt;td&gt;%&lt;/td&gt;&lt;/tr&gt;\n",
+        props.name, props.quantity, result, receipt.passes.available, receipt.passes.reserved);
+}
+
+function Totals(props: TotalsProps): void {
+    nativePrint("&lt;p role=\"status\"&gt;% available, % reserved&lt;/p&gt;\n", props.passes.available, props.passes.reserved);
+}
+
+export function main(): void {
+    nativePrint("&lt;section aria-labelledby=\"workshop-title\"&gt;\n");
+    nativePrint("&lt;h1 id=\"workshop-title\"&gt;Workshop passes&lt;/h1&gt;\n");
+    &lt;Totals passes={ReadPasses()}/&gt;;
+    &lt;Activity&gt;
+        &lt;Action name="Reserve" quantity={3n} submit={Reserve}/&gt;
+        &lt;Action name="Reserve" quantity={6n} submit={Reserve}/&gt;
+        &lt;Action name="Release" quantity={2n} submit={Release}/&gt;
+        &lt;Action name="Release" quantity={5n} submit={Release}/&gt;
+        &lt;Action name="Reserve" quantity={7n} submit={Reserve}/&gt;
+    &lt;/Activity&gt;;
+    &lt;Totals passes={ReadPasses()}/&gt;;
+    nativePrint("&lt;/section&gt;\n");
+}</code></pre><p><a class="text-link" href="examples/workshop_passes/app.tsx" download>Download app.tsx ↓</a></p><h3>inventory.ts</h3><pre><code>export interface Passes {
+    available: s32;
+    reserved: s32;
+}
+
+export interface Receipt {
+    accepted: boolean;
+    passes: Passes;
+}
+
+let inventory: Passes = {available: 8n, reserved: 0n};
+
+export function ReadPasses(): Passes {
+    return inventory;
+}
+
+export function Reserve(quantity: s32): Receipt {
+    if (quantity &lt;= 0n || quantity &gt; inventory.available) {
+        return {accepted: false, passes: inventory};
+    }
+    inventory = {
+        available: inventory.available - quantity,
+        reserved: inventory.reserved + quantity,
+    };
+    return {accepted: true, passes: inventory};
+}
+
+export function Release(quantity: s32): Receipt {
+    if (quantity &lt;= 0n || quantity &gt; inventory.reserved) {
+        return {accepted: false, passes: inventory};
+    }
+    inventory = {
+        available: inventory.available + quantity,
+        reserved: inventory.reserved - quantity,
+    };
+    return {accepted: true, passes: inventory};
+}</code></pre><p><a class="text-link" href="examples/workshop_passes/inventory.ts" download>Download inventory.ts ↓</a></p><p>Save both files in the same directory and run these commands there.</p><pre><code>ziran bundle --root . --entry app:main -o workshop_passes.zx app.tsx
+ziran run workshop_passes.zx
+# &lt;section aria-labelledby="workshop-title"&gt;
+# &lt;h1 id="workshop-title"&gt;Workshop passes&lt;/h1&gt;
+# &lt;p role="status"&gt;8 available, 0 reserved&lt;/p&gt;
+# &lt;table&gt;&lt;caption&gt;Reservation activity&lt;/caption&gt;
+# &lt;thead&gt;&lt;tr&gt;&lt;th scope="col"&gt;Action&lt;/th&gt;&lt;th scope="col"&gt;Passes&lt;/th&gt;&lt;th scope="col"&gt;Result&lt;/th&gt;&lt;th scope="col"&gt;Available&lt;/th&gt;&lt;th scope="col"&gt;Reserved&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+# &lt;tbody&gt;
+# &lt;tr&gt;&lt;th scope="row"&gt;Reserve&lt;/th&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;Accepted&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+# &lt;tr&gt;&lt;th scope="row"&gt;Reserve&lt;/th&gt;&lt;td&gt;6&lt;/td&gt;&lt;td&gt;Rejected&lt;/td&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;
+# &lt;tr&gt;&lt;th scope="row"&gt;Release&lt;/th&gt;&lt;td&gt;2&lt;/td&gt;&lt;td&gt;Accepted&lt;/td&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+# &lt;tr&gt;&lt;th scope="row"&gt;Release&lt;/th&gt;&lt;td&gt;5&lt;/td&gt;&lt;td&gt;Rejected&lt;/td&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;1&lt;/td&gt;&lt;/tr&gt;
+# &lt;tr&gt;&lt;th scope="row"&gt;Reserve&lt;/th&gt;&lt;td&gt;7&lt;/td&gt;&lt;td&gt;Accepted&lt;/td&gt;&lt;td&gt;0&lt;/td&gt;&lt;td&gt;8&lt;/td&gt;&lt;/tr&gt;
+# &lt;/tbody&gt;&lt;/table&gt;
+# &lt;p role="status"&gt;0 available, 8 reserved&lt;/p&gt;
+# &lt;/section&gt;</code></pre></section>
 <!-- /generated:examples -->
 <section id="targets"><p class="eyebrow">17 / Native output</p><h2>Explore all four outputs</h2><p>Compare C, Go, portable ZX and direct WebAssembly in the <a href="targets.html">target matrix</a>. Inspect the ZIR, download actual generated files and compare measured timings for the same source.</p><h3>Generate native code</h3><p>Every program above prints the same output on the portable runner and as C and Go; <code>tests/examples.sh</code> checks it. For Go, <code>--exe</code> with an entry writes a runnable program. Go is needed only to run that output.</p><pre><code>build/bin/ziran build --target=go --pkg main --exe --entry fizzbuzz:main --root . -o out/go site/examples/fizzbuzz.zi
 (cd out/go &amp;&amp; go run .)

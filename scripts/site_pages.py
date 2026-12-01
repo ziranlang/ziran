@@ -182,7 +182,26 @@ def example_sections(ziran):
             f'<pre><code>{code(commands.rstrip(chr(10)))}</code></pre>'
             f'<p><a class="text-link" href="examples/{name}.zi" download>Download {name}.zi ↓</a></p></section>\n')
         toc.append(f'<a href="#{anchor}">{code(title)}</a>')
-    return ''.join(sections), ''.join(toc), len(names)
+
+    project = 'examples/workshop_passes'
+    files = {f'{project}/{name}': open(os.path.join(REPO, project, name)).read()
+             for name in ('app.tsx', 'inventory.ts')}
+    sources = ''.join(f'<h3>{code(os.path.basename(path))}</h3>'
+                      f'<pre><code>{code(source.rstrip())}</code></pre>'
+                      f'<p><a class="text-link" href="{path}" download>Download {code(os.path.basename(path))} ↓</a></p>'
+                      for path, source in files.items())
+    output = run([ziran, 'run', '--root', project, '--entry', 'app:main', f'{project}/app.tsx'])
+    commands = ('ziran bundle --root . --entry app:main -o workshop_passes.zx app.tsx\n'
+                'ziran run workshop_passes.zx\n'
+                + '\n'.join(f'# {line}' for line in output.rstrip('\n').split('\n')))
+    sections.append('<section id="workshop-passes"><h2>Workshop passes</h2>'
+                    '<p>A TypeScript inventory service and a JSX view in one portable ZX bundle. '
+                    'The example reserves and releases passes, rejects invalid quantities, '
+                    'and prints the reservation ledger as HTML.</p>'
+                    f'{sources}<p>Save both files in the same directory and run these commands there.</p>'
+                    f'<pre><code>{code(commands)}</code></pre></section>\n')
+    toc.append('<a href="#workshop-passes">Workshop passes</a>')
+    return ''.join(sections), ''.join(toc), len(sections), files
 
 
 # --------------------------------------------------------------- module APIs
@@ -746,7 +765,7 @@ def main():
     if not with_packages and not args.check:
         sys.exit(f'{packages_directory}: no packages directory; pass --packages DIR')
 
-    examples, example_toc, example_count = example_sections(ziran)
+    examples, example_toc, example_count, example_files = example_sections(ziran)
     std, release = std_modules(ziran)
     documents = guide_documents()
     guide = guide_pages(documents)
@@ -780,6 +799,7 @@ def main():
         top = sorted(f for f in os.listdir(SITE) if f.endswith('.html') and f != 'index.html')
         outputs['sitemap.xml'] = sitemap(['index.html'] + sorted(set(top) | {'modules.html'})
                                          + sorted(p for p in outputs if '/' in p))
+    outputs.update(example_files)
 
     # Top-level pages keep their authored body but share the navigation used
     # by generated guides and references.

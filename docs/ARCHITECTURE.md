@@ -179,4 +179,6 @@ matches, the second conversion reproduces the Ziran source, and both
 conversions save bit-identical checked IR. `c_roundtrip` applies the second
 conversion and the checked IR and optimized LIR comparisons to the fixtures
 marked `fixpoint`; the other C fixtures do not reach a fixpoint yet.
-`check-zi2ts-pair` applies all three assertions to a scalar fixture.
+`check-zi2ts-pair` applies all three assertions to scalar and value-record
+fixtures; native-width integers and the general TypeScript runtime are not
+yet in the pair.

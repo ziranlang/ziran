@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+- Every native integer type (`s8` through `s64`, `u8` through `u64`, `isize`
+  and `usize`) is TypeScript `bigint` in checked `.ts` and `.tsx`, so `n`
+  literals and integer arithmetic reach native parameters with their exact
+  values, and integer constants keep their exact bits. Plain `number` stays
+  binary64. Integer literals that do not fit their contextual native type are
+  rejected by `ziran check` with `check.integer_literal_range` at the authored
+  source, for Ziran and TypeScript alike.
+
+- Round-trip checked Ziran libraries through TypeScript with value records and
+  fixed arrays: `zi2ts --roundtrip` exports them as plain typed shapes, and
+  `ts2zi` converts them back with the same record identity and deep value
+  copies. `check-zi2ts-pair` covers scalar and record fixtures; exports outside
+  that subset stop with a named `zir_ts.roundtrip` error.
+
+- Checked JSX keeps native record field defaults inside generic component
+  props.
+
+- `c2zi` converts pointer-order comparisons within one array, `void` arms of
+  `if` and the conditional operator, and generated `for` ranges through
+  `long` and `long long` promotions. The C round-trip matrix covers 74
+  programs on Clang 18 and 19, and 16 of the 31 corpus files now import.
+
 - Export checked Ziran to strictly typed TypeScript with `zi2ts`. Node
   programs and libraries preserve fixed-width arithmetic, value copies,
   borrowed views, cleanup and typed host capability calls. The optional

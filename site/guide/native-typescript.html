@@ -86,10 +86,16 @@ arrow functions and procedure type signatures are currently rejected.</p>
   <code>float64</code> name explicit native scalar types. Conversions use <code>s32(value)</code>,
   <code>u64(value)</code> and the other native type names. These follow the existing
   Ziran explicit-cast semantics; they are not JavaScript coercions.</li>
-<li>An integer literal ending in <code>n</code> carries exact native integer bits. Use it
-  at an explicit native boundary, such as <code>u64(18446744073709551615n)</code>, to
-  preserve a wide identifier without going through binary64. This suffix does
-  not provide a dynamically sized JavaScript BigInt runtime.</li>
+<li>Native integer types <code>s8</code> through <code>s64</code>, <code>u8</code> through <code>u64</code>, <code>isize</code> and
+  <code>usize</code> are TypeScript <code>bigint</code>. Use an <code>n</code> literal at a typed native
+  boundary, for example <code>const count: s32 = 7n</code>, or
+  <code>UseID(18446744073709551615n)</code> when <code>UseID</code> takes <code>u64</code>. Ziran checks the
+  width and signedness from the native annotation or parameter, and rejects a
+  literal that does not fit. Integer division truncates toward zero and
+  overflow follows native Ziran rules. TypeScript <code>number</code> stays binary64, and
+  mixing <code>bigint</code> with <code>number</code> is a type error; convert explicitly with
+  <code>s32(value)</code>, <code>u64(value)</code> or <code>float64(value)</code>. Arbitrary-precision
+  JavaScript <code>bigint</code> values remain open.</li>
 <li>Interfaces declare native records and require every declared field in a
   record literal or JSX props. Imported Ziran records, procedure types and enums retain
   their checked identity. Records use value semantics and native ownership.

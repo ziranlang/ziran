@@ -3,6 +3,7 @@
 #import "package_artifact"
 #import "package_zx"
 #import "package_lock"
+#import "package_cache"
 #import "package_map"
 #import "package_add"
 #import "package_guide"
@@ -1017,7 +1018,7 @@ PkgUsage :: (command: string) -> string {
         return "usage: ziran add URL|OWNER/REPO [--name NAME] [--ref REF] [--source] [--offline]\n"
     }
     if command == "pkg" {
-        return "usage: ziran pkg path PACKAGE [--submodules] | ziran pkg paths PACKAGE... [--submodules] | ziran pkg list [PACKAGE] | ziran pkg zx --help | ziran pkg artifact PACKAGE:ARTIFACT --platform OS-ARCH-ABI [--option Alias:key=value]...\n"
+        return "usage: ziran pkg path PACKAGE [--submodules] | ziran pkg paths PACKAGE... [--submodules] | ziran pkg list [PACKAGE] | ziran pkg zx --help | ziran pkg artifact PACKAGE:ARTIFACT --platform OS-ARCH-ABI [--option Alias:key=value]... | ziran pkg cache prune [--older-than DAYS] [--dry-run]\n"
     }
     if command == "tool" { return "usage: ziran tool PACKAGE COMMAND [ARGS]\n" }
     if command == "install" { return "usage: ziran install [--prefix DIR] [--locked] [--offline]\n" }
@@ -1238,6 +1239,9 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
         return Template(launcher, command, arguments[1:])
     }
     if command == "guide" { return Guide(arguments[1:]) }
+    if command == "pkg" && arguments.count >= 2 && arguments[1] == "cache" {
+        return PkgSourcesCacheCommand(arguments[2:], PkgCacheRoot())
+    }
     if command == "std" { return StdModules(launcher, arguments[1:]) }
     if command == "version" && arguments.count == 2 && arguments[1] == "--identity" {
         identity := PkgRuntimeIdentity(PkgJoin(PkgLauncherDirectory(launcher), "/zi2zx"))
@@ -2037,6 +2041,7 @@ PkgArtifactVisit :: (root: string, locked: *PkgLock, current: *PkgManifest,
     transaction := PkgArtifactBegin(PkgJoin(PkgCacheRoot(), "/artifacts"), state,
         metadata, *recipe, reusable)
     if !transaction.valid { PkgFail("cannot stage artifact"); return "" }
+    PkgArtifactUsed(PkgJoin(PkgCacheRoot(), "/artifacts"), transaction.directory, transaction.hit)
     if transaction.hit { return PkgJoin(transaction.directory, "/artifact.tsv") }
     dependency_file := PkgJoin(transaction.stage, "/dependencies.tsv")
     if !PkgWrite(dependency_file, dependencies) { PkgArtifactRemove(transaction.stage); return "" }

@@ -80,11 +80,16 @@ def build_tree_files(build):
             if not stat.S_ISREG(mode) or mode & (stat.S_ISUID | stat.S_ISGID):
                 raise ValueError(f'unexpected build file: {path}')
             files[path.relative_to(build).as_posix()] = [mode & 0o111, digest(path)]
-    for name in ('bin/ziran', 'libziran.a', 'obj/bootstrap/runtime/zir_load.o'):
+    for name in ('bin/ziran', 'libziran.a'):
         if name not in files or (build / name).stat().st_size == 0:
             raise ValueError(f'missing or empty build output: {build / name}')
     if not os.access(build / 'bin/ziran', os.X_OK):
         raise ValueError('cached ziran is not executable')
+    runtime_objects = [name for name in files if name.startswith('obj/bootstrap/runtime/')
+                       and name.endswith('.o')]
+    if not any((build / name).stat().st_size for name in runtime_objects):
+        raise ValueError('missing or empty bootstrap runtime objects under '
+                         'obj/bootstrap/runtime')
     return files
 
 

@@ -557,7 +557,16 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 		return "#caller_location"
 	}
 	args := l.callArguments(node, signature, false)
-	if decl := signature.Declaration(); l.managed != nil && decl != nil && decl.Kind == ast.KindFunctionDeclaration &&
+	decl := signature.Declaration()
+	if !l.closureValues && l.exceptions.bridges[decl] {
+		if !l.closureImportedCallee(call.Expression) {
+			return l.fail(node, "closure.cross_module_callee", "cross-module closure calls require a direct imported binding")
+		}
+		target := l.closureBridgeCallee(decl, l.expression(unwrapParens(call.Expression)))
+		invocation, _ := l.throwingCall(node, target, args)
+		return invocation
+	}
+	if l.managed != nil && decl != nil && decl.Kind == ast.KindFunctionDeclaration &&
 		!ast.GetSourceFileOfNode(decl).IsDeclarationFile {
 		return l.managedCall(node, call.Expression, decl, args)
 	}

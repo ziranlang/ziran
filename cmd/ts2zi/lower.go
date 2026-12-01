@@ -157,14 +157,39 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	}
 	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
 	nativeText := usesNativeText(ctx, program, files, globals, nativeModules)
-	registerExceptions(program, analyzeExceptions(ctx, program, files, paths, entries))
-	defer releaseExceptions(program)
+	entryModule, entryName := tspath.RootedFilePath(""), ""
+	for _, entry := range entries {
+		module, name, ok := strings.Cut(entry, ":")
+		if !ok {
+			continue
+		}
+		for source, path := range paths {
+			if strings.TrimSuffix(path, ".zi") == module {
+				entryModule = source
+				entryName = name
+				break
+			}
+		}
+		if entryModule != "" {
+			break
+		}
+	}
 	var stringUnits []uint16
 	var managed *managedProject
 	if !nativeText {
 		stringUnits = projectStringUnits(files)
 		managed = discoverManaged(ctx, program, files, paths, entries)
 	}
+	var bridges map[*ast.Node]bool
+	if !nativeText && len(files) > 1 {
+		var err error
+		bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
+		if err != nil {
+			return nil, err
+		}
+	}
+	registerExceptions(program, analyzeExceptions(ctx, program, files, paths, entries, bridges))
+	defer releaseExceptions(program)
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
@@ -198,23 +223,6 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 				}
 			}
 		}
-		entryModule, entryName := tspath.RootedFilePath(""), ""
-		for _, entry := range entries {
-			module, name, ok := strings.Cut(entry, ":")
-			if !ok {
-				continue
-			}
-			for source, path := range paths {
-				if strings.TrimSuffix(path, ".zi") == module {
-					entryModule = source
-					entryName = name
-					break
-				}
-			}
-			if entryModule != "" {
-				break
-			}
-		}
 		output, err := lowerModule(ctx, program, file, paths, globals, nativeText, stringUnits, nativeModules, rewrites, projectRecords, managed, entryModule, entryName, plan)
 		if err != nil {
 			return err
@@ -244,12 +252,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		entryModule: entryModule, entryName: entryName, core: coreState{plan: plan},
 	}
 	if !nativeText {
-		l.analyzeClosures(file)
-		l.activateNumericArrays(file.AsNode())
-		if containsClass(file.AsNode()) {
-			l.analyzeClasses()
-		}
-		l.finishClosureAnalysis(file)
+		l.analyzeClosureModule()
 	}
 	l.beginCore(file)
 	for _, node := range file.Statements.Nodes {

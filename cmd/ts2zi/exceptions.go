@@ -14,6 +14,7 @@ import (
 )
 
 type exceptionProject struct {
+	bridges  map[*ast.Node]bool
 	throwing map[*ast.Node]bool
 	modules  map[tspath.RootedFilePath]int
 	entries  map[*ast.Node]bool
@@ -98,8 +99,8 @@ type exceptionFunction struct {
 	outer      *[]emittedLine
 }
 
-func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, entries []string) *exceptionProject {
-	project := &exceptionProject{throwing: make(map[*ast.Node]bool), modules: make(map[tspath.RootedFilePath]int, len(files)), catches: make(map[*ast.Symbol]bool), entries: make(map[*ast.Node]bool)}
+func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, entries []string, bridges map[*ast.Node]bool) *exceptionProject {
+	project := &exceptionProject{bridges: bridges, throwing: make(map[*ast.Node]bool), modules: make(map[tspath.RootedFilePath]int, len(files)), catches: make(map[*ast.Symbol]bool), entries: make(map[*ast.Node]bool)}
 	callers := make(map[*ast.Node][]*ast.Node)
 	var work []*ast.Node
 	mark := func(owner *ast.Node) {
@@ -107,6 +108,9 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 			project.throwing[owner] = true
 			work = append(work, owner)
 		}
+	}
+	for node := range bridges {
+		mark(node)
 	}
 	for index, file := range files {
 		project.modules[file.FileName()] = index + 1

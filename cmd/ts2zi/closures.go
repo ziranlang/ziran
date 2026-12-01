@@ -1244,6 +1244,12 @@ func (l *lowerer) finishClosureAnalysis(file *ast.SourceFile) bool {
 
 func (l *lowerer) emitClosureModulePrelude() {
 	l.closureLine("#scope_module")
+	for _, node := range l.file.Statements.Nodes {
+		if l.exceptions.bridges[node] {
+			l.closureLine("__ts_bridge_process :: #import \"std/guest_process\";")
+			break
+		}
+	}
 	l.closureLine("__ts_session: " + l.closuresOperation("RealmSession") + ";")
 	l.closureLine("__ts_realm_ready: bool = false;")
 	l.closureLine("")
@@ -1527,6 +1533,9 @@ func (l *lowerer) routeClosureDeclaration(node *ast.Node, scope string) {
 				return
 			}
 			l.beginClosureEntry(plan, name, exported)
+			if l.exceptions.bridges[node] {
+				l.emitClosureBridge(plan, name)
+			}
 			return
 		}
 		l.line(node, scope)

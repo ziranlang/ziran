@@ -404,7 +404,7 @@ ToolCases :: (test: *NativeTest) -> bool {
     compile: Vec(string)
     flags := string.[NativeCompiler(), "-std=c11", CheckConcat("-I", CheckPath(test.repo, "include")), CheckConcat("-I", CheckPath(test.repo, "bootstrap/runtime"))]
     for arg: flags { VecPush(compile, arg) }
-    fixture_headers := string.["ir", "context_types", "parse_types", "parse_s14_types", "check_types", "text", "statement", "declaration", "source", "scan", "diagnostic"]
+    fixture_headers := string.["ir", "foreign", "context_types", "parse_types", "parse_s14_types", "check_types", "text", "statement", "declaration", "source", "scan", "diagnostic"]
     for module: fixture_headers {
         VecPush(compile, CheckConcat("-I", CheckPath(test.repo, CheckConcat("bootstrap/compiler_", module))))
     }

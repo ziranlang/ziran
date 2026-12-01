@@ -8,7 +8,7 @@ repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 set --
-for module in ir context_types parse_types parse_s14_types check_types text statement declaration source scan sha256; do
+for module in ir foreign context_types parse_types parse_s14_types check_types text statement declaration source scan sha256; do
     set -- "$@" -I"$repo/bootstrap/compiler_$module"
 done
 "${CC:-cc}" ${VM_CFLAGS:-} -O2 -D_GNU_SOURCE -std=c11 -I"$repo/include" -I"$repo/bootstrap/runtime" "$@" \

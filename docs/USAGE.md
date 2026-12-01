@@ -63,6 +63,17 @@ variables declared with `:=` get a fresh cell on each iteration. Managed `fmt`
 string construction and empty-interface argument packs use the Go runtime
 values layer.
 
+Native Go conversion checks locally available nonstandard dependencies from
+the Go source files selected by the build profile. Reached declarations and
+their checked method sets become private Ziran modules with distinct package
+identities, including packages with the same file and declaration names.
+Native aliases use their checked target types; defined scalar storage uses its
+underlying representation while boxed values retain their Go type identity.
+Addressed record and array literals use traced private storage. Dependency
+packages with runtime variable initializers or `init` functions still report
+unsupported diagnostics, including type-only imports. Managed package globals
+require per-session storage and remain unsupported.
+
 Native Go conversion also boxes named records, fixed arrays and slice views
 with session-owned recursive type metadata. Assertions preserve defined-type
 identity, typed nil and comma-ok zero values. Nonempty interfaces support checked
@@ -1929,11 +1940,13 @@ Build `go2zi` with `make go2zi` or install it with `make install-go2zi` after
 `go` on `PATH` to resolve imported packages during conversion. Standard
 library imports and locally available module dependencies are supported.
 Module resolution uses read-only mode and a local toolchain with network
-fetches disabled. When every resolved package comes from the standard library
-or the module cache, `go2zi` keeps the export-data list under `ziran/go2zi` in
-the user cache directory, keyed by the `go` executable, the build profile, the
-Go environment and the module's `go.mod` and `go.sum`. It lists the packages
-again when a recorded export file is gone.
+fetches disabled. Native Go inputs resolve fresh dependency source metadata
+for each conversion. For generated-Go inverse inputs, when every resolved
+package comes from the standard library or the module cache, `go2zi` keeps
+the export-data list under `ziran/go2zi` in the user cache directory, keyed by
+the `go` executable, the build profile, the Go environment and the module's
+`go.mod` and `go.sum`. It lists the packages again when a recorded export
+file is gone.
 
 Pass a Go package directory or a list of `.go` files in one directory. `-o`
 selects a new output directory. Directory input selects files for one Go

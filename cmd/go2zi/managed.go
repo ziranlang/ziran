@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 )
@@ -41,6 +42,11 @@ func (c *converter) discoverManaged() {
 			continue
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND {
+				if _, literal := ast.Unparen(address.X).(*ast.CompositeLit); literal {
+					c.managed = &managedConversion{}
+				}
+			}
 			if decl, ok := n.(*ast.FuncDecl); ok {
 				if fn, ok := c.object(decl.Name).(*types.Func); ok && fn.Type().(*types.Signature).Results().Len() > 1 {
 					c.managed = &managedConversion{}
@@ -61,7 +67,7 @@ func (c *converter) discoverManaged() {
 				return true
 			}
 			if sig, ok := c.info.TypeOf(call.Fun).(*types.Signature); ok && sig.Variadic() && !call.Ellipsis.IsValid() && len(call.Args) >= sig.Params().Len() {
-				if fn, ok := c.info.Uses[ident(call.Fun)].(*types.Func); ok && fn.Pkg() == c.pkg {
+				if fn, ok := c.info.Uses[ident(call.Fun)].(*types.Func); ok && c.localPackage(fn.Pkg()) {
 					c.managed = &managedConversion{}
 				}
 			}

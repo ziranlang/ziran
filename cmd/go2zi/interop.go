@@ -166,6 +166,11 @@ func (c *converter) recordFields(t types.Type, value *ast.Ident, fields []ast.Ex
 }
 
 func (c *converter) foreignSymbol(exp ast.Expr) (string, string) {
+	if selector, ok := ast.Unparen(exp).(*ast.SelectorExpr); ok {
+		if obj := c.object(selector.Sel); obj != nil && c.bindings[obj].module != nil {
+			return "", ""
+		}
+	}
 	if pkg, name := c.symbol(exp); pkg != "" {
 		if pkg == "unsafe" {
 			return "", ""
@@ -197,7 +202,7 @@ func (c *converter) nativeReceiver(t types.Type) (string, string) {
 		receiver, prefix = types.Unalias(ptr.Elem()), "*"
 	}
 	name, ok := receiver.(*types.Named)
-	if !ok || name.Obj().Pkg() == nil || name.Obj().Pkg() == c.pkg {
+	if !ok || name.Obj().Pkg() == nil || c.localPackage(name.Obj().Pkg()) {
 		return "", ""
 	}
 	return name.Obj().Pkg().Path(), "(" + prefix + name.Obj().Name() + ")"

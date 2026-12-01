@@ -34,7 +34,7 @@ func (c *converter) indexAutomaticUnused(body *ast.BlockStmt) {
 				continue
 			}
 			obj, ok := c.object(ident(discard.Rhs[0])).(*types.Var)
-			if !ok || obj.Parent() == c.pkg.Scope() {
+			if !ok || c.packageObject(obj) {
 				continue
 			}
 			var binding *ast.Ident

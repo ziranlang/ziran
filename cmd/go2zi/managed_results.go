@@ -242,6 +242,11 @@ func (c *converter) managedResultsBinding(lhs, rhs []ast.Expr, out io.Writer, de
 	}
 	var tuple *types.Tuple
 	if len(rhs) == 1 {
+		// Only function calls use the result-packet ABI. go/types also gives
+		// comma-ok assertions, map reads and channel receives tuple types.
+		if _, call := ast.Unparen(rhs[0]).(*ast.CallExpr); !call {
+			return false
+		}
 		tuple, _ = c.info.TypeOf(rhs[0]).(*types.Tuple)
 	}
 	if tuple == nil && len(rhs) != len(lhs) {
@@ -351,7 +356,7 @@ func (c *converter) managedTupleArguments(call *ast.CallExpr) (string, bool) {
 		if _, inter := receiverType.Underlying().(*types.Interface); inter {
 			callee, _ = c.managedInterfaceInvoker(selection, call)
 		} else {
-			if fn.Pkg() != c.pkg {
+			if !c.localPackage(fn.Pkg()) {
 				return c.fail(call, "external tuple method %s requires a typed native method binding", fn.Name()), true
 			}
 			receiverType = methodSig.Recv().Type()

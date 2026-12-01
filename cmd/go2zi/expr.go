@@ -46,7 +46,7 @@ func (c *converter) expr(exp ast.Expr) string {
 		if literal := c.tables[obj]; literal != nil {
 			return c.literal(literal)
 		}
-		if fn, ok := obj.(*types.Func); ok && c.managed != nil && !c.active.generated && fn.Pkg() == c.pkg {
+		if fn, ok := obj.(*types.Func); ok && c.managed != nil && !c.active.generated && c.localPackage(fn.Pkg()) {
 			return c.managedNamedFunction(fn, e)
 		}
 		if obj != nil {
@@ -99,6 +99,16 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return "(" + left + " " + e.Op.String() + " " + right + ")"
 	case *ast.UnaryExpr:
+		if e.Op == token.AND && c.managed != nil && !c.active.generated {
+			if literal, ok := ast.Unparen(e.X).(*ast.CompositeLit); ok && managedResultIndirect(c.info.TypeOf(literal)) {
+				t := c.info.TypeOf(literal)
+				if c.sizes.Sizeof(t) == 0 {
+					return c.fail(e, "addressed Go aggregate needs a checked zero-size target layout")
+				}
+				value := c.managedRoot(c.expr(literal), t)
+				return "cast(" + c.typename(c.info.TypeOf(e), e) + ")(" + c.managedResultStoredValue(t, value, e) + ")"
+			}
+		}
 		if literal, ok := ast.Unparen(e.X).(*ast.BasicLit); ok && e.Op == token.SUB && literal.Kind == token.INT {
 			return "-" + c.expr(literal)
 		}
@@ -193,6 +203,10 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + low + ":" + high + "]"
 	case *ast.SelectorExpr:
+		if obj := c.object(e.Sel); obj != nil && c.bindings[obj].module != nil && c.info.Selections[e] == nil {
+			c.info.Types[e.Sel] = c.info.Types[e]
+			return c.expr(e.Sel)
+		}
 		if c.vectorData(e) != nil {
 			return c.fail(e, "owned vector backing storage requires a checked vector operation")
 		}
@@ -271,6 +285,11 @@ func (c *converter) field(obj *types.Var) string {
 		return name
 	}
 	name := obj.Name()
+	if !c.active.generated && c.dependencies != nil && c.dependencies.files[obj.Pkg()] != nil {
+		// Source dependency fields are implementation storage. Reserve an
+		// identity-safe spelling before the Go exporter capitalizes fields.
+		name = c.fresh("go_dependency_field_")
+	}
 	if c.active.generated && obj.Exported() {
 		name = strings.ToLower(name[:1]) + name[1:]
 		if reservedName(name) {
@@ -355,7 +374,7 @@ func (c *converter) symbol(exp ast.Expr) (string, string) {
 		return "", ""
 	}
 	obj := c.object(sel.Sel)
-	if obj == nil || obj.Pkg() == nil {
+	if obj == nil || obj.Pkg() == nil || c.localPackage(obj.Pkg()) {
 		return "", ""
 	}
 	return obj.Pkg().Path(), obj.Name()
@@ -378,6 +397,15 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && c.info.Selections[selector] == nil {
+		if obj := c.object(selector.Sel); obj != nil && c.bindings[obj].module != nil {
+			c.info.Types[selector.Sel] = c.info.Types[selector]
+			clone := *e
+			clone.Fun = selector.Sel
+			c.info.Types[&clone] = c.info.Types[e]
+			return c.call(&clone)
+		}
+	}
 	if text, ok := c.managedTupleArguments(e); ok {
 		return text
 	}
@@ -385,7 +413,7 @@ func (c *converter) call(e *ast.CallExpr) string {
 		return text
 	}
 	if id := ident(e.Fun); id != nil {
-		if fn, ok := c.object(id).(*types.Func); ok && fn.Pkg() == c.pkg && fn.Type().(*types.Signature).Variadic() {
+		if fn, ok := c.object(id).(*types.Func); ok && c.localPackage(fn.Pkg()) && fn.Type().(*types.Signature).Variadic() {
 			return c.variadicCall(e, fn)
 		}
 	}
@@ -509,7 +537,7 @@ func (c *converter) call(e *ast.CallExpr) string {
 		var args []string
 		localManaged := false
 		if c.managed != nil {
-			if fn, ok := c.object(id).(*types.Func); ok && fn.Pkg() == c.pkg {
+			if fn, ok := c.object(id).(*types.Func); ok && c.localPackage(fn.Pkg()) {
 				localManaged = true
 				sig := fn.Type().(*types.Signature)
 				for i, arg := range e.Args {
@@ -546,7 +574,7 @@ func (c *converter) call(e *ast.CallExpr) string {
 			args = c.args(e.Args)
 		}
 		callee := ""
-		if fn, ok := c.object(id).(*types.Func); ok && c.managed != nil && fn.Pkg() == c.pkg {
+		if fn, ok := c.object(id).(*types.Func); ok && c.managed != nil && c.localPackage(fn.Pkg()) {
 			callee = c.ref(fn)
 		} else {
 			callee = c.expr(id)

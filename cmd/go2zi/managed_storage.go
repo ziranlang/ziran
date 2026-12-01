@@ -13,7 +13,7 @@ func (c *converter) managedFindHeap(body *ast.BlockStmt) map[types.Object]bool {
 	result := make(map[types.Object]bool)
 	mark := func(e ast.Expr) {
 		obj, ok := c.managedAssignmentRoot(e).(*types.Var)
-		if ok && obj.Parent() != c.pkg.Scope() {
+		if ok && !c.packageObject(obj) {
 			result[obj] = true
 		}
 	}

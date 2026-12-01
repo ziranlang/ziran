@@ -26,6 +26,11 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					c.fail(s, "local or generic Go type declaration needs a checked specialization")
 					return
 				}
+				// A native Go alias has the canonical target's identity. References
+				// use that target directly; generated aliases retain exporter syntax.
+				if !c.active.generated && s.Assign.IsValid() {
+					continue
+				}
 				obj := c.object(s.Name)
 				if _, recovered := c.vectors[obj]; recovered {
 					continue
@@ -152,7 +157,7 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 	}
 	for i, id := range s.Names {
 		obj := c.object(id)
-		if c.managed != nil && !c.active.generated && kind == token.VAR && obj.Parent() == c.pkg.Scope() && c.managedRootWords(obj.Type()) > 0 {
+		if c.managed != nil && !c.active.generated && kind == token.VAR && c.packageObject(obj) && c.managedRootWords(obj.Type()) > 0 {
 			c.fail(id, "managed global %s needs per-session storage and roots", obj.Name())
 			return
 		}
@@ -294,7 +299,8 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	if !c.active.generated && d.Recv == nil && d.Name.IsExported() && obj != c.entry {
 		adapter.export = d.Name.Name
 	}
-	if c.managed != nil {
+	if c.managed != nil || c.dependencyPaths[c.active.file] != "" {
+		// Source dependencies are implementation modules, not standalone exports.
 		adapter.export = ""
 		adapter.method = ""
 	}

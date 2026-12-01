@@ -47,6 +47,8 @@ type enumMember struct {
 }
 
 type converter struct {
+	dependencies    *checkedSourceImporter
+	dependencyPaths map[*ast.File]string
 	managed         *managedConversion
 	position        token.Position
 	lineMaps        map[string]moduleLines
@@ -296,6 +298,15 @@ func oneCall(stmt ast.Stmt) *ast.CallExpr {
 	return nil
 }
 
+func (c *converter) declarationName(m *module, name string) string {
+	if c.dependencyPaths[m.file] != "" {
+		// Source package declarations are internal implementation symbols.
+		// A common counter also survives the Go exporter's case folding.
+		return c.fresh("go_dependency_declaration_")
+	}
+	return c.safeName(name)
+}
+
 func (c *converter) index(entryName string) error {
 	for _, f := range c.files {
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -358,6 +369,9 @@ func (c *converter) index(entryName string) error {
 			continue
 		}
 		name := sourceName(input, origin)
+		if dependency := c.dependencyPaths[f]; dependency != "" {
+			name = dependency
+		}
 		if paths[name] {
 			return c.unsupported(f, "ambiguous Ziran module path "+name)
 		}
@@ -431,13 +445,13 @@ func (c *converter) index(entryName string) error {
 				if obj == c.entry && name == "Main" {
 					name = "main"
 				}
-				c.bindings[obj] = binding{m, c.safeName(name)}
+				c.bindings[obj] = binding{m, c.declarationName(m, name)}
 			case *ast.GenDecl:
 				for _, spec := range d.Specs {
 					switch s := spec.(type) {
 					case *ast.TypeSpec:
 						obj := c.object(s.Name)
-						c.bindings[obj] = binding{m, c.safeName(s.Name.Name)}
+						c.bindings[obj] = binding{m, c.declarationName(m, s.Name.Name)}
 						if pkg, symbol := c.aliasSymbol(s); pkg != "" {
 							key := pkg + "\x00" + symbol
 							if _, exists := m.nativeTypes[key]; exists {
@@ -453,7 +467,7 @@ func (c *converter) index(entryName string) error {
 								name = strings.TrimPrefix(name, m.guard+"_")
 							}
 							obj := c.object(id)
-							c.bindings[obj] = binding{m, c.safeName(name)}
+							c.bindings[obj] = binding{m, c.declarationName(m, name)}
 							if m.generated && strings.HasPrefix(id.Name, m.guard+"_ziran_table") && len(s.Values) == len(s.Names) {
 								if literal, ok := s.Values[i].(*ast.CompositeLit); ok && c.constantTable(literal) {
 									c.tables[obj] = literal
@@ -533,7 +547,7 @@ func (c *converter) entryTarget(wrapper *ast.FuncDecl) types.Object {
 		return nil
 	}
 	obj, _ := c.object(id).(*types.Func)
-	if obj == nil || obj.Pkg() != c.pkg || obj.Parent() != c.pkg.Scope() || obj.Name() == "main" {
+	if obj == nil || obj.Pkg() != c.pkg || !c.packageObject(obj) || obj.Name() == "main" {
 		return nil
 	}
 	return obj
@@ -549,7 +563,7 @@ func (c *converter) processEntryTarget(wrapper *ast.FuncDecl) types.Object {
 		call, _ = ast.Unparen(assign.Rhs[0]).(*ast.CallExpr)
 	}
 	obj, ok := c.callTarget(call).(*types.Func)
-	if !ok || obj.Pkg() != c.pkg || obj.Parent() != c.pkg.Scope() || obj == c.object(wrapper.Name) {
+	if !ok || obj.Pkg() != c.pkg || !c.packageObject(obj) || obj == c.object(wrapper.Name) {
 		return nil
 	}
 	sig := obj.Type().(*types.Signature)
@@ -726,6 +740,11 @@ func (c *converter) findEnumOperations() {
 
 func (c *converter) translate(entryName string) (map[string][]byte, report, error) {
 	var result report
+	c.dependencyPaths = make(map[*ast.File]string)
+	c.collectNativeDependencies()
+	if c.err != nil {
+		return nil, result, c.err
+	}
 	if err := c.index(entryName); err != nil {
 		return nil, result, err
 	}
@@ -929,7 +948,10 @@ func (c *converter) filePrivateDeclaration(decl ast.Decl) bool {
 // go/types can erase the alias written in a signature. Prefer the source type
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
-	if c.managed != nil && !c.active.generated {
+	if !c.active.generated {
+		if alias, ok := c.info.TypeOf(e).(*types.Alias); ok {
+			return c.typename(types.Unalias(alias), e)
+		}
 		if named, ok := types.Unalias(c.info.TypeOf(e)).(*types.Named); ok {
 			switch named.Underlying().(type) {
 			case *types.Basic:
@@ -943,7 +965,7 @@ func (c *converter) typeExpr(e ast.Expr) string {
 	}
 	switch t := ast.Unparen(e).(type) {
 	case *ast.Ident:
-		if obj := c.object(t); obj != nil && obj.Pkg() == c.pkg {
+		if obj := c.object(t); obj != nil && c.localPackage(obj.Pkg()) {
 			return c.ref(obj)
 		}
 	case *ast.Ellipsis:
@@ -1073,7 +1095,7 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		obj := t.Obj()
 		// Native storage uses the checked underlying scalar; managed descriptors
 		// retain the original Go defined-type identity for boxing/assertions.
-		if c.managed != nil && !c.active.generated {
+		if !c.active.generated {
 			switch underlying := t.Underlying().(type) {
 			case *types.Basic:
 				if len(c.enums[obj]) == 0 {
@@ -1094,14 +1116,17 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		if t.TypeArgs().Len() != 0 {
 			return c.fail(node, "Go generic instantiation %s has no checked Ziran specialization", t)
 		}
-		if obj.Pkg() == c.pkg {
+		if c.localPackage(obj.Pkg()) {
 			return c.ref(obj)
 		}
 		if obj.Pkg() != nil {
 			return c.opaque(obj.Pkg().Path(), obj.Name())
 		}
 	case *types.Alias:
-		if t.Obj().Pkg() == c.pkg {
+		if !c.active.generated {
+			return c.typename(types.Unalias(t), node)
+		}
+		if c.localPackage(t.Obj().Pkg()) {
 			return c.ref(t.Obj())
 		}
 		return c.typename(types.Unalias(t), node)

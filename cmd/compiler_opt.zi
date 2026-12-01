@@ -346,13 +346,8 @@ CloneProgram :: (state: *OptState, program: LirProgram, limits: LirLimits,
     if measured.problem != .None { return CodecFailure(state, measured) }
     if !Scratch(state, measured.size, 1) { return false }
     defer ScratchRelease(state, measured.size)
-    encoded: Vec(u8)
-    defer VecFree(encoded)
-    if !VecResizeBounded(encoded, measured.size, measured.size) { return Fail(state, .Allocation) }
-    written := LirWriteUnverified(program, encoded[:])
-    if written.problem != .None || written.size != measured.size { return CodecFailure(state, written) }
-    read := LirReadUnverified(owner, TextView(encoded[:]), limits)
-    if read.problem != .None { return CodecFailure(state, read) }
+    copied := LirCopyUnverified(owner, program, limits)
+    if copied.problem != .None { return CodecFailure(state, copied) }
     return true
 }
 

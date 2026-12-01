@@ -1227,6 +1227,37 @@ LirReadUnverified :: (owner: *LirReadOwner, input: string, limits: LirLimits) ->
     return LirReadInternal(owner, input, null, input.count, limits, false, false)
 }
 
+LirCopyUnverified :: (owner: *LirReadOwner, program: LirProgram, limits: LirLimits) -> LirCodecResult {
+    if owner == null { return .{problem = .Owner} }
+    if limits.work < 0 || limits.types < 0 || limits.functions < 0 || limits.blocks < 0 ||
+        limits.values < 0 || limits.instructions < 0 || limits.bytes < 0 {
+        LirReadFree(owner)
+        return .{problem = .Limit}
+    }
+    copied: LirReadOwner
+    copier := Copier.{owner = *copied, limits = limits, work = limits.work}
+    CopyProgram(*copier, program)
+    if copier.problem != .None {
+        LirReadFree(owner)
+        return .{problem = copier.problem}
+    }
+    if !Allocate(*copied, copier.shape, false) {
+        LirReadFree(*copied)
+        LirReadFree(owner)
+        return .{problem = .Allocation}
+    }
+    shape := copier.shape
+    copier = Copier.{owner = *copied, limits = limits, work = limits.work, shape = shape, fill = true}
+    CopyProgram(*copier, program)
+    copied.program = .{version = copied.version, modules = copied.modules[:], sources = copied.sources[:],
+        types = copied.types[:], constants = copied.constants[:], globals = copied.globals[:],
+        functions = copied.functions[:], origins = copied.origins[:],
+        initializers = copied.initializers[:], entry = copied.entry, checks = program.checks}
+    copied.valid = true
+    LirReadReplace(owner, *copied)
+    return .{}
+}
+
 LirReadFromSource :: (owner: *LirReadOwner, source: *LirReadSource, limits: LirLimits) -> LirCodecResult {
     return LirReadInternal(owner, "", source, source.size, limits, false, true)
 }
@@ -1282,6 +1313,323 @@ ReadCompactFunctionBody :: (context: *void, id: s32, function: *LirFunction) -> 
     function.blocks = VecSlice(owner.function_blocks, 0, block_count)
     return true
 }
+}
+
+Copier :: struct {
+    owner: *LirReadOwner
+    limits: LirLimits
+    shape: Shape
+    fill: bool
+    work: s64
+    problem: LirCodecProblem
+    text_at: s64
+    blob_at: s64
+    type_fields_at: s64
+    type_parameters_at: s64
+    function_parameters_at: s64
+    function_values_at: s64
+    variant_at: s64
+    variant_operand_at: s64
+    block_at: s64
+    block_parameters_at: s64
+    instruction_at: s64
+    operand_at: s64
+    edge_at: s64
+    edge_argument_at: s64
+}
+
+CopyFail :: (copier: *Copier, problem: LirCodecProblem) -> bool {
+    if copier.problem == .None { copier.problem = problem }
+    return false
+}
+
+CopySpend :: (copier: *Copier, count: s64) -> bool {
+    if copier.fill { return true }
+    if count < 0 || count > copier.work { return CopyFail(copier, .Limit) }
+    copier.work -= count
+    return true
+}
+
+CopyStorage :: (copier: *Copier, count: s64, width: s64) -> bool {
+    if count < 0 || width < 1 || copier.shape.storage > copier.limits.bytes ||
+        count > (copier.limits.bytes - copier.shape.storage) / width {
+        return CopyFail(copier, .Limit)
+    }
+    copier.shape.storage += count * width
+    return true
+}
+
+CopyReserve :: (copier: *Copier, total: *s64, at: *s64, count: s64, width: s64) -> s64 {
+    if copier.fill {
+        start := <<at
+        <<at += count
+        return start
+    }
+    start := <<total
+    if count < 0 || count > 2147483647 - start {
+        unused CopyFail(copier, .Count)
+        return 0
+    }
+    if !CopyStorage(copier, count, width) {
+        unused CopyFail(copier, .Count)
+        return 0
+    }
+    <<total += count
+    return start
+}
+
+CopyTop :: (copier: *Copier, found: s64, width: s64, maximum: s64) -> bool {
+    if copier.fill { return true }
+    if found > maximum { return CopyFail(copier, .Limit) }
+    return CopyStorage(copier, found, width)
+}
+
+CopyText :: (copier: *Copier, text: string) -> string {
+    if !CopySpend(copier, 1) || !CopySpend(copier, text.count) { return "" }
+    start := CopyReserve(copier, *copier.shape.text_bytes, *copier.text_at, text.count, 1)
+    if copier.problem != .None || !copier.fill { return "" }
+    for index: cast(s64)0..text.count - 1 { copier.owner.text_bytes[start + index] = text[index] }
+    return TextView(VecSlice(copier.owner.text_bytes, start, start + text.count))
+}
+
+CopyVariantText :: (copier: *Copier, text: string) -> string {
+    copied := CopyText(copier, text)
+    if copier.problem == .None && text.count >= LirAssemblyTextLimit { unused CopyFail(copier, .Field) }
+    return copied
+}
+
+CopyS32s :: (copier: *Copier, values: []s32, pool: PoolKind) -> []s32 {
+    empty: []s32
+    if !CopySpend(copier, 1) { return empty }
+    total: *s64
+    at: *s64
+    if pool == .TypeFields { total = *copier.shape.type_fields; at = *copier.type_fields_at }
+    else if pool == .TypeParameters { total = *copier.shape.type_parameters; at = *copier.type_parameters_at }
+    else if pool == .FunctionParameters { total = *copier.shape.function_parameters; at = *copier.function_parameters_at }
+    else if pool == .FunctionValues { total = *copier.shape.function_values; at = *copier.function_values_at }
+    else if pool == .BlockParameters { total = *copier.shape.block_parameters; at = *copier.block_parameters_at }
+    else if pool == .Operands { total = *copier.shape.operands; at = *copier.operand_at }
+    else { total = *copier.shape.edge_arguments; at = *copier.edge_argument_at }
+    start := CopyReserve(copier, total, at, values.count, 4)
+    if copier.problem != .None || !CopySpend(copier, values.count) || !copier.fill { return empty }
+    owner := copier.owner
+    end := start + values.count
+    if pool == .TypeFields {
+        for value, index: values { owner.type_fields[start + index] = value }
+        return VecSlice(owner.type_fields, start, end)
+    }
+    if pool == .TypeParameters {
+        for value, index: values { owner.type_parameters[start + index] = value }
+        return VecSlice(owner.type_parameters, start, end)
+    }
+    if pool == .FunctionParameters {
+        for value, index: values { owner.function_parameters[start + index] = value }
+        return VecSlice(owner.function_parameters, start, end)
+    }
+    if pool == .FunctionValues {
+        for value, index: values { owner.function_values[start + index] = value }
+        return VecSlice(owner.function_values, start, end)
+    }
+    if pool == .BlockParameters {
+        for value, index: values { owner.block_parameters[start + index] = value }
+        return VecSlice(owner.block_parameters, start, end)
+    }
+    if pool == .Operands {
+        for value, index: values { owner.operands[start + index] = value }
+        return VecSlice(owner.operands, start, end)
+    }
+    for value, index: values { owner.edge_arguments[start + index] = value }
+    return VecSlice(owner.edge_arguments, start, end)
+}
+
+CopyVariants :: (copier: *Copier, variants: []LirAssemblyVariant) -> []LirAssemblyVariant {
+    none: []LirAssemblyVariant
+    if !CopySpend(copier, 1) { return none }
+    if variants.count == 0 || variants.count > LirAssemblyVariantLimit { unused CopyFail(copier, .Count); return none }
+    start := CopyReserve(copier, *copier.shape.variants, *copier.variant_at, variants.count, 112)
+    if copier.problem != .None || !CopySpend(copier, variants.count) { return none }
+    for variant, index: variants {
+        architecture := CopyVariantText(copier, variant.architecture)
+        os := CopyVariantText(copier, variant.os)
+        abi := CopyVariantText(copier, variant.abi)
+        unused CopySpend(copier, 1)
+        template := CopyVariantText(copier, variant.template)
+        clobbers := CopyVariantText(copier, variant.clobbers)
+        unused CopySpend(copier, 3)
+        if copier.problem != .None { return none }
+        operands := variant.operands.count
+        if variant.outputs < 0 || cast(s64)variant.outputs > operands || operands > LirAssemblyOperandLimit {
+            unused CopyFail(copier, .Field)
+            return none
+        }
+        first := CopyReserve(copier, *copier.shape.variant_operands, *copier.variant_operand_at, operands, 32)
+        if copier.problem != .None || !CopySpend(copier, operands) { return none }
+        for operand, operand_index: variant.operands {
+            alias := CopyVariantText(copier, operand.alias)
+            constraint := CopyVariantText(copier, operand.constraint)
+            if copier.problem != .None { return none }
+            if copier.fill { copier.owner.variant_operands[first + operand_index] = .{alias = alias, constraint = constraint} }
+        }
+        if copier.fill {
+            copier.owner.variants[start + index] = .{architecture = architecture, os = os, abi = abi,
+                features = variant.features, template = template, clobbers = clobbers, outputs = variant.outputs,
+                volatile = variant.volatile, operands = VecSlice(copier.owner.variant_operands, first, first + operands)}
+        }
+    }
+    if !copier.fill { return none }
+    return VecSlice(copier.owner.variants, start, start + variants.count)
+}
+
+CopyProgram :: (copier: *Copier, program: LirProgram) {
+    if !CopySpend(copier, 2) { return }
+    if copier.fill { copier.owner.version = program.version; copier.owner.entry = program.entry }
+    if !CopySpend(copier, 1) { return }
+    if !CopyTop(copier, program.initializers.count, 4, copier.limits.functions) { return }
+    if !copier.fill { copier.shape.initializers = program.initializers.count }
+    if !CopySpend(copier, program.initializers.count) { return }
+    if copier.fill { for value, index: program.initializers { copier.owner.initializers[index] = value } }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.modules.count, 16, 2147483647) { return }
+    if !copier.fill { copier.shape.modules = program.modules.count }
+    for module, index: program.modules {
+        name := CopyText(copier, module)
+        if copier.problem != .None { return }
+        if copier.fill { copier.owner.modules[index] = name }
+    }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.types.count, 128, copier.limits.types) { return }
+    if !copier.fill { copier.shape.types = program.types.count }
+    for type, index: program.types {
+        if !CopySpend(copier, 7) { return }
+        fields := CopyS32s(copier, type.fields, .TypeFields)
+        parameters := CopyS32s(copier, type.parameters, .TypeParameters)
+        if copier.problem != .None { return }
+        if cast(u32)type.kind > cast(u32)LirTypeKind.Capability || cast(u32)type.calling > cast(u32)LirCalling.Host {
+            unused CopyFail(copier, .Field)
+            return
+        }
+        if copier.fill {
+            copier.owner.types[index] = .{kind = type.kind, bits = type.bits, is_signed = type.is_signed,
+                native_width = type.native_width, element = type.element, count = type.count, fields = fields,
+                parameters = parameters, result = type.result, calling = type.calling}
+        }
+    }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.constants.count, 40, 2147483647) { return }
+    if !copier.fill { copier.shape.constants = program.constants.count }
+    for constant, index: program.constants {
+        if !CopySpend(copier, 3) || !CopySpend(copier, constant.bytes.count) { return }
+        start := CopyReserve(copier, *copier.shape.blob_bytes, *copier.blob_at, constant.bytes.count, 1)
+        if copier.problem != .None { return }
+        if copier.fill {
+            for byte, at: constant.bytes { copier.owner.blob_bytes[start + at] = byte }
+            copier.owner.constants[index] = .{type = constant.type, bits = constant.bits,
+                bytes = VecSlice(copier.owner.blob_bytes, start, start + constant.bytes.count)}
+        }
+    }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.globals.count, 48, 2147483647) { return }
+    if !copier.fill { copier.shape.globals = program.globals.count }
+    for global, index: program.globals {
+        if !CopySpend(copier, 1) { return }
+        name := CopyText(copier, global.name)
+        if copier.problem != .None || !CopySpend(copier, 3) { return }
+        if copier.fill {
+            copier.owner.globals[index] = .{module = global.module, name = name, type = global.type,
+                constant = global.constant, writable = global.writable}
+        }
+    }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.functions.count, 192, copier.limits.functions) { return }
+    if !copier.fill { copier.shape.functions = program.functions.count }
+    for function, function_index: program.functions {
+        if !CopySpend(copier, 1) { return }
+        name := CopyText(copier, function.name)
+        parameters := CopyS32s(copier, function.parameters, .FunctionParameters)
+        if copier.problem != .None || !CopySpend(copier, 3) { return }
+        if cast(u32)function.calling > cast(u32)LirCalling.Host { unused CopyFail(copier, .Field); return }
+        checked_function := false
+        for block: function.blocks {
+            for instruction: block.instructions { if instruction.checked { checked_function = true } }
+        }
+        foreign := function.foreign_library.count != 0 || function.foreign_symbol.count != 0
+        if (function.assembly_required || function.assembly_gate) && function.variants.count == 0 {
+            unused CopyFail(copier, .Flags)
+            return
+        }
+        library := ""
+        symbol := ""
+        if foreign {
+            library = CopyText(copier, function.foreign_library)
+            symbol = CopyText(copier, function.foreign_symbol)
+        }
+        variants: []LirAssemblyVariant
+        if function.variants.count != 0 { variants = CopyVariants(copier, function.variants) }
+        values := CopyS32s(copier, function.values, .FunctionValues)
+        if copier.problem != .None || !CopySpend(copier, 1) { return }
+        block_start := CopyReserve(copier, *copier.shape.blocks, *copier.block_at, function.blocks.count, 40)
+        if copier.problem != .None { return }
+        if !copier.fill && (copier.shape.blocks > copier.limits.blocks || copier.shape.function_values > copier.limits.values) {
+            unused CopyFail(copier, .Limit)
+            return
+        }
+        for block, block_offset: function.blocks {
+            block_parameters := CopyS32s(copier, block.parameters, .BlockParameters)
+            if copier.problem != .None || !CopySpend(copier, 1) { return }
+            instruction_start := CopyReserve(copier, *copier.shape.instructions, *copier.instruction_at,
+                block.instructions.count, 104)
+            if copier.problem != .None { return }
+            if !copier.fill && copier.shape.instructions > copier.limits.instructions { unused CopyFail(copier, .Limit); return }
+            for instruction, instruction_offset: block.instructions {
+                if !CopySpend(copier, 2) { return }
+                operands := CopyS32s(copier, instruction.operands, .Operands)
+                if copier.problem != .None || !CopySpend(copier, 1) { return }
+                edge_start := CopyReserve(copier, *copier.shape.edges, *copier.edge_at, instruction.edges.count, 24)
+                if copier.problem != .None { return }
+                for edge, edge_offset: instruction.edges {
+                    if !CopySpend(copier, 1) { return }
+                    arguments := CopyS32s(copier, edge.arguments, .EdgeArguments)
+                    if copier.problem != .None { return }
+                    if copier.fill { copier.owner.edges[edge_start + edge_offset] = .{block = edge.block, arguments = arguments} }
+                }
+                if !CopySpend(copier, ifx checked_function then cast(s64)6 else 5) { return }
+                if cast(u32)instruction.op > cast(u32)LirOp.SquareRoot { unused CopyFail(copier, .Field); return }
+                if copier.fill {
+                    copier.owner.instructions[instruction_start + instruction_offset] = .{
+                        op = instruction.op, result = instruction.result, operands = operands,
+                        edges = VecSlice(copier.owner.edges, edge_start, edge_start + instruction.edges.count),
+                        immediate = instruction.immediate, symbol = instruction.symbol,
+                        alignment = ifx instruction.alignment > 1 then cast(u16)2 else instruction.alignment,
+                        effect = instruction.effect, origin = instruction.origin,
+                        checked = checked_function && instruction.checked}
+                }
+            }
+            if copier.fill {
+                copier.owner.blocks[block_start + block_offset] = .{parameters = block_parameters,
+                    instructions = VecSlice(copier.owner.instructions, instruction_start,
+                        instruction_start + block.instructions.count)}
+            }
+        }
+        if !CopySpend(copier, 2) { return }
+        if copier.fill {
+            copier.owner.functions[function_index] = .{module = function.module, name = name,
+                foreign_library = library, foreign_symbol = symbol, parameters = parameters, result = function.result,
+                calling = function.calling, foreign_data = function.foreign_data, external = function.external,
+                variadic = function.variadic, values = values,
+                blocks = VecSlice(copier.owner.blocks, block_start, block_start + function.blocks.count),
+                entry = function.entry, origin = function.origin, assembly_required = function.assembly_required,
+                assembly_gate = function.assembly_gate, variants = variants}
+        }
+    }
+    if program.sources.count == 0 && program.origins.count == 0 { return }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.sources.count, 16, 2147483647) { return }
+    if !copier.fill { copier.shape.sources = program.sources.count }
+    for source, index: program.sources {
+        text := CopyText(copier, source)
+        if copier.problem != .None { return }
+        if copier.fill { copier.owner.sources[index] = text }
+    }
+    if !CopySpend(copier, 1) || !CopyTop(copier, program.origins.count, 48, 2147483647) { return }
+    if !copier.fill { copier.shape.origins = program.origins.count }
+    for origin, index: program.origins {
+        if !CopySpend(copier, 8) { return }
+        if copier.fill { copier.owner.origins[index] = origin }
+    }
 }
 
 LirReadInternal :: (owner: *LirReadOwner, input: string, source: *LirReadSource,

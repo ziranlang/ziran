@@ -1,5 +1,5 @@
 {
-  "version": "0.10.6",
+  "version": "0.10.7",
   "modules": [
     "atomic_go",
     "audio",
@@ -51,8 +51,10 @@
     "finite",
     "float_text",
     "format",
+    "go_bits",
     "go_errors",
     "go_fmt",
+    "go_math",
     "go_runtime",
     "go_runtime_gc",
     "go_runtime_maps",
@@ -66,6 +68,10 @@
     "go_strconv",
     "go_strings",
     "go_types",
+    "go_unicode",
+    "go_unicode_data",
+    "go_utf16",
+    "go_utf8",
     "grapheme",
     "grapheme_data",
     "guest_assets",

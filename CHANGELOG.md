@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.7] - 2026-12-01
+
 - Native Go conversion binds `unicode/utf8.DecodeRuneInString` to the
   portable runtime with exact rune and byte-width results for valid, empty
   and malformed input.

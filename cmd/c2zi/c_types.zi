@@ -428,6 +428,38 @@ CUnqualifiedSpelling :: (spelling: string) -> string {
     return name
 }
 
+CTypeLayout :: (c: *CTranslation, type_name: string) -> (size: s64, align: s64) {
+    if TextHasPrefix(type_name, "[") {
+        close := TextFind(type_name, "]")
+        count, ok := TextInteger(type_name[1:close])
+        width, alignment := CTypeLayout(c, type_name[close + 1:])
+        if !ok || width <= 0 || count > 9223372036854775807 / width { return 0, 0 }
+        return count * width, alignment
+    }
+    record := CRecordNode(c, type_name)
+    if record < 0 {
+        size := CSize(c, type_name)
+        return size, size
+    }
+    union := CField(c, record, "tagUsed") == "union"
+    offset: s64 = 0
+    align: s64 = 1
+    field := CChild(c, record)
+    while field >= 0 {
+        if CNodeKind(c, field) == "FieldDecl" {
+            if CFlag(c, field, "isBitfield") { return 0, 0 }
+            width, alignment := CTypeLayout(c, CType(c, CTypeName(c, field)))
+            if width <= 0 || alignment <= 0 || alignment > c.pointer_size { return 0, 0 }
+            if union { if width > offset { offset = width } }
+            else { offset = (offset + alignment - 1) / alignment * alignment + width }
+            if alignment > align { align = alignment }
+        }
+        field = CNext(c, field)
+    }
+    if offset == 0 { return 0, 0 }
+    return (offset + align - 1) / align * align, align
+}
+
 CSize :: (c: *CTranslation, type_name: string) -> s64 {
     if TextHasPrefix(type_name, "*") { return cast(s64)c.pointer_size }
     if type_name == "bool" || type_name == "s8" || type_name == "u8" { return 1 }

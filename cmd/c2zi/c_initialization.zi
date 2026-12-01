@@ -35,6 +35,53 @@ CEndPointerStore :: (c: *CTranslation, node: s32, id: string) -> bool {
     return false
 }
 
+CByteCount :: (c: *CTranslation, node: s32) -> (count: s64, ok: bool) {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "ImplicitCastExpr" && CField(c, value, "castKind") == "IntegralCast" { value = CTransparent(c, CChild(c, value)) }
+    if CNodeKind(c, value) == "UnaryExprOrTypeTraitExpr" && CField(c, value, "name") == "sizeof" {
+        spelling := CUnqualifiedSpelling(CTypeSpelling(c, CMember(c, value, "argType")))
+        if spelling == "" { spelling = CUnqualifiedSpelling(CTypeName(c, CChild(c, value))) }
+        size, _ := CTypeLayout(c, CType(c, spelling))
+        return size, size > 0
+    }
+    op := CField(c, value, "opcode")
+    if CNodeKind(c, value) == "BinaryOperator" && (op == "*" || op == "+") {
+        left, left_ok := CByteCount(c, CChild(c, value))
+        right, right_ok := CByteCount(c, CChild(c, value, 1))
+        if !left_ok || !right_ok || left < 0 || right < 0 { return 0, false }
+        if op == "+" {
+            if left > 9223372036854775807 - right { return 0, false }
+            return left + right, true
+        }
+        if right != 0 && left > 9223372036854775807 / right { return 0, false }
+        return left * right, true
+    }
+    number, valid := CIntegerValue(c, value)
+    return number, valid
+}
+
+CWholeObjectWrite :: (c: *CTranslation, node: s32, id: string) -> bool {
+    name := CCallName(c, node)
+    if (name != "memcpy" && name != "memmove" && name != "memset") || CProgramDefinesFunction(c, name) { return false }
+    target := CChild(c, node, 1)
+    while target >= 0 {
+        kind := CNodeKind(c, target)
+        cast_kind := CField(c, target, "castKind")
+        if kind == "ParenExpr" || ((kind == "ImplicitCastExpr" || kind == "CStyleCastExpr") &&
+            (cast_kind == "BitCast" || cast_kind == "NoOp" || cast_kind == "ArrayToPointerDecay")) {
+            target = CChild(c, target)
+            continue
+        }
+        break
+    }
+    if target >= 0 && CNodeKind(c, target) == "UnaryOperator" && CField(c, target, "opcode") == "&" { target = CTransparent(c, CChild(c, target)) }
+    if target < 0 || CNodeKind(c, target) != "DeclRefExpr" || CField(c, CRef(c, target), "id") != id { return false }
+    if CVariableReferences(c, node, id) != 1 { return false }
+    size, _ := CTypeLayout(c, CType(c, CTypeName(c, CRef(c, target))))
+    count, counted := CByteCount(c, CChild(c, node, 3))
+    return size > 0 && counted && count == size
+}
+
 CVariableReferences :: (c: *CTranslation, node: s32, id: string) -> s64 {
     if CNodeKind(c, node) == "UnaryExprOrTypeTraitExpr" { return 0 }
     count: s64 = ifx CNodeKind(c, node) == "DeclRefExpr" && CReferenceId(c, node) == id then 1 else 0
@@ -97,6 +144,7 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []stri
         }
     }
     if CEndPointerStore(c, node, id) { return ifx CVariableReferences(c, node, id) == 1 then 1 else -1 }
+    if kind == "CallExpr" && CWholeObjectWrite(c, node, id) { return 1 }
     if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" {
         left := CChild(c, node)
         unwrapped := CAliasUnwrap(c, left)

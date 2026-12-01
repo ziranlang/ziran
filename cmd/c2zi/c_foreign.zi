@@ -107,6 +107,7 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     else if name == "strncpy" || name == "strncat" { BuilderPrint(*signature, "*s8(*s8,*s8,%)", size) }
     else if name == "snprintf" { BuilderPrint(*signature, "s32(*s8,%,*s8,...)", size) }
     else if name == "time" { BuilderPrint(*signature, "%(*%)", long, long) }
+    else if name == "ctime" { BuilderPrint(*signature, "*s8(*%)", long) }
     else if name == "strchr" || name == "strrchr" { unused BuilderAppend(signature, "*s8(*s8,s32)") }
     else if name == "strstr" { unused BuilderAppend(signature, "*s8(*s8,*s8)") }
     else if name == "qsort" {

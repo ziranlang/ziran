@@ -1558,7 +1558,11 @@ parsing (<code>#if</code> conditions, <code>#run</code>, default parameter infer
 stored. <code>--lint</code> needs a fresh parse and never uses the cache. Entries live
 under <code>$XDG_CACHE_HOME/ziran/frontend</code> (<code>~/.cache/ziran/frontend</code>);
 <code>ZIRAN_FRONTEND_CACHE_DIR</code> puts them elsewhere and <code>ZIRAN_FRONTEND_CACHE=0</code>
-disables the cache. On compiler exit, at most one process per cache sweeps
+disables the cache. The executable's digest is remembered there under its
+device, inode, size and modification and change times, so each toolchain build
+is hashed once rather than on every run; a missing, short or malformed memo is
+a miss, and the executable is hashed again. On compiler exit, at most one
+process per cache sweeps
 every 15 minutes. It removes entries unused for seven days and then trims
 older entries toward an 8 GiB disk budget. Use
 <code>ZIRAN_FRONTEND_CACHE_MAX_BYTES</code> to set the budget in bytes. A missing or
@@ -1750,8 +1754,14 @@ A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C 
 (<code>fopen</code>, <code>fclose</code>, <code>tmpfile</code>, <code>fputs</code>, <code>fgets</code>, <code>fputc</code>, <code>fgetc</code>, <code>feof</code>,
 <code>ftell</code>, <code>fseek</code>, <code>rewind</code>, <code>fread</code>, <code>fwrite</code>). <code>stdin</code>, <code>stdout</code>, <code>stderr</code>
 and other <code>extern</code> variables from system headers with a scalar or pointer type
-become read-only foreign data declarations; other types and writes keep
-<code>c2zi.reference</code> or fail the Ziran check.</p>
+become read-only foreign data declarations; other types keep <code>c2zi.reference</code>,
+and writes fail with <code>c2zi.foreign.data-write</code>. <code>ctime</code> converts as a C call.
+A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local
+initializes it. <code>sizeof</code> on records, unions and arrays of them folds to their
+natural C layout size; bit-fields keep <code>c2zi.sizeof.type</code>. C names that are
+Ziran keywords, type spellings or builtin procedure names, such as <code>f32</code>,
+<code>i64</code>, <code>nil</code>, <code>size_of</code> or <code>VecPush</code>, convert with a <code>c2zi_</code> prefix; exported
+functions keep their C symbol through <code>#program_export</code>.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions

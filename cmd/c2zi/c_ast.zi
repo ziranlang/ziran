@@ -604,11 +604,11 @@ CSliceElement :: (c: *CTranslation, node: s32) -> string {
 
 CSourceName :: (c: *CTranslation, name: string) -> string {
     if c.generated { return name }
-    reserved := "|_|bool|break|case|cast|continue|defer|enum|false|float32|float64|for|if|ifx|int|integer|isize|it|it_index|loop|null|print|real|s8|s16|s32|s64|string|struct|then|true|u8|u16|u32|u64|union|unused|usize|using|void|while|"
+    reserved := "|_|bool|break|case|cast|continue|defer|enum|false|float32|float64|for|if|ifx|int|integer|isize|it|it_index|loop|null|print|real|s8|s16|s32|s64|string|struct|then|true|u8|u16|u32|u64|union|unused|usize|using|void|while|i8|i16|i32|i64|f32|f64|nil|size_of|TextView|VecPush|VecReserve|VecResize|VecResizeBounded|VecClear|VecFree|VecSwap|VecPop|VecGet|VecClone|VecSlice|BuilderAppend|BuilderFinish|MapInit|MapSet|MapGet|MapLookup|MapContains|MapDelete|MapClear|MapCount|MapKeys|"
     out: Vec(u8)
     BuilderPrint(*out, "|%|", name)
     needle := BuilderFinish(out)
-    if TextHasPrefix(name, "c2zi_") || TextFind(reserved, needle) >= 0 {
+    if TextHasPrefix(name, "c2zi_") || TextHasPrefix(name, "zi_") || TextFind(reserved, needle) >= 0 {
         escaped: Vec(u8)
         BuilderPrint(*escaped, "c2zi_%", name)
         return BuilderFinish(escaped)

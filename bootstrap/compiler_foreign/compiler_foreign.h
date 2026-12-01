@@ -433,6 +433,11 @@ int32_t zir_foreign_compiler_foreign__FileIdentity(uint8_t* path, uint64_t* devi
 int32_t zir_foreign_compiler_foreign__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("S15FileIdentity");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_foreign__FileVersion(uint8_t* path, uint64_t* fields) __asm__("_S15FileVersion");
+#else
+int32_t zir_foreign_compiler_foreign__FileVersion(uint8_t* path, uint64_t* fields) __asm__("S15FileVersion");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_foreign__FinishEdit(uint8_t* edit, String formatted, int32_t apply) __asm__("_ZiranEditFinish");
 #else
 int32_t zir_foreign_compiler_foreign__FinishEdit(uint8_t* edit, String formatted, int32_t apply) __asm__("ZiranEditFinish");

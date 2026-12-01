@@ -258,6 +258,7 @@ int ZiranApiReadExampleFile(const char *path, int optional, unsigned char *text,
 int64_t CompilerFileTell(FILE *file);
 int CompilerFileSeek(FILE *file, int64_t offset, int origin);
 int S15FileIdentity(const char *path, uint64_t *device, uint64_t *inode, int *regular);
+int S15FileVersion(const char *path, uint64_t *fields);
 
 /* ---- SHA-256 hardware rounds (zir_sha256_host.c) ------------------------ */
 

@@ -1400,6 +1400,8 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         ref_kind := CNodeKind(c, ref)
         if ref_kind == "VarDecl" || ref_kind == "ParmVarDecl" {
             id := CField(c, ref, "id")
+            hoisted := CHoistedName(c, id)
+            if hoisted != "" { CPut(c, hoisted); return }
             local := CLocalIndex(c, id)
             if local >= 0 { unused BuilderAppend(c.output, c.locals[local].name); return }
             if CGlobalVariable(c, name) >= 0 { CPut(c, CSourceName(c, name)); return }

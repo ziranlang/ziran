@@ -116,7 +116,7 @@ CRecordNaming :: (c: *CTranslation, node: s32, keyword: string) -> (name: string
     member := CField(c, following, "name")
     close := TextFind(spelling, ")")
     if !CIdentifier(member) || close < keyword.count { return "", "" }
-    return member, TextView(spelling[keyword.count:close + 1])
+    return member, CUnnamedKey(TextView(spelling[keyword.count:close + 1]))
 }
 
 CRegisterRecord :: (c: *CTranslation, node: s32, outer: string = "") -> string {
@@ -158,17 +158,147 @@ CRegisterRecord :: (c: *CTranslation, node: s32, outer: string = "") -> string {
     return short
 }
 
-CLocalRecords :: (c: *CTranslation, node: s32, records: *Vec(s32)) {
+CStartupOperand :: (c: *CTranslation, node: s32) -> s32 {
+    value := node
+    while value >= 0 {
+        kind := CNodeKind(c, value)
+        cast_kind := CField(c, value, "castKind")
+        if kind == "ParenExpr" || ((kind == "ImplicitCastExpr" || kind == "CStyleCastExpr") &&
+            (cast_kind == "BitCast" || cast_kind == "NoOp" || cast_kind == "ArrayToPointerDecay" || cast_kind == "LValueToRValue")) {
+            value = CChild(c, value)
+            continue
+        }
+        return value
+    }
+    return value
+}
+
+CStartupGlobal :: (c: *CTranslation, node: s32) -> string {
+    value := CStartupOperand(c, node)
+    if CNodeKind(c, value) != "DeclRefExpr" { return "" }
+    reference := CRef(c, value)
+    if CNodeKind(c, reference) != "VarDecl" || CGlobalVariable(c, CField(c, reference, "name")) < 0 { return "" }
+    return CField(c, reference, "id")
+}
+
+CStartupFunction :: (c: *CTranslation, function: s32) -> bool {
+    body := CBody(c, function)
+    statements: Vec(s32)
+    defer VecFree(statements)
+    child := CChild(c, body)
+    while child >= 0 { unused VecPush(statements, child); child = CNext(c, child) }
+    if statements.count == 1 {
+        store := statements[0]
+        if CNodeKind(c, store) != "BinaryOperator" || CField(c, store, "opcode") != "=" { return false }
+        global := CStartupGlobal(c, CChild(c, store))
+        if global == "" || CStartupIndex(c, global) >= 0 { return false }
+        unused VecPush(c.startup_inits, .{global = global, value = CChild(c, store, 1), first_store = -1})
+        return true
+    }
+    if statements.count < 3 || CNodeKind(c, statements[0]) != "DeclStmt" { return false }
+    temporary := CChild(c, statements[0])
+    if CNodeKind(c, temporary) != "VarDecl" || CNext(c, temporary) >= 0 { return false }
+    temporary_id := CField(c, temporary, "id")
+    count := statements.count - 2
+    for position: 1..count {
+        store := statements[position]
+        if CNodeKind(c, store) != "BinaryOperator" || CField(c, store, "opcode") != "=" { return false }
+        slot := CTransparent(c, CChild(c, store))
+        if CNodeKind(c, slot) != "ArraySubscriptExpr" || CField(c, CRef(c, CStartupOperand(c, CChild(c, slot))), "id") != temporary_id { return false }
+        index, constant := CIntegerValue(c, CChild(c, slot, 1))
+        if !constant || index != position - 1 || CReferencesVariable(c, CChild(c, store, 1), temporary_id) { return false }
+    }
+    copy := statements[statements.count - 1]
+    if CNodeKind(c, copy) != "CallExpr" || CCallName(c, copy) != "memmove" || CField(c, CRef(c, CStartupOperand(c, CChild(c, copy, 2))), "id") != temporary_id { return false }
+    global := CStartupGlobal(c, CChild(c, copy, 1))
+    if global == "" || CStartupIndex(c, global) >= 0 { return false }
+    type_name := CType(c, CTypeName(c, CRef(c, CStartupOperand(c, CChild(c, copy, 1)))))
+    capacity, sized := TextInteger(type_name[1:TextFind(type_name, "]")])
+    if !TextHasPrefix(type_name, "[") || !sized || capacity != count { return false }
+    unused VecPush(c.startup_inits, .{global = global, value = -1, first_store = statements[1], count = count})
+    return true
+}
+
+CStartupCalls :: (c: *CTranslation, node: s32, allowed: []string) -> bool {
+    if CNodeKind(c, node) == "CallExpr" {
+        name := CCallName(c, node)
+        known := name == "abort" || TextHasPrefix(name, "ziran_init_")
+        for entry: allowed { if entry == name { known = true } }
+        if !known { return false }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CStartupCalls(c, child, allowed) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CReadGeneratedStartup :: (c: *CTranslation) {
+    if !c.generated { return }
+    prefix: Vec(u8)
+    BuilderPrint(*prefix, "%___global_init_", c.module_name)
+    state: Vec(u8)
+    BuilderPrint(*state, "ziran_init_%", c.module_name)
+    state_name := TextView(state[:])
+    initializers: Vec(string)
+    defer VecFree(initializers)
+    guard: s32 = -1
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 && c.diagnostic.code == "" {
+        name := CField(c, declaration, "name")
+        if CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 {
+            if TextHasPrefix(name, TextView(prefix[:])) {
+                if !CStartupFunction(c, declaration) { CFail(c, declaration, "c2zi.startup.initializer", name); return }
+                unused VecPush(initializers, name)
+                unused VecPush(c.startup_skipped, CField(c, declaration, "id"))
+            } else if name == state_name {
+                guard = declaration
+            }
+        }
+        declaration = CNext(c, declaration)
+    }
+    if initializers.count == 0 { return }
+    if guard < 0 || !CStartupCalls(c, CBody(c, guard), initializers[:]) { CFail(c, c.tree.root, "c2zi.startup.guard", state_name); return }
+    unused VecPush(c.startup_skipped, CField(c, guard, "id"))
+    declaration = CChild(c, c.tree.root)
+    while declaration >= 0 {
+        name := CField(c, declaration, "name")
+        constructor: Vec(u8)
+        BuilderPrint(*constructor, "ziran_constructor_%", state_name)
+        variable: Vec(u8)
+        BuilderPrint(*variable, "ziran_state_%", state_name)
+        if name == TextView(constructor[:]) || name == TextView(variable[:]) { unused VecPush(c.startup_skipped, CField(c, declaration, "id")) }
+        declaration = CNext(c, declaration)
+    }
+}
+
+CStartupInitializer :: (c: *CTranslation, startup: s64, type_name: string) {
+    init := c.startup_inits[startup]
+    if init.value >= 0 { CExpr(c, init.value); return }
+    CPut(c, type_name[TextFind(type_name, "]") + 1:])
+    CPut(c, ".[")
+    store := init.first_store
+    for index: 0..init.count - 1 {
+        if index != 0 { CPut(c, ", ") }
+        CExpr(c, CChild(c, store, 1))
+        store = CNext(c, store)
+    }
+    CPut(c, "]")
+}
+
+CLocalRecords :: (c: *CTranslation, node: s32, records: *Vec(s32), statics: *Vec(s32) = null) {
     child := CChild(c, node)
     while child >= 0 {
         if CNodeKind(c, child) == "DeclStmt" {
             declared := CChild(c, child)
             while declared >= 0 {
                 if CNodeKind(c, declared) == "RecordDecl" && CFlag(c, declared, "completeDefinition") { unused VecPush(<<records, declared) }
+                if statics != null && CNodeKind(c, declared) == "VarDecl" && CField(c, declared, "storageClass") == "static" { unused VecPush(<<statics, declared) }
                 declared = CNext(c, declared)
             }
         } else {
-            CLocalRecords(c, child, records)
+            CLocalRecords(c, child, records, statics)
         }
         child = CNext(c, child)
     }
@@ -176,8 +306,18 @@ CLocalRecords :: (c: *CTranslation, node: s32, records: *Vec(s32)) {
 
 CRegisterLocalRecords :: (c: *CTranslation, function: s32) {
     records: Vec(s32)
-    defer VecFree(records)
-    CLocalRecords(c, CBody(c, function), *records)
+    statics: Vec(s32)
+    defer { VecFree(records); VecFree(statics) }
+    CLocalRecords(c, CBody(c, function), *records, ifx c.generated then null else *statics)
+    for local: statics {
+        name: Vec(u8)
+        BuilderPrint(*name, "c2zi_static_%_%", CField(c, function, "name"), CField(c, local, "name"))
+        hoisted := BuilderFinish(name)
+        for held: c.hoisted_statics {
+            if held.name == hoisted { CFail(c, local, "c2zi.variable.static-name", hoisted); return }
+        }
+        unused VecPush(c.hoisted_statics, .{id = CField(c, local, "id"), name = hoisted, node = local})
+    }
     for record: records {
         short := CRegisterRecord(c, record, CField(c, function, "name"))
         if c.diagnostic.code != "" { return }
@@ -187,10 +327,17 @@ CRegisterLocalRecords :: (c: *CTranslation, function: s32) {
 
 CEmitLocalRecords :: (c: *CTranslation, function: s32) {
     records: Vec(s32)
-    defer VecFree(records)
-    CLocalRecords(c, CBody(c, function), *records)
+    statics: Vec(s32)
+    defer { VecFree(records); VecFree(statics) }
+    CLocalRecords(c, CBody(c, function), *records, ifx c.generated then null else *statics)
     for record: records {
         CRecord(c, record)
+        if c.diagnostic.code != "" { return }
+    }
+    for local: statics {
+        CLine(c, "#scope_file")
+        CVariable(c, local, true, false, CHoistedName(c, CField(c, local, "id")))
+        CLine(c, "#scope_export")
         if c.diagnostic.code != "" { return }
     }
 }
@@ -523,12 +670,17 @@ CConvert :: (c: *CTranslation) {
         declaration = CNext(c, declaration)
     }
     CInferSlices(c, root)
+    CReadGeneratedStartup(c)
     declaration = CChild(c, root)
     emitted := false
     while declaration >= 0 && c.diagnostic.code == "" {
         c.declaration = declaration
         CDeclarationSource(c, declaration, source)
         CMarkDeclaration(c, declaration)
+        if CStartupSkipped(c, CField(c, declaration, "id")) {
+            declaration = CNext(c, declaration)
+            continue
+        }
         if COwnTypeDeclaration(c, declaration) {
             kind := CNodeKind(c, declaration)
             if kind == "FunctionDecl" {
@@ -564,7 +716,18 @@ CConvert :: (c: *CTranslation) {
                     }
                 } else {
                     if storage == "static" { CLine(c, "#scope_file") }
-                    CVariable(c, declaration, true)
+                    startup := CStartupIndex(c, CField(c, declaration, "id"))
+                    if startup >= 0 {
+                        type_name := CNodeType(c, declaration)
+                        CPut(c, CSourceName(c, CField(c, declaration, "name")))
+                        CPut(c, ": ")
+                        CPut(c, type_name)
+                        CPut(c, " = ")
+                        CStartupInitializer(c, startup, type_name)
+                        CPut(c, ";\n")
+                    } else {
+                        CVariable(c, declaration, true)
+                    }
                     if storage == "static" { CLine(c, "#scope_export") }
                     emitted = true
                 }

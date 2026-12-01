@@ -758,6 +758,27 @@ int main(void) {
 }
 C
         },
+        .{name = "static_tables", code = 42, cgo = true, pipeline = true, engine_import = "libc:str", handwritten = #string C
+#include <string.h>
+struct entry { const char *pattern; int size; };
+static const struct entry table[] = { { "rchar: ", 7 }, { "syscr: ", 7 } };
+static int counter(void) {
+    static int calls = 10;
+    calls += 1;
+    return calls;
+}
+int main(void) {
+    static const struct { const char *zPattern; const char *zDesc; } aTrans[] = {
+        { "rchar: ", "Bytes received by read():" },
+        { "syscr: ", "Read() system calls:" },
+    };
+    int first = counter();
+    int second = counter();
+    if (strcmp(aTrans[1].zPattern, "syscr: ") != 0) { return 1; }
+    return (int)strlen(aTrans[0].zPattern) + second - first + (int)strlen(table[1].pattern) + table[0].size + 20;
+}
+C
+        },
         .{name = "file_stream", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", handwritten = #string C
 #include <stdio.h>
 int main(void) {

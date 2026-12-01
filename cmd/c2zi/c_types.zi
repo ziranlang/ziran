@@ -42,8 +42,8 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     if enumeration != "" { return CType(c, enumeration) }
     for index: 0..c.bindings.count - 1 {
         binding := c.bindings[index]
-        if binding.kind == "RecordDecl" && TextHasPrefix(name, "struct ") && name[7:] == binding.c_name { return binding.name }
-        if binding.kind == "RecordDecl" && TextHasPrefix(name, "union ") && name[6:] == binding.c_name { return binding.name }
+        if binding.kind == "RecordDecl" && TextHasPrefix(name, "struct ") && CUnnamedKey(name[7:]) == binding.c_name { return binding.name }
+        if binding.kind == "RecordDecl" && TextHasPrefix(name, "union ") && CUnnamedKey(name[6:]) == binding.c_name { return binding.name }
         if binding.kind == "RecordDecl" && name == binding.c_name { return binding.name }
         if binding.kind == "TypedefDecl" && name == binding.c_name { return binding.name }
     }

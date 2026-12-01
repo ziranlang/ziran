@@ -75,6 +75,9 @@ func (c *converter) indexStartups() error {
 			for _, item := range gen.Specs {
 				spec := item.(*ast.ValueSpec)
 				for _, id := range spec.Names {
+					if id.Name == "_" {
+						continue
+					}
 					variable := c.object(id)
 					if id.Name == m.guard+"_ziranInitState" {
 						if state != nil || len(gen.Specs) != 1 || len(spec.Names) != 1 || len(spec.Values) != 0 || !types.Identical(variable.Type(), types.Typ[types.Uint8]) {
@@ -111,12 +114,19 @@ func (c *converter) indexStartups() error {
 				continue
 			}
 			fn := functions[callee]
-			if !c.startupSignature(fn) || len(fn.Body.List) != 1 || c.uses[callee] != 1 {
+			if !c.startupSignature(fn) || len(fn.Body.List) < 1 || c.uses[callee] != 1 {
 				return c.unsupported(stmt, "global startup body needs a checked initializer inverse")
 			}
-			assignment, ok := fn.Body.List[0].(*ast.AssignStmt)
+			assignment, ok := fn.Body.List[len(fn.Body.List)-1].(*ast.AssignStmt)
 			if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != 1 || len(assignment.Rhs) != 1 {
 				return c.unsupported(fn, "global startup body needs one checked global assignment")
+			}
+			if len(fn.Body.List) > 1 {
+				literal := c.startupArrayLiteral(fn.Body.List)
+				if literal == nil {
+					return c.unsupported(fn, "global startup body needs one checked global assignment")
+				}
+				assignment = &ast.AssignStmt{Lhs: assignment.Lhs, Tok: token.ASSIGN, Rhs: []ast.Expr{literal}}
 			}
 			id := ident(assignment.Lhs[0])
 			if id == nil {
@@ -293,4 +303,51 @@ func (c *converter) startupTest(stmt ast.Stmt, state types.Object, value int64, 
 	builtin := ident(call.Fun)
 	message := c.info.Types[call.Args[0]].Value
 	return builtin != nil && c.object(builtin) == types.Universe.Lookup("panic") && message != nil && message.Kind() == constant.String && constant.StringVal(message) == "cyclic module startup"
+}
+
+func (c *converter) startupArrayLiteral(body []ast.Stmt) ast.Expr {
+	decl, ok := body[0].(*ast.DeclStmt)
+	if !ok {
+		return nil
+	}
+	gen, ok := decl.Decl.(*ast.GenDecl)
+	if !ok || gen.Tok != token.VAR || len(gen.Specs) != 1 {
+		return nil
+	}
+	spec, ok := gen.Specs[0].(*ast.ValueSpec)
+	if !ok || len(spec.Names) != 1 || len(spec.Values) != 0 || spec.Type == nil {
+		return nil
+	}
+	array, ok := spec.Type.(*ast.ArrayType)
+	if !ok || array.Len == nil {
+		return nil
+	}
+	temporary := c.object(spec.Names[0])
+	final, ok := body[len(body)-1].(*ast.AssignStmt)
+	if !ok || len(final.Rhs) != 1 || ident(final.Rhs[0]) == nil || c.object(ident(final.Rhs[0])) != temporary {
+		return nil
+	}
+	var elements []ast.Expr
+	for position, stmt := range body[1 : len(body)-1] {
+		store, ok := stmt.(*ast.AssignStmt)
+		if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 {
+			return nil
+		}
+		index, ok := store.Lhs[0].(*ast.IndexExpr)
+		if !ok || ident(index.X) == nil || c.object(ident(index.X)) != temporary {
+			return nil
+		}
+		slot, ok := index.Index.(*ast.BasicLit)
+		if !ok || slot.Kind != token.INT || slot.Value != strconv.Itoa(position) {
+			return nil
+		}
+		elements = append(elements, store.Rhs[0])
+	}
+	length, ok := c.info.TypeOf(spec.Type).(*types.Array)
+	if !ok || length.Len() != int64(len(elements)) {
+		return nil
+	}
+	literal := &ast.CompositeLit{Type: spec.Type, Elts: elements, Lbrace: final.Pos(), Rbrace: final.End()}
+	c.info.Types[literal] = types.TypeAndValue{Type: length}
+	return literal
 }

@@ -287,17 +287,18 @@ String
 compiler_parse_s14_types_S14String(uint8_t* data, size_t count)
 {
     String result = StringView(NULL, 0);
-    ParserText descriptor = {.data = data, .length = count};
-    zir_foreign_compiler_parse_s14_types__S14Copy((void*)(&(result)), (void*)(&(descriptor)), sizeof(String));
+    ParserText* view = (ParserText*)(&(result));
+    uint8_t** value_0 = &(view->data);
+    (*value_0) = data;
+    size_t* value_1 = &(view->length);
+    (*value_1) = count;
     return result;
 }
 
 uint8_t*
 compiler_parse_s14_types_S14StringData(String text)
 {
-    ParserText descriptor = {0};
-    zir_foreign_compiler_parse_s14_types__S14Copy((void*)(&(descriptor)), (void*)(&(text)), sizeof(String));
-    return descriptor.data;
+    return ((ParserText*)(&(text)))->data;
 }
 
 uint64_t

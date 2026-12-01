@@ -360,8 +360,8 @@ __builtin_mul_overflow :: (left: s64, right: s64, out: *s64) -> bool {
     return b != 0 && a > limit / b
 }
 S14BoundReads :: (names: *ZirConsts) -> *ZirBoundRead { return cast(*ZirBoundRead)names.reads }
-S14String :: (data: *u8, count: usize) -> string { result: string; descriptor := ParserText.{data, count}; S14Copy(cast(*void)*result, cast(*void)*descriptor, size_of(string)); return result }
-S14StringData :: (text: string) -> *u8 { descriptor: ParserText; S14Copy(cast(*void)*descriptor, cast(*void)*text, size_of(string)); return descriptor.data }
+S14String :: (data: *u8, count: usize) -> string { result: string; view := cast(*ParserText)*result; view.data = data; view.length = count; return result }
+S14StringData :: (text: string) -> *u8 { return (cast(*ParserText)*text).data }
 S14Bits :: (value: float64) -> u64 { bits: u64; S14Copy(cast(*void)*bits, cast(*void)*value, size_of(u64)); return bits }
 #scope_file
 libc :: #system_library "libc";

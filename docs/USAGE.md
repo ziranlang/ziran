@@ -2031,6 +2031,12 @@ pointer-bearing targets and captured comparator environments remain rooted
 across allocating callbacks. Search preserves Go's comparison order and
 returns the insertion index and found flag.
 
+Scalar and record slice literals use managed backing storage. Keyed and mixed
+literals evaluate elements in source order, zero omitted positions and preserve
+backing identity; empty literals remain non-nil. Named slice types and element
+addresses retain that backing storage. Raw nested slice element representations
+and general slice capacity operations still report unsupported diagnostics.
+
 ## Convert C source and translate between C and Go
 
 Build the converters with `make c2zi c2go go2c`. The matching install targets

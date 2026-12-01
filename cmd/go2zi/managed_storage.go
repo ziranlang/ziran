@@ -11,8 +11,26 @@ import (
 
 func (c *converter) managedFindHeap(body *ast.BlockStmt) map[types.Object]bool {
 	result := make(map[types.Object]bool)
+	// An address through a slice or pointer belongs to its existing backing
+	// object. Only inline array/record storage requires lifting the local.
+	var addressRoot func(ast.Expr) types.Object
+	addressRoot = func(exp ast.Expr) types.Object {
+		switch e := ast.Unparen(exp).(type) {
+		case *ast.Ident:
+			return c.object(e)
+		case *ast.SelectorExpr:
+			if _, pointer := c.info.TypeOf(e.X).Underlying().(*types.Pointer); !pointer {
+				return addressRoot(e.X)
+			}
+		case *ast.IndexExpr:
+			if _, array := c.info.TypeOf(e.X).Underlying().(*types.Array); array {
+				return addressRoot(e.X)
+			}
+		}
+		return nil
+	}
 	mark := func(e ast.Expr) {
-		obj, ok := c.managedAssignmentRoot(e).(*types.Var)
+		obj, ok := addressRoot(e).(*types.Var)
 		if ok && !c.packageObject(obj) {
 			result[obj] = true
 		}

@@ -1748,7 +1748,25 @@ PopRegister :: (state: *State, rt: s32) { Emit(state, cast(u32)(cast(u64)0xF8410
 
 
 // x17 = the pointer runtime header.
-PointerHeader :: (state: *State) { MaterializeRelocated(state, 17, .PointerRuntime, 0) }
+PointerHeader :: (state: *State) {
+    if state.program.executable { MaterializeRelocated(state, 17, .PointerRuntime, 0); return }
+    AddSubImmediate(state, 17, MachineAbiRuntimeRegister(state.program.target), MachineRuntimePointer, false, 1)
+}
+
+SharedPointerHeader :: (state: *State) {
+    PointerHeader(state)
+    SharedHeader(state)
+}
+
+SharedHeader :: (state: *State) {
+    if state.program.executable { return }
+    A64Load(state, 17, .{base = 17, displacement = MachinePointerHeaderShared}, 8, false)
+}
+
+FuelAddress :: (state: *State, symbol: s32) {
+    if state.program.executable { MaterializeRelocated(state, 16, .FuelCounter, symbol); return }
+    AddSubImmediate(state, 16, MachineAbiRuntimeRegister(state.program.target), MachineRuntimeFuel, false, 1)
+}
 
 // ENTRY = &table[SLOT], with TEMPORARY for the table base.
 PointerEntry :: (state: *State, entry: s32, slot: s32, temporary: s32) {
@@ -1916,7 +1934,7 @@ PointerCreate :: (state: *State) -> bool {
     if state.diagnostic.problem != .None { return false }
     // The address may share a register with the token.
     MoveRegister(state, 15, raw, 1)
-    PointerHeader(state)
+    SharedPointerHeader(state)
     CreateSlot(state, destination, cast(s64)size.immediate, MachineNoId, flags.immediate, chain_memory, true)
     return true
 }
@@ -2021,6 +2039,7 @@ PointerFrameLeave :: (state: *State, function: MachineFunction) -> bool {
     if !state.program.checks { return true }
     chain := StackMemory(state, function.stack_begin + function.pointer_chain - 1, MachineNoId)
     if state.diagnostic.problem != .None { return false }
+    SharedHeader(state)
     loop := state.writer.at
     A64Load(state, PointerScratch, chain, 8, false)
     saved := Probe(state)
@@ -2149,7 +2168,7 @@ Resize :: (state: *State) -> bool {
     PopRegister(state, 12)
     PopRegister(state, 13)
     // A failed request (null with a nonzero count) changes nothing.
-    PointerHeader(state)
+    SharedPointerHeader(state)
     MoveImmediate(state, 14, cast(u64)element.size, 1)
     MultiplyRegister(state, 14, 12, 14)
     saved = Probe(state)
@@ -2231,8 +2250,7 @@ Fuel :: (state: *State) -> bool {
         amount.immediate > 9223372036854775807 { return Fail(state, .Unsupported, OperandId(state, 0)) }
     id := Relocation(state, .FuelCounter, OperandId(state, 1), true)
     if id == MachineNoId { return false }
-    symbol := state.program.relocations[id].symbol
-    MaterializeRelocated(state, 16, .FuelCounter, symbol)
+    FuelAddress(state, state.program.relocations[id].symbol)
     Emit(state, 0xF9400211)
     if amount.immediate <= 4095 {
         SubsImmediateInto(state, 17, 17, cast(s64)amount.immediate, 1)
@@ -2583,8 +2601,13 @@ Prologue :: (state: *State) -> bool {
     }
     if MachineA64StackChecked(state.program, state.function) {
         // Continue while sp is at or above the instance's stack limit.
-        MaterializeRelocated(state, 17, .StackLimit, 0)
-        A64Load(state, 17, .{base = 17, displacement = 0}, 8, false)
+        if state.program.executable {
+            MaterializeRelocated(state, 17, .StackLimit, 0)
+            A64Load(state, 17, .{base = 17, displacement = 0}, 8, false)
+        } else {
+            A64Load(state, 17, .{base = MachineAbiRuntimeRegister(state.program.target),
+                displacement = MachineRuntimeStackLimit}, 8, false)
+        }
         AddSubImmediate(state, 16, 31, 0, false, 1)
         CompareRegister(state, 16, 17, true, 1)
         TrapUnless(state, 2, NativeTrapStack)
@@ -2637,7 +2660,7 @@ InlinePhysical :: (text: string) -> InlineReg {
     if !ok || id < 0 || id > 31 { return .{} }
     num := cast(s32)id
     if prefix == #char "x" || prefix == #char "w" {
-        if id > 28 || dot != text.count { return .{} }
+        if id > 27 || dot != text.count { return .{} }
         return .{id = num, size = ifx prefix == #char "x" then 8 else 4, valid = true}
     }
     if prefix == #char "b" || prefix == #char "s" || prefix == #char "d" || prefix == #char "q" {
@@ -2683,7 +2706,7 @@ InlineClobbers :: (plan: *InlinePlan, text: string) -> bool {
         for id: first.id..last.id {
             if first.vector { plan.vector |= AsmBit(id) }
             else {
-                if id == 16 || id == 17 || id == 18 || id > 28 { return false }
+                if id == 16 || id == 17 || id == 18 || id > 27 { return false }
                 plan.general |= AsmBit(id)
             }
         }
@@ -2698,7 +2721,7 @@ InlineBind :: (state: *State, plan: *InlinePlan, function: LirFunction,
     target := state.program.target
     result := lir.types[function.result]
     plan.aggregate = result.kind == .Record
-    general := plan.general | 0xe0070000
+    general := plan.general | 0xf0070000
     vector := plan.vector
     general_ordinal: s32
     float_ordinal: s32
@@ -2965,7 +2988,7 @@ InlineInstruction :: (state: *State, plan: *InlinePlan, variant: LirAssemblyVari
 InlineMeter :: (state: *State) {
     Emit(state, 0xd53b4210) // mrs x16, nzcv
     A64Store(state, .{base = 31}, 16, 8)
-    MaterializeRelocated(state, 16, .FuelCounter, 0)
+    FuelAddress(state, 0)
     Emit(state, 0xf9400211) // ldr x17, [x16]
     SubsImmediateInto(state, 17, 17, 1, 1)
     Emit(state, 0xf9000211) // str x17, [x16]

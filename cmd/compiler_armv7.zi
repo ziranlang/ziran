@@ -25,7 +25,9 @@ using Vectors :: #import "std/vec"
 // are those of dn.
 //
 // Frame: `push {r10, r11, r12, lr}` (r10 is callee-saved in AAPCS and the
-// record-result address on entry), `mov r11, sp`, then `sub sp, #reserve`.
+// record-result address on entry; r12 is the calling thread's runtime block
+// on entry, so loaded code finds it at r11 + 8 and passes it in r12 to every
+// call), `mov r11, sp`, then `sub sp, #reserve`.
 // Incoming stack arguments sit at r11 + 16 + offset, resident objects at
 // negative offsets and the outgoing region at sp. The epilogue is
 // `mov sp, r11` and `pop {r10, r11, r12, pc}`. Every memory access goes
@@ -79,6 +81,7 @@ MachineV7Owner :: struct {
 // Encoder registers outside allocation.
 Temp :: 10
 FramePointer :: 11
+RuntimeHome :: 8
 Ip :: 12
 StackPointer :: 13
 Link :: 14
@@ -1753,7 +1756,7 @@ Fuel :: (state: *State) -> bool {
         amount.immediate > 9223372036854775807 { return Fail(state, .Unsupported, OperandId(state, 0)) }
     id := Relocation(state, .FuelCounter, OperandId(state, 1), true)
     if id == MachineNoId { return false }
-    MaterializeRelocated(state, Temp, .FuelCounter, state.program.relocations[id].symbol)
+    FuelAddress(state, state.program.relocations[id].symbol)
     WordAccess(state, true, false, Ip, .{base = Temp, displacement = 0})
     WordAccess(state, true, false, Link, .{base = Temp, displacement = 4})
     value := cast(u64)amount.immediate
@@ -1781,7 +1784,35 @@ Fuel :: (state: *State) -> bool {
 // pair has the byte offset in its low word and slot << 12 | version in its
 // high one. r12 holds the header, r10 the slot, lr a temporary.
 
-PointerHeader :: (state: *State) { MaterializeRelocated(state, Ip, .PointerRuntime, 0) }
+PointerHeader :: (state: *State) {
+    if state.program.executable { MaterializeRelocated(state, Ip, .PointerRuntime, 0); return }
+    RuntimeBase(state, Ip)
+    DataImmediate(state, OpAdd, false, Ip, Ip, MachineRuntimePointer)
+}
+
+SharedPointerHeader :: (state: *State) {
+    PointerHeader(state)
+    SharedHeader(state)
+}
+
+SharedHeader :: (state: *State) {
+    if state.program.executable { return }
+    WordAccess(state, true, false, Ip, .{base = Ip, displacement = MachinePointerHeaderShared})
+}
+
+RuntimeBase :: (state: *State, rd: s32) {
+    WordAccess(state, true, false, rd, .{base = FramePointer, displacement = RuntimeHome})
+}
+
+RuntimeEntry :: (state: *State) {
+    if !state.program.executable { RuntimeBase(state, Ip) }
+}
+
+FuelAddress :: (state: *State, symbol: s32) {
+    if state.program.executable { MaterializeRelocated(state, Temp, .FuelCounter, symbol); return }
+    RuntimeBase(state, Temp)
+    AddConstant(state, Temp, Temp, MachineRuntimeFuel)
+}
 
 // ENTRY = &table[r10], through lr (ENTRY may be r10).
 PointerEntry :: (state: *State, entry: s32) {
@@ -1966,7 +1997,7 @@ PointerCreate :: (state: *State) -> bool {
     if state.diagnostic.problem != .None { return false }
     // The address may share a register with the token: push it.
     PushWord(state, Low(raw))
-    PointerHeader(state)
+    SharedPointerHeader(state)
     CreateSlot(state, destination, cast(s64)size.immediate, MachineNoId, flags.immediate, chain_memory, true)
     return true
 }
@@ -2024,6 +2055,7 @@ PointerFrameLeave :: (state: *State, function: MachineFunction) -> bool {
     if !state.program.checks { return true }
     chain := StackMemory(state, function.stack_begin + function.pointer_chain - 1, MachineNoId)
     if state.diagnostic.problem != .None { return false }
+    SharedHeader(state)
     loop := state.writer.at
     WordAccess(state, true, false, Temp, chain)
     DataImmediate(state, OpCmp, true, 0, Temp, 0)
@@ -2163,7 +2195,7 @@ ResizeSlots :: (state: *State, element_size: s64) {
     MoveWord(state, Ip, cast(u32)element_size)
     Emit(state, cast(u32)(cast(u64)0xE0000090 | (cast(u64)3 << 16) | (cast(u64)Ip << 8) | cast(u64)4))
     PushWord(state, Temp)
-    PointerHeader(state)
+    SharedPointerHeader(state)
     Data(state, OpOrr, true, Link, 0, 1)
     saved := Probe(state)
     RetireToken(state)
@@ -2292,6 +2324,7 @@ Call :: (state: *State) -> bool {
     if result_address { AddConstant(state, Temp, result_destination.base, result_destination.displacement) }
     if indirect {
         // BLX to the low register of the function value.
+        RuntimeEntry(state)
         Emit(state, cast(u32)(cast(u64)0xE12FFF30 | cast(u64)Low(state.program.operands[target].id)))
         return true
     }
@@ -2301,6 +2334,7 @@ Call :: (state: *State) -> bool {
     else if call.calling == .Host { machine_kind = .HostCapability; image_kind = .HostCapability }
     if Relocation(state, machine_kind, target, true) == MachineNoId { return false }
     if call.calling == .Internal {
+        RuntimeEntry(state)
         Branch(state, FunctionTarget(state, state.program.operands[target].id), link = true)
     } else {
         CallVeneer(state, image_kind, state.program.operands[target].id)
@@ -2506,8 +2540,13 @@ Prologue :: (state: *State) -> bool {
     if size > 0 { AddConstant(state, StackPointer, StackPointer, -size) }
     if MachineV7StackChecked(state.program, state.function) {
         // Continue while sp is at or above the instance's stack limit.
-        MaterializeRelocated(state, Ip, .StackLimit, 0)
-        WordAccess(state, true, false, Ip, .{base = Ip, displacement = 0})
+        if state.program.executable {
+            MaterializeRelocated(state, Ip, .StackLimit, 0)
+            WordAccess(state, true, false, Ip, .{base = Ip, displacement = 0})
+        } else {
+            RuntimeBase(state, Ip)
+            WordAccess(state, true, false, Ip, .{base = Ip, displacement = MachineRuntimeStackLimit})
+        }
         Data(state, OpCmp, true, 0, StackPointer, Ip)
         TrapUnless(state, CondHs, NativeTrapStack)
     }
@@ -2853,7 +2892,7 @@ InlineInstruction :: (state: *State, plan: *InlinePlan, variant: LirAssemblyVari
 InlineMeter :: (state: *State) {
     Emit(state, 0xe10fa000) // mrs r10, apsr
     WordAccess(state, false, false, Temp, .{base = StackPointer})
-    MaterializeRelocated(state, Temp, .FuelCounter, 0)
+    FuelAddress(state, 0)
     WordAccess(state, true, false, Ip, .{base = Temp})
     WordAccess(state, true, false, Link, .{base = Temp, displacement = 4})
     DataImmediate(state, OpSub, true, Ip, Ip, 1)
@@ -2903,6 +2942,7 @@ InlineTemplate :: (state: *State, plan: *InlinePlan, variant: LirAssemblyVariant
             if !plan.calls || count != 1 || parts[0].count < 2 || parts[0][0] != #char "%" { return false }
             operand := AsmOperandIndex(variant, parts[0][1:parts[0].count])
             if operand < variant.outputs || !plan.bindings[operand].callable { return false }
+            RuntimeEntry(state)
             Emit(state, 0xe12fff30 | cast(u32)plan.bindings[operand].reg.id)
         } else if branch {
             condition := ifx name == "b" then CondAl else InlineCondition(name[1:name.count])

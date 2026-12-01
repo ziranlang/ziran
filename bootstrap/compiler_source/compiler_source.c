@@ -1101,61 +1101,72 @@ compiler_source_ContainsDirective(String source, String directive)
 {
     int64_t at = 0LL;
     while (at < (int64_t)(source).length) {
-        if ((uint8_t)source.data[at] == 34) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34) {
             at = compiler_source_AfterQuote(source, at);
         } else {
-            String value_0 = source;
-            int64_t value_1 = at;
-            String value_2 = StringLiteral("//");
-            bool value_3 = false;
-            {
-                String value_5 = value_0;
-                int64_t value_6 = value_1;
-                String value_7 = value_2;
-                bool value_8 = value_6 >= 0LL && value_6 <= (int64_t)(value_5).length && (int64_t)(value_7).length <= (int64_t)((uint64_t)((int64_t)(value_5).length) - (uint64_t)value_6);
-                value_3 = value_8 && StringEqual(StringRangeAt(value_5, (int64_t)value_6, (int64_t)((int64_t)((uint64_t)value_6 + (uint64_t)((int64_t)(value_7).length)))), value_7);
+            bool value_0 = byte == 47;
+            if (value_0) {
+                String value_1 = source;
+                int64_t value_2 = at;
+                String value_3 = StringLiteral("//");
+                bool value_4 = false;
+                {
+                    String value_6 = value_1;
+                    int64_t value_7 = value_2;
+                    String value_8 = value_3;
+                    bool value_9 = value_7 >= 0LL && value_7 <= (int64_t)(value_6).length && (int64_t)(value_8).length <= (int64_t)((uint64_t)((int64_t)(value_6).length) - (uint64_t)value_7);
+                    value_4 = value_9 && StringEqual(StringRangeAt(value_6, (int64_t)value_7, (int64_t)((int64_t)((uint64_t)value_7 + (uint64_t)((int64_t)(value_8).length)))), value_8);
+                }
+                value_0 = value_4;
             }
-            if (value_3) {
+            if (value_0) {
                 return false;
             } else {
-                String value_9 = source;
-                int64_t value_10 = at;
-                bool value_11 = false;
-                {
-                    String value_13 = value_9;
-                    int64_t value_14 = value_10;
-                    String value_15 = directive;
-                    bool value_16 = value_14 >= 0LL && value_14 <= (int64_t)(value_13).length && (int64_t)(value_15).length <= (int64_t)((uint64_t)((int64_t)(value_13).length) - (uint64_t)value_14);
-                    value_11 = value_16 && StringEqual(StringRangeAt(value_13, (int64_t)value_14, (int64_t)((int64_t)((uint64_t)value_14 + (uint64_t)((int64_t)(value_15).length)))), value_15);
-                }
-                bool value_17 = value_11;
-                if (value_17) {
-                    String value_18 = source;
-                    int64_t value_19 = (int64_t)((uint64_t)at + (uint64_t)((int64_t)(directive).length));
-                    uint8_t value_20 = 0;
+                bool value_10 = (int64_t)(directive).length == 0LL || byte == (uint8_t)directive.data[0];
+                bool value_11 = value_10;
+                if (value_11) {
+                    String value_12 = source;
+                    int64_t value_13 = at;
+                    bool value_14 = false;
                     {
-                        String value_22 = value_18;
-                        int64_t value_23 = value_19;
-                        if (value_23 < 0LL || value_23 >= (int64_t)(value_22).length) {
-                            value_20 = 0;
-                            goto value_21;
-                        }
-                        value_20 = (uint8_t)value_22.data[value_23];
-                    value_21: ;
+                        String value_16 = value_12;
+                        int64_t value_17 = value_13;
+                        String value_18 = directive;
+                        bool value_19 = value_17 >= 0LL && value_17 <= (int64_t)(value_16).length && (int64_t)(value_18).length <= (int64_t)((uint64_t)((int64_t)(value_16).length) - (uint64_t)value_17);
+                        value_14 = value_19 && StringEqual(StringRangeAt(value_16, (int64_t)value_17, (int64_t)((int64_t)((uint64_t)value_17 + (uint64_t)((int64_t)(value_18).length)))), value_18);
                     }
-                    bool value_24 = false;
+                    value_11 = value_14;
+                }
+                bool value_20 = value_11;
+                bool value_21 = value_20;
+                if (value_21) {
+                    String value_22 = source;
+                    int64_t value_23 = (int64_t)((uint64_t)at + (uint64_t)((int64_t)(directive).length));
+                    uint8_t value_24 = 0;
                     {
-                        uint8_t value_26 = value_20;
-                        bool value_27 = false;
+                        String value_26 = value_22;
+                        int64_t value_27 = value_23;
+                        if (value_27 < 0LL || value_27 >= (int64_t)(value_26).length) {
+                            value_24 = 0;
+                            goto value_25;
+                        }
+                        value_24 = (uint8_t)value_26.data[value_27];
+                    value_25: ;
+                    }
+                    bool value_28 = false;
+                    {
+                        uint8_t value_30 = value_24;
+                        bool value_31 = false;
                         {
-                            uint8_t value_29 = value_26;
-                            value_27 = (value_29 >= 65 && value_29 <= 90) || (value_29 >= 97 && value_29 <= 122) || value_29 == 95;
+                            uint8_t value_33 = value_30;
+                            value_31 = (value_33 >= 65 && value_33 <= 90) || (value_33 >= 97 && value_33 <= 122) || value_33 == 95;
                         }
-                        value_24 = value_27 || (value_26 >= 48 && value_26 <= 57);
+                        value_28 = value_31 || (value_30 >= 48 && value_30 <= 57);
                     }
-                    value_17 = !value_24;
+                    value_21 = !value_28;
                 }
-                if (value_17) {
+                if (value_21) {
                     return true;
                 } else {
                     at = (int64_t)((uint64_t)at + UINT64_C(1));

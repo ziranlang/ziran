@@ -109,10 +109,14 @@ CRecordNaming :: (c: *CTranslation, node: s32, keyword: string) -> (name: string
     kind := CNodeKind(c, following)
     if kind != "VarDecl" && kind != "FieldDecl" { return "", "" }
     spelling := CTypeSpelling(c, CMember(c, following, "type"))
+    while TextHasPrefix(spelling, "const ") || TextHasPrefix(spelling, "volatile ") {
+        spelling = spelling[TextFind(spelling, " ") + 1:]
+    }
     if !TextHasPrefix(spelling, keyword) || !TextContains(spelling, "(unnamed") { return "", "" }
     member := CField(c, following, "name")
-    if !CIdentifier(member) { return "", "" }
-    return member, TextView(spelling[keyword.count:])
+    close := TextFind(spelling, ")")
+    if !CIdentifier(member) || close < keyword.count { return "", "" }
+    return member, TextView(spelling[keyword.count:close + 1])
 }
 
 CRegisterRecord :: (c: *CTranslation, node: s32, outer: string = "") -> string {
@@ -152,6 +156,43 @@ CRegisterRecord :: (c: *CTranslation, node: s32, outer: string = "") -> string {
     }
     unused VecPush(c.bindings, .{c_name = identity, name = translated, kind = "RecordDecl", node = node})
     return short
+}
+
+CLocalRecords :: (c: *CTranslation, node: s32, records: *Vec(s32)) {
+    child := CChild(c, node)
+    while child >= 0 {
+        if CNodeKind(c, child) == "DeclStmt" {
+            declared := CChild(c, child)
+            while declared >= 0 {
+                if CNodeKind(c, declared) == "RecordDecl" && CFlag(c, declared, "completeDefinition") { unused VecPush(<<records, declared) }
+                declared = CNext(c, declared)
+            }
+        } else {
+            CLocalRecords(c, child, records)
+        }
+        child = CNext(c, child)
+    }
+}
+
+CRegisterLocalRecords :: (c: *CTranslation, function: s32) {
+    records: Vec(s32)
+    defer VecFree(records)
+    CLocalRecords(c, CBody(c, function), *records)
+    for record: records {
+        short := CRegisterRecord(c, record, CField(c, function, "name"))
+        if c.diagnostic.code != "" { return }
+        if short != "" { CRegisterNested(c, record, short) }
+    }
+}
+
+CEmitLocalRecords :: (c: *CTranslation, function: s32) {
+    records: Vec(s32)
+    defer VecFree(records)
+    CLocalRecords(c, CBody(c, function), *records)
+    for record: records {
+        CRecord(c, record)
+        if c.diagnostic.code != "" { return }
+    }
 }
 
 CTypeMentions :: (c: *CTranslation, node: s32, needle: string) -> bool {
@@ -458,6 +499,8 @@ CConvert :: (c: *CTranslation) {
         if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
             short := CRegisterRecord(c, declaration)
             if c.diagnostic.code == "" && short != "" { CRegisterNested(c, declaration, short) }
+        } else if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 {
+            CRegisterLocalRecords(c, declaration)
         } else if CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") && CSystemRecordUsed(c, declaration) {
             unused CRegisterRecord(c, declaration)
         }
@@ -492,7 +535,11 @@ CConvert :: (c: *CTranslation) {
                 body := CBody(c, declaration)
                 id := CField(c, declaration, "id")
                 if id == c.float_to_int_helper || id == c.signed_bits_helper { unused body }
-                else if body >= 0 { CFunction(c, declaration, body); emitted = true }
+                else if body >= 0 {
+                    CEmitLocalRecords(c, declaration)
+                    CFunction(c, declaration, body)
+                    emitted = true
+                }
                 else if CGlobalName(c, CField(c, declaration, "name")) == "" {
                     name := CField(c, declaration, "name")
                     external := CExternalBindingIndex(c, name, "FunctionDecl")

@@ -1516,6 +1516,10 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
     } else if kind == "DeclStmt" {
         child := first
         while child >= 0 {
+            if CNodeKind(c, child) == "RecordDecl" && CFlag(c, child, "completeDefinition") && CRecordBound(c, child) {
+                child = CNext(c, child)
+                continue
+            }
             if CNodeKind(c, child) != "VarDecl" { CUnsupported(c, child, "c2zi.declaration.local"); return }
             initializer := CChild(c, child)
             if !c.generated && initializer >= 0 && CNeedsValueStage(c, initializer) { unused CStageValue(c, initializer) }

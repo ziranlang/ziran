@@ -731,6 +731,33 @@ int main(void) {
 }
 C
         },
+        .{name = "case_search", code = 42, cgo = true, pipeline = true, engine_import = "libc:strcasestr", handwritten = #string C
+#define _GNU_SOURCE
+#include <string.h>
+int main(void) {
+    const char *text = "needle in a haystack";
+    char *found = strcasestr(text, "HayStack");
+    if (found == NULL || strcmp(found, "haystack") != 0) { return 1; }
+    if (strcasestr(text, "wrong") != NULL) { return 2; }
+    return found[0] == 'h' ? 42 : 3;
+}
+C
+        },
+        .{name = "local_records", code = 42, pipeline = true, handwritten = #string C
+static int sum(void) {
+    struct pool { int **block; int count; };
+    struct pool vpool;
+    vpool.block = 0;
+    vpool.count = 30;
+    struct { int a; int b; } point = { 4, 6 };
+    return vpool.count + (vpool.block == 0) + point.a + point.b;
+}
+int main(void) {
+    struct item { int value; } single = { 1 };
+    return sum() + single.value;
+}
+C
+        },
         .{name = "file_stream", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", handwritten = #string C
 #include <stdio.h>
 int main(void) {

@@ -674,6 +674,11 @@ CProgramDefinesFunction :: (c: *CTranslation, name: string) -> bool {
     return CGlobalName(c, name) != "" || CExternalBindingIndex(c, name, "FunctionDecl") >= 0
 }
 
+CRecordBound :: (c: *CTranslation, node: s32) -> bool {
+    for binding: c.bindings { if binding.kind == "RecordDecl" && binding.node == node { return true } }
+    return false
+}
+
 CRecordNode :: (c: *CTranslation, name: string) -> s32 {
     for index: 0..c.bindings.count - 1 {
         if c.bindings[index].kind == "RecordDecl" && c.bindings[index].name == name { return c.bindings[index].node }

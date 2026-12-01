@@ -117,27 +117,25 @@ Put :: (writer: *Writer, count: s64) -> s64 {
     }
     start := writer.at
     writer.at += count
-    if writer.output.count != 0 && writer.at > writer.output.count { writer.problem = .Output }
+    if writer.at > writer.output.count { writer.problem = .Output }
     return start
 }
 
 U8 :: (writer: *Writer, value: u8) {
     at := Put(writer, 1)
-    if writer.problem == .None && writer.output.count != 0 { writer.output[at] = value }
+    if writer.problem == .None { writer.output[at] = value }
 }
 
 // Whole fields are placed with one bounds check; a field that does not fit
 // goes byte by byte, so the failure and its position stay exactly as before.
 Fits :: (writer: *Writer, count: s64) -> bool {
     return writer.problem == .None && writer.at >= 0 && count <= CodecMaximumBytes - writer.at &&
-        (writer.output.count == 0 || count <= writer.output.count - writer.at)
+        count <= writer.output.count - writer.at
 }
 
 U32 :: (writer: *Writer, value: u32) {
     if Fits(writer, 4) {
-        if writer.output.count != 0 {
-            for byte: 0..3 { writer.output[writer.at + byte] = cast(u8)(value >> cast(u32)(byte * 8)) }
-        }
+        for byte: 0..3 { writer.output[writer.at + byte] = cast(u8)(value >> cast(u32)(byte * 8)) }
         writer.at += 4
         return
     }
@@ -148,9 +146,7 @@ S32 :: (writer: *Writer, value: s32) { U32(writer, cast(u32)value) }
 
 U64 :: (writer: *Writer, value: u64) {
     if Fits(writer, 8) {
-        if writer.output.count != 0 {
-            for byte: 0..7 { writer.output[writer.at + byte] = cast(u8)(value >> cast(u64)(byte * 8)) }
-        }
+        for byte: 0..7 { writer.output[writer.at + byte] = cast(u8)(value >> cast(u64)(byte * 8)) }
         writer.at += 8
         return
     }
@@ -301,6 +297,76 @@ WriteDebug :: (writer: *Writer, program: LirProgram) {
         S64(writer, origin.end)
         S32(writer, origin.parent)
     }
+}
+
+Measure :: struct { at: s64; problem: LirCodecProblem }
+
+MeasureCount :: (measure: *Measure, count: s64, width: s64) #inline {
+    if count < 0 || count > 2147483647 { measure.problem = .Count; return }
+    measure.at += 4 + count * width
+}
+
+MeasureEnd :: (measure: Measure) -> Measure {
+    if measure.problem == .None && measure.at > CodecMaximumBytes { return .{at = measure.at, problem = .Limit} }
+    return measure
+}
+
+MeasureCore :: (program: LirProgram) -> Measure {
+    measure := Measure.{at = 8}
+    MeasureCount(*measure, program.initializers.count, 4)
+    MeasureCount(*measure, program.modules.count, 8)
+    for module: program.modules { measure.at += module.count }
+    MeasureCount(*measure, program.types.count, 32)
+    for type: program.types {
+        MeasureCount(*measure, type.fields.count, 4)
+        MeasureCount(*measure, type.parameters.count, 4)
+    }
+    MeasureCount(*measure, program.constants.count, 20)
+    for constant: program.constants { measure.at += constant.bytes.count }
+    MeasureCount(*measure, program.globals.count, 24)
+    for global: program.globals { measure.at += global.name.count }
+    MeasureCount(*measure, program.functions.count, 32)
+    for function: program.functions {
+        measure.at += function.name.count
+        MeasureCount(*measure, function.parameters.count, 4)
+        if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 {
+            measure.at += 16 + function.foreign_library.count + function.foreign_symbol.count
+        }
+        if function.variants.count != 0 {
+            MeasureCount(*measure, function.variants.count, 56)
+            for variant: function.variants {
+                measure.at += variant.architecture.count + variant.os.count + variant.abi.count +
+                    variant.template.count + variant.clobbers.count
+                MeasureCount(*measure, variant.operands.count, 16)
+                for operand: variant.operands { measure.at += operand.alias.count + operand.constraint.count }
+            }
+        }
+        MeasureCount(*measure, function.values.count, 4)
+        MeasureCount(*measure, function.blocks.count, 0)
+        instructions: s64
+        checked := false
+        for block: function.blocks {
+            MeasureCount(*measure, block.parameters.count, 4)
+            MeasureCount(*measure, block.instructions.count, 32)
+            instructions += block.instructions.count
+            for instruction: block.instructions {
+                if instruction.checked { checked = true }
+                MeasureCount(*measure, instruction.operands.count, 4)
+                MeasureCount(*measure, instruction.edges.count, 4)
+                for edge: instruction.edges { MeasureCount(*measure, edge.arguments.count, 4) }
+            }
+        }
+        if checked { measure.at += instructions * 4 }
+    }
+    return MeasureEnd(measure)
+}
+
+MeasureDebug :: (program: LirProgram) -> Measure {
+    measure: Measure
+    MeasureCount(*measure, program.sources.count, 8)
+    for source: program.sources { measure.at += source.count }
+    MeasureCount(*measure, program.origins.count, 40)
+    return MeasureEnd(measure)
 }
 
 Cursor :: struct {
@@ -1115,12 +1181,11 @@ LirWrite :: (program: LirProgram, output: []u8) -> LirCodecResult {
 // decodes, so this writes nothing an untrusted producer could not; tests use
 // it to show that readers, not writers, keep unverified programs out.
 LirWriteUnverified :: (program: LirProgram, output: []u8) -> LirCodecResult {
-    core: Writer
-    WriteCore(*core, program)
+    core := MeasureCore(program)
     if core.problem != .None { return .{problem = core.problem} }
     debug_present := program.sources.count != 0 || program.origins.count != 0
-    debug: Writer
-    if debug_present { WriteDebug(*debug, program) }
+    debug: Measure
+    if debug_present { debug = MeasureDebug(program) }
     if debug.problem != .None { return .{problem = debug.problem} }
     sections: s64 = ifx debug_present then 2 else 1
     directory_end := CodecHeaderSize + sections * CodecDirectoryEntrySize

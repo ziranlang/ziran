@@ -926,6 +926,74 @@ LinkState :: struct {
     linked: *IR.ZirProgram
     entry_module: s32
     entry_function: s32
+    alias_calls: *AliasCall
+    alias_call_count: s32
+}
+
+AliasCall :: struct {
+    module: s32
+    function: s32
+    name: *u8
+}
+
+// Whether NAME, a call written through two or more module aliases such as
+// Outer.Platform.Name, passes through IMPORTED of MODULE on its way.
+AliasPathPasses :: (caller: *IR.ZirModule, name: *u8, module: *IR.ZirModule, imported: *IR.ZirImport) -> bool {
+    current := caller
+    segment := name
+    dot := strchr(segment, #char ".")
+    while dot != null && current != null {
+        length := cast(usize)dot - cast(usize)segment
+        next: *IR.ZirModule = null
+        for i: 0..current.import_count - 1 {
+            candidate := ImportAt(current, i)
+            if candidate.kind != .MODULE || candidate.resolved_module == null ||
+               strlen(*candidate.name[0]) != length || strncmp(*candidate.name[0], segment, length) != 0 { continue }
+            if current == module && candidate == imported { return true }
+            next = candidate.resolved_module
+            break
+        }
+        current = next
+        segment = PtrAdd(dot, 1)
+        dot = strchr(segment, #char ".")
+    }
+    return false
+}
+
+AliasCallsCollect :: (state: *LinkState) -> bool {
+    program := state.program
+    capacity: s32 = 0
+    for m: 0..program.module_count - 1 {
+        module := ModuleAt(program, m)
+        for f: 0..module.function_count - 1 {
+            function := FunctionAt(module, f)
+            for e: 0..function.expr_count - 1 {
+                expression := ExprAt(function, e)
+                direct_call := expression.kind == .CALL && expression.slot_type[0] == 0
+                if !direct_call && expression.is_function_value == 0 { continue }
+                dot := strchr(expression.name, #char ".")
+                if dot == null || strchr(PtrAdd(dot, 1), #char ".") == null { continue }
+                if state.alias_call_count == capacity {
+                    capacity = ifx capacity == 0 then 16 else capacity * 2
+                    grown := cast(*AliasCall)realloc(cast(*u8)state.alias_calls, cast(usize)capacity * size_of(AliasCall))
+                    if grown == null { return false }
+                    state.alias_calls = grown
+                }
+                state.alias_calls[state.alias_call_count] = .{module = m, function = f, name = expression.name}
+                state.alias_call_count += 1
+            }
+        }
+    }
+    return true
+}
+
+AliasPathKept :: (state: *LinkState, module: *IR.ZirModule, imported: *IR.ZirImport) -> bool {
+    for i: 0..state.alias_call_count - 1 {
+        call := state.alias_calls[i]
+        if state.keep[call.module][call.function] == 0 { continue }
+        if AliasPathPasses(ModuleAt(state.program, call.module), call.name, module, imported) { return true }
+    }
+    return false
 }
 
 LinkStateFree :: (state: *LinkState) {
@@ -938,6 +1006,7 @@ LinkStateFree :: (state: *LinkState) {
     GlobalUsesFree(*state.uses)
     mentions_free_all()
     free(cast(*u8)state.signature)
+    free(cast(*u8)state.alias_calls)
 }
 
 // Allocates the flag tables and finds the one entry; false after a
@@ -952,7 +1021,8 @@ LinkStart :: (state: *LinkState, entry_module: *u8, entry_function: *u8) -> bool
     state.startup_path = calloc(count, 1)
     state.signature = cast(*IR.ZirFunction)calloc(1, size_of(IR.ZirFunction))
     if state.keep == null || state.keep_types == null || state.keep_defines == null || state.keep_modules == null ||
-       state.startup_path == null || state.signature == null || !GlobalUsesStart(*state.uses, program, state.keep) { return false }
+       state.startup_path == null || state.signature == null || !GlobalUsesStart(*state.uses, program, state.keep) ||
+       !AliasCallsCollect(state) { return false }
     state.entry_module = -1
     state.entry_function = -1
     for m: 0..program.module_count - 1 {
@@ -1160,7 +1230,7 @@ MarkImportSignature :: (state: *LinkState, module: *IR.ZirModule, imported: *IR.
 KeepsImport :: (state: *LinkState, module: *IR.ZirModule, m: s32, imported: *IR.ZirImport) -> bool {
     return module.law_count != 0 || module.proof_count != 0 || imported.is_using != 0 ||
            ImportIsUsed(state.program, module, state.keep[m], state.keep, *state.uses, state.keep_types, state.keep_defines, imported) ||
-           LawNamesImport(module, imported)
+           LawNamesImport(module, imported) || AliasPathKept(state, module, imported)
 }
 
 // Marks the types one retained function's signature, statements and

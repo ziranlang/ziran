@@ -699,6 +699,27 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                 m0 := PtrAdd(e, 1)
                 me := m0
                 while IsAlnum(me[0]) || me[0] == #char "_" { me = PtrAdd(me, 1) }
+                path_end := me
+                while path_end[0] == #char "." && (IsAlpha(path_end[1]) || path_end[1] == #char "_") {
+                    path_end = PtrAdd(path_end, 1)
+                    while IsAlnum(path_end[0]) || path_end[0] == #char "_" { path_end = PtrAdd(path_end, 1) }
+                }
+                if path_end != me && path_end[0] == #char "(" {
+                    path: [IR.ZIR_NAME_MAX]u8
+                    owner: *IR.ZirModule = null
+                    callee: *IR.ZirFunction = null
+                    length := snprintf(*path[0], IR.ZIR_NAME_MAX, CStr("%.*s"), cast(s32)(cast(usize)path_end - cast(usize)p), p)
+                    if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX && CResolveFunction(m, *path[0], *owner, *callee) == 1 {
+                        cname: [LOWER_NAME_MAX * 3]u8
+                        NativeCFunctionName(owner, callee, *cname[0], LOWER_NAME_MAX * 3)
+                        clen := strlen(*cname[0])
+                        if n + clen >= dst_size { return false }
+                        memcpy(cast(*void)PtrAdd(dst, n), cast(*void)*cname[0], clen)
+                        n += clen
+                        p = path_end
+                        continue
+                    }
+                }
                 if me[0] == #char "(" && restab != null {
                     cname: [LOWER_NAME_MAX * 3]u8
                     clen := ResolveAliasedFn(m, restab, restab_count, p, ident_len, m0, cast(usize)me - cast(usize)m0, *cname[0], LOWER_NAME_MAX * 3)

@@ -68,11 +68,16 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	previous := maps.Clone(c.bindings)
 	previousViews := maps.Clone(c.emptyViews)
 	previousTextViews := maps.Clone(c.textViews)
-	for i := 0; i+1 < len(body); i++ {
+	var compact []ast.Stmt
+	for i := 0; i < len(body); i++ {
 		if count := c.pointerIndexTemporaries(body[i:]); count > 0 {
 			i += count - 1
 			continue
 		}
+		compact = append(compact, body[i])
+	}
+	body = compact
+	for i := 0; i+1 < len(body); i++ {
 		if count := c.textViewTemporaries(body[i:]); count > 0 {
 			i += count - 1
 			continue
@@ -94,6 +99,10 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 			continue
 		}
 		if c.emptySliceTemporary(body[i], body[i+1:]...) {
+			continue
+		}
+		if count := c.inlineExpressionTemporaries(body[i:]); count > 0 {
+			i += count - 1
 			continue
 		}
 		if !c.inlineValueTemporary(body[i], body[i+1]) {
@@ -177,10 +186,16 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 	case *ast.UnaryExpr:
 		return e.Op != token.AND && c.firstRead(obj, e.X)
 	case *ast.StarExpr:
+		if pointer, _ := c.pointerOffset(e); pointer != nil {
+			return c.firstRead(obj, pointer)
+		}
 		return c.firstRead(obj, e.X)
 	case *ast.SelectorExpr:
 		return c.firstRead(obj, e.X)
 	case *ast.IndexExpr:
+		if pointer, _ := c.pointerIndex(e); pointer != nil {
+			return c.firstRead(obj, pointer)
+		}
 		return c.firstRead(obj, e.X)
 	case *ast.SliceExpr:
 		return c.firstRead(obj, e.X)
@@ -519,6 +534,15 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 				} else if e.Op == token.QUO || e.Op == token.REM || e.Op == token.SHL || e.Op == token.SHR {
 					emit(event{node: e, end: true})
 				}
+			case *ast.StarExpr:
+				if pointer, subscript := c.pointerOffset(e); pointer != nil {
+					if !visit(pointer) || !visit(subscript) {
+						return false
+					}
+				} else if !visit(e.X) {
+					return false
+				}
+				emit(event{node: e})
 			case *ast.IndexExpr:
 				arrayAddress := false
 				if id := ident(e.X); id != nil {

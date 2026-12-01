@@ -57,6 +57,27 @@ func cABIGoType(typ string) string {
 	return strings.Repeat("*", depth) + scalar
 }
 
+func (c *converter) cForeignCallback(typ string) *cCallback {
+	if c.cCallbacks != nil && strings.HasPrefix(typ, "zirC_") && strings.HasSuffix(typ, "_type") {
+		return c.cCallbacks.types[strings.TrimSuffix(strings.TrimPrefix(typ, "zirC_"), "_type")]
+	}
+	return nil
+}
+func (c *converter) cForeignABIType(typ string, goSyntax bool) string {
+	if cb := c.cForeignCallback(typ); cb != nil {
+		if goSyntax {
+			return "C." + typ
+		}
+		return cb.name
+	}
+	return cABIType(typ, goSyntax)
+}
+func (c *converter) cForeignGoType(typ string) string {
+	if cb := c.cForeignCallback(typ); cb != nil {
+		return cb.name
+	}
+	return cABIGoType(typ)
+}
 func cImportPreamble(f *ast.File) string {
 	for _, decl := range f.Decls {
 		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.IMPORT {
@@ -97,7 +118,7 @@ func (f *cForeignBinding) goText(c *converter) string {
 			}
 			value = "unsafe.Pointer(" + value + ")"
 		}
-		args = append(args, "("+cABIType(typ, true)+")("+value+")")
+		args = append(args, "("+c.cForeignABIType(typ, true)+")("+value+")")
 	}
 	result := ""
 	if f.result != "void" {
@@ -161,6 +182,19 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 		usedLibraries := make(map[string]bool)
 		variadic := make(map[string]bool)
 		for strings.TrimSpace(preamble) != "" {
+			consumed := false
+			if c.cCallbacks != nil {
+				for _, cb := range c.cCallbacks.types {
+					if strings.HasPrefix(preamble, cb.cTypedef()) {
+						preamble = strings.TrimPrefix(preamble, cb.cTypedef())
+						consumed = true
+						break
+					}
+				}
+			}
+			if consumed {
+				continue
+			}
 			if match := cForeignLibrary.FindStringSubmatch(preamble); match != nil {
 				if !strings.HasPrefix(match[1], guard+"_") || libraries[match[1]] != "" {
 					return c.unsupported(file, "invalid exported C ABI library identity")
@@ -212,14 +246,14 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				}
 				binding.symbol = symbols[match[2]]
 			}
-			if cABIType(binding.result, false) == "" {
+			if c.cForeignABIType(binding.result, false) == "" {
 				return c.unsupported(fn, "unsupported exported C ABI result")
 			}
 			results := 0
 			if fn.Type.Results != nil {
 				results = len(fn.Type.Results.List)
 			}
-			if binding.result == "void" && results != 0 || binding.result != "void" && (results != 1 || len(fn.Type.Results.List[0].Names) != 0 || sourceNode(c.fset, fn.Type.Results.List[0].Type) != cABIGoType(binding.result)) {
+			if binding.result == "void" && results != 0 || binding.result != "void" && (results != 1 || len(fn.Type.Results.List[0].Names) != 0 || sourceNode(c.fset, fn.Type.Results.List[0].Type) != c.cForeignGoType(binding.result)) {
 				return c.unsupported(fn, "C ABI result shape differs from Go adapter")
 			}
 			cparams := strings.Split(match[3], ", ")
@@ -232,14 +266,18 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 			var args []string
 			for i, param := range cparams {
 				typ, ok := strings.CutSuffix(param, fmt.Sprintf(" a%d", i))
-				if !ok || cABIType(typ, false) == "" || len(fn.Type.Params.List[i].Names) != 1 || fn.Type.Params.List[i].Names[0].Name != fmt.Sprintf("a%d", i) {
+				if !ok || c.cForeignABIType(typ, false) == "" || len(fn.Type.Params.List[i].Names) != 1 || fn.Type.Params.List[i].Names[0].Name != fmt.Sprintf("a%d", i) {
 					return c.unsupported(fn, "unsupported exported C ABI parameter")
 				}
-				if sourceNode(c.fset, fn.Type.Params.List[i].Type) != cABIGoType(typ) {
+				if sourceNode(c.fset, fn.Type.Params.List[i].Type) != c.cForeignGoType(typ) {
 					return c.unsupported(fn, "C ABI parameter type differs from Go adapter")
 				}
 				binding.params = append(binding.params, typ)
-				args = append(args, fmt.Sprintf("a%d", i))
+				arg := fmt.Sprintf("a%d", i)
+				if cb := c.cForeignCallback(typ); cb != nil && !strings.HasPrefix(match[4], "zirNative_") {
+					arg = "(" + callbackScalar(cb.result, false) + " (*)())(void *)" + arg
+				}
+				args = append(args, arg)
 			}
 			if prototype := prototypes[match[2]]; strings.HasPrefix(match[4], "zirNative_") && prototype != nil {
 				params := strings.TrimSuffix(prototype[1], ", ...")
@@ -387,14 +425,14 @@ func (c *converter) cForeignDeclaration(fn *ast.FuncDecl, out io.Writer) bool {
 	}
 	var params []string
 	for i, typ := range binding.params {
-		params = append(params, fmt.Sprintf("a%d: %s", i, cABIType(typ, false)))
+		params = append(params, fmt.Sprintf("a%d: %s", i, c.cForeignABIType(typ, false)))
 	}
 	if binding.variadic {
 		params = append(params, "arguments: ..any")
 	}
 	text := c.ref(c.object(fn.Name)) + " :: (" + strings.Join(params, ", ") + ")"
 	if binding.result != "void" {
-		text += " -> " + cABIType(binding.result, false)
+		text += " -> " + c.cForeignABIType(binding.result, false)
 	}
 	writeLine(out, 0, text+" #foreign "+library+" "+quote(binding.symbol)+";\n")
 	return true
@@ -437,7 +475,7 @@ func (c *converter) cForeignCall(call *ast.CallExpr) (string, bool) {
 	var args []string
 	for i, arg := range call.Args {
 		if i < len(base.params) && (binding.params[i] == "double" || binding.params[i] == "float") {
-			if conversion, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(conversion.Args) == 1 && c.info.Types[conversion.Fun].IsType() && c.info.TypeOf(conversion).String() == cABIGoType(binding.params[i]) {
+			if conversion, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(conversion.Args) == 1 && c.info.Types[conversion.Fun].IsType() && c.info.TypeOf(conversion).String() == c.cForeignGoType(binding.params[i]) {
 				if types.Identical(c.info.TypeOf(conversion), c.info.TypeOf(conversion.Args[0])) || c.info.Types[conversion.Args[0]].Value != nil {
 					arg = conversion.Args[0]
 				}

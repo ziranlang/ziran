@@ -189,6 +189,7 @@ ZirFunction :: struct {
     assembly_text: *u8 #c "const char *"  // optional #asm variants; immutable kept text
     is_conversion: s32  // `Name :: #as (source: Type) -> Result`
     go_method: [ZIR_NAME_MAX]u8 #c "char"  // native receiver adapter; first parameter is the receiver
+    go_variadic: s32
     go_method_results: s32  // flatten the result record into Go multiple results
     effect_class: [12]u8 #c "char"  // pure | observing | mutating | external
     exported: s32

@@ -166,6 +166,7 @@ parse_go_method :: (line: *u8, function: *IR.ZirFunction, span: IR.ZirSourceSpan
     if (function != cast(*IR.ZirFunction)((null))) {
         copy_declaration_part(cast(*u8)(*((function).go_method)), cast(usize)size_of(ParserArray128_u8), (method).name, 0)
         (function).go_method_results = cast(s32)((method).results)
+        function.go_variadic = cast(s32)method.variadic
     }
 }
 

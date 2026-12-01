@@ -16,9 +16,10 @@ type nativeWrapper struct {
 }
 
 type adapters struct {
-	export  string
-	method  string
-	results bool
+	variadic bool
+	export   string
+	method   string
+	results  bool
 }
 
 func returnedCall(stmt ast.Stmt) *ast.CallExpr {
@@ -124,6 +125,7 @@ func (c *converter) indexAdapters(m *module) {
 			}
 			mapping.export = fn.Name.Name
 		}
+		mapping.variadic = sig.Variadic()
 		c.adapters[target] = mapping
 		c.skipped[fn] = true
 	}

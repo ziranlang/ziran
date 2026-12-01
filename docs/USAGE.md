@@ -316,6 +316,8 @@ saved IR directory or a module path.
 `Helper :: #import "helper";` and
 `Helper :: #import, file "../lib/helper.zi";` expose public declarations as
 `Helper.Name` without adding them to the unqualified scope.
+A call can follow a public module alias of an imported module, as in
+`Outer.Platform.Name()`; aliases under `#scope_file` stay hidden.
 `Helper :: #import, dir "../lib/helper";` loads that directory's `module.zi`.
 An ordinary `#import "helper"` also discovers `helper/module.zi` on a module
 search path.
@@ -1834,10 +1836,11 @@ before the first read; other leading statements and unhoistable declarations
 keep the named `c2zi.switch.*` diagnostics. It preserves integer promotions in compound
 assignments to named variables and evaluates comma expressions whose result
 is discarded in order. It supports casts between data pointers and typed pointer subscripts
-with nonnegative literals or unsigned indices, and pointer increment, decrement and
+with integer literals or locals that keep one integer constant, including negative offsets within one array, or unsigned indices, and pointer increment, decrement and
 constant compound assignment on a direct pointer variable through the same subscript
 update. Linked calls with procedure-typed parameters, such as the `qsort` comparator,
-materialize a callback slot from a matching function designator. C executables can receive
+materialize a callback slot from a matching function designator, or from a local that
+keeps one. C executables can receive
 arguments through `int main(int argc, char **argv)`. Empty array parameter
 bounds and bounds formed from numeric constants and operators use Clang's
 adjusted pointer type. Erased or effectful parameter bounds receive a named
@@ -2365,6 +2368,13 @@ cannot use variadic parameters, `#go_results`, or `#go_defer`.
 Methods of predeclared Go interfaces use their native receiver spelling,
 for example `#foreign builtin "error.Error"` with an `Error` parameter.
 
+An ordinary concrete procedure may use `#go_variadic` with a final `[]T`
+parameter containing no owned storage. Go export and `#go_method` adapters
+expose that parameter as `...T`; Ziran callers pass one slice. Native C and
+engine calls keep the ordinary slice signature. Foreign Go bindings keep
+their existing meaning: `#go_variadic` expands the final slice into a native
+Go call.
+
 Ordinary procedures can implement native Go interfaces with
 `#go_method "MethodName"`. The first parameter is a local named record or its
 pointer; remaining parameters and the result form the native method signature.
@@ -2492,7 +2502,11 @@ source and saved IR.
 
 Ordinary procedure values also resolve each parameter and result in the
 declaring procedure type's module. Imported records, pointers, slices and native
-Go interfaces keep their type identity across different import aliases.
+Go interfaces keep their type identity across different import aliases. A cast
+into a procedure type takes `null`, a function, or a value of another procedure
+type with the same parameters, result and `#reads` contract, as in
+`cast(Relay)callback`; any other cast into or out of a procedure type that is not
+a C callback type is a `check.procedure_cast` error.
 
 ```jai
 builtin :: #system_library "go:builtin";

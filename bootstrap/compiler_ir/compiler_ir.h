@@ -332,6 +332,7 @@ struct ZirFunction {
     const char * assembly_text;
     int32_t is_conversion;
     char go_method[128];
+    int32_t go_variadic;
     int32_t go_method_results;
     char effect_class[12];
     int32_t exported;

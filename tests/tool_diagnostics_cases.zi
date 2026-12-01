@@ -333,8 +333,26 @@ ToolDiscovery :: (test: *NativeTest) -> bool {
         TextContains(listed.output, "builtin VecPop"), CheckConcat("ziran api omitted the Vec builtins:\n", listed.output))
 }
 
+ToolProcedureCasts :: (test: *NativeTest) -> bool {
+    source := CheckPath(test.work, "procedure_casts.zi")
+    slots := "CallTarget :: #type (s32) -> s32;\nWide :: #type (s64) -> s32;\n#program_export\nAnswer :: () -> s32 {\n"
+    bodies := string.[
+        "    p := cast(*void)null\n    t := cast(CallTarget)p\n    return 0\n}\n",
+        "    t := cast(CallTarget)5\n    return 0\n}\n",
+        "    t := cast(CallTarget)null\n    n := cast(s64)t\n    return 0\n}\n",
+        "    w := cast(Wide)null\n    t := cast(CallTarget)w\n    return 0\n}\n",
+    ]
+    for body: bodies {
+        if !NativeWrite(test, source, CheckConcat(slots, body)) { return false }
+        command := string.[test.ziran, "check", "--diagnostics=json", "--root", test.work, source]
+        unused ToolDiagnostics(test, command[:], "check.procedure_cast")
+        if test.failed { return false }
+    }
+    return true
+}
+
 ToolCases :: (test: *NativeTest) -> bool {
-    if !ToolDeclarationNames(test) { return false }
+    if !ToolDeclarationNames(test) || !ToolProcedureCasts(test) { return false }
     if !ToolAuthoringHints(test) || !ToolSourceExcerpts(test) || !ToolDiscovery(test) || !ToolCheckBuildAgree(test) { return false }
     if !ToolUnusedNames(test) || !ToolTestDriver(test) { return false }
     binary := PathParent(test.ziran); tools := string.["zi2c", "zi2go", "zi2zir", "zi2zx", "zi-api", "zi-inspect", "zi-fmt", "zi-edit"]

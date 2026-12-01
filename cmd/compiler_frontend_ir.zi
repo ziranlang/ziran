@@ -703,7 +703,7 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
     dot: *u8 = strchr(name, 46)
     if (dot != cast(*u8)((null))) {
         alias_length: usize = cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(name)) / cast(isize)size_of(u8))))
-        if (((alias_length == cast(usize)(0)) || (cast(s32)(cast(s8)((dot)[1])) == 0)) || (strchr(cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)), 46) != cast(*u8)((null)))) {
+        if alias_length == 0 || dot[1] == 0 {
             return 0
         }
         {
@@ -711,7 +711,8 @@ resolve_function_uncached :: (module: *IR.ZirModule, name: *u8, source_path: *u8
             while check_loop_5 := (i < (module).import_count) {
                 import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
                 target: *IR.ZirModule = (import_local).resolved_module
-                if (((((cast(s32)((import_local).kind) != cast(s32)(2)) || (target == cast(*IR.ZirModule)((null)))) || !(file_scope_visible_at(source_path, (import_local).is_file_private, (import_local).span) != 0)) || (strlen(cast(*u8)(*((import_local).name))) != alias_length)) || (strncmp(cast(*u8)(*((import_local).name)), name, alias_length) != 0)) {
+                if (((((cast(s32)((import_local).kind) != cast(s32)(2)) || (target == cast(*IR.ZirModule)((null)))) || !(file_scope_visible_at(source_path, (import_local).is_file_private, (import_local).span) != 0)) || (strlen(cast(*u8)(*((import_local).name))) != alias_length)) || (strncmp(cast(*u8)(*((import_local).name)), name, alias_length) != 0)) ||
+                    depth > 0 && import_local.is_file_private != 0 {
                     ParserPost2(*(i))
                     continue check_loop_5
                 }

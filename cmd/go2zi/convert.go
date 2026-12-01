@@ -46,6 +46,7 @@ type enumMember struct {
 }
 
 type converter struct {
+	boundMethods    map[types.Object]boundMethod
 	cForeignCalls   map[types.Object]*cForeignBinding
 	cForeigns       map[*ast.FuncDecl]*cForeignBinding
 	cCallbacks      *cCallbackRecovery
@@ -410,7 +411,11 @@ func (c *converter) index(entryName string) error {
 				obj := c.object(d.Name)
 				name := d.Name.Name
 				if d.Recv != nil {
-					continue
+					recv := obj.Type().(*types.Signature).Recv().Type()
+					if pointer, ok := recv.(*types.Pointer); ok {
+						recv = pointer.Elem()
+					}
+					name = c.fresh("go_method_" + recv.(*types.Named).Obj().Name() + "_" + name + "_")
 				}
 				if m.generated {
 					name = strings.TrimPrefix(name, m.guard+"_")
@@ -878,6 +883,8 @@ func (c *converter) typeExpr(e ast.Expr) string {
 		if obj := c.object(t); obj != nil && obj.Pkg() == c.pkg {
 			return c.ref(obj)
 		}
+	case *ast.Ellipsis:
+		return "[]" + c.typeExpr(t.Elt)
 	case *ast.StarExpr:
 		// The exporter spells erased *void as *byte and concrete *u8 as
 		// *uint8. Preserve that distinction before go/types erases aliases.
@@ -968,6 +975,21 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		return "[" + strconv.FormatInt(t.Len(), 10) + "]" + c.typename(t.Elem(), node)
 	case *types.Slice:
 		return "[]" + c.typename(t.Elem(), node)
+	case *types.Signature:
+		if t.Variadic() || t.Results().Len() > 1 || t.TypeParams().Len() != 0 {
+			return c.fail(node, "Go procedure value has unsupported variadic, result or generic semantics")
+		}
+		var params []string
+		for i := 0; i < t.Params().Len(); i++ {
+			params = append(params, c.typename(t.Params().At(i).Type(), node))
+		}
+		result := "void"
+		if t.Results().Len() == 1 {
+			result = c.typename(t.Results().At(0).Type(), node)
+		}
+		name := c.fresh("GoProcedure_")
+		c.active.externs = append(c.active.externs, name+" :: #type ("+strings.Join(params, ", ")+") -> "+result+";")
+		return name
 	case *types.Map:
 		c.native = true
 		c.active.stdlib["map_go"] = true

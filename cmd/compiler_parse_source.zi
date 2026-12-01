@@ -916,6 +916,10 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#private is not Jai syntax; use #scope_file"))
                 unreachable
             }
+            if cast(u32)mode == 0 && contains_source_directive(t, ParserCString("#go_variadic")) != 0 && contains_source_directive(t, ParserCString("#foreign")) == 0 && looks_like_function_header(t) == 0 {
+                die_at(Span(cast(*u8)(*buffers.rel.items), line_no, 1), ParserCString("#go_variadic requires an ordinary procedure body"))
+                unreachable
+            }
             if (((cast(u32)(mode) == cast(u32)(0)) && (contains_source_directive(t, ParserCString("#go_method")) != 0)) && !(looks_like_function_header(t) != 0)) {
                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_method requires an ordinary procedure body"))
                 unreachable
@@ -939,10 +943,6 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 }
                 if ((contains_source_directive(t, ParserCString("#go_defer")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
                     die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_defer requires a foreign procedure"))
-                    unreachable
-                }
-                if ((contains_source_directive(t, ParserCString("#go_variadic")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
-                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_variadic requires a foreign procedure"))
                     unreachable
                 }
                 if ((contains_source_directive(t, ParserCString("#reads")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {

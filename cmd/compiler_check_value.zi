@@ -2098,6 +2098,60 @@ owned_call_slot :: (c: *Checker, index: s32, operand_type: *u8, slot_owner: **IR
     return FindType(c.module, *invoke_type[0], slot_owner)
 }
 
+#scope_file
+slot_part_equal :: (left_owner: *IR.ZirModule, left: *u8, right_owner: *IR.ZirModule, right: *u8) -> bool {
+    left_scalar := ScalarType(left)
+    right_scalar := ScalarType(right)
+    if left_scalar[0] != 0 || right_scalar[0] != 0 { return strcmp(left_scalar, right_scalar) == 0 }
+    return callback_type_equal(left_owner, left, right_owner, right, 0) != 0
+}
+
+slot_signature_equal :: (left_owner: *IR.ZirModule, left: *IR.ZirType, right_owner: *IR.ZirModule, right: *IR.ZirType) -> bool {
+    if left.is_c_call != right.is_c_call || left.reads_arguments != right.reads_arguments { return false }
+    if !slot_part_equal(left_owner, *left.procedure_return_type[0], right_owner, *right.procedure_return_type[0]) { return false }
+    left_parameters := ParametersOf(*left.body[0])
+    right_parameters := ParametersOf(*right.body[0])
+    if left_parameters.count != right_parameters.count { return false }
+    for i: 0..left_parameters.count - 1 {
+        left_type := left_parameters.items.items[i].type
+        right_type := right_parameters.items.items[i].type
+        if left_type == null || right_type == null || !slot_part_equal(left_owner, left_type, right_owner, right_type) { return false }
+    }
+    return true
+}
+
+#scope_export
+#program_export "private_check_procedure_cast"
+procedure_cast :: (c: *Checker, index: s32) {
+    e := *c.fn.exprs[index]
+    operand := e.right
+    if operand < 0 { return }
+    right := c.fn.exprs[operand].type
+    destination_owner: *IR.ZirModule = null
+    source_owner: *IR.ZirModule = null
+    destination := FindType(c.module, e.name, *destination_owner)
+    source := FindType(c.module, right, *source_owner)
+    into_slot := destination != null && destination.is_procedure_type != 0 && destination.is_c_call == 0
+    from_slot := source != null && source.is_procedure_type != 0 && source.is_c_call == 0
+    if !into_slot && !from_slot { return }
+    if into_slot {
+        if strcmp(right, CheckCString("null")) == 0 { return }
+        value := *c.fn.exprs[operand]
+        owner: *IR.ZirModule = null
+        declaration: *IR.ZirFunction = null
+        if value.kind == .IDENT && value.is_function_value == 0 && (value.is_this != 0 || lookup(c, value.name)[0] == 0) &&
+            ResolveFunction(c.module, value.name, *owner, *declaration) == 1 {
+            contextual_slot(c, operand, e.name)
+            return
+        }
+        if from_slot && slot_signature_equal(ifx destination_owner != null then destination_owner else c.module, destination, ifx source_owner != null then source_owner else c.module, source) { return }
+    }
+    Diagnostic(e.span, CheckCString("check.procedure_cast"),
+        CheckCString("cast(%s) of %s: a procedure slot cast takes null, a function or a slot with the same signature"), e.name, right)
+    CheckPost0(*c.errors)
+    c.failed = 1
+}
+
 #scope_export
 #program_export "private_check_contextual_slot"
 contextual_slot :: (c: *Checker, index: s32, expected: *u8) {

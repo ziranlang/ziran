@@ -1621,7 +1621,26 @@ EmitCPointerCast :: (e: *Emitter, type: *u8, operand_type: *u8, operand: *u8,
     target_function := target != null && target.is_procedure_type != 0
     source_function := source != null && source.is_procedure_type != 0
     if target_function && strcmp(CCanonical(operand_type), CStr("null")) == 0 {
-        copy_text(out, size, CStr("0"))
+        if target.is_c_call != 0 {
+            copy_text(out, size, CStr("0"))
+            return true
+        }
+        slot: [IR.ZIR_NAME_MAX]u8
+        CSlotTypeAtUse(type, e.target, CEmit.ResolveTypeAtUse, cast(*void)e.module, *slot[0], IR.ZIR_NAME_MAX)
+        CheckFormat(snprintf(out, size, CStr("(%s){0}"), *slot[0]), size)
+        return true
+    }
+    if target_function && target.is_c_call == 0 {
+        if strcmp(CCanonical(operand_type), type) == 0 {
+            copy_text(out, size, operand)
+            return true
+        }
+        held: [IR.ZIR_NAME_MAX]u8
+        Fresh(e, *held[0])
+        Declare(e, *held[0], operand_type, operand)
+        slot: [IR.ZIR_NAME_MAX]u8
+        CSlotTypeAtUse(type, e.target, CEmit.ResolveTypeAtUse, cast(*void)e.module, *slot[0], IR.ZIR_NAME_MAX)
+        CheckFormat(snprintf(out, size, CStr("(%s){%s.context, %s.call}"), *slot[0], *held[0], *held[0]), size)
         return true
     }
     if !(target_function && CCanonical(operand_type)[0] == #char "*") &&
@@ -2086,7 +2105,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
             checked := ifx !IndexBelowCount(e, expr.right, expr.left) then cast(s32)1 else cast(s32)0
             SliceIndex(e, base_type, *buffers.a[0], *buffers.b[0], checked, *buffers.result[0], IR.ZIR_TEXT_MAX)
         } else if e.target == .ZIR_GO && base_type[0] == #char "*" {
-            GoPointerIndex(e, *buffers.a[0], *buffers.b[0], *buffers.result[0], IR.ZIR_TEXT_MAX)
+            GoPointerIndex(e, base_type, *buffers.a[0], *buffers.b[0], e.fn.exprs[expr.right].type, *buffers.result[0], IR.ZIR_TEXT_MAX)
         } else if strcmp(base_type, CStr("string")) == 0 {
             if e.target == .ZIR_GO {
                 CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s[%s]"), *buffers.a[0], *buffers.b[0]), IR.ZIR_TEXT_MAX)

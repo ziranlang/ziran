@@ -196,13 +196,49 @@ reject_read_of_moved :: (c: *State.Checker, root: s32, node: s32) {
 }
 
 #scope_export
+#scope_file
+go_variadic_contains_owned :: (module: *IR.ZirModule, type: *u8, depth: s32, active: **IR.ZirType, count: s32) -> bool {
+    if depth > 128 { return true }
+    if type == null || type[0] == 0 || type[0] == 42 { return false }
+    if contains_vec(module, type, 0) != 0 { return true }
+    element: [128]u8
+    if SliceElementType(type, *element[0], size_of(type_of(element))) != 0 || ArrayElementType(type, *element[0], size_of(type_of(element)), null) != 0 {
+        return go_variadic_contains_owned(module, *element[0], depth + 1, active, count)
+    }
+    owner: *IR.ZirModule = null
+    record := FindType(module, type, *owner)
+    if record == null || record.is_extern != 0 || record.is_enum != 0 || record.is_procedure_type != 0 || record.is_record_template != 0 { return false }
+    for index: 0..count - 1 { if active[index] == record { return false } }
+    active[count] = record
+    offset: usize = 0
+    field: IR.ZirTypeField
+    while TypeNextField(record, *offset, *field) == 1 {
+        if go_variadic_contains_owned(ifx owner != null then owner else module, cast(*u8)*field.type, depth + 1, active, count + 1) { return true }
+    }
+    return false
+}
+
+#scope_export
 #program_export "private_check_check_go_method"
 check_go_method :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
-    if !(((fn).go_method)[0] != 0) {
-        return cast(s32)(!((fn).go_method_results != 0))
+    errors_before: s32 = c.errors
+    if fn.go_variadic != 0 {
+        select_lookup_file(c.module, fn.span)
+        parameters := ParametersOf(FunctionArgs(fn))
+        receiver_count: s32 = ifx fn.go_method[0] != 0 then 1 else 0
+        last: *u8 = ifx parameters.count > receiver_count then parameters.items.items[parameters.count-1].type else null
+        if fn.go_variadic != 1 || fn.is_extern != 0 || fn.is_template != 0 || fn.is_specialization != 0 || fn.is_global_initializer != 0 || fn.is_conversion != 0 {
+            error(c, fn.span, CheckCString("#go_variadic requires a concrete ordinary procedure"), cast(*u8)*fn.name)
+        }
+        active: [129]*IR.ZirType
+        if last == null || SliceElementType(last, null, 0) == 0 || go_variadic_contains_owned(c.module, last, 0, *active[0], 0) {
+            error(c, fn.span, CheckCString("#go_variadic requires a final slice parameter without owned storage"), cast(*u8)*fn.name)
+        }
+    }
+    if fn.go_method[0] == 0 {
+        return cast(s32)(c.errors == errors_before && fn.go_method_results == 0)
     }
     keywords: S12Array27__u8 = .{items = .{CheckCString("break"), CheckCString("case"), CheckCString("chan"), CheckCString("const"), CheckCString("continue"), CheckCString("default"), CheckCString("defer"), CheckCString("else"), CheckCString("fallthrough"), CheckCString("for"), CheckCString("func"), CheckCString("go"), CheckCString("goto"), CheckCString("if"), CheckCString("import"), CheckCString("interface"), CheckCString("map"), CheckCString("package"), CheckCString("range"), CheckCString("return"), CheckCString("select"), CheckCString("struct"), CheckCString("switch"), CheckCString("type"), CheckCString("var"), CheckCString("_"), null}}
-    errors_before: s32 = (c).errors
     select_lookup_file((c).module, (fn).span)
     {
         i: s32 = 0

@@ -95,6 +95,9 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return op + "(" + c.expr(e.X) + ")"
 	case *ast.StarExpr:
+		if pointer, index := c.pointerOffset(e); pointer != nil {
+			return "(" + c.expr(pointer) + ")[" + c.expr(index) + "]"
+		}
 		if obj, t, owner := c.unionAccess(e); obj != nil {
 			return c.expr(owner) + "." + c.unionField(obj, t)
 		}
@@ -158,7 +161,10 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		low := c.expr(e.Low)
 		if v, ok := intValue(c, e.Low); ok && v == 0 {
-			low = ""
+			basic, isBasic := c.info.TypeOf(e.X).Underlying().(*types.Basic)
+			if !isBasic || basic.Info()&types.IsString == 0 {
+				low = ""
+			}
 		}
 		high := c.expr(e.High)
 		if a, ok := c.info.TypeOf(e.X).Underlying().(*types.Array); ok {
@@ -172,13 +178,7 @@ func (c *converter) expr(exp ast.Expr) string {
 			return c.fail(e, "owned vector backing storage requires a checked vector operation")
 		}
 		if sel := c.info.Selections[e]; sel != nil {
-			if sel.Kind() != types.FieldVal || len(sel.Index()) != 1 {
-				return c.fail(e, "method values and promoted selections need a checked receiver lowering")
-			}
-			if sel.Obj().Pkg() != c.pkg {
-				return c.fail(e, "external field %s requires a typed #go_field binding", e.Sel.Name)
-			}
-			return c.expr(e.X) + "." + c.field(sel.Obj().(*types.Var))
+			return c.selection(e, sel)
 		}
 		if obj := c.object(e.Sel); obj != nil && obj.Pkg() != nil {
 			if value, ok := obj.(*types.Const); ok {
@@ -343,6 +343,21 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if id := ident(e.Fun); id != nil {
+		if fn, ok := c.object(id).(*types.Func); ok && fn.Pkg() == c.pkg && fn.Type().(*types.Signature).Variadic() {
+			return c.variadicCall(e, fn)
+		}
+	}
+	if id := ident(e.Fun); id != nil {
+		if method, ok := c.boundMethods[c.object(id)]; ok {
+			args := []string{method.receiver}
+			sig := method.function.Type().(*types.Signature)
+			for i, arg := range e.Args {
+				args = append(args, c.exprAs(arg, sig.Params().At(i).Type()))
+			}
+			return c.ref(method.function) + "(" + strings.Join(args, ", ") + ")"
+		}
+	}
 	if text, ok := c.cForeignCall(e); ok {
 		return text
 	}
@@ -357,6 +372,11 @@ func (c *converter) call(e *ast.CallExpr) string {
 			if receiver := ident(selector.X); receiver != nil && c.object(receiver) == bridge.variable && !e.Ellipsis.IsValid() {
 				return c.ref(c.object(selector.Sel)) + "(" + strings.Join(c.hostArgs(e, c.object(selector.Sel).Type().(*types.Signature)), ", ") + ")"
 			}
+		}
+	}
+	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok {
+		if sel := c.info.Selections[selector]; sel != nil && sel.Kind() == types.MethodVal {
+			return c.methodCall(selector, sel, e)
 		}
 	}
 	if source := c.pointerCast(e); source != nil {
@@ -442,6 +462,11 @@ func (c *converter) call(e *ast.CallExpr) string {
 	pkg, name := c.foreignSymbol(e.Fun)
 	if pkg != "" {
 		return c.foreignCall(e, pkg, name)
+	}
+	if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok {
+		if sel := c.info.Selections[selector]; sel != nil && sel.Kind() == types.MethodExpr {
+			return c.selection(selector, sel) + "(" + strings.Join(c.args(e.Args), ", ") + ")"
+		}
 	}
 	return c.fail(e, "Go call needs a supported checked procedure or native binding")
 }

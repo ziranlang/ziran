@@ -486,6 +486,9 @@ compiler_declaration_ErrorText(DeclarationError error)
     if (error == DeclarationError_BuilderArgumentCount) {
         return StringLiteral("BuilderPrint has too many arguments");
     }
+    if (error == DeclarationError_GoVariadic) {
+        return StringLiteral("#go_variadic applies once without arguments to an ordinary procedure");
+    }
     if (error == DeclarationError_GoMethodQuote) {
         return StringLiteral("#go_method requires a quoted method identifier");
     }
@@ -514,6 +517,8 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
         return result;
     }
     int64_t at = (int64_t)(((uint64_t)opening + (uint64_t)closing) + UINT64_C(1));
+    int32_t variadic_count = 0;
+    bool variadic_arguments = false;
     int32_t result_count = 0;
     bool result_arguments = false;
     bool foreign = false;
@@ -532,6 +537,14 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
         }
         if (StringEqual(spelling, StringLiteral("#foreign"))) {
             foreign = true;
+        }
+        if (StringEqual(spelling, StringLiteral("#go_variadic"))) {
+            variadic_count = (int32_t)((uint32_t)variadic_count + 1u);
+            Scan next = compiler_scan_NextToken(source, at, 1, 1);
+            String following = StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end);
+            if (((TokenKind)(next.kind)) != ((TokenKind)(6)) && !StringEqual(following, StringLiteral("{"))) {
+                variadic_arguments = true;
+            }
         }
         if (StringEqual(spelling, StringLiteral("#go_results"))) {
             result_count = (int32_t)((uint32_t)result_count + 1u);
@@ -572,18 +585,27 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
             return result;
         }
     }
+    if (!foreign) {
+        bool* value_6 = &(result.variadic);
+        (*value_6) = variadic_count != 0;
+        if (variadic_count > 1 || variadic_arguments) {
+            DeclarationError* value_7 = &(result.error);
+            (*value_7) = DeclarationError_GoVariadic;
+            return result;
+        }
+    }
     if ((int64_t)(result.name).length == 0LL) {
         return result;
     }
     if (foreign) {
-        DeclarationError* value_6 = &(result.error);
-        (*value_6) = DeclarationError_GoMethodForeign;
+        DeclarationError* value_8 = &(result.error);
+        (*value_8) = DeclarationError_GoMethodForeign;
     } else if (result_count > 1 || result_arguments) {
-        DeclarationError* value_7 = &(result.error);
-        (*value_7) = DeclarationError_GoMethodResults;
+        DeclarationError* value_9 = &(result.error);
+        (*value_9) = DeclarationError_GoMethodResults;
     }
-    bool* value_8 = &(result.results);
-    (*value_8) = result_count != 0;
+    bool* value_10 = &(result.results);
+    (*value_10) = result_count != 0;
     return result;
 }
 

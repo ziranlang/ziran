@@ -150,8 +150,7 @@ PortableExpression :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, s
             CArrayElement(expr.name, null, 0, null) == 0 { return false }
     } else if kind == .CAST {
         record := CFindType(module, expr.name, null)
-        named := record != null && (record.is_enum != 0 || record.foreign_target[0] != 0 ||
-            record.is_procedure_type != 0 && record.is_c_call != 0)
+        named := record != null && (record.is_enum != 0 || record.foreign_target[0] != 0 || record.is_procedure_type != 0)
         if (expr.name == null || expr.name[0] != #char "*") &&
             Native.TargetType(cast(*void)expr.name, .ZIR_C) == null && !named { return false }
     } else if kind == .CALL {

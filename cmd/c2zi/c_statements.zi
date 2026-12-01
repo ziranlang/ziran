@@ -1222,10 +1222,37 @@ CCallbackFunction :: (c: *CTranslation, argument: s32, expected_result: string, 
     }
     if CNodeKind(c, value) != "DeclRefExpr" { return "" }
     function := CRef(c, value)
+    if CNodeKind(c, function) == "VarDecl" {
+        initializer := CUnchangedLocal(c, value, -1)
+        if initializer < 0 { return "" }
+        return CCallbackFunction(c, initializer, expected_result, expected_parameters)
+    }
     if CNodeKind(c, function) != "FunctionDecl" { return "" }
     result, parameters := CCallbackSignature(CTypeName(c, function))
     if result != expected_result || parameters != expected_parameters { return "" }
     return CGlobalName(c, CField(c, function, "name"))
+}
+
+CDeclaresName :: (c: *CTranslation, node: s32, name: string, nested: bool) -> bool {
+    child := CChild(c, node)
+    while child >= 0 {
+        kind := CNodeKind(c, child)
+        if (kind == "VarDecl" || kind == "ParmVarDecl" || kind == "FunctionDecl") && CField(c, child, "name") == name { return true }
+        if nested && CDeclaresName(c, child, name, true) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CCallbackSlotName :: (c: *CTranslation) -> string {
+    while true {
+        name_buffer: Vec(u8)
+        BuilderPrint(*name_buffer, "c2zi_callback_slot_%", c.callback_slots)
+        slot := BuilderFinish(name_buffer)
+        c.callback_slots += 1
+        if !CDeclaresName(c, c.declaration, slot, true) && !CDeclaresName(c, c.tree.root, slot, false) { return slot }
+    }
+    return ""
 }
 
 CCallbackSlots :: (c: *CTranslation, node: s32) -> bool {
@@ -1233,10 +1260,10 @@ CCallbackSlots :: (c: *CTranslation, node: s32) -> bool {
     if name == "" { return true }
     if CGlobalName(c, name) != "" { return true }
     if CExternalBindingIndex(c, name, "FunctionDecl") >= 0 { return true }
-    library, expected := CForeignSpec(c, name)
+    procedure := CRef(c, CTransparent(c, CChild(c, node)))
+    library, expected := CForeignSpec(c, CForeignSymbol(c, procedure))
     unused expected
     if library == "" { return true }
-    procedure := CRef(c, CTransparent(c, CChild(c, node)))
     spelling := CTypeName(c, procedure)
     if TextHasSuffix(spelling, " __attribute__((noreturn))") {
         spelling = spelling[:spelling.count - " __attribute__((noreturn))".count]
@@ -1256,12 +1283,9 @@ CCallbackSlots :: (c: *CTranslation, node: s32) -> bool {
                 CFail(c, argument, "c2zi.call.callback-abi", name)
                 return false
             }
-            name_buffer: Vec(u8)
-            BuilderPrint(*name_buffer, "c2zi_callback_slot_%", c.callback_slots)
-            slot := BuilderFinish(name_buffer)
+            slot := CCallbackSlotName(c)
             CIndent(c)
             BuilderPrint(*c.output, "%: % = %\n", slot, CProcedureTypeName(c, callback), function_name)
-            c.callback_slots += 1
             unused VecPush(c.expression_values, .{node = CTransparent(c, argument), name = slot, type_name = CProcedureTypeName(c, callback)})
         }
         argument = CNext(c, argument)

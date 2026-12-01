@@ -328,24 +328,28 @@ CIntegerValue :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
     return integer, valid
 }
 
-CConstantLocalValue :: (c: *CTranslation, node: s32, stop: s32) -> (number: s64, ok: bool) {
+CUnchangedLocal :: (c: *CTranslation, node: s32, stop: s32) -> s32 {
     value := CTransparent(c, node)
-    if CNodeKind(c, value) != "DeclRefExpr" { return 0, false }
+    if CNodeKind(c, value) != "DeclRefExpr" { return -1 }
     id := CReferenceId(c, value)
     local := CFindVariable(c, c.declaration, id)
-    if local < 0 || CField(c, local, "storageClass") != "" { return 0, false }
+    if local < 0 || CField(c, local, "storageClass") != "" { return -1 }
     initializer := CChild(c, local)
-    if initializer < 0 { return 0, false }
-    number, valid := CIntegerValue(c, initializer)
-    if !valid { return 0, false }
+    if initializer < 0 { return -1 }
     declaration := CFindDeclaration(c, c.declaration, local)
     statement := CNext(c, declaration)
     while statement >= 0 {
-        if CChangesVariable(c, statement, id) { return 0, false }
-        if statement == stop { return number, true }
+        if CChangesVariable(c, statement, id) { return -1 }
+        if statement == stop { return initializer }
         statement = CNext(c, statement)
     }
-    return number, true
+    return initializer
+}
+
+CConstantLocalValue :: (c: *CTranslation, node: s32, stop: s32) -> (number: s64, ok: bool) {
+    initializer := CUnchangedLocal(c, node, stop)
+    if initializer < 0 { return 0, false }
+    return CIntegerValue(c, initializer)
 }
 
 CRef :: (c: *CTranslation, node: s32) -> s32 { return CMember(c, node, "referencedDecl") }

@@ -530,6 +530,14 @@ ModuleParameterGrammar :: () -> bool {
 }
 
 GoMethods :: () -> bool {
+    variadic := ParseGoMethod("Collect :: (values: []s32) #go_variadic { }")
+    if variadic.error != .None || !variadic.variadic || variadic.name != "" { return false }
+    variadic = ParseGoMethod("Collect :: (self: Collector, values: []s32) #go_method \"Collect\" #go_variadic { }")
+    if variadic.error != .None || !variadic.variadic || variadic.name != "Collect" { return false }
+    variadic = ParseGoMethod("Collect :: (text: string = \"#go_variadic\") { print(\"#go_variadic\") }")
+    if variadic.error != .None || variadic.variadic { return false }
+    if ParseGoMethod("Collect :: (values: []s32) #go_variadic #go_variadic { }").error != .GoVariadic { return false }
+    if ParseGoMethod("Collect :: (values: []s32) #go_variadic extra { }").error != .GoVariadic { return false }
     method := ParseGoMethod("Write :: (self: *Writer) -> Result #go_method \"Write\" #go_results { return .{} }")
     if method.error != .None || method.name != "Write" || !method.results { return false }
     method = ParseGoMethod("Write :: (self: Writer, default: string = \"#go_method\") #go_method \"Reset\" { }")

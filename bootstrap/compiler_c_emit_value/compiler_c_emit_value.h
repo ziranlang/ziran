@@ -124,7 +124,8 @@ uint8_t* zir_emit_bare(uint8_t* text, uint8_t* out, size_t size);
 void zir_emit_number(Emitter* e, uint8_t* type, uint8_t* a, uint8_t* a_type, uint8_t* b, uint8_t* b_type, int32_t op, uint8_t* out, size_t size);
 void zir_emit_postfix_base(uint8_t* text, uint8_t* out, size_t size);
 void zir_emit_slice_index(Emitter* e, uint8_t* type, uint8_t* base, uint8_t* index, int32_t checked, uint8_t* out, size_t size);
-void zir_emit_go_pointer_index(Emitter* e, uint8_t* base, uint8_t* index, uint8_t* out, size_t size);
+bool compiler_c_emit_value_GoIndexMayNegate(uint8_t* index_type, uint8_t* index);
+void zir_emit_go_pointer_index(Emitter* e, uint8_t* type, uint8_t* base, uint8_t* index, uint8_t* index_type, uint8_t* out, size_t size);
 void zir_emit_emit_destination(Emitter* e, int32_t index, uint8_t* out, size_t size);
 void zir_emit_capture_destination(Emitter* e, int32_t index, uint8_t* out, size_t size);
 void zir_emit_literal(Emitter* e, ZirExpr* expr, uint8_t* type, int32_t neg_in, uint8_t* out, size_t size);
@@ -132,6 +133,38 @@ void EmitStringLiteral(ZirExpr* expr, ZirTarget target, uint8_t* out, size_t siz
 void EmitGoStringViewLiteral(ZirExpr* expr, uint8_t* out, size_t size);
 void compiler_c_emit_value_EmitStringLiteralStorage(ZirExpr* expr, ZirTarget target, bool terminated, uint8_t* out, size_t size);
 int32_t ScalarLiteral(uint8_t* type_in, uint8_t* text, ZirTarget target, ZirSourceSpan span, uint8_t* out, size_t size);
+
+/* Small procedures other modules inline; compiler_c_emit_value.c defines them. */
+#if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_C_EMIT_VALUE_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
+#include <stdint.h>
+#include <stddef.h>
+#include <stdbool.h>
+static inline bool compiler_c_emit_value_GoIndexMayNegate_ziran_inline(uint8_t* index_type, uint8_t* index);
+#define compiler_c_emit_value_GoIndexMayNegate(...) compiler_c_emit_value_GoIndexMayNegate_ziran_inline(__VA_ARGS__)
+
+static inline bool
+compiler_c_emit_value_GoIndexMayNegate_ziran_inline(uint8_t* index_type, uint8_t* index)
+{
+    size_t at = 0;
+    bool negative = false;
+    if (index[0] == 45) {
+        negative = true;
+        at = 1;
+    }
+    bool digits = true;
+    while (index[at] != 0) {
+        if (index[at] < 48 || index[at] > 57) {
+            digits = false;
+            break;
+        }
+        at = at + 1;
+    }
+    if (!digits || at == 0) {
+        return index_type[0] != 117;
+    }
+    return negative;
+}
+#endif
 
 #ifdef __cplusplus
 }

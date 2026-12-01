@@ -281,7 +281,7 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
         }
     } else if (kind == ((ZirExprKind)(11))) {
         ZirType* record = zir_foreign_compiler_portable_body__CFindType(module, (uint8_t*)expr->name, (void *)0);
-        bool named = record != ((void *)0) && (record->is_enum != 0 || (record->foreign_target)[0] != 0 || (record->is_procedure_type != 0 && record->is_c_call != 0));
+        bool named = record != ((void *)0) && (record->is_enum != 0 || (record->foreign_target)[0] != 0 || record->is_procedure_type != 0);
         bool value_10 = ((uint8_t*)expr->name) == ((void *)0) || expr->name[0] != 42;
         bool value_11 = value_10;
         if (value_11) {

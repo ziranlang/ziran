@@ -3,6 +3,7 @@
 // views of records, comparisons of unsigned values with literals, and an
 // untyped float literal compared with a float32, which takes the float32 type.
 Callback :: #type (value: s32) -> s32;
+Relay :: #type (value: s32) -> s32;
 slot: Callback;
 ready: bool;
 wide: u64;
@@ -37,12 +38,22 @@ main :: () -> s32 {
     if slot != null || null != slot { return 1 }
     Install(Twice)
     if !ready || slot(21) != 42 { return 2 }
+    Install(cast(Callback)null)
+    if slot != null || !ready { return 9 }
+    relay := cast(Relay)cast(Callback)Twice
+    Install(cast(Callback)relay)
+    if slot(relay(5)) != 20 { return 10 }
     bytes: [4]u8
     Fill(bytes[:], 10)
     if bytes[0] != 10 || bytes[3] != 13 { return 3 }
     pairs: [2]Pair
     Bump(pairs[:])
     if pairs[0].a != 3 || pairs[1].b != 7 { return 4 }
+    at: s32 = 1
+    pair_pointer := *pairs[0]
+    byte_pointers: [2]*u8 = .[*bytes[0], *bytes[3]]
+    pointer_pointer := *byte_pointers[0]
+    if pair_pointer[at].b != 7 || pointer_pointer[at][0] != 13 { return 11 }
     small: u8 = 200
     if small < 0 || small != 200 { return 5 }
     wide = cast(u64)-1

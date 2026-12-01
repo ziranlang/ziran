@@ -69,8 +69,6 @@ func (c *converter) pointerIndex(index *ast.IndexExpr) (ast.Expr, ast.Expr) {
 	return view.Args[0], index.Index
 }
 
-// Fold only constant index staging. No reads, calls or possible panics move
-// across the pointer evaluation or a short-circuit boundary.
 func (c *converter) pointerIndexTemporaries(stmts []ast.Stmt) int {
 	var values []*ast.Ident
 	initial := make(map[types.Object]ast.Expr)
@@ -80,10 +78,10 @@ func (c *converter) pointerIndexTemporaries(stmts []ast.Stmt) int {
 			break
 		}
 		id := ident(assign.Lhs[0])
-		if id == nil || !strings.HasPrefix(id.Name, "value_") || c.uses[c.object(id)] != 2 {
+		if id == nil || !strings.HasPrefix(id.Name, "value_") || (c.uses[c.object(id)] != 1 && c.uses[c.object(id)] != 2) {
 			break
 		}
-		if n, ok := intValue(c, assign.Rhs[0]); !ok || n < 0 {
+		if !c.stableScalarRead(assign.Rhs[0]) {
 			break
 		}
 		values = append(values, id)
@@ -94,6 +92,11 @@ func (c *converter) pointerIndexTemporaries(stmts []ast.Stmt) int {
 	}
 	uses := make(map[types.Object]int)
 	ast.Inspect(stmts[len(values)], func(node ast.Node) bool {
+		if offset, ok := node.(*ast.StarExpr); ok {
+			if pointer, subscript := c.pointerOffset(offset); pointer != nil {
+				uses[c.object(ident(subscript))]++
+			}
+		}
 		if index, ok := node.(*ast.IndexExpr); ok {
 			if pointer, subscript := c.pointerIndex(index); pointer != nil {
 				uses[c.object(ident(subscript))]++
@@ -111,4 +114,75 @@ func (c *converter) pointerIndexTemporaries(stmts []ast.Stmt) int {
 		c.bindings[obj] = binding{name: c.expr(initial[obj])}
 	}
 	return len(values)
+}
+
+func (c *converter) pointerOffset(value *ast.StarExpr) (ast.Expr, ast.Expr) {
+	if !c.active.generated {
+		return nil, nil
+	}
+	cast, ok := ast.Unparen(value.X).(*ast.CallExpr)
+	if !ok || len(cast.Args) != 1 || cast.Ellipsis.IsValid() || !c.info.Types[cast.Fun].IsType() {
+		return nil, nil
+	}
+	target, ok := c.info.TypeOf(cast).Underlying().(*types.Pointer)
+	if !ok {
+		return nil, nil
+	}
+	add, ok := ast.Unparen(cast.Args[0]).(*ast.CallExpr)
+	if !ok || len(add.Args) != 2 || add.Ellipsis.IsValid() {
+		return nil, nil
+	}
+	pkg, name := c.symbol(add.Fun)
+	if pkg != "unsafe" || name != "Add" {
+		return nil, nil
+	}
+	bridge, ok := ast.Unparen(add.Args[0]).(*ast.CallExpr)
+	if !ok || len(bridge.Args) != 1 || bridge.Ellipsis.IsValid() {
+		return nil, nil
+	}
+	pkg, name = c.symbol(bridge.Fun)
+	if pkg != "unsafe" || name != "Pointer" || !types.Identical(c.info.TypeOf(bridge.Args[0]), c.info.TypeOf(cast)) {
+		return nil, nil
+	}
+	product, ok := ast.Unparen(add.Args[1]).(*ast.BinaryExpr)
+	if !ok || product.Op != token.MUL {
+		return nil, nil
+	}
+	index, ok := ast.Unparen(product.X).(*ast.CallExpr)
+	if !ok || len(index.Args) != 1 || index.Ellipsis.IsValid() || !c.info.Types[index.Fun].IsType() || c.info.TypeOf(index) != types.Typ[types.Uintptr] {
+		return nil, nil
+	}
+	size, ok := ast.Unparen(product.Y).(*ast.CallExpr)
+	if !ok || len(size.Args) != 1 || size.Ellipsis.IsValid() {
+		return nil, nil
+	}
+	pkg, name = c.symbol(size.Fun)
+	if pkg != "unsafe" || name != "Sizeof" {
+		return nil, nil
+	}
+	deref, ok := ast.Unparen(size.Args[0]).(*ast.StarExpr)
+	if !ok {
+		return nil, nil
+	}
+	allocation, ok := ast.Unparen(deref.X).(*ast.CallExpr)
+	if !ok || len(allocation.Args) != 1 || allocation.Ellipsis.IsValid() {
+		return nil, nil
+	}
+	builtin, ok := c.object(ident(allocation.Fun)).(*types.Builtin)
+	if !ok || builtin.Name() != "new" || !c.info.Types[allocation.Args[0]].IsType() || !types.Identical(c.info.TypeOf(allocation.Args[0]), target.Elem()) {
+		return nil, nil
+	}
+	id := ident(index.Args[0])
+	if id == nil || !strings.HasPrefix(id.Name, "value_") || c.uses[c.object(id)] != 1 {
+		return nil, nil
+	}
+	variable, ok := c.object(id).(*types.Var)
+	if !ok || variable.Parent() == nil || variable.Parent() == c.pkg.Scope() || variable.IsField() {
+		return nil, nil
+	}
+	basic, ok := variable.Type().Underlying().(*types.Basic)
+	if !ok || basic.Info()&types.IsInteger == 0 {
+		return nil, nil
+	}
+	return bridge.Args[0], index.Args[0]
 }

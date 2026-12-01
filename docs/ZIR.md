@@ -25,6 +25,9 @@ Format 75 adds typed compile-time record parameters and unexpanded record
 insertion expressions in templates. Concrete records retain ordinary checked
 fields and canonical value arguments, so source and saved IR specialize with
 the same type identity and declaration scope.
+Format 76 retains ordinary `#go_variadic` procedure metadata. The final
+parameter remains a checked slice; Go export and method adapters expose it
+as `...T`, while ordinary Ziran calls continue to pass one slice.
 Owned callables retain their erased ABI, concrete environment construction,
 invoke and cleanup procedure values, and invocation-local borrow provenance.
 Consumers recheck capture types and provenance along with ordinary moves.

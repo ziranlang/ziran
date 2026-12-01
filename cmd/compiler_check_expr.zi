@@ -73,6 +73,7 @@ check_contextual_integer :: (c: *Checker, index: s32, expected: *u8) #foreign co
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 owned_call_slot :: (c: *Checker, index: s32, operand_type: *u8, slot_owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "private_check_owned_call_slot";
 contextual_slot :: (c: *Checker, index: s32, expected: *u8) #foreign compiler "private_check_contextual_slot";
+procedure_cast :: (c: *Checker, index: s32) #foreign compiler "private_check_procedure_cast";
 infer_literal_captures :: (c: *Checker, index: s32) #foreign compiler "private_check_infer_literal_captures";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 error_suggested :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8, suggested: *u8) #foreign compiler "private_check_error_suggested";
@@ -599,6 +600,54 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
     }
     CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
     CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)defaults)
+}
+
+#scope_file
+ModuleAliasTarget :: (c: *Checker, module: *IR.ZirModule, name: *u8) -> *IR.ZirModule {
+    for i: 0..module.import_count - 1 {
+        imported := *module.imports[i]
+        if cast(s32)imported.kind != 2 || imported.resolved_module == null || strcmp(*imported.name[0], name) != 0 { continue }
+        if module == c.module {
+            if in_lookup_file(c.module, imported.is_file_private, imported.span) == 0 { continue }
+        } else if imported.is_file_private != 0 ||
+            !IR.PackageVisible(c.module, module, imported.is_public, imported.is_package_private, imported.is_file_private) { continue }
+        return imported.resolved_module
+    }
+    return null
+}
+
+QualifiedCallPath :: (c: *Checker, index: s32) {
+    e := *c.fn.exprs[index]
+    segments: [8]*u8
+    count: s32 = 0
+    at := e.left
+    while at >= 0 && c.fn.exprs[at].kind == .MEMBER && count < 8 {
+        segments[count] = c.fn.exprs[at].name
+        count += 1
+        at = c.fn.exprs[at].left
+    }
+    if count < 2 || at < 0 || c.fn.exprs[at].kind != .IDENT || lookup_lexical(c, c.fn.exprs[at].name)[0] != 0 { return }
+    base := c.fn.exprs[at].name
+    module := ModuleAliasTarget(c, c.module, base)
+    k := count - 1
+    while module != null && k >= 1 {
+        module = ModuleAliasTarget(c, module, segments[k])
+        k -= 1
+    }
+    if module == null { return }
+    path: [256]u8
+    length := snprintf(*path[0], size_of(type_of(path)), CheckCString("%s"), base)
+    k = count - 1
+    while k >= 0 && length >= 0 && cast(usize)length < size_of(type_of(path)) {
+        length += snprintf(*path[cast(usize)length], size_of(type_of(path)) - cast(usize)length, CheckCString(".%s"), segments[k])
+        k -= 1
+    }
+    if length < 0 || cast(usize)length >= IR.ZIR_NAME_MAX {
+        error(c, e.span, CheckCString("qualified call name is too long"), base)
+        return
+    }
+    e.name = KeepName(*path[0])
+    e.left = -1
 }
 
 #scope_file
@@ -2084,6 +2133,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
     if ((e).is_function_value != 0) {
         return (e).type
     }
+    if e.kind == .CALL && e.name[0] == 0 && e.left >= 0 && c.fn.exprs[e.left].kind == .MEMBER {
+        QualifiedCallPath(c, index)
+    }
     if ((((cast(s32)((e).kind) == 5) && (cast(s32)(cast(s8)(((e).name)[0])) == 0)) && ((e).left >= 0)) && (cast(s32)(((((c).fn).exprs)[(e).left]).kind) == 8)) {
         member: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)((e).left) * size_of(IR.ZirExpr))
         if (((member).left >= 0) && (cast(s32)(((((c).fn).exprs)[(member).left]).kind) == 1)) {
@@ -2149,6 +2201,12 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             enumeration: *IR.ZirType = FindType((c).module, left, null)
             if ((enumeration != cast(*IR.ZirType)((null))) && ((enumeration).is_enum != 0)) {
                 copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), left)
+            }
+        }
+        if e.kind == .CAST {
+            cast_slot := FindType(c.module, e.name, null)
+            if cast_slot != null && cast_slot.is_procedure_type != 0 && cast_slot.is_c_call == 0 {
+                copy_text(*c.expected_type.items[0], size_of(CheckArray128_u8), e.name)
             }
         }
         copy_text(cast(*u8)(*(((buffers).right).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, (e).right))
@@ -3913,6 +3971,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             if (((text_type(right) != 0) || (text_type((e).name) != 0)) && (strcmp(right, (e).name) != 0)) {
                 error(c, (e).span, CheckCString("string casts require an explicit conversion API"), (e).name)
             }
+            procedure_cast(c, index)
             type = (e).name
             break check_switch_243
         }

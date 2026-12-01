@@ -574,6 +574,7 @@ int32_t ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* source
 int32_t ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirGlobal** global);
 int32_t ResolveGlobal(ZirModule* module, uint8_t* name, ZirModule** owner, ZirGlobal** global);
 void SymbolLookupsChanged(void);
+size_t SymbolLookupsGeneration(void);
 int32_t ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirFunction** function);
 int32_t ResolveDefine(ZirModule* module, uint8_t* name, ZirDefine** definition, ZirModule** owner, ZirImport** selected_import);
 ZirType* FindType(ZirModule* module, uint8_t* name, ZirModule** owner);

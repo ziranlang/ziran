@@ -13,6 +13,8 @@ CPrimitiveFields :: (record: *IR.ZirType) -> s32 #foreign compiler "TypeHasOnlyP
 CNextField :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 CParameters :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
 BodyMemoAddress :: () -> *BodyMemo #foreign compiler "CompilerBodyMemoAddress";
+LookupsGeneration :: () -> usize #foreign compiler "SymbolLookupsGeneration";
+ContextIdentity :: () -> u64 #foreign compiler "CompilerContextIdentity";
 CompilerScratchCached :: (cache: *void, key: *u8, destroy: DestroyScratch) -> *void #foreign compiler "CompilerScratchCached";
 CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
 CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
@@ -29,9 +31,19 @@ BodyMemoSlot :: struct {
     pass: u32
     answer: s32
 }
+BodyAnswer :: struct {
+    module: *IR.ZirModule
+    fn: *IR.ZirFunction
+    context: u64
+    generation: usize
+    stmt_count: s32
+    expr_count: s32
+    answer: s32
+}
 BodyMemo :: struct {
     pass: u32
     slots: [512]BodyMemoSlot
+    bodies: [1024]BodyAnswer
 }
 
 #scope_file
@@ -198,6 +210,13 @@ MemoPortableBodyType :: (module: *IR.ZirModule, type: *u8) -> s32 { return MemoT
 #program_export "CanEmitBody"
 CheckBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 {
     if fn.checked == 0 || fn.is_extern != 0 || fn.expr_count < 0 { return 0 }
+    memo := BodyMemoAddress()
+    context := ContextIdentity()
+    generation := LookupsGeneration()
+    key := (cast(usize)fn >> 4) ^ (cast(usize)module >> 7)
+    known := *memo.bodies[(key ^ (key >> 11)) % 1024]
+    if known.fn == fn && known.module == module && known.context == context && known.generation == generation &&
+       known.stmt_count == fn.stmt_count && known.expr_count == fn.expr_count { return known.answer }
     pool := CompilerScratchCached(BodyScratchAddress(), *body_scratch_key, ReleaseBodySupport)
     support := ifx CompilerMemoryRecovering() == 0 then cast(*BodySupport)CompilerScratchTake(pool) else null
     count := cast(usize)fn.expr_count
@@ -208,7 +227,6 @@ CheckBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 {
     }
     marks := cast(*u8)(cast(usize)support + size_of(BodySupport))
     if count != 0 { unused ClearBytes(cast(*void)marks, 0, count) }
-    memo := BodyMemoAddress()
     memo.pass += 1
     if memo.pass == 0 {
         unused ClearBytes(cast(*void)*memo.slots[0], 0, size_of([512]BodyMemoSlot))
@@ -218,6 +236,7 @@ CheckBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 {
     if CompilerMemoryRecovering() != 0 || CompilerScratchPut(pool, cast(*void)support) == 0 {
         Free(cast(*void)support)
     }
+    known[0] = .{module, fn, context, generation, fn.stmt_count, fn.expr_count, answer}
     return answer
 }
 

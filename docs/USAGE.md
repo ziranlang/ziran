@@ -1687,7 +1687,11 @@ Build `go2zi` with `make go2zi` or install it with `make install-go2zi` after
 `go` on `PATH` to resolve imported packages during conversion. Standard
 library imports and locally available module dependencies are supported.
 Module resolution uses read-only mode and a local toolchain with network
-fetches disabled.
+fetches disabled. When every resolved package comes from the standard library
+or the module cache, `go2zi` keeps the export-data list under `ziran/go2zi` in
+the user cache directory, keyed by the `go` executable, the build profile, the
+Go environment and the module's `go.mod` and `go.sum`. It lists the packages
+again when a recorded export file is gone.
 
 Pass a Go package directory or a list of `.go` files in one directory. `-o`
 selects a new output directory. Directory input selects files for one Go

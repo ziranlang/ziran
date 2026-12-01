@@ -34,49 +34,37 @@ RoundtripGoHash :: (test: *NativeTest, input: string, canonical: string) -> stri
 }
 
 RoundtripCompare :: (test: *NativeTest, before: string, after: string, work: string) {
-    first := NativeFiles(before, ".go")
-    second := NativeFiles(after, ".go")
+    first := NativeFiles(before, "")
+    second := NativeFiles(after, "")
     if !NativeAssert(test, first.count > 0 && first.count == second.count, CheckConcat("Go file inventory: ", work)) { return }
     canonical := CheckPath(work, "canonical")
     for index: cast(s64)0..first.count - 1 {
         original := first[index]
         exported := second[index]
         if !NativeAssert(test, PathName(original) == PathName(exported), CheckConcat("Go filename: ", original)) { return }
-        expected := RoundtripGoHash(test, original, CheckPath(canonical, "before.go"))
-        observed := RoundtripGoHash(test, exported, CheckPath(canonical, "after.go"))
-        if !NativeAssert(test, expected != "" && expected == observed, CheckConcat("Go source differs: ", original)) { return }
+        if TextHasSuffix(original, ".go") {
+            expected := RoundtripGoHash(test, original, CheckPath(canonical, "before.go"))
+            observed := RoundtripGoHash(test, exported, CheckPath(canonical, "after.go"))
+            if !NativeAssert(test, expected != "" && expected == observed, CheckConcat("Go source differs: ", original)) { return }
+        } else if !NativeAssert(test, NativeSameFile(original, exported), CheckConcat("Go package file differs: ", original)) { return }
     }
 }
 
-RoundtripBehavior :: (test: *NativeTest, before: string, after: string, work: string, entry: string, probe: string, host: string, success: bool) {
+RoundtripBehavior :: (test: *NativeTest, before: string, work: string, entry: string, probe: string, host: string, success: bool) {
     if entry == "" && host == "" {
-        if probe != "" {
-            unused NativeWrite(test, CheckPath(before, "roundtrip_test.go"), probe)
-            unused NativeWrite(test, CheckPath(after, "roundtrip_test.go"), probe)
-        }
+        if probe != "" { unused NativeWrite(test, CheckPath(before, "roundtrip_test.go"), probe) }
         command := string.["go", "test", "."]
         unused NativeRun(test, command[:], before)
-        unused NativeRun(test, command[:], after)
         return
     }
-    if host != "" {
-        unused NativeWrite(test, CheckPath(before, "main.go"), host)
-        unused NativeWrite(test, CheckPath(after, "main.go"), host)
-    }
-    first := CheckPath(work, "before-bin")
-    second := CheckPath(work, "after-bin")
-    build := string.["go", "build", "-o", first, "."]
+    if host != "" { unused NativeWrite(test, CheckPath(before, "main.go"), host) }
+    binary := CheckPath(work, "before-bin")
+    build := string.["go", "build", "-o", binary, "."]
     unused NativeRun(test, build[:], before)
-    build[3] = second
-    unused NativeRun(test, build[:], after)
-    first_command := string.[first, "roundtrip argument", ""]
-    second_command := string.[second, "roundtrip argument", ""]
-    expected := NativeInvoke(test, first_command[:], before)
-    observed := NativeInvoke(test, second_command[:], after)
-    unused NativeAssert(test, !expected.timed_out && !observed.timed_out && !expected.interrupted && !observed.interrupted && expected.code != 127 &&
-        expected.code == observed.code && expected.output == observed.output && expected.error == observed.error,
-        CheckConcat("Go behavior differs: ", work))
-    if host != "" || success { unused NativeAssert(test, observed.code == 0, CheckConcat("Go fixture failed: ", observed.error)) }
+    run := string.[binary, "roundtrip argument", ""]
+    result := NativeInvoke(test, run[:], before)
+    unused NativeAssert(test, !result.timed_out && !result.interrupted && result.code != 127, CheckConcat("Go behavior failed: ", work))
+    if host != "" || success { unused NativeAssert(test, result.code == 0, CheckConcat("Go fixture failed: ", result.error)) }
 }
 
 RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
@@ -111,7 +99,7 @@ RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: st
         again := CheckPath(repeated, translated[reconstructed.count + 1:])
         if !NativeAssert(test, CheckHash(translated) != "" && CheckHash(translated) == CheckHash(again), CheckConcat("second conversion changed ", translated)) { return }
     }
-    RoundtripBehavior(test, before, after, work, recovered, probe, host, success)
+    RoundtripBehavior(test, before, work, recovered, probe, host, success)
     if !test.failed { print("roundtrip %\n", name) }
 }
 

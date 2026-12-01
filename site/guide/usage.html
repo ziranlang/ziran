@@ -1504,7 +1504,11 @@ runs the scalar library round-trip gate.</p>
 <code>go</code> on <code>PATH</code> to resolve imported packages during conversion. Standard
 library imports and locally available module dependencies are supported.
 Module resolution uses read-only mode and a local toolchain with network
-fetches disabled.</p>
+fetches disabled. When every resolved package comes from the standard library
+or the module cache, <code>go2zi</code> keeps the export-data list under <code>ziran/go2zi</code> in
+the user cache directory, keyed by the <code>go</code> executable, the build profile, the
+Go environment and the module's <code>go.mod</code> and <code>go.sum</code>. It lists the packages
+again when a recorded export file is gone.</p>
 <p>Pass a Go package directory or a list of <code>.go</code> files in one directory. <code>-o</code>
 selects a new output directory. Directory input selects files for one Go
 build profile (<code>-goos</code>, <code>-goarch</code> and <code>-tags</code>) and skips <code>_test.go</code> files.

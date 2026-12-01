@@ -157,10 +157,10 @@ runs natively.
   existing Ziran std module (Unicode, JSON, compression, hashing), keep the
   one that is correct and measured faster and remove the other, never before
   equivalence evidence.
-- `c2zi` corpus: 10 of the 31 c2go test programs import and pass the C, Go
-  and native routes; the engine route rejects libc imports by design. The
-  remaining 21 gaps are ranked in `work/c2zi/next-corpus/README.md`. Test:
-  `make check CHECK_FILTER=c_roundtrip`.
+- `c2zi` corpus: 16 of the 31 c2go test programs import and pass the C and
+  native routes, 15 of them also pass the Go route; the engine route rejects
+  libc imports by design. The remaining gaps are ranked in
+  `work/c2zi/next-corpus/README.md`. Test: `make check CHECK_FILTER=c_roundtrip`.
 - C converter fixpoint: `tests/roundtrip_ir.zi` holds the gate (second
   conversion, checked IR and optimized LIR), and 27 of the 38 named
   `c_roundtrip` fixtures still change on the second `c2zi` pass. Causes found

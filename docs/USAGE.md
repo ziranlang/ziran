@@ -1751,10 +1751,16 @@ direct calls, file-local functions and globals, linked globals, structured
 loops and switches, structured forward and backward jumps, and literal-format
 decimal output. Switches preserve shared defaults and fallthrough. Jumps among
 labels in a switch preserve break and continue to enclosing loops when no
-local variable lifetime is crossed. It preserves integer promotions in compound
+local variable lifetime is crossed. Declarations before the first case label
+convert as hoisted procedure locals when every arm proves them initialized
+before the first read; other leading statements and unhoistable declarations
+keep the named `c2zi.switch.*` diagnostics. It preserves integer promotions in compound
 assignments to named variables and evaluates comma expressions whose result
 is discarded in order. It supports casts between data pointers and typed pointer subscripts
-with nonnegative literals or unsigned indices. C executables can receive
+with nonnegative literals or unsigned indices, and pointer increment, decrement and
+constant compound assignment on a direct pointer variable through the same subscript
+update. Linked calls with procedure-typed parameters, such as the `qsort` comparator,
+materialize a callback slot from a matching function designator. C executables can receive
 arguments through `int main(int argc, char **argv)`. Empty array parameter
 bounds and bounds formed from numeric constants and operators use Clang's
 adjusted pointer type. Erased or effectful parameter bounds receive a named

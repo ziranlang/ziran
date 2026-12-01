@@ -249,6 +249,27 @@ CProcedureTypeName :: (c: *CTranslation, spelling: string) -> string {
     return BuilderFinish(wrapped)
 }
 
+CCallbackSignature :: (spelling: string) -> (result: string, parameters: string) {
+    pointer_result, pointer_parameters, pointer_after := CProcedureGroups(spelling)
+    if pointer_result != "" && pointer_after == "" { return pointer_result, pointer_parameters }
+    depth: s32 = 0
+    end: s64 = -1
+    start: s64 = -1
+    index: s64 = cast(s64)spelling.count - 1
+    while index >= 0 {
+        if spelling[index] == #char ")" {
+            if depth == 0 { end = index }
+            depth += 1
+        } else if spelling[index] == #char "(" {
+            depth -= 1
+            if depth == 0 { start = index; break }
+        }
+        index -= 1
+    }
+    if start < 0 || end != spelling.count - 1 { return "", "" }
+    return TextTrim(spelling[:start]), TextTrim(spelling[start + 1:end])
+}
+
 CVariableArraySpelling :: (spelling: string) -> bool {
     remaining := spelling
     while true {

@@ -9,9 +9,10 @@ import (
 )
 
 type managedFunctionType struct {
-	typ   *types.Signature
-	owner *module
-	name  string
+	typ      *types.Signature
+	owner    *module
+	name     string
+	building bool
 }
 
 func (c *converter) managedFunctionType(sig *types.Signature, node ast.Node) string {
@@ -20,6 +21,9 @@ func (c *converter) managedFunctionType(sig *types.Signature, node ast.Node) str
 	}
 	for _, f := range c.managed.functions {
 		if types.Identical(f.typ, sig) {
+			if f.building {
+				return c.fail(node, "recursive Go function type %s is not supported", sig)
+			}
 			name := f.name
 			if f.owner != c.active {
 				if alias := c.importAlias(f.owner); alias != "" {
@@ -29,6 +33,11 @@ func (c *converter) managedFunctionType(sig *types.Signature, node ast.Node) str
 			return "GoFunc(" + name + ")"
 		}
 	}
+	// Reserve before following parameters/results so recursive function
+	// signatures fail cleanly before any output is published.
+	name := c.fresh("GoManagedInvoke_")
+	index := len(c.managed.functions)
+	c.managed.functions = append(c.managed.functions, managedFunctionType{typ: sig, owner: c.active, name: name, building: true})
 	params := []string{"*GoManagedExecution", "*void"}
 	for i := 0; i < sig.Params().Len(); i++ {
 		params = append(params, c.typename(sig.Params().At(i).Type(), node))
@@ -37,8 +46,7 @@ func (c *converter) managedFunctionType(sig *types.Signature, node ast.Node) str
 	if sig.Results().Len() == 1 {
 		result = c.typename(sig.Results().At(0).Type(), node)
 	}
-	name := c.fresh("GoManagedInvoke_")
-	c.managed.functions = append(c.managed.functions, managedFunctionType{sig, c.active, name})
+	c.managed.functions[index].building = false
 	c.active.externs = append(c.active.externs, name+" :: #type ("+strings.Join(params, ", ")+") -> "+result+";")
 	return "GoFunc(" + name + ")"
 }

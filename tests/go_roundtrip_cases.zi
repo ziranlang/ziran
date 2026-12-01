@@ -366,6 +366,16 @@ import("fmt";s "sort")
 var trace int32
 var visits int32
 type Predicate = func(int)bool
+type DefinedPredicate func(int)bool
+type OtherPredicate DefinedPredicate
+type AliasPredicate = DefinedPredicate
+type PredicateHolder struct{Fn DefinedPredicate}
+type PredicateTest interface{Test(int)bool}
+var storedPredicate DefinedPredicate
+func (p DefinedPredicate) Test(index int)bool {return p(index)}
+func DefinedFactory(limit int)DefinedPredicate {text:=fmt.Sprintf("%s","defined");return DefinedPredicate(func(index int)bool{return index>=limit && fmt.Sprintf("%s",text)=="defined"})}
+func PassDefined(p DefinedPredicate)DefinedPredicate {return p}
+func SetStoredPredicate() {storedPredicate=DefinedFactory(3)}
 type Threshold struct{Minimum int;Text string}
 func (t *Threshold) Test(index int)bool {return index>=t.Minimum && fmt.Sprintf("%s",t.Text)=="bound"}
 func Count()int {trace=trace*10+1;return 5}
@@ -381,6 +391,12 @@ func Main()int32 {
  if s.Search(11,Never)!=11 || s.Search(11,Always)!=0 {return 4}
  named:=Predicate(func(index int)bool{return index>=2});if s.Search(8,named)!=2 {return 5}
  bound:=&Threshold{Minimum:2,Text:fmt.Sprintf("%s","bound")};if s.Search(6,bound.Test)!=2 {return 6}
+ SetStoredPredicate();defined:=AliasPredicate(OtherPredicate(storedPredicate));if s.Search(8,PassDefined(defined))!=3 {return 7}
+ holder:=PredicateHolder{Fn:defined};array:=[2]DefinedPredicate{holder.Fn,DefinedPredicate(Never)};values:=[]DefinedPredicate{array[0],array[1]};if !values[0](3) || values[1](3) {return 8}
+ boxed:=any(defined);asserted,ok:=boxed.(DefinedPredicate);if !ok || !asserted(3) {return 9};_,wrong:=boxed.(OtherPredicate);if wrong {return 10}
+ var missing DefinedPredicate;otherMissing:=OtherPredicate(nil);if missing!=nil || otherMissing!=nil || DefinedPredicate(nil)!=nil {return 11}
+ nilBox:=any(missing);if nilBox==nil {return 12};nilValue,ok:=nilBox.(DefinedPredicate);if !ok || nilValue!=nil {return 13}
+ var tester PredicateTest=defined;if !tester.Test(3) || tester.Test(2) {return 14}
  return 0
 }
 // MaxInt64 on 64-bit targets; MaxInt32 on Wasm. No backing allocation.
@@ -453,7 +469,18 @@ GO
         NativeGoSearchResult(test, go_run[:], expected)
         if test.failed { return }
     }
-    print("Native sort.Search passed Go, C, engine, native ZX, Wasm and exported Go\n")
+    recursive := string.["type Recur func(Recur) Recur", "type State func(*int) State", "type A func(B);type B func(A)"]
+    recursive_names := string.["direct", "state", "mutual"]
+    for index: 0..recursive.count-1 {
+        source := CheckPath(work, CheckConcat(recursive_names[index], "-recursive.go"))
+        output := CheckPath(work, CheckConcat(recursive_names[index], "-recursive-output"))
+        unused NativeWrite(test, source, CheckConcat("package parity\n", CheckConcat(recursive[index], "\nfunc Main()int32{return 0}\n")))
+        reject := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", "Main", "-o", output, source]
+        unused NativeReject(test, reject[:], "recursive Go function type")
+        unused NativeAssert(test, !PathExists(output), "recursive function conversion published output")
+        if test.failed { return }
+    }
+    print("Native sort.Search and defined function types passed Go, C, engine, native ZX, Wasm and exported Go\n")
 }
 
 RoundtripGoPanics :: (test: *NativeTest) {

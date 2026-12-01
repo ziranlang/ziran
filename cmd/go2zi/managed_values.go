@@ -20,6 +20,15 @@ func (c *converter) managedConvert(exp ast.Expr, expected types.Type) (string, b
 		c.active.externs = append(c.active.externs, helper+" :: () -> "+typ+" { value: "+typ+"; return value }")
 		return helper + "()", true
 	}
+	// The Go checker has validated assignment/conversion and retains the named
+	// type identity. Equal signatures share the traced closure representation.
+	if !c.active.generated {
+		if signature, ok := expected.Underlying().(*types.Signature); ok {
+			if actual := c.info.TypeOf(exp); actual != nil && types.Identical(signature, actual.Underlying()) {
+				return c.expr(exp), true
+			}
+		}
+	}
 	target, ok := expected.Underlying().(*types.Interface)
 	if !ok {
 		return "", false

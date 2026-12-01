@@ -82,6 +82,8 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 		d.kind = "Array"
 	case *types.Slice:
 		d.kind = "Slice"
+	case *types.Signature:
+		d.kind = "Func"
 	default:
 		return c.fail(node, "managed aggregate descriptor for %s is not implemented", t)
 	}

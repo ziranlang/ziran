@@ -981,6 +981,10 @@ func (c *converter) typeExpr(e ast.Expr) string {
 				}
 			case *types.Interface:
 				return c.typename(named.Underlying(), e)
+			case *types.Signature:
+				if c.managed != nil {
+					return c.typename(named, e)
+				}
 			}
 		}
 	}
@@ -1124,6 +1128,10 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 				}
 			case *types.Interface:
 				return c.typename(underlying, node)
+			case *types.Signature:
+				if c.managed != nil {
+					return c.managedFunctionType(underlying, node)
+				}
 			}
 		}
 		if obj.Pkg() == nil && obj.Name() == "error" {

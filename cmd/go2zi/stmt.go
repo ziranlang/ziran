@@ -61,7 +61,11 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 					continue
 				}
 				if sig, ok := c.info.TypeOf(s.Type).(*types.Signature); ok {
-					line(name + " :: " + c.signatureType(sig, s) + ";")
+					if c.managed != nil && !c.active.generated {
+						line(name + " :: " + c.managedFunctionType(sig, s) + ";")
+					} else {
+						line(name + " :: " + c.signatureType(sig, s) + ";")
+					}
 				} else if members := c.enums[obj]; len(members) > 0 {
 					base := c.typename(c.info.TypeOf(s.Type), s.Type)
 					kind := "enum"

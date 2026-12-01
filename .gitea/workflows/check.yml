@@ -11,12 +11,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: false
 jobs:
   check:
     name: check
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'build-native-ziran' || 'build-primary' }}
     timeout-minutes: 90
     env:
@@ -132,6 +132,9 @@ jobs:
     name: check on Alpha
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
     runs-on: alpha-native-ziran
+    concurrency:
+      group: check-alpha-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 90
     steps:
       - name: Check out the exact pushed commit
@@ -149,18 +152,3 @@ jobs:
         with:
           name: check-alpha-logs
           path: ${{ steps.native.outputs.source }}/build/check-logs/
-
-  release:
-    name: Publish a new Ziran version
-    needs: check
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-    runs-on: build-native-ziran
-    permissions:
-      contents: write
-    steps:
-      - name: Check out the tested Build commit
-        run: /usr/local/libexec/gitea-native-build checkout
-      - name: Publish the tested VERSION to Gitea
-        env:
-          ZIRAN_RELEASE_TOKEN: ${{ github.token }}
-        run: /usr/local/libexec/gitea-native-build run python3 scripts/release_gitea.py

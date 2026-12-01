@@ -1,5 +1,6 @@
 // The standalone saved-IR listing and hex dump used by `ziran inspect`.
 IR :: #import "compiler_ir"
+#import "compiler_foreign"
 
 #scope_file
 libc :: #system_library "libc";
@@ -11,10 +12,6 @@ Free :: (memory: *void) #foreign libc "free";
 Open :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
 Close :: (file: *void) -> s32 #foreign libc "fclose";
 Read :: (data: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
-FileError :: (file: *void) -> s32 #foreign libc "ferror";
-RewindIR :: (file: *void) -> s32 #foreign compiler "ZiranInspectRewind";
-IOError :: () -> *u8 #foreign compiler "ZiranInspectIOError";
-OutputError :: () -> s32 #foreign compiler "ZiranInspectOutputError";
 ReadProgram :: (file: *void, path: *u8) -> *IR.ZirProgram #foreign compiler "ProgramRead";
 FreeProgram :: (program: *IR.ZirProgram) #foreign compiler "ProgramFree";
 PathIsIR :: (path: *u8) -> s32 #foreign compiler "PathIsIR";
@@ -23,7 +20,6 @@ ExprKindName :: (kind: IR.ZirExprKind) -> *u8 #foreign compiler "ExprKindName";
 StmtKindName :: (kind: IR.ZirStmtKind) -> *u8 #foreign compiler "StmtKindName";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SetFormatFromArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 SetFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
 

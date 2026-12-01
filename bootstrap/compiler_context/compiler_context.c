@@ -3,35 +3,16 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "compiler_context.h"
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 CompilerThread* zir_foreign_compiler_context__CompilerThreadStateAddress(void) __asm__("_CompilerThreadStateAddress");
 #else
 CompilerThread* zir_foreign_compiler_context__CompilerThreadStateAddress(void) __asm__("CompilerThreadStateAddress");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_context__S15FlagClear(void* arg0) __asm__("_S15FlagClear");
-#else
-void zir_foreign_compiler_context__S15FlagClear(void* arg0) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_context__S15FlagTake(void* arg0) __asm__("_S15FlagTake");
 #else
 int32_t zir_foreign_compiler_context__S15FlagTake(void* arg0) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_context__S15SizeAdd(void* arg0, size_t arg1) __asm__("_S15SizeAdd");
-#else
-size_t zir_foreign_compiler_context__S15SizeAdd(void* arg0, size_t arg1) __asm__("S15SizeAdd");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_context__S15SizeLoad(void* arg0) __asm__("_S15SizeLoad");
-#else
-size_t zir_foreign_compiler_context__S15SizeLoad(void* arg0) __asm__("S15SizeLoad");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_context__abort(void) __asm__("_abort");
-#else
-void zir_foreign_compiler_context__abort(void) __asm__("abort");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_compiler_context__calloc(size_t ziran_keyword___nmemb_0, size_t ziran_keyword___size_0) __asm__("_calloc");
@@ -44,9 +25,24 @@ void zir_foreign_compiler_context__free(void* ziran_keyword___ptr_0) __asm__("_f
 void zir_foreign_compiler_context__free(void* ziran_keyword___ptr_0) __asm__("free");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_context__CompilerStandardError(void) __asm__("_CompilerStandardError");
+void zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12(void* arg0) __asm__("_S15FlagClear");
 #else
-void* zir_foreign_compiler_context__CompilerStandardError(void) __asm__("CompilerStandardError");
+void zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12(void* arg0) __asm__("S15FlagClear");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_2ca801d72b039088____ziran_foreign_13(void* arg0, size_t arg1) __asm__("_S15SizeAdd");
+#else
+size_t zir_encoded_foreign_2ca801d72b039088____ziran_foreign_13(void* arg0, size_t arg1) __asm__("S15SizeAdd");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_2ca801d72b039088____ziran_foreign_14(void) __asm__("_abort");
+#else
+void zir_encoded_foreign_2ca801d72b039088____ziran_foreign_14(void) __asm__("abort");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_2ca801d72b039088____ziran_foreign_15(void* arg0) __asm__("_S15SizeLoad");
+#else
+size_t zir_encoded_foreign_2ca801d72b039088____ziran_foreign_15(void* arg0) __asm__("S15SizeLoad");
 #endif
 #include "ziran_compiler.h"
 static void* compiler_context_storage_in(CompilerThread* thread, CompilerContext* context_local, int32_t key, size_t size, S15Callback0 destroy) ZIRAN_MAYBE_UNUSED;
@@ -138,14 +134,14 @@ CompilerContextOpen(void)
     void* value_0 = zir_foreign_compiler_context__calloc((size_t)(1LL), (size_t)(sizeof(CompilerContext)));
     CompilerContext* context_local = (CompilerContext*)(value_0);
     if (context_local != ((void *)0)) {
-        zir_foreign_compiler_context__S15FlagClear((void*)(&(context_local->lock)));
+        zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(context_local->lock)));
         compiler_context_types_S15SupportSet0(&(context_local->references), (size_t)(1LL));
         while (zir_foreign_compiler_context__S15FlagTake((void*)(&(context_identity_lock))) != 0) {
         }
         uint64_t* value_1 = &(context_local->identity);
         (*value_1) = context_next_identity;
         context_next_identity = (uint64_t)((uint64_t)context_next_identity + UINT64_C(1));
-        zir_foreign_compiler_context__S15FlagClear((void*)(&(context_identity_lock)));
+        zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(context_identity_lock)));
     }
     return context_local;
 }
@@ -155,7 +151,7 @@ CompilerContextRetain(CompilerContext* context_local)
 {
     (void)sizeof("ziran.c.export-root");
     if (context_local != ((void *)0)) {
-        zir_foreign_compiler_context__S15SizeAdd((void*)(&(context_local->references)), (size_t)(1LL));
+        zir_encoded_foreign_2ca801d72b039088____ziran_foreign_13((void*)(&(context_local->references)), (size_t)(1LL));
     }
 }
 
@@ -164,7 +160,7 @@ CompilerContextRelease(CompilerContext* context_local)
 {
     (void)sizeof("ziran.c.export-root");
     bool value_0 = context_local != ((void *)0);
-    if (value_0 && zir_foreign_compiler_context__S15SizeAdd((void*)(&(context_local->references)), (size_t)(-1LL)) == (size_t)(1LL)) {
+    if (value_0 && zir_encoded_foreign_2ca801d72b039088____ziran_foreign_13((void*)(&(context_local->references)), (size_t)(-1LL)) == (size_t)(1LL)) {
         compiler_context_destroy_context(context_local);
     }
 }
@@ -218,9 +214,9 @@ compiler_context_storage_in(CompilerThread* thread, CompilerContext* context_loc
         (*value_6) = destroy;
     }
     void* value = slot->value;
-    zir_foreign_compiler_context__S15FlagClear((void*)(&(context_local->lock)));
+    zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(context_local->lock)));
     if (!(value != ((void *)0))) {
-        zir_foreign_compiler_context__abort();
+        zir_encoded_foreign_2ca801d72b039088____ziran_foreign_14();
     }
     void** value_7 = &(thread->storage_hints.items[key]);
     (*value_7) = value;
@@ -290,7 +286,7 @@ CompilerContextClose(CompilerContext* context_local)
         value_1 = (value_2 == value_3->context_local);
     }
     bool value_4 = value_1;
-    if (value_4 || zir_foreign_compiler_context__S15SizeLoad((void*)(&(context_local->references))) != (size_t)(1LL)) {
+    if (value_4 || zir_encoded_foreign_2ca801d72b039088____ziran_foreign_15((void*)(&(context_local->references))) != (size_t)(1LL)) {
         return 0;
     }
     CompilerContextRelease(context_local);
@@ -357,19 +353,19 @@ CompilerContextScratch(void* key, S15Callback0 destroy)
         void* value_1 = zir_foreign_compiler_context__calloc((size_t)(1LL), (size_t)(sizeof(CompilerScratch)));
         pool = (CompilerScratch*)(value_1);
         if (!(pool != ((void *)0))) {
-            zir_foreign_compiler_context__abort();
+            zir_encoded_foreign_2ca801d72b039088____ziran_foreign_14();
         }
         void** value_2 = &(pool->key);
         (*value_2) = key;
         S15Callback0* value_3 = &(pool->destroy);
         (*value_3) = destroy;
-        zir_foreign_compiler_context__S15FlagClear((void*)(&(pool->lock)));
+        zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(pool->lock)));
         CompilerScratch** value_4 = &(pool->next);
         (*value_4) = (pools->buckets.items)[hash];
         CompilerScratch** value_5 = &(pools->buckets.items[hash]);
         (*value_5) = pool;
     }
-    zir_foreign_compiler_context__S15FlagClear((void*)(&(pools->lock)));
+    zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(pools->lock)));
     return pool;
 }
 
@@ -407,7 +403,7 @@ CompilerScratchTake(CompilerScratch* scratch)
         value_0 = (void *)0;
     }
     void* value = value_0;
-    zir_foreign_compiler_context__S15FlagClear((void*)(&(scratch->lock)));
+    zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(scratch->lock)));
     return value;
 }
 
@@ -431,6 +427,6 @@ CompilerScratchPut(CompilerScratch* scratch, void* value)
         void** value_2 = &(scratch->items.items[value_1]);
         (*value_2) = value;
     }
-    zir_foreign_compiler_context__S15FlagClear((void*)(&(scratch->lock)));
+    zir_encoded_foreign_2ca801d72b039088____ziran_foreign_12((void*)(&(scratch->lock)));
     return accepted;
 }

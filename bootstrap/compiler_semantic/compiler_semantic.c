@@ -15,6 +15,7 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_semantic__OperatorOfProcedure(uint8_t* name) __asm__("_OperatorOfProcedure");
 #else
@@ -41,19 +42,14 @@ void* zir_foreign_compiler_semantic__memcpy(void* ziran_keyword___dest_0, void* 
 void* zir_foreign_compiler_semantic__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_semantic__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+size_t zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_13(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
 #else
-int32_t zir_foreign_compiler_semantic__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+size_t zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_13(uint8_t* ziran_keyword___s_0) __asm__("strlen");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_semantic__strlen(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+int32_t zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
 #else
-size_t zir_foreign_compiler_semantic__strlen(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_semantic__CompilerStandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_compiler_semantic__CompilerStandardError(void) __asm__("CompilerStandardError");
+int32_t zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_semantic_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
@@ -99,7 +95,7 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
                 uint8_t* value_7 = compiler_parse_types_ParserCString(StringLiteral(""));
                 value_6 = value_7;
             }
-            zir_foreign_compiler_semantic__Sha256Add(&(hash), value_5, zir_foreign_compiler_semantic__strlen(value_6) + (size_t)(1LL));
+            zir_foreign_compiler_semantic__Sha256Add(&(hash), value_5, zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_13(value_6) + (size_t)(1LL));
             compiler_context_types_S15SupportPost4(&(i));
         }
     }
@@ -140,7 +136,7 @@ FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id)
     uint8_t* operator_local = zir_foreign_compiler_semantic__OperatorOfProcedure(name);
     if (operator_local != ((void *)0)) {
         uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("operator %s"));
-        zir_foreign_compiler_semantic__snprintf((uint8_t*)(&(normalized.items)), (size_t)(sizeof(ParserArray32_u8)), value_1, operator_local);
+        zir_encoded_foreign_9239ea5ecaf81eed____ziran_foreign_14((uint8_t*)(&(normalized.items)), (size_t)(sizeof(ParserArray32_u8)), value_1, operator_local);
         name = (uint8_t*)(&(normalized.items));
     }
     ZirModule* value_2 = module;

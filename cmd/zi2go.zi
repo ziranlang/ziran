@@ -3,6 +3,7 @@
 
 IR :: #import "compiler_ir"
 CLI :: #import "compiler_cli"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -25,7 +26,6 @@ ParametersOf :: (text: *u8) -> *EntryParameters #foreign compiler "ParametersOf"
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 DiagnosticEnsureFailureReported :: (status: s32, command: *u8) -> s32 #foreign compiler "DiagnosticEnsureFailureReported";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
@@ -49,11 +49,7 @@ CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerCo
 CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";
 
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 free :: (memory: *void) #foreign libc "free";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 

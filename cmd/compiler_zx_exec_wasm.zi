@@ -22,7 +22,6 @@ WASM_IMAGE :: 2
 
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 // The load-time provider install (zir_zx_wasm_install.c, or the web bridge).
-InstallPlatform :: () #foreign compiler "ZxWasmInstallBundledPlatform";
 
 // zir_zx_wasm_platform.h's provider seam, field for field.
 WasmInstantiate :: #type (context: *void, bytes: *u8, size: usize) -> usize #c_call;

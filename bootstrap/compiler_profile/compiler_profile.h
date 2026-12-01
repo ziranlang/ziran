@@ -16,6 +16,7 @@ typedef struct ZirSourceSpan ZirSourceSpan;
 #define ZIRAN_TYPE_FORWARD_ProfileSample
 typedef struct ProfileSample ProfileSample;
 #endif
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -58,24 +59,9 @@ uint8_t* zir_foreign_compiler_profile__getenv(uint8_t* name) __asm__("_getenv");
 uint8_t* zir_foreign_compiler_profile__getenv(uint8_t* name) __asm__("getenv");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_profile__fopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_compiler_profile__fopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_profile__fclose(void* file) __asm__("_fclose");
-#else
-int32_t zir_foreign_compiler_profile__fclose(void* file) __asm__("fclose");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_profile__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_profile__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_profile__snprintf(uint8_t* out, size_t size, uint8_t* format, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_profile__snprintf(uint8_t* out, size_t size, uint8_t* format, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_profile__exit(int32_t code) __asm__("_exit");
@@ -93,49 +79,9 @@ ZirSourceSpan zir_foreign_compiler_profile__Span(uint8_t* path, int32_t line, in
 ZirSourceSpan zir_foreign_compiler_profile__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
 #endif
 #ifdef __APPLE__
-uint64_t zir_foreign_compiler_profile__ProfileNow(void) __asm__("_ProfileNow");
-#else
-uint64_t zir_foreign_compiler_profile__ProfileNow(void) __asm__("ProfileNow");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_compiler_profile__ProfileMaxRssKib(void) __asm__("_ProfileMaxRssKib");
-#else
-int64_t zir_foreign_compiler_profile__ProfileMaxRssKib(void) __asm__("ProfileMaxRssKib");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_compiler_profile__ProfilePid(void) __asm__("_ProfilePid");
-#else
-int64_t zir_foreign_compiler_profile__ProfilePid(void) __asm__("ProfilePid");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_profile__ProfileRegister(void) __asm__("_ProfileRegister");
-#else
-void zir_foreign_compiler_profile__ProfileRegister(void) __asm__("ProfileRegister");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_compiler_profile__ProfileWrite(void* file, uint8_t* record, size_t size) __asm__("_ProfileWrite");
-#else
-int64_t zir_foreign_compiler_profile__ProfileWrite(void* file, uint8_t* record, size_t size) __asm__("ProfileWrite");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_profile__S15FlagTake(void* arg0) __asm__("_S15FlagTake");
 #else
 int32_t zir_foreign_compiler_profile__S15FlagTake(void* arg0) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_profile__S15FlagClear(void* arg0) __asm__("_S15FlagClear");
-#else
-void zir_foreign_compiler_profile__S15FlagClear(void* arg0) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_profile__S15IntStore(void* arg0, int32_t value) __asm__("_S15IntStore");
-#else
-void zir_foreign_compiler_profile__S15IntStore(void* arg0, int32_t value) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_profile__S15IntLoad(void* arg0) __asm__("_S15IntLoad");
-#else
-int32_t zir_foreign_compiler_profile__S15IntLoad(void* arg0) __asm__("S15IntLoad");
 #endif
 uint8_t* compiler_profile_CStr(String s);
 void compiler_profile_LockProfile(void);

@@ -7,6 +7,7 @@
 #include "compiler_type.h"
 #include "compiler_check_types.h"
 #include "compiler_parse_types.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

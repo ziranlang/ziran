@@ -69,6 +69,7 @@ typedef struct __type_b92b5008b0f9f374 __type_b92b5008b0f9f374;
 #include "sort.h"
 #include "process_run_linux.h"
 #include "c_string.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -208,49 +209,9 @@ void zir_foreign_compiler_backend_cache__ShaBegin(void* hash) __asm__("_Sha256Be
 void zir_foreign_compiler_backend_cache__ShaBegin(void* hash) __asm__("Sha256Begin");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_backend_cache__ShaAdd(void* hash, uint8_t* bytes, size_t count) __asm__("_Sha256Add");
-#else
-void zir_foreign_compiler_backend_cache__ShaAdd(void* hash, uint8_t* bytes, size_t count) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
 void zir_foreign_compiler_backend_cache__ShaEnd(void* hash, uint8_t* output) __asm__("_Sha256End");
 #else
 void zir_foreign_compiler_backend_cache__ShaEnd(void* hash, uint8_t* output) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_backend_cache__AllocateRaw(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_compiler_backend_cache__AllocateRaw(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_backend_cache__FreeOwned(void* memory) __asm__("_free");
-#else
-void zir_foreign_compiler_backend_cache__FreeOwned(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_backend_cache__ProfileCountForeign(uint8_t* name) __asm__("_ProfileCount");
-#else
-void zir_foreign_compiler_backend_cache__ProfileCountForeign(uint8_t* name) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_cache__OwnProcessId(void) __asm__("_getpid");
-#else
-int32_t zir_foreign_compiler_backend_cache__OwnProcessId(void) __asm__("getpid");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_backend_cache__CurrentDirectory(uint8_t* output, size_t size) __asm__("_getcwd");
-#else
-uint8_t* zir_foreign_compiler_backend_cache__CurrentDirectory(uint8_t* output, size_t size) __asm__("getcwd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_cache__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("_utimensat");
-#else
-int32_t zir_foreign_compiler_backend_cache__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("utimensat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_cache__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("_open");
-#else
-int32_t zir_foreign_compiler_backend_cache__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("open");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_backend_cache__LockRaw(int32_t descriptor, int32_t operation) __asm__("_flock");

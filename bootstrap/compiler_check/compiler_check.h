@@ -19,6 +19,7 @@ typedef struct ParameterList ParameterList;
 #endif
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

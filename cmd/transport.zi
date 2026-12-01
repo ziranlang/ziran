@@ -4,6 +4,7 @@
 using Vectors :: #import "std/vec"
 #import "format_source"
 Diagnostics :: #import "diagnostics"
+#import "compiler_foreign"
 
 #scope_file
 HEADER :: "ZI-COMPACT-1\n";
@@ -12,7 +13,6 @@ MAX_SEGMENTS :: 65536;
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
 Digest :: (text: string) -> *u8 #foreign compiler "ZiranToolDigest";
-WriteMap :: (path: string, text: string) -> s32 #foreign compiler "ZiranToolWriteMap";
 ReadText :: (path: string, limit: s64) -> *u8 #foreign compiler "ZiranToolReadText";
 Release :: (storage: *u8) #foreign libc "free";
 

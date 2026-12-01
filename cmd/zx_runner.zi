@@ -26,13 +26,11 @@ Native :: #import "std/guest_host";
     Platform :: #import "zx_runner_platform";
 }
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 
 #scope_file
 libc :: #system_library "libc";
-TerminalRaw :: (fd: s32) -> s32 #foreign libc "isatty";
 ProcessIdRaw :: () -> s32 #foreign libc "getpid";
-DuplicateRaw :: (fd: s32) -> s32 #foreign libc "dup";
-ReplaceRaw :: (source: s32, destination: s32) -> s32 #foreign libc "dup2";
 OpenRaw :: (path: *u8, flags: s32, mode: ..any) -> s32 #foreign libc "open";
 CloseRaw :: (fd: s32) -> s32 #foreign libc "close";
 WRITE_TRUNCATE_CREATE :: 577;

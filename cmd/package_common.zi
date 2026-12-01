@@ -4,16 +4,11 @@ Diagnostics :: #import "diagnostics"
 #import "file_linux"
 #import "text"
 #import "package_process"
+#import "compiler_foreign"
 
 #scope_export
 libc :: #system_library "libc";
-PkgMallocRaw :: (size: u64) -> *u8 #foreign libc "malloc";
 PkgFreeRaw :: (memory: *u8) #foreign libc "free";
-PkgCallocRaw :: (count: u64, size: u64) -> *u8 #foreign libc "calloc";
-PkgGetenvRaw :: (name: *u8) -> *u8 #foreign libc "getenv";
-PkgGetcwdRaw :: (buffer: *u8, size: u64) -> *u8 #foreign libc "getcwd";
-PkgRealpathRaw :: (path: *u8, resolved: *u8) -> *u8 #foreign libc "realpath";
-PkgWriteRaw :: (fd: s32, bytes: *u8, count: u64) -> s64 #foreign libc "write";
 #if #defined(__APPLE__) {
     // libSystem provides both; macOS does not ship OpenSSL's libcrypto.
     PkgDigestRaw :: (input: *u8, size: u32, digest: *u8) -> *u8 #foreign libc "CC_SHA256";

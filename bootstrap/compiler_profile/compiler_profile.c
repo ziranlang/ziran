@@ -3,6 +3,62 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include "compiler_profile.h"
+#include "compiler_foreign.h"
+#ifdef __APPLE__
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_8(void* arg0) __asm__("_S15FlagClear");
+#else
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_8(void* arg0) __asm__("S15FlagClear");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_9(void* arg0) __asm__("_S15IntLoad");
+#else
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_9(void* arg0) __asm__("S15IntLoad");
+#endif
+#ifdef __APPLE__
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_10(void) __asm__("_ProfileMaxRssKib");
+#else
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_10(void) __asm__("ProfileMaxRssKib");
+#endif
+#ifdef __APPLE__
+uint64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_11(void) __asm__("_ProfileNow");
+#else
+uint64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_11(void) __asm__("ProfileNow");
+#endif
+#ifdef __APPLE__
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_12(void) __asm__("_ProfilePid");
+#else
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_12(void) __asm__("ProfilePid");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_13(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_13(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_14(void* file, uint8_t* record, size_t size) __asm__("_ProfileWrite");
+#else
+int64_t zir_encoded_foreign_69c909820e403472____ziran_foreign_14(void* file, uint8_t* record, size_t size) __asm__("ProfileWrite");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_15(void* stream) __asm__("_fclose");
+#else
+int32_t zir_encoded_foreign_69c909820e403472____ziran_foreign_15(void* stream) __asm__("fclose");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_16(void* arg0, int32_t arg1) __asm__("_S15IntStore");
+#else
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_16(void* arg0, int32_t arg1) __asm__("S15IntStore");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_69c909820e403472____ziran_foreign_17(uint8_t* path, uint8_t* mode) __asm__("_fopen");
+#else
+void* zir_encoded_foreign_69c909820e403472____ziran_foreign_17(uint8_t* path, uint8_t* mode) __asm__("fopen");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_18(void) __asm__("_ProfileRegister");
+#else
+void zir_encoded_foreign_69c909820e403472____ziran_foreign_18(void) __asm__("ProfileRegister");
+#endif
 void* profile_output = {0};
 uint64_t profile_started = {0};
 uint64_t profile_allocation_calls = {0};
@@ -30,13 +86,13 @@ compiler_profile_LockProfile(void)
 void
 compiler_profile_UnlockProfile(void)
 {
-    zir_foreign_compiler_profile__S15FlagClear((void*)(&(profile_lock)));
+    zir_encoded_foreign_69c909820e403472____ziran_foreign_8((void*)(&(profile_lock)));
 }
 
 bool
 compiler_profile_Disabled(void)
 {
-    return zir_foreign_compiler_profile__S15IntLoad((void*)(&(profile_state))) == 2;
+    return zir_encoded_foreign_69c909820e403472____ziran_foreign_9((void*)(&(profile_state))) == 2;
 }
 
 void
@@ -48,8 +104,8 @@ compiler_profile_Report(void)
         return;
     }
     uint8_t record[8192] = {0};
-    int64_t rss = zir_foreign_compiler_profile__ProfileMaxRssKib();
-    uint64_t finished = zir_foreign_compiler_profile__ProfileNow();
+    int64_t rss = zir_encoded_foreign_69c909820e403472____ziran_foreign_10();
+    uint64_t finished = zir_encoded_foreign_69c909820e403472____ziran_foreign_11();
     uint64_t elapsed = 0ULL;
     if (finished >= profile_started) {
         elapsed = (uint64_t)((uint64_t)finished - (uint64_t)profile_started);
@@ -60,7 +116,7 @@ compiler_profile_Report(void)
         String value_3 = value_0;
         value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    int32_t used = zir_foreign_compiler_profile__snprintf(&(record[0]), 8192, value_1, zir_foreign_compiler_profile__ProfilePid(), (double)(elapsed) / 1000000.0);
+    int32_t used = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[0]), 8192, value_1, zir_encoded_foreign_69c909820e403472____ziran_foreign_12(), (double)(elapsed) / 1000000.0);
     size_t narrow = 8192 - 1;
     if (used > 0 && (size_t)(used) < 8192) {
         int32_t value_4 = used;
@@ -70,7 +126,7 @@ compiler_profile_Report(void)
             String value_8 = value_5;
             value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        int32_t value_9 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_6, rss, profile_allocation_calls);
+        int32_t value_9 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_6, rss, profile_allocation_calls);
         used = (int32_t)((uint32_t)value_4 + (uint32_t)value_9);
     }
     if (used > 0 && (size_t)(used) < 8192) {
@@ -81,7 +137,7 @@ compiler_profile_Report(void)
             String value_14 = value_11;
             value_12 = ((StaticText*)(&(value_14)))->data;
         }
-        int32_t value_15 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_12, profile_allocation_bytes);
+        int32_t value_15 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_12, profile_allocation_bytes);
         used = (int32_t)((uint32_t)value_10 + (uint32_t)value_15);
     }
     {
@@ -116,7 +172,7 @@ compiler_profile_Report(void)
                 String value_28 = value_25;
                 value_26 = ((StaticText*)(&(value_28)))->data;
             }
-            int32_t value_29 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_26, separator, value->name, value->calls, (double)(value->elapsed_ns) / 1000000.0);
+            int32_t value_29 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_26, separator, value->name, value->calls, (double)(value->elapsed_ns) / 1000000.0);
             used = (int32_t)((uint32_t)value_24 + (uint32_t)value_29);
             if (i == range_last_20) {
                 break;
@@ -132,7 +188,7 @@ compiler_profile_Report(void)
             String value_34 = value_31;
             value_32 = ((StaticText*)(&(value_34)))->data;
         }
-        int32_t value_35 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_32);
+        int32_t value_35 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_32);
         used = (int32_t)((uint32_t)value_30 + (uint32_t)value_35);
     }
     {
@@ -167,7 +223,7 @@ compiler_profile_Report(void)
                 String value_48 = value_45;
                 value_46 = ((StaticText*)(&(value_48)))->data;
             }
-            int32_t value_49 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_46, separator, value->name, value->calls);
+            int32_t value_49 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_46, separator, value->name, value->calls);
             used = (int32_t)((uint32_t)value_44 + (uint32_t)value_49);
             if (i == range_last_34) {
                 break;
@@ -183,17 +239,17 @@ compiler_profile_Report(void)
             String value_54 = value_51;
             value_52 = ((StaticText*)(&(value_54)))->data;
         }
-        int32_t value_55 = zir_foreign_compiler_profile__snprintf(&(record[(size_t)(used)]), narrow - (size_t)(used), value_52);
+        int32_t value_55 = zir_encoded_foreign_69c909820e403472____ziran_foreign_13(&(record[(size_t)(used)]), narrow - (size_t)(used), value_52);
         used = (int32_t)((uint32_t)value_50 + (uint32_t)value_55);
     }
     bool failed = false;
     if (used > 0 && (size_t)(used) < 8192) {
-        int64_t written = zir_foreign_compiler_profile__ProfileWrite(profile_output, &(record[0]), (size_t)(used));
+        int64_t written = zir_encoded_foreign_69c909820e403472____ziran_foreign_14(profile_output, &(record[0]), (size_t)(used));
         failed = written != (int64_t)(used);
     }
-    zir_foreign_compiler_profile__fclose(profile_output);
+    zir_encoded_foreign_69c909820e403472____ziran_foreign_15(profile_output);
     profile_output = (void *)0;
-    zir_foreign_compiler_profile__S15IntStore((void*)(&(profile_state)), 2);
+    zir_encoded_foreign_69c909820e403472____ziran_foreign_16((void*)(&(profile_state)), 2);
     compiler_profile_UnlockProfile();
     if (failed) {
         String value_56 = StringLiteral("");
@@ -229,7 +285,7 @@ ProfileReport(void)
 bool
 compiler_profile_Enabled(void)
 {
-    if (zir_foreign_compiler_profile__S15IntLoad((void*)(&(profile_state))) == 0) {
+    if (zir_encoded_foreign_69c909820e403472____ziran_foreign_9((void*)(&(profile_state))) == 0) {
         String value_0 = StringLiteral("ZIRAN_PROFILE");
         uint8_t* value_1 = (void *)0;
         {
@@ -244,9 +300,9 @@ compiler_profile_Enabled(void)
                 String value_7 = value_4;
                 value_5 = ((StaticText*)(&(value_7)))->data;
             }
-            profile_output = zir_foreign_compiler_profile__fopen(path, value_5);
+            profile_output = zir_encoded_foreign_69c909820e403472____ziran_foreign_17(path, value_5);
             if (profile_output == ((void *)0)) {
-                zir_foreign_compiler_profile__S15IntStore((void*)(&(profile_state)), 2);
+                zir_encoded_foreign_69c909820e403472____ziran_foreign_16((void*)(&(profile_state)), 2);
                 compiler_profile_UnlockProfile();
                 ZirSourceSpan value_8 = zir_foreign_compiler_profile__Span(path, 1, 1);
                 String value_9 = StringLiteral("zir.output");
@@ -264,14 +320,14 @@ compiler_profile_Enabled(void)
                 zir_foreign_compiler_profile__Diagnostic(value_8, value_10, value_14);
                 zir_foreign_compiler_profile__exit(1);
             }
-            profile_started = zir_foreign_compiler_profile__ProfileNow();
-            zir_foreign_compiler_profile__ProfileRegister();
+            profile_started = zir_encoded_foreign_69c909820e403472____ziran_foreign_11();
+            zir_encoded_foreign_69c909820e403472____ziran_foreign_18();
         }
         int32_t state = 2;
         if (profile_output != ((void *)0)) {
             state = 1;
         }
-        zir_foreign_compiler_profile__S15IntStore((void*)(&(profile_state)), state);
+        zir_encoded_foreign_69c909820e403472____ziran_foreign_16((void*)(&(profile_state)), state);
     }
     return profile_output != ((void *)0);
 }
@@ -286,7 +342,7 @@ ProfileStart(void)
     compiler_profile_LockProfile();
     uint64_t started = 0ULL;
     if (compiler_profile_Enabled()) {
-        started = zir_foreign_compiler_profile__ProfileNow();
+        started = zir_encoded_foreign_69c909820e403472____ziran_foreign_11();
     }
     compiler_profile_UnlockProfile();
     return started;
@@ -333,7 +389,7 @@ ProfileEnd(uint8_t* phase, uint64_t started)
         value = compiler_profile_Sample(&(profile_phases[0]), &(profile_phase_count), phase);
     }
     if (value != ((void *)0)) {
-        uint64_t finished = zir_foreign_compiler_profile__ProfileNow();
+        uint64_t finished = zir_encoded_foreign_69c909820e403472____ziran_foreign_11();
         uint64_t* value_0 = &(value->calls);
         (*value_0) = (uint64_t)((uint64_t)((*value_0)) + UINT64_C(1));
         if (finished >= started) {

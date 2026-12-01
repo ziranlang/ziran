@@ -5,17 +5,13 @@ using Parser :: #import "compiler_parse_types"
 S14 :: #import "compiler_parse_s14_types"
 Check :: #import "compiler_check_types"
 Text :: #import "compiler_text"
+#import "compiler_foreign"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
 CompilerContextCurrent :: () -> *CompilerContext #foreign compiler "CompilerContextCurrent";
 CompilerContextSelect :: (context_local: *CompilerContext) -> *CompilerContext #foreign compiler "CompilerContextSelect";
 CompilerCurrentStorage :: (key: s32, size: usize, destroy: S15Callback0) -> *void #foreign compiler "CompilerCurrentStorage";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
-CompilerMemoryPause :: () -> *void #foreign compiler "CompilerMemoryPause";
-CompilerMemoryResume :: (memory: *void) #foreign compiler "CompilerMemoryResume";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 Sha256Add :: (hash: *Sha256, data: *void, size: usize) #foreign compiler "Sha256Add";
 Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
@@ -24,9 +20,7 @@ SourceFile :: (path: *u8) -> s32 #foreign compiler "SourceFile";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 exit :: (__status: s32) #foreign libc "exit";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-CompilerStandardError :: () -> *void #foreign compiler "CompilerStandardError";
 document_DocumentDigest_digits: S14.ParserArray17_u8 = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 
 #scope_file

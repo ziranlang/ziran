@@ -19,6 +19,7 @@ BuildScript :: #import "std/compiler_build"
 Package :: #import "package_common"
 #import "std/byte_text_linux"
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -43,8 +44,6 @@ LirVerifyPassesSet :: (enabled: s32) #foreign compiler "LirVerifyPassesSet";
 MachineVerifySelfBuiltSet :: (enabled: s32) #foreign compiler "MachineVerifySelfBuiltSet";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 SetFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
-EnsureFailureReported :: (status: s32, command: *u8) -> s32 #foreign compiler "DiagnosticEnsureFailureReported";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
                             defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
@@ -64,37 +63,20 @@ RunBundleRaw :: (bundle: *void, path: *u8, roots: **u8, root_count: usize,
                  images: *ZxRun.ZxRunModuleImage, image_count: usize,
                  options: *RunOptions, arguments: **u8, argument_count: usize,
                  result: *s64, has_result: *s32, failure: *s32) -> s32 #foreign compiler "ZxExecRunBundle";
-ClearError :: () #foreign compiler "ZiranCommandClearError";
-LastError :: () -> s32 #foreign compiler "ZiranCommandLastError";
 ErrorText :: (error: s32) -> *u8 #foreign compiler "ZiranCommandErrorText";
 
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
-printf :: (format: *u8, arguments: ..any) -> s32 #foreign libc "printf";
-fputc :: (byte: s32, file: *void) -> s32 #foreign libc "fputc";
-fputs :: (text: *u8, file: *void) -> s32 #foreign libc "fputs";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
 fwrite :: (bytes: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
 fread :: (output: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-tmpfile :: () -> *void #foreign libc "tmpfile";
 rewind :: (file: *void) #foreign libc "rewind";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 ftell :: (file: *void) -> isize #foreign libc "ftell";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
 malloc :: (size: usize) -> *void #foreign libc "malloc";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 free :: (memory: *void) #foreign libc "free";
 memcpy :: (output: *void, input: *void, count: usize) -> *void #foreign libc "memcpy";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
-strtoull :: (text: *u8, end: **u8, base: s32) -> u64 #foreign libc "strtoull";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
 
 NoSpan :: () -> IR.ZirSourceSpan {
     span: IR.ZirSourceSpan = .{}

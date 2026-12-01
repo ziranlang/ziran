@@ -7,6 +7,7 @@ IR :: #import "compiler_ir"
 Check :: #import "compiler_check_types"
 CLI :: #import "compiler_cli"
 TypeScript :: #import "compiler_api_typescript"
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -22,7 +23,6 @@ Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any)
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFormatFromArguments";
 SemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, result: *u8, id: *u8) #foreign compiler "SemanticId";
 DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *Check.ZirDocument #foreign compiler "DocumentForSpan";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
@@ -50,37 +50,21 @@ ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
 CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";
 SourceOverlayBegin :: (path: *u8, source: *u8, count: usize) -> s32 #foreign compiler "SourceOverlayBegin";
 SourceOverlayEnd :: () #foreign compiler "SourceOverlayEnd";
-StandardOutput :: () -> *void #foreign compiler "CompilerStandardOutput";
-ApiReadExampleFile :: (path: *u8, optional: s32, text: *u8, capacity: usize, bytes: *usize) -> s32 #foreign compiler "ZiranApiReadExampleFile";
 TextStreamOpen :: (stream: *TextStream, text: **u8, size: *usize) -> *void #foreign compiler "ZirTextStreamOpen";
 TextStreamClose :: (stream: *TextStream) -> s32 #foreign compiler "ZirTextStreamClose";
 
 malloc :: (size: usize) -> *void #foreign libc "malloc";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 free :: (memory: *void) #foreign libc "free";
-strdup :: (text: *u8) -> *u8 #foreign libc "strdup";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, count: usize) -> s32 #foreign libc "strncmp";
-strcasecmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcasecmp";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
-strcspn :: (text: *u8, reject: *u8) -> usize #foreign libc "strcspn";
 getenv :: (name: *u8) -> *u8 #foreign libc "getenv";
 memchr :: (data: *void, byte: s32, count: usize) -> *void #foreign libc "memchr";
 memcpy :: (output: *void, input: *void, count: usize) -> *void #foreign libc "memcpy";
-snprintf :: (output: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (file: *void, format: *u8, arguments: ..any) -> s32 #foreign libc "fprintf";
-fputc :: (byte: s32, file: *void) -> s32 #foreign libc "fputc";
-fputs :: (text: *u8, file: *void) -> s32 #foreign libc "fputs";
 fwrite :: (bytes: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-fflush :: (file: *void) -> s32 #foreign libc "fflush";
 ftell :: (file: *void) -> isize #foreign libc "ftell";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 exit :: (status: s32) #foreign libc "exit";
-isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
-isxdigit :: (byte: s32) -> s32 #foreign libc "isxdigit";
 
 // The C text stream record behind ZirTextStreamOpen.
 TextStream :: struct {

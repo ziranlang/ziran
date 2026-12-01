@@ -2,27 +2,17 @@
 // inclusive, not additive. The environment's ZIRAN_PROFILE names an
 // append-only JSON-lines file; the OS clock, RSS, pid, append and exit hook
 // stay in zir_profile_host.c.
+#import "compiler_foreign"
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
 
 getenv :: (name: *u8) -> *u8 #foreign libc "getenv";
-fopen :: (path: *u8, mode: *u8) -> *void #foreign libc "fopen";
-fclose :: (file: *void) -> s32 #foreign libc "fclose";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-snprintf :: (out: *u8, size: usize, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 exit :: (code: s32) #foreign libc "exit";
 Diagnostic :: (span: ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
 Span :: (path: *u8, line: s32, column: s32) -> ZirSourceSpan #foreign compiler "Span";
-ProfileNow :: () -> u64 #foreign compiler "ProfileNow";
-ProfileMaxRssKib :: () -> s64 #foreign compiler "ProfileMaxRssKib";
-ProfilePid :: () -> s64 #foreign compiler "ProfilePid";
-ProfileRegister :: () #foreign compiler "ProfileRegister";
-ProfileWrite :: (file: *void, record: *u8, size: usize) -> s64 #foreign compiler "ProfileWrite";
 S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
-S15FlagClear :: (arg0: *void) #foreign compiler "S15FlagClear";
-S15IntStore :: (arg0: *void, value: s32) #foreign compiler "S15IntStore";
-S15IntLoad :: (arg0: *void) -> s32 #foreign compiler "S15IntLoad";
 
 PROFILE_SAMPLES :: 32
 PROFILE_RECORD :: 8192

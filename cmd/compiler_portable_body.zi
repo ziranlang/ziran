@@ -3,25 +3,21 @@ IR :: #import "compiler_ir";
 
 #scope_file
 Native :: #import "compiler_native_names";
+#import "compiler_foreign"
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-CArrayElement :: (name: *u8, element: *u8, capacity: usize, count: *s32) -> s32 #foreign compiler "ArrayElementType";
 CSliceElement :: (name: *u8, element: *u8, capacity: usize) -> s32 #foreign compiler "SliceElementType";
 CPrimitiveFields :: (record: *IR.ZirType) -> s32 #foreign compiler "TypeHasOnlyPrimitiveFields";
 CNextField :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 CParameters :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
-CProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
 BodyMemoAddress :: () -> *BodyMemo #foreign compiler "CompilerBodyMemoAddress";
-BodyScratchAddress :: () -> *void #foreign compiler "CompilerBodyScratchAddress";
 CompilerScratchCached :: (cache: *void, key: *u8, destroy: DestroyScratch) -> *void #foreign compiler "CompilerScratchCached";
 CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
 CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
-CompilerMemoryRecovering :: () -> s32 #foreign compiler "CompilerMemoryRecovering";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Free :: (memory: *void) #foreign compiler "CompilerFree";
-ClearBytes :: (memory: *void, byte: s32, size: usize) -> *void #foreign libc "memset";
 DestroyScratch :: #type (memory: *void) #c_call;
 
 body_scratch_key: u8;

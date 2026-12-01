@@ -2,6 +2,7 @@
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -11,12 +12,8 @@ AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
 BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 CompilerLexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerParseExpr :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
-CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *DiagnosticDetails, format: *u8, varargs: ..any) #foreign compiler "DiagnosticDetailed";
 DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *ZirDocument #foreign compiler "DocumentForSpan";
@@ -29,7 +26,6 @@ FunctionSemanticId :: (module: *IR.ZirModule, function: *IR.ZirFunction, id: *u8
 InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 #foreign compiler "InstantiateGenericRecordAt";
 ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 LexerNext :: (lx: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
 NameDistance :: (a: *u8, b: *u8, limit: s32) -> s32 #foreign compiler "NameDistance";
 OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
@@ -51,9 +47,6 @@ VectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorTy
 bound_expression :: (module: *IR.ZirModule, expression: *IR.ZirFunction, index: s32, depth: s32, value: *s64) -> s32 #foreign compiler "private_check_bound_expression";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 global_binding :: (c: *Checker, name: *u8) -> *IR.ZirGlobal #foreign compiler "private_check_global_binding";
-isalnum :: (arg0: s32) -> s32 #foreign libc "isalnum";
-isalpha :: (arg0: s32) -> s32 #foreign libc "isalpha";
-isspace :: (arg0: s32) -> s32 #foreign libc "isspace";
 local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
 lookup_lexical :: (c: *Checker, name: *u8) -> *u8 #foreign compiler "private_check_lookup_lexical";
 memchr :: (__s: *void, __c: s32, __n: usize) -> *void #foreign compiler "memchr";
@@ -62,14 +55,10 @@ memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memc
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 mismatch_detail :: (out: *u8, size: usize, subject: *u8, expected: *u8, found: *u8) -> *u8 #foreign compiler "private_check_mismatch_detail";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
 strcat :: (__dest: *u8, __src: *u8) -> *u8 #foreign libc "strcat";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign compiler "strnlen";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
 top_level_assignment :: (s: *u8) -> *u8 #foreign compiler "top_level_assignment";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 ScratchKey_check_file_private_expression: u8;

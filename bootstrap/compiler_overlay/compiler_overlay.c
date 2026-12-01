@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "compiler_overlay.h"
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 S15OverlayState* zir_foreign_compiler_overlay__S15OverlayStateAddress(void) __asm__("_S15OverlayStateAddress");
 #else
@@ -24,29 +25,9 @@ void* zir_foreign_compiler_overlay__realloc(void* ziran_keyword___ptr_0, size_t 
 void* zir_foreign_compiler_overlay__realloc(void* ziran_keyword___ptr_0, size_t ziran_keyword___size_0) __asm__("realloc");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_overlay__S15RealPath(uint8_t* ziran_keyword___name_0, uint8_t* ziran_keyword___resolved_0) __asm__("_S15RealPath");
-#else
-uint8_t* zir_foreign_compiler_overlay__S15RealPath(uint8_t* ziran_keyword___name_0, uint8_t* ziran_keyword___resolved_0) __asm__("S15RealPath");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_overlay__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_overlay__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_overlay__strlen(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_overlay__strlen(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_overlay__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_overlay__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_overlay__CompilerStandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_compiler_overlay__CompilerStandardError(void) __asm__("CompilerStandardError");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_overlay__S15HostOS(void) __asm__("_S15HostOS");
@@ -54,9 +35,24 @@ int32_t zir_foreign_compiler_overlay__S15HostOS(void) __asm__("_S15HostOS");
 int32_t zir_foreign_compiler_overlay__S15HostOS(void) __asm__("S15HostOS");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_overlay__S15WindowsFullPath(uint8_t* path) __asm__("_S15WindowsFullPath");
+size_t zir_encoded_foreign_335dd7f1df777077____ziran_foreign_14(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
 #else
-uint8_t* zir_foreign_compiler_overlay__S15WindowsFullPath(uint8_t* path) __asm__("S15WindowsFullPath");
+size_t zir_encoded_foreign_335dd7f1df777077____ziran_foreign_14(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_335dd7f1df777077____ziran_foreign_15(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+#else
+int32_t zir_encoded_foreign_335dd7f1df777077____ziran_foreign_15(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_335dd7f1df777077____ziran_foreign_16(uint8_t* path) __asm__("_S15WindowsFullPath");
+#else
+uint8_t* zir_encoded_foreign_335dd7f1df777077____ziran_foreign_16(uint8_t* path) __asm__("S15WindowsFullPath");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_335dd7f1df777077____ziran_foreign_17(uint8_t* path, uint8_t* output) __asm__("_S15RealPath");
+#else
+uint8_t* zir_encoded_foreign_335dd7f1df777077____ziran_foreign_17(uint8_t* path, uint8_t* output) __asm__("S15RealPath");
 #endif
 #include "ziran_compiler.h"
 static int32_t compiler_overlay_within(uint8_t* path, uint8_t* root) ZIRAN_MAYBE_UNUSED;
@@ -127,10 +123,10 @@ compiler_overlay_within(uint8_t* path, uint8_t* root)
     if (!(root != ((void *)0))) {
         return 0;
     }
-    size_t n = zir_foreign_compiler_overlay__strlen(root);
+    size_t n = zir_encoded_foreign_335dd7f1df777077____ziran_foreign_14(root);
     bool value_0 = n != 0;
     if (value_0) {
-        bool value_1 = zir_foreign_compiler_overlay__strncmp(path, root, n) != 0;
+        bool value_1 = zir_encoded_foreign_335dd7f1df777077____ziran_foreign_15(path, root, n) != 0;
         value_0 = !value_1;
     }
     int32_t value_2 = 0;
@@ -176,7 +172,7 @@ compiler_overlay_canonical_path(uint8_t* path)
 {
     uint8_t* result = (void *)0;
     if (zir_foreign_compiler_overlay__S15HostOS() == 1) {
-        result = zir_foreign_compiler_overlay__S15WindowsFullPath(path);
+        result = zir_encoded_foreign_335dd7f1df777077____ziran_foreign_16(path);
         uint8_t* p = result;
         while (p != ((void *)0) && p[0] != 0) {
             if (p[0] == 92) {
@@ -187,7 +183,7 @@ compiler_overlay_canonical_path(uint8_t* path)
         }
         return result;
     }
-    return zir_foreign_compiler_overlay__S15RealPath(path, (void *)0);
+    return zir_encoded_foreign_335dd7f1df777077____ziran_foreign_17(path, (void *)0);
 }
 
 int32_t

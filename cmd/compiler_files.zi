@@ -5,32 +5,14 @@ using Parser :: #import "compiler_parse_types"
 S14 :: #import "compiler_parse_s14_types"
 Check :: #import "compiler_check_types"
 Text :: #import "compiler_text"
+#import "compiler_foreign"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
-CompilerRealloc :: (memory: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
-CompilerOwn :: (memory: *void) -> *void #foreign compiler "CompilerOwn";
 memcpy :: (out: *void, source: *void, size: usize) -> *void #foreign libc "memcpy";
 memmove :: (out: *void, source: *void, size: usize) -> *void #foreign libc "memmove";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
-strncmp :: (a: *u8, b: *u8, size: usize) -> s32 #foreign libc "strncmp";
-fgetc :: (file: *void) -> s32 #foreign libc "fgetc";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-isalpha :: (byte: s32) -> s32 #foreign libc "isalpha";
-S15ReadLink :: (path: *u8, output: *u8, size: usize) -> isize #foreign compiler "S15ReadLink";
-S15RealPath :: (path: *u8, output: *u8) -> *u8 #foreign compiler "S15RealPath";
 S15HostOS :: () -> s32 #foreign compiler "S15HostOS";
-S15WindowsPathOpen :: (path: *u8) -> *void #foreign compiler "S15WindowsPathOpen";
-S15WindowsFinalPath :: (file: *void, output: *u8, capacity: u32) -> u32 #foreign compiler "S15WindowsFinalPath";
-S15WindowsPathClose :: (file: *void) #foreign compiler "S15WindowsPathClose";
-S15WindowsExecutablePath :: (output: *u8, capacity: u32) -> u32 #foreign compiler "S15WindowsExecutablePath";
-S15WindowsAttributes :: (path: *u8) -> u32 #foreign compiler "S15WindowsAttributes";
-S15DarwinExecutablePath :: (output: *u8, capacity: *u32) -> s32 #foreign compiler "S15DarwinExecutablePath";
-S15PathMax :: () -> usize #foreign compiler "S15PathMax";
-S15FileStat :: (path: *u8, info: *void, follow: s32) -> s32 #foreign compiler "S15FileStat";
-S15StatIsLink :: (info: *void) -> s32 #foreign compiler "S15StatIsLink";
 
 #scope_export
 #program_export "PathIsAbsolute"

@@ -4,10 +4,10 @@
 #import "std/c_string"
 using Vectors :: #import "std/vec"
 CompilerVersion :: #import "version"
+#import "compiler_foreign"
 
 #scope_file
 libc :: #system_library "libc";
-ReadLink :: (path: *u8, output: *u8, count: usize) -> isize #foreign libc "readlink";
 #if #defined(__APPLE__) {
     ExecutablePathRaw :: (output: *u8, size: *u32) -> s32 #foreign libc "_NSGetExecutablePath";
     RealPathRaw :: (path: *u8, resolved: *u8) -> *u8 #foreign libc "realpath";

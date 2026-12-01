@@ -4,12 +4,7 @@
 // compiler_host_api_modules.zi holds the loader, instances and calls.
 
 realloc :: (memory: *u8, size: usize) -> *u8 #foreign libc "realloc";
-strdup :: (text: *u8) -> *u8 #foreign libc "strdup";
-strchr :: (text: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strncmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "strncmp";
 memchr :: (data: *u8, c: s32, count: usize) -> *u8 #foreign libc "memchr";
-snprintf :: (out: *u8, size: usize, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
-fgetc :: (file: *void) -> s32 #foreign libc "fgetc";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
 
 ExecBundleModuleLinkage :: (exec: *void, length: *usize) -> *u8 #foreign compiler "ExecBundleModuleLinkage";
@@ -20,7 +15,6 @@ ExecBundleModuleTypeEqual :: (left: *void, left_host: usize, left_parameter: s32
                               right: *void, right_host: usize, right_parameter: s32) -> s32 #foreign compiler "ExecBundleModuleTypeEqual";
 ExecBundleModuleParameterCount :: (exec: *void, host: usize) -> s32 #foreign compiler "ExecBundleModuleParameterCount";
 // 0 with PATH's identity, 1 when nothing is there, -1 for another failure.
-FileIdentity :: (path: *u8, device: *u64, inode: *u64, regular: *s32) -> s32 #foreign compiler "S15FileIdentity";
 
 DISPATCH :: "__zx_module_dispatch"
 SERVICES :: "zx_module"

@@ -10,6 +10,7 @@ using Vectors :: #import "vec"
 using LIR :: #import "compiler_lowered_ir"
 using Proven :: #import "compiler_lowered_proven"
 using Numbers :: #import "number_text"
+#import "compiler_foreign"
 
 W_I32 :: 0x7f
 W_I64 :: 0x7e
@@ -621,10 +622,6 @@ libc :: #system_library "libc";
 ZiranDiagnose :: (span: SourceSpan, code: string, message: string) #foreign compiler "ZiranDiagnose";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 
-CAllocate :: (size: usize) -> *void #foreign libc "malloc";
-CClear :: (count: usize, size: usize) -> *void #foreign libc "calloc";
-CReallocate :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
-CFree :: (memory: *void) #foreign libc "free";
 
 #scope_export
 // The C allocator: images and capabilities cross to C, which frees them.

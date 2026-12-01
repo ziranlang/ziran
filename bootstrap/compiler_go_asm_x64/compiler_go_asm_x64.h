@@ -48,6 +48,7 @@ typedef struct compiler_go_asm_x64_StaticText compiler_go_asm_x64_StaticText;
 #endif
 #include "compiler_ir.h"
 #include "compiler_native_names.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

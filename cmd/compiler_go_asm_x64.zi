@@ -3,6 +3,7 @@
 // checked body. Runtime contract: https://go.dev/doc/asm#runtime-coordination
 using IR :: #import "compiler_ir"
 using Native :: #import "compiler_native_names"
+#import "compiler_foreign"
 
 #scope_export
 
@@ -84,34 +85,18 @@ AssemblyAlternativeCount :: (variant: *AssemblyVariant) -> s32 #foreign compiler
 AssemblyConstraintAlternative :: (constraint: *u8, column: s32) -> *u8 #foreign compiler "AssemblyConstraintAlternative";
 AssemblyTiedOutput :: (variant: *AssemblyVariant, constraint: *u8) -> s32 #foreign compiler "AssemblyTiedOutput";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-ScalarWidthZiran :: (type: *void) -> u32 #foreign compiler "ScalarWidthZiran";
-TargetTypeZiran :: (type: *void, target: s32) -> *void #foreign compiler "TargetTypeZiran";
 TextStreamClose :: (stream: *TextStream) -> s32 #foreign compiler "ZirTextStreamClose";
 TextStreamOpen :: (stream: *TextStream, text: **u8, size: *usize) -> *void #foreign compiler "ZirTextStreamOpen";
 calloc :: (__nmemb: usize, __size: usize) -> *void #foreign libc "calloc";
 fprintf :: (__stream: *void, __format: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputc :: (__c: s32, __stream: *void) -> s32 #foreign libc "fputc";
-fputs :: (__s: *u8, __stream: *void) -> s32 #foreign libc "fputs";
 free :: (__ptr: *void) #foreign libc "free";
-isalnum :: (arg0: s32) -> s32 #foreign libc "isalnum";
-isdigit :: (arg0: s32) -> s32 #foreign libc "isdigit";
-isspace :: (arg0: s32) -> s32 #foreign libc "isspace";
 malloc :: (__size: usize) -> *void #foreign libc "malloc";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 realloc :: (__ptr: *void, __size: usize) -> *void #foreign libc "realloc";
 skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strcpy :: (__dest: *u8, __src: *u8) -> *u8 #foreign libc "strcpy";
-strdup :: (__s: *u8) -> *u8 #foreign libc "strdup";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
 strpbrk :: (__s: *u8, __accept: *u8) -> *u8 #foreign libc "strpbrk";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
 strtol :: (__nptr: *u8, __endptr: **u8, __base: s32) -> s64 #foreign libc "strtol";
-strtoull :: (__nptr: *u8, __endptr: **u8, __base: s32) -> u64 #foreign libc "strtoull";
-toupper :: (__c: s32) -> s32 #foreign libc "toupper";
 trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 
 StaticText :: struct { data: *u8; length: usize }

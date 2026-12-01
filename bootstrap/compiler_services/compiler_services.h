@@ -11,6 +11,7 @@ typedef struct TextBytes TextBytes;
 #endif
 #endif
 #include "compiler_ir.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

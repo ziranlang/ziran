@@ -83,6 +83,7 @@ typedef struct __type_a62c3df80303f6fb __type_a62c3df80303f6fb;
 #include "timer_linux.h"
 #include "c_string.h"
 #include "compiler_backend_cache.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -214,7 +215,7 @@ struct __type_a62c3df80303f6fb {
     int64_t capacity;
 };
 #endif
-extern __type_9f828aa1372cb21a zir_g_cb6c4f94f18b36d0;
+extern __type_9f828aa1372cb21a zir_g_d5833df4729739a7;
 #ifdef __APPLE__
 int64_t zir_foreign_compiler_backend_process__SysconfByName(int32_t name) __asm__("_sysconf");
 #else
@@ -224,46 +225,6 @@ int64_t zir_foreign_compiler_backend_process__SysconfByName(int32_t name) __asm_
 int32_t zir_foreign_compiler_backend_process__SchedGetAffinity(int32_t process, size_t size, uint8_t* mask) __asm__("_sched_getaffinity");
 #else
 int32_t zir_foreign_compiler_backend_process__SchedGetAffinity(int32_t process, size_t size, uint8_t* mask) __asm__("sched_getaffinity");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__OpenReadFile(uint8_t* path) __asm__("_open");
-#else
-int32_t zir_foreign_compiler_backend_process__OpenReadFile(uint8_t* path) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__CloseDescriptor(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_foreign_compiler_backend_process__CloseDescriptor(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_compiler_backend_process__ReadDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("_read");
-#else
-int64_t zir_foreign_compiler_backend_process__ReadDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("read");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__MakeDirectory(uint8_t* path, int32_t mode) __asm__("_mkdir");
-#else
-int32_t zir_foreign_compiler_backend_process__MakeDirectory(uint8_t* path, int32_t mode) __asm__("mkdir");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__OpenLock(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_foreign_compiler_backend_process__OpenLock(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__FlockLock(int32_t descriptor, int32_t operation) __asm__("_flock");
-#else
-int32_t zir_foreign_compiler_backend_process__FlockLock(int32_t descriptor, int32_t operation) __asm__("flock");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__PipeRaw(int32_t* fds) __asm__("_pipe");
-#else
-int32_t zir_foreign_compiler_backend_process__PipeRaw(int32_t* fds) __asm__("pipe");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__FcntlCloexec(int32_t descriptor, int32_t command, ...) __asm__("_fcntl");
-#else
-int32_t zir_foreign_compiler_backend_process__FcntlCloexec(int32_t descriptor, int32_t command, ...) __asm__("fcntl");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_backend_process__ForkRaw(void) __asm__("_fork");
@@ -291,19 +252,9 @@ int32_t* zir_foreign_compiler_backend_process__ErrnoLocation(void) __asm__("___e
 int32_t* zir_foreign_compiler_backend_process__ErrnoLocation(void) __asm__("__errno_location");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_backend_process__AllocateRaw(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_compiler_backend_process__AllocateRaw(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
 void zir_foreign_compiler_backend_process__FreeRaw(void* memory) __asm__("_free");
 #else
 void zir_foreign_compiler_backend_process__FreeRaw(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_backend_process__FlushStreams(void* file) __asm__("_fflush");
-#else
-int32_t zir_foreign_compiler_backend_process__FlushStreams(void* file) __asm__("fflush");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_backend_process__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
@@ -326,16 +277,6 @@ uint64_t zir_foreign_compiler_backend_process__ProfileStart(void) __asm__("_Prof
 uint64_t zir_foreign_compiler_backend_process__ProfileStart(void) __asm__("ProfileStart");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_backend_process__ProfileEndForeign(uint8_t* phase, uint64_t started) __asm__("_ProfileEnd");
-#else
-void zir_foreign_compiler_backend_process__ProfileEndForeign(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_backend_process__ProfileCountForeign(uint8_t* counter) __asm__("_ProfileCount");
-#else
-void zir_foreign_compiler_backend_process__ProfileCountForeign(uint8_t* counter) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_backend_process__PollRaw(PollRecord* fds, uint64_t count, int32_t timeout) __asm__("_poll");
 #else
 int32_t zir_foreign_compiler_backend_process__PollRaw(PollRecord* fds, uint64_t count, int32_t timeout) __asm__("poll");
@@ -349,11 +290,6 @@ int64_t zir_foreign_compiler_backend_process__WriteDescriptor(int32_t descriptor
 int32_t zir_foreign_compiler_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) __asm__("_execvp");
 #else
 int32_t zir_foreign_compiler_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) __asm__("execvp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_backend_process__Strerror(int32_t number) __asm__("_strerror");
-#else
-uint8_t* zir_foreign_compiler_backend_process__Strerror(int32_t number) __asm__("strerror");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_backend_process__WarningForeign(DiagnosticSpan span, uint8_t* code, uint8_t* format, uint8_t* value) __asm__("_Warning");

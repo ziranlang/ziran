@@ -163,6 +163,7 @@ typedef void (*CacheExitHandler)(void);
 #include "compiler_zir_serial.h"
 #include "compiler_converted_sources.h"
 #include "compiler_context_types.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {

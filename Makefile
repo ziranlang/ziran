@@ -128,6 +128,7 @@ SERVICES_C := $(BOOTSTRAP_ROOT)/compiler_services
 SERVICES_READY := $(SERVICES_C)/compiler_services.c $(SERVICES_C)/compiler_services.h
 LINK_C := $(BOOTSTRAP_ROOT)/compiler_link
 LINK_READY := $(LINK_C)/compiler_link.c $(LINK_C)/compiler_link.h $(LINK_C)/vec.h
+FOREIGN_C := $(BOOTSTRAP_ROOT)/compiler_foreign
 else
 SCANNER_C := $(BUILD_DIR)/compiler-scan
 SCANNER_READY := $(SCANNER_C)/.generated
@@ -184,6 +185,9 @@ endif
 # each module's own directory comes before every directory that imports it:
 # a stale copy of compiler_ir.h in compiler-proof must never shadow IR_C.
 override CFLAGS += -I$(IR_C) -I$(SCANNER_C) -I$(TEXT_C) -I$(SOURCE_C) -I$(DECLARATION_C) -I$(ENUM_C) -I$(TYPE_C) -I$(EXPRESSION_C) -I$(STATEMENT_C) -I$(PROOF_KERNEL_C) -I$(PROOF_C) -I$(BUNDLE_C) -I$(LAW_C) -I$(SERVICES_C) -I$(LINK_C)
+ifeq ($(BOOTSTRAP),1)
+override CFLAGS += -I$(FOREIGN_C)
+endif
 override CFLAGS += -I$(RUNTIME_EMIT_C)
 ifeq ($(BOOTSTRAP),1)
 BACKEND_CACHE_C := $(BOOTSTRAP_PLATFORM)/compiler_backend_cache
@@ -974,6 +978,7 @@ $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(BOOTSTRAP_ROOT)/compiler_proof/vec.h \
     $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.h \
     $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.c $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.h \
+    $(BOOTSTRAP_ROOT)/compiler_foreign/compiler_foreign.h \
     $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.c $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.h \
     $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.c $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.h \
     $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.c $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.h \

@@ -94,6 +94,7 @@ typedef int32_t (*ZxModuleResolve)(void*, uint8_t*, ZxModuleImage*);
 #include "compiler_exec_link.h"
 #include "compiler_bundle.h"
 #include "compiler_zir_lower.h"
+#include "compiler_foreign.h"
 #include "bundle_host.h"
 #include "guest_host.h"
 #include "byte_text_linux.h"

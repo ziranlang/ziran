@@ -7,6 +7,7 @@ Serial :: #import "compiler_zir_serial"
 Converted :: #import, file "compiler_converted_sources.zi";
 
 Messages :: #import "compiler_context_types"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -15,26 +16,11 @@ libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
-CompilerBuiltinDirectory :: (kind: s32) -> *u8 #foreign compiler "CompilerBuiltinDirectory";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
 CompilerContextClose :: (context_local: *u8) -> s32 #foreign compiler "CompilerContextClose";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextDispose :: (context_local: *u8) #foreign compiler "CompilerContextDispose";
 CompilerContextOpen :: () -> *u8 #foreign compiler "CompilerContextOpen";
 CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
-CompilerDirectoryClose :: (directory: *void) #foreign compiler "CompilerDirectoryClose";
-CompilerDirectoryFileUsage :: (directory: *void, name: *u8, accessed: *s64, modified: *s64, bytes: *u64) -> s32 #foreign compiler "CompilerDirectoryFileUsage";
-CompilerDirectoryNext :: (directory: *void) -> *u8 #foreign compiler "CompilerDirectoryNext";
-CompilerDirectoryRewind :: (directory: *void) #foreign compiler "CompilerDirectoryRewind";
-CompilerDirectoryTouch :: (directory: *void, name: *u8) #foreign compiler "CompilerDirectoryTouch";
-CompilerDirectoryTryLock :: (path: *u8) -> *void #foreign compiler "CompilerDirectoryTryLock";
-CompilerDirectoryUnlink :: (directory: *void, name: *u8) -> s32 #foreign compiler "CompilerDirectoryUnlink";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
-CompilerPathIsRegular :: (path: *u8) -> s32 #foreign compiler "CompilerPathIsRegular";
-CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
-CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
-CompilerWallSeconds :: () -> s64 #foreign compiler "CompilerWallSeconds";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 DuplicatePrefix :: (text: *u8, limit: usize) -> *u8 #foreign compiler "DuplicatePrefix";
@@ -59,33 +45,18 @@ memchr :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memchr";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 parse_module_with_imports :: (path: *u8, root: *u8, resolver: ZirCompileImportResolver, context_local: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "parse_module_with_imports";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
-isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
-isalpha :: (byte: s32) -> s32 #foreign libc "isalpha";
-isspace :: (byte: s32) -> s32 #foreign libc "isspace";
 CacheExitHandler :: #type () #c_call;
 Sha256Add :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
 Sha256Begin :: (hash: *void) #foreign compiler "Sha256Begin";
 Sha256End :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
 SourceOverlayRead :: (path: *u8, count: *usize) -> *u8 #foreign compiler "SourceOverlayRead";
-CompilerFclose :: (file: *void) -> s32 #foreign compiler "CompilerFclose";
-CompilerFopen :: (path: *u8, mode: *u8) -> *void #foreign compiler "CompilerFopen";
 CompilerTargetFacts :: () -> IR.ZirTargetFacts #foreign compiler "CompilerTargetFacts";
 atexit :: (handler: CacheExitHandler) -> s32 #foreign libc "atexit";
 ferror :: (stream: *void) -> s32 #foreign libc "ferror";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
 fread :: (output: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fread";
-getpid :: () -> s32 #foreign libc "getpid";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
-mkdir :: (path: *u8, mode: u32) -> s32 #foreign libc "mkdir";
-remove :: (path: *u8) -> s32 #foreign libc "remove";
-rename :: (old_path: *u8, new_path: *u8) -> s32 #foreign libc "rename";
 DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
 DocumentFind :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentFind";
 DocumentMarkRewritten :: (path: *u8) #foreign compiler "DocumentMarkRewritten";

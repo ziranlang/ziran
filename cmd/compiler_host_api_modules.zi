@@ -3,8 +3,6 @@
 // export calls through the dispatcher, hot replacement and the runtime
 // services a module imports. compiler_host_api_linkage.zi reads images.
 
-FlagTake :: (flag: *void) -> s32 #foreign compiler "S15FlagTake";
-FlagClear :: (flag: *void) #foreign compiler "S15FlagClear";
 
 // include/ziran_zx_module.h's ZxModuleResolveResult.
 IMAGE_MISSING :: 0

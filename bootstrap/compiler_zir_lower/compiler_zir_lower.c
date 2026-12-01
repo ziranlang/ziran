@@ -65,6 +65,7 @@ static inline uint64_t ZiShrU64(uint64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void* zir_foreign_compiler_zir_lower__calloc(size_t count, size_t size) __asm__("_calloc");
 #else
@@ -91,54 +92,14 @@ void* zir_foreign_compiler_zir_lower__memmove(void* destination, void* source, s
 void* zir_foreign_compiler_zir_lower__memmove(void* destination, void* source, size_t count) __asm__("memmove");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_zir_lower__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_zir_lower__strlen(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_zir_lower__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__snprintf(uint8_t* buffer, size_t size, uint8_t* format, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_zir_lower__snprintf(uint8_t* buffer, size_t size, uint8_t* format, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__memcmp(void* left, void* right, size_t count) __asm__("_memcmp");
 #else
 int32_t zir_foreign_compiler_zir_lower__memcmp(void* left, void* right, size_t count) __asm__("memcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zir_lower__strrchr(uint8_t* text, int32_t character) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_compiler_zir_lower__strrchr(uint8_t* text, int32_t character) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zir_lower__strchr(uint8_t* text, int32_t character) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_zir_lower__strchr(uint8_t* text, int32_t character) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zir_lower__strstr(uint8_t* text, uint8_t* part) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_compiler_zir_lower__strstr(uint8_t* text, uint8_t* part) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_zir_lower__fwrite_raw(void* data, size_t size, size_t count, void* stream) __asm__("_fwrite");
-#else
-size_t zir_foreign_compiler_zir_lower__fwrite_raw(void* data, size_t size, size_t count, void* stream) __asm__("fwrite");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__fputc_raw(int32_t character, void* stream) __asm__("_fputc");
-#else
-int32_t zir_foreign_compiler_zir_lower__fputc_raw(int32_t character, void* stream) __asm__("fputc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__ferror_raw(void* stream) __asm__("_ferror");
-#else
-int32_t zir_foreign_compiler_zir_lower__ferror_raw(void* stream) __asm__("ferror");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_zir_lower__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, uint8_t* subject) __asm__("_Diagnostic");
@@ -201,34 +162,14 @@ int32_t zir_foreign_compiler_zir_lower__CZirIntegerLiteral(uint8_t* text, uint64
 int32_t zir_foreign_compiler_zir_lower__CZirIntegerLiteral(uint8_t* text, uint64_t* value) __asm__("ZirIntegerLiteral");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__CZirSignedIntegerLiteral(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("_ZirSignedIntegerLiteral");
-#else
-int32_t zir_foreign_compiler_zir_lower__CZirSignedIntegerLiteral(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("ZirSignedIntegerLiteral");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__CDecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("_DecodeStringLiteral");
-#else
-int32_t zir_foreign_compiler_zir_lower__CDecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("DecodeStringLiteral");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__CSameTypeApplication(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) __asm__("_same_type_application");
 #else
 int32_t zir_foreign_compiler_zir_lower__CSameTypeApplication(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) __asm__("same_type_application");
 #endif
 #ifdef __APPLE__
-double zir_foreign_compiler_zir_lower__CParseDecimal(uint8_t* text, uint8_t** end) __asm__("_ParseDecimal");
-#else
-double zir_foreign_compiler_zir_lower__CParseDecimal(uint8_t* text, uint8_t** end) __asm__("ParseDecimal");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__CEnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("_EnumMemberValue");
 #else
 int32_t zir_foreign_compiler_zir_lower__CEnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("EnumMemberValue");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zir_lower__CArrayValueType(uint8_t* type) __asm__("_ArrayValueType");
-#else
-int32_t zir_foreign_compiler_zir_lower__CArrayValueType(uint8_t* type) __asm__("ArrayValueType");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__CArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("_ArrayElementType");
@@ -299,6 +240,66 @@ int32_t zir_foreign_compiler_zir_lower__ResolveFunctionAt(ZirModule* module, uin
 int32_t zir_foreign_compiler_zir_lower__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirImport** declaration) __asm__("_ResolveForeignImportAt");
 #else
 int32_t zir_foreign_compiler_zir_lower__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirImport** declaration) __asm__("ResolveForeignImportAt");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* s, int32_t c) __asm__("_strrchr");
+#else
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* s, int32_t c) __asm__("strrchr");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* type) __asm__("_ArrayValueType");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* type) __asm__("ArrayValueType");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("_ZirSignedIntegerLiteral");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("ZirSignedIntegerLiteral");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+#else
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("_DecodeStringLiteral");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("DecodeStringLiteral");
+#endif
+#ifdef __APPLE__
+double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* text, uint8_t** end) __asm__("_ParseDecimal");
+#else
+double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* text, uint8_t** end) __asm__("ParseDecimal");
+#endif
+#ifdef __APPLE__
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
+#else
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(int32_t character, void* stream) __asm__("_fputc");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(int32_t character, void* stream) __asm__("fputc");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(void* data, size_t size, size_t count, void* stream) __asm__("_fwrite");
+#else
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(void* data, size_t size, size_t count, void* stream) __asm__("fwrite");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* stream) __asm__("_ferror");
+#else
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* stream) __asm__("ferror");
 #endif
 #include "ziran_compiler.h"
 static void compiler_zir_lower_Say__overload_1(ZirSourceSpan span, String code, String message) ZIRAN_MAYBE_UNUSED;
@@ -539,7 +540,7 @@ compiler_zir_lower_Owned(uint8_t* bytes)
     uint8_t** value_0 = &(parts->data);
     (*value_0) = bytes;
     size_t* value_1 = &(parts->length);
-    size_t value_2 = zir_foreign_compiler_zir_lower__strlen(bytes);
+    size_t value_2 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(bytes);
     (*value_1) = value_2;
     return result;
 }
@@ -652,7 +653,7 @@ compiler_zir_lower_Fail(AssemblyProgram* program, ZirSourceSpan span, String mes
 static void
 compiler_zir_lower_ForeignCall(AssemblyProgram* program, uint8_t* name)
 {
-    uint8_t* bare = zir_foreign_compiler_zir_lower__strrchr(name, 46);
+    uint8_t* bare = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name, 46);
     String spelled = compiler_ir_CText(name);
     if (bare != ((void *)0)) {
         String value_0 = compiler_ir_CText(bare);
@@ -900,7 +901,7 @@ compiler_zir_lower_Text(AssemblyProgram* program, uint8_t* text)
     if (text == ((void *)0)) {
         text = compiler_services_Keep(StringLiteral(""));
     }
-    size_t length = zir_foreign_compiler_zir_lower__strlen(text);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(text);
     void* value_0 = compiler_zir_lower_Allocate(program, length + (size_t)(1LL), (size_t)(1LL));
     uint8_t* copy = (uint8_t*)(value_0);
     if (copy != ((void *)0)) {
@@ -918,7 +919,7 @@ compiler_zir_lower_Name(AssemblyProgram* program, __type_781c45d78de52aa8* names
     while (index < names->count) {
         TextParts* held = (TextParts*)(&(values[index]));
         size_t value_0 = held->length;
-        bool value_1 = value_0 == zir_foreign_compiler_zir_lower__strlen(name);
+        bool value_1 = value_0 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
         bool value_2 = value_1;
         if (value_2 && zir_foreign_compiler_zir_lower__memcmp((void*)(name), (void*)(held->data), held->length) == 0) {
             return index;
@@ -1834,7 +1835,7 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         (*value_156) = (LirTypeKind)(4);
         int32_t* value_157 = &(held.bits);
         (*value_157) = bits;
-    } else if (zir_foreign_compiler_zir_lower__CArrayValueType(name) != 0) {
+    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(name) != 0) {
         uint8_t element[128] = {0};
         int32_t count = 0;
         bool value_158 = zir_foreign_compiler_zir_lower__CArrayElementType(name, &(element[0]), 128, &(count)) == 0;
@@ -1930,7 +1931,7 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         } else {
             uint8_t message[512] = {0};
             uint8_t* value_193 = compiler_services_Keep(StringLiteral("type %s has no portable lowered representation yet"));
-            zir_foreign_compiler_zir_lower__snprintf(&(message[0]), 512, value_193, name);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(message[0]), 512, value_193, name);
             AssemblyProgram* value_194 = program;
             ZirSourceSpan value_195 = span;
             String value_196 = compiler_ir_CText(&(message[0]));
@@ -2638,7 +2639,7 @@ compiler_zir_lower_ConstantInitializer(AssemblyProgram* program, ZirModule* owne
     uint8_t tail[13] = {0};
     Slice value_26 = {tail, 13};
     compiler_ir_CopyText(value_26, StringLiteral(".initializer"));
-    size_t name_length = zir_foreign_compiler_zir_lower__strlen(&(source->name[0]));
+    size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(source->name[0]));
     void* value_27 = compiler_zir_lower_Allocate(program, name_length + 13, 1);
     uint8_t* buffer = (uint8_t*)(value_27);
     if (buffer == ((void *)0)) {
@@ -2845,7 +2846,7 @@ compiler_zir_lower_GlobalSymbol(AssemblyProgram* program, ZirModule* owner, ZirG
             uint64_t bits = 0ULL;
             int32_t folded = 0;
             if (((LirTypeKind)(value_type->kind)) == ((LirTypeKind)(3)) || ((LirTypeKind)(value_type->kind)) == ((LirTypeKind)(2))) {
-                if (zir_foreign_compiler_zir_lower__CZirSignedIntegerLiteral((uint8_t*)source->init, &(literal), &(negative)) != 0) {
+                if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44((uint8_t*)source->init, &(literal), &(negative)) != 0) {
                     bits = literal;
                     folded = 1;
                 } else if (zir_foreign_compiler_zir_lower__EvaluateCompileExpression(owner, (uint8_t*)source->init, source->span, 0, &(evaluated)) != 0) {
@@ -3557,13 +3558,13 @@ compiler_zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* fun
             target = expression->right;
         } else {
             bool value_159 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(16)) && expression->left >= 0;
-            if (value_159 && zir_foreign_compiler_zir_lower__CArrayValueType((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+            if (value_159 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                 target = expression->left;
             } else {
                 bool value_160 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) && expression->left >= 0;
                 bool value_161 = value_160 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
                 bool value_162 = value_161;
-                if (value_162 && zir_foreign_compiler_zir_lower__CArrayValueType((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+                if (value_162 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                     target = expression->left;
                 }
             }
@@ -4179,7 +4180,7 @@ compiler_zir_lower_MemberType(AssemblyProgram* program, int32_t identity, int32_
 static int32_t
 compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t* name, ZirSourceSpan span, int32_t* fields, int32_t* types)
 {
-    size_t length = zir_foreign_compiler_zir_lower__strlen(name);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
     if (length >= (size_t)(128LL)) {
         AssemblyProgram* value_0 = program;
         ZirSourceSpan value_1 = span;
@@ -4207,7 +4208,7 @@ compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t
     int32_t count = 0;
     uint8_t* hop = path;
     while (hop != ((void *)0)) {
-        uint8_t* dot = zir_foreign_compiler_zir_lower__strchr(hop, 46);
+        uint8_t* dot = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(hop, 46);
         if (dot != ((void *)0)) {
             uint8_t* value_10 = &((*(dot)));
             (*value_10) = 0;
@@ -4391,14 +4392,14 @@ compiler_zir_lower_FieldAddress(AssemblyProgram* program, AssemblyFunction* func
 static int32_t
 compiler_zir_lower_NamedValue(AssemblyProgram* program, AssemblyFunction* function, uint8_t* name, ZirSourceSpan span)
 {
-    size_t length = zir_foreign_compiler_zir_lower__strlen(name);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
     void* value_0 = compiler_zir_lower_Allocate(program, length + 1, 1);
     uint8_t* path = (uint8_t*)(value_0);
     if (path == ((void *)0)) {
         return -1;
     }
     zir_foreign_compiler_zir_lower__memcpy((void*)(path), (void*)(name), length + 1);
-    uint8_t* member = zir_foreign_compiler_zir_lower__strchr(path, 46);
+    uint8_t* member = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(path, 46);
     if (member != ((void *)0)) {
         uint8_t* value_1 = &((*(member)));
         (*value_1) = 0;
@@ -4519,7 +4520,7 @@ compiler_zir_lower_NamedValue(AssemblyProgram* program, AssemblyFunction* functi
         if (value_29 == 0) {
             return -1;
         }
-        uint8_t* next = zir_foreign_compiler_zir_lower__strchr(member, 46);
+        uint8_t* next = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(member, 46);
         uint8_t* follower = (void *)0;
         if (next != ((void *)0)) {
             uint8_t* value_42 = &((*(next)));
@@ -4650,7 +4651,7 @@ compiler_zir_lower_DecimalName(AssemblyProgram* program, uint8_t* prefix, int32_
     if (buffer == ((void *)0)) {
         return (void *)0;
     }
-    size_t value_1 = zir_foreign_compiler_zir_lower__strlen(prefix);
+    size_t value_1 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(prefix);
     int32_t length = (int32_t)(value_1);
     int32_t index = 0;
     while (index < length) {
@@ -4799,12 +4800,12 @@ compiler_zir_lower_StringGlobal(AssemblyProgram* program, ZirModule* module, uin
 static int32_t
 compiler_zir_lower_String(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* expression)
 {
-    size_t capacity = zir_foreign_compiler_zir_lower__strlen((uint8_t*)expression->text) + (size_t)(1LL);
+    size_t capacity = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40((uint8_t*)expression->text) + (size_t)(1LL);
     void* value_0 = compiler_zir_lower_Allocate(program, capacity, (size_t)(1LL));
     uint8_t* bytes = (uint8_t*)(value_0);
     size_t length = 0;
     bool value_1 = bytes == ((void *)0);
-    if (value_1 || zir_foreign_compiler_zir_lower__CDecodeStringLiteral((uint8_t*)expression->text, bytes, capacity, &(length)) == 0) {
+    if (value_1 || zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46((uint8_t*)expression->text, bytes, capacity, &(length)) == 0) {
         AssemblyProgram* value_2 = program;
         ZirSourceSpan value_3 = expression->span;
         String value_4 = StringLiteral("invalid checked string literal");
@@ -4974,8 +4975,8 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
             }
             return compiler_zir_lower_Constant(value_5, value_6, value_10, (uint64_t)(member_bits), expression->span);
         }
-        size_t left_length = zir_foreign_compiler_zir_lower__strlen(left);
-        size_t name_length = zir_foreign_compiler_zir_lower__strlen((uint8_t*)expression->name);
+        size_t left_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(left);
+        size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40((uint8_t*)expression->name);
         size_t total = (left_length + name_length) + 1;
         int32_t constant = -2;
         if (total > 0 && total < (size_t)(128LL)) {
@@ -5046,7 +5047,7 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
     bool value_46 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8));
     bool value_47 = value_46 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
     bool value_48 = value_47 && expression->left >= 0;
-    if (value_48 && zir_foreign_compiler_zir_lower__CArrayValueType((uint8_t*)(function->source->exprs[expression->left]).type) != 0) {
+    if (value_48 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(function->source->exprs[expression->left]).type) != 0) {
         AssemblyProgram* value_49 = program;
         AssemblyFunction* value_50 = function;
         int32_t value_51 = expression->left;
@@ -5886,7 +5887,7 @@ compiler_zir_lower_Addressable(AssemblyProgram* program, AssemblyFunction* funct
         if (value_30) {
             return 1;
         }
-        bool value_43 = zir_foreign_compiler_zir_lower__CArrayValueType(base) != 0;
+        bool value_43 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(base) != 0;
         int32_t value_44 = 0;
         if (value_43) {
             int32_t value_45 = compiler_zir_lower_Addressable(program, function, expression->left, (int32_t)((uint32_t)depth + 1u));
@@ -6887,7 +6888,7 @@ compiler_zir_lower_LiteralBits(AssemblyProgram* program, ZirExpr* expression, in
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(3))) {
         uint8_t* end = (void *)0;
-        double value = zir_foreign_compiler_zir_lower__CParseDecimal((uint8_t*)expression->text, &(end));
+        double value = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47((uint8_t*)expression->text, &(end));
         if (end == ((uint8_t*)expression->text) || end[0] != 0 || ((LirTypeKind)(shape->kind)) != ((LirTypeKind)(4))) {
             AssemblyProgram* value_18 = program;
             ZirSourceSpan value_19 = expression->span;
@@ -8921,7 +8922,7 @@ compiler_zir_lower_LowerSlice(AssemblyProgram* program, AssemblyFunction* functi
             return value_33;
         }
         element = pointer->element;
-    } else if (zir_foreign_compiler_zir_lower__CArrayValueType((uint8_t*)source->type) != 0) {
+    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)source->type) != 0) {
         AssemblyProgram* value_39 = program;
         AssemblyFunction* value_40 = function;
         int32_t value_41 = expression->left;
@@ -9401,7 +9402,7 @@ compiler_zir_lower_PlatformFunction(AssemblyProgram* program, ZirModule* module,
         bool value_5 = value_4;
         if (value_5) {
             size_t value_6 = name_parts->length;
-            bool value_7 = value_6 == zir_foreign_compiler_zir_lower__strlen(name);
+            bool value_7 = value_6 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
             value_5 = value_7;
         }
         bool value_8 = value_5;
@@ -34872,7 +34873,7 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
                 if (!StringEqual(compiler_ir_CText(&(statement->assignment_op[0])), StringLiteral("="))) {
                     uint8_t operator_text[4] = {0};
                     zir_foreign_compiler_zir_lower__memcpy((void*)(&(operator_text)), (void*)(&(statement->assignment_op[0])), (4) * (sizeof(uint8_t)));
-                    size_t length = zir_foreign_compiler_zir_lower__strlen(&(operator_text[0]));
+                    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(operator_text[0]));
                     if (length != 0) {
                         uint8_t* value_175 = &(operator_text[(length - 1)]);
                         (*value_175) = 0;
@@ -34959,7 +34960,7 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
             if (value_210 && !StringEqual(compiler_ir_CText(&(statement->assignment_op[0])), StringLiteral("="))) {
                 uint8_t operator_text[4] = {0};
                 zir_foreign_compiler_zir_lower__memcpy((void*)(&(operator_text)), (void*)(&(statement->assignment_op[0])), (4) * (sizeof(uint8_t)));
-                size_t length = zir_foreign_compiler_zir_lower__strlen(&(operator_text[0]));
+                size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(operator_text[0]));
                 if (length != 0) {
                     uint8_t* value_211 = &(operator_text[(length - 1)]);
                     (*value_211) = 0;
@@ -35754,7 +35755,7 @@ compiler_zir_lower_LocalAssembly(AssemblyProgram* program, AssemblyFunction* fun
     int32_t symbol = program->functions.count;
     uint8_t name[32] = {0};
     uint8_t* value_47 = compiler_services_Keep(StringLiteral("$asm.%d"));
-    zir_foreign_compiler_zir_lower__snprintf(&(name[0]), (32) * (sizeof(uint8_t)), value_47, symbol);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (32) * (sizeof(uint8_t)), value_47, symbol);
     int32_t* value_48 = &(gate->result.module);
     (*value_48) = function->result.module;
     String* value_49 = &(gate->result.name);
@@ -36294,7 +36295,7 @@ compiler_zir_lower_Function(AssemblyProgram* program, ZirModule* module, ZirFunc
         }
         ZirParameter* last = value_43;
         uint8_t* value_48 = last->text;
-        uint8_t* value_49 = zir_foreign_compiler_zir_lower__strstr(value_48, compiler_services_Keep(StringLiteral("..any")));
+        uint8_t* value_49 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(value_48, compiler_services_Keep(StringLiteral("..any")));
         if (value_49 != ((void *)0)) {
             bool* value_50 = &(function->result.variadic);
             (*value_50) = true;
@@ -36583,7 +36584,7 @@ compiler_zir_lower_HostFunction(AssemblyProgram* program, ZirModule* module, uin
         chosen = &(import->extern_symbol[0]);
     }
     void* value_67 = (void*)(chosen);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(signature->extern_symbol)), value_67, zir_foreign_compiler_zir_lower__strlen(chosen) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(signature->extern_symbol)), value_67, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(chosen) + (size_t)(1LL));
     const char ** value_68 = &(signature->args_text);
     uint8_t* value_69 = compiler_services_KeepParameters(compiler_zir_lower_Owned(&(import->args[0])));
     (*value_68) = (const char *)(value_69);
@@ -36913,9 +36914,9 @@ compiler_zir_lower_CommandHost(AssemblyProgram* program, ZirModule* module, ZirS
         return -1;
     }
     void* value_42 = (void*)(name);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->name)), value_42, zir_foreign_compiler_zir_lower__strlen(name) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->name)), value_42, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name) + (size_t)(1LL));
     void* value_43 = (void*)(spelling);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->return_type)), value_43, zir_foreign_compiler_zir_lower__strlen(spelling) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->return_type)), value_43, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling) + (size_t)(1LL));
     const char ** value_44 = &(source->args_text);
     uint8_t* value_45 = compiler_services_KeepParameters(compiler_zir_lower_Owned(compiler_zir_lower_Text(program, args)));
     (*value_44) = (const char *)(value_45);
@@ -37557,7 +37558,7 @@ compiler_zir_lower_ExportProcedureValue(AssemblyProgram* program, ZirSourceSpan 
 {
     uint8_t message[512] = {0};
     String value_0 = StringLiteral("exported procedure %s cannot cross the host boundary: its %s %s holds a procedure value, which a host can neither receive nor pass in");
-    zir_foreign_compiler_zir_lower__snprintf(&(message[0]), 512, compiler_services_Keep(value_0), export, place, spelling);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(message[0]), 512, compiler_services_Keep(value_0), export, place, spelling);
     AssemblyProgram* value_1 = program;
     ZirSourceSpan value_2 = span;
     String value_3 = compiler_ir_CText(&(message[0]));
@@ -37738,7 +37739,7 @@ compiler_zir_lower_BuildDispatch(AssemblyProgram* program, AssemblyExportRoot* r
             }
             ZirParameter* parameter = value_62;
             uint8_t* value_67 = compiler_services_Keep(StringLiteral("arg_%d_%d"));
-            zir_foreign_compiler_zir_lower__snprintf(&(name[0]), (48) * (sizeof(uint8_t)), value_67, ordinal, index);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (48) * (sizeof(uint8_t)), value_67, ordinal, index);
             int32_t type = ((int32_t *)(signature.parameters).data)[index];
             if (compiler_zir_lower_HoldsProcedure(program, type, 0)) {
                 AssemblyProgram* value_68 = program;
@@ -37821,7 +37822,7 @@ compiler_zir_lower_BuildDispatch(AssemblyProgram* program, AssemblyExportRoot* r
         }
         int32_t value = compiler_zir_lower_Emit(program, entry, (LirOp)(36), signature.result, arguments, parameters->count, called, export_span);
         uint8_t* value_108 = compiler_services_Keep(StringLiteral("result_%d"));
-        zir_foreign_compiler_zir_lower__snprintf(&(name[0]), (48) * (sizeof(uint8_t)), value_108, ordinal);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (48) * (sizeof(uint8_t)), value_108, ordinal);
         uint8_t* value_109 = (void *)0;
         if (signature.result != 0) {
             value_109 = &(root.function->return_type[0]);
@@ -38510,7 +38511,7 @@ compiler_zir_lower_PutNewline(InterfaceText* text)
 static void
 compiler_zir_lower_InterfacePut(InterfaceText* text, uint8_t* part)
 {
-    size_t length = zir_foreign_compiler_zir_lower__strlen(part);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(part);
     if (text->failed != 0) {
         return;
     }
@@ -38572,7 +38573,7 @@ compiler_zir_lower_InterfaceReject(InterfaceText* text, uint8_t* spelling)
     }
     int32_t* value_0 = &(text->failed);
     (*value_0) = 1;
-    size_t length = zir_foreign_compiler_zir_lower__strlen(spelling);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling);
     if (length > (size_t)(127LL)) {
         length = (size_t)(127LL);
     }
@@ -38631,7 +38632,7 @@ compiler_zir_lower_InterfaceTypeName(AssemblyProgram* program, ZirModule* module
         (*value_2) = 0;
     } else if ((int64_t)(spelled).length > 0LL && (uint8_t)spelled.data[0] == 42) {
         prefix = compiler_services_Keep(StringLiteral("*"));
-        size_t length = zir_foreign_compiler_zir_lower__strlen(spelling);
+        size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling);
         if (length >= (size_t)(128LL)) {
             return spelling;
         }
@@ -39344,16 +39345,16 @@ compiler_zir_lower_PrintString(void* output, String value)
     TextParts* parts = (TextParts*)(&(value));
     uint8_t* bytes = parts->data;
     size_t count = parts->length;
-    zir_foreign_compiler_zir_lower__fputc_raw(34, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(34, output);
     size_t index = 0;
     while (index < count) {
         uint8_t byte = bytes[index];
         if (byte == 34 || byte == 92) {
-            zir_foreign_compiler_zir_lower__fputc_raw(92, output);
-            zir_foreign_compiler_zir_lower__fputc_raw((int32_t)(byte), output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(92, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49((int32_t)(byte), output);
         } else if (byte < 32 || byte >= 127) {
-            zir_foreign_compiler_zir_lower__fputc_raw(92, output);
-            zir_foreign_compiler_zir_lower__fputc_raw(120, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(92, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(120, output);
             int32_t wide = (int32_t)(byte);
             int32_t value_0 = wide / 16;
             int32_t value_1 = 0;
@@ -39366,7 +39367,7 @@ compiler_zir_lower_PrintString(void* output, String value)
                 value_1 = (int32_t)(87u + (uint32_t)value_3);
             value_2: ;
             }
-            zir_foreign_compiler_zir_lower__fputc_raw(value_1, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
             int32_t value_4 = wide % 16;
             int32_t value_5 = 0;
             {
@@ -39378,13 +39379,13 @@ compiler_zir_lower_PrintString(void* output, String value)
                 value_5 = (int32_t)(87u + (uint32_t)value_7);
             value_6: ;
             }
-            zir_foreign_compiler_zir_lower__fputc_raw(value_5, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_5, output);
         } else {
-            zir_foreign_compiler_zir_lower__fputc_raw((int32_t)(byte), output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49((int32_t)(byte), output);
         }
         index = index + 1;
     }
-    zir_foreign_compiler_zir_lower__fputc_raw(34, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(34, output);
 }
 
 static int32_t
@@ -39411,7 +39412,7 @@ compiler_zir_lower_PrintHexByte(void* output, uint8_t value)
         value_1 = (int32_t)(87u + (uint32_t)value_3);
     value_2: ;
     }
-    zir_foreign_compiler_zir_lower__fputc_raw(value_1, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
     int32_t value_4 = wide % 16;
     int32_t value_5 = 0;
     {
@@ -39423,13 +39424,13 @@ compiler_zir_lower_PrintHexByte(void* output, uint8_t value)
         value_5 = (int32_t)(87u + (uint32_t)value_7);
     value_6: ;
     }
-    zir_foreign_compiler_zir_lower__fputc_raw(value_5, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_5, output);
 }
 
 static void
 compiler_zir_lower_PrintText(void* output, uint8_t* text)
 {
-    zir_foreign_compiler_zir_lower__fwrite_raw((void*)(text), (size_t)(1LL), zir_foreign_compiler_zir_lower__strlen(text), output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(text), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(text), output);
 }
 
 static void
@@ -39437,7 +39438,7 @@ compiler_zir_lower_PrintSigned(void* output, int64_t value)
 {
     uint8_t buffer[24] = {0};
     uint8_t* digits = compiler_zir_lower_NumberBytes(&(buffer[0]), value);
-    zir_foreign_compiler_zir_lower__fwrite_raw((void*)(digits), (size_t)(1LL), zir_foreign_compiler_zir_lower__strlen(digits), output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(digits), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(digits), output);
 }
 
 static void
@@ -39457,7 +39458,7 @@ compiler_zir_lower_PrintHex64(void* output, uint64_t value)
             value_1 = (int32_t)(87u + (uint32_t)value_3);
         value_2: ;
         }
-        zir_foreign_compiler_zir_lower__fputc_raw(value_1, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
         shift = (int32_t)((uint32_t)shift - 4u);
     }
 }
@@ -39476,7 +39477,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_2 = output;
         compiler_zir_lower_PrintText(value_2, compiler_services_Keep(StringLiteral(" checks")));
     }
-    zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
     int64_t index = 0LL;
     while (true) {
         int64_t value_3 = (int64_t)(view->modules).length;
@@ -39484,9 +39485,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_4 = output;
         compiler_zir_lower_PrintText(value_4, compiler_services_Keep(StringLiteral("module m")));
         compiler_zir_lower_PrintSigned(output, index);
-        zir_foreign_compiler_zir_lower__fputc_raw(32, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
         compiler_zir_lower_PrintString(output, ((String *)(view->modules).data)[index]);
-        zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39496,9 +39497,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_6 = output;
         compiler_zir_lower_PrintText(value_6, compiler_services_Keep(StringLiteral("source s")));
         compiler_zir_lower_PrintSigned(output, index);
-        zir_foreign_compiler_zir_lower__fputc_raw(32, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
         compiler_zir_lower_PrintString(output, ((String *)(view->sources).data)[index]);
-        zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39550,9 +39551,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_18 = (int64_t)(ty->fields).length;
             if (!(field < value_18)) { break; }
             if (field > 0LL) {
-                zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
             }
-            zir_foreign_compiler_zir_lower__fputc_raw(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(ty->fields).data)[field]));
             field = (int64_t)((uint64_t)field + UINT64_C(1));
         }
@@ -39563,9 +39564,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_20 = (int64_t)(ty->parameters).length;
             if (!(parameter < value_20)) { break; }
             if (parameter > 0LL) {
-                zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
             }
-            zir_foreign_compiler_zir_lower__fputc_raw(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(ty->parameters).data)[parameter]));
             parameter = (int64_t)((uint64_t)parameter + UINT64_C(1));
         }
@@ -39596,7 +39597,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
             compiler_zir_lower_PrintHexByte(output, ((uint8_t *)(constant->bytes).data)[offset]);
             offset = (int64_t)((uint64_t)offset + UINT64_C(1));
         }
-        zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39626,7 +39627,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_34 = output;
         compiler_zir_lower_PrintText(value_34, compiler_services_Keep(StringLiteral(" name=")));
         compiler_zir_lower_PrintString(output, global->name);
-        zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39661,7 +39662,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_44 = output;
         compiler_zir_lower_PrintText(value_44, compiler_services_Keep(StringLiteral(" parent=o")));
         compiler_zir_lower_PrintSigned(output, (int64_t)(origin->parent));
-        zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     int64_t function = 0LL;
@@ -39719,9 +39720,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_58 = (int64_t)(body->parameters).length;
             if (!(parameter < value_58)) { break; }
             if (parameter > 0LL) {
-                zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
             }
-            zir_foreign_compiler_zir_lower__fputc_raw(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(body->parameters).data)[parameter]));
             parameter = (int64_t)((uint64_t)parameter + UINT64_C(1));
         }
@@ -39732,7 +39733,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_60 = (int64_t)(body->values).length;
             if (!(value < value_60)) { break; }
             if (value > 0LL) {
-                zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
             }
             void* value_61 = output;
             compiler_zir_lower_PrintText(value_61, compiler_services_Keep(StringLiteral("v")));
@@ -39798,10 +39799,10 @@ AssemblyPrintLir(LirProgram* view, void* output)
                         LirAssemblyOperand operand = ((LirAssemblyOperand *)(loop_view_227).data)[loop_index_227];
                         int64_t value_77 = loop_index_227;
                         if (value_77 != 0LL) {
-                            zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
                         }
                         compiler_zir_lower_PrintString(output, operand.alias);
-                        zir_foreign_compiler_zir_lower__fputc_raw(58, output);
+                        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(58, output);
                         compiler_zir_lower_PrintString(output, operand.constraint);
                         loop_cursor_227 = (int64_t)((uint64_t)loop_cursor_227 + UINT64_C(1));
                     }
@@ -39809,7 +39810,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 void* value_78 = output;
                 compiler_zir_lower_PrintText(value_78, compiler_services_Keep(StringLiteral(") template=")));
                 compiler_zir_lower_PrintString(output, variant.template);
-                zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
                 loop_cursor_202 = (int64_t)((uint64_t)loop_cursor_202 + UINT64_C(1));
             }
         }
@@ -39821,14 +39822,14 @@ AssemblyPrintLir(LirProgram* view, void* output)
             void* value_80 = output;
             compiler_zir_lower_PrintText(value_80, compiler_services_Keep(StringLiteral("  b")));
             compiler_zir_lower_PrintSigned(output, block);
-            zir_foreign_compiler_zir_lower__fputc_raw(40, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(40, output);
             int64_t block_parameter = 0LL;
             while (true) {
                 int64_t value_81 = (int64_t)(bp->parameters).length;
                 if (!(block_parameter < value_81)) { break; }
                 if (block_parameter > 0LL) {
-                    zir_foreign_compiler_zir_lower__fputc_raw(44, output);
-                    zir_foreign_compiler_zir_lower__fputc_raw(32, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
                 }
                 int32_t held_parameter = ((int32_t *)(bp->parameters).data)[block_parameter];
                 void* value_82 = output;
@@ -39849,7 +39850,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 void* value_86 = output;
                 compiler_zir_lower_PrintText(value_86, compiler_services_Keep(StringLiteral("    i")));
                 compiler_zir_lower_PrintSigned(output, instruction);
-                zir_foreign_compiler_zir_lower__fputc_raw(32, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
                 if (ip->result >= 0) {
                     void* value_87 = output;
                     compiler_zir_lower_PrintText(value_87, compiler_services_Keep(StringLiteral("v")));
@@ -39862,7 +39863,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 }
                 String opname = compiler_lowered_ir_LirOpName((LirOp)(ip->op));
                 TextParts* op_parts = (TextParts*)(&(opname));
-                zir_foreign_compiler_zir_lower__fwrite_raw((void*)(op_parts->data), (size_t)(1LL), (size_t)(op_parts->length), output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(op_parts->data), (size_t)(1LL), (size_t)(op_parts->length), output);
                 int64_t operand = 0LL;
                 while (true) {
                     int64_t value_90 = (int64_t)(ip->operands).length;
@@ -39891,20 +39892,20 @@ AssemblyPrintLir(LirProgram* view, void* output)
                     void* value_96 = output;
                     compiler_zir_lower_PrintText(value_96, compiler_services_Keep(StringLiteral(" -> b")));
                     compiler_zir_lower_PrintSigned(output, (int64_t)(held_edge->block));
-                    zir_foreign_compiler_zir_lower__fputc_raw(40, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(40, output);
                     int64_t argument = 0LL;
                     while (true) {
                         int64_t value_97 = (int64_t)(held_edge->arguments).length;
                         if (!(argument < value_97)) { break; }
                         if (argument > 0LL) {
-                            zir_foreign_compiler_zir_lower__fputc_raw(44, output);
+                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
                         }
                         void* value_98 = output;
                         compiler_zir_lower_PrintText(value_98, compiler_services_Keep(StringLiteral("v")));
                         compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(held_edge->arguments).data)[argument]));
                         argument = (int64_t)((uint64_t)argument + UINT64_C(1));
                     }
-                    zir_foreign_compiler_zir_lower__fputc_raw(41, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(41, output);
                     edge = (int64_t)((uint64_t)edge + UINT64_C(1));
                 }
                 void* value_99 = output;
@@ -39917,14 +39918,14 @@ AssemblyPrintLir(LirProgram* view, void* output)
                     void* value_101 = output;
                     compiler_zir_lower_PrintText(value_101, compiler_services_Keep(StringLiteral(" checked")));
                 }
-                zir_foreign_compiler_zir_lower__fputc_raw(10, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
                 instruction = (int64_t)((uint64_t)instruction + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
         }
         function = (int64_t)((uint64_t)function + UINT64_C(1));
     }
-    if (zir_foreign_compiler_zir_lower__ferror_raw(output) == 0) {
+    if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(output) == 0) {
         return 1;
     }
     return 0;

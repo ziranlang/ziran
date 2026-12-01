@@ -20,6 +20,7 @@
 // This module holds the records the proofs share and RangeFactsBuild, which
 // resolves one function's bindings, blocks, loops, guards and writes.
 using IR :: #import "compiler_ir"
+#import "compiler_foreign"
 
 RANGE_DEPTH :: 8
 RANGE_BUDGET :: 4096
@@ -188,7 +189,6 @@ libc :: #system_library "libc";
 zir :: #system_library "zir";
 calloc :: (count: usize, size: usize) -> *void #foreign libc "calloc";
 realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
-CFree :: (memory: *void) #foreign libc "free";
 memcpy :: (destination: *void, source: *void, count: usize) -> *void #foreign libc "memcpy";
 CScalarType :: (type: *u8) -> *u8 #foreign zir "ScalarType";
 CArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign zir "ArrayElementType";

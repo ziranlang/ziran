@@ -2,45 +2,11 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "compiler_package_resolve.h"
-#ifdef __APPLE__
-void* zir_foreign_compiler_package_resolve__CompilerCalloc(size_t count, size_t size) __asm__("_CompilerCalloc");
-#else
-void* zir_foreign_compiler_package_resolve__CompilerCalloc(size_t count, size_t size) __asm__("CompilerCalloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_package_resolve__CompilerRealloc(void* memory, size_t size) __asm__("_CompilerRealloc");
-#else
-void* zir_foreign_compiler_package_resolve__CompilerRealloc(void* memory, size_t size) __asm__("CompilerRealloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_package_resolve__CompilerStrdup(uint8_t* text) __asm__("_CompilerStrdup");
-#else
-uint8_t* zir_foreign_compiler_package_resolve__CompilerStrdup(uint8_t* text) __asm__("CompilerStrdup");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_package_resolve__CompilerFree(void* memory) __asm__("_CompilerFree");
-#else
-void zir_foreign_compiler_package_resolve__CompilerFree(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_compiler_package_resolve__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
-#else
-void* zir_foreign_compiler_package_resolve__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_package_resolve__CompilerFclose(void* file) __asm__("_CompilerFclose");
-#else
-int32_t zir_foreign_compiler_package_resolve__CompilerFclose(void* file) __asm__("CompilerFclose");
-#endif
+#include "compiler_foreign.h"
 #ifdef __APPLE__
 void zir_foreign_compiler_package_resolve__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_package_resolve__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_package_resolve__strchr(uint8_t* text, int32_t byte) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_package_resolve__strchr(uint8_t* text, int32_t byte) __asm__("strchr");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_package_resolve__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
@@ -48,19 +14,54 @@ int32_t zir_foreign_compiler_package_resolve__strcmp(uint8_t* left, uint8_t* rig
 int32_t zir_foreign_compiler_package_resolve__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_package_resolve__strncmp(uint8_t* left, uint8_t* right, size_t length) __asm__("_strncmp");
+uint8_t* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
 #else
-int32_t zir_foreign_compiler_package_resolve__strncmp(uint8_t* left, uint8_t* right, size_t length) __asm__("strncmp");
+uint8_t* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_package_resolve__strlen(uint8_t* text) __asm__("_strlen");
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_9(void* pointer, size_t size) __asm__("_CompilerRealloc");
 #else
-size_t zir_foreign_compiler_package_resolve__strlen(uint8_t* text) __asm__("strlen");
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_9(void* pointer, size_t size) __asm__("CompilerRealloc");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_package_resolve__snprintf(uint8_t* out, size_t capacity, uint8_t* format, ...) __asm__("_snprintf");
+uint8_t* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_10(uint8_t* text) __asm__("_CompilerStrdup");
 #else
-int32_t zir_foreign_compiler_package_resolve__snprintf(uint8_t* out, size_t capacity, uint8_t* format, ...) __asm__("snprintf");
+uint8_t* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_10(uint8_t* text) __asm__("CompilerStrdup");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+#else
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_12(size_t count, size_t size) __asm__("_CompilerCalloc");
+#else
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_12(size_t count, size_t size) __asm__("CompilerCalloc");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13(void* memory) __asm__("_CompilerFree");
+#else
+void zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13(void* memory) __asm__("CompilerFree");
+#endif
+#ifdef __APPLE__
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_14(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
+#else
+void* zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_14(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_15(void* file) __asm__("_CompilerFclose");
+#else
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_15(void* file) __asm__("CompilerFclose");
+#endif
+#ifdef __APPLE__
+size_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_16(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+#else
+size_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_16(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+#endif
+#ifdef __APPLE__
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+#else
+int32_t zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
 #endif
 #include "ziran_compiler.h"
 static uint8_t* compiler_package_resolve_next_field(uint8_t** cursor) ZIRAN_MAYBE_UNUSED;
@@ -80,14 +81,14 @@ compiler_package_resolve_next_field(uint8_t** cursor)
     if (start == ((void *)0)) {
         return (void *)0;
     }
-    uint8_t* tab = zir_foreign_compiler_package_resolve__strchr(start, 9);
+    uint8_t* tab = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(start, 9);
     if (tab != ((void *)0)) {
         uint8_t* value_0 = &(tab[0]);
         (*value_0) = 0;
         uint8_t** value_1 = &(cursor[0]);
         (*value_1) = &(tab[1]);
     } else {
-        uint8_t* end = zir_foreign_compiler_package_resolve__strchr(start, 10);
+        uint8_t* end = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(start, 10);
         if (end != ((void *)0)) {
             uint8_t* value_2 = &(end[0]);
             (*value_2) = 0;
@@ -111,7 +112,7 @@ compiler_package_resolve_reserve_row(void** rows, int32_t count, int32_t* capaci
         value_0 = (int32_t)((uint32_t)(capacity[0]) * 2u);
     }
     int32_t grown = value_0;
-    void* memory = zir_foreign_compiler_package_resolve__CompilerRealloc(rows[0], (size_t)(grown) * size);
+    void* memory = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_9(rows[0], (size_t)(grown) * size);
     if (memory == ((void *)0)) {
         return false;
     }
@@ -130,7 +131,7 @@ compiler_package_resolve_copy_field(uint8_t** cursor)
     if (value == ((void *)0)) {
         value_0 = (void *)0;
     } else {
-        uint8_t* value_1 = zir_foreign_compiler_package_resolve__CompilerStrdup(value);
+        uint8_t* value_1 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_10(value);
         value_0 = value_1;
     }
     return value_0;
@@ -164,7 +165,7 @@ compiler_package_resolve_read_row(ZirPackageMap* map, uint8_t* line)
             (*value_5) = value_6;
             if (row->path == ((void *)0)) {
                 uint8_t** value_7 = &(row->path);
-                uint8_t* value_8 = zir_foreign_compiler_package_resolve__CompilerStrdup(directory);
+                uint8_t* value_8 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_10(directory);
                 (*value_7) = value_8;
             }
         }
@@ -195,13 +196,13 @@ compiler_package_resolve_read_row(ZirPackageMap* map, uint8_t* line)
         int32_t length = 0;
         if (StringEqual(compiler_ir_CText(row->id), StringLiteral("root"))) {
             uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_18, row->name);
+            length = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(&(row->identity[0]), 128, value_18, row->name);
         } else if (StringEqual(compiler_ir_CText(row->id), StringLiteral("std"))) {
             uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral("std_%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_19, row->name);
+            length = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(&(row->identity[0]), 128, value_19, row->name);
         } else {
             uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("%s__%s"));
-            length = zir_foreign_compiler_package_resolve__snprintf(&(row->identity[0]), 128, value_20, row->id, row->name);
+            length = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(&(row->identity[0]), 128, value_20, row->id, row->name);
         }
         return length > 0 && length < 128;
     }
@@ -301,10 +302,10 @@ compiler_package_resolve_index_rows(ZirPackageMap* map)
         slots = slots * 2;
     }
     int32_t** value_0 = &(map->module_slots);
-    void* value_1 = zir_foreign_compiler_package_resolve__CompilerCalloc(slots, sizeof(int32_t));
+    void* value_1 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_12(slots, sizeof(int32_t));
     (*value_0) = (int32_t*)(value_1);
     int32_t** value_2 = &(map->dependency_slots);
-    void* value_3 = zir_foreign_compiler_package_resolve__CompilerCalloc(slots, sizeof(int32_t));
+    void* value_3 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_12(slots, sizeof(int32_t));
     (*value_2) = (int32_t*)(value_3);
     if (map->module_slots == ((void *)0) || map->dependency_slots == ((void *)0)) {
         return false;
@@ -414,7 +415,7 @@ compiler_package_resolve_find_dependency(ZirPackageMap* map, uint8_t* owner, uin
 static bool
 compiler_package_resolve_copy_spelling(uint8_t* out, size_t size, uint8_t* value)
 {
-    return zir_foreign_compiler_package_resolve__snprintf(out, size, compiler_parse_types_ParserCString(StringLiteral("%s")), value) < (int32_t)(size);
+    return zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(out, size, compiler_parse_types_ParserCString(StringLiteral("%s")), value) < (int32_t)(size);
 }
 
 void
@@ -429,8 +430,8 @@ PackageMapFree(ZirPackageMap* map)
         int32_t range_last_3 = (int32_t)((uint32_t)(map->root_count) - 1u);
         int32_t i = range_first_3;
         if (i <= range_last_3) for (;;) {
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->roots[i]).id));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->roots[i]).path));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->roots[i]).id));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->roots[i]).path));
             if (i == range_last_3) {
                 break;
             }
@@ -442,9 +443,9 @@ PackageMapFree(ZirPackageMap* map)
         int32_t range_last_7 = (int32_t)((uint32_t)(map->module_count) - 1u);
         int32_t i = range_first_7;
         if (i <= range_last_7) for (;;) {
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->modules[i]).id));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->modules[i]).name));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->modules[i]).path));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->modules[i]).id));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->modules[i]).name));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->modules[i]).path));
             if (i == range_last_7) {
                 break;
             }
@@ -456,10 +457,10 @@ PackageMapFree(ZirPackageMap* map)
         int32_t range_last_12 = (int32_t)((uint32_t)(map->dependency_count) - 1u);
         int32_t i = range_first_12;
         if (i <= range_last_12) for (;;) {
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->dependencies[i]).owner));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->dependencies[i]).visible));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->dependencies[i]).target));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->dependencies[i]).exported));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->dependencies[i]).owner));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->dependencies[i]).visible));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->dependencies[i]).target));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->dependencies[i]).exported));
             if (i == range_last_12) {
                 break;
             }
@@ -471,9 +472,9 @@ PackageMapFree(ZirPackageMap* map)
         int32_t range_last_18 = (int32_t)((uint32_t)(map->ambiguous_count) - 1u);
         int32_t i = range_first_18;
         if (i <= range_last_18) for (;;) {
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->ambiguous[i]).owner));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->ambiguous[i]).visible));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->ambiguous[i]).choices));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->ambiguous[i]).owner));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->ambiguous[i]).visible));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->ambiguous[i]).choices));
             if (i == range_last_18) {
                 break;
             }
@@ -485,36 +486,36 @@ PackageMapFree(ZirPackageMap* map)
         int32_t range_last_23 = (int32_t)((uint32_t)(map->rename_count) - 1u);
         int32_t i = range_first_23;
         if (i <= range_last_23) for (;;) {
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->renames[i]).owner));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->renames[i]).original));
-            zir_foreign_compiler_package_resolve__CompilerFree((void*)((map->renames[i]).target));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->renames[i]).owner));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->renames[i]).original));
+            zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)((map->renames[i]).target));
             if (i == range_last_23) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->roots));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->modules));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->dependencies));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->ambiguous));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->renames));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->module_slots));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map->dependency_slots));
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(map));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->roots));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->modules));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->dependencies));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->ambiguous));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->renames));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->module_slots));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map->dependency_slots));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(map));
 }
 
 ZirPackageMap*
 compiler_package_resolve_PackageMapLoad(uint8_t* path)
 {
-    void* file = zir_foreign_compiler_package_resolve__CompilerFopen(path, compiler_parse_types_ParserCString(StringLiteral("r")));
+    void* file = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_14(path, compiler_parse_types_ParserCString(StringLiteral("r")));
     if (file == ((void *)0)) {
         ZirSourceSpan value_0 = Span(path, 1, 1);
         uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("package.map"));
         zir_foreign_compiler_package_resolve__Diagnostic(value_0, value_1, compiler_parse_types_ParserCString(StringLiteral("cannot open package map")));
         return (void *)0;
     }
-    void* value_2 = zir_foreign_compiler_package_resolve__CompilerCalloc(1, sizeof(ZirPackageMap));
+    void* value_2 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_12(1, sizeof(ZirPackageMap));
     ZirPackageMap* map = (ZirPackageMap*)(value_2);
     uint8_t* line = (void *)0;
     size_t capacity = 0;
@@ -527,8 +528,8 @@ compiler_package_resolve_PackageMapLoad(uint8_t* path)
         }
         okay = compiler_package_resolve_read_row(map, line);
     }
-    zir_foreign_compiler_package_resolve__CompilerFree((void*)(line));
-    zir_foreign_compiler_package_resolve__CompilerFclose(file);
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_13((void*)(line));
+    zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_15(file);
     if (okay) {
         okay = compiler_package_resolve_index_rows(map);
     }
@@ -553,9 +554,9 @@ compiler_package_resolve_PackageOwner(ZirPackageMap* map, uint8_t* path)
         int32_t i = range_first_2;
         if (i <= range_last_2) for (;;) {
             PackageRoot* root = &(map->roots[i]);
-            size_t length = zir_foreign_compiler_package_resolve__strlen(root->path);
+            size_t length = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_16(root->path);
             bool value_0 = length > best;
-            bool value_1 = value_0 && zir_foreign_compiler_package_resolve__strncmp(path, root->path, length) == 0;
+            bool value_1 = value_0 && zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(path, root->path, length) == 0;
             if (value_1 && (path[length] == 47 || path[length] == 0)) {
                 owner = root->id;
                 best = length;
@@ -598,13 +599,13 @@ compiler_package_resolve_RemapSavedName(ZirPackageMap* map, uint8_t* owner, uint
         int32_t rename = range_first_0;
         if (rename <= range_last_0) for (;;) {
             PackageRename* row = &(map->renames[rename]);
-            size_t length = zir_foreign_compiler_package_resolve__strlen(row->original);
+            size_t length = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_16(row->original);
             bool value_0 = zir_foreign_compiler_package_resolve__strcmp(row->owner, owner) != 0;
-            bool value_1 = value_0 || zir_foreign_compiler_package_resolve__strncmp(spelling, row->original, length) != 0;
+            bool value_1 = value_0 || zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(spelling, row->original, length) != 0;
             bool value_2 = value_1;
             if (!value_2) {
                 uint8_t* value_3 = (uint8_t*)(((size_t)(spelling) + length));
-                bool value_4 = zir_foreign_compiler_package_resolve__strncmp(value_3, compiler_parse_types_ParserCString(StringLiteral("__")), 2) != 0;
+                bool value_4 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(value_3, compiler_parse_types_ParserCString(StringLiteral("__")), 2) != 0;
                 value_2 = value_4;
             }
             if (value_2) {
@@ -617,7 +618,7 @@ compiler_package_resolve_RemapSavedName(ZirPackageMap* map, uint8_t* owner, uint
             uint8_t renamed[1024] = {0};
             size_t value_5 = size;
             uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral("%s%s"));
-            int32_t value_7 = zir_foreign_compiler_package_resolve__snprintf(&(renamed[0]), value_5, value_6, row->target, (uint8_t*)(((size_t)(spelling) + length)));
+            int32_t value_7 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_11(&(renamed[0]), value_5, value_6, row->target, (uint8_t*)(((size_t)(spelling) + length)));
             if (value_7 >= (int32_t)(size)) {
                 return false;
             }
@@ -656,7 +657,7 @@ compiler_package_resolve_PackageRemapSaved(ZirPackageMap* map, uint8_t* path, Zi
                 if (!value_4) {
                     return false;
                 }
-                bool value_5 = zir_foreign_compiler_package_resolve__strncmp(&(imported->target[0]), compiler_parse_types_ParserCString(StringLiteral("ziran:")), 6) == 0;
+                bool value_5 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(&(imported->target[0]), compiler_parse_types_ParserCString(StringLiteral("ziran:")), 6) == 0;
                 bool value_6 = value_5;
                 if (value_6) {
                     bool value_7 = compiler_package_resolve_RemapSavedName(map, owner, &(imported->target[6]), 1024 - 6);
@@ -682,7 +683,7 @@ compiler_package_resolve_PackageResolve(ZirPackageMap* map, uint8_t* owner, uint
     uint8_t* name = visible;
     bool local = false;
     uint8_t* value_0 = visible;
-    if (zir_foreign_compiler_package_resolve__strncmp(value_0, compiler_parse_types_ParserCString(StringLiteral("std/")), 4) == 0) {
+    if (zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(value_0, compiler_parse_types_ParserCString(StringLiteral("std/")), 4) == 0) {
         target = compiler_parse_types_ParserCString(StringLiteral("std"));
         name = &(visible[4]);
         local = true;
@@ -703,7 +704,7 @@ compiler_package_resolve_PackageResolve(ZirPackageMap* map, uint8_t* owner, uint
             bool value_3 = value_2 != ((void *)0);
             bool value_4 = value_3;
             if (!value_4) {
-                uint8_t* value_5 = zir_foreign_compiler_package_resolve__strchr(visible, 47);
+                uint8_t* value_5 = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(visible, 47);
                 value_4 = (value_5 != ((void *)0));
             }
             if (value_4) {
@@ -805,14 +806,14 @@ compiler_package_resolve_PackageAmbiguity(ZirPackageMap* map, uint8_t* owner, ui
 int32_t
 compiler_package_resolve_PackageDependencyModule(ZirPackageMap* map, uint8_t* owner, uint8_t* qualified, uint8_t* identity, size_t identity_size)
 {
-    uint8_t* slash = zir_foreign_compiler_package_resolve__strchr(qualified, 47);
+    uint8_t* slash = zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_8(qualified, 47);
     if (slash == ((void *)0) || slash == qualified || slash[1] == 0) {
         return 0;
     }
     size_t prefix = ((size_t)(slash) - (size_t)(qualified)) + 1;
     uint8_t* target = (void *)0;
     uint8_t* value_0 = qualified;
-    if (zir_foreign_compiler_package_resolve__strncmp(value_0, compiler_parse_types_ParserCString(StringLiteral("std/")), 4) == 0) {
+    if (zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(value_0, compiler_parse_types_ParserCString(StringLiteral("std/")), 4) == 0) {
         target = compiler_parse_types_ParserCString(StringLiteral("std"));
     }
     if (target == ((void *)0)) {
@@ -823,7 +824,7 @@ compiler_package_resolve_PackageDependencyModule(ZirPackageMap* map, uint8_t* ow
             if (i <= range_last_10) for (;;) {
                 PackageDependency* edge = &(map->dependencies[i]);
                 bool value_1 = zir_foreign_compiler_package_resolve__strcmp(edge->owner, owner) == 0;
-                if (value_1 && zir_foreign_compiler_package_resolve__strncmp(edge->visible, qualified, prefix) == 0) {
+                if (value_1 && zir_encoded_foreign_cdbe50046f2f2ecc____ziran_foreign_17(edge->visible, qualified, prefix) == 0) {
                     target = edge->target;
                     break;
                 }

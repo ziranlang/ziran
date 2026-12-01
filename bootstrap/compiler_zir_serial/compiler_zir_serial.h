@@ -128,6 +128,7 @@ typedef size_t (*DescribeFields)(void*, Field*);
 #include "compiler_parse_types.h"
 #include "compiler_parse.h"
 #include "compiler_check_types.h"
+#include "compiler_foreign.h"
 #include "compiler_context_types.h"
 
 #ifdef __cplusplus

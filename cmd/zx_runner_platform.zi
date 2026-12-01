@@ -12,12 +12,11 @@
 #import "std/process_run_linux"
 #import "std/text_tools"
 using Vectors :: #import "std/vec"
+#import "compiler_foreign"
 
 #scope_file
 libc :: #system_library "libc";
-LibraryRaw :: (path: *u8, flags: s32) -> *void #foreign libc "dlopen";
 SymbolRaw :: (library: *void, name: *u8) -> *void #foreign libc "dlsym";
-CloseLibraryRaw :: (library: *void) -> s32 #foreign libc "dlclose";
 CopyRaw :: (destination: *void, source: *void, size: usize) -> *void #foreign libc "memcpy";
 Resolve :: (library: *void, slot: *void, name: string) -> bool {
     bytes: [64]u8

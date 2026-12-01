@@ -2,12 +2,9 @@
 // such as clangd how generated C is compiled. It lists a directory and
 // resolves paths through the POSIX C library.
 #import "file_linux"
+#import "compiler_foreign"
 #scope_file
 libc :: #system_library "libc";
-CcGetDirectory :: (output: *u8, capacity: u64) -> *u8 #foreign libc "getcwd";
-CcResolve :: (path: *u8, output: *u8) -> *u8 #foreign libc "realpath";
-CcAccess :: (path: *u8, mode: s32) -> s32 #foreign libc "access";
-CcGetEnvironment :: (name: *u8) -> *u8 #foreign libc "getenv";
 CcCopyDescriptor :: (source: *CcDescriptor, destination: *string,
     count: u64) -> void #foreign libc "bcopy";
 

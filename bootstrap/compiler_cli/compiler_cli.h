@@ -22,6 +22,7 @@ typedef void (*ExitHandler)(void);
 typedef int32_t (*OptionValid)(uint8_t*);
 #endif
 #include "compiler_ir.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,11 +57,6 @@ ptrdiff_t zir_foreign_compiler_cli__strtol(uint8_t* text, uint8_t** end, int32_t
 ptrdiff_t zir_foreign_compiler_cli__strtol(uint8_t* text, uint8_t** end, int32_t base) __asm__("strtol");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_cli__strchr(uint8_t* text, int32_t byte) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_cli__strchr(uint8_t* text, int32_t byte) __asm__("strchr");
-#endif
-#ifdef __APPLE__
 void* zir_foreign_compiler_cli__calloc(size_t count, size_t size) __asm__("_calloc");
 #else
 void* zir_foreign_compiler_cli__calloc(size_t count, size_t size) __asm__("calloc");
@@ -81,26 +77,6 @@ int32_t zir_foreign_compiler_cli__atexit(ExitHandler handler) __asm__("_atexit")
 int32_t zir_foreign_compiler_cli__atexit(ExitHandler handler) __asm__("atexit");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_cli__fopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_compiler_cli__fopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__fclose(void* stream) __asm__("_fclose");
-#else
-int32_t zir_foreign_compiler_cli__fclose(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__fputs(uint8_t* text, void* stream) __asm__("_fputs");
-#else
-int32_t zir_foreign_compiler_cli__fputs(uint8_t* text, void* stream) __asm__("fputs");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__fseek(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_foreign_compiler_cli__fseek(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
-#endif
-#ifdef __APPLE__
 ptrdiff_t zir_foreign_compiler_cli__ftell(void* stream) __asm__("_ftell");
 #else
 ptrdiff_t zir_foreign_compiler_cli__ftell(void* stream) __asm__("ftell");
@@ -109,11 +85,6 @@ ptrdiff_t zir_foreign_compiler_cli__ftell(void* stream) __asm__("ftell");
 size_t zir_foreign_compiler_cli__fread(void* output, size_t size, size_t count, void* stream) __asm__("_fread");
 #else
 size_t zir_foreign_compiler_cli__fread(void* output, size_t size, size_t count, void* stream) __asm__("fread");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__fgetc(void* stream) __asm__("_fgetc");
-#else
-int32_t zir_foreign_compiler_cli__fgetc(void* stream) __asm__("fgetc");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_cli__ferror(void* stream) __asm__("_ferror");
@@ -126,39 +97,9 @@ int32_t zir_foreign_compiler_cli__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcm
 int32_t zir_foreign_compiler_cli__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__strncmp(uint8_t* a, uint8_t* b, size_t count) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_cli__strncmp(uint8_t* a, uint8_t* b, size_t count) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_compiler_cli__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_cli__strlen(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_cli__strcpy(uint8_t* output, uint8_t* text) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_compiler_cli__strcpy(uint8_t* output, uint8_t* text) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_cli__strrchr(uint8_t* text, int32_t byte) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_compiler_cli__strrchr(uint8_t* text, int32_t byte) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
 void* zir_foreign_compiler_cli__memcpy(void* output, void* input, size_t count) __asm__("_memcpy");
 #else
 void* zir_foreign_compiler_cli__memcpy(void* output, void* input, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__isalpha(int32_t byte) __asm__("_isalpha");
-#else
-int32_t zir_foreign_compiler_cli__isalpha(int32_t byte) __asm__("isalpha");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__isalnum(int32_t byte) __asm__("_isalnum");
-#else
-int32_t zir_foreign_compiler_cli__isalnum(int32_t byte) __asm__("isalnum");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_cli__SetDiagnosticFormat(uint8_t* format) __asm__("_SetDiagnosticFormat");
@@ -181,11 +122,6 @@ int32_t zir_foreign_compiler_cli__DiagnosticJsonEnabled(void) __asm__("_Diagnost
 int32_t zir_foreign_compiler_cli__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
 #endif
 #ifdef __APPLE__
-void* zir_foreign_compiler_cli__StandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_compiler_cli__StandardError(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
 void zir_foreign_compiler_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
 #else
 void zir_foreign_compiler_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
@@ -194,16 +130,6 @@ void zir_foreign_compiler_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uin
 ZirSourceSpan zir_foreign_compiler_cli__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
 #else
 ZirSourceSpan zir_foreign_compiler_cli__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__CompilerHostOS(void) __asm__("_CompilerHostOS");
-#else
-int32_t zir_foreign_compiler_cli__CompilerHostOS(void) __asm__("CompilerHostOS");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__CompilerHostCPU(void) __asm__("_CompilerHostCPU");
-#else
-int32_t zir_foreign_compiler_cli__CompilerHostCPU(void) __asm__("CompilerHostCPU");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_cli__CompilerParseTargetOS(uint8_t* name, int32_t* os) __asm__("_CompilerParseTargetOS");
@@ -224,26 +150,6 @@ void zir_foreign_compiler_cli__CompilerConfigureTarget(int32_t backend, int32_t 
 int32_t zir_foreign_compiler_cli__ResolveProgramModule(ZirProgram* program, uint8_t* module) __asm__("_ResolveProgramModule");
 #else
 int32_t zir_foreign_compiler_cli__ResolveProgramModule(ZirProgram* program, uint8_t* module) __asm__("ResolveProgramModule");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__CommandPriorityAvailable(void) __asm__("_ZiranCommandPriorityAvailable");
-#else
-int32_t zir_foreign_compiler_cli__CommandPriorityAvailable(void) __asm__("ZiranCommandPriorityAvailable");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_cli__CommandPriorityGet(int32_t* error) __asm__("_ZiranCommandPriorityGet");
-#else
-int32_t zir_foreign_compiler_cli__CommandPriorityGet(int32_t* error) __asm__("ZiranCommandPriorityGet");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_cli__CommandPrioritySet(int32_t value) __asm__("_ZiranCommandPrioritySet");
-#else
-void zir_foreign_compiler_cli__CommandPrioritySet(int32_t value) __asm__("ZiranCommandPrioritySet");
-#endif
-#ifdef __APPLE__
-void zir_foreign_compiler_cli__CommandPriorityIo(int32_t value) __asm__("_ZiranCommandPriorityIo");
-#else
-void zir_foreign_compiler_cli__CommandPriorityIo(int32_t value) __asm__("ZiranCommandPriorityIo");
 #endif
 uint8_t* compiler_cli_CStr(String s);
 void compiler_cli_CommandNoteStopped(void);

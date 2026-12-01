@@ -5,18 +5,14 @@ using Parser :: #import "compiler_parse_types"
 S14 :: #import "compiler_parse_s14_types"
 Check :: #import "compiler_check_types"
 Text :: #import "compiler_text"
+#import "compiler_foreign"
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 CompilerThreadStateAddress :: () -> *CompilerThread #foreign compiler "CompilerThreadStateAddress";
-S15FlagClear :: (arg0: *void) #foreign compiler "S15FlagClear";
 S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
-S15SizeAdd :: (arg0: *void, arg1: usize) -> usize #foreign compiler "S15SizeAdd";
-S15SizeLoad :: (arg0: *void) -> usize #foreign compiler "S15SizeLoad";
-abort :: () #foreign libc "abort";
 calloc :: (__nmemb: usize, __size: usize) -> *void #foreign libc "calloc";
 free :: (__ptr: *void) #foreign libc "free";
-CompilerStandardError :: () -> *void #foreign compiler "CompilerStandardError";
 context_shared: CompilerContext = .{.{}, 0, (1), 1};
 context_next_identity: u64 = cast(u64)((2));
 

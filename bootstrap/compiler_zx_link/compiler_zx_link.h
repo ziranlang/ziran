@@ -64,6 +64,7 @@ typedef int32_t (*Order)(void*, void*);
 #endif
 #include "compiler_ir.h"
 #include "vec.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -232,44 +233,9 @@ uint8_t* zir_foreign_compiler_zx_link__memchr(uint8_t* s, int32_t c, size_t n) _
 uint8_t* zir_foreign_compiler_zx_link__memchr(uint8_t* s, int32_t c, size_t n) __asm__("memchr");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_zx_link__strlen(uint8_t* s) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_zx_link__strlen(uint8_t* s) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_zx_link__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_zx_link__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_link__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("_strncmp");
-#else
-int32_t zir_foreign_compiler_zx_link__strncmp(uint8_t* a, uint8_t* b, size_t n) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_link__strchr(uint8_t* s, int32_t c) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_zx_link__strchr(uint8_t* s, int32_t c) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_link__strrchr(uint8_t* s, int32_t c) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_compiler_zx_link__strrchr(uint8_t* s, int32_t c) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_link__strstr(uint8_t* s, uint8_t* needle) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_compiler_zx_link__strstr(uint8_t* s, uint8_t* needle) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_zx_link__strcpy(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_compiler_zx_link__strcpy(uint8_t* dst, uint8_t* src) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_zx_link__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_zx_link__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_zx_link__getenv(uint8_t* name) __asm__("_getenv");

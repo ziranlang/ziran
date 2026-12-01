@@ -11,6 +11,7 @@
 using IR :: #import "compiler_ir"
 using LIR :: #import "compiler_lowered_ir"
 using SVC :: #import "compiler_services"
+#import "compiler_foreign"
 
 #scope_file
 
@@ -22,16 +23,8 @@ realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
 free :: (memory: *void) #foreign libc "free";
 memcpy :: (destination: *void, source: *void, count: usize) -> *void #foreign libc "memcpy";
 memmove :: (destination: *void, source: *void, count: usize) -> *void #foreign libc "memmove";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-snprintf :: (buffer: *u8, size: usize, format: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
-strrchr :: (text: *u8, character: s32) -> *u8 #foreign libc "strrchr";
-strchr :: (text: *u8, character: s32) -> *u8 #foreign libc "strchr";
-strstr :: (text: *u8, part: *u8) -> *u8 #foreign libc "strstr";
-fwrite_raw :: (data: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fwrite";
-fputc_raw :: (character: s32, stream: *void) -> s32 #foreign libc "fputc";
-ferror_raw :: (stream: *void) -> s32 #foreign libc "ferror";
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, subject: *u8) #foreign compiler "Diagnostic";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8,
@@ -64,13 +57,9 @@ EvaluateCompileExpression :: (module: *IR.ZirModule, text: *u8, span: IR.ZirSour
 BoundStringConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
 BoundRealConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 CZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
-CZirSignedIntegerLiteral :: (text: *u8, value: *u64, negative: *s32) -> s32 #foreign compiler "ZirSignedIntegerLiteral";
-CDecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
 CSameTypeApplication :: (target_owner: *IR.ZirModule, target: *IR.ZirType,
                          source_owner: *IR.ZirModule, source: *IR.ZirType) -> s32 #foreign compiler "same_type_application";
-CParseDecimal :: (text: *u8, end: **u8) -> float64 #foreign compiler "ParseDecimal";
 CEnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
-CArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
 CArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 CSliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 CVectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";

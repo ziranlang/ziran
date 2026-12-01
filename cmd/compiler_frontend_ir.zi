@@ -6,33 +6,24 @@ Support :: #import "compiler_context_types"
 TypePolicy :: #import "compiler_type"
 TextPolicy :: #import "compiler_text"
 EnumPolicy :: #import "compiler_enum"
+#import "compiler_foreign"
 
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextDispose :: (context_local: *u8) #foreign compiler "CompilerContextDispose";
 CompilerContextRelease :: (context_local: *u8) #foreign compiler "CompilerContextRelease";
 CompilerContextRetain :: (context_local: *u8) #foreign compiler "CompilerContextRetain";
 CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
 CompilerCurrentStorage :: (key: s32, size: usize, destroy: CoreCallback0) -> *void #foreign compiler "CompilerCurrentStorage";
-CompilerFclose :: (file: *void) -> s32 #foreign compiler "CompilerFclose";
-CompilerFopen :: (path: *u8, mode: *u8) -> *void #foreign compiler "CompilerFopen";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
-CompilerMalloc :: (size: usize) -> *void #foreign compiler "CompilerMalloc";
 CompilerMemoryCleanup :: (pointer: *void, destroy: CoreCallback0) #foreign compiler "CompilerMemoryCleanup";
-CompilerMemoryPause :: () -> *void #foreign compiler "CompilerMemoryPause";
-CompilerMemoryRecovering :: () -> s32 #foreign compiler "CompilerMemoryRecovering";
-CompilerMemoryResume :: (memory: *void) #foreign compiler "CompilerMemoryResume";
-CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
 CompilerThreadStorage :: (thread: *Support.CompilerThread, key: s32, size: usize, destroy: CoreCallback0) -> *void #foreign compiler "CompilerThreadStorage";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
 ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
@@ -41,31 +32,17 @@ TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize
 local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
 record_field_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize) -> s32 #foreign compiler "private_check_record_field_type_at_use";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-abort :: () #foreign libc "abort";
 exit :: (__status: s32) #foreign libc "exit";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (__s: *u8, __stream: *void) -> s32 #foreign libc "fputs";
 fread :: (__ptr: *void, __size: usize, __n: usize, __stream: *void) -> usize #foreign libc "fread";
 getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 memcmp :: (__s1: *void, __s2: *void, __n: usize) -> s32 #foreign libc "memcmp";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-remove :: (__filename: *u8) -> s32 #foreign libc "remove";
-rename :: (__old: *u8, __new: *u8) -> s32 #foreign libc "rename";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strcpy :: (__dest: *u8, __src: *u8) -> *u8 #foreign libc "strcpy";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
-strrchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strrchr";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
-isdigit :: (byte: s32) -> s32 #foreign libc "isdigit";
-isspace :: (byte: s32) -> s32 #foreign libc "isspace";
-isalnum :: (byte: s32) -> s32 #foreign libc "isalnum";
 
 CoreCallback0 :: #type (a0: *void) #c_call;
 
@@ -333,7 +310,6 @@ ParserSet23 :: (p: *s64, value: s64) -> s64 { p[0] = value; return value }
 
 CompilerThreadStateAddress :: () -> *Support.CompilerThread #foreign compiler "CompilerThreadStateAddress";
 S15FlagTake :: (flag: *void) -> s32 #foreign compiler "S15FlagTake";
-S15FlagClear :: (flag: *void) #foreign compiler "S15FlagClear";
 CompilerAtomicFlagTestAndSet :: (flag: *u8) -> bool { return S15FlagTake(cast(*void)flag) != 0 }
 CompilerAtomicFlagClear :: (flag: *u8) { S15FlagClear(cast(*void)flag) }
 
@@ -425,9 +401,6 @@ same_file_bytes :: (left: *u8, right: *u8) -> s32 {
 }
 
 CompilerDirectoryOpen :: (path: *u8) -> *void #foreign compiler "CompilerDirectoryOpen";
-CompilerDirectoryNext :: (directory: *void) -> *u8 #foreign compiler "CompilerDirectoryNext";
-CompilerDirectoryClose :: (directory: *void) #foreign compiler "CompilerDirectoryClose";
-CompilerPathEntryKind :: (path: *u8) -> s32 #foreign compiler "CompilerPathEntryKind";
 
 // Only regular files can carry a marker. Hidden entries and directories
 // reached through links are skipped by the target's directory policy.

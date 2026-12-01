@@ -22,6 +22,7 @@ typedef struct TokenPair TokenPair;
 #endif
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
+#include "compiler_foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -111,54 +112,9 @@ void* zir_foreign_compiler_edit__memchr(void* data, int32_t byte, size_t count) 
 void* zir_foreign_compiler_edit__memchr(void* data, int32_t byte, size_t count) __asm__("memchr");
 #endif
 #ifdef __APPLE__
-size_t zir_foreign_compiler_edit__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_compiler_edit__strlen(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_edit__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
 #else
 int32_t zir_foreign_compiler_edit__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__strcpy(uint8_t* output, uint8_t* input) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_compiler_edit__strcpy(uint8_t* output, uint8_t* input) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__strdup(uint8_t* text) __asm__("_strdup");
-#else
-uint8_t* zir_foreign_compiler_edit__strdup(uint8_t* text) __asm__("strdup");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__strchr(uint8_t* text, int32_t byte) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_compiler_edit__strchr(uint8_t* text, int32_t byte) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__strrchr(uint8_t* text, int32_t byte) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_compiler_edit__strrchr(uint8_t* text, int32_t byte) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__strstr(uint8_t* text, uint8_t* needle) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_compiler_edit__strstr(uint8_t* text, uint8_t* needle) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__sprintf(uint8_t* output, uint8_t* format, ...) __asm__("_sprintf");
-#else
-int32_t zir_foreign_compiler_edit__sprintf(uint8_t* output, uint8_t* format, ...) __asm__("sprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_compiler_edit__snprintf(uint8_t* output, size_t capacity, uint8_t* format, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_compiler_edit__realpath(uint8_t* path, uint8_t* resolved) __asm__("_realpath");
-#else
-uint8_t* zir_foreign_compiler_edit__realpath(uint8_t* path, uint8_t* resolved) __asm__("realpath");
 #endif
 #ifdef __APPLE__
 ptrdiff_t zir_foreign_compiler_edit__pread(int32_t descriptor, void* output, size_t count, int64_t offset) __asm__("_pread");
@@ -174,31 +130,6 @@ ptrdiff_t zir_foreign_compiler_edit__write(int32_t descriptor, void* bytes, size
 int32_t zir_foreign_compiler_edit__close(int32_t descriptor) __asm__("_close");
 #else
 int32_t zir_foreign_compiler_edit__close(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__fsync(int32_t descriptor) __asm__("_fsync");
-#else
-int32_t zir_foreign_compiler_edit__fsync(int32_t descriptor) __asm__("fsync");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__fchmod(int32_t descriptor, uint32_t mode) __asm__("_fchmod");
-#else
-int32_t zir_foreign_compiler_edit__fchmod(int32_t descriptor, uint32_t mode) __asm__("fchmod");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__renameat(int32_t directory, uint8_t* from, int32_t destination_directory, uint8_t* to) __asm__("_renameat");
-#else
-int32_t zir_foreign_compiler_edit__renameat(int32_t directory, uint8_t* from, int32_t destination_directory, uint8_t* to) __asm__("renameat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__unlinkat(int32_t directory, uint8_t* name, int32_t flags) __asm__("_unlinkat");
-#else
-int32_t zir_foreign_compiler_edit__unlinkat(int32_t directory, uint8_t* name, int32_t flags) __asm__("unlinkat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__getpid(void) __asm__("_getpid");
-#else
-int32_t zir_foreign_compiler_edit__getpid(void) __asm__("getpid");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_edit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
@@ -299,46 +230,6 @@ void zir_foreign_compiler_edit__ProgramsFree(ProgramSet* set) __asm__("ProgramsF
 int32_t zir_foreign_compiler_edit__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths) __asm__("_CheckCanonicalPrograms");
 #else
 int32_t zir_foreign_compiler_edit__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths) __asm__("CheckCanonicalPrograms");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostOpenSource(uint8_t* path) __asm__("_ZiranEditHostOpenSource");
-#else
-int32_t zir_foreign_compiler_edit__EditHostOpenSource(uint8_t* path) __asm__("ZiranEditHostOpenSource");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostOpenDirectory(uint8_t* path) __asm__("_ZiranEditHostOpenDirectory");
-#else
-int32_t zir_foreign_compiler_edit__EditHostOpenDirectory(uint8_t* path) __asm__("ZiranEditHostOpenDirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostOpenSubdirectory(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostOpenSubdirectory");
-#else
-int32_t zir_foreign_compiler_edit__EditHostOpenSubdirectory(int32_t parent, uint8_t* name) __asm__("ZiranEditHostOpenSubdirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostOpenLeaf(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostOpenLeaf");
-#else
-int32_t zir_foreign_compiler_edit__EditHostOpenLeaf(int32_t parent, uint8_t* name) __asm__("ZiranEditHostOpenLeaf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostCreatePrivate(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostCreatePrivate");
-#else
-int32_t zir_foreign_compiler_edit__EditHostCreatePrivate(int32_t parent, uint8_t* name) __asm__("ZiranEditHostCreatePrivate");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostFdInfo(int32_t descriptor, int64_t* size, uint32_t* mode, int32_t* regular, uint64_t* device, uint64_t* inode) __asm__("_ZiranEditHostFdInfo");
-#else
-int32_t zir_foreign_compiler_edit__EditHostFdInfo(int32_t descriptor, int64_t* size, uint32_t* mode, int32_t* regular, uint64_t* device, uint64_t* inode) __asm__("ZiranEditHostFdInfo");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostAtInfo(int32_t directory, uint8_t* name, uint64_t* device, uint64_t* inode, uint32_t* mode, int32_t* regular, uint64_t* links, int64_t* size) __asm__("_ZiranEditHostAtInfo");
-#else
-int32_t zir_foreign_compiler_edit__EditHostAtInfo(int32_t directory, uint8_t* name, uint64_t* device, uint64_t* inode, uint32_t* mode, int32_t* regular, uint64_t* links, int64_t* size) __asm__("ZiranEditHostAtInfo");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_edit__EditHostPathIsDirectory(uint8_t* path) __asm__("_ZiranEditHostPathIsDirectory");
-#else
-int32_t zir_foreign_compiler_edit__EditHostPathIsDirectory(uint8_t* path) __asm__("ZiranEditHostPathIsDirectory");
 #endif
 uint8_t* compiler_edit_CStr(String s);
 uint8_t* compiler_edit_Raw(String s);

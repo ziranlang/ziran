@@ -3,6 +3,7 @@ IR :: #import "compiler_ir"
 Files :: #import "compiler_files"
 Store :: #import "compiler_source_store"
 using Parser :: #import "compiler_parse_types"
+#import "compiler_foreign"
 
 PackageRoot :: struct { id: *u8; path: *u8 }
 PackageModule :: struct { id: *u8; name: *u8; path: *u8; identity: [IR.ZIR_NAME_MAX]u8 }
@@ -33,18 +34,8 @@ ZirPackageMap :: struct {
 #scope_file
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerRealloc :: (memory: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
-CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
-CompilerFopen :: (path: *u8, mode: *u8) -> *void #foreign compiler "CompilerFopen";
-CompilerFclose :: (file: *void) -> s32 #foreign compiler "CompilerFclose";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
-strchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strchr";
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (left: *u8, right: *u8, length: usize) -> s32 #foreign libc "strncmp";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
-snprintf :: (out: *u8, capacity: usize, format: *u8, arguments: ..any) -> s32 #foreign libc "snprintf";
 
 next_field :: (cursor: **u8) -> *u8 {
     start := cursor[0]

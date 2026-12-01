@@ -1,3 +1,5 @@
+using Math :: #import "std/math"
+
 Tag :: enum u8 {
     Undefined;
     Null;
@@ -34,6 +36,7 @@ Context :: struct {
 Shape :: struct {
     layout: s32;
     isFunction: bool;
+    isArray: bool;
     classIdentity: u64;
     descriptors: *void;
 }
@@ -104,6 +107,10 @@ CallTarget :: #type (context: *Context, frame: *CallFrame, output: *Completion) 
 Undefined :: () -> Value { return .{} }
 Null :: () -> Value { return .{tag = .Null} }
 Number :: (value: float64) -> Value { return .{tag = .Number, number = value} }
+NumberProjection :: (value: Value) -> float64 {
+    if value.tag == .Undefined { return Math.NotANumber() }
+    return value.number
+}
 Boolean :: (value: bool) -> Value { return .{tag = .Boolean, number = ifx value then 1.0 else 0.0} }
 String :: (value: *StringData) -> Value { return .{tag = .String, reference = cast(*void)value} }
 StringRef :: (value: Value) -> *StringData { return cast(*StringData)value.reference }

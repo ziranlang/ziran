@@ -3,9 +3,16 @@ Objects :: #import "std/typescript_objects";
 Runtime :: #import "std/go_runtime";
 Platform :: #import "std/go_runtime_platform";
 
-ArrayData :: struct {
+ArrayObject :: struct {
+    object: Values.ObjectHeader;
     length: s64;
-    elements: *Values.Value;
+    entries: *ArrayEntry;
+}
+
+ArrayEntry :: struct {
+    next: *ArrayEntry;
+    key: Values.Value;
+    value: Values.Value;
 }
 
 ProgramRealm :: struct {
@@ -15,7 +22,9 @@ ProgramRealm :: struct {
     elementsLayout: s32;
     unitsLayout: s32;
     stringDataLayout: s32;
-    arrayDataLayout: s32;
+    arrayShape: Values.Shape;
+    arrayPrototype: *Values.ObjectHeader;
+    arrayEntryLayout: s32;
     rootsLayout: s32;
 }
 
@@ -170,12 +179,32 @@ InitRealm :: (context: *Values.Context, gc: *Runtime.GoContext, realm: *ProgramR
     stringProbe: Values.StringData
     stringPointers: [1]s64 = .[Offset(cast(*void)*stringProbe.units, cast(*void)*stringProbe)]
     realm.stringDataLayout = LayoutForPointers(context, cast(s64)type_info(Values.StringData).size, cast(s64)type_info(Values.StringData).align, stringPointers[:])
-    arrayProbe: ArrayData
-    arrayPointers: [1]s64 = .[Offset(cast(*void)*arrayProbe.elements, cast(*void)*arrayProbe)]
-    realm.arrayDataLayout = LayoutForPointers(context, cast(s64)type_info(ArrayData).size, cast(s64)type_info(ArrayData).align, arrayPointers[:])
+    arrayProbe: ArrayObject
+    arrayBase := cast(*void)*arrayProbe
+    arrayPointers: [5]s64 = .[
+        Offset(cast(*void)*arrayProbe.object.shape, arrayBase),
+        Offset(cast(*void)*arrayProbe.object.prototype, arrayBase),
+        Offset(cast(*void)*arrayProbe.object.properties, arrayBase),
+        Offset(cast(*void)*arrayProbe.object.privateFields, arrayBase),
+        Offset(cast(*void)*arrayProbe.entries, arrayBase),
+    ]
+    arrayLayout := LayoutForPointers(context, cast(s64)type_info(ArrayObject).size, cast(s64)type_info(ArrayObject).align, arrayPointers[:])
+    realm.arrayShape = .{layout = arrayLayout, isArray = true}
+    entryProbe: ArrayEntry
+    entryBase := cast(*void)*entryProbe
+    entryPointers: [3]s64 = .[Offset(cast(*void)*entryProbe.next, entryBase), Offset(cast(*void)*entryProbe.key.reference, entryBase), Offset(cast(*void)*entryProbe.value.reference, entryBase)]
+    realm.arrayEntryLayout = LayoutForPointers(context, cast(s64)type_info(ArrayEntry).size, cast(s64)type_info(ArrayEntry).align, entryPointers[:])
     realm.rootsLayout = Objects.RegisterValueFrame(context, 3)
-    return realm.functionShape.layout >= 0 && realm.cellLayout >= 0 && realm.elementsLayout >= 0
-        && realm.unitsLayout >= 0 && realm.stringDataLayout >= 0 && realm.arrayDataLayout >= 0 && realm.rootsLayout >= 0
+    if realm.functionShape.layout < 0 || realm.cellLayout < 0 || realm.elementsLayout < 0
+        || realm.unitsLayout < 0 || realm.stringDataLayout < 0 || realm.arrayShape.layout < 0 || realm.arrayEntryLayout < 0 || realm.rootsLayout < 0 { return false }
+    rootLayout := Objects.RegisterValueFrame(context, 1)
+    if rootLayout < 0 { return false }
+    realm.objects.prototype = Objects.NewObject(context, null)
+    Runtime.GoRootGlobal(gc, rootLayout, cast(*void)*realm.objects.prototype)
+    realm.arrayPrototype = cast(*Values.ObjectHeader)ArrayNew(context, 0).reference
+    realm.arrayPrototype.prototype = realm.objects.prototype
+    Runtime.GoRootGlobal(gc, rootLayout, cast(*void)*realm.arrayPrototype)
+    return true
 }
 
 CellNew :: (context: *Values.Context, value: Values.Value, initialized: bool) -> *Values.ValueCell {
@@ -286,59 +315,299 @@ MakeString :: (context: *Values.Context, text: string) -> Values.Value {
     return Values.String(data)
 }
 
+ObjectPrototype :: (context: *Values.Context) -> *Values.ObjectHeader { return Realm(context).objects.prototype }
+
+ArrayInstanceOf :: (context: *Values.Context, value: Values.Value) -> bool {
+    return Objects.HasPrototype(value, Realm(context).arrayPrototype)
+}
+
 ArrayNew :: (context: *Values.Context, length: s64) -> Values.Value {
-    gc := GC(context)
-    data := cast(*ArrayData)Runtime.GoNew(gc, Realm(context).arrayDataLayout)
-    if data == null { return Values.Undefined() }
-    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
-    Runtime.GoFrameSet(gc, frame, 0, cast(*void)data)
-    elements: *Values.Value = null
-    if length > 0 {
-        elements = cast(*Values.Value)Runtime.GoNewElements(gc, Realm(context).elementsLayout, length)
-        Runtime.GoFrameSet(gc, frame, cast(s64)size_of(usize), cast(*void)elements)
+    shape := *Realm(context).arrayShape
+    array := cast(*ArrayObject)Runtime.GoNew(GC(context), shape.layout)
+    array.object.shape = shape
+    array.object.prototype = Realm(context).arrayPrototype
+    array.length = length
+    return Objects.ObjectValue(*array.object)
+}
+
+ArrayLengthIndex :: (value: Values.Value) -> s64 {
+    if value.tag != .Number || !(value.number >= 0.0 && value.number <= 4294967295.0) { return -1 }
+    length := cast(s64)value.number
+    if cast(float64)length != value.number { return -1 }
+    return length
+}
+
+ArrayConstructSingleton :: (context: *Values.Context, value: Values.Value) -> Values.Value {
+    if value.tag == .Number {
+        length := ArrayLengthIndex(value)
+        if length < 0 { return Values.Undefined() }
+        return ArrayNew(context, length)
     }
-    Objects.CloseValueFrame(context, frame)
-    data.elements = elements
+    array := ArrayNew(context, 1)
+    ArraySet(context, array, Values.Number(0.0), value)
+    return array
+}
+
+ArrayIsArray :: (value: Values.Value) -> bool {
+    if value.tag != .Object { return false }
+    object := cast(*Values.ObjectHeader)value.reference
+    return object.shape.isArray
+}
+
+ArrayStorage :: (array: Values.Value) -> *ArrayObject {
+    return cast(*ArrayObject)array.reference
+}
+
+ArrayLength :: (array: Values.Value) -> s64 { return ArrayStorage(array).length }
+
+ArrayIndex :: (key: Values.Value) -> s64 {
+    if key.tag != .Number || !(key.number >= 0.0 && key.number < 4294967295.0) { return -1 }
+    index := cast(s64)key.number
+    if cast(float64)index != key.number { return -1 }
+    return index
+}
+
+ArrayEntryLink :: (data: *ArrayObject, key: Values.Value) -> **ArrayEntry {
+    link := *data.entries
+    while <<link != null {
+        other := (<<link).key
+        if Values.ScalarEqual(key, other) || key.tag == .Number && other.tag == .Number && key.number != key.number && other.number != other.number { break }
+        link = *(<<link).next
+    }
+    return link
+}
+
+ArrayLookup :: (array: Values.Value, key: Values.Value) -> Values.PropertySlot {
+    entry := <<ArrayEntryLink(ArrayStorage(array), key)
+    if entry != null { return Values.Present(entry.value) }
+    return .{}
+}
+
+ArrayGet :: (array: Values.Value, key: Values.Value) -> Values.Value { return ArrayLookup(array, key).value }
+
+ArraySet :: (context: *Values.Context, array: Values.Value, key: Values.Value, value: Values.Value) {
+    data := ArrayStorage(array)
+    link := ArrayEntryLink(data, key)
+    entry := <<link
+    if entry == null {
+        entry = cast(*ArrayEntry)AllocRooted(context, Realm(context).arrayEntryLayout, array.reference, value.reference, key.reference)
+        entry.key = key
+        entry.next = data.entries
+        data.entries = entry
+    }
+    entry.value = value
+    index := ArrayIndex(key)
+    if index >= data.length { data.length = index + 1 }
+}
+
+ArrayDelete :: (array: Values.Value, key: Values.Value) -> bool {
+    link := ArrayEntryLink(ArrayStorage(array), key)
+    if <<link != null { <<link = (<<link).next }
+    return true
+}
+
+ArrayResize :: (array: Values.Value, length: s64) {
+    data := ArrayStorage(array)
+    if length < data.length {
+        link := *data.entries
+        while <<link != null {
+            if ArrayIndex((<<link).key) >= length { <<link = (<<link).next }
+            else { link = *(<<link).next }
+        }
+    }
     data.length = length
-    header := Objects.NewObject(context, null)
-    header.properties = cast(*void)data
-    return Objects.ObjectValue(header)
 }
 
-ArrayLength :: (array: Values.Value) -> s64 {
-    data := cast(*ArrayData)(cast(*Values.ObjectHeader)array.reference).properties
-    return data.length
+ArrayAt :: (array: Values.Value, key: float64) -> Values.Value {
+    length := ArrayLength(array)
+    if key != key { return ArrayGet(array, Values.Number(0.0)) }
+    if key >= cast(float64)length || key <= -cast(float64)length - 1.0 { return Values.Undefined() }
+    index := cast(s64)key
+    if index < 0 { index += length }
+    return ArrayGet(array, Values.Number(cast(float64)index))
 }
 
-ArrayGet :: (context: *Values.Context, array: Values.Value, index: s64) -> Values.Value {
-    data := cast(*ArrayData)(cast(*Values.ObjectHeader)array.reference).properties
-    if index < 0 || index >= data.length {
-        return Values.Undefined()
+ArrayAppend :: (context: *Values.Context, array: Values.Value, value: Values.Value) -> bool {
+    data := ArrayStorage(array)
+    if data.length == 4294967295 { return false }
+    entry := cast(*ArrayEntry)AllocRooted(context, Realm(context).arrayEntryLayout, array.reference, value.reference, null)
+    entry.key = Values.Number(cast(float64)data.length)
+    entry.value = value
+    entry.next = data.entries
+    data.entries = entry
+    data.length += 1
+    return true
+}
+
+ArrayAppendHole :: (array: Values.Value) -> bool {
+    data := ArrayStorage(array)
+    if data.length == 4294967295 { return false }
+    data.length += 1
+    return true
+}
+
+ArrayAppendIterable :: (context: *Values.Context, array: Values.Value, source: Values.Value) -> bool {
+    count := ArrayLength(source)
+    if count > 4294967295 - ArrayLength(array) { return false }
+    for index: cast(s64)0..count - 1 {
+        value := ArrayGet(source, Values.Number(cast(float64)index))
+        unused ArrayAppend(context, array, value)
     }
-    return data.elements[index]
+    return true
 }
 
-ArraySet :: (array: Values.Value, index: s64, value: Values.Value) {
-    data := cast(*ArrayData)(cast(*Values.ObjectHeader)array.reference).properties
-    if index < 0 || index >= data.length { return }
-    data.elements[index] = value
+ArrayConstructIterable :: (context: *Values.Context, items: Values.Value) -> Values.Value {
+    if ArrayLength(items) != 1 { return items }
+    return ArrayConstructSingleton(context, ArrayGet(items, Values.Number(0.0)))
 }
 
-ArrayResize :: (context: *Values.Context, array: Values.Value, length: s64) {
-    gc := GC(context)
-    data := cast(*ArrayData)(cast(*Values.ObjectHeader)array.reference).properties
-    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
-    Runtime.GoFrameSet(gc, frame, 0, cast(*void)data)
-    elements := cast(*Values.Value)Runtime.GoNewElements(gc, Realm(context).elementsLayout, length)
-    Runtime.GoFrameSet(gc, frame, cast(s64)size_of(usize), cast(*void)elements)
-    copy := length
-    if copy > data.length { copy = data.length }
-    for index: cast(s64)0..copy - 1 {
-        elements[index] = data.elements[index]
+ArrayPushIterable :: (context: *Values.Context, array: Values.Value, items: Values.Value) -> s64 {
+    length := ArrayLength(array)
+    count := ArrayLength(items)
+    for index: cast(s64)0..count - 1 {
+        value := ArrayGet(items, Values.Number(cast(float64)index))
+        ArraySet(context, array, Values.Number(cast(float64)length), value)
+        length += 1
     }
-    Objects.CloseValueFrame(context, frame)
-    data.elements = elements
-    data.length = length
+    if length > 4294967295 { return -1 }
+    return length
+}
+
+ArrayPush :: (context: *Values.Context, array: Values.Value, items: *Values.Value, count: s64) -> s64 {
+    frame := Objects.OpenProcedureFrame(context, 1)
+    defer Objects.CloseValueFrame(context, frame)
+    RootPointer(context, frame, 0, cast(*void)items)
+    length := ArrayLength(array)
+    for index: cast(s64)0..count - 1 {
+        ArraySet(context, array, Values.Number(cast(float64)length), items[index])
+        length += 1
+    }
+    if length > 4294967295 { return -1 }
+    return length
+}
+
+ArrayPop :: (array: Values.Value) -> Values.Value {
+    data := ArrayStorage(array)
+    if data.length == 0 { return Values.Undefined() }
+    data.length -= 1
+    index := Values.Number(cast(float64)data.length)
+    value := ArrayGet(array, index)
+    unused ArrayDelete(array, index)
+    return value
+}
+
+ArraySearchStart :: (array: Values.Value, fromIndex: float64, reverse: bool) -> s64 {
+    length := ArrayLength(array)
+    position := ifx fromIndex != fromIndex then 0.0 else fromIndex
+    if position >= cast(float64)length { return ifx reverse then length - 1 else length }
+    if position <= -cast(float64)length - 1.0 { return ifx reverse then -1 else 0 }
+    index := cast(s64)position
+    if index < 0 { index += length }
+    return index
+}
+
+ArrayIndexOf :: (array: Values.Value, value: Values.Value, fromIndex: float64, reverse: bool) -> Values.Value {
+    start := ArraySearchStart(array, fromIndex, reverse)
+    best := ifx reverse then -1 else ArrayLength(array)
+    entry := ArrayStorage(array).entries
+    while entry != null {
+        index := ArrayIndex(entry.key)
+        inRange := ifx reverse then index >= 0 && index <= start && index > best else index >= start && index < best
+        if inRange && Values.ScalarEqual(entry.value, value) { best = index }
+        entry = entry.next
+    }
+    if best == ArrayLength(array) { best = -1 }
+    return Values.Number(cast(float64)best)
+}
+
+ArrayIncludes :: (array: Values.Value, value: Values.Value, fromIndex: float64) -> Values.Value {
+    start := ArraySearchStart(array, fromIndex, false)
+    length := ArrayLength(array)
+    present: s64 = 0
+    entry := ArrayStorage(array).entries
+    while entry != null {
+        index := ArrayIndex(entry.key)
+        if index >= start && index < length {
+            item := entry.value
+            if Values.ScalarEqual(item, value) || item.tag == .Number && value.tag == .Number && item.number != item.number && value.number != value.number {
+                return Values.Boolean(true)
+            }
+            present += 1
+        }
+        entry = entry.next
+    }
+    return Values.Boolean(value.tag == .Undefined && present < length - start)
+}
+
+ArraySlice :: (context: *Values.Context, array: Values.Value, start: Values.Value, end: Values.Value) -> Values.Value {
+    first := ArraySearchStart(array, Values.NumberProjection(start), false)
+    last := ifx end.tag == .Undefined then ArrayLength(array) else ArraySearchStart(array, Values.NumberProjection(end), false)
+    result := ArrayNew(context, ifx last > first then last - first else 0)
+    entry := ArrayStorage(array).entries
+    while entry != null {
+        index := ArrayIndex(entry.key)
+        if index >= first && index < last { ArraySet(context, result, Values.Number(cast(float64)(index - first)), entry.value) }
+        entry = entry.next
+    }
+    return result
+}
+
+ArrayVisitKind :: enum u8 {
+    Map;
+    Filter;
+    ForEach;
+    Find;
+    FindIndex;
+    Some;
+    Every;
+}
+
+ArrayVisit :: (context: *Values.Context, array: Values.Value, kind: ArrayVisitKind, callback: Values.Value, receiver: Values.Value, output: *Values.Completion) -> Values.Value {
+    output.kind = .Normal
+    length := ArrayLength(array)
+    result := Values.Undefined()
+    roots := Objects.OpenProcedureFrame(context, 1)
+    defer Objects.CloseValueFrame(context, roots)
+    if kind == .Map || kind == .Filter {
+        result = ArrayNew(context, ifx kind == .Map then length else 0)
+        unused Objects.RootValue(context, roots, 0, result)
+    }
+    visitHoles := kind == .Find || kind == .FindIndex
+    for index: cast(s64)0..length - 1 {
+        key := Values.Number(cast(float64)index)
+        slot := ArrayLookup(array, key)
+        if !slot.present && !visitHoles { continue }
+        arguments: [3]Values.Value = .[slot.value, key, array]
+        value := Invoke(context, callback, receiver, *arguments[0], 3, output)
+        if output.kind == .Throw { return Values.Undefined() }
+        if kind == .Map {
+            ArraySet(context, result, key, value)
+            continue
+        }
+        if kind == .ForEach { continue }
+        selected := Values.ScalarTruthy(value)
+        if kind == .Filter && selected {
+            unused ArrayAppend(context, result, slot.value)
+        }
+        if kind == .Find && selected { return slot.value }
+        if kind == .FindIndex && selected { return key }
+        if kind == .Some && selected { return Values.Boolean(true) }
+        if kind == .Every && !selected { return Values.Boolean(false) }
+    }
+    if kind == .Some || kind == .Every { return Values.Boolean(kind == .Every) }
+    if kind == .FindIndex { return Values.Number(-1.0) }
+    return result
+}
+
+ArrayReverse :: (array: Values.Value) -> Values.Value {
+    data := ArrayStorage(array)
+    entry := data.entries
+    while entry != null {
+        index := ArrayIndex(entry.key)
+        if index >= 0 { entry.key = Values.Number(cast(float64)(data.length - index - 1)) }
+        entry = entry.next
+    }
+    return array
 }
 
 SetProperty :: (context: *Values.Context, object: Values.Value, key: Values.Value, value: Values.Value) {

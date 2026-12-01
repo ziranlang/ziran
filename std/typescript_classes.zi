@@ -53,6 +53,7 @@ ClassIntrinsics :: struct {
     objectPrototype: *Values.ObjectHeader;
     typeErrorPrototype: *Values.ObjectHeader;
     referenceErrorPrototype: *Values.ObjectHeader;
+    rangeErrorPrototype: *Values.ObjectHeader;
 }
 
 ClassRealm :: struct {
@@ -71,11 +72,12 @@ FunctionPrototypeCall :: (context: *Values.Context, frame: *Values.CallFrame, ou
 InitializeClassRealm :: (context: *Values.Context, realm: *ClassRealm) -> bool {
     intrinsics := *realm.intrinsics
     base := cast(*void)intrinsics
-    offsets: [4]s64 = .[
+    offsets: [5]s64 = .[
         Offset(cast(*void)*intrinsics.objectPrototype, base),
         Offset(cast(*void)*intrinsics.functionPrototype, base),
         Offset(cast(*void)*intrinsics.typeErrorPrototype, base),
         Offset(cast(*void)*intrinsics.referenceErrorPrototype, base),
+        Offset(cast(*void)*intrinsics.rangeErrorPrototype, base),
     ]
     roots := Closures.LayoutForPointers(context, cast(s64)type_info(ClassIntrinsics).size,
                                        cast(s64)type_info(ClassIntrinsics).align, offsets[:])
@@ -83,13 +85,23 @@ InitializeClassRealm :: (context: *Values.Context, realm: *ClassRealm) -> bool {
     realm.privateLayout = RegisterPrivateField(context)
     if roots < 0 || realm.layout < 0 || realm.privateLayout < 0 { return false }
     Closures.RootGlobals(context, roots, base)
-    intrinsics.objectPrototype = Objects.NewObject(context, null)
+    intrinsics.objectPrototype = Closures.ObjectPrototype(context)
     prototype := Closures.MakeClosure(context, FunctionPrototypeCall, null)
     intrinsics.functionPrototype = cast(*Values.ObjectHeader)prototype.reference
     intrinsics.functionPrototype.prototype = intrinsics.objectPrototype
     intrinsics.typeErrorPrototype = Objects.NewObject(context, intrinsics.objectPrototype)
     intrinsics.referenceErrorPrototype = Objects.NewObject(context, intrinsics.objectPrototype)
+    intrinsics.rangeErrorPrototype = Objects.NewObject(context, intrinsics.objectPrototype)
+    frame := Objects.OpenProcedureFrame(context, 1)
+    defer Objects.CloseValueFrame(context, frame)
+    name := Objects.RootValue(context, frame, 0, Closures.MakeString(context, "name"))
+    text := Closures.MakeString(context, "RangeError")
+    Objects.DefineOwnDataWithAttributes(context, intrinsics.rangeErrorPrototype, Values.StringRef(name), text, .{writable = true, configurable = true})
     return true
+}
+
+ThrowArrayLength :: (context: *Values.Context, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) {
+    ThrowError(context, intrinsics.rangeErrorPrototype, site, "Invalid array length", output)
 }
 
 CallClass :: (context: *Values.Context, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) {

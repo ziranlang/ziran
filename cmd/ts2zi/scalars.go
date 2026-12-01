@@ -126,6 +126,10 @@ func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindIdentifier:
 		return l.bindingTagged(l.check.GetSymbolAtLocation(node))
+	case ast.KindCallExpression:
+		callee := node.Expression()
+		return l.numericArrays && scalarKinds(typ) == scalarNumber && !l.closureImportedCallee(callee) &&
+			(l.closureDeclaredCallee(callee) != nil || l.functionValueType(l.check.GetTypeAtLocation(callee)) || l.closureCalleeIsClosure(callee))
 	case ast.KindPropertyAccessExpression:
 		if l.classMember(node) {
 			return true
@@ -140,6 +144,9 @@ func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
 		property := l.check.GetSymbolAtLocation(node.Name())
 		return l.scalarSlot(property) || l.valueTagged(l.declaredType(property))
 	case ast.KindElementAccessExpression:
+		if l.arrayMember(node) {
+			return !l.arrayLengthAccess(node)
+		}
 		if member := l.managedMember(node); member.node != nil {
 			return true
 		}
@@ -183,6 +190,22 @@ func (l *lowerer) checkedValueType(typ *checker.Type) bool {
 
 func (l *lowerer) scalarShortCircuit(node, left, right *ast.Node, name string, keepTag bool) string {
 	value := l.scalarValue(left)
+	if l.arrayNeedsStatements(right) {
+		result := l.arrayStage(left, l.closureFrameValue(left, value))
+		test := l.scalarOperation("ScalarTruthy") + "(" + result + ")"
+		if name == "Or" {
+			test = "!" + test
+		} else if name == "Coalesce" {
+			test = l.scalarOperation("Nullish") + "(" + result + ")"
+		}
+		l.line(node, "if "+test+" {")
+		l.line(right, result+" = "+l.closureFrameValue(right, l.scalarValue(right)))
+		l.line(node, "}")
+		if keepTag {
+			return result
+		}
+		return l.scalarProjection(node, result)
+	}
 	operation := l.scalarOperation(name)
 	resultType := l.scalarOperation("Value")
 	rightValue := l.scalarValue(right)
@@ -198,7 +221,7 @@ func (l *lowerer) scalarShortCircuit(node, left, right *ast.Node, name string, k
 func (l *lowerer) scalarProjection(node *ast.Node, value string) string {
 	switch scalarKinds(l.check.GetTypeAtLocation(node)) {
 	case scalarNumber:
-		return "(" + value + ").number"
+		return l.scalarOperation("NumberProjection") + "(" + value + ")"
 	case scalarString:
 		if l.nativeText {
 			return l.fail(node, "native.string_value_bridge", "reading a JavaScript string as native text requires the managed UTF-16 bridge")
@@ -259,6 +282,12 @@ func (l *lowerer) assignment(left, right *ast.Node) string {
 	if l.classMember(left) {
 		return l.classMemberWrite(left, right)
 	}
+	if l.arrayLengthAccess(left) {
+		return l.arrayWriteLength(left, right)
+	}
+	if left.Kind == ast.KindPropertyAccessExpression && l.arrayMember(left) {
+		return l.fail(left, "array.property_write", "managed array writes require an index or the length property")
+	}
 	if left.Kind == ast.KindIdentifier {
 		symbol := l.check.GetSymbolAtLocation(left)
 		if l.closureValues {
@@ -266,8 +295,14 @@ func (l *lowerer) assignment(left, right *ast.Node) string {
 				return l.closureWrite(left, symbol, binding, l.closureArgumentValue(right))
 			}
 		}
+		if l.arrayNumberBinding(symbol) {
+			return l.assignmentTarget(left) + " = " + l.scalarValue(right)
+		}
 		if l.managedValueType(l.declaredType(symbol)) {
 			return l.assignmentTarget(left) + " = " + l.rootBinding(left, symbol, l.scalarValue(right))
+		}
+		if l.closureArrayElements(l.declaredType(symbol)) != nil {
+			return l.assignmentTarget(left) + " = " + l.closureFrameValue(left, l.scalarValue(right))
 		}
 		if l.closureValues {
 			if l.functionValueType(l.declaredType(symbol)) {

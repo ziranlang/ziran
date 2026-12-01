@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 - Narrow optional native TypeScript and TSX record fields and procedure
   parameters with `=== undefined` and `!== undefined`, or default them with
   `??`. Omission and explicit `undefined` both give an empty native option.

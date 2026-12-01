@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-01
+
 - `zi2ts --module NAME` writes a checked module as authored native
   TypeScript that `ts2zi` reads back into the same Ziran: interfaces, `const`
   constants, `NativeArray`, numeric enums, `for` loops and `nativeZero`

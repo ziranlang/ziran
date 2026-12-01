@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -31,6 +32,9 @@ type importPosition struct {
 
 type lowerer struct {
 	aliases        []emittedAlias
+	recordAliases  map[string]int
+	activeRecords  map[*ast.Symbol]bool
+	projectRecords map[*ast.Node]string
 	bodies         [][]emittedLine
 	body           *[]emittedLine
 	steps          []loopStep
@@ -55,7 +59,7 @@ type emittedLine struct {
 }
 
 type emittedAlias struct {
-	line   emittedLine
+	lines  []emittedLine
 	public bool
 }
 
@@ -104,24 +108,53 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		files = append(files, file)
 	}
 	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
+	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
+	inProgress := make(map[tspath.RootedFilePath]bool)
+	projectRecords := make(map[*ast.Node]string)
+	var lower func(*ast.SourceFile) error
+	lower = func(file *ast.SourceFile) error {
+		path := file.FileName()
+		if converted[path].Path != "" || inProgress[path] {
+			return nil
+		}
+		inProgress[path] = true
+		defer delete(inProgress, path)
+		for _, node := range file.Statements.Nodes {
+			if node.Kind != ast.KindImportDeclaration {
+				continue
+			}
+			resolution := program.GetResolvedModuleFromModuleSpecifier(file, node.AsImportDeclaration().ModuleSpecifier)
+			if from := resolution.ResolvedFileName; resolution.IsResolved() && paths[from] != "" {
+				if err := lower(program.GetSourceFile(from)); err != nil {
+					return err
+				}
+			}
+		}
+		output, err := lowerModule(ctx, program, file, paths, globals, nativeModules, rewrites, projectRecords)
+		if err != nil {
+			return err
+		}
+		converted[path] = output
+		return nil
+	}
 	outputs := make([]moduleOutput, 0, len(files))
 	for _, file := range files {
-		output, err := lowerModule(ctx, program, file, paths, globals, nativeModules, rewrites)
-		if err != nil {
+		if err := lower(file); err != nil {
 			return nil, err
 		}
-		outputs = append(outputs, output)
+		outputs = append(outputs, converted[file.FileName()])
 	}
 	return outputs, nil
 }
 
-func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeModules map[string]string, rewrites sourceRewrites) (moduleOutput, error) {
+func lowerModule(ctx context.Context, program *compiler.Program, file *ast.SourceFile, paths map[tspath.RootedFilePath]string, globals string, nativeModules map[string]string, rewrites sourceRewrites, projectRecords map[*ast.Node]string) (moduleOutput, error) {
 	output := moduleOutput{Source: file.FileName().AsString(), Path: paths[file.FileName()]}
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
 	l := lowerer{
 		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
+		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
 		globals: globals, output: &output,
 	}
 	for _, node := range file.Statements.Nodes {
@@ -131,6 +164,10 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	}
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
+			continue
+		}
+		if node.Kind == ast.KindTypeAliasDeclaration && node.Type().Kind == ast.KindTypeLiteral {
+			l.recordAlias(l.check.GetSymbolAtLocation(node.Name()), node, node)
 			continue
 		}
 		scope := "#scope_file"
@@ -153,8 +190,12 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			if alias.public {
 				scope = "#scope_export"
 			}
-			prefix.WriteString(scope + "\n" + alias.line.text + "\n")
-			lines = append(lines, alias.line.span, alias.line.span)
+			prefix.WriteString(scope + "\n")
+			lines = append(lines, alias.lines[0].span)
+			for _, line := range alias.lines {
+				prefix.WriteString(line.text + "\n")
+				lines = append(lines, line.span)
+			}
 		}
 		for index := range output.imports {
 			output.imports[index].generatedLine += len(lines)
@@ -390,6 +431,20 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 	case ast.KindTypeReference:
 		ref := node.AsTypeReferenceNode()
+		symbol := l.check.GetSymbolAtLocation(ref.TypeName)
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+			symbol = l.check.GetAliasedSymbol(symbol)
+		}
+		if decl := recordAliasDeclaration(symbol); decl != nil {
+			if ast.GetSourceFileOfNode(decl) != l.file {
+				ref := l.reference(ref.TypeName)
+				if dot := strings.LastIndexByte(ref, '.'); dot >= 0 && l.projectRecords[decl] != "" {
+					return ref[:dot+1] + l.projectRecords[decl]
+				}
+				return l.fail(node, "lower.imported_record_alias", "no checked native record declaration for this imported type alias")
+			}
+			return l.recordAlias(symbol, node, decl)
+		}
 		name := l.reference(ref.TypeName)
 		args := node.TypeArguments()
 		if len(args) == 0 {
@@ -413,8 +468,10 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 	case ast.KindFunctionType:
 		signature := l.procedureType(node)
 		alias := fmt.Sprintf("__ts_signature_%d", len(l.aliases))
-		l.aliases = append(l.aliases, emittedAlias{emittedLine{l.span(node), alias + " :: " + signature + ";"}, publicSignature(node)})
+		l.aliases = append(l.aliases, emittedAlias{[]emittedLine{{l.span(node), alias + " :: " + signature + ";"}}, publicSignature(node)})
 		return alias
+	case ast.KindTypeLiteral:
+		return l.recordType(node, publicSignature(node))
 	case ast.KindArrayType:
 		if l.globals != "" {
 			return "[]" + l.typeNode(node.AsArrayTypeNode().ElementType)
@@ -422,7 +479,7 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		return l.unsupported(node, "array_type")
 	case ast.KindTupleType:
 		elems := node.AsTupleTypeNode().Elements.Nodes
-		if l.globals == "" || len(elems) == 0 {
+		if len(elems) == 0 {
 			return l.unsupported(node, "tuple_type")
 		}
 		typeName := l.typeNode(elems[0])
@@ -470,6 +527,70 @@ func (l *lowerer) declaration(node *ast.Node) {
 	}
 }
 
+func recordAliasDeclaration(symbol *ast.Symbol) *ast.Node {
+	if symbol != nil && symbol.Flags()&ast.SymbolFlagsTypeAlias != 0 {
+		for _, decl := range symbol.Declarations() {
+			if decl.Kind == ast.KindTypeAliasDeclaration && decl.Type().Kind == ast.KindTypeLiteral &&
+				!ast.GetSourceFileOfNode(decl).IsDeclarationFile {
+				return decl
+			}
+		}
+	}
+	return nil
+}
+
+func (l *lowerer) recordAlias(symbol *ast.Symbol, use, decl *ast.Node) string {
+	if len(decl.TypeParameters()) != 0 || l.activeRecords[symbol] {
+		return l.fail(use, "lower.record_alias", "native structural record alias requires a finite, non-generic value type")
+	}
+	l.activeRecords[symbol] = true
+	name := l.recordType(decl.Type(), publicSignature(use) || publicSignature(decl))
+	delete(l.activeRecords, symbol)
+	l.projectRecords[decl] = name
+	return name
+}
+
+func (l *lowerer) recordType(node *ast.Node, public bool) string {
+	members := node.AsTypeLiteralNode().Members.Nodes
+	if len(members) == 0 {
+		return l.fail(node, "lower.empty_record", "the empty TypeScript object type has no fixed native record layout")
+	}
+	fields := make([]emittedLine, 0, len(members))
+	for _, member := range members {
+		if member.Kind != ast.KindPropertySignature || member.Type() == nil {
+			return l.unsupported(member, "record_member")
+		}
+		field := l.recordField(member)
+		fields = append(fields, emittedLine{l.span(member), field})
+	}
+	slices.SortFunc(fields, func(a, b emittedLine) int { return strings.Compare(a.text, b.text) })
+	var shape strings.Builder
+	for _, field := range fields {
+		shape.WriteString(field.text)
+		shape.WriteByte('\n')
+	}
+	name := fmt.Sprintf("__ts_record_%x", sha256.Sum256([]byte(shape.String())))
+	if index, ok := l.recordAliases[name]; ok {
+		l.aliases[index].public = l.aliases[index].public || public
+	} else {
+		span := l.span(node)
+		lines := append([]emittedLine{{span, name + " :: struct {"}}, fields...)
+		lines = append(lines, emittedLine{span, "}"})
+		l.recordAliases[name] = len(l.aliases)
+		l.aliases = append(l.aliases, emittedAlias{lines, public})
+	}
+	return name
+}
+
+func (l *lowerer) recordField(member *ast.Node) string {
+	fieldType := l.typeNode(member.Type())
+	if member.AsPropertySignatureDeclaration().PostfixToken != nil {
+		l.optionalFields = true
+		fieldType = "__ts_optional.Option(" + fieldType + ")"
+	}
+	return l.name(member.Name()) + ": " + fieldType
+}
+
 func (l *lowerer) record(node *ast.Node) {
 	decl := node.AsInterfaceDeclaration()
 	if decl.HeritageClauses != nil {
@@ -495,12 +616,7 @@ func (l *lowerer) record(node *ast.Node) {
 			l.unsupported(member, "record_member")
 			return
 		}
-		fieldType := l.typeNode(member.Type())
-		if member.AsPropertySignatureDeclaration().PostfixToken != nil {
-			l.optionalFields = true
-			fieldType = "__ts_optional.Option(" + fieldType + ")"
-		}
-		l.line(member, l.name(member.Name())+": "+fieldType)
+		l.line(member, l.recordField(member))
 	}
 	l.line(node, "}")
 }

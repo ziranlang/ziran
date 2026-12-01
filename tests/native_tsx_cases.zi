@@ -188,6 +188,8 @@ ZI
 
 TSX_LOGIC :: #string TS
 export interface Box<T> { other: T; }
+export type Point = { value: number; shift?: number };
+export function PointValue(point: Point): number { return point.value + (point.shift ?? 1); }
 export function Wrapped(): Box<number> { return {other: 9}; }
 function HalfImpl(value: number): number { return value / 2; }
 export function Half(value: number): number { return HalfImpl(value); }
@@ -280,6 +282,8 @@ interface Box<T> { local: T; }
 interface Model { local: number; }
 interface GenericFrame { slot: s32; }
 type Factory = (value: number) => Holder<number>;
+type Point = { value: number; shift?: number };
+function PointValue(point: { shift?: number; value: number }): number { return point.value + (point.shift ?? 1); }
 function Echo(props: Props): number { return props.value + (props.other ?? 0); }
 function Tail(props: EmptyProps): string { return "tail"; }
 function Parts(props: PartsProps): s32 { return Domain.Parts(props.children); }
@@ -361,6 +365,10 @@ export function main(): s32 {
     if (Domain.WithDefaults(s32(2)) !== s32(9) || Domain.WithDefaults(s32(2), s32(3)) !== s32(5)) { return s32(26); }
     if (GenericProps.Read({model: snapshot, props: snapshot}) !== snapshot.value * 2) { return s32(27); }
     if ((<GenericProps.Read model={snapshot} props={{value: 1}}/>) !== snapshot.value + 1) { return s32(50); }
+    const point: Point = {value: 4};
+    const imported: ImportedPoint = {value: 4};
+    const qualified: Logic.Point = imported;
+    if (PointValue(point) !== 5 || Logic.PointValue(qualified) !== 5) { return s32(52); }
     let genericBox: Domain.Box<number> = Domain.Wrapped();
     if (Domain.InspectBox(genericBox) !== 6) { return s32(28); }
     const recordDelta: s64 = s64(8);
@@ -475,7 +483,7 @@ export function main(): s32 {
     Domain.Report();
     return s32(Divide(value) - 21);
 }
-import { Half as Divide } from "logic";
+import { Half as Divide, type Point as ImportedPoint } from "logic";
 import * as Logic from "logic";
 TSX
 

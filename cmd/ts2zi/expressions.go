@@ -43,25 +43,38 @@ func (l *lowerer) expression(node *ast.Node) string {
 		return l.unsupported(node, "type_assertion")
 	case ast.KindPropertyAccessExpression:
 		p := node.AsPropertyAccessExpression()
-		if p.QuestionDotToken != nil || l.globals == "" && p.Expression.Kind != ast.KindIdentifier {
+		if p.QuestionDotToken != nil {
 			return l.unsupported(node, "property_access")
 		}
-		if l.globals == "" && l.imports[l.check.GetSymbolAtLocation(p.Expression)] == "" {
+		property := l.check.GetSymbolAtLocation(node.Name())
+		if l.globals == "" && !authoredRecordField(property) && l.imports[l.check.GetSymbolAtLocation(p.Expression)] == "" {
 			return l.unsupported(node, "property_access")
 		}
-		if authoredOptionalField(l.check.GetSymbolAtLocation(node.Name())) {
+		if authoredOptionalField(property) {
 			return l.fail(node, "optional.field", "use a typed nullish-coalescing expression to read an optional native record field")
 		}
 		return l.expression(p.Expression) + "." + l.name(node.Name())
 	case ast.KindElementAccessExpression:
-		if l.globals == "" || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+		if node.Flags&ast.NodeFlagsOptionalChain != 0 {
 			return l.unsupported(node, "element_access")
 		}
 		e := node.AsElementAccessExpression()
+		if e.ArgumentExpression.Kind == ast.KindNumericLiteral && l.check.GetTypeAtLocation(e.Expression).IsTupleType() {
+			index, err := strconv.ParseUint(e.ArgumentExpression.Text(), 10, 64)
+			if err == nil {
+				return l.expression(e.Expression) + "[" + strconv.FormatUint(index, 10) + "]"
+			}
+		}
+		if l.globals == "" {
+			return l.unsupported(node, "element_access")
+		}
 		return l.expression(e.Expression) + "[" + l.expression(e.ArgumentExpression) + "]"
 	case ast.KindArrayLiteralExpression:
 		if l.globals == "" {
-			return l.unsupported(node, "array_identity")
+			typ := l.check.GetContextualType(node, 0)
+			if typ == nil || !typ.IsTupleType() {
+				return l.unsupported(node, "array_identity")
+			}
 		}
 		var values []string
 		for _, element := range node.Elements() {
@@ -106,7 +119,19 @@ func (l *lowerer) expression(node *ast.Node) string {
 		return l.procedureLiteral(node)
 	case ast.KindObjectLiteralExpression:
 		if l.globals == "" {
-			return l.unsupported(node, "object_identity")
+			typ := l.check.GetContextualType(node, 0)
+			if typ == nil {
+				return l.unsupported(node, "object_identity")
+			}
+			fields := l.check.GetPropertiesOfType(typ)
+			if len(fields) == 0 {
+				return l.unsupported(node, "object_identity")
+			}
+			for _, field := range fields {
+				if !authoredRecordField(field) {
+					return l.unsupported(node, "object_identity")
+				}
+			}
 		}
 		return l.recordValue(node)
 	default:
@@ -305,7 +330,11 @@ func (l *lowerer) recordValue(node *ast.Node) string {
 }
 
 func authoredOptionalField(symbol *ast.Symbol) bool {
-	if symbol == nil || symbol.Flags()&ast.SymbolFlagsOptional == 0 {
+	return symbol != nil && symbol.Flags()&ast.SymbolFlagsOptional != 0 && authoredRecordField(symbol)
+}
+
+func authoredRecordField(symbol *ast.Symbol) bool {
+	if symbol == nil {
 		return false
 	}
 	for _, declaration := range symbol.Declarations() {

@@ -256,22 +256,31 @@ TypeScriptPairArtifacts :: (test: *NativeTest, tools: string, root: string, save
     unused NativeRun(test, optimize[:])
 }
 
-TypeScriptPairBehavior :: (test: *NativeTest, root: string) -> NativeCommand {
+TypeScriptPairBehavior :: (test: *NativeTest, root: string, code: string) -> NativeCommand {
     source := CheckPath(root, "app.zi")
-    unused NativeWrite(test, source, #string ZIRAN
+    unused NativeWrite(test, source, code)
+    std := CheckPath(test.repo, "std")
+    run := string.[test.ziran, "run", "--target=c", "--root", root, "--module-path", std, "--entry", "app:main", source]
+    return NativeInvoke(test, run[:])
+}
+
+TypeScriptScalarDriver :: #string ZIRAN
 S :: #import "scalar"
 main :: () -> s32 {
     print("% %\n", S.Calculate(6.0, -4.0), S.Calculate(-4.0, 3.0))
     return 0
 }
 ZIRAN
-    )
-    std := CheckPath(test.repo, "std")
-    run := string.[test.ziran, "run", "--target=c", "--root", root, "--module-path", std, "--entry", "app:main", source]
-    return NativeInvoke(test, run[:])
+
+TypeScriptPairCase :: struct {
+    name: string
+    source: string
+    native: string
+    recovered: string
+    node: string
 }
 
-TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
+TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string, fixture: TypeScriptPairCase) -> s32 {
     work := TextDetach(CreateTemporaryDirectory(test.work, "scalar-pair-"))
     if !NativeAssert(test, work != "", "cannot create TypeScript pair directory") { return 1 }
     defer { unused RemoveTree(work) }
@@ -284,12 +293,11 @@ TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string
     std := CheckPath(test.repo, "std")
     js := CheckPath(work, "js")
     driver := CheckPath(work, "driver.cjs")
-    unused NativeWrite(test, CheckPath(original, "scalar.zi"),
-        "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n")
+    unused NativeWrite(test, CheckPath(original, "scalar.zi"), fixture.source)
     unused NativeWrite(test, config, "{\"compilerOptions\":{\"target\":\"es2022\",\"module\":\"commonjs\",\"strict\":true},\"files\":[\"scalar.ts\"]}\n")
-    unused NativeWrite(test, driver, "const {Calculate} = require('./js/scalar.js');\nconsole.log(Calculate(6,-4), Calculate(-4,3));\n")
+    unused NativeWrite(test, driver, fixture.node)
     tool := CheckPath(tools, "zi2ts")
-    exported := string.[tool, "--root", original, "--module-path", std, "--export", "scalar:Calculate", "-o", ts, CheckPath(original, "scalar.zi")]
+    exported := string.[tool, "--root", original, "--module-path", std, "--export", "scalar:Calculate", "--roundtrip", "-o", ts, CheckPath(original, "scalar.zi")]
     converted := string.[ts2zi, "-project", config, "-out", first, "-ziran", test.ziran, "-module-path", std]
     unused NativeRun(test, exported[:])
     before := NativeRead(test, ts)
@@ -299,13 +307,13 @@ TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string
     if test.failed { return 1 }
     node := string.["node", driver]
     observed := NativeInvoke(test, node[:])
-    expected := TypeScriptPairBehavior(test, original)
-    recovered := TypeScriptPairBehavior(test, first)
+    expected := TypeScriptPairBehavior(test, original, fixture.native)
+    recovered := TypeScriptPairBehavior(test, first, fixture.recovered)
     if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && observed.code == 0 &&
         expected.output == recovered.output && expected.output == observed.output,
-        "scalar TypeScript pair changed the original behavior") { return 1 }
+        CheckConcat(fixture.name, " TypeScript pair changed the original behavior")) { return 1 }
     exported[2] = first
-    exported[9] = CheckPath(first, "scalar.zi")
+    exported[10] = CheckPath(first, "scalar.zi")
     unused NativeRun(test, exported[:])
     if !NativeAssert(test, before != "" && before == NativeRead(test, ts), "second export changed the TypeScript source") { return 1 }
     converted[4] = second
@@ -325,9 +333,75 @@ TypeScriptPair :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string
         lowered := CheckHash(optimized)
         if index == 0 { zir_hash = checked; lir_hash = lowered }
         if !NativeAssert(test, checked != "" && lowered != "" && checked == zir_hash && lowered == lir_hash &&
-            original_source == NativeRead(test, CheckPath(root, "scalar.zi")), "scalar pair source or IR differs across passes") { return 1 }
+            original_source == NativeRead(test, CheckPath(root, "scalar.zi")), CheckConcat(fixture.name, " pair source or IR differs across passes")) { return 1 }
     }
-    print("zi2ts and ts2zi scalar pair passed semantic equivalence, source and IR fixpoint, and deterministic checked and optimized IR\n")
+    print("zi2ts and ts2zi % pair passed semantic equivalence, source and IR fixpoint, and deterministic checked and optimized IR\n", fixture.name)
+    return 0
+}
+
+TypeScriptAggregateSource :: #string ZIRAN
+#scope_export
+Rows :: struct { values: [2]float64 }
+Result :: struct { left: Rows; right: Rows; total: float64 }
+Calculate :: (row: Rows) -> Result {
+    total := row.values[0] + row.values[1]
+    return .{left = row, right = row, total = total}
+}
+ZIRAN
+
+TypeScriptAggregateNative :: #string ZIRAN
+S :: #import "scalar"
+main :: () -> s32 {
+    values: [2]float64 = .[3, 6]
+    row: S.Rows = .{values = values}
+    result := S.Calculate(row)
+    result.left.values[0] = 11
+    print("% % % %\n", row.values[0], result.left.values[0], result.right.values[0], result.total)
+    return 0
+}
+ZIRAN
+
+TypeScriptAggregateRecovered :: #string ZIRAN
+S :: #import "scalar"
+main :: () -> s32 {
+    values: [2]float64 = .[3, 6]
+    result := S.Calculate(.{field0000000000 = values})
+    result.field0000000000.field0000000000[0] = 11
+    print("% % % %\n", values[0], result.field0000000000.field0000000000[0], result.field0000000001.field0000000000[0], result.field0000000002)
+    return 0
+}
+ZIRAN
+
+TypeScriptAggregateNode :: #string JS
+const {Calculate} = require('./js/scalar.js');
+const input = {field0000000000: [3, 6]};
+const result = Calculate(input);
+result.field0000000000.field0000000000[0] = 11;
+console.log(input.field0000000000[0], result.field0000000000.field0000000000[0],
+    result.field0000000001.field0000000000[0], result.field0000000002);
+JS
+
+TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
+    scalar := TypeScriptPairCase.{
+        "scalar", "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n",
+        TypeScriptScalarDriver, TypeScriptScalarDriver,
+        "const {Calculate} = require('./js/scalar.js');\nconsole.log(Calculate(6,-4), Calculate(-4,3));\n"
+    }
+    aggregate := TypeScriptPairCase.{
+        "record and fixed array", TypeScriptAggregateSource, TypeScriptAggregateNative, TypeScriptAggregateRecovered, TypeScriptAggregateNode
+    }
+    if TypeScriptPair(test, tools, tsgo, ts2zi, scalar) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, aggregate) != 0 { return 1 }
+    source := CheckPath(test.work, "wide.zi")
+    output := CheckPath(test.work, "wide.ts")
+    unused NativeWrite(test, source, "#scope_export\nWide :: (value: s64) -> s64 { return value }\n")
+    rejected := string.[CheckPath(tools, "zi2ts"), "--roundtrip", "--diagnostics=json", "--root", test.work,
+        "--export", "wide:Wide", "-o", output, source]
+    missing := string.["test", "!", "-e", output]
+    result := NativeInvoke(test, rejected[:])
+    if !NativeAssert(test, result.code != 0 && TextContains(result.error, "zir_ts.roundtrip") &&
+        TextContains(result.error, "value_type") && NativeInvoke(test, missing[:]).code == 0,
+        "pair gate did not report the fixed-width integer exclusion") { return 1 }
+    print("zi2ts pair excludes native-width integer exports with zir_ts.roundtrip (value_type)\n")
     return 0
 }
 
@@ -374,7 +448,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     defer NativeCleanup(*test)
     tools := TextDetach(TextCopy(PathParent(test.ziran)))
-    if argc > 4 { return TypeScriptPair(*test, tools, TextFromCString(argv[3]), TextFromCString(argv[4])) }
+    if argc > 4 { return TypeScriptPairGate(*test, tools, TextFromCString(argv[3]), TextFromCString(argv[4])) }
     cases := ParityCases(test.repo)
     if argc > 3 { return TypeScriptParity(*test, tools, TextFromCString(argv[3]), *cases) }
     wasm_modules: s64

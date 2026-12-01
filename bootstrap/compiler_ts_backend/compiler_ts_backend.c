@@ -81,6 +81,20 @@ static bool compiler_ts_backend_RegionFits(RegionPlan* plan, int64_t start, int6
 static void compiler_ts_backend_RegionDispatch(Emitter* out, LirFunction* function, RegionPlan* plan, int64_t start, int64_t last) ZIRAN_MAYBE_UNUSED;
 static void compiler_ts_backend_Region(Emitter* out, LirFunction* function, RegionPlan* plan, int64_t start, int64_t last, bool loop) ZIRAN_MAYBE_UNUSED;
 static bool compiler_ts_backend_ScalarFunction(Emitter* out, LirFunction* function) ZIRAN_MAYBE_UNUSED;
+static int64_t compiler_ts_backend_DirectArity(LirType type) ZIRAN_MAYBE_UNUSED;
+static bool compiler_ts_backend_DirectType(Emitter* out, int32_t id, int64_t depth) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_EmitType(Emitter* out, int32_t id) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_DirectFieldName(Emitter* out, int64_t index) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_DirectTypes(Emitter* out) ZIRAN_MAYBE_UNUSED;
+static bool compiler_ts_backend_DirectDefinitions(DirectPlan* plan, LirFunction* function) ZIRAN_MAYBE_UNUSED;
+static int64_t compiler_ts_backend_DirectMember(Emitter* out, DirectPlan* plan, LirFunction* function, LirInstruction* instruction) ZIRAN_MAYBE_UNUSED;
+static String compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function) ZIRAN_MAYBE_UNUSED;
+static DirectFieldValue compiler_ts_backend_DirectField(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, int64_t index) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_ts_backend_DirectAccess(Emitter* out, LirType type, int64_t index) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_DirectAggregate(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_DirectLeaf(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, Slice path, DirectPath* prefix, bool emit) ZIRAN_MAYBE_UNUSED;
+static int64_t compiler_ts_backend_DirectReturn(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, int32_t type, Slice path, int64_t depth, int64_t* next) ZIRAN_MAYBE_UNUSED;
+static void compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* function) ZIRAN_MAYBE_UNUSED;
 static bool compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id) ZIRAN_MAYBE_UNUSED;
 static bool compiler_ts_backend_SignatureMatches(LirType type, LirFunction* function) ZIRAN_MAYBE_UNUSED;
 static bool compiler_ts_backend_CallTargets(LirProgram* program, Slice starts, __type_03c9bb6e22816916* targets) ZIRAN_MAYBE_UNUSED;
@@ -168,13 +182,19 @@ compiler_ts_backend_Value(Emitter* out, int32_t id)
 {
     Emitter* value_0 = out;
     String value_1 = StringLiteral("v");
-    int64_t value_2 = (int64_t)(id);
+    int64_t value_2 = (int64_t)(out->direct_values).length;
+    int64_t value_3 = 0;
+    if (value_2 == 0LL) {
+        value_3 = (int64_t)(id);
+    } else {
+        value_3 = ((int64_t *)(out->direct_values).data)[id];
+    }
     {
-        Emitter* value_4 = value_0;
-        String value_5 = value_1;
-        int64_t value_6 = value_2;
-        compiler_ts_backend_Put(value_4, value_5);
-        compiler_ts_backend_Number(value_4, value_6);
+        Emitter* value_5 = value_0;
+        String value_6 = value_1;
+        int64_t value_7 = value_3;
+        compiler_ts_backend_Put(value_5, value_6);
+        compiler_ts_backend_Number(value_5, value_7);
     }
 }
 
@@ -337,13 +357,19 @@ compiler_ts_backend_BigValue(Emitter* out, LirFunction* function, int32_t id)
         Emitter* value_3 = value_0;
         int32_t value_4 = value_1;
         String value_5 = StringLiteral("v");
-        int64_t value_6 = (int64_t)(value_4);
+        int64_t value_6 = (int64_t)(value_3->direct_values).length;
+        int64_t value_7 = 0;
+        if (value_6 == 0LL) {
+            value_7 = (int64_t)(value_4);
+        } else {
+            value_7 = ((int64_t *)(value_3->direct_values).data)[value_4];
+        }
         {
-            Emitter* value_8 = value_3;
-            String value_9 = value_5;
-            int64_t value_10 = value_6;
-            compiler_ts_backend_Put(value_8, value_9);
-            compiler_ts_backend_Number(value_8, value_10);
+            Emitter* value_9 = value_3;
+            String value_10 = value_5;
+            int64_t value_11 = value_7;
+            compiler_ts_backend_Put(value_9, value_10);
+            compiler_ts_backend_Number(value_9, value_11);
         }
     }
     if (narrow) {
@@ -501,13 +527,19 @@ compiler_ts_backend_StoreValue(Emitter* out, LirType type, int32_t id)
         Emitter* value_3 = value_0;
         int32_t value_4 = value_1;
         String value_5 = StringLiteral("v");
-        int64_t value_6 = (int64_t)(value_4);
+        int64_t value_6 = (int64_t)(value_3->direct_values).length;
+        int64_t value_7 = 0;
+        if (value_6 == 0LL) {
+            value_7 = (int64_t)(value_4);
+        } else {
+            value_7 = ((int64_t *)(value_3->direct_values).data)[value_4];
+        }
         {
-            Emitter* value_8 = value_3;
-            String value_9 = value_5;
-            int64_t value_10 = value_6;
-            compiler_ts_backend_Put(value_8, value_9);
-            compiler_ts_backend_Number(value_8, value_10);
+            Emitter* value_9 = value_3;
+            String value_10 = value_5;
+            int64_t value_11 = value_7;
+            compiler_ts_backend_Put(value_9, value_10);
+            compiler_ts_backend_Number(value_9, value_11);
         }
     }
     compiler_ts_backend_StoreSuffix(out, type);
@@ -522,13 +554,19 @@ compiler_ts_backend_StoreAt(Emitter* out, int32_t slot, int64_t part, int64_t si
         Emitter* value_2 = value_0;
         int32_t value_3 = slot;
         String value_4 = StringLiteral("v");
-        int64_t value_5 = (int64_t)(value_3);
+        int64_t value_5 = (int64_t)(value_2->direct_values).length;
+        int64_t value_6 = 0;
+        if (value_5 == 0LL) {
+            value_6 = (int64_t)(value_3);
+        } else {
+            value_6 = ((int64_t *)(value_2->direct_values).data)[value_3];
+        }
         {
-            Emitter* value_7 = value_2;
-            String value_8 = value_4;
-            int64_t value_9 = value_5;
-            compiler_ts_backend_Put(value_7, value_8);
-            compiler_ts_backend_Number(value_7, value_9);
+            Emitter* value_8 = value_2;
+            String value_9 = value_4;
+            int64_t value_10 = value_6;
+            compiler_ts_backend_Put(value_8, value_9);
+            compiler_ts_backend_Number(value_8, value_10);
         }
     }
     compiler_ts_backend_Put(out, StringLiteral(".subarray("));
@@ -668,30 +706,44 @@ compiler_ts_backend_Binary(Emitter* out, LirFunction* function, LirInstruction* 
             {
                 Emitter* value_8 = value_3;
                 int32_t value_9 = value_5;
-                compiler_ts_backend_Name(value_8, StringLiteral("v"), (int64_t)(value_9));
+                int64_t value_10 = (int64_t)(value_8->direct_values).length;
+                int64_t value_11 = 0;
+                if (value_10 == 0LL) {
+                    value_11 = (int64_t)(value_9);
+                } else {
+                    value_11 = ((int64_t *)(value_8->direct_values).data)[value_9];
+                }
+                compiler_ts_backend_Name(value_8, StringLiteral("v"), value_11);
             }
             if (value_6) {
                 compiler_ts_backend_Put(value_3, StringLiteral(")"));
             }
         }
         compiler_ts_backend_Put(out, operator);
-        Emitter* value_10 = out;
-        LirFunction* value_11 = function;
+        Emitter* value_12 = out;
+        LirFunction* value_13 = function;
         {
-            Emitter* value_13 = value_10;
-            LirFunction* value_14 = value_11;
-            int32_t value_15 = second;
-            bool value_16 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_13->program->types).data)[((int32_t *)(value_14->values).data)[value_15]]), StringLiteral("bigint"));
-            if (value_16) {
-                compiler_ts_backend_Put(value_13, StringLiteral("BigInt("));
+            Emitter* value_15 = value_12;
+            LirFunction* value_16 = value_13;
+            int32_t value_17 = second;
+            bool value_18 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_15->program->types).data)[((int32_t *)(value_16->values).data)[value_17]]), StringLiteral("bigint"));
+            if (value_18) {
+                compiler_ts_backend_Put(value_15, StringLiteral("BigInt("));
             }
             {
-                Emitter* value_18 = value_13;
-                int32_t value_19 = value_15;
-                compiler_ts_backend_Name(value_18, StringLiteral("v"), (int64_t)(value_19));
+                Emitter* value_20 = value_15;
+                int32_t value_21 = value_17;
+                int64_t value_22 = (int64_t)(value_20->direct_values).length;
+                int64_t value_23 = 0;
+                if (value_22 == 0LL) {
+                    value_23 = (int64_t)(value_21);
+                } else {
+                    value_23 = ((int64_t *)(value_20->direct_values).data)[value_21];
+                }
+                compiler_ts_backend_Name(value_20, StringLiteral("v"), value_23);
             }
-            if (value_16) {
-                compiler_ts_backend_Put(value_13, StringLiteral(")"));
+            if (value_18) {
+                compiler_ts_backend_Put(value_15, StringLiteral(")"));
             }
         }
         compiler_ts_backend_CloseInt(out, type);
@@ -700,68 +752,92 @@ compiler_ts_backend_Binary(Emitter* out, LirFunction* function, LirInstruction* 
         if (round) {
             compiler_ts_backend_Put(out, StringLiteral("Math.fround("));
         }
-        if (((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[first]]).kind)) == ((LirTypeKind)(2))) {
+        if (!out->direct && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[first]]).kind)) == ((LirTypeKind)(2))) {
             compiler_ts_backend_Put(out, StringLiteral("Boolean("));
-            Emitter* value_20 = out;
+            Emitter* value_24 = out;
             {
-                Emitter* value_22 = value_20;
-                int32_t value_23 = first;
-                String value_24 = StringLiteral("v");
-                int64_t value_25 = (int64_t)(value_23);
+                Emitter* value_26 = value_24;
+                int32_t value_27 = first;
+                String value_28 = StringLiteral("v");
+                int64_t value_29 = (int64_t)(value_26->direct_values).length;
+                int64_t value_30 = 0;
+                if (value_29 == 0LL) {
+                    value_30 = (int64_t)(value_27);
+                } else {
+                    value_30 = ((int64_t *)(value_26->direct_values).data)[value_27];
+                }
                 {
-                    Emitter* value_27 = value_22;
-                    String value_28 = value_24;
-                    int64_t value_29 = value_25;
-                    compiler_ts_backend_Put(value_27, value_28);
-                    compiler_ts_backend_Number(value_27, value_29);
+                    Emitter* value_32 = value_26;
+                    String value_33 = value_28;
+                    int64_t value_34 = value_30;
+                    compiler_ts_backend_Put(value_32, value_33);
+                    compiler_ts_backend_Number(value_32, value_34);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(")"));
             compiler_ts_backend_Put(out, operator);
             compiler_ts_backend_Put(out, StringLiteral("Boolean("));
-            Emitter* value_30 = out;
+            Emitter* value_35 = out;
             {
-                Emitter* value_32 = value_30;
-                int32_t value_33 = second;
-                String value_34 = StringLiteral("v");
-                int64_t value_35 = (int64_t)(value_33);
+                Emitter* value_37 = value_35;
+                int32_t value_38 = second;
+                String value_39 = StringLiteral("v");
+                int64_t value_40 = (int64_t)(value_37->direct_values).length;
+                int64_t value_41 = 0;
+                if (value_40 == 0LL) {
+                    value_41 = (int64_t)(value_38);
+                } else {
+                    value_41 = ((int64_t *)(value_37->direct_values).data)[value_38];
+                }
                 {
-                    Emitter* value_37 = value_32;
-                    String value_38 = value_34;
-                    int64_t value_39 = value_35;
-                    compiler_ts_backend_Put(value_37, value_38);
-                    compiler_ts_backend_Number(value_37, value_39);
+                    Emitter* value_43 = value_37;
+                    String value_44 = value_39;
+                    int64_t value_45 = value_41;
+                    compiler_ts_backend_Put(value_43, value_44);
+                    compiler_ts_backend_Number(value_43, value_45);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(")"));
         } else {
-            Emitter* value_40 = out;
+            Emitter* value_46 = out;
             {
-                Emitter* value_42 = value_40;
-                int32_t value_43 = first;
-                String value_44 = StringLiteral("v");
-                int64_t value_45 = (int64_t)(value_43);
+                Emitter* value_48 = value_46;
+                int32_t value_49 = first;
+                String value_50 = StringLiteral("v");
+                int64_t value_51 = (int64_t)(value_48->direct_values).length;
+                int64_t value_52 = 0;
+                if (value_51 == 0LL) {
+                    value_52 = (int64_t)(value_49);
+                } else {
+                    value_52 = ((int64_t *)(value_48->direct_values).data)[value_49];
+                }
                 {
-                    Emitter* value_47 = value_42;
-                    String value_48 = value_44;
-                    int64_t value_49 = value_45;
-                    compiler_ts_backend_Put(value_47, value_48);
-                    compiler_ts_backend_Number(value_47, value_49);
+                    Emitter* value_54 = value_48;
+                    String value_55 = value_50;
+                    int64_t value_56 = value_52;
+                    compiler_ts_backend_Put(value_54, value_55);
+                    compiler_ts_backend_Number(value_54, value_56);
                 }
             }
             compiler_ts_backend_Put(out, operator);
-            Emitter* value_50 = out;
+            Emitter* value_57 = out;
             {
-                Emitter* value_52 = value_50;
-                int32_t value_53 = second;
-                String value_54 = StringLiteral("v");
-                int64_t value_55 = (int64_t)(value_53);
+                Emitter* value_59 = value_57;
+                int32_t value_60 = second;
+                String value_61 = StringLiteral("v");
+                int64_t value_62 = (int64_t)(value_59->direct_values).length;
+                int64_t value_63 = 0;
+                if (value_62 == 0LL) {
+                    value_63 = (int64_t)(value_60);
+                } else {
+                    value_63 = ((int64_t *)(value_59->direct_values).data)[value_60];
+                }
                 {
-                    Emitter* value_57 = value_52;
-                    String value_58 = value_54;
-                    int64_t value_59 = value_55;
-                    compiler_ts_backend_Put(value_57, value_58);
-                    compiler_ts_backend_Number(value_57, value_59);
+                    Emitter* value_65 = value_59;
+                    String value_66 = value_61;
+                    int64_t value_67 = value_63;
+                    compiler_ts_backend_Put(value_65, value_66);
+                    compiler_ts_backend_Number(value_65, value_67);
                 }
             }
         }
@@ -791,120 +867,152 @@ compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, Lir
                 Emitter* value_4 = value_1;
                 int32_t value_5 = value_2;
                 String value_6 = StringLiteral("v");
-                int64_t value_7 = (int64_t)(value_5);
+                int64_t value_7 = (int64_t)(value_4->direct_values).length;
+                int64_t value_8 = 0;
+                if (value_7 == 0LL) {
+                    value_8 = (int64_t)(value_5);
+                } else {
+                    value_8 = ((int64_t *)(value_4->direct_values).data)[value_5];
+                }
                 {
-                    Emitter* value_9 = value_4;
-                    String value_10 = value_6;
-                    int64_t value_11 = value_7;
-                    compiler_ts_backend_Put(value_9, value_10);
-                    compiler_ts_backend_Number(value_9, value_11);
+                    Emitter* value_10 = value_4;
+                    String value_11 = value_6;
+                    int64_t value_12 = value_8;
+                    compiler_ts_backend_Put(value_10, value_11);
+                    compiler_ts_backend_Number(value_10, value_12);
                 }
             }
             if (bits) {
-                String value_12 = StringView(NULL, 0);
-                if (source.bits == 32) {
-                    value_12 = StringLiteral(", true)");
-                } else {
-                    value_12 = StringLiteral(", false)");
-                }
-                compiler_ts_backend_Put(out, value_12);
-            } else {
-                compiler_ts_backend_Put(out, StringLiteral(", "));
-                compiler_ts_backend_Number(out, (int64_t)(result.bits));
                 String value_13 = StringView(NULL, 0);
-                if (result.is_signed) {
+                if (source.bits == 32) {
                     value_13 = StringLiteral(", true)");
                 } else {
                     value_13 = StringLiteral(", false)");
                 }
                 compiler_ts_backend_Put(out, value_13);
+            } else {
+                compiler_ts_backend_Put(out, StringLiteral(", "));
+                compiler_ts_backend_Number(out, (int64_t)(result.bits));
+                String value_14 = StringView(NULL, 0);
+                if (result.is_signed) {
+                    value_14 = StringLiteral(", true)");
+                } else {
+                    value_14 = StringLiteral(", false)");
+                }
+                compiler_ts_backend_Put(out, value_14);
             }
         } else {
-            Emitter* value_14 = out;
-            LirFunction* value_15 = function;
-            int32_t value_16 = id;
+            Emitter* value_15 = out;
+            LirFunction* value_16 = function;
+            int32_t value_17 = id;
             {
-                Emitter* value_18 = value_14;
-                LirFunction* value_19 = value_15;
-                int32_t value_20 = value_16;
-                bool value_21 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_18->program->types).data)[((int32_t *)(value_19->values).data)[value_20]]), StringLiteral("bigint"));
-                if (value_21) {
-                    compiler_ts_backend_Put(value_18, StringLiteral("BigInt("));
+                Emitter* value_19 = value_15;
+                LirFunction* value_20 = value_16;
+                int32_t value_21 = value_17;
+                bool value_22 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_19->program->types).data)[((int32_t *)(value_20->values).data)[value_21]]), StringLiteral("bigint"));
+                if (value_22) {
+                    compiler_ts_backend_Put(value_19, StringLiteral("BigInt("));
                 }
                 {
-                    Emitter* value_23 = value_18;
-                    int32_t value_24 = value_20;
-                    compiler_ts_backend_Name(value_23, StringLiteral("v"), (int64_t)(value_24));
+                    Emitter* value_24 = value_19;
+                    int32_t value_25 = value_21;
+                    int64_t value_26 = (int64_t)(value_24->direct_values).length;
+                    int64_t value_27 = 0;
+                    if (value_26 == 0LL) {
+                        value_27 = (int64_t)(value_25);
+                    } else {
+                        value_27 = ((int64_t *)(value_24->direct_values).data)[value_25];
+                    }
+                    compiler_ts_backend_Name(value_24, StringLiteral("v"), value_27);
                 }
-                if (value_21) {
-                    compiler_ts_backend_Put(value_18, StringLiteral(")"));
+                if (value_22) {
+                    compiler_ts_backend_Put(value_19, StringLiteral(")"));
                 }
             }
         }
         compiler_ts_backend_CloseInt(out, result);
     } else if (((LirTypeKind)(result.kind)) == ((LirTypeKind)(2))) {
         compiler_ts_backend_Put(out, StringLiteral("Boolean("));
-        Emitter* value_25 = out;
-        int32_t value_26 = id;
+        Emitter* value_28 = out;
+        int32_t value_29 = id;
         {
-            Emitter* value_28 = value_25;
-            int32_t value_29 = value_26;
-            String value_30 = StringLiteral("v");
-            int64_t value_31 = (int64_t)(value_29);
+            Emitter* value_31 = value_28;
+            int32_t value_32 = value_29;
+            String value_33 = StringLiteral("v");
+            int64_t value_34 = (int64_t)(value_31->direct_values).length;
+            int64_t value_35 = 0;
+            if (value_34 == 0LL) {
+                value_35 = (int64_t)(value_32);
+            } else {
+                value_35 = ((int64_t *)(value_31->direct_values).data)[value_32];
+            }
             {
-                Emitter* value_33 = value_28;
-                String value_34 = value_30;
-                int64_t value_35 = value_31;
-                compiler_ts_backend_Put(value_33, value_34);
-                compiler_ts_backend_Number(value_33, value_35);
+                Emitter* value_37 = value_31;
+                String value_38 = value_33;
+                int64_t value_39 = value_35;
+                compiler_ts_backend_Put(value_37, value_38);
+                compiler_ts_backend_Number(value_37, value_39);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
     } else if (((LirTypeKind)(result.kind)) == ((LirTypeKind)(4))) {
         if (bits && ((LirTypeKind)(source.kind)) == ((LirTypeKind)(3))) {
             compiler_ts_backend_Put(out, StringLiteral("ziFloatFromBits("));
-            Emitter* value_36 = out;
-            LirFunction* value_37 = function;
-            int32_t value_38 = id;
+            Emitter* value_40 = out;
+            LirFunction* value_41 = function;
+            int32_t value_42 = id;
             {
-                Emitter* value_40 = value_36;
-                LirFunction* value_41 = value_37;
-                int32_t value_42 = value_38;
-                bool value_43 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_40->program->types).data)[((int32_t *)(value_41->values).data)[value_42]]), StringLiteral("bigint"));
-                if (value_43) {
-                    compiler_ts_backend_Put(value_40, StringLiteral("BigInt("));
+                Emitter* value_44 = value_40;
+                LirFunction* value_45 = value_41;
+                int32_t value_46 = value_42;
+                bool value_47 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_44->program->types).data)[((int32_t *)(value_45->values).data)[value_46]]), StringLiteral("bigint"));
+                if (value_47) {
+                    compiler_ts_backend_Put(value_44, StringLiteral("BigInt("));
                 }
                 {
-                    Emitter* value_45 = value_40;
-                    int32_t value_46 = value_42;
-                    compiler_ts_backend_Name(value_45, StringLiteral("v"), (int64_t)(value_46));
+                    Emitter* value_49 = value_44;
+                    int32_t value_50 = value_46;
+                    int64_t value_51 = (int64_t)(value_49->direct_values).length;
+                    int64_t value_52 = 0;
+                    if (value_51 == 0LL) {
+                        value_52 = (int64_t)(value_50);
+                    } else {
+                        value_52 = ((int64_t *)(value_49->direct_values).data)[value_50];
+                    }
+                    compiler_ts_backend_Name(value_49, StringLiteral("v"), value_52);
                 }
-                if (value_43) {
-                    compiler_ts_backend_Put(value_40, StringLiteral(")"));
+                if (value_47) {
+                    compiler_ts_backend_Put(value_44, StringLiteral(")"));
                 }
             }
-            String value_47 = StringView(NULL, 0);
+            String value_53 = StringView(NULL, 0);
             if (result.bits == 32) {
-                value_47 = StringLiteral(", true)");
+                value_53 = StringLiteral(", true)");
             } else {
-                value_47 = StringLiteral(", false)");
+                value_53 = StringLiteral(", false)");
             }
-            compiler_ts_backend_Put(out, value_47);
+            compiler_ts_backend_Put(out, value_53);
         } else if (result.bits == 32 && ((LirTypeKind)(source.kind)) == ((LirTypeKind)(3)) && source.bits == 64) {
             compiler_ts_backend_Put(out, StringLiteral("ziIntToF32("));
-            Emitter* value_48 = out;
-            int32_t value_49 = id;
+            Emitter* value_54 = out;
+            int32_t value_55 = id;
             {
-                Emitter* value_51 = value_48;
-                int32_t value_52 = value_49;
-                String value_53 = StringLiteral("v");
-                int64_t value_54 = (int64_t)(value_52);
+                Emitter* value_57 = value_54;
+                int32_t value_58 = value_55;
+                String value_59 = StringLiteral("v");
+                int64_t value_60 = (int64_t)(value_57->direct_values).length;
+                int64_t value_61 = 0;
+                if (value_60 == 0LL) {
+                    value_61 = (int64_t)(value_58);
+                } else {
+                    value_61 = ((int64_t *)(value_57->direct_values).data)[value_58];
+                }
                 {
-                    Emitter* value_56 = value_51;
-                    String value_57 = value_53;
-                    int64_t value_58 = value_54;
-                    compiler_ts_backend_Put(value_56, value_57);
-                    compiler_ts_backend_Number(value_56, value_58);
+                    Emitter* value_63 = value_57;
+                    String value_64 = value_59;
+                    int64_t value_65 = value_61;
+                    compiler_ts_backend_Put(value_63, value_64);
+                    compiler_ts_backend_Number(value_63, value_65);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(")"));
@@ -913,49 +1021,62 @@ compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, Lir
                 compiler_ts_backend_Put(out, StringLiteral("Math.fround("));
             }
             compiler_ts_backend_Put(out, StringLiteral("Number("));
-            Emitter* value_59 = out;
-            int32_t value_60 = id;
+            Emitter* value_66 = out;
+            int32_t value_67 = id;
             {
-                Emitter* value_62 = value_59;
-                int32_t value_63 = value_60;
-                String value_64 = StringLiteral("v");
-                int64_t value_65 = (int64_t)(value_63);
+                Emitter* value_69 = value_66;
+                int32_t value_70 = value_67;
+                String value_71 = StringLiteral("v");
+                int64_t value_72 = (int64_t)(value_69->direct_values).length;
+                int64_t value_73 = 0;
+                if (value_72 == 0LL) {
+                    value_73 = (int64_t)(value_70);
+                } else {
+                    value_73 = ((int64_t *)(value_69->direct_values).data)[value_70];
+                }
                 {
-                    Emitter* value_67 = value_62;
-                    String value_68 = value_64;
-                    int64_t value_69 = value_65;
-                    compiler_ts_backend_Put(value_67, value_68);
-                    compiler_ts_backend_Number(value_67, value_69);
+                    Emitter* value_75 = value_69;
+                    String value_76 = value_71;
+                    int64_t value_77 = value_73;
+                    compiler_ts_backend_Put(value_75, value_76);
+                    compiler_ts_backend_Number(value_75, value_77);
                 }
             }
-            String value_70 = StringView(NULL, 0);
+            String value_78 = StringView(NULL, 0);
             if (result.bits == 32) {
-                value_70 = StringLiteral("))");
+                value_78 = StringLiteral("))");
             } else {
-                value_70 = StringLiteral(")");
+                value_78 = StringLiteral(")");
             }
-            compiler_ts_backend_Put(out, value_70);
+            compiler_ts_backend_Put(out, value_78);
         }
     } else {
         compiler_ts_backend_Put(out, StringLiteral("BigInt.asUintN(64, "));
-        Emitter* value_71 = out;
-        LirFunction* value_72 = function;
-        int32_t value_73 = id;
+        Emitter* value_79 = out;
+        LirFunction* value_80 = function;
+        int32_t value_81 = id;
         {
-            Emitter* value_75 = value_71;
-            LirFunction* value_76 = value_72;
-            int32_t value_77 = value_73;
-            bool value_78 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_75->program->types).data)[((int32_t *)(value_76->values).data)[value_77]]), StringLiteral("bigint"));
-            if (value_78) {
-                compiler_ts_backend_Put(value_75, StringLiteral("BigInt("));
+            Emitter* value_83 = value_79;
+            LirFunction* value_84 = value_80;
+            int32_t value_85 = value_81;
+            bool value_86 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_83->program->types).data)[((int32_t *)(value_84->values).data)[value_85]]), StringLiteral("bigint"));
+            if (value_86) {
+                compiler_ts_backend_Put(value_83, StringLiteral("BigInt("));
             }
             {
-                Emitter* value_80 = value_75;
-                int32_t value_81 = value_77;
-                compiler_ts_backend_Name(value_80, StringLiteral("v"), (int64_t)(value_81));
+                Emitter* value_88 = value_83;
+                int32_t value_89 = value_85;
+                int64_t value_90 = (int64_t)(value_88->direct_values).length;
+                int64_t value_91 = 0;
+                if (value_90 == 0LL) {
+                    value_91 = (int64_t)(value_89);
+                } else {
+                    value_91 = ((int64_t *)(value_88->direct_values).data)[value_89];
+                }
+                compiler_ts_backend_Name(value_88, StringLiteral("v"), value_91);
             }
-            if (value_78) {
-                compiler_ts_backend_Put(value_75, StringLiteral(")"));
+            if (value_86) {
+                compiler_ts_backend_Put(value_83, StringLiteral(")"));
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
@@ -995,7 +1116,14 @@ compiler_ts_backend_AggregateMember(Emitter* out, LirFunction* function, LirInst
             {
                 Emitter* value_18 = value_13;
                 int32_t value_19 = value_15;
-                compiler_ts_backend_Name(value_18, StringLiteral("v"), (int64_t)(value_19));
+                int64_t value_20 = (int64_t)(value_18->direct_values).length;
+                int64_t value_21 = 0;
+                if (value_20 == 0LL) {
+                    value_21 = (int64_t)(value_19);
+                } else {
+                    value_21 = ((int64_t *)(value_18->direct_values).data)[value_19];
+                }
+                compiler_ts_backend_Name(value_18, StringLiteral("v"), value_21);
             }
             if (value_16) {
                 compiler_ts_backend_Put(value_13, StringLiteral(")"));
@@ -1004,15 +1132,15 @@ compiler_ts_backend_AggregateMember(Emitter* out, LirFunction* function, LirInst
         compiler_ts_backend_Put(out, StringLiteral(", "));
         compiler_ts_backend_Big(out, (uint64_t)(array.count));
         compiler_ts_backend_Put(out, StringLiteral(", "));
-        Emitter* value_20 = out;
-        int32_t value_21 = array.element;
-        int64_t value_22 = 0;
+        Emitter* value_22 = out;
+        int32_t value_23 = array.element;
+        int64_t value_24 = 0;
         {
-            Emitter* value_24 = value_20;
-            int32_t value_25 = value_21;
-            value_22 = compiler_lowered_ir_LirTypeSize(*(value_24->program), value_25, 0LL);
+            Emitter* value_26 = value_22;
+            int32_t value_27 = value_23;
+            value_24 = compiler_lowered_ir_LirTypeSize(*(value_26->program), value_27, 0LL);
         }
-        compiler_ts_backend_Number(out, value_22);
+        compiler_ts_backend_Number(out, value_24);
         compiler_ts_backend_Put(out, StringLiteral(")"));
     }
 }
@@ -1032,39 +1160,51 @@ compiler_ts_backend_Edge(Emitter* out, LirFunction* function, LirEdge edge, Slic
                 Emitter* value_3 = value_0;
                 int32_t value_4 = value_1;
                 String value_5 = StringLiteral("v");
-                int64_t value_6 = (int64_t)(value_4);
+                int64_t value_6 = (int64_t)(value_3->direct_values).length;
+                int64_t value_7 = 0;
+                if (value_6 == 0LL) {
+                    value_7 = (int64_t)(value_4);
+                } else {
+                    value_7 = ((int64_t *)(value_3->direct_values).data)[value_4];
+                }
                 {
-                    Emitter* value_8 = value_3;
-                    String value_9 = value_5;
-                    int64_t value_10 = value_6;
-                    compiler_ts_backend_Put(value_8, value_9);
-                    compiler_ts_backend_Number(value_8, value_10);
+                    Emitter* value_9 = value_3;
+                    String value_10 = value_5;
+                    int64_t value_11 = value_7;
+                    compiler_ts_backend_Put(value_9, value_10);
+                    compiler_ts_backend_Number(value_9, value_11);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(", "));
         }
         compiler_ts_backend_Put(out, StringLiteral("] = ["));
         {
-            Slice value_11 = edge.arguments;
-            Slice loop_view_9 = value_11;
+            Slice value_12 = edge.arguments;
+            Slice loop_view_9 = value_12;
             int64_t loop_count_9 = (int64_t)(loop_view_9).length;
             int64_t loop_cursor_9 = 0LL;
             while (loop_cursor_9 < loop_count_9) {
                 int64_t loop_index_9 = loop_cursor_9;
                 int32_t id = ((int32_t *)(loop_view_9).data)[loop_index_9];
-                Emitter* value_12 = out;
-                int32_t value_13 = id;
+                Emitter* value_13 = out;
+                int32_t value_14 = id;
                 {
-                    Emitter* value_15 = value_12;
-                    int32_t value_16 = value_13;
-                    String value_17 = StringLiteral("v");
-                    int64_t value_18 = (int64_t)(value_16);
+                    Emitter* value_16 = value_13;
+                    int32_t value_17 = value_14;
+                    String value_18 = StringLiteral("v");
+                    int64_t value_19 = (int64_t)(value_16->direct_values).length;
+                    int64_t value_20 = 0;
+                    if (value_19 == 0LL) {
+                        value_20 = (int64_t)(value_17);
+                    } else {
+                        value_20 = ((int64_t *)(value_16->direct_values).data)[value_17];
+                    }
                     {
-                        Emitter* value_20 = value_15;
-                        String value_21 = value_17;
-                        int64_t value_22 = value_18;
-                        compiler_ts_backend_Put(value_20, value_21);
-                        compiler_ts_backend_Number(value_20, value_22);
+                        Emitter* value_22 = value_16;
+                        String value_23 = value_18;
+                        int64_t value_24 = value_20;
+                        compiler_ts_backend_Put(value_22, value_23);
+                        compiler_ts_backend_Number(value_22, value_24);
                     }
                 }
                 compiler_ts_backend_Put(out, StringLiteral(", "));
@@ -1074,46 +1214,46 @@ compiler_ts_backend_Edge(Emitter* out, LirFunction* function, LirEdge edge, Slic
         compiler_ts_backend_Put(out, StringLiteral("]; "));
     }
     int64_t target = ((int64_t *)(positions).data)[edge.block];
-    int64_t value_23 = out->dispatch_start;
-    bool value_24 = target >= value_23;
-    if (value_24) {
-        int64_t value_25 = out->dispatch_end;
-        value_24 = (target <= value_25);
+    int64_t value_25 = out->dispatch_start;
+    bool value_26 = target >= value_25;
+    if (value_26) {
+        int64_t value_27 = out->dispatch_end;
+        value_26 = (target <= value_27);
     }
-    if (value_24) {
-        Emitter* value_26 = out;
-        String value_27 = StringLiteral("regionBlock = ");
+    if (value_26) {
+        Emitter* value_28 = out;
+        String value_29 = StringLiteral("regionBlock = ");
         {
-            Emitter* value_29 = value_26;
-            String value_30 = value_27;
-            int64_t value_31 = target;
-            compiler_ts_backend_Put(value_29, value_30);
-            compiler_ts_backend_Number(value_29, value_31);
+            Emitter* value_31 = value_28;
+            String value_32 = value_29;
+            int64_t value_33 = target;
+            compiler_ts_backend_Put(value_31, value_32);
+            compiler_ts_backend_Number(value_31, value_33);
         }
-        Emitter* value_32 = out;
-        String value_33 = StringLiteral("; continue region");
-        int64_t value_34 = out->dispatch_start;
+        Emitter* value_34 = out;
+        String value_35 = StringLiteral("; continue region");
+        int64_t value_36 = out->dispatch_start;
         {
-            Emitter* value_36 = value_32;
-            String value_37 = value_33;
-            int64_t value_38 = value_34;
-            compiler_ts_backend_Put(value_36, value_37);
-            compiler_ts_backend_Number(value_36, value_38);
+            Emitter* value_38 = value_34;
+            String value_39 = value_35;
+            int64_t value_40 = value_36;
+            compiler_ts_backend_Put(value_38, value_39);
+            compiler_ts_backend_Number(value_38, value_40);
         }
     } else {
-        Emitter* value_39 = out;
-        String value_40 = StringView(NULL, 0);
+        Emitter* value_41 = out;
+        String value_42 = StringView(NULL, 0);
         if (target <= at) {
-            value_40 = StringLiteral("continue loop");
+            value_42 = StringLiteral("continue loop");
         } else {
-            value_40 = StringLiteral("break block");
+            value_42 = StringLiteral("break block");
         }
         {
-            Emitter* value_42 = value_39;
-            String value_43 = value_40;
-            int64_t value_44 = target;
-            compiler_ts_backend_Put(value_42, value_43);
-            compiler_ts_backend_Number(value_42, value_44);
+            Emitter* value_44 = value_41;
+            String value_45 = value_42;
+            int64_t value_46 = target;
+            compiler_ts_backend_Put(value_44, value_45);
+            compiler_ts_backend_Number(value_44, value_46);
         }
     }
     compiler_ts_backend_Put(out, StringLiteral(";\n"));
@@ -1208,13 +1348,19 @@ compiler_ts_backend_Call(Emitter* out, LirFunction* function, LirInstruction* in
                 Emitter* value_33 = value_30;
                 int32_t value_34 = value_31;
                 String value_35 = StringLiteral("v");
-                int64_t value_36 = (int64_t)(value_34);
+                int64_t value_36 = (int64_t)(value_33->direct_values).length;
+                int64_t value_37 = 0;
+                if (value_36 == 0LL) {
+                    value_37 = (int64_t)(value_34);
+                } else {
+                    value_37 = ((int64_t *)(value_33->direct_values).data)[value_34];
+                }
                 {
-                    Emitter* value_38 = value_33;
-                    String value_39 = value_35;
-                    int64_t value_40 = value_36;
-                    compiler_ts_backend_Put(value_38, value_39);
-                    compiler_ts_backend_Number(value_38, value_40);
+                    Emitter* value_39 = value_33;
+                    String value_40 = value_35;
+                    int64_t value_41 = value_37;
+                    compiler_ts_backend_Put(value_39, value_40);
+                    compiler_ts_backend_Number(value_39, value_41);
                 }
             }
             loop_cursor_12 = (int64_t)((uint64_t)loop_cursor_12 + UINT64_C(1));
@@ -1225,9 +1371,9 @@ compiler_ts_backend_Call(Emitter* out, LirFunction* function, LirInstruction* in
         compiler_ts_backend_Put(out, StringLiteral(")"));
         if (out->yielding && instruction->result >= 0) {
             compiler_ts_backend_Put(out, StringLiteral(" as "));
-            Emitter* value_41 = out;
-            String value_42 = compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction->result]]);
-            compiler_ts_backend_Put(value_41, value_42);
+            Emitter* value_42 = out;
+            String value_43 = compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction->result]]);
+            compiler_ts_backend_Put(value_42, value_43);
         }
     }
 }
@@ -1262,28 +1408,34 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             Emitter* value_3 = value_1;
             int32_t value_4 = first;
             String value_5 = StringLiteral("v");
-            int64_t value_6 = (int64_t)(value_4);
+            int64_t value_6 = (int64_t)(value_3->direct_values).length;
+            int64_t value_7 = 0;
+            if (value_6 == 0LL) {
+                value_7 = (int64_t)(value_4);
+            } else {
+                value_7 = ((int64_t *)(value_3->direct_values).data)[value_4];
+            }
             {
-                Emitter* value_8 = value_3;
-                String value_9 = value_5;
-                int64_t value_10 = value_6;
-                compiler_ts_backend_Put(value_8, value_9);
-                compiler_ts_backend_Number(value_8, value_10);
+                Emitter* value_9 = value_3;
+                String value_10 = value_5;
+                int64_t value_11 = value_7;
+                compiler_ts_backend_Put(value_9, value_10);
+                compiler_ts_backend_Number(value_9, value_11);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(") {\n"));
-        int64_t* value_11 = &(out->depth);
-        (*value_11) = (int64_t)((uint64_t)((*value_11)) + UINT64_C(1));
-        compiler_ts_backend_Edge(out, function, ((LirEdge *)(instruction->edges).data)[0], positions, at);
         int64_t* value_12 = &(out->depth);
-        (*value_12) = (int64_t)((uint64_t)((*value_12)) - UINT64_C(1));
+        (*value_12) = (int64_t)((uint64_t)((*value_12)) + UINT64_C(1));
+        compiler_ts_backend_Edge(out, function, ((LirEdge *)(instruction->edges).data)[0], positions, at);
+        int64_t* value_13 = &(out->depth);
+        (*value_13) = (int64_t)((uint64_t)((*value_13)) - UINT64_C(1));
         compiler_ts_backend_Indent(out);
         compiler_ts_backend_Put(out, StringLiteral("} else {\n"));
-        int64_t* value_13 = &(out->depth);
-        (*value_13) = (int64_t)((uint64_t)((*value_13)) + UINT64_C(1));
-        compiler_ts_backend_Edge(out, function, ((LirEdge *)(instruction->edges).data)[1], positions, at);
         int64_t* value_14 = &(out->depth);
-        (*value_14) = (int64_t)((uint64_t)((*value_14)) - UINT64_C(1));
+        (*value_14) = (int64_t)((uint64_t)((*value_14)) + UINT64_C(1));
+        compiler_ts_backend_Edge(out, function, ((LirEdge *)(instruction->edges).data)[1], positions, at);
+        int64_t* value_15 = &(out->depth);
+        (*value_15) = (int64_t)((uint64_t)((*value_15)) - UINT64_C(1));
         compiler_ts_backend_Indent(out);
         compiler_ts_backend_Put(out, StringLiteral("}\n"));
         return;
@@ -1292,25 +1444,30 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         if (out->linear) {
             compiler_ts_backend_Put(out, StringLiteral("const "));
         }
-        Emitter* value_15 = out;
-        int32_t value_16 = instruction->result;
+        Emitter* value_16 = out;
+        int32_t value_17 = instruction->result;
         {
-            Emitter* value_18 = value_15;
-            int32_t value_19 = value_16;
-            String value_20 = StringLiteral("v");
-            int64_t value_21 = (int64_t)(value_19);
+            Emitter* value_19 = value_16;
+            int32_t value_20 = value_17;
+            String value_21 = StringLiteral("v");
+            int64_t value_22 = (int64_t)(value_19->direct_values).length;
+            int64_t value_23 = 0;
+            if (value_22 == 0LL) {
+                value_23 = (int64_t)(value_20);
+            } else {
+                value_23 = ((int64_t *)(value_19->direct_values).data)[value_20];
+            }
             {
-                Emitter* value_23 = value_18;
-                String value_24 = value_20;
-                int64_t value_25 = value_21;
-                compiler_ts_backend_Put(value_23, value_24);
-                compiler_ts_backend_Number(value_23, value_25);
+                Emitter* value_25 = value_19;
+                String value_26 = value_21;
+                int64_t value_27 = value_23;
+                compiler_ts_backend_Put(value_25, value_26);
+                compiler_ts_backend_Number(value_25, value_27);
             }
         }
         if (out->linear) {
             compiler_ts_backend_Put(out, StringLiteral(": "));
-            Emitter* value_26 = out;
-            compiler_ts_backend_Put(value_26, compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[result]));
+            compiler_ts_backend_EmitType(out, result);
         }
         compiler_ts_backend_Put(out, StringLiteral(" = "));
     }
@@ -1322,15 +1479,15 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     } else if (op == ((LirOp)(2))) {
         compiler_ts_backend_Put(out, StringLiteral("0n"));
     } else if (op == ((LirOp)(3))) {
-        Emitter* value_27 = out;
-        String value_28 = StringLiteral("ziGlobal");
-        int64_t value_29 = (int64_t)(instruction->symbol);
+        Emitter* value_28 = out;
+        String value_29 = StringLiteral("ziGlobal");
+        int64_t value_30 = (int64_t)(instruction->symbol);
         {
-            Emitter* value_31 = value_27;
-            String value_32 = value_28;
-            int64_t value_33 = value_29;
-            compiler_ts_backend_Put(value_31, value_32);
-            compiler_ts_backend_Number(value_31, value_33);
+            Emitter* value_32 = value_28;
+            String value_33 = value_29;
+            int64_t value_34 = value_30;
+            compiler_ts_backend_Put(value_32, value_33);
+            compiler_ts_backend_Number(value_32, value_34);
         }
     } else if (op == ((LirOp)(4))) {
         compiler_ts_backend_Big(out, (uint64_t)((uint64_t)(instruction->symbol) + UINT64_C(1)));
@@ -1338,47 +1495,60 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         LirType type = ((LirType *)(out->program->types).data)[result];
         if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
             compiler_ts_backend_OpenInt(out, type);
-            String value_34 = StringView(NULL, 0);
+            String value_35 = StringView(NULL, 0);
             if (op == ((LirOp)(10))) {
-                value_34 = StringLiteral("-");
+                value_35 = StringLiteral("-");
             } else {
-                value_34 = StringLiteral("~");
+                value_35 = StringLiteral("~");
             }
-            compiler_ts_backend_Put(out, value_34);
-            Emitter* value_35 = out;
-            LirFunction* value_36 = function;
+            compiler_ts_backend_Put(out, value_35);
+            Emitter* value_36 = out;
+            LirFunction* value_37 = function;
             {
-                Emitter* value_38 = value_35;
-                LirFunction* value_39 = value_36;
-                int32_t value_40 = first;
-                bool value_41 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_38->program->types).data)[((int32_t *)(value_39->values).data)[value_40]]), StringLiteral("bigint"));
-                if (value_41) {
-                    compiler_ts_backend_Put(value_38, StringLiteral("BigInt("));
+                Emitter* value_39 = value_36;
+                LirFunction* value_40 = value_37;
+                int32_t value_41 = first;
+                bool value_42 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_39->program->types).data)[((int32_t *)(value_40->values).data)[value_41]]), StringLiteral("bigint"));
+                if (value_42) {
+                    compiler_ts_backend_Put(value_39, StringLiteral("BigInt("));
                 }
                 {
-                    Emitter* value_43 = value_38;
-                    int32_t value_44 = value_40;
-                    compiler_ts_backend_Name(value_43, StringLiteral("v"), (int64_t)(value_44));
+                    Emitter* value_44 = value_39;
+                    int32_t value_45 = value_41;
+                    int64_t value_46 = (int64_t)(value_44->direct_values).length;
+                    int64_t value_47 = 0;
+                    if (value_46 == 0LL) {
+                        value_47 = (int64_t)(value_45);
+                    } else {
+                        value_47 = ((int64_t *)(value_44->direct_values).data)[value_45];
+                    }
+                    compiler_ts_backend_Name(value_44, StringLiteral("v"), value_47);
                 }
-                if (value_41) {
-                    compiler_ts_backend_Put(value_38, StringLiteral(")"));
+                if (value_42) {
+                    compiler_ts_backend_Put(value_39, StringLiteral(")"));
                 }
             }
             compiler_ts_backend_CloseInt(out, type);
         } else {
             compiler_ts_backend_Put(out, StringLiteral("-"));
-            Emitter* value_45 = out;
+            Emitter* value_48 = out;
             {
-                Emitter* value_47 = value_45;
-                int32_t value_48 = first;
-                String value_49 = StringLiteral("v");
-                int64_t value_50 = (int64_t)(value_48);
+                Emitter* value_50 = value_48;
+                int32_t value_51 = first;
+                String value_52 = StringLiteral("v");
+                int64_t value_53 = (int64_t)(value_50->direct_values).length;
+                int64_t value_54 = 0;
+                if (value_53 == 0LL) {
+                    value_54 = (int64_t)(value_51);
+                } else {
+                    value_54 = ((int64_t *)(value_50->direct_values).data)[value_51];
+                }
                 {
-                    Emitter* value_52 = value_47;
-                    String value_53 = value_49;
-                    int64_t value_54 = value_50;
-                    compiler_ts_backend_Put(value_52, value_53);
-                    compiler_ts_backend_Number(value_52, value_54);
+                    Emitter* value_56 = value_50;
+                    String value_57 = value_52;
+                    int64_t value_58 = value_54;
+                    compiler_ts_backend_Put(value_56, value_57);
+                    compiler_ts_backend_Number(value_56, value_58);
                 }
             }
         }
@@ -1386,70 +1556,90 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         LirType type = ((LirType *)(out->program->types).data)[result];
         compiler_ts_backend_OpenInt(out, type);
         compiler_ts_backend_Put(out, StringLiteral("ziShift("));
-        Emitter* value_55 = out;
-        LirFunction* value_56 = function;
+        Emitter* value_59 = out;
+        LirFunction* value_60 = function;
         {
-            Emitter* value_58 = value_55;
-            LirFunction* value_59 = value_56;
-            int32_t value_60 = first;
-            bool value_61 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_58->program->types).data)[((int32_t *)(value_59->values).data)[value_60]]), StringLiteral("bigint"));
-            if (value_61) {
-                compiler_ts_backend_Put(value_58, StringLiteral("BigInt("));
+            Emitter* value_62 = value_59;
+            LirFunction* value_63 = value_60;
+            int32_t value_64 = first;
+            bool value_65 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_62->program->types).data)[((int32_t *)(value_63->values).data)[value_64]]), StringLiteral("bigint"));
+            if (value_65) {
+                compiler_ts_backend_Put(value_62, StringLiteral("BigInt("));
             }
             {
-                Emitter* value_63 = value_58;
-                int32_t value_64 = value_60;
-                compiler_ts_backend_Name(value_63, StringLiteral("v"), (int64_t)(value_64));
+                Emitter* value_67 = value_62;
+                int32_t value_68 = value_64;
+                int64_t value_69 = (int64_t)(value_67->direct_values).length;
+                int64_t value_70 = 0;
+                if (value_69 == 0LL) {
+                    value_70 = (int64_t)(value_68);
+                } else {
+                    value_70 = ((int64_t *)(value_67->direct_values).data)[value_68];
+                }
+                compiler_ts_backend_Name(value_67, StringLiteral("v"), value_70);
             }
-            if (value_61) {
-                compiler_ts_backend_Put(value_58, StringLiteral(")"));
+            if (value_65) {
+                compiler_ts_backend_Put(value_62, StringLiteral(")"));
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(", "));
-        Emitter* value_65 = out;
-        LirFunction* value_66 = function;
-        int32_t value_67 = ((int32_t *)(instruction->operands).data)[1];
+        Emitter* value_71 = out;
+        LirFunction* value_72 = function;
+        int32_t value_73 = ((int32_t *)(instruction->operands).data)[1];
         {
-            Emitter* value_69 = value_65;
-            LirFunction* value_70 = value_66;
-            int32_t value_71 = value_67;
-            bool value_72 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_69->program->types).data)[((int32_t *)(value_70->values).data)[value_71]]), StringLiteral("bigint"));
-            if (value_72) {
-                compiler_ts_backend_Put(value_69, StringLiteral("BigInt("));
+            Emitter* value_75 = value_71;
+            LirFunction* value_76 = value_72;
+            int32_t value_77 = value_73;
+            bool value_78 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_75->program->types).data)[((int32_t *)(value_76->values).data)[value_77]]), StringLiteral("bigint"));
+            if (value_78) {
+                compiler_ts_backend_Put(value_75, StringLiteral("BigInt("));
             }
             {
-                Emitter* value_74 = value_69;
-                int32_t value_75 = value_71;
-                compiler_ts_backend_Name(value_74, StringLiteral("v"), (int64_t)(value_75));
+                Emitter* value_80 = value_75;
+                int32_t value_81 = value_77;
+                int64_t value_82 = (int64_t)(value_80->direct_values).length;
+                int64_t value_83 = 0;
+                if (value_82 == 0LL) {
+                    value_83 = (int64_t)(value_81);
+                } else {
+                    value_83 = ((int64_t *)(value_80->direct_values).data)[value_81];
+                }
+                compiler_ts_backend_Name(value_80, StringLiteral("v"), value_83);
             }
-            if (value_72) {
-                compiler_ts_backend_Put(value_69, StringLiteral(")"));
+            if (value_78) {
+                compiler_ts_backend_Put(value_75, StringLiteral(")"));
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(", "));
         compiler_ts_backend_Big(out, (uint64_t)(type.bits));
-        String value_76 = StringView(NULL, 0);
+        String value_84 = StringView(NULL, 0);
         if (op == ((LirOp)(16))) {
-            value_76 = StringLiteral(", true)");
+            value_84 = StringLiteral(", true)");
         } else {
-            value_76 = StringLiteral(", false)");
+            value_84 = StringLiteral(", false)");
         }
-        compiler_ts_backend_Put(out, value_76);
+        compiler_ts_backend_Put(out, value_84);
         compiler_ts_backend_CloseInt(out, type);
     } else if (op == ((LirOp)(46))) {
         compiler_ts_backend_Put(out, StringLiteral("Math.sqrt("));
-        Emitter* value_77 = out;
+        Emitter* value_85 = out;
         {
-            Emitter* value_79 = value_77;
-            int32_t value_80 = first;
-            String value_81 = StringLiteral("v");
-            int64_t value_82 = (int64_t)(value_80);
+            Emitter* value_87 = value_85;
+            int32_t value_88 = first;
+            String value_89 = StringLiteral("v");
+            int64_t value_90 = (int64_t)(value_87->direct_values).length;
+            int64_t value_91 = 0;
+            if (value_90 == 0LL) {
+                value_91 = (int64_t)(value_88);
+            } else {
+                value_91 = ((int64_t *)(value_87->direct_values).data)[value_88];
+            }
             {
-                Emitter* value_84 = value_79;
-                String value_85 = value_81;
-                int64_t value_86 = value_82;
-                compiler_ts_backend_Put(value_84, value_85);
-                compiler_ts_backend_Number(value_84, value_86);
+                Emitter* value_93 = value_87;
+                String value_94 = value_89;
+                int64_t value_95 = value_91;
+                compiler_ts_backend_Put(value_93, value_94);
+                compiler_ts_backend_Number(value_93, value_95);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
@@ -1457,35 +1647,41 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_Convert(out, function, first, ((LirType *)(out->program->types).data)[result], op == ((LirOp)(24)));
     } else if (op == ((LirOp)(25))) {
         int32_t id = instruction->result;
-        Emitter* value_87 = out;
-        int32_t value_88 = id;
+        Emitter* value_96 = out;
+        int32_t value_97 = id;
         {
-            Emitter* value_90 = value_87;
-            int32_t value_91 = value_88;
-            String value_92 = StringLiteral("v");
-            int64_t value_93 = (int64_t)(value_91);
+            Emitter* value_99 = value_96;
+            int32_t value_100 = value_97;
+            String value_101 = StringLiteral("v");
+            int64_t value_102 = (int64_t)(value_99->direct_values).length;
+            int64_t value_103 = 0;
+            if (value_102 == 0LL) {
+                value_103 = (int64_t)(value_100);
+            } else {
+                value_103 = ((int64_t *)(value_99->direct_values).data)[value_100];
+            }
             {
-                Emitter* value_95 = value_90;
-                String value_96 = value_92;
-                int64_t value_97 = value_93;
-                compiler_ts_backend_Put(value_95, value_96);
-                compiler_ts_backend_Number(value_95, value_97);
+                Emitter* value_105 = value_99;
+                String value_106 = value_101;
+                int64_t value_107 = value_103;
+                compiler_ts_backend_Put(value_105, value_106);
+                compiler_ts_backend_Number(value_105, value_107);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(" = new Uint8Array("));
-        Emitter* value_98 = out;
-        Emitter* value_99 = out;
-        int64_t value_100 = 0;
+        Emitter* value_108 = out;
+        Emitter* value_109 = out;
+        int64_t value_110 = 0;
         {
-            Emitter* value_102 = value_99;
-            int32_t value_103 = result;
-            value_100 = compiler_lowered_ir_LirTypeSize(*(value_102->program), value_103, 0LL);
+            Emitter* value_112 = value_109;
+            int32_t value_113 = result;
+            value_110 = compiler_lowered_ir_LirTypeSize(*(value_112->program), value_113, 0LL);
         }
-        compiler_ts_backend_Number(value_98, value_100);
+        compiler_ts_backend_Number(value_108, value_110);
         compiler_ts_backend_Put(out, StringLiteral(");\n"));
         {
-            Slice value_104 = instruction->operands;
-            Slice loop_view_101 = value_104;
+            Slice value_114 = instruction->operands;
+            Slice loop_view_101 = value_114;
             int64_t loop_count_101 = (int64_t)(loop_view_101).length;
             int64_t loop_cursor_101 = 0LL;
             while (loop_cursor_101 < loop_count_101) {
@@ -1494,69 +1690,81 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
                 int64_t index = loop_index_101;
                 int32_t type = ((int32_t *)(function->values).data)[operand];
                 compiler_ts_backend_Indent(out);
-                Emitter* value_105 = out;
-                int32_t value_106 = id;
-                Emitter* value_107 = out;
-                int64_t value_108 = index;
-                int64_t value_109 = 0;
+                Emitter* value_115 = out;
+                int32_t value_116 = id;
+                Emitter* value_117 = out;
+                int64_t value_118 = index;
+                int64_t value_119 = 0;
                 {
-                    Emitter* value_111 = value_107;
-                    int32_t value_112 = result;
-                    int64_t value_113 = value_108;
-                    value_109 = compiler_lowered_ir_LirMemberOffset(*(value_111->program), value_112, value_113);
+                    Emitter* value_121 = value_117;
+                    int32_t value_122 = result;
+                    int64_t value_123 = value_118;
+                    value_119 = compiler_lowered_ir_LirMemberOffset(*(value_121->program), value_122, value_123);
                 }
-                Emitter* value_114 = out;
-                int32_t value_115 = type;
-                int64_t value_116 = 0;
+                Emitter* value_124 = out;
+                int32_t value_125 = type;
+                int64_t value_126 = 0;
                 {
-                    Emitter* value_118 = value_114;
-                    int32_t value_119 = value_115;
-                    value_116 = compiler_lowered_ir_LirTypeSize(*(value_118->program), value_119, 0LL);
+                    Emitter* value_128 = value_124;
+                    int32_t value_129 = value_125;
+                    value_126 = compiler_lowered_ir_LirTypeSize(*(value_128->program), value_129, 0LL);
                 }
-                compiler_ts_backend_StoreAt(value_105, value_106, value_109, value_116, ((LirType *)(out->program->types).data)[type], operand);
+                compiler_ts_backend_StoreAt(value_115, value_116, value_119, value_126, ((LirType *)(out->program->types).data)[type], operand);
                 loop_cursor_101 = (int64_t)((uint64_t)loop_cursor_101 + UINT64_C(1));
             }
         }
         return;
     } else if (op == ((LirOp)(26)) || op == ((LirOp)(27))) {
-        int64_t value_120 = 0;
+        int64_t value_130 = 0;
         if (op == ((LirOp)(26))) {
-            value_120 = 1LL;
+            value_130 = 1LL;
         } else {
-            value_120 = 2LL;
+            value_130 = 2LL;
         }
-        int64_t expected = value_120;
+        int64_t expected = value_130;
         int32_t source = instruction->result;
         int32_t type_id = result;
         if (op == ((LirOp)(27))) {
             type_id = ((int32_t *)(function->values).data)[((int32_t *)(instruction->operands).data)[1]];
-            Emitter* value_121 = out;
-            {
-                Emitter* value_123 = value_121;
-                int32_t value_124 = source;
-                String value_125 = StringLiteral("v");
-                int64_t value_126 = (int64_t)(value_124);
-                {
-                    Emitter* value_128 = value_123;
-                    String value_129 = value_125;
-                    int64_t value_130 = value_126;
-                    compiler_ts_backend_Put(value_128, value_129);
-                    compiler_ts_backend_Number(value_128, value_130);
-                }
-            }
-            compiler_ts_backend_Put(out, StringLiteral(" = "));
             Emitter* value_131 = out;
             {
                 Emitter* value_133 = value_131;
-                int32_t value_134 = first;
+                int32_t value_134 = source;
                 String value_135 = StringLiteral("v");
-                int64_t value_136 = (int64_t)(value_134);
+                int64_t value_136 = (int64_t)(value_133->direct_values).length;
+                int64_t value_137 = 0;
+                if (value_136 == 0LL) {
+                    value_137 = (int64_t)(value_134);
+                } else {
+                    value_137 = ((int64_t *)(value_133->direct_values).data)[value_134];
+                }
                 {
-                    Emitter* value_138 = value_133;
-                    String value_139 = value_135;
-                    int64_t value_140 = value_136;
-                    compiler_ts_backend_Put(value_138, value_139);
-                    compiler_ts_backend_Number(value_138, value_140);
+                    Emitter* value_139 = value_133;
+                    String value_140 = value_135;
+                    int64_t value_141 = value_137;
+                    compiler_ts_backend_Put(value_139, value_140);
+                    compiler_ts_backend_Number(value_139, value_141);
+                }
+            }
+            compiler_ts_backend_Put(out, StringLiteral(" = "));
+            Emitter* value_142 = out;
+            {
+                Emitter* value_144 = value_142;
+                int32_t value_145 = first;
+                String value_146 = StringLiteral("v");
+                int64_t value_147 = (int64_t)(value_144->direct_values).length;
+                int64_t value_148 = 0;
+                if (value_147 == 0LL) {
+                    value_148 = (int64_t)(value_145);
+                } else {
+                    value_148 = ((int64_t *)(value_144->direct_values).data)[value_145];
+                }
+                {
+                    Emitter* value_150 = value_144;
+                    String value_151 = value_146;
+                    int64_t value_152 = value_148;
+                    compiler_ts_backend_Put(value_150, value_151);
+                    compiler_ts_backend_Number(value_150, value_152);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(".slice();\n"));
@@ -1568,19 +1776,25 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_AggregateMember(out, function, instruction, first_type, expected);
         compiler_ts_backend_Put(out, StringLiteral("; "));
         if (op == ((LirOp)(26))) {
-            Emitter* value_141 = out;
-            int32_t value_142 = instruction->result;
+            Emitter* value_153 = out;
+            int32_t value_154 = instruction->result;
             {
-                Emitter* value_144 = value_141;
-                int32_t value_145 = value_142;
-                String value_146 = StringLiteral("v");
-                int64_t value_147 = (int64_t)(value_145);
+                Emitter* value_156 = value_153;
+                int32_t value_157 = value_154;
+                String value_158 = StringLiteral("v");
+                int64_t value_159 = (int64_t)(value_156->direct_values).length;
+                int64_t value_160 = 0;
+                if (value_159 == 0LL) {
+                    value_160 = (int64_t)(value_157);
+                } else {
+                    value_160 = ((int64_t *)(value_156->direct_values).data)[value_157];
+                }
                 {
-                    Emitter* value_149 = value_144;
-                    String value_150 = value_146;
-                    int64_t value_151 = value_147;
-                    compiler_ts_backend_Put(value_149, value_150);
-                    compiler_ts_backend_Number(value_149, value_151);
+                    Emitter* value_162 = value_156;
+                    String value_163 = value_158;
+                    int64_t value_164 = value_160;
+                    compiler_ts_backend_Put(value_162, value_163);
+                    compiler_ts_backend_Number(value_162, value_164);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(" = "));
@@ -1588,30 +1802,36 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         } else {
             compiler_ts_backend_OpenStore(out, ((LirType *)(out->program->types).data)[type_id]);
         }
-        Emitter* value_152 = out;
+        Emitter* value_165 = out;
         {
-            Emitter* value_154 = value_152;
-            int32_t value_155 = source;
-            String value_156 = StringLiteral("v");
-            int64_t value_157 = (int64_t)(value_155);
+            Emitter* value_167 = value_165;
+            int32_t value_168 = source;
+            String value_169 = StringLiteral("v");
+            int64_t value_170 = (int64_t)(value_167->direct_values).length;
+            int64_t value_171 = 0;
+            if (value_170 == 0LL) {
+                value_171 = (int64_t)(value_168);
+            } else {
+                value_171 = ((int64_t *)(value_167->direct_values).data)[value_168];
+            }
             {
-                Emitter* value_159 = value_154;
-                String value_160 = value_156;
-                int64_t value_161 = value_157;
-                compiler_ts_backend_Put(value_159, value_160);
-                compiler_ts_backend_Number(value_159, value_161);
+                Emitter* value_173 = value_167;
+                String value_174 = value_169;
+                int64_t value_175 = value_171;
+                compiler_ts_backend_Put(value_173, value_174);
+                compiler_ts_backend_Number(value_173, value_175);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(".subarray(offset, offset + "));
-        Emitter* value_162 = out;
-        Emitter* value_163 = out;
-        int64_t value_164 = 0;
+        Emitter* value_176 = out;
+        Emitter* value_177 = out;
+        int64_t value_178 = 0;
         {
-            Emitter* value_166 = value_163;
-            int32_t value_167 = type_id;
-            value_164 = compiler_lowered_ir_LirTypeSize(*(value_166->program), value_167, 0LL);
+            Emitter* value_180 = value_177;
+            int32_t value_181 = type_id;
+            value_178 = compiler_lowered_ir_LirTypeSize(*(value_180->program), value_181, 0LL);
         }
-        compiler_ts_backend_Number(value_162, value_164);
+        compiler_ts_backend_Number(value_176, value_178);
         if (op == ((LirOp)(26))) {
             compiler_ts_backend_PutRead(out, ((LirType *)(out->program->types).data)[type_id]);
             compiler_ts_backend_Put(out, StringLiteral("; }\n"));
@@ -1624,28 +1844,34 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     } else if (op == ((LirOp)(28))) {
         int32_t id = instruction->result;
         int32_t type = (((LirType *)(out->program->types).data)[result]).element;
-        Emitter* value_168 = out;
-        int32_t value_169 = type;
-        int64_t value_170 = 0;
+        Emitter* value_182 = out;
+        int32_t value_183 = type;
+        int64_t value_184 = 0;
         {
-            Emitter* value_172 = value_168;
-            int32_t value_173 = value_169;
-            value_170 = compiler_lowered_ir_LirTypeSize(*(value_172->program), value_173, 0LL);
+            Emitter* value_186 = value_182;
+            int32_t value_187 = value_183;
+            value_184 = compiler_lowered_ir_LirTypeSize(*(value_186->program), value_187, 0LL);
         }
-        int64_t size = value_170;
-        Emitter* value_174 = out;
-        int32_t value_175 = id;
+        int64_t size = value_184;
+        Emitter* value_188 = out;
+        int32_t value_189 = id;
         {
-            Emitter* value_177 = value_174;
-            int32_t value_178 = value_175;
-            String value_179 = StringLiteral("v");
-            int64_t value_180 = (int64_t)(value_178);
+            Emitter* value_191 = value_188;
+            int32_t value_192 = value_189;
+            String value_193 = StringLiteral("v");
+            int64_t value_194 = (int64_t)(value_191->direct_values).length;
+            int64_t value_195 = 0;
+            if (value_194 == 0LL) {
+                value_195 = (int64_t)(value_192);
+            } else {
+                value_195 = ((int64_t *)(value_191->direct_values).data)[value_192];
+            }
             {
-                Emitter* value_182 = value_177;
-                String value_183 = value_179;
-                int64_t value_184 = value_180;
-                compiler_ts_backend_Put(value_182, value_183);
-                compiler_ts_backend_Number(value_182, value_184);
+                Emitter* value_197 = value_191;
+                String value_198 = value_193;
+                int64_t value_199 = value_195;
+                compiler_ts_backend_Put(value_197, value_198);
+                compiler_ts_backend_Number(value_197, value_199);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(" = ziLocal(frame, "));
@@ -1657,19 +1883,25 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_Indent(out);
             compiler_ts_backend_OpenStore(out, ((LirType *)(out->program->types).data)[type]);
             compiler_ts_backend_Put(out, StringLiteral("ziBytes("));
-            Emitter* value_185 = out;
-            int32_t value_186 = id;
+            Emitter* value_200 = out;
+            int32_t value_201 = id;
             {
-                Emitter* value_188 = value_185;
-                int32_t value_189 = value_186;
-                String value_190 = StringLiteral("v");
-                int64_t value_191 = (int64_t)(value_189);
+                Emitter* value_203 = value_200;
+                int32_t value_204 = value_201;
+                String value_205 = StringLiteral("v");
+                int64_t value_206 = (int64_t)(value_203->direct_values).length;
+                int64_t value_207 = 0;
+                if (value_206 == 0LL) {
+                    value_207 = (int64_t)(value_204);
+                } else {
+                    value_207 = ((int64_t *)(value_203->direct_values).data)[value_204];
+                }
                 {
-                    Emitter* value_193 = value_188;
-                    String value_194 = value_190;
-                    int64_t value_195 = value_191;
-                    compiler_ts_backend_Put(value_193, value_194);
-                    compiler_ts_backend_Number(value_193, value_195);
+                    Emitter* value_209 = value_203;
+                    String value_210 = value_205;
+                    int64_t value_211 = value_207;
+                    compiler_ts_backend_Put(value_209, value_210);
+                    compiler_ts_backend_Number(value_209, value_211);
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(", "));
@@ -1686,31 +1918,37 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_OpenStore(out, ((LirType *)(out->program->types).data)[type]);
         }
         compiler_ts_backend_Put(out, StringLiteral("ziBytes("));
-        Emitter* value_196 = out;
+        Emitter* value_212 = out;
         {
-            Emitter* value_198 = value_196;
-            int32_t value_199 = first;
-            String value_200 = StringLiteral("v");
-            int64_t value_201 = (int64_t)(value_199);
+            Emitter* value_214 = value_212;
+            int32_t value_215 = first;
+            String value_216 = StringLiteral("v");
+            int64_t value_217 = (int64_t)(value_214->direct_values).length;
+            int64_t value_218 = 0;
+            if (value_217 == 0LL) {
+                value_218 = (int64_t)(value_215);
+            } else {
+                value_218 = ((int64_t *)(value_214->direct_values).data)[value_215];
+            }
             {
-                Emitter* value_203 = value_198;
-                String value_204 = value_200;
-                int64_t value_205 = value_201;
-                compiler_ts_backend_Put(value_203, value_204);
-                compiler_ts_backend_Number(value_203, value_205);
+                Emitter* value_220 = value_214;
+                String value_221 = value_216;
+                int64_t value_222 = value_218;
+                compiler_ts_backend_Put(value_220, value_221);
+                compiler_ts_backend_Number(value_220, value_222);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(", "));
-        Emitter* value_206 = out;
-        Emitter* value_207 = out;
-        int32_t value_208 = type;
-        int64_t value_209 = 0;
+        Emitter* value_223 = out;
+        Emitter* value_224 = out;
+        int32_t value_225 = type;
+        int64_t value_226 = 0;
         {
-            Emitter* value_211 = value_207;
-            int32_t value_212 = value_208;
-            value_209 = compiler_lowered_ir_LirTypeSize(*(value_211->program), value_212, 0LL);
+            Emitter* value_228 = value_224;
+            int32_t value_229 = value_225;
+            value_226 = compiler_lowered_ir_LirTypeSize(*(value_228->program), value_229, 0LL);
         }
-        compiler_ts_backend_Number(value_206, value_209);
+        compiler_ts_backend_Number(value_223, value_226);
         if (op == ((LirOp)(30))) {
             compiler_ts_backend_Put(out, StringLiteral(", true"));
             compiler_ts_backend_StoreValue(out, ((LirType *)(out->program->types).data)[type], ((int32_t *)(instruction->operands).data)[1]);
@@ -1720,140 +1958,167 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     } else if (op == ((LirOp)(33)) || op == ((LirOp)(34))) {
         int32_t type = (((LirType *)(out->program->types).data)[first_type]).element;
         int64_t count = (int64_t)(instruction->operands).length;
-        String value_213 = StringView(NULL, 0);
+        String value_230 = StringView(NULL, 0);
         if (count == 4LL) {
-            value_213 = StringLiteral("ziSlice(");
+            value_230 = StringLiteral("ziSlice(");
         } else {
-            value_213 = StringLiteral("ziAddress(");
+            value_230 = StringLiteral("ziAddress(");
         }
-        compiler_ts_backend_Put(out, value_213);
-        Emitter* value_214 = out;
+        compiler_ts_backend_Put(out, value_230);
+        Emitter* value_231 = out;
         {
-            Emitter* value_216 = value_214;
-            int32_t value_217 = first;
-            String value_218 = StringLiteral("v");
-            int64_t value_219 = (int64_t)(value_217);
+            Emitter* value_233 = value_231;
+            int32_t value_234 = first;
+            String value_235 = StringLiteral("v");
+            int64_t value_236 = (int64_t)(value_233->direct_values).length;
+            int64_t value_237 = 0;
+            if (value_236 == 0LL) {
+                value_237 = (int64_t)(value_234);
+            } else {
+                value_237 = ((int64_t *)(value_233->direct_values).data)[value_234];
+            }
             {
-                Emitter* value_221 = value_216;
-                String value_222 = value_218;
-                int64_t value_223 = value_219;
-                compiler_ts_backend_Put(value_221, value_222);
-                compiler_ts_backend_Number(value_221, value_223);
+                Emitter* value_239 = value_233;
+                String value_240 = value_235;
+                int64_t value_241 = value_237;
+                compiler_ts_backend_Put(value_239, value_240);
+                compiler_ts_backend_Number(value_239, value_241);
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(", "));
         if (count == 1LL) {
-            Emitter* value_224 = out;
-            Emitter* value_225 = out;
-            int32_t value_226 = type;
-            int64_t value_227 = (int64_t)(instruction->immediate);
-            int64_t value_228 = 0;
+            Emitter* value_242 = out;
+            Emitter* value_243 = out;
+            int32_t value_244 = type;
+            int64_t value_245 = (int64_t)(instruction->immediate);
+            int64_t value_246 = 0;
             {
-                Emitter* value_230 = value_225;
-                int32_t value_231 = value_226;
-                int64_t value_232 = value_227;
-                value_228 = compiler_lowered_ir_LirMemberOffset(*(value_230->program), value_231, value_232);
+                Emitter* value_248 = value_243;
+                int32_t value_249 = value_244;
+                int64_t value_250 = value_245;
+                value_246 = compiler_lowered_ir_LirMemberOffset(*(value_248->program), value_249, value_250);
             }
-            compiler_ts_backend_Number(value_224, value_228);
+            compiler_ts_backend_Number(value_242, value_246);
         } else {
             if (count < 4LL) {
                 compiler_ts_backend_Put(out, StringLiteral("ziMember("));
             }
-            Emitter* value_233 = out;
-            LirFunction* value_234 = function;
-            int32_t value_235 = ((int32_t *)(instruction->operands).data)[1];
+            Emitter* value_251 = out;
+            LirFunction* value_252 = function;
+            int32_t value_253 = ((int32_t *)(instruction->operands).data)[1];
             {
-                Emitter* value_237 = value_233;
-                LirFunction* value_238 = value_234;
-                int32_t value_239 = value_235;
-                bool value_240 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_237->program->types).data)[((int32_t *)(value_238->values).data)[value_239]]), StringLiteral("bigint"));
-                if (value_240) {
-                    compiler_ts_backend_Put(value_237, StringLiteral("BigInt("));
+                Emitter* value_255 = value_251;
+                LirFunction* value_256 = value_252;
+                int32_t value_257 = value_253;
+                bool value_258 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_255->program->types).data)[((int32_t *)(value_256->values).data)[value_257]]), StringLiteral("bigint"));
+                if (value_258) {
+                    compiler_ts_backend_Put(value_255, StringLiteral("BigInt("));
                 }
                 {
-                    Emitter* value_242 = value_237;
-                    int32_t value_243 = value_239;
-                    compiler_ts_backend_Name(value_242, StringLiteral("v"), (int64_t)(value_243));
+                    Emitter* value_260 = value_255;
+                    int32_t value_261 = value_257;
+                    int64_t value_262 = (int64_t)(value_260->direct_values).length;
+                    int64_t value_263 = 0;
+                    if (value_262 == 0LL) {
+                        value_263 = (int64_t)(value_261);
+                    } else {
+                        value_263 = ((int64_t *)(value_260->direct_values).data)[value_261];
+                    }
+                    compiler_ts_backend_Name(value_260, StringLiteral("v"), value_263);
                 }
-                if (value_240) {
-                    compiler_ts_backend_Put(value_237, StringLiteral(")"));
+                if (value_258) {
+                    compiler_ts_backend_Put(value_255, StringLiteral(")"));
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(", "));
             if (count == 2LL) {
                 compiler_ts_backend_Big(out, (uint64_t)((((LirType *)(out->program->types).data)[type]).count));
             } else {
-                Emitter* value_244 = out;
-                LirFunction* value_245 = function;
-                int32_t value_246 = ((int32_t *)(instruction->operands).data)[2];
+                Emitter* value_264 = out;
+                LirFunction* value_265 = function;
+                int32_t value_266 = ((int32_t *)(instruction->operands).data)[2];
                 {
-                    Emitter* value_248 = value_244;
-                    LirFunction* value_249 = value_245;
-                    int32_t value_250 = value_246;
-                    bool value_251 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_248->program->types).data)[((int32_t *)(value_249->values).data)[value_250]]), StringLiteral("bigint"));
-                    if (value_251) {
-                        compiler_ts_backend_Put(value_248, StringLiteral("BigInt("));
+                    Emitter* value_268 = value_264;
+                    LirFunction* value_269 = value_265;
+                    int32_t value_270 = value_266;
+                    bool value_271 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_268->program->types).data)[((int32_t *)(value_269->values).data)[value_270]]), StringLiteral("bigint"));
+                    if (value_271) {
+                        compiler_ts_backend_Put(value_268, StringLiteral("BigInt("));
                     }
                     {
-                        Emitter* value_253 = value_248;
-                        int32_t value_254 = value_250;
-                        compiler_ts_backend_Name(value_253, StringLiteral("v"), (int64_t)(value_254));
+                        Emitter* value_273 = value_268;
+                        int32_t value_274 = value_270;
+                        int64_t value_275 = (int64_t)(value_273->direct_values).length;
+                        int64_t value_276 = 0;
+                        if (value_275 == 0LL) {
+                            value_276 = (int64_t)(value_274);
+                        } else {
+                            value_276 = ((int64_t *)(value_273->direct_values).data)[value_274];
+                        }
+                        compiler_ts_backend_Name(value_273, StringLiteral("v"), value_276);
                     }
-                    if (value_251) {
-                        compiler_ts_backend_Put(value_248, StringLiteral(")"));
+                    if (value_271) {
+                        compiler_ts_backend_Put(value_268, StringLiteral(")"));
                     }
                 }
             }
             if (count == 4LL) {
                 compiler_ts_backend_Put(out, StringLiteral(", "));
-                Emitter* value_255 = out;
-                LirFunction* value_256 = function;
-                int32_t value_257 = ((int32_t *)(instruction->operands).data)[3];
+                Emitter* value_277 = out;
+                LirFunction* value_278 = function;
+                int32_t value_279 = ((int32_t *)(instruction->operands).data)[3];
                 {
-                    Emitter* value_259 = value_255;
-                    LirFunction* value_260 = value_256;
-                    int32_t value_261 = value_257;
-                    bool value_262 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_259->program->types).data)[((int32_t *)(value_260->values).data)[value_261]]), StringLiteral("bigint"));
-                    if (value_262) {
-                        compiler_ts_backend_Put(value_259, StringLiteral("BigInt("));
+                    Emitter* value_281 = value_277;
+                    LirFunction* value_282 = value_278;
+                    int32_t value_283 = value_279;
+                    bool value_284 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_281->program->types).data)[((int32_t *)(value_282->values).data)[value_283]]), StringLiteral("bigint"));
+                    if (value_284) {
+                        compiler_ts_backend_Put(value_281, StringLiteral("BigInt("));
                     }
                     {
-                        Emitter* value_264 = value_259;
-                        int32_t value_265 = value_261;
-                        compiler_ts_backend_Name(value_264, StringLiteral("v"), (int64_t)(value_265));
+                        Emitter* value_286 = value_281;
+                        int32_t value_287 = value_283;
+                        int64_t value_288 = (int64_t)(value_286->direct_values).length;
+                        int64_t value_289 = 0;
+                        if (value_288 == 0LL) {
+                            value_289 = (int64_t)(value_287);
+                        } else {
+                            value_289 = ((int64_t *)(value_286->direct_values).data)[value_287];
+                        }
+                        compiler_ts_backend_Name(value_286, StringLiteral("v"), value_289);
                     }
-                    if (value_262) {
-                        compiler_ts_backend_Put(value_259, StringLiteral(")"));
+                    if (value_284) {
+                        compiler_ts_backend_Put(value_281, StringLiteral(")"));
                     }
                 }
             }
             compiler_ts_backend_Put(out, StringLiteral(", "));
-            Emitter* value_266 = out;
-            Emitter* value_267 = out;
-            int32_t value_268 = (((LirType *)(out->program->types).data)[result]).element;
-            int64_t value_269 = 0;
+            Emitter* value_290 = out;
+            Emitter* value_291 = out;
+            int32_t value_292 = (((LirType *)(out->program->types).data)[result]).element;
+            int64_t value_293 = 0;
             {
-                Emitter* value_271 = value_267;
-                int32_t value_272 = value_268;
-                value_269 = compiler_lowered_ir_LirTypeSize(*(value_271->program), value_272, 0LL);
+                Emitter* value_295 = value_291;
+                int32_t value_296 = value_292;
+                value_293 = compiler_lowered_ir_LirTypeSize(*(value_295->program), value_296, 0LL);
             }
-            compiler_ts_backend_Number(value_266, value_269);
+            compiler_ts_backend_Number(value_290, value_293);
             if (count < 4LL) {
                 compiler_ts_backend_Put(out, StringLiteral(")"));
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
     } else if (op == ((LirOp)(45)) || op == ((LirOp)(35))) {
-        String value_273 = StringView(NULL, 0);
+        String value_297 = StringView(NULL, 0);
         if (op == ((LirOp)(45))) {
-            value_273 = StringLiteral("ziResize(");
+            value_297 = StringLiteral("ziResize(");
         } else {
-            value_273 = StringLiteral("ziEqualBytes(");
+            value_297 = StringLiteral("ziEqualBytes(");
         }
-        compiler_ts_backend_Put(out, value_273);
+        compiler_ts_backend_Put(out, value_297);
         {
-            Slice value_274 = instruction->operands;
-            Slice loop_view_224 = value_274;
+            Slice value_298 = instruction->operands;
+            Slice loop_view_224 = value_298;
             int64_t loop_count_224 = (int64_t)(loop_view_224).length;
             int64_t loop_cursor_224 = 0LL;
             while (loop_cursor_224 < loop_count_224) {
@@ -1863,24 +2128,31 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
                 if (index > 0LL) {
                     compiler_ts_backend_Put(out, StringLiteral(", "));
                 }
-                Emitter* value_275 = out;
-                LirFunction* value_276 = function;
-                int32_t value_277 = id;
+                Emitter* value_299 = out;
+                LirFunction* value_300 = function;
+                int32_t value_301 = id;
                 {
-                    Emitter* value_279 = value_275;
-                    LirFunction* value_280 = value_276;
-                    int32_t value_281 = value_277;
-                    bool value_282 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_279->program->types).data)[((int32_t *)(value_280->values).data)[value_281]]), StringLiteral("bigint"));
-                    if (value_282) {
-                        compiler_ts_backend_Put(value_279, StringLiteral("BigInt("));
+                    Emitter* value_303 = value_299;
+                    LirFunction* value_304 = value_300;
+                    int32_t value_305 = value_301;
+                    bool value_306 = !StringEqual(compiler_ts_backend_TypeName(((LirType *)(value_303->program->types).data)[((int32_t *)(value_304->values).data)[value_305]]), StringLiteral("bigint"));
+                    if (value_306) {
+                        compiler_ts_backend_Put(value_303, StringLiteral("BigInt("));
                     }
                     {
-                        Emitter* value_284 = value_279;
-                        int32_t value_285 = value_281;
-                        compiler_ts_backend_Name(value_284, StringLiteral("v"), (int64_t)(value_285));
+                        Emitter* value_308 = value_303;
+                        int32_t value_309 = value_305;
+                        int64_t value_310 = (int64_t)(value_308->direct_values).length;
+                        int64_t value_311 = 0;
+                        if (value_310 == 0LL) {
+                            value_311 = (int64_t)(value_309);
+                        } else {
+                            value_311 = ((int64_t *)(value_308->direct_values).data)[value_309];
+                        }
+                        compiler_ts_backend_Name(value_308, StringLiteral("v"), value_311);
                     }
-                    if (value_282) {
-                        compiler_ts_backend_Put(value_279, StringLiteral(")"));
+                    if (value_306) {
+                        compiler_ts_backend_Put(value_303, StringLiteral(")"));
                     }
                 }
                 loop_cursor_224 = (int64_t)((uint64_t)loop_cursor_224 + UINT64_C(1));
@@ -1888,16 +2160,16 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         }
         if (op == ((LirOp)(45))) {
             compiler_ts_backend_Put(out, StringLiteral(", "));
-            Emitter* value_286 = out;
-            Emitter* value_287 = out;
-            int32_t value_288 = (((LirType *)(out->program->types).data)[result]).element;
-            int64_t value_289 = 0;
+            Emitter* value_312 = out;
+            Emitter* value_313 = out;
+            int32_t value_314 = (((LirType *)(out->program->types).data)[result]).element;
+            int64_t value_315 = 0;
             {
-                Emitter* value_291 = value_287;
-                int32_t value_292 = value_288;
-                value_289 = compiler_lowered_ir_LirTypeSize(*(value_291->program), value_292, 0LL);
+                Emitter* value_317 = value_313;
+                int32_t value_318 = value_314;
+                value_315 = compiler_lowered_ir_LirTypeSize(*(value_317->program), value_318, 0LL);
             }
-            compiler_ts_backend_Number(value_286, value_289);
+            compiler_ts_backend_Number(value_312, value_315);
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
     } else if (op == ((LirOp)(36)) || op == ((LirOp)(37)) || op == ((LirOp)(38))) {
@@ -1906,18 +2178,24 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_Put(out, StringLiteral("return"));
         if (first >= 0) {
             compiler_ts_backend_Put(out, StringLiteral(" "));
-            Emitter* value_293 = out;
+            Emitter* value_319 = out;
             {
-                Emitter* value_295 = value_293;
-                int32_t value_296 = first;
-                String value_297 = StringLiteral("v");
-                int64_t value_298 = (int64_t)(value_296);
+                Emitter* value_321 = value_319;
+                int32_t value_322 = first;
+                String value_323 = StringLiteral("v");
+                int64_t value_324 = (int64_t)(value_321->direct_values).length;
+                int64_t value_325 = 0;
+                if (value_324 == 0LL) {
+                    value_325 = (int64_t)(value_322);
+                } else {
+                    value_325 = ((int64_t *)(value_321->direct_values).data)[value_322];
+                }
                 {
-                    Emitter* value_300 = value_295;
-                    String value_301 = value_297;
-                    int64_t value_302 = value_298;
-                    compiler_ts_backend_Put(value_300, value_301);
-                    compiler_ts_backend_Number(value_300, value_302);
+                    Emitter* value_327 = value_321;
+                    String value_328 = value_323;
+                    int64_t value_329 = value_325;
+                    compiler_ts_backend_Put(value_327, value_328);
+                    compiler_ts_backend_Number(value_327, value_329);
                 }
             }
         }
@@ -1928,22 +2206,22 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     } else if (op == ((LirOp)(44))) {
         compiler_ts_backend_Put(out, StringLiteral("return ziTrap(\"unreachable instruction\")"));
     } else {
-        ZirSourceSpan value_303 = compiler_ts_backend_SpanOf(out, instruction->origin);
-        String value_304 = StringLiteral("zir_ts.instruction");
-        uint8_t* value_305 = (void *)0;
+        ZirSourceSpan value_330 = compiler_ts_backend_SpanOf(out, instruction->origin);
+        String value_331 = StringLiteral("zir_ts.instruction");
+        uint8_t* value_332 = (void *)0;
         {
-            String value_307 = value_304;
-            value_305 = ((compiler_ts_backend_TextParts*)(&(value_307)))->data;
+            String value_334 = value_331;
+            value_332 = ((compiler_ts_backend_TextParts*)(&(value_334)))->data;
         }
-        String value_308 = StringLiteral("TypeScript does not implement lowered opcode %d");
-        uint8_t* value_309 = (void *)0;
+        String value_335 = StringLiteral("TypeScript does not implement lowered opcode %d");
+        uint8_t* value_336 = (void *)0;
         {
-            String value_311 = value_308;
-            value_309 = ((compiler_ts_backend_TextParts*)(&(value_311)))->data;
+            String value_338 = value_335;
+            value_336 = ((compiler_ts_backend_TextParts*)(&(value_338)))->data;
         }
-        zir_foreign_compiler_ts_backend__Diagnostic(value_303, value_305, value_309, (int32_t)(op));
-        bool* value_312 = &(out->failed);
-        (*value_312) = true;
+        zir_foreign_compiler_ts_backend__Diagnostic(value_330, value_332, value_336, (int32_t)(op));
+        bool* value_339 = &(out->failed);
+        (*value_339) = true;
     }
     compiler_ts_backend_Put(out, StringLiteral(";\n"));
 }
@@ -2834,6 +3112,1048 @@ compiler_ts_backend_ScalarFunction(Emitter* out, LirFunction* function)
     return true;
 }
 
+static int64_t
+compiler_ts_backend_DirectArity(LirType type)
+{
+    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+        return type.count;
+    }
+    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+        return (int64_t)(type.fields).length;
+    }
+    return 0LL;
+}
+
+static bool
+compiler_ts_backend_DirectType(Emitter* out, int32_t id, int64_t depth)
+{
+    LirType type = ((LirType *)(out->program->types).data)[id];
+    bool value_0 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(2)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(1));
+    if (value_0 || (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 64)) {
+        return true;
+    }
+    int64_t count = compiler_ts_backend_DirectArity(type);
+    if (count == 0LL || depth >= 64LL) {
+        return false;
+    }
+    int64_t known = ((int64_t *)(out->direct_types).data)[id];
+    if (known > 0LL) {
+        return (int64_t)((uint64_t)depth + (uint64_t)known) <= 64LL;
+    }
+    int64_t height = 0;
+    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+        bool value_1 = count >= 10000LL;
+        if (!value_1) {
+            bool value_2 = compiler_ts_backend_DirectType(out, type.element, (int64_t)((uint64_t)depth + UINT64_C(1)));
+            value_1 = !value_2;
+        }
+        if (value_1) {
+            return false;
+        }
+        height = ((int64_t *)(out->direct_types).data)[type.element];
+    } else {
+        {
+            Slice value_3 = type.fields;
+            Slice loop_view_20 = value_3;
+            int64_t loop_count_20 = (int64_t)(loop_view_20).length;
+            int64_t loop_cursor_20 = 0LL;
+            while (loop_cursor_20 < loop_count_20) {
+                int64_t loop_index_20 = loop_cursor_20;
+                int32_t field = ((int32_t *)(loop_view_20).data)[loop_index_20];
+                bool value_4 = compiler_ts_backend_DirectType(out, field, (int64_t)((uint64_t)depth + UINT64_C(1)));
+                if (!value_4) {
+                    return false;
+                }
+                int64_t value_5 = ((int64_t *)(out->direct_types).data)[field];
+                if (value_5 > height) {
+                    height = ((int64_t *)(out->direct_types).data)[field];
+                }
+                loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+            }
+        }
+    }
+    int64_t* value_6 = &(((int64_t *)(out->direct_types).data)[id]);
+    (*value_6) = (int64_t)((uint64_t)height + UINT64_C(1));
+    return true;
+}
+
+static void
+compiler_ts_backend_EmitType(Emitter* out, int32_t id)
+{
+    LirType type = ((LirType *)(out->program->types).data)[id];
+    if (out->direct && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+        Emitter* value_0 = out;
+        String value_1 = StringLiteral("ZiRecord");
+        int64_t value_2 = (int64_t)(id);
+        {
+            Emitter* value_4 = value_0;
+            String value_5 = value_1;
+            int64_t value_6 = value_2;
+            compiler_ts_backend_Put(value_4, value_5);
+            compiler_ts_backend_Number(value_4, value_6);
+        }
+    } else if (out->direct && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+        compiler_ts_backend_Put(out, StringLiteral("["));
+        {
+            int64_t range_first_6 = 0LL;
+            int64_t range_last_6 = (int64_t)((uint64_t)(type.count) - UINT64_C(1));
+            int64_t index = range_first_6;
+            if (index <= range_last_6) for (;;) {
+                if (index > 0LL) {
+                    compiler_ts_backend_Put(out, StringLiteral(", "));
+                }
+                compiler_ts_backend_EmitType(out, type.element);
+                if (index == range_last_6) {
+                    break;
+                }
+                index = (int64_t)((uint64_t)index + UINT64_C(1));
+            }
+        }
+        compiler_ts_backend_Put(out, StringLiteral("]"));
+    } else {
+        compiler_ts_backend_Put(out, compiler_ts_backend_TypeName(type));
+    }
+}
+
+static void
+compiler_ts_backend_DirectFieldName(Emitter* out, int64_t index)
+{
+    void* value_0 = out->file;
+    String value_1 = StringLiteral("field%010jd");
+    uint8_t* value_2 = (void *)0;
+    {
+        String value_4 = value_1;
+        value_2 = ((compiler_ts_backend_TextParts*)(&(value_4)))->data;
+    }
+    zir_foreign_compiler_ts_backend__fprintf(value_0, value_2, index);
+}
+
+static void
+compiler_ts_backend_DirectTypes(Emitter* out)
+{
+    {
+        Slice value_0 = out->program->types;
+        Slice loop_view_0 = value_0;
+        int64_t loop_count_0 = (int64_t)(loop_view_0).length;
+        int64_t loop_cursor_0 = 0LL;
+        while (loop_cursor_0 < loop_count_0) {
+            int64_t loop_index_0 = loop_cursor_0;
+            LirType type = ((LirType *)(loop_view_0).data)[loop_index_0];
+            int64_t id = loop_index_0;
+            int64_t value_1 = ((int64_t *)(out->direct_types).data)[id];
+            if (value_1 == 0LL || ((LirTypeKind)(type.kind)) != ((LirTypeKind)(7))) {
+                loop_cursor_0 = (int64_t)((uint64_t)loop_cursor_0 + UINT64_C(1));
+                continue;
+            }
+            Emitter* value_2 = out;
+            String value_3 = StringLiteral("export interface ZiRecord");
+            {
+                Emitter* value_5 = value_2;
+                String value_6 = value_3;
+                int64_t value_7 = id;
+                compiler_ts_backend_Put(value_5, value_6);
+                compiler_ts_backend_Number(value_5, value_7);
+            }
+            compiler_ts_backend_Put(out, StringLiteral(" {\n"));
+            {
+                Slice value_8 = type.fields;
+                Slice loop_view_6 = value_8;
+                int64_t loop_count_6 = (int64_t)(loop_view_6).length;
+                int64_t loop_cursor_6 = 0LL;
+                while (loop_cursor_6 < loop_count_6) {
+                    int64_t loop_index_6 = loop_cursor_6;
+                    int32_t field = ((int32_t *)(loop_view_6).data)[loop_index_6];
+                    int64_t index = loop_index_6;
+                    compiler_ts_backend_Put(out, StringLiteral("    "));
+                    compiler_ts_backend_DirectFieldName(out, index);
+                    compiler_ts_backend_Put(out, StringLiteral(": "));
+                    compiler_ts_backend_EmitType(out, field);
+                    compiler_ts_backend_Put(out, StringLiteral(";\n"));
+                    loop_cursor_6 = (int64_t)((uint64_t)loop_cursor_6 + UINT64_C(1));
+                }
+            }
+            compiler_ts_backend_Put(out, StringLiteral("}\n"));
+            loop_cursor_0 = (int64_t)((uint64_t)loop_cursor_0 + UINT64_C(1));
+        }
+    }
+}
+
+static bool
+compiler_ts_backend_DirectDefinitions(DirectPlan* plan, LirFunction* function)
+{
+    int64_t value_1 = (int64_t)(function->values).length;
+    bool value_2 = false;
+    if (value_1 >= 0) {
+        value_2 = value_1 <= (plan->definitions).capacity;
+        if (!value_2) {
+            void *value_3 = ZirVecReserve((void *)(plan->definitions).data, &(plan->definitions).capacity, (plan->definitions).count, value_1 - (plan->definitions).count, sizeof(*(plan->definitions).data));
+            if (value_3 != NULL) { (plan->definitions).data = value_3; value_2 = true; }
+        }
+        if (value_2) {
+            if (value_1 > (plan->definitions).count) memset((plan->definitions).data + (plan->definitions).count, 0, (size_t)(value_1 - (plan->definitions).count) * sizeof(*(plan->definitions).data));
+            (plan->definitions).count = value_1;
+        }
+    }
+    if (!value_2) {
+        return false;
+    }
+    Slice instructions = (((LirBlock *)(function->blocks).data)[0]).instructions;
+    {
+        Slice value_5 = instructions;
+        Slice loop_view_4 = value_5;
+        int64_t loop_count_4 = (int64_t)(loop_view_4).length;
+        int64_t loop_cursor_4 = 0LL;
+        while (loop_cursor_4 < loop_count_4) {
+            int64_t loop_index_4 = loop_cursor_4;
+            LirInstruction instruction = ((LirInstruction *)(loop_view_4).data)[loop_index_4];
+            int64_t index = loop_index_4;
+            if (instruction.result >= 0) {
+                LirInstruction** value_6 = &(ZIRAN_VEC_INDEX((plan->definitions).data, (plan->definitions).count, instruction.result));
+                (*value_6) = &(((LirInstruction *)(instructions).data)[index]);
+            }
+            loop_cursor_4 = (int64_t)((uint64_t)loop_cursor_4 + UINT64_C(1));
+        }
+    }
+    return true;
+}
+
+static int64_t
+compiler_ts_backend_DirectMember(Emitter* out, DirectPlan* plan, LirFunction* function, LirInstruction* instruction)
+{
+    int64_t value_0 = 0;
+    if (((LirOp)(instruction->op)) == ((LirOp)(27))) {
+        value_0 = 2LL;
+    } else {
+        value_0 = 1LL;
+    }
+    int64_t count = value_0;
+    int64_t value_1 = (int64_t)(instruction->operands).length;
+    if (value_1 == count) {
+        return (int64_t)(instruction->immediate);
+    }
+    LirInstruction* definition = (plan->definitions).data[((int32_t *)(instruction->operands).data)[count]];
+    if (definition == ((void *)0) || ((LirOp)(definition->op)) != ((LirOp)(1))) {
+        return -1LL;
+    }
+    int64_t index = (int64_t)((((LirConstant *)(out->program->constants).data)[definition->symbol]).bits);
+    LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction->operands).data)[0]]];
+    bool value_2 = index >= 0LL;
+    if (value_2) {
+        int64_t value_3 = compiler_ts_backend_DirectArity(type);
+        value_2 = (index < value_3);
+    }
+    int64_t value_4 = 0;
+    if (value_2) {
+        value_4 = index;
+    } else {
+        value_4 = -1LL;
+    }
+    return value_4;
+}
+
+static String
+compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
+{
+    if (function->external) {
+        return StringLiteral("external_call");
+    }
+    int64_t value_0 = (int64_t)(function->blocks).length;
+    if (value_0 != 1LL) {
+        return StringLiteral("control_flow");
+    }
+    bool value_1 = compiler_ts_backend_DirectType(out, function->result, 0LL);
+    if (!value_1) {
+        return StringLiteral("value_type");
+    }
+    {
+        Slice value_2 = function->parameters;
+        Slice loop_view_9 = value_2;
+        int64_t loop_count_9 = (int64_t)(loop_view_9).length;
+        int64_t loop_cursor_9 = 0LL;
+        while (loop_cursor_9 < loop_count_9) {
+            int64_t loop_index_9 = loop_cursor_9;
+            int32_t id = ((int32_t *)(loop_view_9).data)[loop_index_9];
+            bool value_3 = compiler_ts_backend_DirectType(out, id, 0LL);
+            if (!value_3) {
+                return StringLiteral("value_type");
+            }
+            loop_cursor_9 = (int64_t)((uint64_t)loop_cursor_9 + UINT64_C(1));
+        }
+    }
+    DirectPlan plan = {0};
+    bool value_4 = compiler_ts_backend_DirectDefinitions(&(plan), function);
+    if (!value_4) {
+        ZirSourceSpan value_5 = compiler_ts_backend_SpanOf(out, function->origin);
+        String value_6 = StringLiteral("zir_ts.memory");
+        uint8_t* value_7 = (void *)0;
+        {
+            String value_9 = value_6;
+            value_7 = ((compiler_ts_backend_TextParts*)(&(value_9)))->data;
+        }
+        String value_10 = StringLiteral("cannot allocate TypeScript value definitions");
+        uint8_t* value_11 = (void *)0;
+        {
+            String value_13 = value_10;
+            value_11 = ((compiler_ts_backend_TextParts*)(&(value_13)))->data;
+        }
+        zir_foreign_compiler_ts_backend__Diagnostic(value_5, value_7, value_11);
+        bool* value_14 = &(out->failed);
+        (*value_14) = true;
+        String value_15 = StringLiteral("memory");
+        free((plan).definitions.data);
+        (plan).definitions.data = NULL;
+        (plan).definitions.capacity = 0;
+        (plan).definitions.count = 0;
+        free((plan).needed.data);
+        (plan).needed.data = NULL;
+        (plan).needed.capacity = 0;
+        (plan).needed.count = 0;
+        free((plan).names.data);
+        (plan).names.data = NULL;
+        (plan).names.capacity = 0;
+        (plan).names.count = 0;
+        return value_15;
+    }
+    {
+        Slice value_16 = (((LirBlock *)(function->blocks).data)[0]).instructions;
+        Slice loop_view_20 = value_16;
+        int64_t loop_count_20 = (int64_t)(loop_view_20).length;
+        int64_t loop_cursor_20 = 0LL;
+        while (loop_cursor_20 < loop_count_20) {
+            int64_t loop_index_20 = loop_cursor_20;
+            LirInstruction instruction = ((LirInstruction *)(loop_view_20).data)[loop_index_20];
+            int64_t index = loop_index_20;
+            LirOp op = (LirOp)(instruction.op);
+            {
+                Slice value_17 = instruction.operands;
+                Slice loop_view_22 = value_17;
+                int64_t loop_count_22 = (int64_t)(loop_view_22).length;
+                int64_t loop_cursor_22 = 0LL;
+                while (loop_cursor_22 < loop_count_22) {
+                    int64_t loop_index_22 = loop_cursor_22;
+                    int32_t operand = ((int32_t *)(loop_view_22).data)[loop_index_22];
+                    int64_t at = loop_index_22;
+                    bool value_18 = ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[operand]]).kind)) == ((LirTypeKind)(3));
+                    if (value_18 && !((op == ((LirOp)(26)) && at == 1LL) || (op == ((LirOp)(27)) && at == 2LL))) {
+                        String value_19 = StringLiteral("integer_value");
+                        free((plan).definitions.data);
+                        (plan).definitions.data = NULL;
+                        (plan).definitions.capacity = 0;
+                        (plan).definitions.count = 0;
+                        free((plan).needed.data);
+                        (plan).needed.data = NULL;
+                        (plan).needed.capacity = 0;
+                        (plan).needed.count = 0;
+                        free((plan).names.data);
+                        (plan).names.data = NULL;
+                        (plan).names.capacity = 0;
+                        (plan).names.count = 0;
+                        return value_19;
+                    }
+                    loop_cursor_22 = (int64_t)((uint64_t)loop_cursor_22 + UINT64_C(1));
+                }
+            }
+            if (op == ((LirOp)(39)) || op == ((LirOp)(43)) || op == ((LirOp)(36))) {
+                loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                continue;
+            }
+            if (instruction.result < 0) {
+                String value_20 = StringLiteral("instruction");
+                free((plan).definitions.data);
+                (plan).definitions.data = NULL;
+                (plan).definitions.capacity = 0;
+                (plan).definitions.count = 0;
+                free((plan).needed.data);
+                (plan).needed.data = NULL;
+                (plan).needed.capacity = 0;
+                (plan).needed.count = 0;
+                free((plan).names.data);
+                (plan).names.data = NULL;
+                (plan).names.capacity = 0;
+                (plan).names.count = 0;
+                return value_20;
+            }
+            LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction.result]];
+            if (op == ((LirOp)(1))) {
+                bool value_21 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(2));
+                bool value_22 = value_21;
+                if (!value_22) {
+                    bool value_23 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 64;
+                    bool value_24 = value_23;
+                    if (value_24) {
+                        uint64_t value_25 = (((LirConstant *)(out->program->constants).data)[instruction.symbol]).bits;
+                        bool value_26 = false;
+                        {
+                            uint64_t value_28 = value_25;
+                            value_26 = ((uint64_t)((uint64_t)value_28 & UINT64_C(9218868437227405312))) != 9218868437227405312ULL;
+                        }
+                        value_24 = value_26;
+                    }
+                    value_22 = value_24;
+                }
+                if (value_22) {
+                    loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                    continue;
+                }
+                if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+                    loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                    continue;
+                }
+                String value_29 = StringLiteral("constant");
+                free((plan).definitions.data);
+                (plan).definitions.data = NULL;
+                (plan).definitions.capacity = 0;
+                (plan).definitions.count = 0;
+                free((plan).needed.data);
+                (plan).needed.data = NULL;
+                (plan).needed.capacity = 0;
+                (plan).needed.count = 0;
+                free((plan).names.data);
+                (plan).names.data = NULL;
+                (plan).names.capacity = 0;
+                (plan).names.count = 0;
+                return value_29;
+            }
+            bool value_30 = compiler_ts_backend_DirectType(out, ((int32_t *)(function->values).data)[instruction.result], 0LL);
+            if (!value_30) {
+                String value_31 = StringLiteral("value_type");
+                free((plan).definitions.data);
+                (plan).definitions.data = NULL;
+                (plan).definitions.capacity = 0;
+                (plan).definitions.count = 0;
+                free((plan).needed.data);
+                (plan).needed.data = NULL;
+                (plan).needed.capacity = 0;
+                (plan).needed.count = 0;
+                free((plan).names.data);
+                (plan).names.data = NULL;
+                (plan).names.capacity = 0;
+                (plan).names.count = 0;
+                return value_31;
+            }
+            if (op == ((LirOp)(25)) || op == ((LirOp)(10)) || (op >= ((LirOp)(5)) && op <= ((LirOp)(9)))) {
+                loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                continue;
+            }
+            if (op >= ((LirOp)(17)) && op <= ((LirOp)(22))) {
+                LirType operand = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]];
+                if (((LirTypeKind)(operand.kind)) == ((LirTypeKind)(4)) || (((LirTypeKind)(operand.kind)) == ((LirTypeKind)(2)) && (op == ((LirOp)(17)) || op == ((LirOp)(18))))) {
+                    loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                    continue;
+                }
+            }
+            if (op == ((LirOp)(26)) || op == ((LirOp)(27))) {
+                int64_t value_32 = compiler_ts_backend_DirectMember(out, &(plan), function, &(((LirInstruction *)((((LirBlock *)(function->blocks).data)[0]).instructions).data)[index]));
+                if (value_32 >= 0LL) {
+                    loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
+                    continue;
+                }
+                String value_33 = StringLiteral("dynamic_index");
+                free((plan).definitions.data);
+                (plan).definitions.data = NULL;
+                (plan).definitions.capacity = 0;
+                (plan).definitions.count = 0;
+                free((plan).needed.data);
+                (plan).needed.data = NULL;
+                (plan).needed.capacity = 0;
+                (plan).needed.count = 0;
+                free((plan).names.data);
+                (plan).names.data = NULL;
+                (plan).names.capacity = 0;
+                (plan).names.count = 0;
+                return value_33;
+            }
+            String value_34 = StringLiteral("instruction");
+            free((plan).definitions.data);
+            (plan).definitions.data = NULL;
+            (plan).definitions.capacity = 0;
+            (plan).definitions.count = 0;
+            free((plan).needed.data);
+            (plan).needed.data = NULL;
+            (plan).needed.capacity = 0;
+            (plan).needed.count = 0;
+            free((plan).names.data);
+            (plan).names.data = NULL;
+            (plan).names.capacity = 0;
+            (plan).names.count = 0;
+            return value_34;
+        }
+    }
+    String value_35 = StringLiteral("");
+    free((plan).definitions.data);
+    (plan).definitions.data = NULL;
+    (plan).definitions.capacity = 0;
+    (plan).definitions.count = 0;
+    free((plan).needed.data);
+    (plan).needed.data = NULL;
+    (plan).needed.capacity = 0;
+    (plan).needed.count = 0;
+    free((plan).names.data);
+    (plan).names.data = NULL;
+    (plan).names.capacity = 0;
+    (plan).names.count = 0;
+    return value_35;
+}
+
+static DirectFieldValue
+compiler_ts_backend_DirectField(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, int64_t index)
+{
+    while (true) {
+        LirInstruction* definition = (plan->definitions).data[value];
+        if (definition == ((void *)0)) {
+            break;
+        }
+        if (((LirOp)(definition->op)) == ((LirOp)(25))) {
+            return (DirectFieldValue){.value = ((int32_t *)(definition->operands).data)[index], .access = false};
+        }
+        if (((LirOp)(definition->op)) != ((LirOp)(27))) {
+            break;
+        }
+        int64_t value_0 = compiler_ts_backend_DirectMember(out, plan, function, definition);
+        if (value_0 == index) {
+            return (DirectFieldValue){.value = ((int32_t *)(definition->operands).data)[1], .access = false};
+        }
+        value = ((int32_t *)(definition->operands).data)[0];
+    }
+    return (DirectFieldValue){.value = value, .access = true};
+}
+
+static int32_t
+compiler_ts_backend_DirectAccess(Emitter* out, LirType type, int64_t index)
+{
+    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+        compiler_ts_backend_Put(out, StringLiteral("."));
+        compiler_ts_backend_DirectFieldName(out, index);
+        return ((int32_t *)(type.fields).data)[index];
+    } else {
+        compiler_ts_backend_Put(out, StringLiteral("["));
+        compiler_ts_backend_Number(out, index);
+        compiler_ts_backend_Put(out, StringLiteral("]"));
+        return type.element;
+    }
+    abort();
+}
+
+static void
+compiler_ts_backend_DirectAggregate(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value)
+{
+    LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[value]];
+    bool record = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7));
+    String value_0 = StringView(NULL, 0);
+    if (record) {
+        value_0 = StringLiteral("{");
+    } else {
+        value_0 = StringLiteral("[");
+    }
+    compiler_ts_backend_Put(out, value_0);
+    {
+        int64_t range_first_3 = 0LL;
+        int64_t range_last_3 = (int64_t)((uint64_t)(compiler_ts_backend_DirectArity(type)) - UINT64_C(1));
+        int64_t index = range_first_3;
+        if (index <= range_last_3) for (;;) {
+            if (index > 0LL) {
+                compiler_ts_backend_Put(out, StringLiteral(", "));
+            }
+            if (record) {
+                compiler_ts_backend_DirectFieldName(out, index);
+                compiler_ts_backend_Put(out, StringLiteral(": "));
+            }
+            DirectFieldValue part = compiler_ts_backend_DirectField(out, plan, function, value, index);
+            Emitter* value_1 = out;
+            int32_t value_2 = part.value;
+            {
+                Emitter* value_4 = value_1;
+                int32_t value_5 = value_2;
+                String value_6 = StringLiteral("v");
+                int64_t value_7 = (int64_t)(value_4->direct_values).length;
+                int64_t value_8 = 0;
+                if (value_7 == 0LL) {
+                    value_8 = (int64_t)(value_5);
+                } else {
+                    value_8 = ((int64_t *)(value_4->direct_values).data)[value_5];
+                }
+                {
+                    Emitter* value_10 = value_4;
+                    String value_11 = value_6;
+                    int64_t value_12 = value_8;
+                    compiler_ts_backend_Put(value_10, value_11);
+                    compiler_ts_backend_Number(value_10, value_12);
+                }
+            }
+            if (part.access) {
+                compiler_ts_backend_DirectAccess(out, type, index);
+            }
+            if (index == range_last_3) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    String value_13 = StringView(NULL, 0);
+    if (record) {
+        value_13 = StringLiteral("}");
+    } else {
+        value_13 = StringLiteral("]");
+    }
+    compiler_ts_backend_Put(out, value_13);
+}
+
+static void
+compiler_ts_backend_DirectLeaf(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, Slice path, DirectPath* prefix, bool emit)
+{
+    LirInstruction* definition = (plan->definitions).data[value];
+    if (definition != ((void *)0) && ((LirOp)(definition->op)) == ((LirOp)(26))) {
+        DirectPath value_0 = {0};
+        int64_t value_1 = compiler_ts_backend_DirectMember(out, plan, function, definition);
+        value_0.index = value_1;
+        value_0.next = prefix;
+        DirectPath access = value_0;
+        compiler_ts_backend_DirectLeaf(out, plan, function, ((int32_t *)(definition->operands).data)[0], path, &(access), emit);
+        return;
+    }
+    if (prefix != ((void *)0) || (int64_t)(path).length > 0LL) {
+        int64_t value_2 = 0;
+        if (prefix != ((void *)0)) {
+            value_2 = prefix->index;
+        } else {
+            value_2 = ((int64_t *)(path).data)[0];
+        }
+        int64_t index = value_2;
+        DirectFieldValue field = compiler_ts_backend_DirectField(out, plan, function, value, index);
+        if (!field.access) {
+            if (prefix != ((void *)0)) {
+                compiler_ts_backend_DirectLeaf(out, plan, function, field.value, path, prefix->next, emit);
+            } else {
+                Slice value_3 = path;
+                compiler_ts_backend_DirectLeaf(out, plan, function, field.value, SliceRangeAt(value_3, (int64_t)1LL, (int64_t)value_3.length, sizeof(int64_t)), (void *)0, emit);
+            }
+            return;
+        }
+        value = field.value;
+    }
+    if (!emit) {
+        bool* value_4 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, value));
+        (*value_4) = true;
+        return;
+    }
+    Emitter* value_5 = out;
+    {
+        Emitter* value_7 = value_5;
+        int32_t value_8 = value;
+        String value_9 = StringLiteral("v");
+        int64_t value_10 = (int64_t)(value_7->direct_values).length;
+        int64_t value_11 = 0;
+        if (value_10 == 0LL) {
+            value_11 = (int64_t)(value_8);
+        } else {
+            value_11 = ((int64_t *)(value_7->direct_values).data)[value_8];
+        }
+        {
+            Emitter* value_13 = value_7;
+            String value_14 = value_9;
+            int64_t value_15 = value_11;
+            compiler_ts_backend_Put(value_13, value_14);
+            compiler_ts_backend_Number(value_13, value_15);
+        }
+    }
+    int32_t type = ((int32_t *)(function->values).data)[value];
+    while (prefix != ((void *)0)) {
+        type = compiler_ts_backend_DirectAccess(out, ((LirType *)(out->program->types).data)[type], prefix->index);
+        prefix = prefix->next;
+    }
+    for (int64_t it_index = 0LL; it_index < (int64_t)(path).length; it_index++) {
+        int64_t index = ((int64_t *)(path).data)[it_index];
+        type = compiler_ts_backend_DirectAccess(out, ((LirType *)(out->program->types).data)[type], index);
+    }
+}
+
+static int64_t
+compiler_ts_backend_DirectReturn(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, int32_t type, Slice path, int64_t depth, int64_t* next)
+{
+    LirType shape = ((LirType *)(out->program->types).data)[type];
+    int64_t count = compiler_ts_backend_DirectArity(shape);
+    if (count == 0LL) {
+        Slice value_0 = path;
+        compiler_ts_backend_DirectLeaf(out, plan, function, value, SliceRangeAt(value_0, (int64_t)0, (int64_t)depth, sizeof(int64_t)), (void *)0, false);
+        return -1LL;
+    }
+    bool record = ((LirTypeKind)(shape.kind)) == ((LirTypeKind)(7));
+    __type_03c9bb6e22816916 copies = {0};
+    __type_03c9bb6e22816916* value_1 = &copies;
+    bool value_2 = next != ((void *)0);
+    bool value_3 = value_2;
+    if (value_3) {
+        int64_t value_5 = count;
+        bool value_6 = false;
+        if (value_5 >= 0) {
+            value_6 = value_5 <= (copies).capacity;
+            if (!value_6) {
+                void *value_7 = ZirVecReserve((void *)(copies).data, &(copies).capacity, (copies).count, value_5 - (copies).count, sizeof(*(copies).data));
+                if (value_7 != NULL) { (copies).data = value_7; value_6 = true; }
+            }
+            if (value_6) {
+                if (value_5 > (copies).count) memset((copies).data + (copies).count, 0, (size_t)(value_5 - (copies).count) * sizeof(*(copies).data));
+                (copies).count = value_5;
+            }
+        }
+        value_3 = !value_6;
+    }
+    if (value_3) {
+        ZirSourceSpan value_9 = compiler_ts_backend_SpanOf(out, function->origin);
+        String value_10 = StringLiteral("zir_ts.memory");
+        uint8_t* value_11 = (void *)0;
+        {
+            String value_13 = value_10;
+            value_11 = ((compiler_ts_backend_TextParts*)(&(value_13)))->data;
+        }
+        String value_14 = StringLiteral("cannot allocate TypeScript return value shapes");
+        uint8_t* value_15 = (void *)0;
+        {
+            String value_17 = value_14;
+            value_15 = ((compiler_ts_backend_TextParts*)(&(value_17)))->data;
+        }
+        zir_foreign_compiler_ts_backend__Diagnostic(value_9, value_11, value_15);
+        bool* value_18 = &(out->failed);
+        (*value_18) = true;
+        int64_t value_19 = -1LL;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return value_19;
+    }
+    {
+        int64_t range_first_13 = 0LL;
+        int64_t range_last_13 = (int64_t)((uint64_t)count - UINT64_C(1));
+        int64_t index = range_first_13;
+        if (index <= range_last_13) for (;;) {
+            int64_t* value_20 = &(((int64_t *)(path).data)[depth]);
+            (*value_20) = index;
+            int32_t value_21 = 0;
+            if (record) {
+                value_21 = ((int32_t *)(shape.fields).data)[index];
+            } else {
+                value_21 = shape.element;
+            }
+            int32_t member = value_21;
+            if (next == ((void *)0)) {
+                compiler_ts_backend_DirectReturn(out, plan, function, value, member, path, (int64_t)((uint64_t)depth + UINT64_C(1)), (void *)0);
+            } else {
+                int64_t* value_22 = &(ZIRAN_VEC_INDEX((copies).data, (copies).count, index));
+                (*value_22) = -1LL;
+                int64_t value_23 = compiler_ts_backend_DirectArity(((LirType *)(out->program->types).data)[member]);
+                if (value_23 > 0LL) {
+                    int64_t* value_24 = &(ZIRAN_VEC_INDEX((copies).data, (copies).count, index));
+                    int64_t value_25 = compiler_ts_backend_DirectReturn(out, plan, function, value, member, path, (int64_t)((uint64_t)depth + UINT64_C(1)), next);
+                    (*value_24) = value_25;
+                    if (out->failed) {
+                        int64_t value_26 = -1LL;
+                        free((*value_1).data);
+                        (*value_1).data = NULL;
+                        (*value_1).capacity = 0;
+                        (*value_1).count = 0;
+                        return value_26;
+                    }
+                }
+            }
+            if (index == range_last_13) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    if (next == ((void *)0)) {
+        int64_t value_27 = -1LL;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return value_27;
+    }
+    int64_t id = *(next);
+    int64_t* value_28 = &((*(next)));
+    (*value_28) = (int64_t)((uint64_t)((*value_28)) + UINT64_C(1));
+    compiler_ts_backend_Indent(out);
+    Emitter* value_29 = out;
+    String value_30 = StringLiteral("const v");
+    {
+        Emitter* value_32 = value_29;
+        String value_33 = value_30;
+        int64_t value_34 = id;
+        compiler_ts_backend_Put(value_32, value_33);
+        compiler_ts_backend_Number(value_32, value_34);
+    }
+    compiler_ts_backend_Put(out, StringLiteral(": "));
+    compiler_ts_backend_EmitType(out, type);
+    String value_35 = StringView(NULL, 0);
+    if (record) {
+        value_35 = StringLiteral(" = {");
+    } else {
+        value_35 = StringLiteral(" = [");
+    }
+    compiler_ts_backend_Put(out, value_35);
+    {
+        int64_t range_first_39 = 0LL;
+        int64_t range_last_39 = (int64_t)((uint64_t)count - UINT64_C(1));
+        int64_t index = range_first_39;
+        if (index <= range_last_39) for (;;) {
+            if (index > 0LL) {
+                compiler_ts_backend_Put(out, StringLiteral(", "));
+            }
+            if (record) {
+                compiler_ts_backend_DirectFieldName(out, index);
+                compiler_ts_backend_Put(out, StringLiteral(": "));
+            }
+            int64_t value_36 = (copies).data[index];
+            if (value_36 < 0LL) {
+                int64_t* value_37 = &(((int64_t *)(path).data)[depth]);
+                (*value_37) = index;
+                Slice value_38 = path;
+                Slice value_39 = SliceRangeAt(value_38, (int64_t)0, (int64_t)((int64_t)((uint64_t)depth + UINT64_C(1))), sizeof(int64_t));
+                compiler_ts_backend_DirectLeaf(out, plan, function, value, value_39, (void *)0, true);
+            } else {
+                Emitter* value_40 = out;
+                String value_41 = StringLiteral("v");
+                int64_t value_42 = (copies).data[index];
+                {
+                    Emitter* value_44 = value_40;
+                    String value_45 = value_41;
+                    int64_t value_46 = value_42;
+                    compiler_ts_backend_Put(value_44, value_45);
+                    compiler_ts_backend_Number(value_44, value_46);
+                }
+            }
+            if (index == range_last_39) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    String value_47 = StringView(NULL, 0);
+    if (record) {
+        value_47 = StringLiteral("};\n");
+    } else {
+        value_47 = StringLiteral("];\n");
+    }
+    compiler_ts_backend_Put(out, value_47);
+    int64_t value_48 = id;
+    free((*value_1).data);
+    (*value_1).data = NULL;
+    (*value_1).capacity = 0;
+    (*value_1).count = 0;
+    return value_48;
+}
+
+static void
+compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* function)
+{
+    Slice instructions = (((LirBlock *)(function->blocks).data)[0]).instructions;
+    int64_t path[64] = {0};
+    int64_t value_0 = compiler_ts_backend_DirectArity(((LirType *)(out->program->types).data)[function->result]);
+    bool aggregate_result = value_0 > 0LL;
+    {
+        int64_t range_first_3 = 0LL;
+        int64_t range_last_3 = (int64_t)((uint64_t)((int64_t)(instructions).length) - UINT64_C(1));
+        int64_t reverse = range_first_3;
+        if (reverse <= range_last_3) for (;;) {
+            int64_t index = (int64_t)(((uint64_t)((int64_t)(instructions).length) - UINT64_C(1)) - (uint64_t)reverse);
+            LirInstruction instruction = ((LirInstruction *)(instructions).data)[index];
+            if (((LirOp)(instruction.op)) == ((LirOp)(43)) && aggregate_result) {
+                Slice value_1 = {path, 64};
+                compiler_ts_backend_DirectReturn(out, plan, function, ((int32_t *)(instruction.operands).data)[0], function->result, value_1, 0LL, (void *)0);
+            } else if (((LirOp)(instruction.op)) == ((LirOp)(43)) || ((LirOp)(instruction.op)) == ((LirOp)(36))) {
+                {
+                    Slice value_2 = instruction.operands;
+                    Slice loop_view_10 = value_2;
+                    int64_t loop_count_10 = (int64_t)(loop_view_10).length;
+                    int64_t loop_cursor_10 = 0LL;
+                    while (loop_cursor_10 < loop_count_10) {
+                        int64_t loop_index_10 = loop_cursor_10;
+                        int32_t operand = ((int32_t *)(loop_view_10).data)[loop_index_10];
+                        bool* value_3 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, operand));
+                        (*value_3) = true;
+                        loop_cursor_10 = (int64_t)((uint64_t)loop_cursor_10 + UINT64_C(1));
+                    }
+                }
+                if (instruction.result >= 0) {
+                    bool* value_4 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, instruction.result));
+                    (*value_4) = true;
+                }
+            }
+            int32_t id = instruction.result;
+            if (id < 0 || !(plan->needed).data[id]) {
+                if (reverse == range_last_3) {
+                    break;
+                }
+                reverse = (int64_t)((uint64_t)reverse + UINT64_C(1));
+                continue;
+            }
+            if (((LirOp)(instruction.op)) == ((LirOp)(25)) || ((LirOp)(instruction.op)) == ((LirOp)(27))) {
+                {
+                    int64_t range_first_22 = 0LL;
+                    int64_t range_last_22 = (int64_t)((uint64_t)(compiler_ts_backend_DirectArity(((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[id]])) - UINT64_C(1));
+                    int64_t field = range_first_22;
+                    if (field <= range_last_22) for (;;) {
+                        DirectFieldValue part = compiler_ts_backend_DirectField(out, plan, function, id, field);
+                        bool* value_5 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, part.value));
+                        (*value_5) = true;
+                        if (field == range_last_22) {
+                            break;
+                        }
+                        field = (int64_t)((uint64_t)field + UINT64_C(1));
+                    }
+                }
+            } else if (((LirOp)(instruction.op)) == ((LirOp)(26))) {
+                bool* value_6 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, ((int32_t *)(instruction.operands).data)[0]));
+                (*value_6) = true;
+            } else {
+                {
+                    Slice value_7 = instruction.operands;
+                    Slice loop_view_31 = value_7;
+                    int64_t loop_count_31 = (int64_t)(loop_view_31).length;
+                    int64_t loop_cursor_31 = 0LL;
+                    while (loop_cursor_31 < loop_count_31) {
+                        int64_t loop_index_31 = loop_cursor_31;
+                        int32_t operand = ((int32_t *)(loop_view_31).data)[loop_index_31];
+                        bool* value_8 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, operand));
+                        (*value_8) = true;
+                        loop_cursor_31 = (int64_t)((uint64_t)loop_cursor_31 + UINT64_C(1));
+                    }
+                }
+            }
+            if (reverse == range_last_3) {
+                break;
+            }
+            reverse = (int64_t)((uint64_t)reverse + UINT64_C(1));
+        }
+    }
+    int64_t next = (int64_t)(function->parameters).length;
+    {
+        Slice value_9 = (((LirBlock *)(function->blocks).data)[0]).parameters;
+        Slice loop_view_37 = value_9;
+        int64_t loop_count_37 = (int64_t)(loop_view_37).length;
+        int64_t loop_cursor_37 = 0LL;
+        while (loop_cursor_37 < loop_count_37) {
+            int64_t loop_index_37 = loop_cursor_37;
+            int32_t id = ((int32_t *)(loop_view_37).data)[loop_index_37];
+            int64_t index = loop_index_37;
+            int64_t* value_10 = &(ZIRAN_VEC_INDEX((plan->names).data, (plan->names).count, id));
+            (*value_10) = index;
+            loop_cursor_37 = (int64_t)((uint64_t)loop_cursor_37 + UINT64_C(1));
+        }
+    }
+    for (int64_t it_index = 0LL; it_index < (int64_t)(instructions).length; it_index++) {
+        LirInstruction instruction = ((LirInstruction *)(instructions).data)[it_index];
+        int32_t id = instruction.result;
+        if (id < 0 || !(plan->needed).data[id]) {
+            continue;
+        }
+        int64_t* value_11 = &(ZIRAN_VEC_INDEX((plan->names).data, (plan->names).count, id));
+        (*value_11) = next;
+        next = (int64_t)((uint64_t)next + UINT64_C(1));
+    }
+    Slice* value_12 = &(out->direct_values);
+    Slice value_13 = {(plan->names).data, (plan->names).count};
+    (*value_12) = SliceRangeAt(value_13, 0LL, plan->names.count, sizeof(*(plan->names).data));
+    Slice positions = {0};
+    {
+        Slice value_14 = instructions;
+        Slice loop_view_50 = value_14;
+        int64_t loop_count_50 = (int64_t)(loop_view_50).length;
+        int64_t loop_cursor_50 = 0LL;
+        while (loop_cursor_50 < loop_count_50) {
+            int64_t loop_index_50 = loop_cursor_50;
+            LirInstruction instruction = ((LirInstruction *)(loop_view_50).data)[loop_index_50];
+            int64_t index = loop_index_50;
+            LirOp op = (LirOp)(instruction.op);
+            int32_t id = instruction.result;
+            if (id >= 0 && !(plan->needed).data[id]) {
+                loop_cursor_50 = (int64_t)((uint64_t)loop_cursor_50 + UINT64_C(1));
+                continue;
+            }
+            if (op == ((LirOp)(43)) && aggregate_result) {
+                Slice value_15 = {path, 64};
+                int64_t returned = compiler_ts_backend_DirectReturn(out, plan, function, ((int32_t *)(instruction.operands).data)[0], function->result, value_15, 0LL, &(next));
+                if (out->failed) {
+                    break;
+                }
+                compiler_ts_backend_Indent(out);
+                Emitter* value_16 = out;
+                String value_17 = StringLiteral("return v");
+                {
+                    Emitter* value_19 = value_16;
+                    String value_20 = value_17;
+                    int64_t value_21 = returned;
+                    compiler_ts_backend_Put(value_19, value_20);
+                    compiler_ts_backend_Number(value_19, value_21);
+                }
+                compiler_ts_backend_Put(out, StringLiteral(";\n"));
+            } else if (op == ((LirOp)(25)) || op == ((LirOp)(27)) || op == ((LirOp)(26))) {
+                compiler_ts_backend_Indent(out);
+                compiler_ts_backend_Put(out, StringLiteral("const "));
+                Emitter* value_22 = out;
+                int32_t value_23 = id;
+                {
+                    Emitter* value_25 = value_22;
+                    int32_t value_26 = value_23;
+                    String value_27 = StringLiteral("v");
+                    int64_t value_28 = (int64_t)(value_25->direct_values).length;
+                    int64_t value_29 = 0;
+                    if (value_28 == 0LL) {
+                        value_29 = (int64_t)(value_26);
+                    } else {
+                        value_29 = ((int64_t *)(value_25->direct_values).data)[value_26];
+                    }
+                    {
+                        Emitter* value_31 = value_25;
+                        String value_32 = value_27;
+                        int64_t value_33 = value_29;
+                        compiler_ts_backend_Put(value_31, value_32);
+                        compiler_ts_backend_Number(value_31, value_33);
+                    }
+                }
+                compiler_ts_backend_Put(out, StringLiteral(": "));
+                compiler_ts_backend_EmitType(out, ((int32_t *)(function->values).data)[id]);
+                compiler_ts_backend_Put(out, StringLiteral(" = "));
+                if (op == ((LirOp)(26))) {
+                    int64_t member = compiler_ts_backend_DirectMember(out, plan, function, &(((LirInstruction *)(instructions).data)[index]));
+                    int32_t value = ((int32_t *)(instruction.operands).data)[0];
+                    Emitter* value_34 = out;
+                    {
+                        Emitter* value_36 = value_34;
+                        int32_t value_37 = value;
+                        String value_38 = StringLiteral("v");
+                        int64_t value_39 = (int64_t)(value_36->direct_values).length;
+                        int64_t value_40 = 0;
+                        if (value_39 == 0LL) {
+                            value_40 = (int64_t)(value_37);
+                        } else {
+                            value_40 = ((int64_t *)(value_36->direct_values).data)[value_37];
+                        }
+                        {
+                            Emitter* value_42 = value_36;
+                            String value_43 = value_38;
+                            int64_t value_44 = value_40;
+                            compiler_ts_backend_Put(value_42, value_43);
+                            compiler_ts_backend_Number(value_42, value_44);
+                        }
+                    }
+                    compiler_ts_backend_DirectAccess(out, ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[value]], member);
+                } else {
+                    compiler_ts_backend_DirectAggregate(out, plan, function, id);
+                }
+                compiler_ts_backend_Put(out, StringLiteral(";\n"));
+            } else {
+                compiler_ts_backend_Instruction(out, function, &(((LirInstruction *)(instructions).data)[index]), positions, 0LL);
+            }
+            loop_cursor_50 = (int64_t)((uint64_t)loop_cursor_50 + UINT64_C(1));
+        }
+    }
+    Slice none = {0};
+    Slice* value_45 = &(out->direct_values);
+    (*value_45) = none;
+}
+
 static bool
 compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
 {
@@ -2911,12 +4231,13 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
     }
     compiler_ts_backend_Put(out, StringLiteral("("));
     bool* value_34 = &(out->linear);
-    bool value_35 = compiler_ts_backend_ScalarFunction(out, function);
-    (*value_34) = value_35;
+    bool value_35 = out->direct;
+    bool value_36 = value_35 || compiler_ts_backend_ScalarFunction(out, function);
+    (*value_34) = value_36;
     if (out->linear) {
         {
-            Slice value_36 = function->parameters;
-            Slice loop_view_6 = value_36;
+            Slice value_37 = function->parameters;
+            Slice loop_view_6 = value_37;
             int64_t loop_count_6 = (int64_t)(loop_view_6).length;
             int64_t loop_cursor_6 = 0LL;
             while (loop_cursor_6 < loop_count_6) {
@@ -2926,24 +4247,29 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
                 if (index > 0LL) {
                     compiler_ts_backend_Put(out, StringLiteral(", "));
                 }
-                Emitter* value_37 = out;
-                int32_t value_38 = ((int32_t *)((((LirBlock *)(function->blocks).data)[0]).parameters).data)[index];
+                Emitter* value_38 = out;
+                int32_t value_39 = ((int32_t *)((((LirBlock *)(function->blocks).data)[0]).parameters).data)[index];
                 {
-                    Emitter* value_40 = value_37;
-                    int32_t value_41 = value_38;
-                    String value_42 = StringLiteral("v");
-                    int64_t value_43 = (int64_t)(value_41);
+                    Emitter* value_41 = value_38;
+                    int32_t value_42 = value_39;
+                    String value_43 = StringLiteral("v");
+                    int64_t value_44 = (int64_t)(value_41->direct_values).length;
+                    int64_t value_45 = 0;
+                    if (value_44 == 0LL) {
+                        value_45 = (int64_t)(value_42);
+                    } else {
+                        value_45 = ((int64_t *)(value_41->direct_values).data)[value_42];
+                    }
                     {
-                        Emitter* value_45 = value_40;
-                        String value_46 = value_42;
-                        int64_t value_47 = value_43;
-                        compiler_ts_backend_Put(value_45, value_46);
-                        compiler_ts_backend_Number(value_45, value_47);
+                        Emitter* value_47 = value_41;
+                        String value_48 = value_43;
+                        int64_t value_49 = value_45;
+                        compiler_ts_backend_Put(value_47, value_48);
+                        compiler_ts_backend_Number(value_47, value_49);
                     }
                 }
                 compiler_ts_backend_Put(out, StringLiteral(": "));
-                Emitter* value_48 = out;
-                compiler_ts_backend_Put(value_48, compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[type]));
+                compiler_ts_backend_EmitType(out, type);
                 loop_cursor_6 = (int64_t)((uint64_t)loop_cursor_6 + UINT64_C(1));
             }
         }
@@ -2954,8 +4280,7 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
     if (out->yielding) {
         compiler_ts_backend_Put(out, StringLiteral("Generator<ZiTask, "));
     }
-    Emitter* value_49 = out;
-    compiler_ts_backend_Put(value_49, compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[function->result]));
+    compiler_ts_backend_EmitType(out, function->result);
     if (out->yielding) {
         compiler_ts_backend_Put(out, StringLiteral(", ZiResult>"));
     }
@@ -2992,15 +4317,105 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
     if (out->linear) {
         int64_t* value_61 = &(out->depth);
         (*value_61) = 1LL;
+        bool value_62 = out->direct;
+        bool value_63 = value_62;
+        if (value_63) {
+            bool value_64 = compiler_ts_backend_ScalarFunction(out, function);
+            value_63 = !value_64;
+        }
+        if (value_63) {
+            DirectPlan plan = {0};
+            bool value_65 = compiler_ts_backend_DirectDefinitions(&(plan), function);
+            bool value_66 = !value_65;
+            if (!value_66) {
+                int64_t value_68 = (int64_t)(function->values).length;
+                bool value_69 = false;
+                if (value_68 >= 0) {
+                    value_69 = value_68 <= (plan.needed).capacity;
+                    if (!value_69) {
+                        void *value_70 = ZirVecReserve((void *)(plan.needed).data, &(plan.needed).capacity, (plan.needed).count, value_68 - (plan.needed).count, sizeof(*(plan.needed).data));
+                        if (value_70 != NULL) { (plan.needed).data = value_70; value_69 = true; }
+                    }
+                    if (value_69) {
+                        if (value_68 > (plan.needed).count) memset((plan.needed).data + (plan.needed).count, 0, (size_t)(value_68 - (plan.needed).count) * sizeof(*(plan.needed).data));
+                        (plan.needed).count = value_68;
+                    }
+                }
+                value_66 = !value_69;
+            }
+            bool value_72 = value_66;
+            if (!value_72) {
+                int64_t value_74 = (int64_t)(function->values).length;
+                bool value_75 = false;
+                if (value_74 >= 0) {
+                    value_75 = value_74 <= (plan.names).capacity;
+                    if (!value_75) {
+                        void *value_76 = ZirVecReserve((void *)(plan.names).data, &(plan.names).capacity, (plan.names).count, value_74 - (plan.names).count, sizeof(*(plan.names).data));
+                        if (value_76 != NULL) { (plan.names).data = value_76; value_75 = true; }
+                    }
+                    if (value_75) {
+                        if (value_74 > (plan.names).count) memset((plan.names).data + (plan.names).count, 0, (size_t)(value_74 - (plan.names).count) * sizeof(*(plan.names).data));
+                        (plan.names).count = value_74;
+                    }
+                }
+                value_72 = !value_75;
+            }
+            if (value_72) {
+                ZirSourceSpan value_78 = compiler_ts_backend_SpanOf(out, function->origin);
+                String value_79 = StringLiteral("zir_ts.memory");
+                uint8_t* value_80 = (void *)0;
+                {
+                    String value_82 = value_79;
+                    value_80 = ((compiler_ts_backend_TextParts*)(&(value_82)))->data;
+                }
+                String value_83 = StringLiteral("cannot allocate TypeScript value plan");
+                uint8_t* value_84 = (void *)0;
+                {
+                    String value_86 = value_83;
+                    value_84 = ((compiler_ts_backend_TextParts*)(&(value_86)))->data;
+                }
+                zir_foreign_compiler_ts_backend__Diagnostic(value_78, value_80, value_84);
+                bool value_87 = false;
+                free((plan).definitions.data);
+                (plan).definitions.data = NULL;
+                (plan).definitions.capacity = 0;
+                (plan).definitions.count = 0;
+                free((plan).needed.data);
+                (plan).needed.data = NULL;
+                (plan).needed.capacity = 0;
+                (plan).needed.count = 0;
+                free((plan).names.data);
+                (plan).names.data = NULL;
+                (plan).names.capacity = 0;
+                (plan).names.count = 0;
+                return value_87;
+            }
+            compiler_ts_backend_DirectBody(out, &(plan), function);
+            compiler_ts_backend_Put(out, StringLiteral("}\n"));
+            bool value_88 = !out->failed;
+            free((plan).definitions.data);
+            (plan).definitions.data = NULL;
+            (plan).definitions.capacity = 0;
+            (plan).definitions.count = 0;
+            free((plan).needed.data);
+            (plan).needed.data = NULL;
+            (plan).needed.capacity = 0;
+            (plan).needed.count = 0;
+            free((plan).names.data);
+            (plan).names.data = NULL;
+            (plan).names.capacity = 0;
+            (plan).names.count = 0;
+            return value_88;
+        }
         LirBlock* block = &(((LirBlock *)(function->blocks).data)[0]);
         Slice positions = {0};
         {
-            int64_t range_first_43 = 0LL;
-            int64_t range_last_43 = (int64_t)((uint64_t)((int64_t)(block->instructions).length) - UINT64_C(1));
-            int64_t index = range_first_43;
-            if (index <= range_last_43) for (;;) {
+            int64_t range_first_53 = 0LL;
+            int64_t range_last_53 = (int64_t)((uint64_t)((int64_t)(block->instructions).length) - UINT64_C(1));
+            int64_t index = range_first_53;
+            if (index <= range_last_53) for (;;) {
                 compiler_ts_backend_Instruction(out, function, &(((LirInstruction *)(block->instructions).data)[index]), positions, 0LL);
-                if (index == range_last_43) {
+                if (index == range_last_53) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -3011,207 +4426,207 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
     }
     int64_t count = (int64_t)(function->blocks).length;
     __type_03c9bb6e22816916 order = {0};
-    __type_03c9bb6e22816916* value_62 = &order;
+    __type_03c9bb6e22816916* value_89 = &order;
     __type_03c9bb6e22816916 positions = {0};
-    __type_03c9bb6e22816916* value_63 = &positions;
+    __type_03c9bb6e22816916* value_90 = &positions;
     __type_03c9bb6e22816916 ends = {0};
-    __type_03c9bb6e22816916* value_64 = &ends;
-    int64_t value_66 = count;
-    bool value_67 = false;
-    if (value_66 >= 0) {
-        value_67 = value_66 <= (order).capacity;
-        if (!value_67) {
-            void *value_68 = ZirVecReserve((void *)(order).data, &(order).capacity, (order).count, value_66 - (order).count, sizeof(*(order).data));
-            if (value_68 != NULL) { (order).data = value_68; value_67 = true; }
+    __type_03c9bb6e22816916* value_91 = &ends;
+    int64_t value_93 = count;
+    bool value_94 = false;
+    if (value_93 >= 0) {
+        value_94 = value_93 <= (order).capacity;
+        if (!value_94) {
+            void *value_95 = ZirVecReserve((void *)(order).data, &(order).capacity, (order).count, value_93 - (order).count, sizeof(*(order).data));
+            if (value_95 != NULL) { (order).data = value_95; value_94 = true; }
         }
-        if (value_67) {
-            if (value_66 > (order).count) memset((order).data + (order).count, 0, (size_t)(value_66 - (order).count) * sizeof(*(order).data));
-            (order).count = value_66;
+        if (value_94) {
+            if (value_93 > (order).count) memset((order).data + (order).count, 0, (size_t)(value_93 - (order).count) * sizeof(*(order).data));
+            (order).count = value_93;
         }
     }
-    bool value_70 = !value_67;
-    if (!value_70) {
-        int64_t value_72 = count;
-        bool value_73 = false;
-        if (value_72 >= 0) {
-            value_73 = value_72 <= (positions).capacity;
-            if (!value_73) {
-                void *value_74 = ZirVecReserve((void *)(positions).data, &(positions).capacity, (positions).count, value_72 - (positions).count, sizeof(*(positions).data));
-                if (value_74 != NULL) { (positions).data = value_74; value_73 = true; }
+    bool value_97 = !value_94;
+    if (!value_97) {
+        int64_t value_99 = count;
+        bool value_100 = false;
+        if (value_99 >= 0) {
+            value_100 = value_99 <= (positions).capacity;
+            if (!value_100) {
+                void *value_101 = ZirVecReserve((void *)(positions).data, &(positions).capacity, (positions).count, value_99 - (positions).count, sizeof(*(positions).data));
+                if (value_101 != NULL) { (positions).data = value_101; value_100 = true; }
             }
-            if (value_73) {
-                if (value_72 > (positions).count) memset((positions).data + (positions).count, 0, (size_t)(value_72 - (positions).count) * sizeof(*(positions).data));
-                (positions).count = value_72;
+            if (value_100) {
+                if (value_99 > (positions).count) memset((positions).data + (positions).count, 0, (size_t)(value_99 - (positions).count) * sizeof(*(positions).data));
+                (positions).count = value_99;
             }
         }
-        value_70 = !value_73;
+        value_97 = !value_100;
     }
-    bool value_76 = value_70;
-    if (!value_76) {
-        int64_t value_78 = count;
-        bool value_79 = false;
-        if (value_78 >= 0) {
-            value_79 = value_78 <= (ends).capacity;
-            if (!value_79) {
-                void *value_80 = ZirVecReserve((void *)(ends).data, &(ends).capacity, (ends).count, value_78 - (ends).count, sizeof(*(ends).data));
-                if (value_80 != NULL) { (ends).data = value_80; value_79 = true; }
-            }
-            if (value_79) {
-                if (value_78 > (ends).count) memset((ends).data + (ends).count, 0, (size_t)(value_78 - (ends).count) * sizeof(*(ends).data));
-                (ends).count = value_78;
-            }
-        }
-        value_76 = !value_79;
-    }
-    if (value_76) {
-        ZirSourceSpan value_82 = compiler_ts_backend_SpanOf(out, function->origin);
-        String value_83 = StringLiteral("zir_ts.memory");
-        uint8_t* value_84 = (void *)0;
-        {
-            String value_86 = value_83;
-            value_84 = ((compiler_ts_backend_TextParts*)(&(value_86)))->data;
-        }
-        String value_87 = StringLiteral("cannot allocate TypeScript control-flow plan");
-        uint8_t* value_88 = (void *)0;
-        {
-            String value_90 = value_87;
-            value_88 = ((compiler_ts_backend_TextParts*)(&(value_90)))->data;
-        }
-        zir_foreign_compiler_ts_backend__Diagnostic(value_82, value_84, value_88);
-        bool value_91 = false;
-        free((*value_64).data);
-        (*value_64).data = NULL;
-        (*value_64).capacity = 0;
-        (*value_64).count = 0;
-        free((*value_63).data);
-        (*value_63).data = NULL;
-        (*value_63).capacity = 0;
-        (*value_63).count = 0;
-        free((*value_62).data);
-        (*value_62).data = NULL;
-        (*value_62).capacity = 0;
-        (*value_62).count = 0;
-        return value_91;
-    }
-    LirFunction* value_92 = function;
-    Slice value_93 = {(order).data, (order).count};
-    Slice value_94 = {(positions).data, (positions).count};
-    Slice value_95 = {(ends).data, (ends).count};
-    bool value_96 = compiler_lir_regions_Plan(value_92, SliceRangeAt(value_93, 0LL, order.count, sizeof(*(order).data)), SliceRangeAt(value_94, 0LL, positions.count, sizeof(*(positions).data)), SliceRangeAt(value_95, 0LL, ends.count, sizeof(*(ends).data)));
-    if (!value_96) {
-        ZirSourceSpan value_97 = compiler_ts_backend_SpanOf(out, function->origin);
-        String value_98 = StringLiteral("zir_ts.control");
-        uint8_t* value_99 = (void *)0;
-        {
-            String value_101 = value_98;
-            value_99 = ((compiler_ts_backend_TextParts*)(&(value_101)))->data;
-        }
-        String value_102 = StringLiteral("control flow cannot be represented with structured TypeScript blocks");
-        uint8_t* value_103 = (void *)0;
-        {
-            String value_105 = value_102;
-            value_103 = ((compiler_ts_backend_TextParts*)(&(value_105)))->data;
-        }
-        zir_foreign_compiler_ts_backend__Diagnostic(value_97, value_99, value_103);
+    bool value_103 = value_97;
+    if (!value_103) {
+        int64_t value_105 = count;
         bool value_106 = false;
-        free((*value_64).data);
-        (*value_64).data = NULL;
-        (*value_64).capacity = 0;
-        (*value_64).count = 0;
-        free((*value_63).data);
-        (*value_63).data = NULL;
-        (*value_63).capacity = 0;
-        (*value_63).count = 0;
-        free((*value_62).data);
-        (*value_62).data = NULL;
-        (*value_62).capacity = 0;
-        (*value_62).count = 0;
-        return value_106;
+        if (value_105 >= 0) {
+            value_106 = value_105 <= (ends).capacity;
+            if (!value_106) {
+                void *value_107 = ZirVecReserve((void *)(ends).data, &(ends).capacity, (ends).count, value_105 - (ends).count, sizeof(*(ends).data));
+                if (value_107 != NULL) { (ends).data = value_107; value_106 = true; }
+            }
+            if (value_106) {
+                if (value_105 > (ends).count) memset((ends).data + (ends).count, 0, (size_t)(value_105 - (ends).count) * sizeof(*(ends).data));
+                (ends).count = value_105;
+            }
+        }
+        value_103 = !value_106;
+    }
+    if (value_103) {
+        ZirSourceSpan value_109 = compiler_ts_backend_SpanOf(out, function->origin);
+        String value_110 = StringLiteral("zir_ts.memory");
+        uint8_t* value_111 = (void *)0;
+        {
+            String value_113 = value_110;
+            value_111 = ((compiler_ts_backend_TextParts*)(&(value_113)))->data;
+        }
+        String value_114 = StringLiteral("cannot allocate TypeScript control-flow plan");
+        uint8_t* value_115 = (void *)0;
+        {
+            String value_117 = value_114;
+            value_115 = ((compiler_ts_backend_TextParts*)(&(value_117)))->data;
+        }
+        zir_foreign_compiler_ts_backend__Diagnostic(value_109, value_111, value_115);
+        bool value_118 = false;
+        free((*value_91).data);
+        (*value_91).data = NULL;
+        (*value_91).capacity = 0;
+        (*value_91).count = 0;
+        free((*value_90).data);
+        (*value_90).data = NULL;
+        (*value_90).capacity = 0;
+        (*value_90).count = 0;
+        free((*value_89).data);
+        (*value_89).data = NULL;
+        (*value_89).capacity = 0;
+        (*value_89).count = 0;
+        return value_118;
+    }
+    LirFunction* value_119 = function;
+    Slice value_120 = {(order).data, (order).count};
+    Slice value_121 = {(positions).data, (positions).count};
+    Slice value_122 = {(ends).data, (ends).count};
+    bool value_123 = compiler_lir_regions_Plan(value_119, SliceRangeAt(value_120, 0LL, order.count, sizeof(*(order).data)), SliceRangeAt(value_121, 0LL, positions.count, sizeof(*(positions).data)), SliceRangeAt(value_122, 0LL, ends.count, sizeof(*(ends).data)));
+    if (!value_123) {
+        ZirSourceSpan value_124 = compiler_ts_backend_SpanOf(out, function->origin);
+        String value_125 = StringLiteral("zir_ts.control");
+        uint8_t* value_126 = (void *)0;
+        {
+            String value_128 = value_125;
+            value_126 = ((compiler_ts_backend_TextParts*)(&(value_128)))->data;
+        }
+        String value_129 = StringLiteral("control flow cannot be represented with structured TypeScript blocks");
+        uint8_t* value_130 = (void *)0;
+        {
+            String value_132 = value_129;
+            value_130 = ((compiler_ts_backend_TextParts*)(&(value_132)))->data;
+        }
+        zir_foreign_compiler_ts_backend__Diagnostic(value_124, value_126, value_130);
+        bool value_133 = false;
+        free((*value_91).data);
+        (*value_91).data = NULL;
+        (*value_91).capacity = 0;
+        (*value_91).count = 0;
+        free((*value_90).data);
+        (*value_90).data = NULL;
+        (*value_90).capacity = 0;
+        (*value_90).count = 0;
+        free((*value_89).data);
+        (*value_89).data = NULL;
+        (*value_89).capacity = 0;
+        (*value_89).count = 0;
+        return value_133;
     }
     {
-        Slice value_107 = function->values;
-        Slice loop_view_61 = value_107;
-        int64_t loop_count_61 = (int64_t)(loop_view_61).length;
-        int64_t loop_cursor_61 = 0LL;
-        while (loop_cursor_61 < loop_count_61) {
-            int64_t loop_index_61 = loop_cursor_61;
-            int32_t type = ((int32_t *)(loop_view_61).data)[loop_index_61];
-            int64_t index = loop_index_61;
-            Emitter* value_108 = out;
-            String value_109 = StringLiteral("    let v");
+        Slice value_134 = function->values;
+        Slice loop_view_71 = value_134;
+        int64_t loop_count_71 = (int64_t)(loop_view_71).length;
+        int64_t loop_cursor_71 = 0LL;
+        while (loop_cursor_71 < loop_count_71) {
+            int64_t loop_index_71 = loop_cursor_71;
+            int32_t type = ((int32_t *)(loop_view_71).data)[loop_index_71];
+            int64_t index = loop_index_71;
+            Emitter* value_135 = out;
+            String value_136 = StringLiteral("    let v");
             {
-                Emitter* value_111 = value_108;
-                String value_112 = value_109;
-                int64_t value_113 = index;
-                compiler_ts_backend_Put(value_111, value_112);
-                compiler_ts_backend_Number(value_111, value_113);
+                Emitter* value_138 = value_135;
+                String value_139 = value_136;
+                int64_t value_140 = index;
+                compiler_ts_backend_Put(value_138, value_139);
+                compiler_ts_backend_Number(value_138, value_140);
             }
             compiler_ts_backend_Put(out, StringLiteral("!: "));
-            Emitter* value_114 = out;
-            compiler_ts_backend_Put(value_114, compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[type]));
+            Emitter* value_141 = out;
+            compiler_ts_backend_Put(value_141, compiler_ts_backend_TypeName(((LirType *)(out->program->types).data)[type]));
             compiler_ts_backend_Put(out, StringLiteral(";\n"));
-            loop_cursor_61 = (int64_t)((uint64_t)loop_cursor_61 + UINT64_C(1));
+            loop_cursor_71 = (int64_t)((uint64_t)loop_cursor_71 + UINT64_C(1));
         }
     }
     {
-        Slice value_115 = (((LirBlock *)(function->blocks).data)[function->entry]).parameters;
-        Slice loop_view_67 = value_115;
-        int64_t loop_count_67 = (int64_t)(loop_view_67).length;
-        int64_t loop_cursor_67 = 0LL;
-        while (loop_cursor_67 < loop_count_67) {
-            int64_t loop_index_67 = loop_cursor_67;
-            int32_t parameter = ((int32_t *)(loop_view_67).data)[loop_index_67];
-            int64_t index = loop_index_67;
-            Emitter* value_116 = out;
-            String value_117 = StringLiteral("    v");
-            int64_t value_118 = (int64_t)(parameter);
+        Slice value_142 = (((LirBlock *)(function->blocks).data)[function->entry]).parameters;
+        Slice loop_view_77 = value_142;
+        int64_t loop_count_77 = (int64_t)(loop_view_77).length;
+        int64_t loop_cursor_77 = 0LL;
+        while (loop_cursor_77 < loop_count_77) {
+            int64_t loop_index_77 = loop_cursor_77;
+            int32_t parameter = ((int32_t *)(loop_view_77).data)[loop_index_77];
+            int64_t index = loop_index_77;
+            Emitter* value_143 = out;
+            String value_144 = StringLiteral("    v");
+            int64_t value_145 = (int64_t)(parameter);
             {
-                Emitter* value_120 = value_116;
-                String value_121 = value_117;
-                int64_t value_122 = value_118;
-                compiler_ts_backend_Put(value_120, value_121);
-                compiler_ts_backend_Number(value_120, value_122);
+                Emitter* value_147 = value_143;
+                String value_148 = value_144;
+                int64_t value_149 = value_145;
+                compiler_ts_backend_Put(value_147, value_148);
+                compiler_ts_backend_Number(value_147, value_149);
             }
-            Emitter* value_123 = out;
-            String value_124 = StringLiteral(" = a");
+            Emitter* value_150 = out;
+            String value_151 = StringLiteral(" = a");
             {
-                Emitter* value_126 = value_123;
-                String value_127 = value_124;
-                int64_t value_128 = index;
-                compiler_ts_backend_Put(value_126, value_127);
-                compiler_ts_backend_Number(value_126, value_128);
+                Emitter* value_153 = value_150;
+                String value_154 = value_151;
+                int64_t value_155 = index;
+                compiler_ts_backend_Put(value_153, value_154);
+                compiler_ts_backend_Number(value_153, value_155);
             }
             compiler_ts_backend_Put(out, StringLiteral(";\n"));
-            loop_cursor_67 = (int64_t)((uint64_t)loop_cursor_67 + UINT64_C(1));
+            loop_cursor_77 = (int64_t)((uint64_t)loop_cursor_77 + UINT64_C(1));
         }
     }
     compiler_ts_backend_Put(out, StringLiteral("    const frame = new Map<number, bigint>();\n    try {\n"));
-    int64_t* value_129 = &(out->depth);
-    (*value_129) = 2LL;
-    RegionPlan value_130 = {0};
-    Slice value_131 = {(order).data, (order).count};
-    value_130.order = SliceRangeAt(value_131, 0LL, order.count, sizeof(*(order).data));
-    Slice value_132 = {(positions).data, (positions).count};
-    value_130.positions = SliceRangeAt(value_132, 0LL, positions.count, sizeof(*(positions).data));
-    Slice value_133 = {(ends).data, (ends).count};
-    value_130.ends = SliceRangeAt(value_133, 0LL, ends.count, sizeof(*(ends).data));
-    RegionPlan plan = value_130;
+    int64_t* value_156 = &(out->depth);
+    (*value_156) = 2LL;
+    RegionPlan value_157 = {0};
+    Slice value_158 = {(order).data, (order).count};
+    value_157.order = SliceRangeAt(value_158, 0LL, order.count, sizeof(*(order).data));
+    Slice value_159 = {(positions).data, (positions).count};
+    value_157.positions = SliceRangeAt(value_159, 0LL, positions.count, sizeof(*(positions).data));
+    Slice value_160 = {(ends).data, (ends).count};
+    value_157.ends = SliceRangeAt(value_160, 0LL, ends.count, sizeof(*(ends).data));
+    RegionPlan plan = value_157;
     compiler_ts_backend_Region(out, function, &(plan), 0LL, (int64_t)((uint64_t)count - UINT64_C(1)), false);
     compiler_ts_backend_Put(out, StringLiteral("        return ziTrap(\"invalid control flow\");\n    } finally {\n        ziRelease(frame);\n    }\n}\n"));
-    bool value_134 = !out->failed;
-    free((*value_64).data);
-    (*value_64).data = NULL;
-    (*value_64).capacity = 0;
-    (*value_64).count = 0;
-    free((*value_63).data);
-    (*value_63).data = NULL;
-    (*value_63).capacity = 0;
-    (*value_63).count = 0;
-    free((*value_62).data);
-    (*value_62).data = NULL;
-    (*value_62).capacity = 0;
-    (*value_62).count = 0;
-    return value_134;
+    bool value_161 = !out->failed;
+    free((*value_91).data);
+    (*value_91).data = NULL;
+    (*value_91).capacity = 0;
+    (*value_91).count = 0;
+    free((*value_90).data);
+    (*value_90).data = NULL;
+    (*value_90).capacity = 0;
+    (*value_90).count = 0;
+    free((*value_89).data);
+    (*value_89).data = NULL;
+    (*value_89).capacity = 0;
+    (*value_89).count = 0;
+    return value_161;
 }
 
 static bool
@@ -4549,7 +5964,7 @@ compiler_ts_backend_SelectExports(Emitter* out, Slice exports, Slice names)
 }
 
 bool
-compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports)
+compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool roundtrip)
 {
     Emitter out = {.file = file, .program = program, .library = (int64_t)(exports).length > 0LL, .dispatch_end = -1LL};
     bool value_0 = compiler_ts_backend_Preflight(&(out));
@@ -4719,65 +6134,241 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
             loop_cursor_24 = (int64_t)((uint64_t)loop_cursor_24 + UINT64_C(1));
         }
     }
-    bool* value_56 = &(out.direct);
-    bool value_57 = !recursive && out.library;
-    if (value_57) {
-        int64_t value_58 = (int64_t)(program->globals).length;
-        value_57 = (value_58 == 0LL);
+    String reason = StringLiteral("");
+    int32_t origin = -1;
+    if (!out.library) {
+        reason = StringLiteral("entry_program");
+    } else if (recursive) {
+        reason = StringLiteral("recursive_call");
+    } else {
+        int64_t value_56 = (int64_t)(program->globals).length;
+        bool value_57 = value_56 > 0LL;
+        if (!value_57) {
+            int64_t value_58 = (int64_t)(program->initializers).length;
+            value_57 = (value_58 > 0LL);
+        }
+        if (value_57) {
+            reason = StringLiteral("global_storage");
+        }
     }
-    bool value_59 = value_57;
-    if (value_59) {
-        int64_t value_60 = (int64_t)(program->initializers).length;
-        value_59 = (value_60 == 0LL);
-    }
-    (*value_56) = value_59;
-    bool host = false;
-    {
-        int64_t range_first_37 = 0LL;
-        int64_t range_last_37 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
-        int64_t index = range_first_37;
-        if (index <= range_last_37) for (;;) {
-            LirFunction* function = &(((LirFunction *)(program->functions).data)[index]);
-            Emitter* value_61 = &(out);
-            LirFunction* value_62 = function;
-            bool value_63 = false;
-            {
-                Emitter* value_65 = value_61;
-                LirFunction* value_66 = value_62;
-                value_63 = value_65->library && StringEqual(((String *)(value_65->program->modules).data)[value_66->module], StringLiteral("__zx_module_dispatch"));
+    bool* value_59 = &(out.direct);
+    (*value_59) = StringEqual(reason, StringLiteral(""));
+    __type_03c9bb6e22816916 direct_types = {0};
+    __type_03c9bb6e22816916* value_60 = &direct_types;
+    if (out.direct) {
+        int64_t value_62 = (int64_t)(program->types).length;
+        bool value_63 = false;
+        if (value_62 >= 0) {
+            value_63 = value_62 <= (direct_types).capacity;
+            if (!value_63) {
+                void *value_64 = ZirVecReserve((void *)(direct_types).data, &(direct_types).capacity, (direct_types).count, value_62 - (direct_types).count, sizeof(*(direct_types).data));
+                if (value_64 != NULL) { (direct_types).data = value_64; value_63 = true; }
             }
             if (value_63) {
-                if (index == range_last_37) {
+                if (value_62 > (direct_types).count) memset((direct_types).data + (direct_types).count, 0, (size_t)(value_62 - (direct_types).count) * sizeof(*(direct_types).data));
+                (direct_types).count = value_62;
+            }
+        }
+        if (!value_63) {
+            ZirSourceSpan value_66 = compiler_ts_backend_SpanOf(&(out), -1);
+            String value_67 = StringLiteral("zir_ts.memory");
+            uint8_t* value_68 = (void *)0;
+            {
+                String value_70 = value_67;
+                value_68 = ((compiler_ts_backend_TextParts*)(&(value_70)))->data;
+            }
+            String value_71 = StringLiteral("cannot allocate TypeScript value shapes");
+            uint8_t* value_72 = (void *)0;
+            {
+                String value_74 = value_71;
+                value_72 = ((compiler_ts_backend_TextParts*)(&(value_74)))->data;
+            }
+            zir_foreign_compiler_ts_backend__Diagnostic(value_66, value_68, value_72);
+            bool value_75 = false;
+            free((*value_60).data);
+            (*value_60).data = NULL;
+            (*value_60).capacity = 0;
+            (*value_60).count = 0;
+            free((*value_22).data);
+            (*value_22).data = NULL;
+            (*value_22).capacity = 0;
+            (*value_22).count = 0;
+            free((*value_21).data);
+            (*value_21).data = NULL;
+            (*value_21).capacity = 0;
+            (*value_21).count = 0;
+            free((*value_1).data);
+            (*value_1).data = NULL;
+            (*value_1).capacity = 0;
+            (*value_1).count = 0;
+            return value_75;
+        }
+        Slice* value_76 = &(out.direct_types);
+        Slice value_77 = {(direct_types).data, (direct_types).count};
+        (*value_76) = SliceRangeAt(value_77, 0LL, direct_types.count, sizeof(*(direct_types).data));
+    }
+    bool host = false;
+    {
+        int64_t range_first_56 = 0LL;
+        int64_t range_last_56 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
+        int64_t index = range_first_56;
+        if (index <= range_last_56) for (;;) {
+            LirFunction* function = &(((LirFunction *)(program->functions).data)[index]);
+            Emitter* value_78 = &(out);
+            LirFunction* value_79 = function;
+            bool value_80 = false;
+            {
+                Emitter* value_82 = value_78;
+                LirFunction* value_83 = value_79;
+                value_80 = value_82->library && StringEqual(((String *)(value_82->program->modules).data)[value_83->module], StringLiteral("__zx_module_dispatch"));
+            }
+            if (value_80) {
+                if (index == range_last_56) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
                 continue;
             }
-            Emitter* value_67 = &(out);
-            LirFunction* value_68 = function;
-            bool value_69 = false;
+            Emitter* value_84 = &(out);
+            LirFunction* value_85 = function;
+            bool value_86 = false;
             {
-                Emitter* value_71 = value_67;
-                LirFunction* value_72 = value_68;
-                bool value_73 = value_72->external && ((LirCalling)(value_72->calling)) == ((LirCalling)(3));
-                value_69 = value_73 && StringEqual(compiler_ts_backend_HostBody(value_71, value_72), StringLiteral(""));
+                Emitter* value_88 = value_84;
+                LirFunction* value_89 = value_85;
+                bool value_90 = value_89->external && ((LirCalling)(value_89->calling)) == ((LirCalling)(3));
+                value_86 = value_90 && StringEqual(compiler_ts_backend_HostBody(value_88, value_89), StringLiteral(""));
             }
-            if (value_69) {
+            if (value_86) {
                 host = true;
             }
-            bool value_74 = compiler_ts_backend_ScalarFunction(&(out), function);
-            if (!value_74) {
-                bool* value_75 = &(out.direct);
-                (*value_75) = false;
+            bool value_91 = out.direct;
+            bool value_92 = value_91;
+            if (value_92) {
+                bool value_93 = compiler_ts_backend_ScalarFunction(&(out), function);
+                value_92 = !value_93;
             }
-            if (index == range_last_37) {
+            if (value_92) {
+                reason = compiler_ts_backend_DirectFunction(&(out), function);
+                if (!StringEqual(reason, StringLiteral(""))) {
+                    bool* value_94 = &(out.direct);
+                    (*value_94) = false;
+                    origin = function->origin;
+                }
+            }
+            if (index == range_last_56) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
         }
     }
-    if (!out.direct) {
-        static const char value_76[] = {
+    if (out.failed) {
+        bool value_95 = false;
+        free((*value_60).data);
+        (*value_60).data = NULL;
+        (*value_60).capacity = 0;
+        (*value_60).count = 0;
+        free((*value_22).data);
+        (*value_22).data = NULL;
+        (*value_22).capacity = 0;
+        (*value_22).count = 0;
+        free((*value_21).data);
+        (*value_21).data = NULL;
+        (*value_21).capacity = 0;
+        (*value_21).count = 0;
+        free((*value_1).data);
+        (*value_1).data = NULL;
+        (*value_1).capacity = 0;
+        (*value_1).count = 0;
+        return value_95;
+    }
+    if (roundtrip) {
+        if (out.direct) {
+            {
+                Slice value_96 = out.exports;
+                Slice loop_view_77 = value_96;
+                int64_t loop_count_77 = (int64_t)(loop_view_77).length;
+                int64_t loop_cursor_77 = 0LL;
+                while (loop_cursor_77 < loop_count_77) {
+                    int64_t loop_index_77 = loop_cursor_77;
+                    String name = ((String *)(loop_view_77).data)[loop_index_77];
+                    int64_t index = loop_index_77;
+                    bool value_97 = !StringEqual(name, StringLiteral(""));
+                    bool value_98 = value_97;
+                    if (value_98) {
+                        Emitter* value_99 = &(out);
+                        bool value_100 = false;
+                        {
+                            Emitter* value_102 = value_99;
+                            int64_t value_103 = index;
+                            String value_104 = StringView(NULL, 0);
+                            {
+                                Emitter* value_106 = value_102;
+                                int64_t value_107 = value_103;
+                                if (!value_106->library) {
+                                    value_104 = StringLiteral("");
+                                    goto value_105;
+                                }
+                                value_104 = ((String *)(value_106->exports).data)[value_107];
+                            value_105: ;
+                            }
+                            String value_108 = value_104;
+                            value_100 = value_102->direct && (int64_t)(value_108).length > 0LL && (uint8_t)value_108.data[0] >= 65 && (uint8_t)value_108.data[0] <= 90;
+                        }
+                        value_98 = !value_100;
+                    }
+                    if (value_98) {
+                        reason = StringLiteral("export_name");
+                        origin = (((LirFunction *)(program->functions).data)[index]).origin;
+                        break;
+                    }
+                    loop_cursor_77 = (int64_t)((uint64_t)loop_cursor_77 + UINT64_C(1));
+                }
+            }
+        }
+        if (!StringEqual(reason, StringLiteral(""))) {
+            ZirSourceSpan value_109 = compiler_ts_backend_SpanOf(&(out), origin);
+            String value_110 = StringLiteral("zir_ts.roundtrip");
+            uint8_t* value_111 = (void *)0;
+            {
+                String value_113 = value_110;
+                value_111 = ((compiler_ts_backend_TextParts*)(&(value_113)))->data;
+            }
+            String value_114 = StringLiteral("export is outside the checked TypeScript round-trip subset: %s");
+            uint8_t* value_115 = (void *)0;
+            {
+                String value_117 = value_114;
+                value_115 = ((compiler_ts_backend_TextParts*)(&(value_117)))->data;
+            }
+            uint8_t* value_118 = (void *)0;
+            {
+                String value_120 = reason;
+                value_118 = ((compiler_ts_backend_TextParts*)(&(value_120)))->data;
+            }
+            zir_foreign_compiler_ts_backend__Diagnostic(value_109, value_111, value_115, value_118);
+            bool value_121 = false;
+            free((*value_60).data);
+            (*value_60).data = NULL;
+            (*value_60).capacity = 0;
+            (*value_60).count = 0;
+            free((*value_22).data);
+            (*value_22).data = NULL;
+            (*value_22).capacity = 0;
+            (*value_22).count = 0;
+            free((*value_21).data);
+            (*value_21).data = NULL;
+            (*value_21).capacity = 0;
+            (*value_21).count = 0;
+            free((*value_1).data);
+            (*value_1).data = NULL;
+            (*value_1).capacity = 0;
+            (*value_1).count = 0;
+            return value_121;
+        }
+    }
+    if (out.direct) {
+        compiler_ts_backend_DirectTypes(&(out));
+    } else {
+        static const char value_122[] = {
             't','y','p','e',' ','Z','i','A','l','l','o','c','a','t','i','o',
             'n',' ','=',' ','{',' ','b','y','t','e','s',':',' ','U','i','n',
             't','8','A','r','r','a','y',';',' ','w','r','i','t','a','b','l',
@@ -5169,63 +6760,67 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
             'd',' ',':',' ','r','o','u','n','d','e','d',')',';','\n','}','\n',
             0
         };
-        compiler_ts_backend_Put(&(out), StringLiteral(value_76));
-        static const char value_77[] = "declare const require: (name: \"node:fs\") => { writeSync(fd: number, data: Uint8Array): number };\ndeclare const process: { argv: string[]; exitCode: number };\nconst ziWriteSync = require(\"node:fs\").writeSync;\nconst ziEncoder = new TextEncoder();\n\nfunction ziWrite(fd: number, bytes: Uint8Array): void {\n    let offset = 0;\n    while (offset < bytes.length) {\n        const written = ziWriteSync(fd, bytes.subarray(offset));\n        if (written <= 0) ziTrap(\"short write\");\n        offset += written;\n    }\n}\n\nfunction ziPrint(value: string): void {\n    ziWrite(1, ziEncoder.encode(value));\n}\n\nfunction ziPrintFloat(value: number, single: boolean): void {\n    if (Number.isNaN(value)) return ziPrint(\"nan\");\n    if (value === Infinity) return ziPrint(\"inf\");\n    if (value === -Infinity) return ziPrint(\"-inf\");\n    if (Object.is(value, -0)) return ziPrint(\"-0\");\n    let text = value.toString();\n    if (single) {\n        for (let digits = 1; digits <= 9; digits++) {\n            const candidate = Number(value.toPrecision(digits));\n            if (Math.fround(candidate) === value) {\n                text = candidate.toString();\n                break;\n            }\n        }\n    }\n    const exponentAt = text.indexOf(\"e\");\n    if (exponentAt < 0) return ziPrint(text);\n    const begin = text[0] === \"-\" \? 1 : 0;\n    const sign = text.slice(0, begin);\n    const decimal = text.indexOf(\".\");\n    const exponent = Number(text.slice(exponentAt + 1));\n    const digits = text.slice(begin, exponentAt).replace(\".\", \"\");\n    const point = (decimal < 0 \? exponentAt : decimal) - begin + exponent;\n    if (point <= 0) return ziPrint(sign + \"0.\" + \"0\".repeat(-point) + digits);\n    if (point >= digits.length) return ziPrint(sign + digits + \"0\".repeat(point - digits.length));\n    ziPrint(sign + digits.slice(0, point) + \".\" + digits.slice(point));\n}\n\nfunction ziArgument(index: number): Uint8Array {\n    const argument = process.argv[index + 1];\n    const bytes = argument === undefined \? new Uint8Array() : ziEncoder.encode(argument);\n    const result = new Uint8Array(16);\n    const view = ziView(result);\n    view.setBigUint64(0, ziAllocate(bytes, false, null), true);\n    view.setBigInt64(8, BigInt(bytes.length), true);\n    return result;\n}\n";
-        compiler_ts_backend_Put(&(out), StringLiteral(value_77));
+        compiler_ts_backend_Put(&(out), StringLiteral(value_122));
+        static const char value_123[] = "declare const require: (name: \"node:fs\") => { writeSync(fd: number, data: Uint8Array): number };\ndeclare const process: { argv: string[]; exitCode: number };\nconst ziWriteSync = require(\"node:fs\").writeSync;\nconst ziEncoder = new TextEncoder();\n\nfunction ziWrite(fd: number, bytes: Uint8Array): void {\n    let offset = 0;\n    while (offset < bytes.length) {\n        const written = ziWriteSync(fd, bytes.subarray(offset));\n        if (written <= 0) ziTrap(\"short write\");\n        offset += written;\n    }\n}\n\nfunction ziPrint(value: string): void {\n    ziWrite(1, ziEncoder.encode(value));\n}\n\nfunction ziPrintFloat(value: number, single: boolean): void {\n    if (Number.isNaN(value)) return ziPrint(\"nan\");\n    if (value === Infinity) return ziPrint(\"inf\");\n    if (value === -Infinity) return ziPrint(\"-inf\");\n    if (Object.is(value, -0)) return ziPrint(\"-0\");\n    let text = value.toString();\n    if (single) {\n        for (let digits = 1; digits <= 9; digits++) {\n            const candidate = Number(value.toPrecision(digits));\n            if (Math.fround(candidate) === value) {\n                text = candidate.toString();\n                break;\n            }\n        }\n    }\n    const exponentAt = text.indexOf(\"e\");\n    if (exponentAt < 0) return ziPrint(text);\n    const begin = text[0] === \"-\" \? 1 : 0;\n    const sign = text.slice(0, begin);\n    const decimal = text.indexOf(\".\");\n    const exponent = Number(text.slice(exponentAt + 1));\n    const digits = text.slice(begin, exponentAt).replace(\".\", \"\");\n    const point = (decimal < 0 \? exponentAt : decimal) - begin + exponent;\n    if (point <= 0) return ziPrint(sign + \"0.\" + \"0\".repeat(-point) + digits);\n    if (point >= digits.length) return ziPrint(sign + digits + \"0\".repeat(point - digits.length));\n    ziPrint(sign + digits.slice(0, point) + \".\" + digits.slice(point));\n}\n\nfunction ziArgument(index: number): Uint8Array {\n    const argument = process.argv[index + 1];\n    const bytes = argument === undefined \? new Uint8Array() : ziEncoder.encode(argument);\n    const result = new Uint8Array(16);\n    const view = ziView(result);\n    view.setBigUint64(0, ziAllocate(bytes, false, null), true);\n    view.setBigInt64(8, BigInt(bytes.length), true);\n    return result;\n}\n";
+        compiler_ts_backend_Put(&(out), StringLiteral(value_123));
     }
     if (recursive) {
-        String value_78 = StringLiteral("type ZiResult = number | bigint | boolean | Uint8Array | void;\ntype ZiTask = Generator<ZiTask, ZiResult, ZiResult>;\n\nfunction ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T {\n    const stack: ZiTask[] = [entry];\n    let result: ZiResult = undefined;\n    try {\n        while (stack.length !== 0) {\n            const step = stack[stack.length - 1].next(result);\n            if (step.done) {\n                stack.pop();\n                result = step.value;\n            } else {\n                stack.push(step.value);\n                result = undefined;\n            }\n        }\n        return result as T;\n    } finally {\n        while (stack.length !== 0) stack.pop()!.return(undefined);\n    }\n}\n\n");
-        compiler_ts_backend_Put(&(out), value_78);
+        String value_124 = StringLiteral("type ZiResult = number | bigint | boolean | Uint8Array | void;\ntype ZiTask = Generator<ZiTask, ZiResult, ZiResult>;\n\nfunction ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T {\n    const stack: ZiTask[] = [entry];\n    let result: ZiResult = undefined;\n    try {\n        while (stack.length !== 0) {\n            const step = stack[stack.length - 1].next(result);\n            if (step.done) {\n                stack.pop();\n                result = step.value;\n            } else {\n                stack.push(step.value);\n                result = undefined;\n            }\n        }\n        return result as T;\n    } finally {\n        while (stack.length !== 0) stack.pop()!.return(undefined);\n    }\n}\n\n");
+        compiler_ts_backend_Put(&(out), value_124);
     }
     __type_0b8b94a6b7d2072b host_views = {0};
-    __type_0b8b94a6b7d2072b* value_79 = &host_views;
+    __type_0b8b94a6b7d2072b* value_125 = &host_views;
     if (host) {
         compiler_ts_backend_HostDeclaration(&(out));
-        int64_t value_81 = (int64_t)(program->types).length;
-        bool value_82 = false;
-        if (value_81 >= 0) {
-            value_82 = value_81 <= (host_views).capacity;
-            if (!value_82) {
-                void *value_83 = ZirVecReserve((void *)(host_views).data, &(host_views).capacity, (host_views).count, value_81 - (host_views).count, sizeof(*(host_views).data));
-                if (value_83 != NULL) { (host_views).data = value_83; value_82 = true; }
+        int64_t value_127 = (int64_t)(program->types).length;
+        bool value_128 = false;
+        if (value_127 >= 0) {
+            value_128 = value_127 <= (host_views).capacity;
+            if (!value_128) {
+                void *value_129 = ZirVecReserve((void *)(host_views).data, &(host_views).capacity, (host_views).count, value_127 - (host_views).count, sizeof(*(host_views).data));
+                if (value_129 != NULL) { (host_views).data = value_129; value_128 = true; }
             }
-            if (value_82) {
-                if (value_81 > (host_views).count) memset((host_views).data + (host_views).count, 0, (size_t)(value_81 - (host_views).count) * sizeof(*(host_views).data));
-                (host_views).count = value_81;
+            if (value_128) {
+                if (value_127 > (host_views).count) memset((host_views).data + (host_views).count, 0, (size_t)(value_127 - (host_views).count) * sizeof(*(host_views).data));
+                (host_views).count = value_127;
             }
         }
-        bool views_ok = value_82;
+        bool views_ok = value_128;
         if (views_ok) {
-            Slice* value_85 = &(out.host_result_views);
-            Slice value_86 = {(host_views).data, (host_views).count};
-            (*value_85) = SliceRangeAt(value_86, 0LL, host_views.count, sizeof(*(host_views).data));
+            Slice* value_131 = &(out.host_result_views);
+            Slice value_132 = {(host_views).data, (host_views).count};
+            (*value_131) = SliceRangeAt(value_132, 0LL, host_views.count, sizeof(*(host_views).data));
         }
-        bool value_87 = !views_ok;
-        bool value_88 = value_87;
-        if (!value_88) {
-            bool value_89 = compiler_ts_backend_HostViewShapes(&(out));
-            value_88 = !value_89;
+        bool value_133 = !views_ok;
+        bool value_134 = value_133;
+        if (!value_134) {
+            bool value_135 = compiler_ts_backend_HostViewShapes(&(out));
+            value_134 = !value_135;
         }
-        if (value_88) {
-            ZirSourceSpan value_90 = compiler_ts_backend_SpanOf(&(out), -1);
-            String value_91 = StringLiteral("zir_ts.memory");
-            uint8_t* value_92 = (void *)0;
+        if (value_134) {
+            ZirSourceSpan value_136 = compiler_ts_backend_SpanOf(&(out), -1);
+            String value_137 = StringLiteral("zir_ts.memory");
+            uint8_t* value_138 = (void *)0;
             {
-                String value_94 = value_91;
-                value_92 = ((compiler_ts_backend_TextParts*)(&(value_94)))->data;
+                String value_140 = value_137;
+                value_138 = ((compiler_ts_backend_TextParts*)(&(value_140)))->data;
             }
-            String value_95 = StringLiteral("cannot allocate TypeScript host value shapes");
-            uint8_t* value_96 = (void *)0;
+            String value_141 = StringLiteral("cannot allocate TypeScript host value shapes");
+            uint8_t* value_142 = (void *)0;
             {
-                String value_98 = value_95;
-                value_96 = ((compiler_ts_backend_TextParts*)(&(value_98)))->data;
+                String value_144 = value_141;
+                value_142 = ((compiler_ts_backend_TextParts*)(&(value_144)))->data;
             }
-            zir_foreign_compiler_ts_backend__Diagnostic(value_90, value_92, value_96);
-            bool value_99 = false;
-            free((*value_79).data);
-            (*value_79).data = NULL;
-            (*value_79).capacity = 0;
-            (*value_79).count = 0;
+            zir_foreign_compiler_ts_backend__Diagnostic(value_136, value_138, value_142);
+            bool value_145 = false;
+            free((*value_125).data);
+            (*value_125).data = NULL;
+            (*value_125).capacity = 0;
+            (*value_125).count = 0;
+            free((*value_60).data);
+            (*value_60).data = NULL;
+            (*value_60).capacity = 0;
+            (*value_60).count = 0;
             free((*value_22).data);
             (*value_22).data = NULL;
             (*value_22).capacity = 0;
@@ -5238,49 +6833,53 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
             (*value_1).data = NULL;
             (*value_1).capacity = 0;
             (*value_1).count = 0;
-            return value_99;
+            return value_145;
         }
     }
     {
-        Slice value_100 = program->globals;
-        Slice loop_view_68 = value_100;
-        int64_t loop_count_68 = (int64_t)(loop_view_68).length;
-        int64_t loop_cursor_68 = 0LL;
-        while (loop_cursor_68 < loop_count_68) {
-            int64_t loop_index_68 = loop_cursor_68;
-            LirGlobal global = ((LirGlobal *)(loop_view_68).data)[loop_index_68];
-            int64_t index = loop_index_68;
+        Slice value_146 = program->globals;
+        Slice loop_view_112 = value_146;
+        int64_t loop_count_112 = (int64_t)(loop_view_112).length;
+        int64_t loop_cursor_112 = 0LL;
+        while (loop_cursor_112 < loop_count_112) {
+            int64_t loop_index_112 = loop_cursor_112;
+            LirGlobal global = ((LirGlobal *)(loop_view_112).data)[loop_index_112];
+            int64_t index = loop_index_112;
             compiler_ts_backend_Global(&(out), global, index);
-            loop_cursor_68 = (int64_t)((uint64_t)loop_cursor_68 + UINT64_C(1));
+            loop_cursor_112 = (int64_t)((uint64_t)loop_cursor_112 + UINT64_C(1));
         }
     }
     {
-        int64_t range_first_71 = 0LL;
-        int64_t range_last_71 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
-        int64_t index = range_first_71;
-        if (index <= range_last_71) for (;;) {
-            Emitter* value_101 = &(out);
-            LirFunction* value_102 = &(((LirFunction *)(program->functions).data)[index]);
-            bool value_103 = false;
+        int64_t range_first_115 = 0LL;
+        int64_t range_last_115 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
+        int64_t index = range_first_115;
+        if (index <= range_last_115) for (;;) {
+            Emitter* value_147 = &(out);
+            LirFunction* value_148 = &(((LirFunction *)(program->functions).data)[index]);
+            bool value_149 = false;
             {
-                Emitter* value_105 = value_101;
-                LirFunction* value_106 = value_102;
-                value_103 = value_105->library && StringEqual(((String *)(value_105->program->modules).data)[value_106->module], StringLiteral("__zx_module_dispatch"));
+                Emitter* value_151 = value_147;
+                LirFunction* value_152 = value_148;
+                value_149 = value_151->library && StringEqual(((String *)(value_151->program->modules).data)[value_152->module], StringLiteral("__zx_module_dispatch"));
             }
-            if (value_103) {
-                if (index == range_last_71) {
+            if (value_149) {
+                if (index == range_last_115) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
                 continue;
             }
-            bool value_107 = compiler_ts_backend_Function(&(out), &(((LirFunction *)(program->functions).data)[index]), index);
-            if (!value_107) {
-                bool value_108 = false;
-                free((*value_79).data);
-                (*value_79).data = NULL;
-                (*value_79).capacity = 0;
-                (*value_79).count = 0;
+            bool value_153 = compiler_ts_backend_Function(&(out), &(((LirFunction *)(program->functions).data)[index]), index);
+            if (!value_153) {
+                bool value_154 = false;
+                free((*value_125).data);
+                (*value_125).data = NULL;
+                (*value_125).capacity = 0;
+                (*value_125).count = 0;
+                free((*value_60).data);
+                (*value_60).data = NULL;
+                (*value_60).capacity = 0;
+                (*value_60).count = 0;
                 free((*value_22).data);
                 (*value_22).data = NULL;
                 (*value_22).capacity = 0;
@@ -5293,9 +6892,9 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
                 (*value_1).data = NULL;
                 (*value_1).capacity = 0;
                 (*value_1).count = 0;
-                return value_108;
+                return value_154;
             }
-            if (index == range_last_71) {
+            if (index == range_last_115) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -5303,18 +6902,18 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
     }
     if (!out.direct) {
         {
-            Slice value_109 = program->types;
-            Slice loop_view_80 = value_109;
-            int64_t loop_count_80 = (int64_t)(loop_view_80).length;
-            int64_t loop_cursor_80 = 0LL;
-            while (loop_cursor_80 < loop_count_80) {
-                int64_t loop_index_80 = loop_cursor_80;
-                LirType type = ((LirType *)(loop_view_80).data)[loop_index_80];
-                int64_t index = loop_index_80;
+            Slice value_155 = program->types;
+            Slice loop_view_124 = value_155;
+            int64_t loop_count_124 = (int64_t)(loop_view_124).length;
+            int64_t loop_cursor_124 = 0LL;
+            while (loop_cursor_124 < loop_count_124) {
+                int64_t loop_index_124 = loop_cursor_124;
+                LirType type = ((LirType *)(loop_view_124).data)[loop_index_124];
+                int64_t index = loop_index_124;
                 if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(9))) {
                     compiler_ts_backend_Dispatch(&(out), type, index);
                 }
-                loop_cursor_80 = (int64_t)((uint64_t)loop_cursor_80 + UINT64_C(1));
+                loop_cursor_124 = (int64_t)((uint64_t)loop_cursor_124 + UINT64_C(1));
             }
         }
     }
@@ -5323,11 +6922,15 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
     } else {
         compiler_ts_backend_Entry(&(out), host);
     }
-    bool value_110 = true;
-    free((*value_79).data);
-    (*value_79).data = NULL;
-    (*value_79).capacity = 0;
-    (*value_79).count = 0;
+    bool value_156 = true;
+    free((*value_125).data);
+    (*value_125).data = NULL;
+    (*value_125).capacity = 0;
+    (*value_125).count = 0;
+    free((*value_60).data);
+    (*value_60).data = NULL;
+    (*value_60).capacity = 0;
+    (*value_60).count = 0;
     free((*value_22).data);
     (*value_22).data = NULL;
     (*value_22).capacity = 0;
@@ -5340,5 +6943,5 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    return value_110;
+    return value_156;
 }

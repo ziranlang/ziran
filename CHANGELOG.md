@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `ZIRAN_ASM_CHECK` builds skip the differential check for an assembly
+  function with a pointer parameter of unknown extent, instead of restoring
+  its input from a one-element snapshot and failing.
+
 - `zi2ts --roundtrip` output converts back through `ts2zi` with native value
   storage again; ordinary TypeScript stays managed.
 

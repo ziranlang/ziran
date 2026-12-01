@@ -1827,7 +1827,9 @@ when that pointer is never reassigned, copied or passed on.
 natural C layout size; bit-fields keep <code>c2zi.sizeof.type</code>. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as <code>f32</code>,
 <code>i64</code>, <code>nil</code>, <code>size_of</code> or <code>VecPush</code>, convert with a <code>c2zi_</code> prefix; exported
-functions keep their C symbol through <code>#program_export</code>.</p>
+functions keep their C symbol through <code>#program_export</code>.
+Array fields in record initializers convert to element-typed literals such as
+<code>s32.[30, 1]</code>, padded with zeros to the field length as C does.</p>
 <p>The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string
 output. Generated C preserves the identity of emitted external definitions

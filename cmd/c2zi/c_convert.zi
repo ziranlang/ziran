@@ -547,7 +547,7 @@ CConvert :: (c: *CTranslation) {
             literal := c.string_literals[index]
             type_name := CNodeType(c, literal)
             BuilderPrint(*c.output, "c2zi_string_%: % = ", index, type_name)
-            CArrayStringInitializer(c, literal, type_name)
+            CArrayStringInitializer(c, literal, type_name, false)
             CPut(c, ";\n")
         }
         CLine(c, "#scope_export")

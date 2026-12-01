@@ -1189,7 +1189,23 @@ CZero :: (c: *CTranslation, type_name: string) {
     else { CCastOpen(c, type_name); CPut(c, "0)") }
 }
 
-CArrayStringInitializer :: (c: *CTranslation, node: s32, type_name: string) {
+CTypedZero :: (c: *CTranslation, type_name: string) {
+    if !TextHasPrefix(type_name, "[") { CZero(c, type_name); return }
+    close := TextFind(type_name, "]")
+    count, valid := TextInteger(type_name[1:close])
+    element := type_name[close + 1:]
+    CPut(c, element)
+    CPut(c, ".[")
+    if valid {
+        for index: 0..count - 1 {
+            if index != 0 { CPut(c, ", ") }
+            CTypedZero(c, element)
+        }
+    }
+    CPut(c, "]")
+}
+
+CArrayStringInitializer :: (c: *CTranslation, node: s32, type_name: string, typed: bool) {
     close := TextFind(type_name, "]")
     if !TextHasPrefix(type_name, "[") || close < 2 { CUnsupported(c, node, "c2zi.initializer.string-array"); return }
     element := type_name[close + 1:]
@@ -1200,6 +1216,7 @@ CArrayStringInitializer :: (c: *CTranslation, node: s32, type_name: string) {
     CDecodeString(c, node, *bytes)
     if c.diagnostic.code != "" { return }
     if bytes.count > count { CFail(c, node, "c2zi.initializer.string-array-size", type_name); return }
+    if typed { CPut(c, element) }
     CPut(c, ".[")
     for index: 0..bytes.count - 1 {
         if index != 0 { CPut(c, ", ") }
@@ -1207,12 +1224,18 @@ CArrayStringInitializer :: (c: *CTranslation, node: s32, type_name: string) {
         if element == "s8" && value > 127 { value -= 256 }
         BuilderPrint(*c.output, "%", value)
     }
+    if typed {
+        for index: bytes.count..count - 1 {
+            if index != 0 { CPut(c, ", ") }
+            CPut(c, "0")
+        }
+    }
     CPut(c, "]")
 }
 
-CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
+CInitializer :: (c: *CTranslation, node: s32, type_name: string, typed: bool = false) {
     if CNodeKind(c, node) == "ImplicitValueInitExpr" { CZero(c, type_name); return }
-    if CNodeKind(c, node) == "StringLiteral" { CArrayStringInitializer(c, node, type_name); return }
+    if CNodeKind(c, node) == "StringLiteral" { CArrayStringInitializer(c, node, type_name, typed); return }
     if CNodeKind(c, node) != "InitListExpr" { CExpr(c, node); return }
     if TextHasPrefix(type_name, "[]") && CSliceSpelling(c, CTypeName(c, node)) {
         array := CSliceArray(c, node)
@@ -1251,7 +1274,7 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
                 if has_field { CPut(c, ", ") }
                 CPut(c, CSourceName(c, CField(c, field, "name")))
                 CPut(c, " = ")
-                CInitializer(c, child, CNodeType(c, field))
+                CInitializer(c, child, CNodeType(c, field), true)
                 has_field = true
             }
             child = CNext(c, child)
@@ -1286,13 +1309,22 @@ CInitializer :: (c: *CTranslation, node: s32, type_name: string) {
     for index: 0..c.procedure_types.count - 1 {
         if c.procedure_types[index].name == element_type { procedure_element = true; break }
     }
-    if procedure_element { CPut(c, element_type) }
+    if procedure_element || typed { CPut(c, element_type) }
     CPut(c, ".[")
     if !CArgumentsOrdered(c, child, CTypeName(c, node), "c2zi.initializer.evaluation-order") { return }
+    written: s64 = 0
     while child >= 0 {
-        CInitializer(c, child, element_type)
+        CInitializer(c, child, element_type, typed)
+        written += 1
         child = CNext(c, child)
         if child >= 0 { CPut(c, ", ") }
+    }
+    capacity, sized := TextInteger(type_name[1:TextFind(type_name, "]")])
+    if typed && sized {
+        for index: written..capacity - 1 {
+            if index != 0 { CPut(c, ", ") }
+            CTypedZero(c, element_type)
+        }
     }
     CPut(c, "]")
 }

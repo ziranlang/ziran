@@ -616,6 +616,45 @@ TsxReject :: (test: *NativeTest, root: string, name: string, body: string, diagn
         CheckConcat("missing authored TSX diagnostic: ", result.error))
 }
 
+TsxContracts :: (test: *NativeTest, root: string) -> bool {
+    contracts := #string TS
+import type {CCall, Foreign, Law, Theorem, Proof} from "ziran:contracts";
+import {checks, modify, run, typeInfo} from "ziran:contracts";
+
+export type Callback = CCall<(value: s32) => void>;
+export declare const Read: Foreign<(value: s32) => s32, "host_api", "Read">;
+export function ReadValue(value: s32): s32 { return value; }
+function Retain<T>(value: T): T {
+    modify(typeInfo<T>().size === 4n);
+    return value;
+}
+function Accepted(): boolean {
+    return Retain(s32(42)) === s32(42);
+}
+declare const NativeContract: Law<typeof Accepted>;
+function Identity(value: s32): s32 { return value; }
+function NoChange(value: s32): boolean { return Identity(value) === value; }
+declare const Keeps: Theorem<typeof NoChange>;
+declare const KeepsProof: Proof<typeof Keeps, [["unfold", typeof NoChange], ["unfold", typeof Identity], "refl"]>;
+const WordSize = run(typeInfo<s32>().size);
+export function main(): s32 {
+    return checks(Read(Retain(s32(WordSize))));
+}
+TS
+    source := CheckPath(root, "native_contracts.ts")
+    bundle := CheckPath(root, "native_contracts.zx")
+    if !NativeWrite(test, source, contracts) { return false }
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "native_contracts:main",
+        "--bind", "native_contracts:Read=native_contracts:ReadValue", "-o", bundle, source]
+    unused NativeRun(test, build[:])
+    run := string.[test.ziran, "run", bundle]
+    if test.failed || !NativeExpect(test, run[:], "4\n") { return false }
+    bad_proof := TextReplace(contracts, "[\"unfold\", typeof NoChange], ", "")
+    if !TsxReject(test, root, "native_contract_proof", bad_proof, "procedure calls need an unfold step") { return false }
+    bad_law := TextReplace(contracts, "return Retain(s32(42)) === s32(42);", "return false;")
+    return TsxReject(test, root, "native_contract_law", bad_law, "law.gate")
+}
+
 TsxNestedRecord :: (leaf: string, value: string) -> string {
     source := CheckConcat("import { Scoped } from \"std/callable\";\ntype Action = () => s32;\ninterface Box0 { value: ",
         CheckConcat(leaf, "; }\n"))
@@ -801,7 +840,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_percent", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"% %\", s64(1)); return s32(0); }", "BuilderPrint format has more % than arguments") ||
        !TsxReject(*test, root, "builder_print_arguments", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%\", s64(1), s64(2)); return s32(0); }", "BuilderPrint has more arguments than % in its format") ||
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
-       !TsxNestedBorrows(*test, root) || !TsxProject(*test) { return 1 }
+       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

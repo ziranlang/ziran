@@ -223,6 +223,9 @@ func (l *lowerer) call(node *ast.Node) string {
 	if call.QuestionDotToken != nil || signature == nil {
 		return l.unsupported(node, "call")
 	}
+	if name := l.contractName(call.Expression); name != "" {
+		return l.lowerContractCall(node, name)
+	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {
 		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
 			return l.fail(node, "native.init_type", "nativeInit requires an explicit native record type")

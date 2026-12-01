@@ -11,13 +11,35 @@ import (
 
 func (l *lowerer) function(node *ast.Node) {
 	decl := node.AsFunctionDeclaration()
-	if node.Name() == nil || decl.Body == nil || decl.AsteriskToken != nil || decl.TypeParameters != nil || node.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
+	if node.Name() == nil || decl.Body == nil || decl.AsteriskToken != nil || node.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
 		l.unsupported(node, "function")
 		return
 	}
 	l.used = make(map[string]bool)
-	l.line(node, l.declaredName(node.Name())+" :: "+l.procedureSignature(node, true)+" {")
-	l.blockContents(decl.Body)
+	predicate := l.modification(node)
+	var modification string
+	statements := decl.Body.Statements()
+	if predicate != nil {
+		if len(node.TypeParameters()) == 0 {
+			l.fail(predicate, "contract.modify", "modify requires a generic procedure")
+			return
+		}
+		l.startModification(node)
+		defer func() { l.genericTypes = nil }()
+		statements = statements[1:]
+	} else if len(node.TypeParameters()) != 0 {
+		l.unsupported(node, "function_type_parameters")
+		return
+	}
+	signature := l.procedureSignature(node, true)
+	if predicate != nil {
+		l.checkModificationBindings(node)
+		modification = " #modify (" + l.expression(predicate) + ")"
+	}
+	l.line(node, l.declaredName(node.Name())+" :: "+signature+modification+" {")
+	for _, statement := range statements {
+		l.statement(statement)
+	}
 	l.line(decl.Body, "}")
 }
 
@@ -33,6 +55,9 @@ func (l *lowerer) procedureType(node *ast.Node) string {
 }
 
 func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
+	prior := l.genericInputs
+	l.genericInputs = allowDefault && len(node.TypeParameters()) > 0
+	defer func() { l.genericInputs = prior }()
 	params := make([]string, 0, len(node.Parameters()))
 	for _, param := range node.Parameters() {
 		p := param.AsParameterDeclaration()
@@ -58,6 +83,7 @@ func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {
 		}
 		params = append(params, value)
 	}
+	l.genericInputs = false
 	result := ""
 	if typ := node.Type(); typ != nil {
 		result = l.typeNode(typ)
@@ -105,6 +131,9 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		return
 	}
 	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
+		if l.lowerRunBinding(decl, global && list.Flags&ast.NodeFlagsConst != 0) {
+			continue
+		}
 		if decl.Initializer() == nil {
 			l.fail(decl, "lower.binding_initializer", "native bindings require an initializer")
 			return

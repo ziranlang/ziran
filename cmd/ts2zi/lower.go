@@ -48,6 +48,8 @@ type lowerer struct {
 	used           map[string]bool
 	globals        string
 	optionalFields bool
+	genericTypes   map[*ast.Symbol]bool
+	genericInputs  bool
 	output         *moduleOutput
 	text           strings.Builder
 	err            error
@@ -263,6 +265,10 @@ func (l *lowerer) synthetic(node *ast.Node) bool {
 
 func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 	decl := node.AsImportDeclaration()
+	if decl.ModuleSpecifier.Text() == contractModule {
+		l.lowerContractImport(node)
+		return
+	}
 	resolved := l.program.GetResolvedModuleFromModuleSpecifier(l.file, decl.ModuleSpecifier)
 	if !resolved.IsResolved() {
 		l.fail(node, "module.unresolved", "tsgo could not resolve "+decl.ModuleSpecifier.Text())
@@ -433,7 +439,14 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		return l.resolvedType(node, l.check.GetTypeAtLocation(node))
 	case ast.KindTypeReference:
 		ref := node.AsTypeReferenceNode()
+		if name := l.contractName(ref.TypeName); name != "" {
+			return l.fail(node, "contract.type", name+" requires its native declaration form")
+		}
 		symbol := l.check.GetSymbolAtLocation(ref.TypeName)
+		if bound, generic := l.genericTypes[symbol]; l.genericInputs && generic && !bound {
+			l.genericTypes[symbol] = true
+			return "$" + l.name(ref.TypeName)
+		}
 		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
 			symbol = l.check.GetAliasedSymbol(symbol)
 		}
@@ -509,6 +522,9 @@ func publicSignature(node *ast.Node) bool {
 }
 
 func (l *lowerer) declaration(node *ast.Node) {
+	if l.lowerContractDeclaration(node) {
+		return
+	}
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:
 		l.function(node)

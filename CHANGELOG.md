@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Native Go conversion checks locally available dependencies from their source
+  and converts the reached declarations into private Ziran modules; dependency
+  initializers and managed package globals are still rejected by name.
+- `make check` builds the Go programs of `c_roundtrip` and `go_roundtrip` in a
+  few batched Go invocations instead of one per case.
+
 - c2zi converts complete system-header structs the program names, such as struct tm, and gmtime, localtime, mktime and asctime on them; go2zi keeps record pointers passed through void* C ABI slots.
 - c2zi converts array fields in record initializers to element-typed, zero-padded array literals.
 

@@ -158,4 +158,22 @@ refuse "$work" bundle --library demo/calc --export calc:Sub \
     --entry calc:Sub -o "$work/refused.zx" "$work/calc.zi"
 test ! -e "$work/refused.zx"
 
+cat >"$work/callbacks.zi" <<'ZI'
+Read :: #type (value: s32) -> s32;
+Reader :: struct { read: Read }
+Twice :: (value: s32) -> s32 { return value * 2 }
+Readers :: () -> Reader { return .{read = Twice} }
+ZI
+if "$ziran" bundle --library demo/callbacks --export callbacks:Readers \
+    -o "$work/callbacks.zx" "$work/callbacks.zi" 2>"$work/callbacks.err"; then
+    echo 'zx-module-build: an export returning a procedure value built'
+    exit 1
+fi
+grep -q 'exported procedure Readers cannot cross the host boundary: its result Reader holds a procedure value' "$work/callbacks.err" || {
+    echo 'zx-module-build: the procedure-value export refusal does not name the export'
+    cat "$work/callbacks.err"
+    exit 1
+}
+test ! -e "$work/callbacks.zx"
+
 echo 'Project ZX libraries build from manifest exports and load from a module root'

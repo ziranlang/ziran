@@ -52,7 +52,9 @@ ziran bundle --project --library demo/counter --export counter:Add \
 `[exports]` supplies the modules, not the roots: name every exported procedure
 with `--export`, and pass a file argument for a root that lives in a module the
 table does not list. A bundle that names both `--library` and `--entry` is
-refused with one diagnostic naming both flags.
+refused with one diagnostic naming both flags. An export's parameters and result
+cross the host boundary, so one that holds a procedure value, such as a record
+with a procedure field, is refused with a diagnostic naming the export.
 
 In `app.zi`, declare the import with a `u64` instance handle followed by the
 provider's parameter types. Load the declared interface before calling it.

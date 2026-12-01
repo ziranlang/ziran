@@ -7971,6 +7971,31 @@ BuildCommandEntry :: (program: *AssemblyProgram, module: *IR.ZirModule, source: 
     }
 }
 
+HoldsProcedure :: (program: *AssemblyProgram, identity: s32, depth: s32) -> bool {
+    if identity < 0 || identity >= cast(s32)program.types.count || depth > 64 { return false }
+    type := TypeAt(program, identity)
+    if type.kind == .Function { return true }
+    if type.kind == .Array { return HoldsProcedure(program, type.element, depth + 1) }
+    if type.kind != .Record { return false }
+    if type.fields.count == 2 && TypeAt(program, type.fields[0]).kind == .Pointer &&
+        TypeAt(program, type.fields[1]).kind == .Integer && TypeAt(program, type.fields[1]).bits == 64 &&
+        TypeAt(program, type.fields[1]).is_signed {
+        element := TypeAt(program, type.fields[0]).element
+        if element >= 0 && TypeAt(program, element).kind != .Void { return HoldsProcedure(program, element, depth + 1) }
+    }
+    for field: type.fields {
+        if HoldsProcedure(program, field, depth + 1) { return true }
+    }
+    return false
+}
+
+ExportProcedureValue :: (program: *AssemblyProgram, span: IR.ZirSourceSpan, export: *u8, place: *u8, spelling: *u8) {
+    message: [512]u8
+    unused snprintf(*message[0], 512, SVC.Keep("exported procedure %s cannot cross the host boundary: its %s %s holds a procedure value, which a host can neither receive nor pass in"),
+        export, place, spelling)
+    unused Fail(program, span, IR.CText(*message[0]))
+}
+
 BuildDispatch :: (program: *AssemblyProgram, roots: *AssemblyExportRoot, count: s32) {
     entry := cast(*AssemblyFunction)Allocate(program, 1, size_of(AssemblyFunction))
     if entry == null { return }
@@ -8008,6 +8033,10 @@ BuildDispatch :: (program: *AssemblyProgram, roots: *AssemblyExportRoot, count: 
             parameter := ParameterAt(parameters, index)
             snprintf(*name[0], size_of([48]u8), SVC.Keep("arg_%d_%d"), ordinal, index)
             type := signature.parameters[index]
+            if HoldsProcedure(program, type, 0) {
+                ExportProcedureValue(program, export_span, *root.function.name[0], SVC.Keep("parameter"), parameter.text)
+                return
+            }
             host := DispatchHost(program, root.module, export_span, *name[0], parameter.value_type, type, 0)
             arguments[index] = Emit(program, entry, LirOp.HostCall, type, null, 0, host, export_span)
             index += 1
@@ -8015,6 +8044,10 @@ BuildDispatch :: (program: *AssemblyProgram, roots: *AssemblyExportRoot, count: 
         value := Emit(program, entry, LirOp.Call, signature.result, arguments, parameters.count, called, export_span)
         snprintf(*name[0], size_of([48]u8), SVC.Keep("result_%d"), ordinal)
         spelling := ifx signature.result != 0 then *root.function.return_type[0] else SVC.Keep("void")
+        if signature.result != 0 && HoldsProcedure(program, signature.result, 0) {
+            ExportProcedureValue(program, export_span, *root.function.name[0], SVC.Keep("result"), spelling)
+            return
+        }
         host := DispatchHost(program, root.module, export_span, *name[0], spelling, 0, signature.result)
         Emit(program, entry, LirOp.HostCall, 0, *value, ifx signature.result != 0 then 1 else 0, host, export_span)
         Emit(program, entry, LirOp.Return, 0, null, 0, -1, export_span)

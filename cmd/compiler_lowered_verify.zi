@@ -1256,6 +1256,45 @@ LirVerifyPasses :: () -> s32 {
     return verify_passes
 }
 
+LirProblemText :: (problem: LirProblem) -> string {
+    if problem == .Version { return "its format version is not supported" }
+    if problem == .Limit { return "it exceeds a size or work limit" }
+    if problem == .Allocation { return "memory ran out while checking it" }
+    if problem == .Type { return "a type is malformed" }
+    if problem == .Constant { return "a constant does not fit its type" }
+    if problem == .Global { return "a global is malformed" }
+    if problem == .Function { return "the procedure's declaration is malformed" }
+    if problem == .Origin { return "a source location is malformed" }
+    if problem == .Block { return "a block is malformed" }
+    if problem == .Terminator { return "a block does not end in a branch, return or trap" }
+    if problem == .Instruction { return "an instruction is malformed" }
+    if problem == .Operand { return "an operand is missing or has the wrong type" }
+    if problem == .Result { return "an instruction's result has the wrong type" }
+    if problem == .Definition { return "a value is not defined exactly once" }
+    if problem == .Dominance { return "a value is used where its definition does not reach" }
+    if problem == .Edge { return "a branch passes the wrong values to its target block" }
+    if problem == .Effect { return "memory effects are out of order" }
+    if problem == .Alignment { return "a memory access is misaligned" }
+    if problem == .Calling { return "a call does not match its callee's convention or signature" }
+    if problem == .Unsupported { return "it uses a construct this target does not support" }
+    if problem == .Assembly { return "an assembly block is malformed" }
+    return "it is invalid"
+}
+
+LirRejection :: struct { reason: string; procedure: string; instruction: string }
+
+LirDescribe :: (program: LirProgram, diagnostic: LirDiagnostic) -> LirRejection {
+    result := LirRejection.{.reason = LirProblemText(diagnostic.problem)}
+    if !Id(diagnostic.function, program.functions.count) { return result }
+    function := program.functions[diagnostic.function]
+    result.procedure = function.name
+    if Id(diagnostic.block, function.blocks.count) &&
+        Id(diagnostic.instruction, function.blocks[diagnostic.block].instructions.count) {
+        result.instruction = LirOpName(function.blocks[diagnostic.block].instructions[diagnostic.instruction].op)
+    }
+    return result
+}
+
 LirVerify :: (program: LirProgram, limits: LirLimits) -> LirDiagnostic {
     return LirVerifyWithBodies(program, limits, .{})
 }

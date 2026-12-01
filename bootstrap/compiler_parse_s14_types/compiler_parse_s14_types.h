@@ -568,9 +568,8 @@ int32_t compiler_parse_s14_types_S14Finite(double value);
 
 /* Small procedures other modules inline; compiler_parse_s14_types.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_PARSE_S14_TYPES_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include "zir_string_types.h"
 #include <stdlib.h>
 #ifndef ZIRAN_HELPER_ZiDivU64
 #define ZIRAN_HELPER_ZiDivU64
@@ -639,6 +638,10 @@ static inline bool compiler_parse_s14_types___builtin_mul_overflow_ziran_inline(
 #define compiler_parse_s14_types___builtin_mul_overflow(...) compiler_parse_s14_types___builtin_mul_overflow_ziran_inline(__VA_ARGS__)
 static inline ZirBoundRead* compiler_parse_s14_types_S14BoundReads_ziran_inline(ZirConsts* names);
 #define compiler_parse_s14_types_S14BoundReads(...) compiler_parse_s14_types_S14BoundReads_ziran_inline(__VA_ARGS__)
+static inline String compiler_parse_s14_types_S14String_ziran_inline(uint8_t* data, size_t count);
+#define compiler_parse_s14_types_S14String(...) compiler_parse_s14_types_S14String_ziran_inline(__VA_ARGS__)
+static inline uint8_t* compiler_parse_s14_types_S14StringData_ziran_inline(String text);
+#define compiler_parse_s14_types_S14StringData(...) compiler_parse_s14_types_S14StringData_ziran_inline(__VA_ARGS__)
 static inline int32_t compiler_parse_s14_types_S14Signbit_ziran_inline(double value);
 #define compiler_parse_s14_types_S14Signbit(...) compiler_parse_s14_types_S14Signbit_ziran_inline(__VA_ARGS__)
 static inline int32_t compiler_parse_s14_types_S14Finite_ziran_inline(double value);
@@ -904,6 +907,24 @@ static inline ZirBoundRead*
 compiler_parse_s14_types_S14BoundReads_ziran_inline(ZirConsts* names)
 {
     return (ZirBoundRead*)(names->reads);
+}
+
+static inline String
+compiler_parse_s14_types_S14String_ziran_inline(uint8_t* data, size_t count)
+{
+    String result = StringView(NULL, 0);
+    ParserText* view = (ParserText*)(&(result));
+    uint8_t** value_0 = &(view->data);
+    (*value_0) = data;
+    size_t* value_1 = &(view->length);
+    (*value_1) = count;
+    return result;
+}
+
+static inline uint8_t*
+compiler_parse_s14_types_S14StringData_ziran_inline(String text)
+{
+    return ((ParserText*)(&(text)))->data;
 }
 
 static inline int32_t

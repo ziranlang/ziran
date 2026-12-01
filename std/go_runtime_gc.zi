@@ -227,6 +227,8 @@ GoValues :: struct {
     itabBlocks: Vec(Vec(u64))
     typeCount: s64
     bytesLayout: s32
+    halfLayout: s32
+    word32Layout: s32
     stringLayout: s32
     anyLayout: s32
     funcLayout: s32

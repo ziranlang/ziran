@@ -1,0 +1,316 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+Data :: #import "go_unicode_data"
+
+GoUnicodeRange16 :: struct {
+    lo: u16
+    hi: u16
+    stride: u16
+}
+
+GoUnicodeRange32 :: struct {
+    lo: u32
+    hi: u32
+    stride: u32
+}
+
+GoUnicodeRangeTable :: struct {
+    r16: GoSlice
+    r32: GoSlice
+    latinOffset: s64
+}
+
+GoUnicodeTableName :: enum s32 {
+    C; Cc; Cf; Cn; Co; Cs; L; LC; Ll; Lm; Lo; Lt; Lu; M; Mc; Me; Mn; N; Nd; Nl; No;
+    P; Pc; Pd; Pe; Pf; Pi; Po; Ps; S; Sc; Sk; Sm; So; Z; Zl; Zp; Zs; White_Space;
+}
+
+#scope_file
+UpperLower :: 1114112;
+MaxLatin1 :: 255;
+LinearMax :: 18;
+
+tables: [39]GoUnicodeRangeTable;
+tablesReady: bool = false;
+
+PC :: 1;
+PP :: 2;
+PN :: 4;
+PS :: 8;
+PZ :: 16;
+PLu :: 32;
+PLl :: 64;
+PPrint :: 128;
+PGraphic :: 144;
+PLmask :: 96;
+
+OrbitFrom: [44]s32 = .[107, 115, 223, 229, 304, 305, 452, 455, 458, 497, 912, 931, 944, 946, 949, 952, 953, 954, 956, 960, 961, 962, 966, 969, 977, 1012, 1074, 1076, 1086, 1089, 1090, 1098, 1123, 7300, 7777, 8126, 8147, 8163, 8486, 8490, 8491, 42571, 64261, 64262];
+OrbitTo: [44]s32 = .[8490, 383, 7838, 8491, 304, 305, 453, 456, 459, 498, 8147, 962, 8163, 976, 1013, 977, 8126, 1008, 181, 982, 1009, 963, 981, 8486, 1012, 920, 7296, 7297, 7298, 7299, 7300, 7302, 7303, 7301, 7835, 837, 912, 944, 937, 75, 197, 7304, 64262, 64261];
+
+Stride :: (gc: *GoContext, offset: u32, stride: u32) -> bool {
+    if stride == 1 { return true }
+    if stride == 0 { GoPanicString(gc, "runtime error: integer divide by zero") }
+    return offset % stride == 0
+}
+
+Is16 :: (gc: *GoContext, ranges: GoSlice, r: u32) -> bool {
+    items := cast(*GoUnicodeRange16)ranges.data
+    if ranges.count <= LinearMax || r <= MaxLatin1 {
+        for index: cast(s64)0..ranges.count - 1 {
+            item := *items[index]
+            if r < cast(u32)item.lo { return false }
+            if r <= cast(u32)item.hi { return Stride(gc, r - cast(u32)item.lo, cast(u32)item.stride) }
+        }
+        return false
+    }
+    lo: s64 = 0
+    hi := ranges.count
+    while lo < hi {
+        m := (lo + hi) / 2
+        item := *items[m]
+        if cast(u32)item.lo <= r && r <= cast(u32)item.hi { return Stride(gc, r - cast(u32)item.lo, cast(u32)item.stride) }
+        if r < cast(u32)item.lo { hi = m } else { lo = m + 1 }
+    }
+    return false
+}
+
+Is32 :: (gc: *GoContext, ranges: GoSlice, r: u32) -> bool {
+    items := cast(*GoUnicodeRange32)ranges.data
+    if ranges.count <= LinearMax {
+        for index: cast(s64)0..ranges.count - 1 {
+            item := *items[index]
+            if r < item.lo { return false }
+            if r <= item.hi { return Stride(gc, r - item.lo, item.stride) }
+        }
+        return false
+    }
+    lo: s64 = 0
+    hi := ranges.count
+    while lo < hi {
+        m := (lo + hi) / 2
+        item := *items[m]
+        if item.lo <= r && r <= item.hi { return Stride(gc, r - item.lo, item.stride) }
+        if r < item.lo { hi = m } else { lo = m + 1 }
+    }
+    return false
+}
+
+IsIn :: (gc: *GoContext, table: *GoUnicodeRangeTable, r: s32) -> bool {
+    r16 := table.r16
+    if r16.count > 0 {
+        last := cast(*GoUnicodeRange16)r16.data
+        if cast(u32)r <= cast(u32)last[r16.count - 1].hi { return Is16(gc, r16, cast(u32)cast(u16)r) }
+    }
+    r32 := table.r32
+    if r32.count > 0 {
+        first := cast(*GoUnicodeRange32)r32.data
+        if cast(s64)r >= cast(s64)first[0].lo { return Is32(gc, r32, cast(u32)r) }
+    }
+    return false
+}
+
+Fill :: () {
+    for index: cast(s64)0..38 {
+        table := *tables[index]
+        start16 := cast(s64)Data.GoUnicodeStart16[index]
+        count16 := cast(s64)Data.GoUnicodeCount16[index]
+        start32 := cast(s64)Data.GoUnicodeStart32[index]
+        count32 := cast(s64)Data.GoUnicodeCount32[index]
+        table.r16 = .{data = null, count = 0, capacity = 0}
+        table.r32 = .{data = null, count = 0, capacity = 0}
+        if count16 > 0 { table.r16 = .{data = cast(*void)*Data.GoUnicodeR16[start16 * 3], count = count16, capacity = count16} }
+        if count32 > 0 { table.r32 = .{data = cast(*void)*Data.GoUnicodeR32[start32 * 3], count = count32, capacity = count32} }
+        table.latinOffset = cast(s64)Data.GoUnicodeLatin[index]
+    }
+    tablesReady = true
+}
+
+Table :: (name: GoUnicodeTableName) -> *GoUnicodeRangeTable {
+    if !tablesReady { Fill() }
+    return *tables[cast(s64)name]
+}
+
+ExcludingLatin :: (name: GoUnicodeTableName, r: s32) -> bool {
+    table := Table(name)
+    r16 := table.r16
+    offset := table.latinOffset
+    if r16.count > offset {
+        items := cast(*GoUnicodeRange16)r16.data
+        if cast(u32)r <= cast(u32)items[r16.count - 1].hi {
+            rest: GoSlice = .{data = cast(*void)*items[offset], count = r16.count - offset, capacity = r16.count - offset}
+            return Is16(null, rest, cast(u32)cast(u16)r)
+        }
+    }
+    r32 := table.r32
+    if r32.count > 0 {
+        first := cast(*GoUnicodeRange32)r32.data
+        if cast(s64)r >= cast(s64)first[0].lo { return Is32(null, r32, cast(u32)r) }
+    }
+    return false
+}
+
+Properties :: (r: s32) -> s64 {
+    return cast(s64)Data.GoUnicodeProperties[cast(s64)r]
+}
+
+Member :: (name: GoUnicodeTableName, r: s32) -> bool {
+    return IsIn(null, Table(name), r)
+}
+
+ToCase :: (c: s64, r: s32) -> s32 {
+    if c < 0 || c >= 3 { return 65533 }
+    lo: s64 = 0
+    hi: s64 = Data.GoUnicodeCaseCount
+    while lo < hi {
+        m := (lo + hi) / 2
+        low := cast(s64)Data.GoUnicodeCases[m * 5]
+        high := cast(s64)Data.GoUnicodeCases[m * 5 + 1]
+        point := cast(s64)r
+        if low <= point && point <= high {
+            delta := cast(s64)Data.GoUnicodeCases[m * 5 + 2 + c]
+            if delta == UpperLower { return cast(s32)(low + (((point - low) & ~cast(s64)1) | (c & 1))) }
+            return cast(s32)(point + delta)
+        }
+        if point < low { hi = m } else { lo = m + 1 }
+    }
+    return r
+}
+
+#scope_export
+GoUnicodeTable :: (name: GoUnicodeTableName) -> *GoUnicodeRangeTable {
+    return Table(name)
+}
+
+GoUnicodeIs :: (gc: *GoContext, table: *GoUnicodeRangeTable, r: s32) -> bool {
+    if table == null { GoPanicNil(gc) }
+    return IsIn(gc, table, r)
+}
+
+GoUnicodeIsOneOf :: (gc: *GoContext, ranges: GoSlice, r: s32) -> bool {
+    items := cast(**GoUnicodeRangeTable)ranges.data
+    for index: cast(s64)0..ranges.count - 1 {
+        if GoUnicodeIs(gc, items[index], r) { return true }
+    }
+    return false
+}
+
+GoUnicodeIn :: (gc: *GoContext, r: s32, ranges: GoSlice) -> bool {
+    return GoUnicodeIsOneOf(gc, ranges, r)
+}
+
+GoUnicodeIsUpper :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PLmask) == PLu }
+    return ExcludingLatin(.Lu, r)
+}
+
+GoUnicodeIsLower :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PLmask) == PLl }
+    return ExcludingLatin(.Ll, r)
+}
+
+GoUnicodeIsTitle :: (r: s32) -> bool {
+    if r <= MaxLatin1 { return false }
+    return ExcludingLatin(.Lt, r)
+}
+
+GoUnicodeIsLetter :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PLmask) != 0 }
+    return ExcludingLatin(.L, r)
+}
+
+GoUnicodeIsMark :: (r: s32) -> bool {
+    return ExcludingLatin(.M, r)
+}
+
+GoUnicodeIsNumber :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PN) != 0 }
+    return ExcludingLatin(.N, r)
+}
+
+GoUnicodeIsPunct :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PP) != 0 }
+    return Member(.P, r)
+}
+
+GoUnicodeIsSymbol :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PS) != 0 }
+    return ExcludingLatin(.S, r)
+}
+
+GoUnicodeIsDigit :: (r: s32) -> bool {
+    if r <= MaxLatin1 { return r >= 48 && r <= 57 }
+    return ExcludingLatin(.Nd, r)
+}
+
+GoUnicodeIsControl :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PC) != 0 }
+    return false
+}
+
+GoUnicodeIsPrint :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PPrint) != 0 }
+    return Member(.L, r) || Member(.M, r) || Member(.N, r) || Member(.P, r) || Member(.S, r)
+}
+
+GoUnicodeIsGraphic :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 { return (Properties(r) & PGraphic) != 0 }
+    return Member(.L, r) || Member(.M, r) || Member(.N, r) || Member(.P, r) || Member(.S, r) || Member(.Zs, r)
+}
+
+GoUnicodeIsSpace :: (r: s32) -> bool {
+    if cast(u32)r <= MaxLatin1 {
+        return r == 9 || r == 10 || r == 11 || r == 12 || r == 13 || r == 32 || r == 133 || r == 160
+    }
+    return ExcludingLatin(.White_Space, r)
+}
+
+GoUnicodeTo :: (c: s64, r: s32) -> s32 {
+    return ToCase(c, r)
+}
+
+GoUnicodeToUpper :: (r: s32) -> s32 {
+    if r <= 127 {
+        if r >= 97 && r <= 122 { return r - 32 }
+        return r
+    }
+    return ToCase(0, r)
+}
+
+GoUnicodeToLower :: (r: s32) -> s32 {
+    if r <= 127 {
+        if r >= 65 && r <= 90 { return r + 32 }
+        return r
+    }
+    return ToCase(1, r)
+}
+
+GoUnicodeToTitle :: (r: s32) -> s32 {
+    if r <= 127 {
+        if r >= 97 && r <= 122 { return r - 32 }
+        return r
+    }
+    return ToCase(2, r)
+}
+
+GoUnicodeSimpleFold :: (r: s32) -> s32 {
+    if r < 0 || r > GoMaxRune { return r }
+    if r < 128 {
+        if r >= 65 && r <= 90 { return r + 32 }
+        if r == 107 { return 8490 }
+        if r == 115 { return 383 }
+        if r >= 97 && r <= 122 { return r - 32 }
+        return r
+    }
+    lo: s64 = 0
+    hi: s64 = 44
+    while lo < hi {
+        m := (lo + hi) / 2
+        if OrbitFrom[m] < r { lo = m + 1 } else { hi = m }
+    }
+    if lo < 44 && OrbitFrom[lo] == r { return OrbitTo[lo] }
+    lower := ToCase(1, r)
+    if lower != r { return lower }
+    return ToCase(0, r)
+}

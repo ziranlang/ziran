@@ -1,0 +1,187 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+#scope_file
+StringView :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+Bytes :: (p: GoSlice) -> string {
+    data := cast(*u8)p.data
+    return StringView(data[0:p.count])
+}
+
+Full :: (s: string) -> bool {
+    n := s.count
+    if n == 0 { return false }
+    first := cast(s32)s[0]
+    if first < 194 || first > 244 { return true }
+    size: s64 = 2
+    if first >= 224 { size = 3 }
+    if first >= 240 { size = 4 }
+    if n >= size { return true }
+    low: s32 = 128
+    high: s32 = 191
+    if first == 224 { low = 160 }
+    if first == 237 { high = 159 }
+    if first == 240 { low = 144 }
+    if first == 244 { high = 143 }
+    if n > 1 && (cast(s32)s[1] < low || high < cast(s32)s[1]) { return true }
+    if n > 2 && (cast(s32)s[2] < 128 || 191 < cast(s32)s[2]) { return true }
+    return false
+}
+
+Decode :: (s: string) -> (r: s32, size: s64) {
+    if s.count == 0 { return GoRuneError, 0 }
+    decoded := GoDecodeRune(s, 0)
+    return decoded.value, decoded.width
+}
+
+DecodeLast :: (s: string) -> (r: s32, size: s64) {
+    if s.count == 0 { return GoRuneError, 0 }
+    decoded := GoDecodeLastRune(s, s.count)
+    return decoded.value, decoded.width
+}
+
+Valid :: (s: string) -> bool {
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if decoded.value == GoRuneError && decoded.width == 1 { return false }
+        at += decoded.width
+    }
+    return true
+}
+
+IndexPanic :: (gc: *GoContext, index: s64, length: s64) {
+    text: Vec(u8)
+    BuilderAppend(text, "runtime error: index out of range [")
+    Decimal(*text, index)
+    BuilderAppend(text, "] with length ")
+    Decimal(*text, length)
+    GoPanicString(gc, BuilderFinish(text))
+}
+
+Decimal :: (out: *Vec(u8), value: s64) {
+    digits: [24]u8
+    at: s64 = 24
+    magnitude := cast(u64)value
+    if value < 0 { magnitude = ~magnitude + 1 }
+    while true {
+        at -= 1
+        digits[at] = cast(u8)(magnitude % 10) + 48
+        magnitude = magnitude / 10
+        if magnitude == 0 { break }
+    }
+    if value < 0 { VecPush(<<out, 45) }
+    for index: at..23 { VecPush(<<out, digits[index]) }
+}
+
+Encode :: (bytes: *[4]u8, r: s32) -> s64 {
+    point := cast(u32)r
+    if point <= 127 {
+        bytes.*[0] = cast(u8)point
+        return 1
+    }
+    if point <= 2047 {
+        bytes.*[0] = cast(u8)(192 | (point >> 6))
+        bytes.*[1] = cast(u8)(128 | (point & 63))
+        return 2
+    }
+    if point < 55296 || (point > 57343 && point <= 65535) {
+        bytes.*[0] = cast(u8)(224 | (point >> 12))
+        bytes.*[1] = cast(u8)(128 | ((point >> 6) & 63))
+        bytes.*[2] = cast(u8)(128 | (point & 63))
+        return 3
+    }
+    if point > 65535 && point <= 1114111 {
+        bytes.*[0] = cast(u8)(240 | (point >> 18))
+        bytes.*[1] = cast(u8)(128 | ((point >> 12) & 63))
+        bytes.*[2] = cast(u8)(128 | ((point >> 6) & 63))
+        bytes.*[3] = cast(u8)(128 | (point & 63))
+        return 4
+    }
+    bytes.*[0] = 239
+    bytes.*[1] = 191
+    bytes.*[2] = 189
+    return 3
+}
+
+#scope_export
+GoUtf8DecodeRune :: (p: GoSlice) -> (r: s32, size: s64) {
+    return Decode(Bytes(p))
+}
+
+GoUtf8DecodeRuneInString :: (s: string) -> (r: s32, size: s64) {
+    return Decode(s)
+}
+
+GoUtf8DecodeLastRune :: (p: GoSlice) -> (r: s32, size: s64) {
+    return DecodeLast(Bytes(p))
+}
+
+GoUtf8DecodeLastRuneInString :: (s: string) -> (r: s32, size: s64) {
+    return DecodeLast(s)
+}
+
+GoUtf8FullRune :: (p: GoSlice) -> bool {
+    return Full(Bytes(p))
+}
+
+GoUtf8FullRuneInString :: (s: string) -> bool {
+    return Full(s)
+}
+
+GoUtf8RuneCount :: (p: GoSlice) -> s64 {
+    return GoRuneCount(Bytes(p))
+}
+
+GoUtf8RuneCountInString :: (s: string) -> s64 {
+    return GoRuneCount(s)
+}
+
+GoUtf8RuneLen :: (r: s32) -> s64 {
+    if r < 0 { return -1 }
+    if r <= 127 { return 1 }
+    if r <= 2047 { return 2 }
+    if r >= 55296 && r <= 57343 { return -1 }
+    if r <= 65535 { return 3 }
+    if r <= GoMaxRune { return 4 }
+    return -1
+}
+
+GoUtf8RuneStart :: (b: u8) -> bool {
+    return (b & 192) != 128
+}
+
+GoUtf8Valid :: (p: GoSlice) -> bool {
+    return Valid(Bytes(p))
+}
+
+GoUtf8ValidString :: (s: string) -> bool {
+    return Valid(s)
+}
+
+GoUtf8ValidRune :: (r: s32) -> bool {
+    return GoValidRune(cast(s64)r)
+}
+
+GoUtf8EncodeRune :: (gc: *GoContext, p: GoSlice, r: s32) -> s64 {
+    bytes: [4]u8
+    size := Encode(*bytes, r)
+    if p.count < size { IndexPanic(gc, size - 1, p.count) }
+    data := cast(*u8)p.data
+    for index: cast(s64)0..size - 1 { data[index] = bytes[index] }
+    return size
+}
+
+GoUtf8AppendRune :: (gc: *GoContext, p: GoSlice, r: s32) -> GoSlice {
+    bytes: [4]u8
+    size := Encode(*bytes, r)
+    result := GoSliceGrow(gc, p, p.count + size, GoLayoutBytes(gc), 1)
+    data := cast(*u8)result.data
+    for index: cast(s64)0..size - 1 { data[p.count + index] = bytes[index] }
+    return result
+}

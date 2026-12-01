@@ -1,0 +1,105 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+#scope_file
+Replacement :: 65533;
+
+#scope_export
+GoUtf16IsSurrogate :: (r: s32) -> bool {
+    return r >= 55296 && r < 57344
+}
+
+GoUtf16DecodeRune :: (r1: s32, r2: s32) -> s32 {
+    if r1 >= 55296 && r1 < 56320 && r2 >= 56320 && r2 < 57344 {
+        return ((r1 - 55296) << 10 | (r2 - 56320)) + 65536
+    }
+    return Replacement
+}
+
+GoUtf16EncodeRune :: (r: s32) -> (r1: s32, r2: s32) {
+    if r < 65536 || r > GoMaxRune { return Replacement, Replacement }
+    rest := r - 65536
+    return 55296 + ((rest >> 10) & 1023), 56320 + (rest & 1023)
+}
+
+GoUtf16RuneLen :: (r: s32) -> s64 {
+    if (r >= 0 && r < 55296) || (r >= 57344 && r < 65536) { return 1 }
+    if r >= 65536 && r <= GoMaxRune { return 2 }
+    return -1
+}
+
+GoUtf16Encode :: (gc: *GoContext, s: GoSlice) -> GoSlice {
+    runes := cast(*s32)s.data
+    n := s.count
+    for index: cast(s64)0..s.count - 1 {
+        if runes[index] >= 65536 { n += 1 }
+    }
+    data := cast(*u16)GoNewElements(gc, GoLayoutHalf(gc), n)
+    at: s64 = 0
+    for index: cast(s64)0..s.count - 1 {
+        value := runes[index]
+        size := GoUtf16RuneLen(value)
+        if size == 1 {
+            data[at] = cast(u16)value
+            at += 1
+        } else if size == 2 {
+            r1, r2 := GoUtf16EncodeRune(value)
+            data[at] = cast(u16)r1
+            data[at + 1] = cast(u16)r2
+            at += 2
+        } else {
+            data[at] = Replacement
+            at += 1
+        }
+    }
+    return .{data = cast(*void)data, count = at, capacity = n}
+}
+
+GoUtf16AppendRune :: (gc: *GoContext, a: GoSlice, r: s32) -> GoSlice {
+    size := GoUtf16RuneLen(r)
+    if size == 2 {
+        result := GoSliceGrow(gc, a, a.count + 2, GoLayoutHalf(gc), 2)
+        r1, r2 := GoUtf16EncodeRune(r)
+        data := cast(*u16)result.data
+        data[a.count] = cast(u16)r1
+        data[a.count + 1] = cast(u16)r2
+        return result
+    }
+    result := GoSliceGrow(gc, a, a.count + 1, GoLayoutHalf(gc), 2)
+    data := cast(*u16)result.data
+    data[a.count] = ifx size == 1 then cast(u16)r else cast(u16)Replacement
+    return result
+}
+
+GoUtf16Decode :: (gc: *GoContext, s: GoSlice) -> GoSlice {
+    units := cast(*u16)s.data
+    count: s64 = 0
+    index: s64 = 0
+    while index < s.count {
+        r := cast(s32)units[index]
+        if r >= 55296 && r < 56320 && index + 1 < s.count && units[index + 1] >= 56320 && units[index + 1] < 57344 { index += 1 }
+        count += 1
+        index += 1
+    }
+    capacity: s64 = 64
+    while capacity < count { capacity = GoGrowCapacity(capacity + 1, capacity, 4, true) }
+    runes := cast(*s32)GoNewElements(gc, GoLayoutWord32(gc), capacity)
+    at: s64 = 0
+    index = 0
+    while index < s.count {
+        r := cast(s32)units[index]
+        value: s32 = Replacement
+        if r < 55296 || r >= 57344 {
+            value = r
+        } else if r < 56320 && index + 1 < s.count && units[index + 1] >= 56320 && units[index + 1] < 57344 {
+            value = GoUtf16DecodeRune(r, cast(s32)units[index + 1])
+            index += 1
+        }
+        runes[at] = value
+        at += 1
+        index += 1
+    }
+    return .{data = cast(*void)runes, count = count, capacity = capacity}
+}

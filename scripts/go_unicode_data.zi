@@ -1,0 +1,360 @@
+#import "std/file"
+#import "std/byte_text_linux"
+#import "std/text_tools"
+using Vectors :: #import "std/vec";
+
+#scope_file
+PointCount :: 1114112;
+UpperLower :: 1114112;
+
+Categories: [30]string = .["Cc", "Cf", "Cn", "Co", "Cs", "Ll", "Lm", "Lo", "Lt", "Lu", "Mc", "Me", "Mn", "Nd", "Nl", "No", "Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps", "Sc", "Sk", "Sm", "So", "Zl", "Zp", "Zs"];
+Tables: [39]string = .["C", "Cc", "Cf", "Cn", "Co", "Cs", "L", "LC", "Ll", "Lm", "Lo", "Lt", "Lu", "M", "Mc", "Me", "Mn", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps", "S", "Sc", "Sk", "Sm", "So", "Z", "Zl", "Zp", "Zs", "White_Space"];
+
+Point :: struct {
+    category: s32
+    upper: s32
+    lower: s32
+    title: s32
+    white: bool
+}
+
+Table :: struct {
+    start16: s64
+    count16: s64
+    start32: s64
+    count32: s64
+    latin: s64
+}
+
+Hex :: (text: string) -> s32 {
+    value: s32 = 0
+    for byte: text {
+        digit: s32 = -1
+        if byte >= #char "0" && byte <= #char "9" { digit = cast(s32)byte - 48 }
+        if byte >= #char "A" && byte <= #char "F" { digit = cast(s32)byte - 55 }
+        if digit < 0 { return -1 }
+        value = value * 16 + digit
+    }
+    return ifx text.count == 0 then -1 else value
+}
+
+Fields :: (line: string) -> Vec(string) {
+    comment := TextFind(line, "#")
+    if comment >= 0 { line = line[0:comment] }
+    parts := TextSplit(line, ";")
+    index: s64 = 0
+    while index < parts.count { parts[index] = TextTrim(parts[index]); index += 1 }
+    return parts
+}
+
+Path :: (directory: string, name: string) -> string {
+    result: Vec(u8)
+    BuilderAppend(result, directory); BuilderAppend(result, "/"); BuilderAppend(result, name)
+    return BuilderFinish(result)
+}
+
+Load :: (directory: string, name: string) -> string {
+    text, ok := ReadEntireFile(Path(directory, name))
+    if !ok { print("cannot read %\n", name); return "" }
+    return text
+}
+
+CategoryIndex :: (name: string) -> s32 {
+    for index: cast(s32)0..29 {
+        if Categories[index] == name { return index }
+    }
+    return -1
+}
+
+Mapping :: (field: string) -> s32 {
+    if field == "" { return -1 }
+    return Hex(field)
+}
+
+ReadUnicode :: (points: *Vec(Point), text: string) -> bool {
+    first: s32 = -1
+    lines := TextLines(text)
+    for line: VecSlice(lines, 0, lines.count) {
+        if line == "" { continue }
+        fields := Fields(line)
+        if fields.count < 15 { return false }
+        point := Hex(fields[0])
+        category := CategoryIndex(fields[2])
+        if point < 0 || point >= PointCount || category < 0 { return false }
+        if TextHasSuffix(fields[1], ", First>") { first = point; continue }
+        start := point
+        if TextHasSuffix(fields[1], ", Last>") {
+            if first < 0 { return false }
+            start = first
+            first = -1
+        }
+        while start <= point {
+            entry := *points.*[start]
+            entry.category = category
+            entry.upper = Mapping(fields[12])
+            entry.lower = Mapping(fields[13])
+            entry.title = Mapping(fields[14])
+            start += 1
+        }
+    }
+    return first < 0
+}
+
+ReadWhite :: (points: *Vec(Point), text: string) -> bool {
+    lines := TextLines(text)
+    for line: VecSlice(lines, 0, lines.count) {
+        fields := Fields(line)
+        if fields.count < 2 || fields[1] != "White_Space" { continue }
+        span := fields[0]
+        dots := TextFind(span, "..")
+        low: s32 = 0
+        high: s32 = 0
+        if dots < 0 {
+            low = Hex(span)
+            high = low
+        } else {
+            low = Hex(span[0:dots])
+            high = Hex(span[dots + 2:span.count])
+        }
+        if low < 0 || high < low || high >= PointCount { return false }
+        while low <= high {
+            points.*[low].white = true
+            low += 1
+        }
+    }
+    return true
+}
+
+Member :: (point: *Point, table: string) -> bool {
+    if table == "White_Space" { return point.white }
+    name := Categories[point.category]
+    if table == "LC" { return name == "Lu" || name == "Ll" || name == "Lt" }
+    if table.count == 1 { return name[0] == table[0] }
+    return name == table
+}
+
+Push :: (data: *Vec(s64), lo: s64, hi: s64, stride: s64) {
+    VecPush(<<data, lo)
+    VecPush(<<data, hi)
+    VecPush(<<data, stride)
+}
+
+AddRange :: (lo: s64, hi: s64, stride: s64, wide: *bool, r16: *Vec(s64), r32: *Vec(s64), record: *Table) -> bool {
+    if !<<wide && hi >= 65536 {
+        if lo < 65536 { print("unexpected straddle % % %\n", lo, hi, stride); return false }
+        <<wide = true
+    }
+    if <<wide {
+        Push(r32, lo, hi, stride)
+        record.count32 += 1
+    } else {
+        Push(r16, lo, hi, stride)
+        record.count16 += 1
+    }
+    return true
+}
+
+DumpRange :: (points: *Vec(Point), table: string, r16: *Vec(s64), r32: *Vec(s64), record: *Table) -> bool {
+    record.start16 = r16.count / 3
+    record.start32 = r32.count / 3
+    wide := false
+    next: s64 = 0
+    while true {
+        while next < PointCount && !Member(*points.*[next], table) { next += 1 }
+        if next >= PointCount { break }
+        lo := next
+        hi := next
+        next += 1
+        while next < PointCount && !Member(*points.*[next], table) { next += 1 }
+        if next >= PointCount { return AddRange(lo, hi, 1, *wide, r16, r32, record) }
+        if lo < 65536 && next >= 65536 {
+            if lo <= 255 { record.latin += 1 }
+            if !AddRange(lo, lo, 1, *wide, r16, r32, record) { return false }
+            continue
+        }
+        stride := next - lo
+        at := next
+        while at < PointCount {
+            inside := Member(*points.*[at], table)
+            if inside != ((at - lo) % stride == 0) { break }
+            if inside { hi = at }
+            at += 1
+        }
+        if hi <= 255 { record.latin += 1 }
+        if !AddRange(lo, hi, stride, *wide, r16, r32, record) { return false }
+        next = hi + 1
+    }
+    return true
+}
+
+Property :: (point: *Point, code: s64) -> s64 {
+    name := Categories[point.category]
+    bits: s64 = 0
+    if name == "Cc" { bits = 1 }
+    if name[0] == #char "P" { bits = 2 }
+    if name[0] == #char "N" { bits = 4 }
+    if name[0] == #char "S" { bits = 8 }
+    if name[0] == #char "Z" { bits = 16 }
+    if name == "Lu" { bits = 32 }
+    if name == "Ll" { bits = 64 }
+    if name == "Lo" || name == "Lm" || name == "Lt" { bits = 96 }
+    if code == 32 || name[0] == #char "L" || name[0] == #char "M" || name[0] == #char "N" || name[0] == #char "P" || name[0] == #char "S" { bits |= 128 }
+    return bits
+}
+
+Delta :: (mapped: s32, point: s64) -> s64 {
+    if mapped < 0 { return 0 }
+    return cast(s64)mapped - point
+}
+
+Flush :: (cases: *Vec(s64), lo: s64, hi: s64, upper: s64, lower: s64, title: s64) {
+    VecPush(<<cases, lo)
+    VecPush(<<cases, hi)
+    VecPush(<<cases, upper)
+    VecPush(<<cases, lower)
+    VecPush(<<cases, title)
+}
+
+CaseRanges :: (points: *Vec(Point), cases: *Vec(s64)) {
+    point: s64 = 0
+    open := false
+    alternating := false
+    lo: s64 = 0
+    hi: s64 = 0
+    upper: s64 = 0
+    lower: s64 = 0
+    title: s64 = 0
+    while point < PointCount {
+        entry := *points.*[point]
+        du := Delta(entry.upper, point)
+        dl := Delta(entry.lower, point)
+        dt := Delta(entry.title, point)
+        pair := false
+        if du == 0 && dl == 1 && dt == 0 && point + 1 < PointCount {
+            following := *points.*[point + 1]
+            pair = Delta(following.upper, point + 1) == -1 && Delta(following.lower, point + 1) == 0 && Delta(following.title, point + 1) == -1
+        }
+        if pair {
+            if open && alternating && point == hi + 1 {
+                hi = point + 1
+            } else {
+                if open { Flush(cases, lo, hi, upper, lower, title) }
+                open = true
+                alternating = true
+                lo = point
+                hi = point + 1
+                upper = UpperLower
+                lower = UpperLower
+                title = UpperLower
+            }
+            point += 2
+            continue
+        }
+        if du == 0 && dl == 0 && dt == 0 {
+            if open { Flush(cases, lo, hi, upper, lower, title) }
+            open = false
+            point += 1
+            continue
+        }
+        if open && !alternating && point == hi + 1 && du == upper && dl == lower && dt == title {
+            hi = point
+        } else {
+            if open { Flush(cases, lo, hi, upper, lower, title) }
+            open = true
+            alternating = false
+            lo = point
+            hi = point
+            upper = du
+            lower = dl
+            title = dt
+        }
+        point += 1
+    }
+    if open { Flush(cases, lo, hi, upper, lower, title) }
+}
+
+Decimal :: (output: *Vec(u8), value: s64) {
+    digits: [24]u8
+    at: s64 = 24
+    magnitude := cast(u64)value
+    if value < 0 { magnitude = ~magnitude + 1 }
+    while true {
+        at -= 1
+        digits[at] = cast(u8)(magnitude % 10) + 48
+        magnitude = magnitude / 10
+        if magnitude == 0 { break }
+    }
+    if value < 0 { VecPush(<<output, 45) }
+    for index: at..23 { VecPush(<<output, digits[index]) }
+}
+
+Numbers :: (output: *Vec(u8), name: string, type: string, values: []s64, stride: s64) {
+    BuilderAppend(<<output, name)
+    BuilderAppend(<<output, ": [")
+    Decimal(output, values.count)
+    BuilderAppend(<<output, "]")
+    BuilderAppend(<<output, type)
+    BuilderAppend(<<output, " = .[")
+    for index: cast(s64)0..values.count - 1 {
+        if index > 0 { BuilderAppend(<<output, ",") }
+        if index % stride == 0 { BuilderAppend(<<output, "\n    ") } else { BuilderAppend(<<output, " ") }
+        Decimal(output, values[index])
+    }
+    BuilderAppend(<<output, "\n];\n")
+}
+
+#scope_export
+#program_export
+main :: (argc: s32, argv: **u8) -> s32 {
+    if argc != 3 { print("usage: go_unicode_data UCD_DIR OUTPUT.zi\n"); return 2 }
+    directory := TextFromCString(argv[1])
+    unicode := Load(directory, "UnicodeData.txt")
+    properties := Load(directory, "PropList.txt")
+    if unicode == "" || !TextHasPrefix(properties, "# PropList-17.0.0.txt") { print("expected Unicode 17.0.0 UCD\n"); return 1 }
+    points: Vec(Point)
+    index: s64 = 0
+    while index < PointCount {
+        entry: Point = .{category = 2, upper = -1, lower = -1, title = -1}
+        VecPush(points, entry)
+        index += 1
+    }
+    if !ReadUnicode(*points, unicode) || !ReadWhite(*points, properties) { print("invalid UCD input\n"); return 1 }
+    r16: Vec(s64)
+    r32: Vec(s64)
+    records: [39]Table
+    for table: cast(s64)0..38 {
+        if !DumpRange(*points, Tables[table], *r16, *r32, *records[table]) { return 1 }
+    }
+    cases: Vec(s64)
+    CaseRanges(*points, *cases)
+    starts16: Vec(s64)
+    counts16: Vec(s64)
+    starts32: Vec(s64)
+    counts32: Vec(s64)
+    latins: Vec(s64)
+    for table: cast(s64)0..38 {
+        VecPush(starts16, records[table].start16)
+        VecPush(counts16, records[table].count16)
+        VecPush(starts32, records[table].start32)
+        VecPush(counts32, records[table].count32)
+        VecPush(latins, records[table].latin)
+    }
+    latin1: Vec(s64)
+    for code: cast(s64)0..255 { VecPush(latin1, Property(*points[code], code)) }
+    output: Vec(u8)
+    BuilderAppend(output, "#scope_export\nGoUnicodeCaseCount :: ")
+    Decimal(*output, cases.count / 5)
+    BuilderAppend(output, ";\n")
+    Numbers(*output, "GoUnicodeR16", "u16", VecSlice(r16, 0, r16.count), 15)
+    Numbers(*output, "GoUnicodeR32", "u32", VecSlice(r32, 0, r32.count), 12)
+    Numbers(*output, "GoUnicodeStart16", "s32", VecSlice(starts16, 0, starts16.count), 13)
+    Numbers(*output, "GoUnicodeCount16", "s32", VecSlice(counts16, 0, counts16.count), 13)
+    Numbers(*output, "GoUnicodeStart32", "s32", VecSlice(starts32, 0, starts32.count), 13)
+    Numbers(*output, "GoUnicodeCount32", "s32", VecSlice(counts32, 0, counts32.count), 13)
+    Numbers(*output, "GoUnicodeLatin", "s32", VecSlice(latins, 0, latins.count), 13)
+    Numbers(*output, "GoUnicodeCases", "s32", VecSlice(cases, 0, cases.count), 10)
+    Numbers(*output, "GoUnicodeProperties", "u8", VecSlice(latin1, 0, latin1.count), 16)
+    print("Generated % ranges in 39 tables and % case ranges\n", (r16.count + r32.count) / 3, cases.count / 5)
+    if !WriteEntireFile(TextFromCString(argv[2]), BuilderFinish(output)) { return 1 }
+    return 0
+}

@@ -81,6 +81,9 @@ func (c *converter) discoverManaged() {
 			return true
 		})
 	}
+	if c.nativeNeedsStartup() {
+		c.managed = &managedConversion{}
+	}
 	if c.managed != nil && c.entry != nil {
 		b := c.bindings[c.entry]
 		c.managed.entry = b.name
@@ -319,6 +322,12 @@ func (c *converter) managedFormat(call *ast.CallExpr) (string, bool) {
 func (c *converter) managedModule() []byte {
 	var b strings.Builder
 	b.WriteString("#import \"go_runtime\"\n#import \"go_runtime_values\"\n#import \"go_fmt\"\n#import \"go_runtime_platform\"\nGoManagedExecution :: struct {\n gc: GoContext\n")
+	if c.nativeStartup != nil && len(c.nativeStartup.orderedGlobals) > 0 {
+		b.WriteString(" native_global_frame: s64\n")
+		for _, global := range c.nativeStartup.orderedGlobals {
+			fmt.Fprintf(&b, " %s: *void\n", global.field)
+		}
+	}
 	for _, d := range c.managed.types {
 		fmt.Fprintf(&b, " %s: GoType\n", d.name)
 		if d.init != "" {
@@ -366,6 +375,19 @@ func (c *converter) managedModule() []byte {
 		}
 		fmt.Fprintf(&b, " GoTypeRegister(gc, *execution.%s)\n", d.name)
 	}
+	if c.nativeStartup != nil && len(c.nativeStartup.orderedGlobals) > 0 {
+		count := len(c.nativeStartup.orderedGlobals)
+		fmt.Fprintf(&b, " layout:=GoLayoutBegin(*gc.registry,%d*cast(s64)size_of(usize),cast(s64)size_of(usize))\n", count)
+		for i, global := range c.nativeStartup.orderedGlobals {
+			fmt.Fprintf(&b, " execution.%s=null\n GoLayoutPointer(*gc.registry,layout,%d*cast(s64)size_of(usize))\n", global.field, i)
+		}
+		b.WriteString(" if !GoLayoutEnd(*gc.registry,layout) {GoFatalAbort(\"Go collector: invalid native global roots\")}\n execution.native_global_frame=GoFrameOpen(gc,layout)\n")
+	}
+	b.WriteString("}\nGoManagedEnd :: (execution:*GoManagedExecution) {\n")
+	if c.nativeStartup != nil && len(c.nativeStartup.orderedGlobals) > 0 {
+		b.WriteString(" GoFrameClose(*execution.gc,execution.native_global_frame)\n")
+	}
+	b.WriteString(" GoContextEnd(*execution.gc)\n")
 	b.WriteString("}\nGoEqualManagedWordStorage :: (gc: *GoContext,a: *void,b: *void) -> bool {return (cast(*usize)a).* == (cast(*usize)b).*}\nGoHashManagedWordStorage :: (gc: *GoContext,value: *void,seed:u64) -> u64 { if size_of(usize)==4 {return GoHashBits32(gc,value,seed)}; return GoHashBits64(gc,value,seed) }\nGoManagedCopy :: (output: *void, input: *void, count: s64) {\n target := cast(*u8)output\n source := cast(*u8)input\n for i: cast(s64)0..count - 1 { target[i] = source[i] }\n}\nGoManagedRootString :: (execution: *GoManagedExecution, frame: s64, slot: s64, value: string) -> string {\n GoFrameSet(*execution.gc, frame, slot * cast(s64)size_of(usize), GoStringData(value))\n return value\n}\n")
 	return []byte(b.String())
 }

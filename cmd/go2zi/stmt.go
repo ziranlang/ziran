@@ -136,6 +136,9 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 }
 
 func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, depth int) {
+	if depth == 0 && kind == token.VAR && c.nativeStartup != nil && !c.active.generated {
+		return
+	}
 	if kind == token.VAR && len(s.Names) > 1 && len(s.Values) > 0 {
 		lhs := make([]ast.Expr, len(s.Names))
 		for i, id := range s.Names {
@@ -252,7 +255,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	obj := c.object(d.Name)
 	sig := obj.Type().(*types.Signature)
-	if sig.TypeParams().Len() != 0 || (sig.Results().Len() > 1 && (c.managed == nil || c.active.generated)) || d.Body == nil || d.Name.Name == "init" {
+	if sig.TypeParams().Len() != 0 || (sig.Results().Len() > 1 && (c.managed == nil || c.active.generated)) || d.Body == nil || d.Name.Name == "init" && (c.nativeStartup == nil || c.active.generated) {
 		c.fail(d, "procedure %s needs unsupported Go variadics, type parameters, results, initializer, or native linkage", d.Name.Name)
 		return
 	}
@@ -401,7 +404,15 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		writeLine(out, 0, c.managed.entry+" :: ()"+ret+" {")
 		writeLine(out, 1, "execution: GoManagedExecution")
 		writeLine(out, 1, "GoManagedBegin(*execution)")
-		writeLine(out, 1, "defer GoContextEnd(*execution.gc)")
+		writeLine(out, 1, "defer GoManagedEnd(*execution)")
+		if c.nativeStartup != nil {
+			for _, global := range c.nativeStartup.orderedGlobals {
+				writeLine(out, 1, c.nativeModuleRef(global.module, global.allocate)+"(*execution)")
+			}
+			for _, init := range c.nativeStartup.calls {
+				writeLine(out, 1, c.ref(init)+"(*execution)")
+			}
+		}
 		writeLine(out, 1, invoke+c.ref(obj)+"(*execution)")
 		writeLine(out, 0, "}\n")
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -9,6 +8,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 type nativePackageSource struct {
@@ -23,14 +23,15 @@ type nativePackageSource struct {
 }
 
 type checkedSourceImporter struct {
-	compiled types.Importer
-	packages map[string]nativePackageSource
-	checked  map[string]*types.Package
-	files    map[*types.Package][]*ast.File
-	loading  map[string]bool
-	fset     *token.FileSet
-	info     *types.Info
-	sizes    types.Sizes
+	compiled     types.Importer
+	packages     map[string]nativePackageSource
+	checked      map[string]*types.Package
+	files        map[*types.Package][]*ast.File
+	initializers map[*types.Package][]*types.Initializer
+	loading      map[string]bool
+	fset         *token.FileSet
+	info         *types.Info
+	sizes        types.Sizes
 }
 
 func (s *checkedSourceImporter) Import(name string) (*types.Package, error) {
@@ -71,6 +72,7 @@ func (s *checkedSourceImporter) Import(name string) (*types.Package, error) {
 	}
 	s.checked[name] = pkg
 	s.files[pkg] = files
+	s.initializers[pkg] = append([]*types.Initializer(nil), s.info.InitOrder...)
 	return pkg, nil
 }
 
@@ -146,18 +148,6 @@ func (c *converter) collectNativeDependencies() {
 		}
 		selected[decl] = true
 		activate(packages[owners[decl]])
-		// Native package startup ordering has no implementation yet. Constants
-		// and zero initialization are safe; reject runtime initializers rather
-		// than emit them in an arbitrary module order.
-		if vars, ok := decl.(*ast.GenDecl); ok && vars.Tok == token.VAR {
-			for _, spec := range vars.Specs {
-				for _, value := range spec.(*ast.ValueSpec).Values {
-					if c.info.Types[value].Value == nil {
-						c.fail(value, "native dependency package initializer requires checked package startup")
-					}
-				}
-			}
-		}
 		visit(decl)
 		if group, ok := decl.(*ast.GenDecl); ok && group.Tok == token.TYPE {
 			for _, spec := range group.Specs {
@@ -185,7 +175,21 @@ func (c *converter) collectNativeDependencies() {
 	for _, file := range c.files {
 		visit(file)
 	}
-	var files []*ast.File
+	// Reserve authored module stems before assigning compact internal identities.
+	// A sequence over sorted canonical package/file keys is collision-free and
+	// avoids overflowing backend names when generic specializations add suffixes.
+	used := make(map[string]bool)
+	for _, file := range c.files {
+		input := c.fset.Position(file.Pos()).Filename
+		name := sourceName(input, sourceOf(file))
+		used[strings.ToLower(strings.TrimSuffix(filepath.Base(name), ".zi"))] = true
+	}
+	type retainedFile struct {
+		file  *ast.File
+		pkg   *types.Package
+		input string
+	}
+	var retained []retainedFile
 	for original, pkg := range packages {
 		clone := *original
 		clone.Decls = nil
@@ -197,14 +201,25 @@ func (c *converter) collectNativeDependencies() {
 		if len(clone.Decls) == 0 {
 			continue
 		}
-		copy := &clone
-		input := filepath.Base(c.fset.Position(original.Pos()).Filename)
-		identity := sha256.Sum256([]byte(pkg.Path() + "/" + input))
-		// Ziran module identity includes the file stem, even across folders.
-		// Equal Go filenames in different packages need distinct module stems.
-		c.dependencyPaths[copy] = fmt.Sprintf("go_deps/%s/go_dependency_%x.zi", pkg.Path(), identity)
-		files = append(files, copy)
+		retained = append(retained, retainedFile{&clone, pkg, filepath.Base(c.fset.Position(original.Pos()).Filename)})
 	}
-	sort.Slice(files, func(i, j int) bool { return c.dependencyPaths[files[i]] < c.dependencyPaths[files[j]] })
-	c.files = append(c.files, files...)
+	sort.Slice(retained, func(i, j int) bool {
+		a, b := retained[i], retained[j]
+		return a.pkg.Path()+"/"+a.input < b.pkg.Path()+"/"+b.input
+	})
+	next := 0
+	for _, item := range retained {
+		name := ""
+		for {
+			name = fmt.Sprintf("go_dep_%d", next)
+			next++
+			if !used[name] {
+				break
+			}
+		}
+		used[name] = true
+		c.dependencyPaths[item.file] = fmt.Sprintf("go_deps/%s/%s.zi", item.pkg.Path(), name)
+		c.dependencyPackages[item.file] = item.pkg
+		c.files = append(c.files, item.file)
+	}
 }

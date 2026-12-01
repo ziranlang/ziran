@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish the tested VERSION from a Gitea master check when no release tag holds it yet."""
+"""Publish the tested VERSION at its release commit from the Gitea release workflow."""
 import json
 import os
 from pathlib import Path
@@ -68,31 +68,25 @@ def released_versions(api):
 
 
 def publish(api, version, revision, changelog):
-    """Release VERSION at the tested commit unless a tag already holds that version.
-
-    The decision rests on Gitea's tags, not on what one push changed. A cancelled or
-    superseded check therefore loses nothing: the next passing master check publishes it.
-    """
+    """Release VERSION at the tested commit, or confirm that its tag already holds that commit."""
     if not VERSION.fullmatch(version) or not REVISION.fullmatch(revision):
         raise ValueError('Expected a numeric release version and an exact source commit')
-    number = tuple(map(int, version.split('.')))
-    released = released_versions(api)
-    if number in released:
-        return None
-    if released and number < max(released):
-        raise ValueError(f'VERSION {version} is below the newest release tag')
-    notes = release_notes(changelog, version)
-    # Later pushes may be on master already; the tested commit only has to be part of it.
-    if api('GET', '/compare/master...'+revision)['total_commits'] != 0:
-        raise ValueError('The tested commit is no longer on master')
     tag = 'v'+version
     tag_path = '/tags/'+tag
     release_path = '/releases/tags/'+tag
     existing_tag = get_optional(api, tag_path)
     if existing_tag is not None and existing_tag['commit']['sha'] != revision:
-        return None
+        raise ValueError(f"{tag} already tags {existing_tag['commit']['sha']}, not the tested commit {revision}")
+    released = released_versions(api)
+    if existing_tag is None and released and tuple(map(int, version.split('.'))) < max(released):
+        raise ValueError(f'VERSION {version} is below the newest release tag')
+    notes = release_notes(changelog, version)
+    # Later pushes may be on master already; the tested commit only has to be part of it.
+    if api('GET', '/compare/master...'+revision)['total_commits'] != 0:
+        raise ValueError('The tested commit is no longer on master')
     release = get_optional(api, release_path)
-    if release is None:
+    created = release is None
+    if created:
         try:
             api('POST', '/releases', {'tag_name': tag, 'target_commitish': revision, 'name': 'Ziran '+version,
                 'body': notes, 'draft': False, 'prerelease': False, 'tag_message': 'Ziran '+version})
@@ -103,7 +97,7 @@ def publish(api, version, revision, changelog):
     if (api('GET', tag_path)['commit']['sha'] != revision or release['tag_name'] != tag
             or release['draft'] or release['prerelease']):
         raise ValueError('Gitea did not return a published release for the tested commit')
-    return tag
+    return tag if created else None
 
 
 def checked_git(*args):

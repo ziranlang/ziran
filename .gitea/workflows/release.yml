@@ -1,0 +1,45 @@
+name: Release
+on:
+  push:
+    branches: [master]
+    paths: [VERSION]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  check:
+    name: check the release commit
+    runs-on: build-native-ziran
+    timeout-minutes: 90
+    steps:
+      - name: Check out the exact pushed commit
+        id: native
+        run: gitea-native-build checkout
+      - name: Verify the installed native toolchain and Go modules
+        run: gitea-native-build run bash -ec 'emcc --version && go version && go mod download github.com/klauspost/compress@v1.20.3'
+      - name: Build the toolchain
+        run: gitea-native-build run make
+      - name: Run the language, backend, and portable runtime checks
+        run: gitea-native-build run env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=2 </dev/null
+      - name: Keep complete check logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check-logs
+          path: ${{ steps.native.outputs.source }}/build/check-logs/
+
+  release:
+    name: Publish a new Ziran version
+    needs: check
+    runs-on: build-native-ziran
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tested release commit
+        run: /usr/local/libexec/gitea-native-build checkout
+      - name: Publish the tested VERSION to Gitea
+        env:
+          ZIRAN_RELEASE_TOKEN: ${{ github.token }}
+        run: /usr/local/libexec/gitea-native-build run python3 scripts/release_gitea.py

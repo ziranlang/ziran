@@ -6730,7 +6730,22 @@ compiler_borrow_expression_origin(BorrowCheck* check, int32_t index)
         } else if (check_choice_241 == ((ZirExprKind)(4))) {
             return (Origin){0};
         } else {
-            return (Origin){.parameters = 0ULL, .depth = 0, .invalid = 1};
+            bool value_179 = check_choice_241 == ((ZirExprKind)(7));
+            if (value_179 && compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("*")))) {
+                int32_t value_180 = 0;
+                if (expression->right >= 0) {
+                    value_180 = expression->right;
+                } else {
+                    value_180 = expression->left;
+                }
+                int32_t operand = value_180;
+                if (operand >= 0 && ((uint8_t*)(fn->exprs[operand]).type)[0] == 42) {
+                    return compiler_borrow_pointee_view_origin(check, operand);
+                }
+                return (Origin){.parameters = 0ULL, .depth = 0, .invalid = 1};
+            } else {
+                return (Origin){.parameters = 0ULL, .depth = 0, .invalid = 1};
+            }
         }
         break;
     }

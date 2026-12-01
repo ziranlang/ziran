@@ -2958,6 +2958,11 @@ expression_origin :: (check: *BorrowCheck, index: s32) -> Origin {
         else if check_choice_241 == cast(IR.ZirExprKind)((4)) {
             return Origin.{}
         }
+        else if check_choice_241 == IR.ZirExprKind.UNARY && text_is(*expression.op[0], CheckCString("*")) {
+            operand := ifx expression.right >= 0 then expression.right else expression.left
+            if operand >= 0 && fn.exprs[operand].type[0] == #char "*" { return pointee_view_origin(check, operand) }
+            return Origin.{cast(u64)(0), 0, 1}
+        }
         else {
             return Origin.{cast(u64)(0), 0, 1}
         }

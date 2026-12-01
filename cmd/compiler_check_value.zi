@@ -1573,6 +1573,9 @@ compatible_checked :: (c: *Checker, to: *u8, from: *u8) -> s32 {
     if (((target != cast(*IR.ZirType)((null))) && ((target).is_map != 0)) && !(strcmp(from, CheckCString("null")) != 0)) {
         return 1
     }
+    if target != null && target.is_procedure_type != 0 && strcmp(from, CheckCString("null")) == 0 {
+        return 1
+    }
     if ((target != cast(*IR.ZirType)((null))) && !(strcmp(cast(*u8)(*((target).foreign_target)), CheckCString("go:builtin.any")) != 0)) {
         return cast(s32)((strcmp(from, CheckCString("void")) != 0) && !(contains_vec((c).module, from, 0) != 0))
     }

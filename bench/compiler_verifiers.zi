@@ -1,0 +1,244 @@
+#import "benchmark_host"
+#import "benchmark_statistics"
+#import "std/byte_text_linux"
+#import "std/environment_linux"
+#import "std/file"
+#import "std/file_tree_linux"
+#import "std/float_text"
+#import "std/json_document"
+#import "std/number_text"
+#import "std/process_run_linux"
+#import "std/text_tools"
+#import "std/timer_linux"
+using Link :: #import "compiler_exec_link"
+using IR :: #import "compiler_lowered_ir"
+using Vectors :: #import "std/vec"
+
+Runner :: struct { label: string; directory: string; hashes: [2]string }
+Input :: struct { label: string; path: string; hash: string; outputs: [2]string }
+Samples :: struct { values: Vec(float64); medians: Vec(float64) }
+Options :: struct {
+    runners: Vec(Runner)
+    inputs: Vec(Input)
+    cpu: string
+    rounds: s64
+    output: string
+    work: string
+    validate: bool
+}
+Tools: [2]string = .["zx2wasm", "zx2native"];
+
+Join :: (a: string, b: string, c: string = "") -> string {
+    parts: [3]string = .[a, b, c]
+    return TextDetach(TextJoin(parts[:], ""))
+}
+Parse :: (argc: s32, argv: **u8, options: *Options) -> bool {
+    options.cpu = "3"; options.rounds = 5; options.work = "build/compiler-verifiers"
+    at: s32 = 1
+    while at < argc {
+        key := TextFromCString(argv[at]); at += 1
+        if key == "--validate" { options.validate = true; continue }
+        if at >= argc { return false }
+        value := TextFromCString(argv[at]); at += 1
+        if key == "--output" { options.output = value }
+        else if key == "--work-dir" { options.work = value }
+        else if key == "--cpu" {
+            number, valid := TextInteger(value)
+            if !valid || number < 0 { return false }
+            options.cpu = value
+        } else if key == "--rounds" {
+            number, valid := TextInteger(value)
+            if !valid || number < 3 || number > 31 { return false }
+            options.rounds = number
+        } else if key == "--runner" || key == "--input" {
+            split := TextFind(value, "=", 0)
+            if split < 1 || split + 1 >= value.count { return false }
+            label := value[:split]; path := value[split + 1:value.count]
+            if key == "--runner" {
+                for item: options.runners { if item.label == label { return false } }
+                unused VecPush(options.runners, Runner.{label = label, directory = path})
+            } else {
+                for item: options.inputs { if item.label == label { return false } }
+                unused VecPush(options.inputs, Input.{label = label, path = path})
+            }
+        } else { return false }
+    }
+    return options.output != "" && options.runners.count >= 2 && options.inputs.count >= 2 && options.inputs.count <= 3
+}
+Capture :: (arguments: []string) -> (text: string, code: s32) {
+    run: ProcessRun
+    if !RunProcess(ProcessOptions.{arguments = arguments, capture_output = true, merge_error = true}, *run) { return "", 127 }
+    return TextDetach(TextCopy(TextTrim(BuilderFinish(run.output)))), run.code
+}
+Hash :: (path: string) -> string {
+    arguments: [2]string = .["sha256sum", path]
+    text, code := Capture(arguments[:])
+    return ifx code == 0 && text.count >= 64 then text[:64] else ""
+}
+Put :: (doc: *JsonDocument, node: s32, key: string, value: string) {
+    JsonSet(doc, node, key, JsonNewStringCopy(doc, value))
+}
+Real :: (doc: *JsonDocument, node: s32, key: string, value: float64) {
+    JsonSet(doc, node, key, JsonNewNumber(doc, Float64Repr(value)))
+}
+Statistics :: (doc: *JsonDocument, node: s32, key: string, samples: []float64) -> bool {
+    stats := BenchmarkAnalyze(samples)
+    if !stats.valid { return false }
+    result := JsonNewObject(doc); JsonSet(doc, node, key, result)
+    Real(doc, result, "median_ms", stats.median)
+    Real(doc, result, "lower_ms", stats.lower); Real(doc, result, "upper_ms", stats.upper)
+    raw := JsonNewArray(doc); JsonSet(doc, result, "samples_ms", raw)
+    for value: samples { unused JsonAppend(doc, raw, JsonNewNumber(doc, Float64Repr(value))) }
+    excluded := JsonNewArray(doc); JsonSet(doc, result, "excluded_indices", excluded)
+    for index: stats.excluded { unused JsonAppend(doc, excluded, JsonNewInteger(doc, index)) }
+    return true
+}
+Shuffle :: (order: *Vec(s64), seed: *u64) {
+    at := order.count - 1
+    while at > 0 {
+        <<seed = <<seed * 6364136223846793005 + 1442695040888963407
+        pick := cast(s64)((<<seed >> 33) % cast(u64)(at + 1))
+        value := (<<order)[at]; (<<order)[at] = (<<order)[pick]; (<<order)[pick] = value
+        at -= 1
+    }
+}
+Measure :: (options: *Options, runner: s64, input: s64, tool: s64,
+    doc: *JsonDocument, records: s32, round: s64, sample: s64) -> (ok: bool, milliseconds: float64) {
+    executable := Join(options.runners[runner].directory, "/", Tools[tool])
+    output := Join(options.work, "/", ifx tool == 0 then "result.wasm" else "result.elf")
+    unused RemoveFile(output)
+    arguments: Vec(string)
+    prefix: [4]string = .["taskset", "-c", options.cpu, executable]
+    for value: prefix { unused VecPush(arguments, value) }
+    if tool == 1 { unused VecPush(arguments, "--thorough") }
+    unused VecPush(arguments, "-o"); unused VecPush(arguments, output); unused VecPush(arguments, options.inputs[input].path)
+    process := ProcessOptions.{arguments = arguments[:], capture_output = true, merge_error = true}
+    run: ProcessRun
+    start := MonotonicNanoseconds()
+    started := RunProcess(process, *run)
+    elapsed := cast(float64)(MonotonicNanoseconds() - start) / 1000000.0
+    if !started || run.code != 0 {
+        print("% % failed (%): %\n", options.runners[runner].label, Tools[tool], run.code, BuilderFinish(run.output))
+        return false, elapsed
+    }
+    hash := Hash(output)
+    if hash == "" { return false, elapsed }
+    expected := options.inputs[input].outputs[tool]
+    if expected == "" { options.inputs[input].outputs[tool] = hash }
+    else if hash != expected { print("% % output differs for %\n", options.runners[runner].label, Tools[tool], options.inputs[input].label); return false, elapsed }
+    record := JsonNewObject(doc); unused JsonAppend(doc, records, record)
+    Put(doc, record, "runner", options.runners[runner].label); Put(doc, record, "input", options.inputs[input].label)
+    Put(doc, record, "tool", Tools[tool]); Put(doc, record, "output_sha256", hash)
+    JsonSet(doc, record, "round", JsonNewInteger(doc, round)); JsonSet(doc, record, "sample", JsonNewInteger(doc, sample))
+    JsonSet(doc, record, "warmup", JsonNewBool(doc, round < 0)); Real(doc, record, "wall_ms", elapsed)
+    command := JsonNewArray(doc); JsonSet(doc, record, "command", command)
+    for value: arguments { unused JsonAppend(doc, command, JsonNewStringCopy(doc, value)) }
+    return true, elapsed
+}
+main :: (argc: s32, argv: **u8) -> s32 {
+    options: Options
+    if !Parse(argc, argv, *options) {
+        print("usage: compiler-verifiers --runner LABEL=BIN_DIR... --input LABEL=CHECKED.zx... --output FILE [--cpu N] [--rounds N] [--work-dir DIR] [--validate]\n")
+        return 2
+    }
+    if EnvironmentText("ZIRAN_LEARN") != "off" || (!options.validate && EnvironmentText("ZIRAN_BENCHMARK_LOCK_HELD") != "1") {
+        print("run compiler-verifiers through bench/bench.zi\n"); return 2
+    }
+    if PathExists(options.output) || !CreateDirectories(options.work) || !CreateDirectories(PathParent(options.output)) { return 2 }
+    doc: JsonDocument; root := JsonNewObject(*doc)
+    JsonSet(*doc, root, "schema_version", JsonNewInteger(*doc, 1))
+    host := BenchmarkHostRead()
+    Put(*doc, root, "host", host.hostname); Put(*doc, root, "machine_id", host.machine_id); Put(*doc, root, "virtualization", host.virtualization)
+    cpu, cpu_ok := ReadEntireFile("/proc/cpuinfo")
+    if !cpu_ok { return 1 }
+    Put(*doc, root, "cpu_info", cpu); Put(*doc, root, "cpu", options.cpu); Put(*doc, root, "learning", "off")
+    git: [3]string = .["git", "rev-parse", "HEAD"]
+    revision, code := Capture(git[:]); if code != 0 { return 1 }
+    Put(*doc, root, "revision", revision)
+    Put(*doc, root, "methodology", "Checked fixed bundles; one warmup per runner/input/tool, then 11 tool processes per round in deterministic shuffled runner order. Input decoding, hashing, output validation and warmups are outside measured tool runs. Native uses --thorough. All outputs must be byte-identical. Inclusive symmetric 1.5xIQR applies to each round and its medians; raw samples and excluded indices retained.")
+    JsonSet(*doc, root, "measurement", JsonNewBool(*doc, !options.validate))
+    JsonSet(*doc, root, "rounds", JsonNewInteger(*doc, options.rounds)); JsonSet(*doc, root, "samples_per_round", JsonNewInteger(*doc, 11))
+    inputs := JsonNewArray(*doc); JsonSet(*doc, root, "inputs", inputs)
+    for item, at: options.inputs {
+        options.inputs[at].hash = Hash(item.path)
+        bytes, ok := ReadEntireFile(item.path)
+        owner: Link.ZxExecOwner; defer Link.ZxExecReadFree(*owner)
+        read := Link.ZxExecRead(*owner, bytes, IR.LirDefaultLimits())
+        if !ok || options.inputs[at].hash == "" || read.problem != .None || !Link.ZxExecReadProgram(*owner).checks {
+            print("input must be a readable --checks bundle: %\n", item.path); return 2
+        }
+        node := JsonNewObject(*doc); unused JsonAppend(*doc, inputs, node)
+        Put(*doc, node, "label", item.label); Put(*doc, node, "path", item.path); Put(*doc, node, "sha256", options.inputs[at].hash)
+    }
+    runners := JsonNewArray(*doc); JsonSet(*doc, root, "runners", runners)
+    for item, at: options.runners {
+        node := JsonNewObject(*doc); unused JsonAppend(*doc, runners, node)
+        Put(*doc, node, "label", item.label); Put(*doc, node, "directory", item.directory)
+        for tool: cast(s64)0..1 {
+            options.runners[at].hashes[tool] = Hash(Join(item.directory, "/", Tools[tool]))
+            if options.runners[at].hashes[tool] == "" { return 2 }
+            Put(*doc, node, Tools[tool], options.runners[at].hashes[tool])
+        }
+    }
+    records := JsonNewArray(*doc); JsonSet(*doc, root, "runs", records)
+    order: Vec(s64); samples: Vec(Samples)
+    count := options.runners.count
+    for at: cast(s64)0..count - 1 { unused VecPush(order, at) }
+    for at: cast(s64)0..options.inputs.count * count * 2 - 1 { unused VecPush(samples, Samples.{}) }
+    for input: cast(s64)0..options.inputs.count - 1 {
+        for tool: cast(s64)0..1 {
+            for runner: cast(s64)0..count - 1 {
+                ok, _ := Measure(*options, runner, input, tool, *doc, records, -1, -1)
+                if !ok { return 1 }
+            }
+        }
+    }
+    summary := JsonNewArray(*doc); JsonSet(*doc, root, "summary", summary)
+    seed: u64 = 29
+    if !options.validate {
+        for round: cast(s64)0..options.rounds - 1 {
+            for input: cast(s64)0..options.inputs.count - 1 {
+                for tool: cast(s64)0..1 {
+                    for runner: cast(s64)0..count - 1 { unused VecResize(samples[(input * 2 + tool) * count + runner].values, 0) }
+                    for sample: cast(s64)0..10 {
+                        Shuffle(*order, *seed)
+                        for runner: order {
+                            ok, elapsed := Measure(*options, runner, input, tool, *doc, records, round, sample)
+                            if !ok { return 1 }
+                            unused VecPush(samples[(input * 2 + tool) * count + runner].values, elapsed)
+                        }
+                    }
+                    for runner: cast(s64)0..count - 1 {
+                        entry := *samples[(input * 2 + tool) * count + runner]
+                        stats := BenchmarkAnalyze(entry.values[:]); if !stats.valid { return 1 }
+                        unused VecPush(entry.medians, stats.median)
+                        node := JsonNewObject(*doc); unused JsonAppend(*doc, summary, node)
+                        Put(*doc, node, "runner", options.runners[runner].label); Put(*doc, node, "input", options.inputs[input].label); Put(*doc, node, "tool", Tools[tool])
+                        JsonSet(*doc, node, "round", JsonNewInteger(*doc, round))
+                        if !Statistics(*doc, node, "statistics", entry.values[:]) { return 1 }
+                    }
+                }
+            }
+            print("round % of % done\n", round + 1, options.rounds)
+        }
+        for input: cast(s64)0..options.inputs.count - 1 {
+            for tool: cast(s64)0..1 {
+                for runner: cast(s64)0..count - 1 {
+                    entry := *samples[(input * 2 + tool) * count + runner]
+                    node := JsonNewObject(*doc); unused JsonAppend(*doc, summary, node)
+                    Put(*doc, node, "runner", options.runners[runner].label); Put(*doc, node, "input", options.inputs[input].label); Put(*doc, node, "tool", Tools[tool])
+                    if !Statistics(*doc, node, "round_statistics", entry.medians[:]) { return 1 }
+                    stats := BenchmarkAnalyze(entry.medians[:])
+                    print("% % %: % ms\n", options.inputs[input].label, Tools[tool], options.runners[runner].label, stats.median)
+                }
+            }
+        }
+    }
+    for item: options.inputs { if Hash(item.path) != item.hash { print("input changed: %\n", item.path); return 1 } }
+    for item: options.runners {
+        for tool: cast(s64)0..1 { if Hash(Join(item.directory, "/", Tools[tool])) != item.hashes[tool] { print("runner changed: %\n", item.label); return 1 } }
+    }
+    if !WriteEntireFile(options.output, JsonWrite(*doc, root, JsonPythonStyle(2))) { return 1 }
+    print("verifier tool output identity verified: %\n", options.output)
+    return 0
+}

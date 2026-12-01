@@ -2043,6 +2043,15 @@ nil predicate; a nil predicate with a positive bound uses the runtime panic
 contract. Target-sized integer bounds, including the maximum value, use an
 overflow-safe midpoint.
 
+Native executable conversion binds direct `unicode/utf8.DecodeRuneInString`
+calls to `std/go_utf8`, returning the checked `(rune, int)` pair. Empty input
+returns `(RuneError, 0)`; malformed input returns `(RuneError, 1)`. Valid input
+returns its first scalar and byte width, including a width of three for an
+encoded `RuneError`. Arguments are evaluated once and managed string bytes
+remain rooted. Assignments, forwarding returns, tuple arguments and discarded
+results use the existing multiple-result lowering. Deferred calls and taking
+this multiple-result procedure as a function value remain unsupported.
+
 Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve
 named Go type identity in interface boxing and assertions. Captured environments

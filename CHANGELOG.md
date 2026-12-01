@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- TypeScript modules written in closure style initialize once in dependency
+  order, and a read or write before a binding's declaration throws a catchable
+  `ReferenceError`.
+- Native Go conversion supports the integer `min` and `max` builtins.
+
 - `std/go_bits` and `std/go_math` add Go's `math/bits` and `math` for
   converted code. `math` is Go's portable implementation, the code Go runs on
   wasm, and matches it bit for bit: elementary, trigonometric, hyperbolic,

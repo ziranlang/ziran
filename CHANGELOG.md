@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- TypeScript `throw`, `try`, `catch` and `finally` convert natively: thrown
+  values keep their identity and authored site, a catch binding holds the
+  thrown value, `finally` runs on every exit including `return`, `break` and
+  `continue`, and an exception crosses calls and modules on the engine, native
+  code and Wasm. An uncaught exception from the selected entry ends the run
+  with the authored site, the value and status 1.
+
 - `zi2go` uses checked pointer arithmetic, scaled by the element type, for
   signed and negative pointer subscripts, and generated cgo bridges pass Ziran
   callbacks to C functions such as `qsort`.

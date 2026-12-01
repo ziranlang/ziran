@@ -352,6 +352,110 @@ NativeGoPanicMessage :: (test: *NativeTest, command: []string, message: string) 
     if !test.failed { unused NativeAssert(test, result.error == message, CheckConcat("unexpected panic message: ", result.error)) }
 }
 
+NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32) {
+    if expected == 2 { NativeGoPanicMessage(test, command, "panic: runtime error: invalid memory address or nil pointer dereference\n") }
+    else { unused NativeRun(test, command) }
+}
+
+RoundtripGoSearch :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-sort-search")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, original, #string GO
+package parity
+import("fmt";s "sort")
+var trace int32
+var visits int32
+type Predicate = func(int)bool
+type Threshold struct{Minimum int;Text string}
+func (t *Threshold) Test(index int)bool {return index>=t.Minimum && fmt.Sprintf("%s",t.Text)=="bound"}
+func Count()int {trace=trace*10+1;return 5}
+func Factory()func(int)bool {trace=trace*10+2;limits:=[]int32{3};text:=fmt.Sprintf("%s","capture");return func(index int)bool{if trace!=12 || fmt.Sprintf("%s",text)!="capture" {panic("capture or argument order")};visits=visits*10+int32(index)+1;return index>=int(limits[0])}}
+func ZeroCount()int {trace=trace*10+1;return 0}
+func NilFactory()func(int)bool {trace=trace*10+2;return nil}
+func Never(index int)bool {return false}
+func Always(index int)bool {return true}
+func Main()int32 {
+ if value:=s.Search(Count(),Factory());value!=3 || trace!=12 || visits!=354 {return 1}
+ trace=0;if value:=s.Search(ZeroCount(),NilFactory());value!=0 || trace!=12 {return 2}
+ var absent func(int)bool;if s.Search(-7,absent)!=0 || s.Search(0,absent)!=0 {return 3}
+ if s.Search(11,Never)!=11 || s.Search(11,Always)!=0 {return 4}
+ named:=Predicate(func(index int)bool{return index>=2});if s.Search(8,named)!=2 {return 5}
+ bound:=&Threshold{Minimum:2,Text:fmt.Sprintf("%s","bound")};if s.Search(6,bound.Test)!=2 {return 6}
+ return 0
+}
+// MaxInt64 on 64-bit targets; MaxInt32 on Wasm. No backing allocation.
+func Huge()int32 {maximum:=int(^uint(0)>>1);value:=s.Search(maximum,func(index int)bool{if index<0 || index>=maximum {panic("sort.Search index escaped bounds")};return index>=maximum-1});if value!=maximum-1{return 1};return 0}
+func NilPositive()int32 {var predicate func(int)bool;return int32(s.Search(1,predicate))}
+GO
+)
+    names := string.["Main", "Huge", "NilPositive"]
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    runner := CheckPath(PathParent(test.ziran), "zi2zx")
+    std := CheckPath(test.repo, "std")
+    NativeSet(test, "CGO_ENABLED", "1")
+    defer NativeSet(test, "CGO_ENABLED", "0")
+    for name: names {
+        expected: s32 = ifx name == "NilPositive" then 2 else 0
+        stage := CheckPath(work, name)
+        reference := CheckPath(stage, "reference-bin")
+        launcher := CheckPath(work, "reference/main.go")
+        unused NativeWrite(test, launcher, CheckConcat("package main\nimport (p \"./app\";\"os\")\nfunc main(){os.Exit(int(p.", CheckConcat(name, "()))}\n")))
+        reference_build := string.["go", "build", "-o", reference, launcher]
+        unused NativeRun(test, reference_build[:])
+        if test.failed { return }
+        reference_run := string.[reference]
+        original_result := NativeRun(test, reference_run[:], "", expected)
+        if expected == 2 { unused NativeAssert(test, TextContains(original_result.error, "panic: runtime error: invalid memory address or nil pointer dereference\n"), "original Go nil predicate panic differs") }
+        recovered := CheckPath(stage, "source")
+        convert := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", name, "-o", recovered, original]
+        unused NativeRun(test, convert[:])
+        if test.failed { return }
+        source := CheckPath(recovered, "input.zi")
+        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "sort.Search retained a Go-only builtin")
+        document: JsonDocument
+        defer JsonReset(*document)
+        unused NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(recovered, "receipt.json"))), "invalid Search receipt")
+        entry := CheckField(*document, document.root, "entry")
+        if !NativeAssert(test, entry != "", "Search entry missing") { return }
+        c_output := CheckPath(stage, "c")
+        c_build := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", std, "-o", c_output, source]
+        unused NativeRun(test, c_build[:])
+        if test.failed { return }
+        c_run := string.[CheckPath(c_output, "input")]
+        NativeGoSearchResult(test, c_run[:], expected)
+        bundle := CheckPath(stage, "search.zx")
+        bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
+        unused NativeRun(test, bundle_build[:])
+        if test.failed { return }
+        backends := string.["engine", "native"]
+        for backend: backends {
+            run := string.[runner, "run", "--backend", backend, bundle]
+            NativeGoSearchResult(test, run[:], expected)
+            if test.failed { return }
+        }
+        wasm := CheckPath(stage, "search.wasm")
+        wasm_build := string.[test.ziran, "build", "--target=wasm", "--entry", entry, "--root", recovered, "--module-path", std, "-o", wasm, source]
+        unused NativeRun(test, wasm_build[:])
+        if test.failed { return }
+        wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
+        NativeGoSearchResult(test, wasm_run[:], expected)
+        if test.failed { return }
+        sources := string.[source]
+        exported := CheckPath(stage, "go")
+        RoundtripExport(test, recovered, exported, "main", entry, sources[:])
+        if test.failed { return }
+        go_binary := CheckPath(stage, "go-bin")
+        go_build := string.["go", "build", "-o", go_binary, "."]
+        unused NativeRun(test, go_build[:], exported)
+        if test.failed { return }
+        go_run := string.[go_binary]
+        NativeGoSearchResult(test, go_run[:], expected)
+        if test.failed { return }
+    }
+    print("Native sort.Search passed Go, C, engine, native ZX, Wasm and exported Go\n")
+}
+
 RoundtripGoPanics :: (test: *NativeTest) {
     work := CheckPath(test.work, "native-source-panics")
     original := CheckPath(work, "reference/app/input.go")
@@ -681,6 +785,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoSliceLiterals(*test)
     if test.failed { return 1 }
     RoundtripGoPanics(*test)
+    if test.failed { return 1 }
+    RoundtripGoSearch(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

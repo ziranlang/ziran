@@ -62,6 +62,12 @@ formatted Go file inventories and SHA-256 hashes, runs both Go exports with
 the same inputs or native tests, and checks conversion stability on a second
 cycle. See [the converter guide](USAGE.md#convert-go-source-to-ziran).
 
+Native `sort.Search` bridges checked Go integer predicates to the portable
+runtime, retaining closures and bound receivers through allocating callbacks.
+The retained case covers call order, nil predicates, nonpositive lengths and
+the maximum target integer bound. Defined function types remain a separate
+managed representation gap; function-type aliases are covered.
+
 Private procedure and global annotations retain `#scope_file` through source
 and saved-IR roundtrips, including C internal linkage and header visibility.
 Authored Go array ranges preserve their initial value snapshot when the body

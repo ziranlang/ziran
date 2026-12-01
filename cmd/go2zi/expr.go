@@ -378,6 +378,9 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.managedTupleArguments(e); ok {
+		return text
+	}
 	if text, ok := c.managedFormat(e); ok {
 		return text
 	}

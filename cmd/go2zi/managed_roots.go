@@ -19,6 +19,20 @@ func (c *converter) managedRootWords(t types.Type) int {
 		}
 	case *types.Pointer, *types.Slice, *types.Interface, *types.Signature:
 		return 1
+	case *types.Tuple:
+		n := 0
+		for i := 0; i < u.Len(); i++ {
+			words := c.managedRootWords(u.At(i).Type())
+			if managedResultIndirect(u.At(i).Type()) {
+				words = 1
+			}
+			if words > int(^uint(0)>>1)/8-n {
+				c.fail(c.active.file, "managed result roots exceed representable size")
+				return 0
+			}
+			n += words
+		}
+		return n
 	case *types.Struct:
 		n := 0
 		for i := 0; i < u.NumFields(); i++ {
@@ -59,6 +73,19 @@ func (c *converter) managedRootFields(out io.Writer, t types.Type, value, slot, 
 		word = "(" + value + ").env"
 	case *types.Interface:
 		word = "(" + value + ").data"
+	case *types.Tuple:
+		offset := 0
+		for i := 0; i < u.Len(); i++ {
+			field := fmt.Sprintf("(%s).value_%d", value, i)
+			position := fmt.Sprintf("(%s + %d)", slot, offset)
+			if managedResultIndirect(u.At(i).Type()) {
+				fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s)*cast(s64)size_of(usize),%s)\n", execution, frame, position, field)
+				offset++
+			} else {
+				c.managedRootFields(out, u.At(i).Type(), field, position, execution, frame)
+				offset += c.managedRootWords(u.At(i).Type())
+			}
+		}
 	case *types.Struct:
 		offset := 0
 		for i := 0; i < u.NumFields(); i++ {

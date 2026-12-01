@@ -43,11 +43,23 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
         return "libc", BuilderFinish(signature)
     }
     if name == "llabs" { return "libc", "s64(s64)" }
+    if name == "atol" || name == "strtol" || name == "strtoul" {
+        unsigned_long := ifx c.long_size == 8 then "u64" else "u32"
+        signature: Vec(u8)
+        if name == "atol" { BuilderPrint(*signature, "%(*s8)", long) }
+        else { BuilderPrint(*signature, "%(*s8,**s8,s32)", ifx name == "strtol" then long else unsigned_long) }
+        return "libc", BuilderFinish(signature)
+    }
+    if name == "atoll" { return "libc", "s64(*s8)" }
+    if name == "strtoll" { return "libc", "s64(*s8,**s8,s32)" }
+    if name == "strtoull" { return "libc", "u64(*s8,**s8,s32)" }
+    if name == "strtod" { return "libc", "float64(*s8,**s8)" }
+    if name == "strtof" { return "libc", "float32(*s8,**s8)" }
     if name == "atoi" { return "libc", "s32(*s8)" }
     if name == "atof" { return "libc", "float64(*s8)" }
-    if name == "strcmp" { return "libc", "s32(*s8,*s8)" }
+    if name == "strcmp" || name == "rename" { return "libc", "s32(*s8,*s8)" }
     if name == "strcpy" || name == "strcat" { return "libc", "*s8(*s8,*s8)" }
-    if name == "puts" { return "libc", "s32(*s8)" }
+    if name == "puts" || name == "remove" { return "libc", "s32(*s8)" }
     if name == "putchar" { return "libc", "s32(s32)" }
     if name == "getchar" { return "libc", "s32()" }
     if name == "tolower" || name == "toupper" { return "libc", "s32(s32)" }

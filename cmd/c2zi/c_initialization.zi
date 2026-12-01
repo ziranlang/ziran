@@ -13,6 +13,39 @@ CInitializationHasGoto :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
+CStoresEndPointer :: (name: string) -> bool {
+    return name == "strtol" || name == "strtoul" || name == "strtoll" || name == "strtoull" ||
+        name == "strtod" || name == "strtof" || name == "strtold"
+}
+
+CEndPointerStore :: (c: *CTranslation, node: s32, id: string) -> bool {
+    if CNodeKind(c, node) == "UnaryExprOrTypeTraitExpr" { return false }
+    if CNodeKind(c, node) == "CallExpr" && CStoresEndPointer(CCallName(c, node)) && !CProgramDefinesFunction(c, CCallName(c, node)) {
+        argument := CTransparent(c, CChild(c, node, 2))
+        if CNodeKind(c, argument) == "UnaryOperator" && CField(c, argument, "opcode") == "&" {
+            target := CAliasUnwrap(c, CChild(c, argument))
+            if CNodeKind(c, target) == "DeclRefExpr" && CField(c, CRef(c, target), "id") == id { return true }
+        }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CEndPointerStore(c, child, id) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CVariableReferences :: (c: *CTranslation, node: s32, id: string) -> s64 {
+    if CNodeKind(c, node) == "UnaryExprOrTypeTraitExpr" { return 0 }
+    count: s64 = ifx CNodeKind(c, node) == "DeclRefExpr" && CReferenceId(c, node) == id then 1 else 0
+    child := CChild(c, node)
+    while child >= 0 {
+        count += CVariableReferences(c, child, id)
+        child = CNext(c, child)
+    }
+    return count
+}
+
 CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []string) -> s32 {
     kind := CNodeKind(c, node)
     if kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid" { return 0 }
@@ -38,6 +71,7 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []stri
         return 0
     }
     if kind == "IfStmt" {
+        if CEndPointerStore(c, CChild(c, node), id) { return ifx CVariableReferences(c, CChild(c, node), id) == 1 then 1 else -1 }
         if CReferencesVariable(c, CChild(c, node), id) { return -1 }
         left := CInitializationFlow(c, CChild(c, node, 1), id, aliases)
         right := CInitializationFlow(c, CChild(c, node, 2), id, aliases)
@@ -62,6 +96,7 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []stri
             if CNodeKind(c, target) == "DeclRefExpr" && CField(c, CRef(c, target), "id") == id { return 1 }
         }
     }
+    if CEndPointerStore(c, node, id) { return ifx CVariableReferences(c, node, id) == 1 then 1 else -1 }
     if kind == "BinaryOperator" && CField(c, node, "opcode") == "=" {
         left := CChild(c, node)
         unwrapped := CAliasUnwrap(c, left)
@@ -424,6 +459,55 @@ CRecordInitializationReads :: (c: *CTranslation, node: s32, id: string, fields: 
     return true
 }
 
+CRecordMarkWritten :: (c: *CTranslation, member: s32, id: string, fields: []CRecordInitializationField) -> bool {
+    found: bool = false
+    leaf := CRecordMemberPath(c, member, id, *found)
+    if !found { return false }
+    for index: 0..fields.count - 1 {
+        if fields[index].id == leaf { fields[index].initialized = true; return true }
+    }
+    first := member
+    inner := CTransparent(c, CChild(c, first))
+    while CNodeKind(c, inner) == "MemberExpr" && !CFlag(c, inner, "isArrow") {
+        first = inner
+        inner = CTransparent(c, CChild(c, inner))
+    }
+    first_level := CField(c, first, "referencedMemberDecl")
+    if leaf != first_level {
+        for index: 0..fields.count - 1 {
+            if fields[index].id == first_level { fields[index].initialized = true; return true }
+        }
+    }
+    return false
+}
+
+CRecordCapturedWrite :: (c: *CTranslation, declaration: s32, id: string) -> (member: s32, assignment: s32) {
+    if CNodeKind(c, declaration) != "DeclStmt" { return -1, -1 }
+    local := CChild(c, declaration)
+    if local < 0 || CNext(c, local) >= 0 || CNodeKind(c, local) != "VarDecl" || CChild(c, local) < 0 { return -1, -1 }
+    address := CTransparent(c, CChild(c, local))
+    if CNodeKind(c, address) != "UnaryOperator" || CField(c, address, "opcode") != "&" { return -1, -1 }
+    member := CTransparent(c, CChild(c, address))
+    if CNodeKind(c, member) != "MemberExpr" || CFlag(c, member, "isArrow") { return -1, -1 }
+    found: bool = false
+    unused CRecordMemberPath(c, member, id, *found)
+    if !found { return -1, -1 }
+    assignment := CNext(c, declaration)
+    if assignment < 0 || CNodeKind(c, assignment) != "BinaryOperator" || CField(c, assignment, "opcode") != "=" { return -1, -1 }
+    target := CTransparent(c, CChild(c, assignment))
+    if CNodeKind(c, target) != "UnaryOperator" || CField(c, target, "opcode") != "*" { return -1, -1 }
+    pointer := CTransparent(c, CChild(c, target))
+    capture := CField(c, local, "id")
+    if CNodeKind(c, pointer) != "DeclRefExpr" || CReferenceId(c, pointer) != capture { return -1, -1 }
+    if CReferencesVariable(c, CChild(c, assignment, 1), capture) { return -1, -1 }
+    later := CNext(c, assignment)
+    while later >= 0 {
+        if CReferencesVariable(c, later, capture) { return -1, -1 }
+        later = CNext(c, later)
+    }
+    return member, assignment
+}
+
 CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> bool {
     if node < 0 || CRecordInitializationComplete(fields) { return true }
     value := CTransparent(c, node)
@@ -431,6 +515,12 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
     if kind == "CompoundStmt" {
         child := CChild(c, value)
         while child >= 0 {
+            member, assigned := CRecordCapturedWrite(c, child, id)
+            if member >= 0 {
+                if !CRecordInitializationReads(c, CChild(c, assigned, 1), id, fields) || !CRecordMarkWritten(c, member, id, fields) { return false }
+                child = CNext(c, CNext(c, child))
+                continue
+            }
             if !CRecordInitializationFlow(c, child, id, fields) { return false }
             child = CNext(c, child)
         }
@@ -451,25 +541,10 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
         member := CTransparent(c, CChild(c, value))
         if CNodeKind(c, member) == "MemberExpr" && !CFlag(c, member, "isArrow") {
             found: bool = false
-            leaf := CRecordMemberPath(c, member, id, *found)
+            unused CRecordMemberPath(c, member, id, *found)
             if found {
                 if !CRecordInitializationReads(c, CChild(c, value, 1), id, fields) { return false }
-                for index: 0..fields.count - 1 {
-                    if fields[index].id == leaf { fields[index].initialized = true; return true }
-                }
-                first := member
-                inner := CTransparent(c, CChild(c, first))
-                while CNodeKind(c, inner) == "MemberExpr" && !CFlag(c, inner, "isArrow") {
-                    first = inner
-                    inner = CTransparent(c, CChild(c, inner))
-                }
-                first_level := CField(c, first, "referencedMemberDecl")
-                if leaf != first_level {
-                    for index: 0..fields.count - 1 {
-                        if fields[index].id == first_level { fields[index].initialized = true; return true }
-                    }
-                }
-                return false
+                return CRecordMarkWritten(c, member, id, fields)
             }
         }
     }
@@ -557,9 +632,14 @@ CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) 
     fields: Vec(CRecordInitializationField)
     defer VecFree(fields)
     if !CRecordCollectFields(c, record, "", *fields) || fields.count == 0 { return false }
+    id := CField(c, local, "id")
     statement := CNext(c, declaration)
     while statement >= 0 {
-        if !CRecordInitializationFlow(c, statement, CField(c, local, "id"), fields[:]) { return false }
+        member, assigned := CRecordCapturedWrite(c, statement, id)
+        if member >= 0 {
+            if !CRecordInitializationReads(c, CChild(c, assigned, 1), id, fields[:]) || !CRecordMarkWritten(c, member, id, fields[:]) { return false }
+            statement = assigned
+        } else if !CRecordInitializationFlow(c, statement, id, fields[:]) { return false }
         if CRecordInitializationComplete(fields[:]) { return true }
         statement = CNext(c, statement)
     }

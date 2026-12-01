@@ -28,6 +28,7 @@ type asyncActivation struct {
 	count   int
 	states  map[*ast.Node]int
 	ranges  map[*ast.Node][2]int
+	pending map[*ast.Node]string
 	inner   map[*ast.Node]bool
 }
 
@@ -126,6 +127,7 @@ func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActi
 		symbols: make(map[*ast.Symbol]string),
 		states:  make(map[*ast.Node]int),
 		ranges:  make(map[*ast.Node][2]int),
+		pending: make(map[*ast.Node]string),
 		inner:   make(map[*ast.Node]bool),
 	}
 	add := func(node *ast.Node, symbol *ast.Symbol) {
@@ -165,6 +167,12 @@ func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActi
 			return false
 		}
 		switch node.Kind {
+		case ast.KindTryStatement:
+			if final := node.AsTryStatement().FinallyBlock; final != nil && containsAwait(final) {
+				field := fmt.Sprintf("pending%d", len(activation.pending))
+				activation.fields = append(activation.fields, asyncField{field, l.scalarOperation("PendingCompletion"), ".value.reference"})
+				activation.pending[node] = "__ts_activation." + field
+			}
 		case ast.KindVariableDeclarationList:
 			if node.Flags&(ast.NodeFlagsLet|ast.NodeFlagsConst) == 0 {
 				l.unsupported(node, "async_var_binding")
@@ -255,8 +263,8 @@ func asyncCondition(node *ast.Node) *ast.Node {
 }
 
 func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
-	var visit func(*ast.Node, bool) bool
-	visit = func(child *ast.Node, finally bool) bool {
+	var visit func(*ast.Node) bool
+	visit = func(child *ast.Node) bool {
 		if l.err != nil {
 			return true
 		}
@@ -269,35 +277,18 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 		first := activation.count + 1
 		if condition := asyncCondition(child); condition != nil {
 			if operand := awaitOperand(condition); operand != nil && !containsAwait(operand) {
-				if finally {
-					l.fail(condition, "lower.async.await_position", "await inside finally requires a saved pending completion")
-					return true
-				}
 				activation.count++
 				activation.states[condition] = activation.count
 			}
 		}
 		if operand := asyncAwaitStatement(child); operand != nil && !containsAwait(operand) {
-			if finally {
-				l.fail(child, "lower.async.await_position", "await inside finally requires a saved pending completion")
-				return true
-			}
 			activation.count++
 			activation.states[child] = activation.count
 		} else if child.Kind == ast.KindAwaitExpression {
 			l.fail(child, "lower.async.await_position", "await inside this expression requires a saved resume point")
 			return true
-		} else if child.Kind == ast.KindTryStatement {
-			statement := child.AsTryStatement()
-			visit(statement.TryBlock, finally)
-			if statement.CatchClause != nil {
-				visit(statement.CatchClause, finally)
-			}
-			if statement.FinallyBlock != nil {
-				visit(statement.FinallyBlock, true)
-			}
 		} else {
-			child.ForEachChild(func(grandchild *ast.Node) bool { return visit(grandchild, finally) })
+			child.ForEachChild(visit)
 		}
 		if activation.count >= first {
 			activation.ranges[child] = [2]int{first, activation.count}
@@ -312,7 +303,7 @@ func (l *lowerer) asyncNumber(node *ast.Node, activation *asyncActivation) {
 		}
 		return
 	}
-	node.ForEachChild(func(child *ast.Node) bool { return visit(child, false) })
+	node.ForEachChild(visit)
 }
 
 func (l *lowerer) asyncEmitActivationType(decl *ast.Node, activation *asyncActivation) {
@@ -431,8 +422,7 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 	if len(plan.fields) != 0 {
 		l.line(decl, "__ts_env := cast(*"+plan.env+")__ts_activation.header.environment")
 	}
-	l.beginEntryHandler(decl, "<<output", "return", l.scalarOperation("Value"), l.closureArgumentValue,
-		[]string{"output.value = __ts_result", "output.kind = .Normal", "return"})
+	l.beginEntryHandler(decl, "<<output", "return", "", nil, nil)
 	l.line(decl, "__ts_resuming := __ts_activation.header.state != 0")
 	priorAsync := l.async
 	l.async = activation
@@ -650,15 +640,7 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 		return
 	}
 	if node.Kind == ast.KindReturnStatement || node.Parent != nil && ast.IsFunctionLike(node.Parent) && node.Parent.Body() == node {
-		if l.intercepting(pendingReturn) != nil {
-			l.handler.slot = true
-			l.line(node, "__ts_result = job.input.value")
-			l.route(node, pendingReturn, "", "")
-			return
-		}
-		l.line(node, "output.value = job.input.value")
-		l.line(node, "output.kind = .Normal")
-		l.line(node, "return")
+		l.asyncReturn(node, "job.input.value")
 		return
 	}
 	expression := node
@@ -674,6 +656,14 @@ func (l *lowerer) asyncAwait(node *ast.Node, state int, a *asyncActivation) {
 		} else {
 			l.line(node, l.reference(target)+" = "+l.asyncProject("job.input.value", symbol))
 		}
+	}
+}
+
+func (l *lowerer) asyncReturn(node *ast.Node, value string) {
+	if !l.route(node, pendingReturn, value, "") {
+		l.line(node, "output.value = "+value)
+		l.line(node, "output.kind = .Normal")
+		l.line(node, "return")
 	}
 }
 
@@ -709,15 +699,15 @@ func (l *lowerer) asyncVariables(list *ast.Node) bool {
 	return true
 }
 
-func (l *lowerer) asyncCatchEntry(clause *ast.Node) string {
+func (l *lowerer) asyncCatchEntry(clause *ast.Node, condition string) string {
 	if l.async == nil {
-		return ""
+		return condition
 	}
-	span, ok := l.async.ranges[clause]
-	if !ok {
-		return ""
+	condition = "(!__ts_resuming && " + condition + ")"
+	if span, ok := l.async.ranges[clause]; ok {
+		condition += " || (__ts_resuming && " + l.asyncInRange(span) + ")"
 	}
-	return " || (__ts_resuming && " + l.asyncInRange(span) + ")"
+	return condition
 }
 
 func (l *lowerer) asyncCatchBinding(binding *ast.Node, value string) bool {

@@ -3,6 +3,17 @@
 #include "zir_string_types.h"
 #include <stdlib.h>
 #include "compiler_source_store.h"
+#ifndef ZIRAN_HELPER_ZiShl64
+#define ZIRAN_HELPER_ZiShl64
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__OPTIMIZE__)
+#define ZiShl64(a, s, w) __extension__ ({ uint64_t __zi_a = (a); uint64_t __zi_s = (s); if(__zi_s >= (uint64_t)(w)) abort(); (uint64_t)(__zi_a << __zi_s); })
+#else
+static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
+    if(s >= (uint64_t)w) abort();
+    return (uint64_t)(a << s);
+}
+#endif
+#endif
 #include "vec.h"
 #include "compiler_foreign.h"
 #include "vec.h"
@@ -214,6 +225,7 @@ static CompilerThread* compiler_source_store_kept_texts_thread(void) ZIRAN_MAYBE
 static CompilerKeptText* compiler_source_store_kept_text_cache_slot(CompilerThread* thread, uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_source_store_kept_text_cached(CompilerThread* thread, uint8_t* text, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_store_remember_kept_text(CompilerThread* thread, uint8_t* input, uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
+static uint64_t compiler_source_store_text_word(uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static uint64_t compiler_source_store_text_hash(uint8_t* text, size_t length) ZIRAN_MAYBE_UNUSED;
 static size_t compiler_source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length, uint64_t hash) ZIRAN_MAYBE_UNUSED;
 static void compiler_source_store_kept_text_failed(void) ZIRAN_MAYBE_UNUSED;
@@ -488,21 +500,40 @@ compiler_source_store_remember_kept_text(CompilerThread* thread, uint8_t* input,
 }
 
 static uint64_t
+compiler_source_store_text_word(uint8_t* text)
+{
+    uint64_t value_0 = (uint64_t)(((uint64_t)(text[0]) | ((uint64_t)(text[1]) << 8)) | (uint64_t)(((uint64_t)(text[2]) << 16) | ((uint64_t)(text[3]) << 24)));
+    return (uint64_t)((uint64_t)value_0 | ((uint64_t)(((uint64_t)(text[4]) << 32) | ((uint64_t)(text[5]) << 40)) | (uint64_t)(((uint64_t)(text[6]) << 48) | ((uint64_t)(text[7]) << 56))));
+}
+
+static uint64_t
 compiler_source_store_text_hash(uint8_t* text, size_t length)
 {
-    uint64_t hash = 14695981039346656037ULL;
-    {
-        size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_32 = i < length;
-            if (!check_loop_32) {
-                break;
-            }
-            hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(text[i]));
-            hash = (uint64_t)((uint64_t)hash * UINT64_C(1099511628211));
-            compiler_context_types_S15SupportPost4(&(i));
+    uint64_t hash = (uint64_t)(UINT64_C(14695981039346656037) ^ (uint64_t)(length));
+    size_t i = (size_t)(0LL);
+    while (i + (size_t)(8LL) <= length) {
+        uint8_t* value_0 = (uint8_t*)(((size_t)(text) + i));
+        uint64_t value_1 = 0;
+        {
+            uint8_t* value_3 = value_0;
+            uint64_t value_4 = (uint64_t)(((uint64_t)(value_3[0]) | ((uint64_t)(value_3[1]) << 8)) | (uint64_t)(((uint64_t)(value_3[2]) << 16) | ((uint64_t)(value_3[3]) << 24)));
+            value_1 = (uint64_t)((uint64_t)value_4 | ((uint64_t)(((uint64_t)(value_3[4]) << 32) | ((uint64_t)(value_3[5]) << 40)) | (uint64_t)(((uint64_t)(value_3[6]) << 48) | ((uint64_t)(value_3[7]) << 56))));
         }
+        hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)value_1) * UINT64_C(11400714819323198485));
+        hash = (uint64_t)((uint64_t)hash ^ (uint64_t)((hash >> 32)));
+        i = i + (size_t)(8LL);
     }
+    uint64_t tail = 0ULL;
+    uint64_t shift = 0ULL;
+    while (i < length) {
+        tail = (uint64_t)((uint64_t)tail | (uint64_t)((ZiShl64((uint64_t)(text[i]), (uint64_t)(shift), 64))));
+        shift = (uint64_t)((uint64_t)shift + UINT64_C(8));
+        i = i + (size_t)(1LL);
+    }
+    hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)tail) * UINT64_C(11400714819323198485));
+    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)((hash >> 29)));
+    hash = (uint64_t)((uint64_t)hash * UINT64_C(13787848793156543929));
+    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)((hash >> 32)));
     return hash;
 }
 
@@ -614,11 +645,12 @@ compiler_source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t le
                     break;
                 }
                 if (old_texts[i] != (uint8_t*)(((void *)0))) {
-                    size_t rehash_length = zir_encoded_foreign_30c4fac028041dd2____ziran_foreign_37(old_texts[i]);
-                    uint64_t rehash_hash = compiler_source_store_text_hash(old_texts[i], rehash_length);
-                    size_t rehash_slot = compiler_source_store_kept_text_slot(texts, old_texts[i], rehash_length, rehash_hash);
+                    size_t rehash_slot = (size_t)(old_hashes[i]) & (texts->slot_count - (size_t)(1LL));
+                    while (texts->texts[rehash_slot] != (uint8_t*)(((void *)0))) {
+                        rehash_slot = (rehash_slot + (size_t)(1LL)) & (texts->slot_count - (size_t)(1LL));
+                    }
                     uint64_t* value_6 = &(texts->hashes[rehash_slot]);
-                    (*value_6) = rehash_hash;
+                    (*value_6) = old_hashes[i];
                     uint8_t** value_7 = &(texts->texts[rehash_slot]);
                     (*value_7) = old_texts[i];
                 }

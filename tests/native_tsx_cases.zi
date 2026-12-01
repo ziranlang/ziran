@@ -328,6 +328,12 @@ function Wrap(value: number): Holder<number> { return {value: value}; }
 function LabelLength(before: s32, text: string, after: s32): s64 {
     return s64(before) + text.count + s64(after);
 }
+function SlotCode(slot: s32, high: boolean): s32 {
+    return slot * 2n + (high ? 1n : 0n);
+}
+function SlotWeight(slot: number, high: boolean): number {
+    return slot * 2 + (high ? 0.5 : 0);
+}
 export function main(): s32 {
     if (Closures.Run() !== s32(0)) { return s32(51); }
     if (Logic.Globals() !== s32(23) || Logic.BumpGlobals() !== s32(2) || Logic.Globals() !== s32(24)) { return s32(30); }
@@ -480,10 +486,11 @@ export function main(): s32 {
     const negative: s32 = -7n;
     if (Domain.Increment(18446744073709551615n) !== 1 ||
         Domain.NativeIntegers(5n, 7n, 1n) !== 13n ||
+        SlotCode(narrow, true) !== 15n || SlotCode(narrow, false) !== 14n ||
         narrow / 2n !== 3n || narrow % 2n !== 1n ||
         negative / 2n !== -3n || negative % 2n !== -1n ||
         u64(37n) % 10n !== 7n || wide + 2n !== 9007199254740995n || small !== 1n) { return s32(5); }
-    if (Divide(5) !== 2.5) { return s32(6); }
+    if (Divide(5) !== 2.5 || SlotWeight(7, true) !== 14.5 || SlotWeight(7, false) !== 14) { return s32(6); }
     const half: Domain.Action = (value: number): number => value / 2;
     const nested: Transform = (value: number): number => {
         const inner: Transform = (value: number): number => value / 2;
@@ -778,6 +785,21 @@ TsxPrivateImport :: (test: *NativeTest) -> bool {
     return !test.failed
 }
 
+TsxFacade :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "tsx-facade")
+    source := CheckPath(root, "consumer.ts")
+    output := CheckPath(root, "consumer.zx")
+    if !NativeWrite(test, CheckPath(root, "widgets.tsx"), "export function Widget(): s32 { return s32(9); }\nfunction Hidden(): s32 { return s32(3); }\n") ||
+        !NativeWrite(test, CheckPath(root, "facade.zi"), "#scope_export\nusing Widgets :: #import \"widgets\";\n") ||
+        !NativeWrite(test, CheckPath(root, "outer.zi"), "#scope_export\nusing Facade :: #import \"facade\";\n") ||
+        !NativeWrite(test, source, "import { Widget } from \"./outer.zi\";\nimport * as Facade from \"./facade.zi\";\nexport function main(): s32 { return Widget() + Facade.Widget() - s32(18); }\n") { return false }
+    build := string.[test.ziran, "bundle", "--module-path", root, "--root", root, "--entry", "consumer:main", "-o", output, source]
+    unused NativeRun(test, build[:])
+    run := string.[test.ziran, "run", output]
+    if test.failed || !NativeExpect(test, run[:], "0\n") { return false }
+    return TsxReject(test, root, "private_ts_export", "import { Hidden } from \"./outer.zi\";\nexport function Value(): s32 { return Hidden(); }\n", "TS2305")
+}
+
 // Exercise ordinary project discovery/self exports and dependency invalidation.
 // The fixture uses the normal development override for this in-flight toolchain;
 // released clean-project pins are verified separately by the migration campaign.
@@ -785,7 +807,7 @@ TsxProject :: (test: *NativeTest) -> bool {
     if !FixtureIsolation(test, test.work) { return false }
     project := CheckPath(test.work, "project")
     manifest := string.["[package]\nname = \"TSXProject\"\nentry = \"src/native_app.tsx\"\nmodule_roots = [\"src\"]\n[toolchain]\ngit = ",
-        FixtureQuote(FixtureUri(test.repo)), "\nref = \"master\"\n[exports]\nModel = \"src/domain.zi\"\nLogic = \"src/logic.ts\"\nComponents = \"src/label.tsx\"\n"]
+        FixtureQuote(FixtureUri(test.repo)), "\nref = \"master\"\n[exports]\nModel = \"src/domain.zi\"\nLogic = \"src/logic.ts\"\nComponents = \"src/component_facade.zi\"\nLabels = \"src/label.tsx\"\n"]
     aliases := string.["ziran"]; paths := string.[test.repo]
     source := TextDetach(TextReplace(TsxApplication(), "from \"domain\"", "from \"TSXProject/Model\""))
     source = TextDetach(TextReplace(source, "from \"logic\"", "from \"TSXProject/Logic\""))
@@ -807,6 +829,7 @@ TsxProject :: (test: *NativeTest) -> bool {
         !NativeWrite(test, CheckPath(project, "src/scope_component.tsx"), TSX_SCOPE) ||
         !NativeWrite(test, CheckPath(project, "src/logic.ts"), logic) ||
         !NativeWrite(test, CheckPath(project, "src/nested/domain.zi"), "LabelValue :: (value: float64) -> float64 { return value }\n") ||
+        !NativeWrite(test, CheckPath(project, "src/component_facade.zi"), "#scope_package\nusing Labels :: #import \"TSXProject/Labels\";\n") ||
         !NativeWrite(test, CheckPath(project, "src/label.tsx"), "import { LabelValue } from \"./nested/domain.zi\";\nexport interface Props { value: number; } export function Label(props: Props): number { return LabelValue(props.value); }\n") { return false }
     lock := string.["lock", "--offline"]; unused PackageCommand(test, project, lock[:])
     check := string.["check", "--project", "--offline"]; unused PackageCommand(test, project, check[:])
@@ -838,7 +861,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     NativeSet(*test, "GO111MODULE", "off"); NativeSet(*test, "GOTOOLCHAIN", "local")
     NativeSet(*test, "GOPROXY", "off"); NativeSet(*test, "GOSUMDB", "off")
-    if !TsxPrivateImport(*test) { return 1 }
+    if !TsxPrivateImport(*test) || !TsxFacade(*test) { return 1 }
     root := CheckPath(test.work, "source")
     source := CheckPath(root, "native_app.tsx")
     saved_root := CheckPath(test.work, "ir")

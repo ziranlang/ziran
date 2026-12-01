@@ -113,7 +113,7 @@ func (l *lowerer) expression(node *ast.Node) string {
 		unary := node.AsPrefixUnaryExpression()
 		switch unary.Operator {
 		case ast.KindMinusToken:
-			flags := l.check.GetTypeAtLocation(unary.Operand).Flags()
+			flags := l.numericOperandFlags(unary.Operand)
 			if flags&checker.TypeFlagsNumberLike != 0 || l.globals != "" && flags&checker.TypeFlagsBigIntLike != 0 {
 				return "(-" + l.expression(unary.Operand) + ")"
 			}
@@ -180,12 +180,25 @@ func quoteZiran(value string) string {
 	return out.String()
 }
 
+func (l *lowerer) numericOperandFlags(node *ast.Node) checker.TypeFlags {
+	typ := l.check.GetTypeAtLocation(node)
+	flags := typ.Flags()
+	if typ.IsUnion() {
+		if l.check.IsTypeAssignableTo(typ, l.check.GetNumberType()) {
+			flags |= checker.TypeFlagsNumberLike
+		} else if l.check.IsTypeAssignableTo(typ, l.check.GetBigIntType()) {
+			flags |= checker.TypeFlagsBigIntLike
+		}
+	}
+	return flags
+}
+
 func (l *lowerer) binary(node *ast.Node) string {
 	binary := node.AsBinaryExpression()
 	kind := binary.OperatorToken.Kind
 	operator := scanner.TokenToString(kind)
-	left := l.check.GetTypeAtLocation(binary.Left).Flags()
-	right := l.check.GetTypeAtLocation(binary.Right).Flags()
+	left := l.numericOperandFlags(binary.Left)
+	right := l.numericOperandFlags(binary.Right)
 	integers := l.globals != "" && left&checker.TypeFlagsBigIntLike != 0 && right&checker.TypeFlagsBigIntLike != 0
 	switch kind {
 	case ast.KindQuestionQuestionToken:

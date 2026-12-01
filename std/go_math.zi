@@ -1,0 +1,2038 @@
+#import "go_bits"
+
+#scope_file
+Shift :: cast(u64)52;
+Mask :: cast(u64)2047;
+Bias :: cast(s64)1023;
+SignMask: u64 = 9223372036854775808;
+FracMask :: cast(u64)0x000fffffffffffff;
+UvOne :: cast(u64)0x3ff0000000000000;
+ReduceThreshold :: 536870912.0;
+
+PI4A :: 7.85398125648498535156e-1;
+PI4B :: 3.77489470793079817668e-8;
+PI4C :: 2.69515142907905952645e-15;
+Ln2Hi :: 6.93147180369123816490e-01;
+Ln2Lo :: 1.90821492927058770002e-10;
+
+Sin: [6]float64 = .[1.58962301576546568060e-10, -2.50507477628578072866e-8, 2.75573136213857245213e-6, -1.98412698295895385996e-4, 8.33333333332211858878e-3, -1.66666666666666307295e-1];
+Cos: [6]float64 = .[-1.13585365213876817300e-11, 2.08757008419747316778e-9, -2.75573141792967388112e-7, 2.48015872888517045348e-5, -1.38888888888730564116e-3, 4.16666666666665929218e-2];
+TanP: [3]float64 = .[-1.30936939181383777646e4, 1.15351664838587416140e6, -1.79565251976484877988e7];
+TanQ: [5]float64 = .[1.0, 1.36812963470692954678e4, -1.32089234440210967447e6, 2.50083801823357915839e7, -5.38695755929454629881e7];
+Pow10Tab: [32]float64 = .[1e00, 1e01, 1e02, 1e03, 1e04, 1e05, 1e06, 1e07, 1e08, 1e09, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1e24, 1e25, 1e26, 1e27, 1e28, 1e29, 1e30, 1e31];
+Pow10Pos: [10]float64 = .[1e00, 1e32, 1e64, 1e96, 1e128, 1e160, 1e192, 1e224, 1e256, 1e288];
+Pow10Neg: [11]float64 = .[1e-00, 1e-32, 1e-64, 1e-96, 1e-128, 1e-160, 1e-192, 1e-224, 1e-256, 1e-288, 1e-320];
+MPi4: [20]u64 = .[1, 5040379952546458195, 17892431488136887169, 13169980181085364355, 18204331823439776451, 7946843935494350272, 905889640498799673, 18175356263134875261, 15061281708168349961, 15220161563773041794, 8296664548579374057, 4109744767560208502, 4607516669194743839, 16023283104648321598, 15739233654134936430, 11424645774684705882, 16883842788696515318, 8795094592981902804, 15561835991111744016, 12395701187267450711];
+
+Bits :: (x: float64) -> u64 {
+    value := x
+    return (cast(*u64)*value).*
+}
+
+FromBits :: (b: u64) -> float64 {
+    value := b
+    return (cast(*float64)*value).*
+}
+
+Pi :: () -> float64 { return FromBits(0x400921fb54442d18) }
+PiHalf :: () -> float64 { return FromBits(0x3ff921fb54442d18) }
+PiQuarter :: () -> float64 { return FromBits(0x3fe921fb54442d18) }
+FourOverPi :: () -> float64 { return FromBits(0x3ff45f306dc9c883) }
+MaxFloat :: () -> float64 { return FromBits(0x7fefffffffffffff) }
+
+Normalize :: (x: float64) -> (y: float64, exp: s64) {
+    if GoMathAbs(x) < FromBits(0x0010000000000000) { return x * 4503599627370496.0, -52 }
+    return x, 0
+}
+
+Expmulti :: (hi: float64, lo: float64, k: s64) -> float64 {
+    P1 := 1.66666666666666657415e-01
+    P2 := -2.77777777770155933842e-03
+    P3 := 6.61375632143793436117e-05
+    P4 := -1.65339022054652515390e-06
+    P5 := 4.13813679705723846039e-08
+    r := hi - lo
+    t := r * r
+    c := r - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))))
+    y := 1.0 - ((lo - (r * c) / (2.0 - c)) - hi)
+    return GoMathLdexp(y, k)
+}
+
+IsOddInt :: (x: float64) -> bool {
+    if GoMathAbs(x) >= 9007199254740992.0 { return false }
+    xi, xf := GoMathModf(x)
+    return xf == 0.0 && (cast(s64)xi & 1) == 1
+}
+
+TrigReduce :: (x: float64) -> (j: u64, z: float64) {
+    if x < PiQuarter() { return 0, x }
+    ix := Bits(x)
+    exp := cast(s64)((ix >> Shift) & Mask) - Bias - cast(s64)Shift
+    ix = ix & ~(Mask << Shift)
+    ix = ix | (cast(u64)1 << Shift)
+    digit := cast(u64)(exp + 61) / 64
+    bitshift := cast(u64)(exp + 61) % 64
+    z0 := MPi4[digit] << bitshift
+    z1 := MPi4[digit + 1] << bitshift
+    z2 := MPi4[digit + 2] << bitshift
+    if bitshift != 0 {
+        z0 = z0 | (MPi4[digit + 1] >> (64 - bitshift))
+        z1 = z1 | (MPi4[digit + 2] >> (64 - bitshift))
+        z2 = z2 | (MPi4[digit + 3] >> (64 - bitshift))
+    }
+    z2hi, z2lo := GoBitsMul64(z2, ix)
+    z1hi, z1lo := GoBitsMul64(z1, ix)
+    z0lo := z0 * ix
+    lo, c := GoBitsAdd64(z1lo, z2hi, 0)
+    hi, carry := GoBitsAdd64(z0lo, z1hi, c)
+    j := hi >> 61
+    hi = (hi << 3) | (lo >> 61)
+    lz := cast(u64)GoBitsLeadingZeros64(hi)
+    e := cast(u64)(Bias - cast(s64)(lz + 1))
+    sh := lz + 1
+    shifted: u64 = 0
+    if sh < 64 { shifted = hi << sh }
+    if sh <= 64 { shifted = shifted | (lo >> (64 - sh)) }
+    hi = shifted >> (64 - Shift)
+    hi = hi | (e << Shift)
+    z := FromBits(hi)
+    if (j & 1) == 1 {
+        j += 1
+        j = j & 7
+        z -= 1.0
+    }
+    return j, z * PiQuarter()
+}
+
+Octant :: (x: float64) -> (j: u64, z: float64) {
+    if x >= ReduceThreshold { return TrigReduce(x) }
+    j := cast(u64)(x * FourOverPi())
+    y := cast(float64)j
+    if (j & 1) == 1 {
+        j += 1
+        y += 1.0
+    }
+    j = j & 7
+    return j, ((x - y * PI4A) - y * PI4B) - y * PI4C
+}
+
+SinPoly :: (z: float64, zz: float64) -> float64 {
+    return z + z * zz * ((((((Sin[0] * zz) + Sin[1]) * zz + Sin[2]) * zz + Sin[3]) * zz + Sin[4]) * zz + Sin[5])
+}
+
+CosPoly :: (zz: float64) -> float64 {
+    return 1.0 - 0.5 * zz + zz * zz * ((((((Cos[0] * zz) + Cos[1]) * zz + Cos[2]) * zz + Cos[3]) * zz + Cos[4]) * zz + Cos[5])
+}
+
+Xatan :: (x: float64) -> float64 {
+    P0 := -8.750608600031904122785e-01
+    P1 := -1.615753718733365076637e+01
+    P2 := -7.500855792314704667340e+01
+    P3 := -1.228866684490136173410e+02
+    P4 := -6.485021904942025371773e+01
+    Q0 := 2.485846490142306297962e+01
+    Q1 := 1.650270098316988542046e+02
+    Q2 := 4.328810604912902668951e+02
+    Q3 := 4.853903996359136964868e+02
+    Q4 := 1.945506571482613964425e+02
+    z := x * x
+    z = z * ((((P0 * z + P1) * z + P2) * z + P3) * z + P4) / (((((z + Q0) * z + Q1) * z + Q2) * z + Q3) * z + Q4)
+    return x * z + x
+}
+
+Satan :: (x: float64) -> float64 {
+    Morebits := 6.123233995736765886130e-17
+    Tan3pio8 := 2.41421356237309504880
+    if x <= 0.66 { return Xatan(x) }
+    if x > Tan3pio8 { return PiHalf() - Xatan(1.0 / x) + Morebits }
+    return PiQuarter() + Xatan((x - 1.0) / (x + 1.0)) + 0.5 * Morebits
+}
+
+Ilogb :: (x: float64) -> s64 {
+    y, exp := Normalize(x)
+    return cast(s64)((Bits(y) >> Shift) & Mask) - Bias + exp
+}
+
+TanhP: [3]float64 = .[-9.64399179425052238628e-1, -9.92877231001918586564e1, -1.61468768441708447952e3];
+TanhQ: [3]float64 = .[1.12811678491632931402e2, 2.23548839060100448583e3, 4.84406305325125486048e3];
+
+Shl :: (x: u64, n: u64) -> u64 {
+    if n >= 64 { return 0 }
+    return x << n
+}
+
+Shr :: (x: u64, n: u64) -> u64 {
+    if n >= 64 { return 0 }
+    return x >> n
+}
+
+Zero :: (x: u64) -> u64 {
+    if x == 0 { return 1 }
+    return 0
+}
+
+NonZero :: (x: u64) -> u64 {
+    if x != 0 { return 1 }
+    return 0
+}
+
+ShiftLeft :: (u1: u64, u2: u64, n: u64) -> (r1: u64, r2: u64) {
+    return Shl(u1, n) | Shr(u2, 64 - n) | Shl(u2, n - 64), Shl(u2, n)
+}
+
+ShiftRight :: (u1: u64, u2: u64, n: u64) -> (r1: u64, r2: u64) {
+    return Shr(u1, n), Shr(u2, n) | Shl(u1, 64 - n) | Shr(u1, n - 64)
+}
+
+ShiftRightCompress :: (u1: u64, u2: u64, n: u64) -> (r1: u64, r2: u64) {
+    if n == 0 { return u1, u2 }
+    if n == 64 { return 0, u1 | NonZero(u2) }
+    if n >= 128 { return 0, NonZero(u1 | u2) }
+    r1, r2 := ShiftRight(u1, u2, n)
+    if n < 64 { return r1, r2 | NonZero(u2 & (Shl(1, n) - 1)) }
+    return r1, r2 | NonZero((u1 & (Shl(1, n - 64) - 1)) | u2)
+}
+
+LeadingZeros128 :: (u1: u64, u2: u64) -> s32 {
+    l := cast(s32)GoBitsLeadingZeros64(u1)
+    if l == 64 { l += cast(s32)GoBitsLeadingZeros64(u2) }
+    return l
+}
+
+Split :: (b: u64) -> (sign: u32, exp: s32, mantissa: u64) {
+    sign := cast(u32)(b >> 63)
+    exp := cast(s32)(b >> 52) & 2047
+    mantissa := b & FracMask
+    if exp == 0 {
+        shift := cast(u64)(GoBitsLeadingZeros64(mantissa) - 11)
+        mantissa = mantissa << shift
+        exp = 1 - cast(s32)shift
+    } else {
+        mantissa = mantissa | (cast(u64)1 << 52)
+    }
+    return sign, exp, mantissa
+}
+
+ErfErx :: 8.45062911510467529297e-01;
+ErfEfx :: 1.28379167095512586316e-01;
+ErfEfx8 :: 1.02703333676410069053e+00;
+ErfPp0 :: 1.28379167095512558561e-01;
+ErfPp1 :: -3.25042107247001499370e-01;
+ErfPp2 :: -2.84817495755985104766e-02;
+ErfPp3 :: -5.77027029648944159157e-03;
+ErfPp4 :: -2.37630166566501626084e-05;
+ErfQq1 :: 3.97917223959155352819e-01;
+ErfQq2 :: 6.50222499887672944485e-02;
+ErfQq3 :: 5.08130628187576562776e-03;
+ErfQq4 :: 1.32494738004321644526e-04;
+ErfQq5 :: -3.96022827877536812320e-06;
+ErfPa0 :: -2.36211856075265944077e-03;
+ErfPa1 :: 4.14856118683748331666e-01;
+ErfPa2 :: -3.72207876035701323847e-01;
+ErfPa3 :: 3.18346619901161753674e-01;
+ErfPa4 :: -1.10894694282396677476e-01;
+ErfPa5 :: 3.54783043256182359371e-02;
+ErfPa6 :: -2.16637559486879084300e-03;
+ErfQa1 :: 1.06420880400844228286e-01;
+ErfQa2 :: 5.40397917702171048937e-01;
+ErfQa3 :: 7.18286544141962662868e-02;
+ErfQa4 :: 1.26171219808761642112e-01;
+ErfQa5 :: 1.36370839120290507362e-02;
+ErfQa6 :: 1.19844998467991074170e-02;
+ErfRa0 :: -9.86494403484714822705e-03;
+ErfRa1 :: -6.93858572707181764372e-01;
+ErfRa2 :: -1.05586262253232909814e+01;
+ErfRa3 :: -6.23753324503260060396e+01;
+ErfRa4 :: -1.62396669462573470355e+02;
+ErfRa5 :: -1.84605092906711035994e+02;
+ErfRa6 :: -8.12874355063065934246e+01;
+ErfRa7 :: -9.81432934416914548592e+00;
+ErfSa1 :: 1.96512716674392571292e+01;
+ErfSa2 :: 1.37657754143519042600e+02;
+ErfSa3 :: 4.34565877475229228821e+02;
+ErfSa4 :: 6.45387271733267880336e+02;
+ErfSa5 :: 4.29008140027567833386e+02;
+ErfSa6 :: 1.08635005541779435134e+02;
+ErfSa7 :: 6.57024977031928170135e+00;
+ErfSa8 :: -6.04244152148580987438e-02;
+ErfRb0 :: -9.86494292470009928597e-03;
+ErfRb1 :: -7.99283237680523006574e-01;
+ErfRb2 :: -1.77579549177547519889e+01;
+ErfRb3 :: -1.60636384855821916062e+02;
+ErfRb4 :: -6.37566443368389627722e+02;
+ErfRb5 :: -1.02509513161107724954e+03;
+ErfRb6 :: -4.83519191608651397019e+02;
+ErfSb1 :: 3.03380607434824582924e+01;
+ErfSb2 :: 3.25792512996573918826e+02;
+ErfSb3 :: 1.53672958608443695994e+03;
+ErfSb4 :: 3.19985821950859553908e+03;
+ErfSb5 :: 2.55305040643316442583e+03;
+ErfSb6 :: 4.74528541206955367215e+02;
+ErfSb7 :: -2.24409524465858183362e+01;
+InvA0 :: 1.1975323115670912564578e0;
+InvA1 :: 4.7072688112383978012285e1;
+InvA2 :: 6.9706266534389598238465e2;
+InvA3 :: 4.8548868893843886794648e3;
+InvA4 :: 1.6235862515167575384252e4;
+InvA5 :: 2.3782041382114385731252e4;
+InvA6 :: 1.1819493347062294404278e4;
+InvA7 :: 8.8709406962545514830200e2;
+InvB0 :: 1.0000000000000000000e0;
+InvB1 :: 4.2313330701600911252e1;
+InvB2 :: 6.8718700749205790830e2;
+InvB3 :: 5.3941960214247511077e3;
+InvB4 :: 2.1213794301586595867e4;
+InvB5 :: 3.9307895800092710610e4;
+InvB6 :: 2.8729085735721942674e4;
+InvB7 :: 5.2264952788528545610e3;
+InvC0 :: 1.42343711074968357734e0;
+InvC1 :: 4.63033784615654529590e0;
+InvC2 :: 5.76949722146069140550e0;
+InvC3 :: 3.64784832476320460504e0;
+InvC4 :: 1.27045825245236838258e0;
+InvC5 :: 2.41780725177450611770e-1;
+InvC6 :: 2.27238449892691845833e-2;
+InvC7 :: 7.74545014278341407640e-4;
+InvD0 :: 1.4142135623730950488016887e0;
+InvD1 :: 2.9036514445419946173133295e0;
+InvD2 :: 2.3707661626024532365971225e0;
+InvD3 :: 9.7547832001787427186894837e-1;
+InvD4 :: 2.0945065210512749128288442e-1;
+InvD5 :: 2.1494160384252876777097297e-2;
+InvD6 :: 7.7441459065157709165577218e-4;
+InvD7 :: 1.4859850019840355905497876e-9;
+InvE0 :: 6.65790464350110377720e0;
+InvE1 :: 5.46378491116411436990e0;
+InvE2 :: 1.78482653991729133580e0;
+InvE3 :: 2.96560571828504891230e-1;
+InvE4 :: 2.65321895265761230930e-2;
+InvE5 :: 1.24266094738807843860e-3;
+InvE6 :: 2.71155556874348757815e-5;
+InvE7 :: 2.01033439929228813265e-7;
+InvF0 :: 1.414213562373095048801689e0;
+InvF1 :: 8.482908416595164588112026e-1;
+InvF2 :: 1.936480946950659106176712e-1;
+InvF3 :: 2.103693768272068968719679e-2;
+InvF4 :: 1.112800997078859844711555e-3;
+InvF5 :: 2.611088405080593625138020e-5;
+InvF6 :: 2.010321207683943062279931e-7;
+InvF7 :: 2.891024605872965461538222e-15;
+
+GamP: [7]float64 = .[1.60119522476751861407e-04, 1.19135147006586384913e-03, 1.04213797561761569935e-02, 4.76367800457137231464e-02, 2.07448227648435975150e-01, 4.94214826801497100753e-01, 9.99999999999999996796e-01];
+GamQ: [8]float64 = .[-2.31581873324120129819e-05, 5.39605580493303397842e-04, -4.45641913851797240494e-03, 1.18139785222060435552e-02, 3.58236398605498653373e-02, -2.34591795718243348568e-01, 7.14304917030273074085e-02, 1.00000000000000000320e+00];
+GamS: [5]float64 = .[7.87311395793093628397e-04, -2.29549961613378126380e-04, -2.68132617805781232825e-03, 3.47222221605458667310e-03, 8.33333333333482257126e-02];
+LgamA: [12]float64 = .[7.72156649015328655494e-02, 3.22467033424113591611e-01, 6.73523010531292681824e-02, 2.05808084325167332806e-02, 7.38555086081402883957e-03, 2.89051383673415629091e-03, 1.19270763183362067845e-03, 5.10069792153511336608e-04, 2.20862790713908385557e-04, 1.08011567247583939954e-04, 2.52144565451257326939e-05, 4.48640949618915160150e-05];
+LgamR: [7]float64 = .[1.0, 1.39200533467621045958e+00, 7.21935547567138069525e-01, 1.71933865632803078993e-01, 1.86459191715652901344e-02, 7.77942496381893596434e-04, 7.32668430744625636189e-06];
+LgamS: [7]float64 = .[-7.72156649015328655494e-02, 2.14982415960608852501e-01, 3.25778796408930981787e-01, 1.46350472652464452805e-01, 2.66422703033638609560e-02, 1.84028451407337715652e-03, 3.19475326584100867617e-05];
+LgamT: [15]float64 = .[4.83836122723810047042e-01, -1.47587722994593911752e-01, 6.46249402391333854778e-02, -3.27885410759859649565e-02, 1.79706750811820387126e-02, -1.03142241298341437450e-02, 6.10053870246291332635e-03, -3.68452016781138256760e-03, 2.25964780900612472250e-03, -1.40346469989232843813e-03, 8.81081882437654011382e-04, -5.38595305356740546715e-04, 3.15632070903625950361e-04, -3.12754168375120860518e-04, 3.35529192635519073543e-04];
+LgamU: [6]float64 = .[-7.72156649015328655494e-02, 6.32827064025093366517e-01, 1.45492250137234768737e+00, 9.77717527963372745603e-01, 2.28963728064692451092e-01, 1.33810918536787660377e-02];
+LgamV: [6]float64 = .[1.0, 2.45597793713041134822e+00, 2.12848976379893395361e+00, 7.69285150456672783825e-01, 1.04222645593369134254e-01, 3.21709242282423911810e-03];
+LgamW: [7]float64 = .[4.18938533204672725052e-01, 8.33333333333329678849e-02, -2.77777777728775536470e-03, 7.93650558643019558500e-04, -5.95187557450339963135e-04, 8.36339918996282139126e-04, -1.63092934096575273989e-03];
+
+Stirling :: (x: float64) -> (a: float64, b: float64) {
+    if x > 200.0 { return GoMathInf(1), 1.0 }
+    MaxStirling := 143.01608
+    w := 1.0 / x
+    w = 1.0 + w * ((((GamS[0] * w + GamS[1]) * w + GamS[2]) * w + GamS[3]) * w + GamS[4])
+    y1 := GoMathExp(x)
+    y2 := 1.0
+    if x > MaxStirling {
+        v := GoMathPow(x, 0.5 * x - 0.25)
+        y2 = v / y1
+        y1 = v
+    } else {
+        y1 = GoMathPow(x, x - 0.5) / y1
+    }
+    return y1, FromBits(0x40040d931ff62706) * w * y2
+}
+
+IsNegInt :: (x: float64) -> bool {
+    if x < 0.0 {
+        xi, xf := GoMathModf(x)
+        return xf == 0.0
+    }
+    return false
+}
+
+SinPi :: (x: float64) -> float64 {
+    Two52 := 4503599627370496.0
+    Two53 := 9007199254740992.0
+    if x < 0.25 { return -GoMathSin(Pi() * x) }
+    value := x
+    z := GoMathFloor(value)
+    n: s64 = 0
+    if z != value {
+        value = GoMathMod(value, 2.0)
+        n = cast(s64)(value * 4.0)
+    } else {
+        if value >= Two53 {
+            value = 0.0
+            n = 0
+        } else {
+            if value < Two52 { z = value + Two52 }
+            n = cast(s64)(1 & Bits(z))
+            value = cast(float64)n
+            n = n << 2
+        }
+    }
+    if n == 0 {
+        value = GoMathSin(Pi() * value)
+    } else if n == 1 || n == 2 {
+        value = GoMathCos(Pi() * (0.5 - value))
+    } else if n == 3 || n == 4 {
+        value = GoMathSin(Pi() * (1.0 - value))
+    } else if n == 5 || n == 6 {
+        value = -GoMathCos(Pi() * (value - 1.5))
+    } else {
+        value = GoMathSin(Pi() * (value - 2.0))
+    }
+    return -value
+}
+
+BesselP0R8: [6]float64 = .[0.00000000000000000000e+00, -7.03124999999900357484e-02, -8.08167041275349795626e+00, -2.57063105679704847262e+02, -2.48521641009428822144e+03, -5.25304380490729545272e+03];
+BesselP0S8: [5]float64 = .[1.16534364619668181717e+02, 3.83374475364121826715e+03, 4.05978572648472545552e+04, 1.16752972564375915681e+05, 4.76277284146730962675e+04];
+BesselP0R5: [6]float64 = .[-1.14125464691894502584e-11, -7.03124940873599280078e-02, -4.15961064470587782438e+00, -6.76747652265167261021e+01, -3.31231299649172967747e+02, -3.46433388365604912451e+02];
+BesselP0S5: [5]float64 = .[6.07539382692300335975e+01, 1.05125230595704579173e+03, 5.97897094333855784498e+03, 9.62544514357774460223e+03, 2.40605815922939109441e+03];
+BesselP0R3: [6]float64 = .[-2.54704601771951915620e-09, -7.03119616381481654654e-02, -2.40903221549529611423e+00, -2.19659774734883086467e+01, -5.80791704701737572236e+01, -3.14479470594888503854e+01];
+BesselP0S3: [5]float64 = .[3.58560338055209726349e+01, 3.61513983050303863820e+02, 1.19360783792111533330e+03, 1.12799679856907414432e+03, 1.73580930813335754692e+02];
+BesselP0R2: [6]float64 = .[-8.87534333032526411254e-08, -7.03030995483624743247e-02, -1.45073846780952986357e+00, -7.63569613823527770791e+00, -1.11931668860356747786e+01, -3.23364579351335335033e+00];
+BesselP0S2: [5]float64 = .[2.22202997532088808441e+01, 1.36206794218215208048e+02, 2.70470278658083486789e+02, 1.53875394208320329881e+02, 1.46576176948256193810e+01];
+BesselQ0R8: [6]float64 = .[0.00000000000000000000e+00, 7.32421874999935051953e-02, 1.17682064682252693899e+01, 5.57673380256401856059e+02, 8.85919720756468632317e+03, 3.70146267776887834771e+04];
+BesselQ0S8: [6]float64 = .[1.63776026895689824414e+02, 8.09834494656449805916e+03, 1.42538291419120476348e+05, 8.03309257119514397345e+05, 8.40501579819060512818e+05, -3.43899293537866615225e+05];
+BesselQ0R5: [6]float64 = .[1.84085963594515531381e-11, 7.32421766612684765896e-02, 5.83563508962056953777e+00, 1.35111577286449829671e+02, 1.02724376596164097464e+03, 1.98997785864605384631e+03];
+BesselQ0S5: [6]float64 = .[8.27766102236537761883e+01, 2.07781416421392987104e+03, 1.88472887785718085070e+04, 5.67511122894947329769e+04, 3.59767538425114471465e+04, -5.35434275601944773371e+03];
+BesselQ0R3: [6]float64 = .[4.37741014089738620906e-09, 7.32411180042911447163e-02, 3.34423137516170720929e+00, 4.26218440745412650017e+01, 1.70808091340565596283e+02, 1.66733948696651168575e+02];
+BesselQ0S3: [6]float64 = .[4.87588729724587182091e+01, 7.09689221056606015736e+02, 3.70414822620111362994e+03, 6.46042516752568917582e+03, 2.51633368920368957333e+03, -1.49247451836156386662e+02];
+BesselQ0R2: [6]float64 = .[1.50444444886983272379e-07, 7.32234265963079278272e-02, 1.99819174093815998816e+00, 1.44956029347885735348e+01, 3.16662317504781540833e+01, 1.62527075710929267416e+01];
+BesselQ0S2: [6]float64 = .[3.03655848355219184498e+01, 2.69348118608049844624e+02, 8.44783757595320139444e+02, 8.82935845112488550512e+02, 2.12666388511798828631e+02, -5.31095493882666946917e+00];
+BesselP1R8: [6]float64 = .[0.00000000000000000000e+00, 1.17187499999988647970e-01, 1.32394806593073575129e+01, 4.12051854307378562225e+02, 3.87474538913960532227e+03, 7.91447954031891731574e+03];
+BesselP1S8: [5]float64 = .[1.14207370375678408436e+02, 3.65093083420853463394e+03, 3.69562060269033463555e+04, 9.76027935934950801311e+04, 3.08042720627888811578e+04];
+BesselP1R5: [6]float64 = .[1.31990519556243522749e-11, 1.17187493190614097638e-01, 6.80275127868432871736e+00, 1.08308182990189109773e+02, 5.17636139533199752805e+02, 5.28715201363337541807e+02];
+BesselP1S5: [5]float64 = .[5.92805987221131331921e+01, 9.91401418733614377743e+02, 5.35326695291487976647e+03, 7.84469031749551231769e+03, 1.50404688810361062679e+03];
+BesselP1R3: [6]float64 = .[3.02503916137373618024e-09, 1.17186865567253592491e-01, 3.93297750033315640650e+00, 3.51194035591636932736e+01, 9.10550110750781271918e+01, 4.85590685197364919645e+01];
+BesselP1S3: [5]float64 = .[3.47913095001251519989e+01, 3.36762458747825746741e+02, 1.04687139975775130551e+03, 8.90811346398256432622e+02, 1.03787932439639277504e+02];
+BesselP1R2: [6]float64 = .[1.07710830106873743082e-07, 1.17176219462683348094e-01, 2.36851496667608785174e+00, 1.22426109148261232917e+01, 1.76939711271687727390e+01, 5.07352312588818499250e+00];
+BesselP1S2: [5]float64 = .[2.14364859363821409488e+01, 1.25290227168402751090e+02, 2.32276469057162813669e+02, 1.17679373287147100768e+02, 8.36463893371618283368e+00];
+BesselQ1R8: [6]float64 = .[0.00000000000000000000e+00, -1.02539062499992714161e-01, -1.62717534544589987888e+01, -7.59601722513950107896e+02, -1.18498066702429587167e+04, -4.84385124285750353010e+04];
+BesselQ1S8: [6]float64 = .[1.61395369700722909556e+02, 7.82538599923348465381e+03, 1.33875336287249578163e+05, 7.19657723683240939863e+05, 6.66601232617776375264e+05, -2.94490264303834643215e+05];
+BesselQ1R5: [6]float64 = .[-2.08979931141764104297e-11, -1.02539050241375426231e-01, -8.05644828123936029840e+00, -1.83669607474888380239e+02, -1.37319376065508163265e+03, -2.61244440453215656817e+03];
+BesselQ1S5: [6]float64 = .[8.12765501384335777857e+01, 1.99179873460485964642e+03, 1.74684851924908907677e+04, 4.98514270910352279316e+04, 2.79480751638918118260e+04, -4.71918354795128470869e+03];
+BesselQ1R3: [6]float64 = .[-5.07831226461766561369e-09, -1.02537829820837089745e-01, -4.61011581139473403113e+00, -5.78472216562783643212e+01, -2.28244540737631695038e+02, -2.19210128478909325622e+02];
+BesselQ1S3: [6]float64 = .[4.76651550323729509273e+01, 6.73865112676699709482e+02, 3.38015286679526343505e+03, 5.54772909720722782367e+03, 1.90311919338810798763e+03, -1.35201191444307340817e+02];
+BesselQ1R2: [6]float64 = .[-1.78381727510958865572e-07, -1.02517042607985553460e-01, -2.75220568278187460720e+00, -1.96636162643703720221e+01, -4.23253133372830490089e+01, -2.13719211703704061733e+01];
+BesselQ1S2: [6]float64 = .[2.95333629060523854548e+01, 2.52981549982190529136e+02, 7.57502834868645436472e+02, 7.39393205320467245656e+02, 1.55949003336666123687e+02, -4.95949898822628210127e+00];
+
+InvSqrtPi :: () -> float64 { return FromBits(0x3fe20dd750429b6d) }
+TwoOverPi :: () -> float64 { return FromBits(0x3fe45f306dc9c883) }
+
+Rational :: (x: float64, p: *float64, q: *float64, longQ: bool) -> (r: float64, s: float64) {
+    z := 1.0 / (x * x)
+    r := p[0] + z * (p[1] + z * (p[2] + z * (p[3] + z * (p[4] + z * p[5]))))
+    s := 1.0 + z * (q[0] + z * (q[1] + z * (q[2] + z * (q[3] + z * q[4]))))
+    if longQ { s = 1.0 + z * (q[0] + z * (q[1] + z * (q[2] + z * (q[3] + z * (q[4] + z * q[5]))))) }
+    return r, s
+}
+
+PZero :: (x: float64) -> float64 {
+    p := *BesselP0R2[0]
+    q := *BesselP0S2[0]
+    if x >= 8.0 {
+        p = *BesselP0R8[0]
+        q = *BesselP0S8[0]
+    } else if x >= 4.5454 {
+        p = *BesselP0R5[0]
+        q = *BesselP0S5[0]
+    } else if x >= 2.8571 {
+        p = *BesselP0R3[0]
+        q = *BesselP0S3[0]
+    }
+    r, s := Rational(x, p, q, false)
+    return 1.0 + r / s
+}
+
+QZero :: (x: float64) -> float64 {
+    p := *BesselQ0R2[0]
+    q := *BesselQ0S2[0]
+    if x >= 8.0 {
+        p = *BesselQ0R8[0]
+        q = *BesselQ0S8[0]
+    } else if x >= 4.5454 {
+        p = *BesselQ0R5[0]
+        q = *BesselQ0S5[0]
+    } else if x >= 2.8571 {
+        p = *BesselQ0R3[0]
+        q = *BesselQ0S3[0]
+    }
+    r, s := Rational(x, p, q, true)
+    return (-0.125 + r / s) / x
+}
+
+POne :: (x: float64) -> float64 {
+    p := *BesselP1R2[0]
+    q := *BesselP1S2[0]
+    if x >= 8.0 {
+        p = *BesselP1R8[0]
+        q = *BesselP1S8[0]
+    } else if x >= 4.5454 {
+        p = *BesselP1R5[0]
+        q = *BesselP1S5[0]
+    } else if x >= 2.8571 {
+        p = *BesselP1R3[0]
+        q = *BesselP1S3[0]
+    }
+    r, s := Rational(x, p, q, false)
+    return 1.0 + r / s
+}
+
+QOne :: (x: float64) -> float64 {
+    p := *BesselQ1R2[0]
+    q := *BesselQ1S2[0]
+    if x >= 8.0 {
+        p = *BesselQ1R8[0]
+        q = *BesselQ1S8[0]
+    } else if x >= 4.5454 {
+        p = *BesselQ1R5[0]
+        q = *BesselQ1S5[0]
+    } else if x >= 2.8571 {
+        p = *BesselQ1R3[0]
+        q = *BesselQ1S3[0]
+    }
+    r, s := Rational(x, p, q, true)
+    return (0.375 + r / s) / x
+}
+
+#scope_export
+GoMathFloat64bits :: (f: float64) -> u64 { return Bits(f) }
+GoMathFloat64frombits :: (b: u64) -> float64 { return FromBits(b) }
+
+GoMathFloat32bits :: (f: float32) -> u32 {
+    value := f
+    return (cast(*u32)*value).*
+}
+
+GoMathFloat32frombits :: (b: u32) -> float32 {
+    value := b
+    return (cast(*float32)*value).*
+}
+
+GoMathAbs :: (x: float64) -> float64 { return FromBits(Bits(x) & ~SignMask) }
+
+GoMathCopysign :: (f: float64, sign: float64) -> float64 {
+    return FromBits((Bits(f) & ~SignMask) | (Bits(sign) & SignMask))
+}
+
+GoMathSignbit :: (x: float64) -> bool { return (Bits(x) & SignMask) != 0 }
+
+GoMathInf :: (sign: s64) -> float64 {
+    if sign >= 0 { return FromBits(0x7FF0000000000000) }
+    return FromBits(18442240474082181120)
+}
+
+GoMathNaN :: () -> float64 { return FromBits(0x7FF8000000000001) }
+
+GoMathIsNaN :: (f: float64) -> bool { return f != f }
+
+GoMathIsInf :: (f: float64, sign: s64) -> bool {
+    value := f
+    if sign == 0 { value = GoMathAbs(f) } else if sign < 0 { value = -f }
+    return value > MaxFloat()
+}
+
+GoMathSqrt :: (x: float64) -> float64 { return sqrt(x) }
+
+GoMathTrunc :: (x: float64) -> float64 {
+    if GoMathAbs(x) < 1.0 { return GoMathCopysign(0.0, x) }
+    b := Bits(x)
+    e := ((b >> Shift) & Mask) - cast(u64)Bias
+    if e < 52 { b = b & ~((cast(u64)1 << (52 - e)) - 1) }
+    return FromBits(b)
+}
+
+GoMathModf :: (f: float64) -> (integer: float64, fractional: float64) {
+    integer := GoMathTrunc(f)
+    return integer, GoMathCopysign(f - integer, f)
+}
+
+GoMathFloor :: (x: float64) -> float64 {
+    if x == 0.0 || GoMathIsNaN(x) || GoMathIsInf(x, 0) { return x }
+    if x < 0.0 {
+        d, fract := GoMathModf(-x)
+        if fract != 0.0 { d = d + 1.0 }
+        return -d
+    }
+    d, fract := GoMathModf(x)
+    return d
+}
+
+GoMathCeil :: (x: float64) -> float64 { return -GoMathFloor(-x) }
+
+GoMathRound :: (x: float64) -> float64 {
+    bits := Bits(x)
+    e := (bits >> Shift) & Mask
+    if e < cast(u64)Bias {
+        bits = bits & SignMask
+        if e == cast(u64)Bias - 1 { bits = bits | UvOne }
+    } else if e < cast(u64)Bias + Shift {
+        half := cast(u64)1 << (Shift - 1)
+        e -= cast(u64)Bias
+        bits += half >> e
+        bits = bits & ~(FracMask >> e)
+    }
+    return FromBits(bits)
+}
+
+GoMathRoundToEven :: (x: float64) -> float64 {
+    bits := Bits(x)
+    e := (bits >> Shift) & Mask
+    if e >= cast(u64)Bias {
+        halfMinusUlp := (cast(u64)1 << (Shift - 1)) - 1
+        e -= cast(u64)Bias
+        odd: u64 = 0
+        if e <= Shift { odd = (bits >> (Shift - e)) & 1 }
+        if e < 64 {
+            bits += (halfMinusUlp + odd) >> e
+            bits = bits & ~(FracMask >> e)
+        }
+    } else if e == cast(u64)Bias - 1 && (bits & FracMask) != 0 {
+        bits = (bits & SignMask) | UvOne
+    } else {
+        bits = bits & SignMask
+    }
+    return FromBits(bits)
+}
+
+GoMathFrexp :: (f: float64) -> (frac: float64, exp: s64) {
+    if f == 0.0 || GoMathIsInf(f, 0) || GoMathIsNaN(f) { return f, 0 }
+    y, exp := Normalize(f)
+    x := Bits(y)
+    exp += cast(s64)((x >> Shift) & Mask) - Bias + 1
+    x = x & ~(Mask << Shift)
+    x = x | (cast(u64)(Bias - 1) << Shift)
+    return FromBits(x), exp
+}
+
+GoMathLdexp :: (frac: float64, exp: s64) -> float64 {
+    if frac == 0.0 || GoMathIsInf(frac, 0) || GoMathIsNaN(frac) { return frac }
+    f, e := Normalize(frac)
+    total := exp + e
+    x := Bits(f)
+    total += cast(s64)((x >> Shift) & Mask) - Bias
+    if total < -1075 { return GoMathCopysign(0.0, f) }
+    if total > 1023 {
+        if f < 0.0 { return GoMathInf(-1) }
+        return GoMathInf(1)
+    }
+    m := 1.0
+    if total < -1022 {
+        total += 53
+        m = FromBits(0x3CA0000000000000)
+    }
+    x = x & ~(Mask << Shift)
+    x = x | (cast(u64)(total + Bias) << Shift)
+    return m * FromBits(x)
+}
+
+GoMathMod :: (x: float64, y: float64) -> float64 {
+    if y == 0.0 || GoMathIsInf(x, 0) || GoMathIsNaN(x) || GoMathIsNaN(y) { return GoMathNaN() }
+    divisor := GoMathAbs(y)
+    yfr, yexp := GoMathFrexp(divisor)
+    r := x
+    if x < 0.0 { r = -x }
+    while r >= divisor {
+        rfr, rexp := GoMathFrexp(r)
+        if rfr < yfr { rexp = rexp - 1 }
+        r = r - GoMathLdexp(divisor, rexp - yexp)
+    }
+    if x < 0.0 { r = -r }
+    return r
+}
+
+GoMathRemainder :: (x: float64, y: float64) -> float64 {
+    Tiny := FromBits(0x0020000000000000)
+    HalfMax := FromBits(0x7fdfffffffffffff)
+    if GoMathIsNaN(x) || GoMathIsNaN(y) || GoMathIsInf(x, 0) || y == 0.0 { return GoMathNaN() }
+    if GoMathIsInf(y, 0) { return x }
+    a := x
+    b := y
+    sign := false
+    if a < 0.0 {
+        a = -a
+        sign = true
+    }
+    if b < 0.0 { b = -b }
+    if a == b {
+        if sign { return FromBits(SignMask) }
+        return 0.0
+    }
+    if b <= HalfMax { a = GoMathMod(a, b + b) }
+    if b < Tiny {
+        if a + a > b {
+            a -= b
+            if a + a >= b { a -= b }
+        }
+    } else {
+        yHalf := 0.5 * b
+        if a > yHalf {
+            a -= b
+            if a >= yHalf { a -= b }
+        }
+    }
+    if sign { a = -a }
+    return a
+}
+
+GoMathDim :: (x: float64, y: float64) -> float64 {
+    v := x - y
+    if v <= 0.0 { return 0.0 }
+    return v
+}
+
+GoMathMax :: (x: float64, y: float64) -> float64 {
+    if GoMathIsInf(x, 1) || GoMathIsInf(y, 1) { return GoMathInf(1) }
+    if GoMathIsNaN(x) || GoMathIsNaN(y) { return GoMathNaN() }
+    if x == 0.0 && x == y {
+        if GoMathSignbit(x) { return y }
+        return x
+    }
+    if x > y { return x }
+    return y
+}
+
+GoMathMin :: (x: float64, y: float64) -> float64 {
+    if GoMathIsInf(x, -1) || GoMathIsInf(y, -1) { return GoMathInf(-1) }
+    if GoMathIsNaN(x) || GoMathIsNaN(y) { return GoMathNaN() }
+    if x == 0.0 && x == y {
+        if GoMathSignbit(x) { return x }
+        return y
+    }
+    if x < y { return x }
+    return y
+}
+
+GoMathNextafter :: (x: float64, y: float64) -> float64 {
+    if GoMathIsNaN(x) || GoMathIsNaN(y) { return GoMathNaN() }
+    if x == y { return x }
+    if x == 0.0 { return GoMathCopysign(FromBits(1), y) }
+    if (y > x) == (x > 0.0) { return FromBits(Bits(x) + 1) }
+    return FromBits(Bits(x) - 1)
+}
+
+GoMathNextafter32 :: (x: float32, y: float32) -> float32 {
+    if x != x || y != y { return cast(float32)GoMathNaN() }
+    if x == y { return x }
+    if x == 0.0 { return cast(float32)GoMathCopysign(cast(float64)GoMathFloat32frombits(1), cast(float64)y) }
+    if (y > x) == (x > 0.0) { return GoMathFloat32frombits(GoMathFloat32bits(x) + 1) }
+    return GoMathFloat32frombits(GoMathFloat32bits(x) - 1)
+}
+
+GoMathPow10 :: (n: s64) -> float64 {
+    if 0 <= n && n <= 308 { return Pow10Pos[n / 32] * Pow10Tab[n % 32] }
+    if -323 <= n && n < 0 { return Pow10Neg[(-n) / 32] / Pow10Tab[(-n) % 32] }
+    if n > 0 { return GoMathInf(1) }
+    return 0.0
+}
+
+GoMathLogb :: (x: float64) -> float64 {
+    if x == 0.0 { return GoMathInf(-1) }
+    if GoMathIsInf(x, 0) { return GoMathInf(1) }
+    if GoMathIsNaN(x) { return x }
+    return cast(float64)Ilogb(x)
+}
+
+GoMathIlogb :: (x: float64) -> s64 {
+    if x == 0.0 { return -2147483648 }
+    if GoMathIsNaN(x) || GoMathIsInf(x, 0) { return 2147483647 }
+    return Ilogb(x)
+}
+
+GoMathExp :: (x: float64) -> float64 {
+    Log2e := 1.44269504088896338700e+00
+    Overflow := 7.09782712893383973096e+02
+    Underflow := -7.45133219101941108420e+02
+    NearZero := FromBits(0x3E30000000000000)
+    if GoMathIsNaN(x) { return x }
+    if x > Overflow { return GoMathInf(1) }
+    if x < Underflow { return 0.0 }
+    if -NearZero < x && x < NearZero { return 1.0 + x }
+    k: s64 = 0
+    if x < 0.0 { k = cast(s64)(Log2e * x - 0.5) }
+    if x > 0.0 { k = cast(s64)(Log2e * x + 0.5) }
+    hi := x - cast(float64)k * Ln2Hi
+    lo := cast(float64)k * Ln2Lo
+    return Expmulti(hi, lo, k)
+}
+
+GoMathExp2 :: (x: float64) -> float64 {
+    Overflow := 1.0239999999999999e+03
+    Underflow := -1.0740e+03
+    if GoMathIsNaN(x) { return x }
+    if x > Overflow { return GoMathInf(1) }
+    if x < Underflow { return 0.0 }
+    k: s64 = 0
+    if x > 0.0 { k = cast(s64)(x + 0.5) }
+    if x < 0.0 { k = cast(s64)(x - 0.5) }
+    t := x - cast(float64)k
+    return Expmulti(t * Ln2Hi, -t * Ln2Lo, k)
+}
+
+GoMathExpm1 :: (x: float64) -> float64 {
+    Othreshold := 7.09782712893383973096e+02
+    Ln2X56 := 3.88162421113569373274e+01
+    Ln2HalfX3 := 1.03972077083991796413e+00
+    Ln2Half := 3.46573590279972654709e-01
+    InvLn2 := 1.44269504088896338700e+00
+    Q1 := -3.33333333333331316428e-02
+    Q2 := 1.58730158725481460165e-03
+    Q3 := -7.93650757867487942473e-05
+    Q4 := 4.00821782732936239552e-06
+    Q5 := -2.01099218183624371326e-07
+    Tiny := FromBits(0x3c90000000000000)
+    if GoMathIsInf(x, 1) || GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, -1) { return -1.0 }
+    value := x
+    absx := x
+    sign := false
+    if x < 0.0 {
+        absx = -absx
+        sign = true
+    }
+    if absx >= Ln2X56 {
+        if sign { return -1.0 }
+        if absx >= Othreshold { return GoMathInf(1) }
+    }
+    c := 0.0
+    k: s64 = 0
+    if absx > Ln2Half {
+        hi := 0.0
+        lo := 0.0
+        if absx < Ln2HalfX3 {
+            if !sign {
+                hi = value - Ln2Hi
+                lo = Ln2Lo
+                k = 1
+            } else {
+                hi = value + Ln2Hi
+                lo = -Ln2Lo
+                k = -1
+            }
+        } else {
+            if !sign { k = cast(s64)(InvLn2 * value + 0.5) } else { k = cast(s64)(InvLn2 * value - 0.5) }
+            t := cast(float64)k
+            hi = value - t * Ln2Hi
+            lo = t * Ln2Lo
+        }
+        value = hi - lo
+        c = (hi - value) - lo
+    } else if absx < Tiny {
+        return value
+    }
+    hfx := 0.5 * value
+    hxs := value * hfx
+    r1 := 1.0 + hxs * (Q1 + hxs * (Q2 + hxs * (Q3 + hxs * (Q4 + hxs * Q5))))
+    t := 3.0 - r1 * hfx
+    e := hxs * ((r1 - t) / (6.0 - value * t))
+    if k == 0 { return value - (value * e - hxs) }
+    e = (value * (e - c) - c)
+    e -= hxs
+    if k == -1 { return 0.5 * (value - e) - 0.5 }
+    if k == 1 {
+        if value < -0.25 { return -2.0 * (e - (value + 0.5)) }
+        return 1.0 + 2.0 * (value - e)
+    }
+    if k <= -2 || k > 56 {
+        y := 1.0 - (e - value)
+        y = FromBits(Bits(y) + (cast(u64)k << 52))
+        return y - 1.0
+    }
+    if k < 20 {
+        t2 := FromBits(0x3ff0000000000000 - (cast(u64)0x20000000000000 >> cast(u64)k))
+        y := t2 - (e - value)
+        return FromBits(Bits(y) + (cast(u64)k << 52))
+    }
+    t3 := FromBits(cast(u64)(1023 - k) << 52)
+    y := value - (e + t3)
+    y += 1.0
+    return FromBits(Bits(y) + (cast(u64)k << 52))
+}
+
+GoMathLog :: (x: float64) -> float64 {
+    L1 := 6.666666666666735130e-01
+    L2 := 3.999999999940941908e-01
+    L3 := 2.857142874366239149e-01
+    L4 := 2.222219843214978396e-01
+    L5 := 1.818357216161805012e-01
+    L6 := 1.531383769920937332e-01
+    L7 := 1.479819860511658591e-01
+    if GoMathIsNaN(x) || GoMathIsInf(x, 1) { return x }
+    if x < 0.0 { return GoMathNaN() }
+    if x == 0.0 { return GoMathInf(-1) }
+    f1, ki := GoMathFrexp(x)
+    if f1 < FromBits(0x3fe6a09e667f3bcd) {
+        f1 *= 2.0
+        ki -= 1
+    }
+    f := f1 - 1.0
+    k := cast(float64)ki
+    s := f / (2.0 + f)
+    s2 := s * s
+    s4 := s2 * s2
+    t1 := s2 * (L1 + s4 * (L3 + s4 * (L5 + s4 * L7)))
+    t2 := s4 * (L2 + s4 * (L4 + s4 * L6))
+    R := t1 + t2
+    hfsq := 0.5 * f * f
+    return k * Ln2Hi - ((hfsq - (s * (hfsq + R) + k * Ln2Lo)) - f)
+}
+
+GoMathLog10 :: (x: float64) -> float64 { return GoMathLog(x) * FromBits(0x3fdbcb7b1526e50e) }
+
+GoMathLog2 :: (x: float64) -> float64 {
+    frac, exp := GoMathFrexp(x)
+    if frac == 0.5 { return cast(float64)(exp - 1) }
+    return GoMathLog(frac) * FromBits(0x3ff71547652b82fe) + cast(float64)exp
+}
+
+GoMathLog1p :: (x: float64) -> float64 {
+    Sqrt2M1 := 4.142135623730950488017e-01
+    Sqrt2HalfM1 := -2.928932188134524755992e-01
+    Lp1 := 6.666666666666735130e-01
+    Lp2 := 3.999999999940941908e-01
+    Lp3 := 2.857142874366239149e-01
+    Lp4 := 2.222219843214978396e-01
+    Lp5 := 1.818357216161805012e-01
+    Lp6 := 1.531383769920937332e-01
+    Lp7 := 1.479819860511658591e-01
+    Small := FromBits(0x3e20000000000000)
+    Tiny := FromBits(0x3c90000000000000)
+    Two53 := 9007199254740992.0
+    if x < -1.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if x == -1.0 { return GoMathInf(-1) }
+    if GoMathIsInf(x, 1) { return GoMathInf(1) }
+    absx := GoMathAbs(x)
+    f := 0.0
+    iu: u64 = 0
+    k: s64 = 1
+    if absx < Sqrt2M1 {
+        if absx < Small {
+            if absx < Tiny { return x }
+            return x - x * x * 0.5
+        }
+        if x > Sqrt2HalfM1 {
+            k = 0
+            f = x
+            iu = 1
+        }
+    }
+    c := 0.0
+    if k != 0 {
+        u := 0.0
+        if absx < Two53 {
+            u = 1.0 + x
+            iu = Bits(u)
+            k = cast(s64)((iu >> 52) - 1023)
+            if k > 0 { c = 1.0 - (u - x) } else { c = x - (u - 1.0) }
+            c /= u
+        } else {
+            u = x
+            iu = Bits(u)
+            k = cast(s64)((iu >> 52) - 1023)
+            c = 0.0
+        }
+        iu = iu & 0x000fffffffffffff
+        if iu < 0x0006a09e667f3bcd {
+            u = FromBits(iu | 0x3ff0000000000000)
+        } else {
+            k += 1
+            u = FromBits(iu | 0x3fe0000000000000)
+            iu = (0x0010000000000000 - iu) >> 2
+        }
+        f = u - 1.0
+    }
+    hfsq := 0.5 * f * f
+    if iu == 0 {
+        if f == 0.0 {
+            if k == 0 { return 0.0 }
+            c += cast(float64)k * Ln2Lo
+            return cast(float64)k * Ln2Hi + c
+        }
+        R := hfsq * (1.0 - 0.66666666666666666 * f)
+        if k == 0 { return f - R }
+        return cast(float64)k * Ln2Hi - ((R - (cast(float64)k * Ln2Lo + c)) - f)
+    }
+    s := f / (2.0 + f)
+    z := s * s
+    R := z * (Lp1 + z * (Lp2 + z * (Lp3 + z * (Lp4 + z * (Lp5 + z * (Lp6 + z * Lp7))))))
+    if k == 0 { return f - (hfsq - s * (hfsq + R)) }
+    return cast(float64)k * Ln2Hi - ((hfsq - (s * (hfsq + R) + (cast(float64)k * Ln2Lo + c))) - f)
+}
+
+GoMathPow :: (x: float64, y: float64) -> float64 {
+    if y == 0.0 || x == 1.0 { return 1.0 }
+    if y == 1.0 { return x }
+    if GoMathIsNaN(x) || GoMathIsNaN(y) { return GoMathNaN() }
+    if x == 0.0 {
+        if y < 0.0 {
+            if GoMathSignbit(x) && IsOddInt(y) { return GoMathInf(-1) }
+            return GoMathInf(1)
+        }
+        if y > 0.0 {
+            if GoMathSignbit(x) && IsOddInt(y) { return x }
+            return 0.0
+        }
+    }
+    if GoMathIsInf(y, 0) {
+        if x == -1.0 { return 1.0 }
+        if (GoMathAbs(x) < 1.0) == GoMathIsInf(y, 1) { return 0.0 }
+        return GoMathInf(1)
+    }
+    if GoMathIsInf(x, 0) {
+        if GoMathIsInf(x, -1) { return GoMathPow(1.0 / x, -y) }
+        if y < 0.0 { return 0.0 }
+        if y > 0.0 { return GoMathInf(1) }
+    }
+    if y == 0.5 { return sqrt(x) }
+    if y == -0.5 { return 1.0 / sqrt(x) }
+    yi, yf := GoMathModf(GoMathAbs(y))
+    if yf != 0.0 && x < 0.0 { return GoMathNaN() }
+    if yi >= 9223372036854775808.0 {
+        if x == -1.0 { return 1.0 }
+        if (GoMathAbs(x) < 1.0) == (y > 0.0) { return 0.0 }
+        return GoMathInf(1)
+    }
+    a1 := 1.0
+    ae: s64 = 0
+    if yf != 0.0 {
+        if yf > 0.5 {
+            yf -= 1.0
+            yi += 1.0
+        }
+        a1 = GoMathExp(yf * GoMathLog(x))
+    }
+    x1, xe := GoMathFrexp(x)
+    i := cast(s64)yi
+    while i != 0 {
+        if xe < -4096 || 4096 < xe {
+            ae += xe
+            break
+        }
+        if (i & 1) == 1 {
+            a1 *= x1
+            ae += xe
+        }
+        x1 *= x1
+        xe = xe << 1
+        if x1 < 0.5 {
+            x1 += x1
+            xe -= 1
+        }
+        i = i >> 1
+    }
+    if y < 0.0 {
+        a1 = 1.0 / a1
+        ae = -ae
+    }
+    return GoMathLdexp(a1, ae)
+}
+
+GoMathHypot :: (p: float64, q: float64) -> float64 {
+    a := GoMathAbs(p)
+    b := GoMathAbs(q)
+    if GoMathIsInf(a, 1) || GoMathIsInf(b, 1) { return GoMathInf(1) }
+    if GoMathIsNaN(a) || GoMathIsNaN(b) { return GoMathNaN() }
+    if a < b {
+        swap := a
+        a = b
+        b = swap
+    }
+    if a == 0.0 { return 0.0 }
+    b = b / a
+    return a * sqrt(1.0 + b * b)
+}
+
+GoMathCbrt :: (x: float64) -> float64 {
+    B1 := cast(u64)715094163
+    B2 := cast(u64)696219795
+    C := 5.42857142857142815906e-01
+    D := -7.05306122448979611050e-01
+    E := 1.41428571428571436819e+00
+    F := 1.60714285714285720630e+00
+    G := 3.57142857142857150787e-01
+    if x == 0.0 || GoMathIsNaN(x) || GoMathIsInf(x, 0) { return x }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    t := FromBits(Bits(value) / 3 + (B1 << 32))
+    if value < FromBits(0x0010000000000000) {
+        t = 18014398509481984.0
+        t *= value
+        t = FromBits(Bits(t) / 3 + (B2 << 32))
+    }
+    r := t * t / value
+    s := C + r * t
+    t *= G + F / (s + E + D / s)
+    t = FromBits((Bits(t) & (cast(u64)0xFFFFFFFFC << 28)) + (cast(u64)1 << 30))
+    s = t * t
+    r = value / s
+    w := t + t
+    r = (r - t) / (w + r)
+    t = t + t * r
+    if sign { t = -t }
+    return t
+}
+
+GoMathCos :: (x: float64) -> float64 {
+    if GoMathIsNaN(x) || GoMathIsInf(x, 0) { return GoMathNaN() }
+    sign := false
+    j, z := Octant(GoMathAbs(x))
+    if j > 3 {
+        j -= 4
+        sign = !sign
+    }
+    if j > 1 { sign = !sign }
+    zz := z * z
+    y := 0.0
+    if j == 1 || j == 2 { y = SinPoly(z, zz) } else { y = CosPoly(zz) }
+    if sign { y = -y }
+    return y
+}
+
+GoMathSin :: (x: float64) -> float64 {
+    if x == 0.0 || GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, 0) { return GoMathNaN() }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    j, z := Octant(value)
+    if j > 3 {
+        sign = !sign
+        j -= 4
+    }
+    zz := z * z
+    y := 0.0
+    if j == 1 || j == 2 { y = CosPoly(zz) } else { y = SinPoly(z, zz) }
+    if sign { y = -y }
+    return y
+}
+
+GoMathSincos :: (x: float64) -> (sin: float64, cos: float64) {
+    if x == 0.0 { return x, 1.0 }
+    if GoMathIsNaN(x) || GoMathIsInf(x, 0) { return GoMathNaN(), GoMathNaN() }
+    value := x
+    sinSign := false
+    cosSign := false
+    if value < 0.0 {
+        value = -value
+        sinSign = true
+    }
+    j, z := Octant(value)
+    if j > 3 {
+        j -= 4
+        sinSign = !sinSign
+        cosSign = !cosSign
+    }
+    if j > 1 { cosSign = !cosSign }
+    zz := z * z
+    c := CosPoly(zz)
+    s := SinPoly(z, zz)
+    if j == 1 || j == 2 {
+        swap := c
+        c = s
+        s = swap
+    }
+    if cosSign { c = -c }
+    if sinSign { s = -s }
+    return s, c
+}
+
+GoMathTan :: (x: float64) -> float64 {
+    if x == 0.0 || GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, 0) { return GoMathNaN() }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    j: u64 = 0
+    z := 0.0
+    if value >= ReduceThreshold {
+        j, z = TrigReduce(value)
+    } else {
+        j = cast(u64)(value * FourOverPi())
+        y := cast(float64)j
+        if (j & 1) == 1 {
+            j += 1
+            y += 1.0
+        }
+        z = ((value - y * PI4A) - y * PI4B) - y * PI4C
+    }
+    zz := z * z
+    y := z
+    if zz > 1e-14 { y = z + z * (zz * (((TanP[0] * zz) + TanP[1]) * zz + TanP[2]) / ((((zz + TanQ[1]) * zz + TanQ[2]) * zz + TanQ[3]) * zz + TanQ[4])) }
+    if (j & 2) == 2 { y = -1.0 / y }
+    if sign { y = -y }
+    return y
+}
+
+GoMathAsin :: (x: float64) -> float64 {
+    if x == 0.0 { return x }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    if value > 1.0 { return GoMathNaN() }
+    temp := sqrt(1.0 - value * value)
+    if value > 0.7 { temp = PiHalf() - Satan(temp / value) } else { temp = Satan(value / temp) }
+    if sign { temp = -temp }
+    return temp
+}
+
+GoMathAcos :: (x: float64) -> float64 { return PiHalf() - GoMathAsin(x) }
+
+GoMathAtan :: (x: float64) -> float64 {
+    if x == 0.0 { return x }
+    if x > 0.0 { return Satan(x) }
+    return -Satan(-x)
+}
+
+GoMathAtan2 :: (y: float64, x: float64) -> float64 {
+    if GoMathIsNaN(y) || GoMathIsNaN(x) { return GoMathNaN() }
+    if y == 0.0 {
+        if x >= 0.0 && !GoMathSignbit(x) { return GoMathCopysign(0.0, y) }
+        return GoMathCopysign(Pi(), y)
+    }
+    if x == 0.0 { return GoMathCopysign(PiHalf(), y) }
+    if GoMathIsInf(x, 0) {
+        if GoMathIsInf(x, 1) {
+            if GoMathIsInf(y, 0) { return GoMathCopysign(PiQuarter(), y) }
+            return GoMathCopysign(0.0, y)
+        }
+        if GoMathIsInf(y, 0) { return GoMathCopysign(FromBits(0x4002d97c7f3321d2), y) }
+        return GoMathCopysign(Pi(), y)
+    }
+    if GoMathIsInf(y, 0) { return GoMathCopysign(PiHalf(), y) }
+    q := GoMathAtan(y / x)
+    if x < 0.0 {
+        if q <= 0.0 { return q + Pi() }
+        return q - Pi()
+    }
+    return q
+}
+
+GoMathSinh :: (x: float64) -> float64 {
+    P0 := -0.6307673640497716991184787251e+6
+    P1 := -0.8991272022039509355398013511e+5
+    P2 := -0.2894211355989563807284660366e+4
+    P3 := -0.2630563213397497062819489e+2
+    Q0 := -0.6307673640497716991212077277e+6
+    Q1 := 0.1521517378790019070696485176e+5
+    Q2 := -0.173678953558233699533450911e+3
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    temp := 0.0
+    if value > 21.0 {
+        temp = GoMathExp(value) * 0.5
+    } else if value > 0.5 {
+        ex := GoMathExp(value)
+        temp = (ex - 1.0 / ex) * 0.5
+    } else {
+        sq := value * value
+        temp = (((P3 * sq + P2) * sq + P1) * sq + P0) * value
+        temp = temp / (((sq + Q2) * sq + Q1) * sq + Q0)
+    }
+    if sign { temp = -temp }
+    return temp
+}
+
+GoMathCosh :: (x: float64) -> float64 {
+    value := GoMathAbs(x)
+    if value > 21.0 { return GoMathExp(value) * 0.5 }
+    ex := GoMathExp(value)
+    return (ex + 1.0 / ex) * 0.5
+}
+
+GoMathTanh :: (x: float64) -> float64 {
+    MAXLOG := 8.8029691931113054295988e+01
+    z := GoMathAbs(x)
+    if z > 0.5 * MAXLOG {
+        if x < 0.0 { return -1.0 }
+        return 1.0
+    }
+    if z >= 0.625 {
+        s := GoMathExp(2.0 * z)
+        z = 1.0 - 2.0 / (s + 1.0)
+        if x < 0.0 { z = -z }
+        return z
+    }
+    if x == 0.0 { return x }
+    s := x * x
+    return x + x * s * ((TanhP[0] * s + TanhP[1]) * s + TanhP[2]) / (((s + TanhQ[0]) * s + TanhQ[1]) * s + TanhQ[2])
+}
+
+GoMathAsinh :: (x: float64) -> float64 {
+    Ln2 := 6.93147180559945286227e-01
+    NearZero := FromBits(0x3E30000000000000)
+    Large := 268435456.0
+    if GoMathIsNaN(x) || GoMathIsInf(x, 0) { return x }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    temp := 0.0
+    if value > Large {
+        temp = GoMathLog(value) + Ln2
+    } else if value > 2.0 {
+        temp = GoMathLog(2.0 * value + 1.0 / (sqrt(value * value + 1.0) + value))
+    } else if value < NearZero {
+        temp = value
+    } else {
+        temp = GoMathLog1p(value + value * value / (1.0 + sqrt(1.0 + value * value)))
+    }
+    if sign { temp = -temp }
+    return temp
+}
+
+GoMathAcosh :: (x: float64) -> float64 {
+    Large := 268435456.0
+    if x < 1.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if x == 1.0 { return 0.0 }
+    if x >= Large { return GoMathLog(x) + FromBits(0x3fe62e42fefa39ef) }
+    if x > 2.0 { return GoMathLog(2.0 * x - 1.0 / (x + sqrt(x * x - 1.0))) }
+    t := x - 1.0
+    return GoMathLog1p(t + sqrt(2.0 * t + t * t))
+}
+
+GoMathAtanh :: (x: float64) -> float64 {
+    NearZero := FromBits(0x3E30000000000000)
+    if x < -1.0 || x > 1.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if x == 1.0 { return GoMathInf(1) }
+    if x == -1.0 { return GoMathInf(-1) }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    temp := 0.0
+    if value < NearZero {
+        temp = value
+    } else if value < 0.5 {
+        temp = value + value
+        temp = 0.5 * GoMathLog1p(temp + temp * value / (1.0 - value))
+    } else {
+        temp = 0.5 * GoMathLog1p((value + value) / (1.0 - value))
+    }
+    if sign { temp = -temp }
+    return temp
+}
+
+GoMathFMA :: (x: float64, y: float64, z: float64) -> float64 {
+    inf: u64 = 0x7FF0000000000000
+    bx := Bits(x)
+    by := Bits(y)
+    bz := Bits(z)
+    if x == 0.0 || y == 0.0 || (bx & inf) == inf || (by & inf) == inf { return x * y + z }
+    if z == 0.0 { return x * y }
+    if (bz & inf) == inf { return z }
+    xs, xe, xm := Split(bx)
+    ys, ye, ym := Split(by)
+    zs, ze, zm := Split(bz)
+    pe := xe + ye - 1023 + 1
+    pm1, pm2 := GoBitsMul64(xm << 10, ym << 11)
+    zm1 := zm << 10
+    zm2: u64 = 0
+    ps := xs ^ ys
+    is62zero := (~pm1 >> 62) & 1
+    pm1, pm2 = ShiftLeft(pm1, pm2, is62zero)
+    pe -= cast(s32)is62zero
+    if pe < ze || (pe == ze && pm1 < zm1) {
+        swapSign := ps
+        swapExp := pe
+        swapHigh := pm1
+        swapLow := pm2
+        ps = zs
+        pe = ze
+        pm1 = zm1
+        pm2 = zm2
+        zs = swapSign
+        ze = swapExp
+        zm1 = swapHigh
+        zm2 = swapLow
+    }
+    if ps != zs && pe == ze && pm1 == zm1 && pm2 == zm2 { return 0.0 }
+    zm1, zm2 = ShiftRightCompress(zm1, zm2, cast(u64)(pe - ze))
+    m: u64 = 0
+    c: u64 = 0
+    if ps == zs {
+        pm2, c = GoBitsAdd64(pm2, zm2, 0)
+        sum, carry := GoBitsAdd64(pm1, zm1, c)
+        pm1 = sum
+        pe -= cast(s32)(~pm1 >> 63)
+        pm1, m = ShiftRightCompress(pm1, pm2, 64 + (pm1 >> 63))
+    } else {
+        pm2, c = GoBitsSub64(pm2, zm2, 0)
+        difference, borrow := GoBitsSub64(pm1, zm1, c)
+        pm1 = difference
+        nz := LeadingZeros128(pm1, pm2)
+        pe -= nz
+        m, pm2 = ShiftLeft(pm1, pm2, cast(u64)(nz - 1))
+        m = m | NonZero(pm2)
+    }
+    if pe > 1022 + 1023 || (pe == 1022 + 1023 && ((m + 512) >> 63) == 1) {
+        return FromBits((cast(u64)ps << 63) | inf)
+    }
+    if pe < 0 {
+        n := cast(u64)(-pe)
+        m = Shr(m, n) | NonZero(m & (Shl(1, n) - 1))
+        pe = 0
+    }
+    m = ((m + 512) >> 10) & ~Zero((m & 1023) ^ 512)
+    pe = pe & -cast(s32)NonZero(m)
+    return FromBits((cast(u64)ps << 63) + (cast(u64)pe << 52) + m)
+}
+
+ErfTail :: (x: float64) -> (r: float64, s: float64) {
+    s := 1.0 / (x * x)
+    if x < FromBits(0x4006db6db6db6db7) {
+        R := ErfRa0 + s * (ErfRa1 + s * (ErfRa2 + s * (ErfRa3 + s * (ErfRa4 + s * (ErfRa5 + s * (ErfRa6 + s * ErfRa7))))))
+        S := 1.0 + s * (ErfSa1 + s * (ErfSa2 + s * (ErfSa3 + s * (ErfSa4 + s * (ErfSa5 + s * (ErfSa6 + s * (ErfSa7 + s * ErfSa8)))))))
+        return R, S
+    }
+    R := ErfRb0 + s * (ErfRb1 + s * (ErfRb2 + s * (ErfRb3 + s * (ErfRb4 + s * (ErfRb5 + s * ErfRb6)))))
+    S := 1.0 + s * (ErfSb1 + s * (ErfSb2 + s * (ErfSb3 + s * (ErfSb4 + s * (ErfSb5 + s * (ErfSb6 + s * ErfSb7))))))
+    return R, S
+}
+
+ErfExp :: (x: float64, R: float64, S: float64) -> float64 {
+    mask: u64 = 18446744069414584320
+    z := FromBits(Bits(x) & mask)
+    return GoMathExp(-z * z - 0.5625) * GoMathExp((z - x) * (z + x) + R / S)
+}
+
+GoMathErf :: (x: float64) -> float64 {
+    VeryTiny := 2.848094538889218e-306
+    Small := FromBits(0x3E30000000000000)
+    if GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return 1.0 }
+    if GoMathIsInf(x, -1) { return -1.0 }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    if value < 0.84375 {
+        temp := 0.0
+        if value < Small {
+            if value < VeryTiny { temp = 0.125 * (8.0 * value + ErfEfx8 * value) } else { temp = value + ErfEfx * value }
+        } else {
+            z := value * value
+            r := ErfPp0 + z * (ErfPp1 + z * (ErfPp2 + z * (ErfPp3 + z * ErfPp4)))
+            s := 1.0 + z * (ErfQq1 + z * (ErfQq2 + z * (ErfQq3 + z * (ErfQq4 + z * ErfQq5))))
+            y := r / s
+            temp = value + value * y
+        }
+        if sign { return -temp }
+        return temp
+    }
+    if value < 1.25 {
+        s := value - 1.0
+        P := ErfPa0 + s * (ErfPa1 + s * (ErfPa2 + s * (ErfPa3 + s * (ErfPa4 + s * (ErfPa5 + s * ErfPa6)))))
+        Q := 1.0 + s * (ErfQa1 + s * (ErfQa2 + s * (ErfQa3 + s * (ErfQa4 + s * (ErfQa5 + s * ErfQa6)))))
+        if sign { return -ErfErx - P / Q }
+        return ErfErx + P / Q
+    }
+    if value >= 6.0 {
+        if sign { return -1.0 }
+        return 1.0
+    }
+    R, S := ErfTail(value)
+    r := ErfExp(value, R, S)
+    if sign { return r / value - 1.0 }
+    return 1.0 - r / value
+}
+
+GoMathErfc :: (x: float64) -> float64 {
+    Tiny := FromBits(0x3C70000000000000)
+    if GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return 0.0 }
+    if GoMathIsInf(x, -1) { return 2.0 }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    if value < 0.84375 {
+        temp := 0.0
+        if value < Tiny {
+            temp = value
+        } else {
+            z := value * value
+            r := ErfPp0 + z * (ErfPp1 + z * (ErfPp2 + z * (ErfPp3 + z * ErfPp4)))
+            s := 1.0 + z * (ErfQq1 + z * (ErfQq2 + z * (ErfQq3 + z * (ErfQq4 + z * ErfQq5))))
+            y := r / s
+            if value < 0.25 { temp = value + value * y } else { temp = 0.5 + (value * y + (value - 0.5)) }
+        }
+        if sign { return 1.0 + temp }
+        return 1.0 - temp
+    }
+    if value < 1.25 {
+        s := value - 1.0
+        P := ErfPa0 + s * (ErfPa1 + s * (ErfPa2 + s * (ErfPa3 + s * (ErfPa4 + s * (ErfPa5 + s * ErfPa6)))))
+        Q := 1.0 + s * (ErfQa1 + s * (ErfQa2 + s * (ErfQa3 + s * (ErfQa4 + s * (ErfQa5 + s * ErfQa6)))))
+        if sign { return 1.0 + ErfErx + P / Q }
+        return 1.0 - ErfErx - P / Q
+    }
+    if value < 28.0 {
+        if sign && value > 6.0 && value >= FromBits(0x4006db6db6db6db7) { return 2.0 }
+        R, S := ErfTail(value)
+        r := ErfExp(value, R, S)
+        if sign { return 2.0 - r / value }
+        return r / value
+    }
+    if sign { return 2.0 }
+    return 0.0
+}
+
+GoMathErfinv :: (x: float64) -> float64 {
+    if GoMathIsNaN(x) || x <= -1.0 || x >= 1.0 {
+        if x == -1.0 || x == 1.0 { return GoMathInf(cast(s64)x) }
+        return GoMathNaN()
+    }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    ans := 0.0
+    if value <= 0.85 {
+        r := 0.180625 - 0.25 * value * value
+        z1 := ((((((InvA7 * r + InvA6) * r + InvA5) * r + InvA4) * r + InvA3) * r + InvA2) * r + InvA1) * r + InvA0
+        z2 := ((((((InvB7 * r + InvB6) * r + InvB5) * r + InvB4) * r + InvB3) * r + InvB2) * r + InvB1) * r + InvB0
+        ans = (value * z1) / z2
+    } else {
+        z1 := 0.0
+        z2 := 0.0
+        r := sqrt(FromBits(0x3fe62e42fefa39ef) - GoMathLog(1.0 - value))
+        if r <= 5.0 {
+            r -= 1.6
+            z1 = ((((((InvC7 * r + InvC6) * r + InvC5) * r + InvC4) * r + InvC3) * r + InvC2) * r + InvC1) * r + InvC0
+            z2 = ((((((InvD7 * r + InvD6) * r + InvD5) * r + InvD4) * r + InvD3) * r + InvD2) * r + InvD1) * r + InvD0
+        } else {
+            r -= 5.0
+            z1 = ((((((InvE7 * r + InvE6) * r + InvE5) * r + InvE4) * r + InvE3) * r + InvE2) * r + InvE1) * r + InvE0
+            z2 = ((((((InvF7 * r + InvF6) * r + InvF5) * r + InvF4) * r + InvF3) * r + InvF2) * r + InvF1) * r + InvF0
+        }
+        ans = z1 / z2
+    }
+    if sign { return -ans }
+    return ans
+}
+
+GoMathErfcinv :: (x: float64) -> float64 { return GoMathErfinv(1.0 - x) }
+
+GoMathGamma :: (x: float64) -> float64 {
+    Euler := FromBits(0x3fe2788cfc6fb619)
+    if IsNegInt(x) || GoMathIsInf(x, -1) || GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return GoMathInf(1) }
+    if x == 0.0 {
+        if GoMathSignbit(x) { return GoMathInf(-1) }
+        return GoMathInf(1)
+    }
+    q := GoMathAbs(x)
+    p := GoMathFloor(q)
+    if q > 33.0 {
+        if x >= 0.0 {
+            y1, y2 := Stirling(x)
+            return y1 * y2
+        }
+        signgam: s64 = 1
+        if (cast(s64)p & 1) == 0 { signgam = -1 }
+        z := q - p
+        if z > 0.5 {
+            p = p + 1.0
+            z = q - p
+        }
+        z = q * GoMathSin(Pi() * z)
+        if z == 0.0 { return GoMathInf(signgam) }
+        sq1, sq2 := Stirling(q)
+        absz := GoMathAbs(z)
+        d := absz * sq1 * sq2
+        if GoMathIsInf(d, 0) { z = Pi() / absz / sq1 / sq2 } else { z = Pi() / d }
+        return cast(float64)signgam * z
+    }
+    value := x
+    z := 1.0
+    while value >= 3.0 {
+        value = value - 1.0
+        z = z * value
+    }
+    small := false
+    while value < 0.0 {
+        if value > -1e-09 {
+            small = true
+            break
+        }
+        z = z / value
+        value = value + 1.0
+    }
+    if !small {
+        while value < 2.0 {
+            if value < 1e-09 {
+                small = true
+                break
+            }
+            z = z / value
+            value = value + 1.0
+        }
+    }
+    if small {
+        if value == 0.0 { return GoMathInf(1) }
+        return z / ((1.0 + Euler * value) * value)
+    }
+    if value == 2.0 { return z }
+    value = value - 2.0
+    p = (((((value * GamP[0] + GamP[1]) * value + GamP[2]) * value + GamP[3]) * value + GamP[4]) * value + GamP[5]) * value + GamP[6]
+    q = ((((((value * GamQ[0] + GamQ[1]) * value + GamQ[2]) * value + GamQ[3]) * value + GamQ[4]) * value + GamQ[5]) * value + GamQ[6]) * value + GamQ[7]
+    return z * p / q
+}
+
+GoMathLgamma :: (x: float64) -> (lgamma: float64, sign: s64) {
+    Two52 := 4503599627370496.0
+    Two58 := 288230376151711744.0
+    Tiny := FromBits(0x3b90000000000000)
+    Tc := 1.46163214496836224576e+00
+    Tf := -1.21486290535849611461e-01
+    Tt := -3.63867699703950536541e-18
+    sign: s64 = 1
+    if GoMathIsNaN(x) || GoMathIsInf(x, 0) { return x, sign }
+    if x == 0.0 { return GoMathInf(1), sign }
+    value := x
+    neg := false
+    if value < 0.0 {
+        value = -value
+        neg = true
+    }
+    if value < Tiny {
+        if neg { sign = -1 }
+        return -GoMathLog(value), sign
+    }
+    nadj := 0.0
+    if neg {
+        if value >= Two52 { return GoMathInf(1), sign }
+        t := SinPi(value)
+        if t == 0.0 { return GoMathInf(1), sign }
+        nadj = GoMathLog(Pi() / GoMathAbs(t * value))
+        if t < 0.0 { sign = -1 }
+    }
+    lgamma := 0.0
+    if value == 1.0 || value == 2.0 { return 0.0, sign }
+    if value < 2.0 {
+        y := 0.0
+        i: s64 = 0
+        if value <= 0.9 {
+            lgamma = -GoMathLog(value)
+            if value >= FromBits(0x3fe76987d0eaed22) {
+                y = 1.0 - value
+                i = 0
+            } else if value >= FromBits(0x3fc88766f1c02f69) {
+                y = value - FromBits(0x3fdd8b618d5af8fc)
+                i = 1
+            } else {
+                y = value
+                i = 2
+            }
+        } else {
+            lgamma = 0.0
+            if value >= FromBits(0x3ffbb4c3e8757691) {
+                y = 2.0 - value
+                i = 0
+            } else if value >= FromBits(0x3ff310ecde3805ed) {
+                y = value - Tc
+                i = 1
+            } else {
+                y = value - 1.0
+                i = 2
+            }
+        }
+        if i == 0 {
+            z := y * y
+            p1 := LgamA[0] + z * (LgamA[2] + z * (LgamA[4] + z * (LgamA[6] + z * (LgamA[8] + z * LgamA[10]))))
+            p2 := z * (LgamA[1] + z * (LgamA[3] + z * (LgamA[5] + z * (LgamA[7] + z * (LgamA[9] + z * LgamA[11])))))
+            p := y * p1 + p2
+            lgamma += (p - 0.5 * y)
+        } else if i == 1 {
+            z := y * y
+            w := z * y
+            p1 := LgamT[0] + w * (LgamT[3] + w * (LgamT[6] + w * (LgamT[9] + w * LgamT[12])))
+            p2 := LgamT[1] + w * (LgamT[4] + w * (LgamT[7] + w * (LgamT[10] + w * LgamT[13])))
+            p3 := LgamT[2] + w * (LgamT[5] + w * (LgamT[8] + w * (LgamT[11] + w * LgamT[14])))
+            p := z * p1 - (Tt - w * (p2 + y * p3))
+            lgamma += (Tf + p)
+        } else {
+            p1 := y * (LgamU[0] + y * (LgamU[1] + y * (LgamU[2] + y * (LgamU[3] + y * (LgamU[4] + y * LgamU[5])))))
+            p2 := 1.0 + y * (LgamV[1] + y * (LgamV[2] + y * (LgamV[3] + y * (LgamV[4] + y * LgamV[5]))))
+            lgamma += (-0.5 * y + p1 / p2)
+        }
+    } else if value < 8.0 {
+        i := cast(s64)value
+        y := value - cast(float64)i
+        p := y * (LgamS[0] + y * (LgamS[1] + y * (LgamS[2] + y * (LgamS[3] + y * (LgamS[4] + y * (LgamS[5] + y * LgamS[6]))))))
+        q := 1.0 + y * (LgamR[1] + y * (LgamR[2] + y * (LgamR[3] + y * (LgamR[4] + y * (LgamR[5] + y * LgamR[6])))))
+        lgamma = 0.5 * y + p / q
+        z := 1.0
+        if i >= 7 { z *= (y + 6.0) }
+        if i >= 6 { z *= (y + 5.0) }
+        if i >= 5 { z *= (y + 4.0) }
+        if i >= 4 { z *= (y + 3.0) }
+        if i >= 3 {
+            z *= (y + 2.0)
+            lgamma += GoMathLog(z)
+        }
+    } else if value < Two58 {
+        t := GoMathLog(value)
+        z := 1.0 / value
+        y := z * z
+        w := LgamW[0] + z * (LgamW[1] + y * (LgamW[2] + y * (LgamW[3] + y * (LgamW[4] + y * (LgamW[5] + y * LgamW[6])))))
+        lgamma = (value - 0.5) * (t - 1.0) + w
+    } else {
+        lgamma = value * (GoMathLog(value) - 1.0)
+    }
+    if neg { lgamma = nadj - lgamma }
+    return lgamma, sign
+}
+
+GoMathJ0 :: (x: float64) -> float64 {
+    TwoM27 := FromBits(0x3E40000000000000)
+    TwoM13 := FromBits(0x3F20000000000000)
+    Two129 := FromBits(0x4800000000000000)
+    R02 := 1.56249999999999947958e-02
+    R03 := -1.89979294238854721751e-04
+    R04 := 1.82954049532700665670e-06
+    R05 := -4.61832688532103189199e-09
+    S01 := 1.56191029464890010492e-02
+    S02 := 1.16926784663337450260e-04
+    S03 := 5.13546550207318111446e-07
+    S04 := 1.16614003333790000205e-09
+    if GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, 0) { return 0.0 }
+    if x == 0.0 { return 1.0 }
+    value := GoMathAbs(x)
+    if value >= 2.0 {
+        s, c := GoMathSincos(value)
+        ss := s - c
+        cc := s + c
+        if value < FromBits(0x7fdfffffffffffff) {
+            z := -GoMathCos(value + value)
+            if s * c < 0.0 { cc = z / ss } else { ss = z / cc }
+        }
+        if value > Two129 { return InvSqrtPi() * cc / sqrt(value) }
+        u := PZero(value)
+        v := QZero(value)
+        return InvSqrtPi() * (u * cc - v * ss) / sqrt(value)
+    }
+    if value < TwoM13 {
+        if value < TwoM27 { return 1.0 }
+        return 1.0 - 0.25 * value * value
+    }
+    z := value * value
+    r := z * (R02 + z * (R03 + z * (R04 + z * R05)))
+    s := 1.0 + z * (S01 + z * (S02 + z * (S03 + z * S04)))
+    if value < 1.0 { return 1.0 + z * (-0.25 + (r / s)) }
+    u := 0.5 * value
+    return (1.0 + u) * (1.0 - u) + z * (r / s)
+}
+
+GoMathY0 :: (x: float64) -> float64 {
+    TwoM27 := FromBits(0x3E40000000000000)
+    Two129 := FromBits(0x4800000000000000)
+    U00 := -7.38042951086872317523e-02
+    U01 := 1.76666452509181115538e-01
+    U02 := -1.38185671945596898896e-02
+    U03 := 3.47453432093683650238e-04
+    U04 := -3.81407053724364161125e-06
+    U05 := 1.95590137035022920206e-08
+    U06 := -3.98205194132103398453e-11
+    V01 := 1.27304834834123699328e-02
+    V02 := 7.60068627350353253702e-05
+    V03 := 2.59150851840457805467e-07
+    V04 := 4.41110311332675467403e-10
+    if x < 0.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return 0.0 }
+    if x == 0.0 { return GoMathInf(-1) }
+    if x >= 2.0 {
+        s, c := GoMathSincos(x)
+        ss := s - c
+        cc := s + c
+        if x < FromBits(0x7fdfffffffffffff) {
+            z := -GoMathCos(x + x)
+            if s * c < 0.0 { cc = z / ss } else { ss = z / cc }
+        }
+        if x > Two129 { return InvSqrtPi() * ss / sqrt(x) }
+        u := PZero(x)
+        v := QZero(x)
+        return InvSqrtPi() * (u * ss + v * cc) / sqrt(x)
+    }
+    if x <= TwoM27 { return U00 + TwoOverPi() * GoMathLog(x) }
+    z := x * x
+    u := U00 + z * (U01 + z * (U02 + z * (U03 + z * (U04 + z * (U05 + z * U06)))))
+    v := 1.0 + z * (V01 + z * (V02 + z * (V03 + z * V04)))
+    return u / v + TwoOverPi() * GoMathJ0(x) * GoMathLog(x)
+}
+
+GoMathJ1 :: (x: float64) -> float64 {
+    TwoM27 := FromBits(0x3E40000000000000)
+    Two129 := FromBits(0x4800000000000000)
+    R00 := -6.25000000000000000000e-02
+    R01 := 1.40705666955189706048e-03
+    R02 := -1.59955631084035597520e-05
+    R03 := 4.96727999609584448412e-08
+    S01 := 1.91537599538363460805e-02
+    S02 := 1.85946785588630915560e-04
+    S03 := 1.17718464042623683263e-06
+    S04 := 5.04636257076217042715e-09
+    S05 := 1.23542274426137913908e-11
+    if GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, 0) || x == 0.0 { return 0.0 }
+    value := x
+    sign := false
+    if value < 0.0 {
+        value = -value
+        sign = true
+    }
+    if value >= 2.0 {
+        s, c := GoMathSincos(value)
+        ss := -s - c
+        cc := s - c
+        if value < FromBits(0x7fdfffffffffffff) {
+            z := GoMathCos(value + value)
+            if s * c > 0.0 { cc = z / ss } else { ss = z / cc }
+        }
+        z := 0.0
+        if value > Two129 {
+            z = InvSqrtPi() * cc / sqrt(value)
+        } else {
+            u := POne(value)
+            v := QOne(value)
+            z = InvSqrtPi() * (u * cc - v * ss) / sqrt(value)
+        }
+        if sign { return -z }
+        return z
+    }
+    if value < TwoM27 { return 0.5 * value }
+    z := value * value
+    r := z * (R00 + z * (R01 + z * (R02 + z * R03)))
+    s := 1.0 + z * (S01 + z * (S02 + z * (S03 + z * (S04 + z * S05))))
+    r *= value
+    z = 0.5 * value + r / s
+    if sign { return -z }
+    return z
+}
+
+GoMathY1 :: (x: float64) -> float64 {
+    TwoM54 := FromBits(0x3c90000000000000)
+    Two129 := FromBits(0x4800000000000000)
+    U00 := -1.96057090646238940668e-01
+    U01 := 5.04438716639811282616e-02
+    U02 := -1.91256895875763547298e-03
+    U03 := 2.35252600561610495928e-05
+    U04 := -9.19099158039878874504e-08
+    V00 := 1.99167318236649903973e-02
+    V01 := 2.02552581025135171496e-04
+    V02 := 1.35608801097516229404e-06
+    V03 := 6.22741452364621501295e-09
+    V04 := 1.66559246207992079114e-11
+    if x < 0.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return 0.0 }
+    if x == 0.0 { return GoMathInf(-1) }
+    if x >= 2.0 {
+        s, c := GoMathSincos(x)
+        ss := -s - c
+        cc := s - c
+        if x < FromBits(0x7fdfffffffffffff) {
+            z := GoMathCos(x + x)
+            if s * c > 0.0 { cc = z / ss } else { ss = z / cc }
+        }
+        if x > Two129 { return InvSqrtPi() * ss / sqrt(x) }
+        u := POne(x)
+        v := QOne(x)
+        return InvSqrtPi() * (u * ss + v * cc) / sqrt(x)
+    }
+    if x <= TwoM54 { return -TwoOverPi() / x }
+    z := x * x
+    u := U00 + z * (U01 + z * (U02 + z * (U03 + z * U04)))
+    v := 1.0 + z * (V00 + z * (V01 + z * (V02 + z * (V03 + z * V04))))
+    return x * (u / v) + TwoOverPi() * (GoMathJ1(x) * GoMathLog(x) - 1.0 / x)
+}
+
+GoMathJn :: (n: s64, x: float64) -> float64 {
+    TwoM29 := FromBits(0x3E20000000000000)
+    Two302 := FromBits(0x52d0000000000000)
+    if GoMathIsNaN(x) { return x }
+    if GoMathIsInf(x, 0) { return 0.0 }
+    if n == 0 { return GoMathJ0(x) }
+    if x == 0.0 { return 0.0 }
+    order := n
+    value := x
+    if order < 0 {
+        order = -order
+        value = -value
+    }
+    if order == 1 { return GoMathJ1(value) }
+    sign := false
+    if value < 0.0 {
+        value = -value
+        if (order & 1) == 1 { sign = true }
+    }
+    b := 0.0
+    if cast(float64)order <= value {
+        if value >= Two302 {
+            s, c := GoMathSincos(value)
+            temp := 0.0
+            quadrant := order & 3
+            if quadrant == 0 { temp = c + s }
+            if quadrant == 1 { temp = -c + s }
+            if quadrant == 2 { temp = -c - s }
+            if quadrant == 3 { temp = c - s }
+            b = InvSqrtPi() * temp / sqrt(value)
+        } else {
+            b = GoMathJ1(value)
+            a := GoMathJ0(value)
+            i: s64 = 1
+            while i < order {
+                next := b * (cast(float64)(i + i) / value) - a
+                a = b
+                b = next
+                i += 1
+            }
+        }
+    } else {
+        if value < TwoM29 {
+            if order > 33 {
+                b = 0.0
+            } else {
+                temp := value * 0.5
+                b = temp
+                a := 1.0
+                i: s64 = 2
+                while i <= order {
+                    a *= cast(float64)i
+                    b *= temp
+                    i += 1
+                }
+                b /= a
+            }
+        } else {
+            w := cast(float64)(order + order) / value
+            h := 2.0 / value
+            q0 := w
+            z := w + h
+            q1 := w * z - 1.0
+            k: s64 = 1
+            while q1 < 1e9 {
+                k += 1
+                z += h
+                next := z * q1 - q0
+                q0 = q1
+                q1 = next
+            }
+            m := order + order
+            t := 0.0
+            i := 2 * (order + k)
+            while i >= m {
+                t = 1.0 / (cast(float64)i / value - t)
+                i -= 2
+            }
+            a := t
+            b = 1.0
+            tmp := cast(float64)order
+            v := 2.0 / value
+            tmp = tmp * GoMathLog(GoMathAbs(v * tmp))
+            j := order - 1
+            if tmp < 7.09782712893383973096e+02 {
+                while j > 0 {
+                    di := cast(float64)(j + j)
+                    next := b * di / value - a
+                    a = b
+                    b = next
+                    j -= 1
+                }
+            } else {
+                while j > 0 {
+                    di := cast(float64)(j + j)
+                    next := b * di / value - a
+                    a = b
+                    b = next
+                    if b > 1e100 {
+                        a /= b
+                        t /= b
+                        b = 1.0
+                    }
+                    j -= 1
+                }
+            }
+            b = t * GoMathJ0(value) / b
+        }
+    }
+    if sign { return -b }
+    return b
+}
+
+GoMathYn :: (n: s64, x: float64) -> float64 {
+    Two302 := FromBits(0x52d0000000000000)
+    if x < 0.0 || GoMathIsNaN(x) { return GoMathNaN() }
+    if GoMathIsInf(x, 1) { return 0.0 }
+    if n == 0 { return GoMathY0(x) }
+    if x == 0.0 {
+        if n < 0 && (n & 1) == 1 { return GoMathInf(1) }
+        return GoMathInf(-1)
+    }
+    order := n
+    sign := false
+    if order < 0 {
+        order = -order
+        if (order & 1) == 1 { sign = true }
+    }
+    if order == 1 {
+        if sign { return -GoMathY1(x) }
+        return GoMathY1(x)
+    }
+    b := 0.0
+    if x >= Two302 {
+        s, c := GoMathSincos(x)
+        temp := 0.0
+        quadrant := order & 3
+        if quadrant == 0 { temp = s - c }
+        if quadrant == 1 { temp = -s - c }
+        if quadrant == 2 { temp = -s + c }
+        if quadrant == 3 { temp = s + c }
+        b = InvSqrtPi() * temp / sqrt(x)
+    } else {
+        a := GoMathY0(x)
+        b = GoMathY1(x)
+        i: s64 = 1
+        while i < order && !GoMathIsInf(b, -1) {
+            next := (cast(float64)(i + i) / x) * b - a
+            a = b
+            b = next
+            i += 1
+        }
+    }
+    if sign { return -b }
+    return b
+}

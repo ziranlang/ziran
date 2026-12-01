@@ -1,0 +1,220 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+#scope_file
+M0 :: cast(u64)0x5555555555555555;
+M1 :: cast(u64)0x3333333333333333;
+M2 :: cast(u64)0x0f0f0f0f0f0f0f0f;
+M3 :: cast(u64)0x00ff00ff00ff00ff;
+M4 :: cast(u64)0x0000ffff0000ffff;
+
+DivideError :: (gc: *GoContext) {
+    GoPanicString(gc, "runtime error: integer divide by zero")
+}
+
+OverflowError :: (gc: *GoContext) {
+    GoPanicString(gc, "runtime error: integer overflow")
+}
+
+Rotate :: (x: u64, k: s64, width: u64) -> u64 {
+    s := cast(u64)k & (width - 1)
+    if s == 0 { return x }
+    mask: u64 = ~cast(u64)0
+    if width < 64 { mask = (cast(u64)1 << width) - 1 }
+    return ((x << s) | (x >> (width - s))) & mask
+}
+
+#scope_export
+GoBitsLen64 :: (x: u64) -> s64 {
+    n: s64 = 0
+    rest := x
+    while rest != 0 {
+        rest = rest >> 1
+        n += 1
+    }
+    return n
+}
+
+GoBitsLen :: (x: u64) -> s64 { return GoBitsLen64(x) }
+GoBitsLen32 :: (x: u32) -> s64 { return GoBitsLen64(cast(u64)x) }
+GoBitsLen16 :: (x: u16) -> s64 { return GoBitsLen64(cast(u64)x) }
+GoBitsLen8 :: (x: u8) -> s64 { return GoBitsLen64(cast(u64)x) }
+
+GoBitsLeadingZeros :: (x: u64) -> s64 { return 64 - GoBitsLen64(x) }
+GoBitsLeadingZeros64 :: (x: u64) -> s64 { return 64 - GoBitsLen64(x) }
+GoBitsLeadingZeros32 :: (x: u32) -> s64 { return 32 - GoBitsLen64(cast(u64)x) }
+GoBitsLeadingZeros16 :: (x: u16) -> s64 { return 16 - GoBitsLen64(cast(u64)x) }
+GoBitsLeadingZeros8 :: (x: u8) -> s64 { return 8 - GoBitsLen64(cast(u64)x) }
+
+GoBitsTrailingZeros64 :: (x: u64) -> s64 {
+    if x == 0 { return 64 }
+    n: s64 = 0
+    rest := x
+    while (rest & 1) == 0 {
+        rest = rest >> 1
+        n += 1
+    }
+    return n
+}
+
+GoBitsTrailingZeros :: (x: u64) -> s64 { return GoBitsTrailingZeros64(x) }
+
+GoBitsTrailingZeros32 :: (x: u32) -> s64 {
+    if x == 0 { return 32 }
+    return GoBitsTrailingZeros64(cast(u64)x)
+}
+
+GoBitsTrailingZeros16 :: (x: u16) -> s64 {
+    if x == 0 { return 16 }
+    return GoBitsTrailingZeros64(cast(u64)x)
+}
+
+GoBitsTrailingZeros8 :: (x: u8) -> s64 {
+    if x == 0 { return 8 }
+    return GoBitsTrailingZeros64(cast(u64)x)
+}
+
+GoBitsOnesCount64 :: (x: u64) -> s64 {
+    v := ((x >> 1) & M0) + (x & M0)
+    v = ((v >> 2) & M1) + (v & M1)
+    v = ((v >> 4) + v) & M2
+    v += v >> 8
+    v += v >> 16
+    v += v >> 32
+    return cast(s64)(v & 127)
+}
+
+GoBitsOnesCount :: (x: u64) -> s64 { return GoBitsOnesCount64(x) }
+GoBitsOnesCount32 :: (x: u32) -> s64 { return GoBitsOnesCount64(cast(u64)x) }
+GoBitsOnesCount16 :: (x: u16) -> s64 { return GoBitsOnesCount64(cast(u64)x) }
+GoBitsOnesCount8 :: (x: u8) -> s64 { return GoBitsOnesCount64(cast(u64)x) }
+
+GoBitsRotateLeft :: (x: u64, k: s64) -> u64 { return Rotate(x, k, 64) }
+GoBitsRotateLeft64 :: (x: u64, k: s64) -> u64 { return Rotate(x, k, 64) }
+GoBitsRotateLeft32 :: (x: u32, k: s64) -> u32 { return cast(u32)Rotate(cast(u64)x, k, 32) }
+GoBitsRotateLeft16 :: (x: u16, k: s64) -> u16 { return cast(u16)Rotate(cast(u64)x, k, 16) }
+GoBitsRotateLeft8 :: (x: u8, k: s64) -> u8 { return cast(u8)Rotate(cast(u64)x, k, 8) }
+
+GoBitsReverseBytes64 :: (x: u64) -> u64 {
+    v := ((x >> 8) & M3) | ((x & M3) << 8)
+    v = ((v >> 16) & M4) | ((v & M4) << 16)
+    return (v >> 32) | (v << 32)
+}
+
+GoBitsReverseBytes :: (x: u64) -> u64 { return GoBitsReverseBytes64(x) }
+GoBitsReverseBytes32 :: (x: u32) -> u32 { return cast(u32)(GoBitsReverseBytes64(cast(u64)x) >> 32) }
+GoBitsReverseBytes16 :: (x: u16) -> u16 { return cast(u16)((x >> 8) | (x << 8)) }
+
+GoBitsReverse64 :: (x: u64) -> u64 {
+    v := ((x >> 1) & M0) | ((x & M0) << 1)
+    v = ((v >> 2) & M1) | ((v & M1) << 2)
+    v = ((v >> 4) & M2) | ((v & M2) << 4)
+    return GoBitsReverseBytes64(v)
+}
+
+GoBitsReverse :: (x: u64) -> u64 { return GoBitsReverse64(x) }
+GoBitsReverse32 :: (x: u32) -> u32 { return cast(u32)(GoBitsReverse64(cast(u64)x) >> 32) }
+GoBitsReverse16 :: (x: u16) -> u16 { return cast(u16)(GoBitsReverse64(cast(u64)x) >> 48) }
+GoBitsReverse8 :: (x: u8) -> u8 { return cast(u8)(GoBitsReverse64(cast(u64)x) >> 56) }
+
+GoBitsAdd64 :: (x: u64, y: u64, carry: u64) -> (sum: u64, carryOut: u64) {
+    sum := x + y + carry
+    return sum, ((x & y) | ((x | y) & ~sum)) >> 63
+}
+
+GoBitsAdd :: (x: u64, y: u64, carry: u64) -> (sum: u64, carryOut: u64) { return GoBitsAdd64(x, y, carry) }
+
+GoBitsAdd32 :: (x: u32, y: u32, carry: u32) -> (sum: u32, carryOut: u32) {
+    total := cast(u64)x + cast(u64)y + cast(u64)carry
+    return cast(u32)total, cast(u32)(total >> 32)
+}
+
+GoBitsSub64 :: (x: u64, y: u64, borrow: u64) -> (diff: u64, borrowOut: u64) {
+    diff := x - y - borrow
+    return diff, ((~x & y) | (~(x ^ y) & diff)) >> 63
+}
+
+GoBitsSub :: (x: u64, y: u64, borrow: u64) -> (diff: u64, borrowOut: u64) { return GoBitsSub64(x, y, borrow) }
+
+GoBitsSub32 :: (x: u32, y: u32, borrow: u32) -> (diff: u32, borrowOut: u32) {
+    diff := x - y - borrow
+    return diff, ((~x & y) | (~(x ^ y) & diff)) >> 31
+}
+
+GoBitsMul64 :: (x: u64, y: u64) -> (hi: u64, lo: u64) {
+    mask: u64 = 4294967295
+    x0 := x & mask
+    x1 := x >> 32
+    y0 := y & mask
+    y1 := y >> 32
+    w0 := x0 * y0
+    t := x1 * y0 + (w0 >> 32)
+    w1 := t & mask
+    w2 := t >> 32
+    w1 += x0 * y1
+    return x1 * y1 + w2 + (w1 >> 32), x * y
+}
+
+GoBitsMul :: (x: u64, y: u64) -> (hi: u64, lo: u64) { return GoBitsMul64(x, y) }
+
+GoBitsMul32 :: (x: u32, y: u32) -> (hi: u32, lo: u32) {
+    product := cast(u64)x * cast(u64)y
+    return cast(u32)(product >> 32), cast(u32)product
+}
+
+GoBitsDiv64 :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -> (quo: u64, rem: u64) {
+    if y == 0 { DivideError(gc) }
+    if y <= hi { OverflowError(gc) }
+    if hi == 0 { return lo / y, lo % y }
+    s := cast(u64)GoBitsLeadingZeros64(y)
+    divisor := y << s
+    two32: u64 = 4294967296
+    mask: u64 = 4294967295
+    yn1 := divisor >> 32
+    yn0 := divisor & mask
+    un32 := hi << s
+    if s != 0 { un32 = un32 | (lo >> (64 - s)) }
+    un10 := lo << s
+    un1 := un10 >> 32
+    un0 := un10 & mask
+    q1 := un32 / yn1
+    rhat := un32 - q1 * yn1
+    while q1 >= two32 || q1 * yn0 > two32 * rhat + un1 {
+        q1 -= 1
+        rhat += yn1
+        if rhat >= two32 { break }
+    }
+    un21 := un32 * two32 + un1 - q1 * divisor
+    q0 := un21 / yn1
+    rhat = un21 - q0 * yn1
+    while q0 >= two32 || q0 * yn0 > two32 * rhat + un0 {
+        q0 -= 1
+        rhat += yn1
+        if rhat >= two32 { break }
+    }
+    return q1 * two32 + q0, (un21 * two32 + un0 - q0 * divisor) >> s
+}
+
+GoBitsDiv :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -> (quo: u64, rem: u64) { return GoBitsDiv64(gc, hi, lo, y) }
+
+GoBitsDiv32 :: (gc: *GoContext, hi: u32, lo: u32, y: u32) -> (quo: u32, rem: u32) {
+    if y != 0 && y <= hi { OverflowError(gc) }
+    if y == 0 { DivideError(gc) }
+    z := (cast(u64)hi << 32) | cast(u64)lo
+    return cast(u32)(z / cast(u64)y), cast(u32)(z % cast(u64)y)
+}
+
+GoBitsRem64 :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -> u64 {
+    if y == 0 { DivideError(gc) }
+    quo, rem := GoBitsDiv64(gc, hi % y, lo, y)
+    return rem
+}
+
+GoBitsRem :: (gc: *GoContext, hi: u64, lo: u64, y: u64) -> u64 { return GoBitsRem64(gc, hi, lo, y) }
+
+GoBitsRem32 :: (gc: *GoContext, hi: u32, lo: u32, y: u32) -> u32 {
+    if y == 0 { DivideError(gc) }
+    return cast(u32)(((cast(u64)hi << 32) | cast(u64)lo) % cast(u64)y)
+}

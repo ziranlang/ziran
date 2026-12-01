@@ -1483,6 +1483,15 @@ managed slices with Go's capacities. `GoSliceGrow` in `std/go_runtime_values`
 is Go's `append` growth for any element layout; the old slice must stay rooted
 while it runs.
 
+`std/go_bits` and `std/go_math` carry Go's `math/bits` and `math` behind a
+`GoBits` or `GoMath` prefix. `go_math` is Go's portable implementation, the
+code Go runs on wasm, so every result matches that code bit for bit on every
+target. Go on amd64 uses assembly for `Exp` and `Log`, and through them `Pow`,
+`Log10`, the hyperbolic functions, `Erf`, `Erfc`, `Gamma`, `Lgamma` and the
+Bessel functions; those results can differ from it in the last bit. `GoBitsDiv`,
+`GoBitsRem` and their 32- and 64-bit forms take the context for Go's divide
+and overflow panics.
+
 A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints `panic: ` and Go's
 runtime message and ends the program with status 2, through `Fail` on the ZX
@@ -2087,6 +2096,11 @@ Array fields in record initializers convert to element-typed literals such as
 `s32.[30, 1]`, padded with zeros to the field length as C does.
 Structs and unions declared inside a function, named or anonymous, convert to
 module records named after the function, such as `c2zi_record_main_item`.
+`static` locals convert to file-private globals named after the function, such
+as `c2zi_static_counter_calls`, and `static const` tables, including records with
+string fields, convert to file-private globals with typed initializers. The
+module startup that zi2c and zi2go emit for such initializers converts back to
+the global's initializer.
 
 The converter recognizes generated string and slice operations, fixed-array
 inputs and results, checked arithmetic and casts, and byte-exact string

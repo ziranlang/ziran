@@ -1,0 +1,2989 @@
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Strings :: #import "go_strings"
+Strconv :: #import "go_strconv"
+Errors :: #import "go_errors"
+
+TextThunk :: #type (gc: *Runtime.GoContext, recv: *void) -> string;
+
+Layouts :: struct {
+    word: s32
+    builder: s32
+    roots: s32
+}
+
+StressRounds :: 40;
+
+failures: s32 = 0;
+layouts: Layouts;
+digit: Runtime.GoFunc(Strings.GoRuneTest);
+dropDigits: Runtime.GoFunc(Strings.GoRuneMap);
+frame: s64 = 0;
+
+Check :: (got: string, expected: string, id: s32) {
+    hex: Text
+    digits := "0123456789abcdef"
+    for index: cast(s64)0..got.count - 1 {
+        VecPush(hex.bytes, digits[got[index] >> 4])
+        VecPush(hex.bytes, digits[got[index] & 15])
+    }
+    if TextView(hex) != expected {
+        failures = id
+        print("case % got [%] want [%]\n", id, TextView(hex), expected)
+    }
+    VecFree(hex.bytes)
+}
+
+Expect :: (condition: bool, id: s32) {
+    if !condition {
+        failures = id
+        print("check % failed\n", id)
+    }
+}
+
+Pin :: (gc: *Runtime.GoContext, slot: s64, value: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), value)
+}
+
+IsDigit :: (gc: *Runtime.GoContext, env: *void, r: s32) -> bool {
+    return r >= 48 && r <= 57
+}
+
+DropDigits :: (gc: *Runtime.GoContext, env: *void, r: s32) -> s32 {
+    if r >= 48 && r <= 57 { return -1 }
+    if r >= 97 && r <= 122 { return r - 32 }
+    return r
+}
+
+MinInt :: () -> s64 {
+    value: s64 = -9223372036854775807
+    return value - 1
+}
+
+MaxUint :: () -> u64 {
+    value: u64 = 0
+    return ~value
+}
+
+Decimal :: (out: *Text, value: s64) {
+    digits: [24]u8
+    at: s64 = 24
+    negative := value < 0
+    magnitude := cast(u64)value
+    if negative { magnitude = ~magnitude + 1 }
+    while true {
+        at -= 1
+        digits[at] = cast(u8)(magnitude % 10) + 48
+        magnitude = magnitude / 10
+        if magnitude == 0 { break }
+    }
+    if negative { VecPush(out.bytes, 45) }
+    for index: at..23 { VecPush(out.bytes, digits[index]) }
+}
+
+Unsigned :: (out: *Text, value: u64) {
+    digits: [24]u8
+    at: s64 = 24
+    magnitude := value
+    while true {
+        at -= 1
+        digits[at] = cast(u8)(magnitude % 10) + 48
+        magnitude = magnitude / 10
+        if magnitude == 0 { break }
+    }
+    for index: at..23 { VecPush(out.bytes, digits[index]) }
+}
+
+S :: (out: *Text, value: string) {
+    BuilderAppend(out.bytes, value)
+}
+
+I :: (out: *Text, value: s64) {
+    Decimal(out, value)
+}
+
+B :: (out: *Text, value: bool) {
+    BuilderAppend(out.bytes, ifx value then "true" else "false")
+}
+
+Sep :: (out: *Text) {
+    VecPush(out.bytes, 31)
+}
+
+L :: (out: *Text, slice: Runtime.GoSlice) {
+    Decimal(out, slice.count)
+    VecPush(out.bytes, 58)
+    items := cast(*string)slice.data
+    for index: cast(s64)0..slice.count - 1 {
+        if index > 0 { VecPush(out.bytes, 30) }
+        BuilderAppend(out.bytes, Values.GoStringAt(cast(*void)*items[index]))
+    }
+    VecPush(out.bytes, 58)
+    Decimal(out, slice.capacity)
+    VecPush(out.bytes, 58)
+    B(out, slice.data == null)
+}
+
+E :: (out: *Text, gc: *Runtime.GoContext, err: Runtime.GoIface) {
+    if err.tab == null {
+        BuilderAppend(out.bytes, "<nil>")
+        return
+    }
+    code := (cast(*TextThunk)(cast(u64)err.tab + cast(u64)size_of(Runtime.GoItab))).*
+    BuilderAppend(out.bytes, code(gc, err.data))
+    VecPush(out.bytes, 29)
+    BuilderAppend(out.bytes, err.tab.type.name)
+}
+
+Cut3 :: (out: *Text, before: string, after: string, found: bool) {
+    S(out, before)
+    Sep(out)
+    S(out, after)
+    Sep(out)
+    B(out, found)
+}
+
+Cut2 :: (out: *Text, rest: string, found: bool) {
+    S(out, rest)
+    Sep(out)
+    B(out, found)
+}
+
+IE :: (out: *Text, gc: *Runtime.GoContext, value: s64, err: Runtime.GoIface) {
+    Decimal(out, value)
+    Sep(out)
+    E(out, gc, err)
+}
+
+UE :: (out: *Text, gc: *Runtime.GoContext, value: u64, err: Runtime.GoIface) {
+    Unsigned(out, value)
+    Sep(out)
+    E(out, gc, err)
+}
+
+BE :: (out: *Text, gc: *Runtime.GoContext, value: bool, err: Runtime.GoIface) {
+    B(out, value)
+    Sep(out)
+    E(out, gc, err)
+}
+
+FE :: (out: *Text, gc: *Runtime.GoContext, value: float64, err: Runtime.GoIface) {
+    Strconv.GoStrconvAppendFloat(*out.bytes, value, 103, -1, 64)
+    Sep(out)
+    E(out, gc, err)
+}
+
+SE :: (out: *Text, gc: *Runtime.GoContext, value: string, err: Runtime.GoIface) {
+    S(out, value)
+    Sep(out)
+    E(out, gc, err)
+}
+
+Args :: (gc: *Runtime.GoContext, count: s64) -> Runtime.GoSlice {
+    data := Runtime.GoNewElements(gc, Values.GoLayoutString(gc), count)
+    Pin(gc, 6, data)
+    return .{data = data, count = count, capacity = count}
+}
+
+ArgSet :: (args: Runtime.GoSlice, index: s64, value: string) {
+    items := cast(*string)args.data
+    items[index] = value
+}
+
+NewBuilder :: (gc: *Runtime.GoContext, slot: s64) -> *Strings.GoBuilder {
+    cell := cast(*Strings.GoBuilder)Runtime.GoNew(gc, layouts.builder)
+    Pin(gc, slot, cast(*void)cell)
+    return cell
+}
+
+BuilderCase1 :: (gc: *Runtime.GoContext, out: *Text) {
+    b := NewBuilder(gc, 7)
+    caps: Text
+    for index: cast(s64)0..39 {
+        unused Strings.GoBuilderWriteString(gc, b, "ab")
+        Decimal(*caps, Strings.GoBuilderCap(b))
+        VecPush(caps.bytes, 44)
+    }
+    Strings.GoBuilderWriteByte(gc, b, 33)
+    unused Strings.GoBuilderWriteRune(gc, b, 19990)
+    unused Strings.GoBuilderWriteRune(gc, b, -1)
+    S(out, Strings.GoBuilderString(b))
+    Sep(out)
+    I(out, Strings.GoBuilderLen(b))
+    Sep(out)
+    S(out, TextView(caps))
+}
+
+BuilderCase2 :: (gc: *Runtime.GoContext, out: *Text) {
+    b := NewBuilder(gc, 7)
+    Strings.GoBuilderGrow(gc, b, 10)
+    first := Strings.GoBuilderCap(b)
+    unused Strings.GoBuilderWriteString(gc, b, "hello world, this is longer")
+    second := Strings.GoBuilderCap(b)
+    saved := Strings.GoBuilderString(b)
+    Pin(gc, 5, Values.GoStringData(saved))
+    Strings.GoBuilderReset(b)
+    unused Strings.GoBuilderWriteString(gc, b, "x")
+    S(out, saved)
+    Sep(out)
+    I(out, first)
+    Sep(out)
+    I(out, second)
+    Sep(out)
+    S(out, Strings.GoBuilderString(b))
+    Sep(out)
+    I(out, Strings.GoBuilderCap(b))
+}
+
+IsSyntax :: (out: *Text, gc: *Runtime.GoContext) {
+    value, err := Strconv.GoStrconvAtoi(gc, "x")
+    Pin(gc, 5, err.data)
+    B(out, Errors.GoErrorsIs(gc, err, Strconv.GoStrconvErrSyntax(gc)) && value == 0)
+}
+
+Case1 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasPrefix("hello", "he"))
+}
+
+Case2 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasSuffix("hello", "he"))
+}
+
+Case3 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContains("hello", "he"))
+}
+
+Case4 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndex("hello", "he"))
+}
+
+Case5 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndex("hello", "he"))
+}
+
+Case6 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCount("hello", "he"))
+}
+
+Case7 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCompare("hello", "he"))
+}
+
+Case8 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("hello", "he"))
+}
+
+Case9 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasPrefix("hello", ""))
+}
+
+Case10 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasSuffix("hello", ""))
+}
+
+Case11 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContains("hello", ""))
+}
+
+Case12 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndex("hello", ""))
+}
+
+Case13 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndex("hello", ""))
+}
+
+Case14 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCount("hello", ""))
+}
+
+Case15 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCompare("hello", ""))
+}
+
+Case16 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("hello", ""))
+}
+
+Case17 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasPrefix("he", "hello"))
+}
+
+Case18 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasSuffix("he", "hello"))
+}
+
+Case19 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContains("he", "hello"))
+}
+
+Case20 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndex("he", "hello"))
+}
+
+Case21 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndex("he", "hello"))
+}
+
+Case22 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCount("he", "hello"))
+}
+
+Case23 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCompare("he", "hello"))
+}
+
+Case24 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("he", "hello"))
+}
+
+Case25 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasPrefix("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case26 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasSuffix("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case27 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContains("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case28 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndex("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case29 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndex("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case30 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCount("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case31 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCompare("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case32 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("h\xc3\xa9llo", "h\xc3\xa9"))
+}
+
+Case33 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasPrefix("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case34 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsHasSuffix("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case35 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContains("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case36 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndex("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case37 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndex("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case38 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCount("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case39 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsCompare("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case40 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("a\xc3\xbfb", "a\xc3\xbf"))
+}
+
+Case41 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("chicken", "kmr"))
+}
+
+Case42 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("chicken", "kmr"))
+}
+
+Case43 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("chicken", "kmr"))
+}
+
+Case44 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("chicken", "kmr"))
+}
+
+Case45 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("chicken", "kmr"))
+}
+
+Case46 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("chicken", "kmr"))
+}
+
+Case47 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("chicken", ""))
+}
+
+Case48 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("chicken", ""))
+}
+
+Case49 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("chicken", ""))
+}
+
+Case50 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("chicken", ""))
+}
+
+Case51 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("chicken", ""))
+}
+
+Case52 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("chicken", ""))
+}
+
+Case53 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case54 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case55 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case56 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case57 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case58 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9ex", "\xe8\xaa\x9e"))
+}
+
+Case59 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case60 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case61 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case62 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case63 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case64 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("a\xc3\xbfb", "\xc3\xbf"))
+}
+
+Case65 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case66 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case67 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case68 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case69 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case70 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("abc\xef\xbf\xbd", "\xc3\xbf"))
+}
+
+Case71 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("x", "\xc3\xbf"))
+}
+
+Case72 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("x", "\xc3\xbf"))
+}
+
+Case73 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("x", "\xc3\xbf"))
+}
+
+Case74 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("x", "\xc3\xbf"))
+}
+
+Case75 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("x", "\xc3\xbf"))
+}
+
+Case76 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("x", "\xc3\xbf"))
+}
+
+Case77 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsAny("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case78 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexAny("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case79 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexAny("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case80 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrim("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case81 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeft("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case82 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRight("\xc3\xbf", "x\xef\xbf\xbd"))
+}
+
+Case83 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("Go", "GO"))
+}
+
+Case84 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("Kelvin", "\xe2\x84\xaaelvin"))
+}
+
+Case85 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("Stra\xc3\x9fe", "STRASSE"))
+}
+
+Case86 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("\xc3\x9f", "\xe1\xba\x9e"))
+}
+
+Case87 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("\xcf\x83\xcf\x82", "\xce\xa3\xce\xa3"))
+}
+
+Case88 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("\xc7\x85", "\xc7\x86"))
+}
+
+Case89 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("abc", "abcd"))
+}
+
+Case90 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("\xef\xac\x85", "\xef\xac\x86"))
+}
+
+Case91 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsEqualFold("\xc3\xbf", "\xc3\xbe"))
+}
+
+Case92 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexRune("chicken", 107))
+}
+
+Case93 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsRune("chicken", 107))
+}
+
+Case94 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexRune("chicken", 100))
+}
+
+Case95 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsRune("chicken", 100))
+}
+
+Case96 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexRune("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e", 35486))
+}
+
+Case97 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsRune("\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e", 35486))
+}
+
+Case98 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexRune("a\xc3\xbfb", 65533))
+}
+
+Case99 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsRune("a\xc3\xbfb", 65533))
+}
+
+Case100 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexRune("ab", 1114111))
+}
+
+Case101 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsRune("ab", 1114111))
+}
+
+Case102 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexByte("golang", 103))
+}
+
+Case103 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexByte("golang", 103))
+}
+
+Case104 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexByte("golang", 120))
+}
+
+Case105 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexByte("golang", 120))
+}
+
+Case106 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexByte("go\xc3\xbf", 195))
+}
+
+Case107 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexByte("go\xc3\xbf", 195))
+}
+
+Case108 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCut("a/b/c", "/")
+    Cut3(out, a, b, c)
+}
+
+Case109 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCutLast("a/b/c", "/")
+    Cut3(out, a, b, c)
+}
+
+Case110 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutPrefix("a/b/c", "/")
+    Cut2(out, a, c)
+}
+
+Case111 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutSuffix("a/b/c", "/")
+    Cut2(out, a, c)
+}
+
+Case112 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimPrefix("a/b/c", "/"))
+}
+
+Case113 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSuffix("a/b/c", "/"))
+}
+
+Case114 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCut("abc", "/")
+    Cut3(out, a, b, c)
+}
+
+Case115 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCutLast("abc", "/")
+    Cut3(out, a, b, c)
+}
+
+Case116 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutPrefix("abc", "/")
+    Cut2(out, a, c)
+}
+
+Case117 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutSuffix("abc", "/")
+    Cut2(out, a, c)
+}
+
+Case118 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimPrefix("abc", "/"))
+}
+
+Case119 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSuffix("abc", "/"))
+}
+
+Case120 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCut("/", "/")
+    Cut3(out, a, b, c)
+}
+
+Case121 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCutLast("/", "/")
+    Cut3(out, a, b, c)
+}
+
+Case122 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutPrefix("/", "/")
+    Cut2(out, a, c)
+}
+
+Case123 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutSuffix("/", "/")
+    Cut2(out, a, c)
+}
+
+Case124 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimPrefix("/", "/"))
+}
+
+Case125 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSuffix("/", "/"))
+}
+
+Case126 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCut("node_modules/x/node_modules/y", "/node_modules/")
+    Cut3(out, a, b, c)
+}
+
+Case127 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCutLast("node_modules/x/node_modules/y", "/node_modules/")
+    Cut3(out, a, b, c)
+}
+
+Case128 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutPrefix("node_modules/x/node_modules/y", "/node_modules/")
+    Cut2(out, a, c)
+}
+
+Case129 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutSuffix("node_modules/x/node_modules/y", "/node_modules/")
+    Cut2(out, a, c)
+}
+
+Case130 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimPrefix("node_modules/x/node_modules/y", "/node_modules/"))
+}
+
+Case131 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSuffix("node_modules/x/node_modules/y", "/node_modules/"))
+}
+
+Case132 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCut("", "")
+    Cut3(out, a, b, c)
+}
+
+Case133 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, b, c := Strings.GoStringsCutLast("", "")
+    Cut3(out, a, b, c)
+}
+
+Case134 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutPrefix("", "")
+    Cut2(out, a, c)
+}
+
+Case135 :: (gc: *Runtime.GoContext, out: *Text) {
+    a, c := Strings.GoStringsCutSuffix("", "")
+    Cut2(out, a, c)
+}
+
+Case136 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimPrefix("", ""))
+}
+
+Case137 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSuffix("", ""))
+}
+
+Case138 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("  hi  "))
+}
+
+Case139 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "  hi  "))
+}
+
+Case140 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("\x09\x0a x \x0d\x0a"))
+}
+
+Case141 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "\x09\x0a x \x0d\x0a"))
+}
+
+Case142 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("\xc2\xa0\xe2\x80\x83x\xe3\x80\x80"))
+}
+
+Case143 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "\xc2\xa0\xe2\x80\x83x\xe3\x80\x80"))
+}
+
+Case144 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("   "))
+}
+
+Case145 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "   "))
+}
+
+Case146 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("x\xc2\x85"))
+}
+
+Case147 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "x\xc2\x85"))
+}
+
+Case148 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("\xc3\xbf "))
+}
+
+Case149 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "\xc3\xbf "))
+}
+
+Case150 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace(""))
+}
+
+Case151 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, ""))
+}
+
+Case152 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimSpace("ab"))
+}
+
+Case153 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsFields(gc, "ab"))
+}
+
+Case154 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeftFunc(gc, "123abc456", digit))
+}
+
+Case155 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRightFunc(gc, "123abc456", digit))
+}
+
+Case156 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimFunc(gc, "123abc456", digit))
+}
+
+Case157 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexFunc(gc, "123abc456", digit))
+}
+
+Case158 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexFunc(gc, "123abc456", digit))
+}
+
+Case159 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsFunc(gc, "123abc456", digit))
+}
+
+Case160 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeftFunc(gc, "abc", digit))
+}
+
+Case161 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRightFunc(gc, "abc", digit))
+}
+
+Case162 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimFunc(gc, "abc", digit))
+}
+
+Case163 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexFunc(gc, "abc", digit))
+}
+
+Case164 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexFunc(gc, "abc", digit))
+}
+
+Case165 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsFunc(gc, "abc", digit))
+}
+
+Case166 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeftFunc(gc, "9", digit))
+}
+
+Case167 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRightFunc(gc, "9", digit))
+}
+
+Case168 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimFunc(gc, "9", digit))
+}
+
+Case169 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexFunc(gc, "9", digit))
+}
+
+Case170 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexFunc(gc, "9", digit))
+}
+
+Case171 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsFunc(gc, "9", digit))
+}
+
+Case172 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeftFunc(gc, "", digit))
+}
+
+Case173 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRightFunc(gc, "", digit))
+}
+
+Case174 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimFunc(gc, "", digit))
+}
+
+Case175 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexFunc(gc, "", digit))
+}
+
+Case176 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexFunc(gc, "", digit))
+}
+
+Case177 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsFunc(gc, "", digit))
+}
+
+Case178 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimLeftFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case179 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimRightFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case180 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsTrimFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case181 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsIndexFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case182 :: (gc: *Runtime.GoContext, out: *Text) {
+    I(out, Strings.GoStringsLastIndexFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case183 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strings.GoStringsContainsFunc(gc, "1\xc3\xbf2", digit))
+}
+
+Case184 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "a,b,c", ",", -1))
+}
+
+Case185 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "a,b,c", ",", 2))
+}
+
+Case186 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "a,b,c", ",", 0))
+}
+
+Case187 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "a,b,c", ",", 10))
+}
+
+Case188 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "abc", "", -1))
+}
+
+Case189 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "\xe6\x97\xa5\xe6\x9c\xac", "", -1))
+}
+
+Case190 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "abc", "", 2))
+}
+
+Case191 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "", ",", -1))
+}
+
+Case192 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, "", "", -1))
+}
+
+Case193 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplitN(gc, ",a,,b,", ",", -1))
+}
+
+Case194 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplit(gc, "a,b,c", ","))
+}
+
+Case195 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsJoin(gc, Strings.GoStringsSplit(gc, "a,b,c", ","), "+"))
+}
+
+Case196 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplit(gc, "a b", " "))
+}
+
+Case197 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsJoin(gc, Strings.GoStringsSplit(gc, "a b", " "), "+"))
+}
+
+Case198 :: (gc: *Runtime.GoContext, out: *Text) {
+    L(out, Strings.GoStringsSplit(gc, "x", "xx"))
+}
+
+Case199 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsJoin(gc, Strings.GoStringsSplit(gc, "x", "xx"), "+"))
+}
+
+Case200 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsRepeat(gc, "ab", 3))
+}
+
+Case201 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsRepeat(gc, "", 5))
+}
+
+Case202 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsRepeat(gc, "x", 0))
+}
+
+Case203 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "oink oink oink", "k", "ky", 2))
+}
+
+Case204 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "oink oink oink", "oink", "moo", -1))
+}
+
+Case205 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "abc", "", "-", -1))
+}
+
+Case206 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "\xe6\x97\xa5\xe6\x9c\xac", "", "|", 2))
+}
+
+Case207 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "aaa", "a", "a", -1))
+}
+
+Case208 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "abc", "x", "y", -1))
+}
+
+Case209 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplace(gc, "abc", "b", "", 0))
+}
+
+Case210 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsReplaceAll(gc, "a.b.c", ".", "::"))
+}
+
+Case211 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "Hello, \xe4\xb8\x96\xe7\x95\x8c"))
+}
+
+Case212 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "Hello, \xe4\xb8\x96\xe7\x95\x8c"))
+}
+
+Case213 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "already lower"))
+}
+
+Case214 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "already lower"))
+}
+
+Case215 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "\xc4\xb0STANBUL"))
+}
+
+Case216 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "\xc4\xb0STANBUL"))
+}
+
+Case217 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "\xce\xa3\xce\x91\xce\xa3"))
+}
+
+Case218 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "\xce\xa3\xce\x91\xce\xa3"))
+}
+
+Case219 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "stra\xc3\x9fe"))
+}
+
+Case220 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "stra\xc3\x9fe"))
+}
+
+Case221 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "\xc7\x85"))
+}
+
+Case222 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "\xc7\x85"))
+}
+
+Case223 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "a\xc3\xbfB"))
+}
+
+Case224 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "a\xc3\xbfB"))
+}
+
+Case225 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "\xe1\xbe\x80 \xef\xac\x80 \xc5\x89 \xc7\xb0"))
+}
+
+Case226 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "\xe1\xbe\x80 \xef\xac\x80 \xc5\x89 \xc7\xb0"))
+}
+
+Case227 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToLower(gc, "\xe1\x82\xa0\xea\x9f\x80"))
+}
+
+Case228 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToUpper(gc, "\xe1\x82\xa0\xea\x9f\x80"))
+}
+
+Case229 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsMap(gc, dropDigits, "a1b2c3"))
+}
+
+Case230 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsMap(gc, dropDigits, "x\xc3\xbfy"))
+}
+
+Case231 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsMap(gc, dropDigits, "keep"))
+}
+
+Case232 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToValidUTF8(gc, "a\xc3\xbf\xc3\xbeb\xc3\xbfc", "?"))
+}
+
+Case233 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToValidUTF8(gc, "ok", "?"))
+}
+
+Case234 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsToValidUTF8(gc, "\xc3\xbf", ""))
+}
+
+Case235 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strings.GoStringsClone(gc, "clone"))
+}
+
+Case236 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 4)
+    ArgSet(args, 0, "'")
+    ArgSet(args, 1, "\\'")
+    ArgSet(args, 2, "\\\"")
+    ArgSet(args, 3, "\"")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "it's \\\"x\\\""))
+}
+
+Case237 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 4)
+    ArgSet(args, 0, "a")
+    ArgSet(args, 1, "1")
+    ArgSet(args, 2, "aa")
+    ArgSet(args, 3, "2")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "aaa"))
+}
+
+Case238 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 2)
+    ArgSet(args, 0, "")
+    ArgSet(args, 1, "X")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "a\xc3\xa9"))
+}
+
+Case239 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 8)
+    ArgSet(args, 0, "[")
+    ArgSet(args, 1, "?")
+    ArgSet(args, 2, "]")
+    ArgSet(args, 3, "?")
+    ArgSet(args, 4, "{")
+    ArgSet(args, 5, "?")
+    ArgSet(args, 6, "}")
+    ArgSet(args, 7, "?")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "[a]{b}"))
+}
+
+Case240 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 4)
+    ArgSet(args, 0, "\x0d\x0a")
+    ArgSet(args, 1, "\x0a")
+    ArgSet(args, 2, "\x0d")
+    ArgSet(args, 3, "\x0a")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "a\x0d\x0ab\x0dc"))
+}
+
+Case241 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 4)
+    ArgSet(args, 0, "a")
+    ArgSet(args, 1, "b")
+    ArgSet(args, 2, "b")
+    ArgSet(args, 3, "a")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), "abba"))
+}
+
+Case242 :: (gc: *Runtime.GoContext, out: *Text) {
+    args := Args(gc, 2)
+    ArgSet(args, 0, "x")
+    ArgSet(args, 1, "y")
+    S(out, Strings.GoReplacerReplace(gc, Strings.GoStringsNewReplacer(gc, args), ""))
+}
+
+Case243 :: (gc: *Runtime.GoContext, out: *Text) {
+    BuilderCase1(gc, out)
+}
+
+Case244 :: (gc: *Runtime.GoContext, out: *Text) {
+    BuilderCase2(gc, out)
+}
+
+Case245 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvItoa(gc, 0))
+}
+
+Case246 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 0, 2))
+}
+
+Case247 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 0, 16))
+}
+
+Case248 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 0, 36))
+}
+
+Case249 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvItoa(gc, -42))
+}
+
+Case250 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, -42, 2))
+}
+
+Case251 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, -42, 16))
+}
+
+Case252 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, -42, 36))
+}
+
+Case253 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvItoa(gc, 9223372036854775807))
+}
+
+Case254 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 9223372036854775807, 2))
+}
+
+Case255 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 9223372036854775807, 16))
+}
+
+Case256 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, 9223372036854775807, 36))
+}
+
+Case257 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvItoa(gc, MinInt()))
+}
+
+Case258 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, MinInt(), 2))
+}
+
+Case259 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, MinInt(), 16))
+}
+
+Case260 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatInt(gc, MinInt(), 36))
+}
+
+Case261 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatUint(gc, MaxUint(), 10))
+}
+
+Case262 :: (gc: *Runtime.GoContext, out: *Text) {
+    S(out, Strconv.GoStrconvFormatUint(gc, 255, 16))
+}
+
+Case263 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "123", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case264 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "-123", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case265 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "+7", 10, 0)
+    IE(out, gc, v, e)
+}
+
+Case266 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "0x1F", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case267 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "0b101", 0, 8)
+    IE(out, gc, v, e)
+}
+
+Case268 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "0o17", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case269 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "017", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case270 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "1_000", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case271 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "1_000", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case272 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "_1", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case273 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "1__0", 0, 64)
+    IE(out, gc, v, e)
+}
+
+Case274 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "128", 10, 8)
+    IE(out, gc, v, e)
+}
+
+Case275 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "-129", 10, 8)
+    IE(out, gc, v, e)
+}
+
+Case276 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "-128", 10, 8)
+    IE(out, gc, v, e)
+}
+
+Case277 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "9223372036854775808", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case278 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "abc", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case279 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case280 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "12", 1, 64)
+    IE(out, gc, v, e)
+}
+
+Case281 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "12", 10, 65)
+    IE(out, gc, v, e)
+}
+
+Case282 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "zz", 36, 64)
+    IE(out, gc, v, e)
+}
+
+Case283 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseInt(gc, "-", 10, 64)
+    IE(out, gc, v, e)
+}
+
+Case284 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "255", 10, 8)
+    UE(out, gc, v, e)
+}
+
+Case285 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "256", 10, 8)
+    UE(out, gc, v, e)
+}
+
+Case286 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "18446744073709551615", 10, 64)
+    UE(out, gc, v, e)
+}
+
+Case287 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "18446744073709551616", 10, 64)
+    UE(out, gc, v, e)
+}
+
+Case288 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "-1", 10, 64)
+    UE(out, gc, v, e)
+}
+
+Case289 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseUint(gc, "0xff", 0, 64)
+    UE(out, gc, v, e)
+}
+
+Case290 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "42")
+    IE(out, gc, v, e)
+}
+
+Case291 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "-42")
+    IE(out, gc, v, e)
+}
+
+Case292 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "+1")
+    IE(out, gc, v, e)
+}
+
+Case293 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "007")
+    IE(out, gc, v, e)
+}
+
+Case294 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "12a")
+    IE(out, gc, v, e)
+}
+
+Case295 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "")
+    IE(out, gc, v, e)
+}
+
+Case296 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "-")
+    IE(out, gc, v, e)
+}
+
+Case297 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "99999999999999999999")
+    IE(out, gc, v, e)
+}
+
+Case298 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "1_000")
+    IE(out, gc, v, e)
+}
+
+Case299 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvAtoi(gc, "123456789012345678")
+    IE(out, gc, v, e)
+}
+
+Case300 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "1")
+    BE(out, gc, v, e)
+}
+
+Case301 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "t")
+    BE(out, gc, v, e)
+}
+
+Case302 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "TRUE")
+    BE(out, gc, v, e)
+}
+
+Case303 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "True")
+    BE(out, gc, v, e)
+}
+
+Case304 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "false")
+    BE(out, gc, v, e)
+}
+
+Case305 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "F")
+    BE(out, gc, v, e)
+}
+
+Case306 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "yes")
+    BE(out, gc, v, e)
+}
+
+Case307 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseBool(gc, "")
+    BE(out, gc, v, e)
+}
+
+Case308 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "3.14159", 64)
+    FE(out, gc, v, e)
+}
+
+Case309 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1e308", 64)
+    FE(out, gc, v, e)
+}
+
+Case310 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1e309", 64)
+    FE(out, gc, v, e)
+}
+
+Case311 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "-1e400", 64)
+    FE(out, gc, v, e)
+}
+
+Case312 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1e-400", 64)
+    FE(out, gc, v, e)
+}
+
+Case313 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "4.9e-324", 64)
+    FE(out, gc, v, e)
+}
+
+Case314 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "2.5e-324", 64)
+    FE(out, gc, v, e)
+}
+
+Case315 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "0.1", 32)
+    FE(out, gc, v, e)
+}
+
+Case316 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "3.4028236e38", 32)
+    FE(out, gc, v, e)
+}
+
+Case317 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1_000.5", 64)
+    FE(out, gc, v, e)
+}
+
+Case318 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1__0", 64)
+    FE(out, gc, v, e)
+}
+
+Case319 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "0x1p-2", 64)
+    FE(out, gc, v, e)
+}
+
+Case320 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "0x1.8p1", 64)
+    FE(out, gc, v, e)
+}
+
+Case321 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "0x1p", 64)
+    FE(out, gc, v, e)
+}
+
+Case322 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "inf", 64)
+    FE(out, gc, v, e)
+}
+
+Case323 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "-Infinity", 64)
+    FE(out, gc, v, e)
+}
+
+Case324 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "+inf", 64)
+    FE(out, gc, v, e)
+}
+
+Case325 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "NaN", 64)
+    FE(out, gc, v, e)
+}
+
+Case326 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "+nan", 64)
+    FE(out, gc, v, e)
+}
+
+Case327 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1.5x", 64)
+    FE(out, gc, v, e)
+}
+
+Case328 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, ".5", 64)
+    FE(out, gc, v, e)
+}
+
+Case329 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "5.", 64)
+    FE(out, gc, v, e)
+}
+
+Case330 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "", 64)
+    FE(out, gc, v, e)
+}
+
+Case331 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1e", 64)
+    FE(out, gc, v, e)
+}
+
+Case332 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "123456789012345678901234567890", 64)
+    FE(out, gc, v, e)
+}
+
+Case333 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "0.000000000000000000000000000000000001", 64)
+    FE(out, gc, v, e)
+}
+
+Case334 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "9007199254740993", 64)
+    FE(out, gc, v, e)
+}
+
+Case335 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1.7976931348623157e308", 64)
+    FE(out, gc, v, e)
+}
+
+Case336 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvParseFloat(gc, "1.7976931348623159e308", 64)
+    FE(out, gc, v, e)
+}
+
+Case337 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"abc\"")
+    SE(out, gc, v, e)
+}
+
+Case338 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"a\\tb\\u00e9\\x41\\101\"")
+    SE(out, gc, v, e)
+}
+
+Case339 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "'x'")
+    SE(out, gc, v, e)
+}
+
+Case340 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "'\\''")
+    SE(out, gc, v, e)
+}
+
+Case341 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "`raw\\n`")
+    SE(out, gc, v, e)
+}
+
+Case342 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "`a\x0db`")
+    SE(out, gc, v, e)
+}
+
+Case343 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"unterminated")
+    SE(out, gc, v, e)
+}
+
+Case344 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"bad\\q\"")
+    SE(out, gc, v, e)
+}
+
+Case345 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "'ab'")
+    SE(out, gc, v, e)
+}
+
+Case346 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"a\"b\"")
+    SE(out, gc, v, e)
+}
+
+Case347 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"\\U0010ffff\"")
+    SE(out, gc, v, e)
+}
+
+Case348 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"\\ud800\"")
+    SE(out, gc, v, e)
+}
+
+Case349 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "''")
+    SE(out, gc, v, e)
+}
+
+Case350 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "x")
+    SE(out, gc, v, e)
+}
+
+Case351 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"\\377\"")
+    SE(out, gc, v, e)
+}
+
+Case352 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"\\400\"")
+    SE(out, gc, v, e)
+}
+
+Case353 :: (gc: *Runtime.GoContext, out: *Text) {
+    v, e := Strconv.GoStrconvUnquote(gc, "\"\xc3\xa9\"")
+    SE(out, gc, v, e)
+}
+
+Case354 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(65))
+}
+
+Case355 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(127))
+}
+
+Case356 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(160))
+}
+
+Case357 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(19990))
+}
+
+Case358 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(55296))
+}
+
+Case359 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(1114111))
+}
+
+Case360 :: (gc: *Runtime.GoContext, out: *Text) {
+    B(out, Strconv.GoStrconvIsPrint(8232))
+}
+
+Case361 :: (gc: *Runtime.GoContext, out: *Text) {
+    IsSyntax(out, gc)
+}
+
+
+Stress :: (gc: *Runtime.GoContext) {
+    Runtime.GoCollectNow(gc)
+    base := Runtime.GoHeapLiveBytes(gc)
+    ballast := Runtime.GoNewElements(gc, layouts.word, 10000)
+    handle := Runtime.GoKeep(gc, ballast)
+    startEpoch := gc.heap.epoch
+    b := NewBuilder(gc, 0)
+    expected: Text
+    for round: cast(s64)0..StressRounds - 1 {
+        Runtime.GoHeapSetPressure(gc, 65536)
+        number := Strconv.GoStrconvItoa(gc, round)
+        Pin(gc, 1, Values.GoStringData(number))
+        Runtime.GoHeapSetPressure(gc, 65536)
+        unused Strings.GoBuilderWriteString(gc, b, number)
+        Strings.GoBuilderWriteByte(gc, b, 44)
+        Decimal(*expected, round)
+        VecPush(expected.bytes, 44)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        parts := Strings.GoStringsSplit(gc, Strings.GoBuilderString(b), ",")
+        Pin(gc, 2, parts.data)
+        Runtime.GoHeapSetPressure(gc, 65536)
+        joined := Strings.GoStringsJoin(gc, parts, ";")
+        Pin(gc, 3, Values.GoStringData(joined))
+        Runtime.GoHeapSetPressure(gc, 65536)
+        back := Strings.GoStringsReplaceAll(gc, joined, ";", ",")
+        Pin(gc, 4, Values.GoStringData(back))
+        Expect(back == TextView(expected) && parts.count == round + 2, 9001)
+        if round > 0 {
+            Runtime.GoHeapSetPressure(gc, 65536)
+            repeated := Strings.GoStringsRepeat(gc, number, 3)
+            Pin(gc, 5, Values.GoStringData(repeated))
+            value, err := Strconv.GoStrconvParseInt(gc, repeated, 10, 64)
+            Expect(err.tab == null && Strconv.GoStrconvItoa(gc, value) == repeated, 9002)
+        }
+    }
+    Expect(gc.heap.epoch >= startEpoch + cast(u64)StressRounds, 9003)
+    VecFree(expected.bytes)
+    for slot: cast(s64)0..7 { Pin(gc, slot, null) }
+    Runtime.GoDrop(gc, handle)
+    Runtime.GoCollectNow(gc)
+    Expect(Runtime.GoHeapLiveBytes(gc) == base, 9004)
+}
+
+main :: () -> s32 {
+    context: Runtime.GoContext
+    gc := *context
+    Runtime.GoContextInit(gc)
+    word := cast(s64)size_of(usize)
+    layouts.word = Runtime.GoLayoutBegin(*gc.registry, 8, 8)
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.word), 1000)
+    probe: Strings.GoBuilder
+    layouts.builder = Runtime.GoLayoutBegin(*gc.registry, cast(s64)size_of(Strings.GoBuilder), word)
+    Runtime.GoLayoutPointer(*gc.registry, layouts.builder, cast(s64)(cast(u64)*probe.addr - cast(u64)*probe))
+    Runtime.GoLayoutPointer(*gc.registry, layouts.builder, cast(s64)(cast(u64)*probe.buf.data - cast(u64)*probe))
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.builder), 1000)
+    layouts.roots = Runtime.GoLayoutBegin(*gc.registry, word * 8, word)
+    for slot: cast(s64)0..7 {
+        Runtime.GoLayoutPointer(*gc.registry, layouts.roots, word * slot)
+    }
+    Expect(Runtime.GoLayoutEnd(*gc.registry, layouts.roots), 1000)
+    digit.code = IsDigit
+    dropDigits.code = DropDigits
+    frame = Runtime.GoFrameOpen(gc, layouts.roots)
+    out: Text
+    VecClear(out.bytes)
+    Case1(gc, *out)
+    Check(TextView(out), "74727565", 1)
+    VecClear(out.bytes)
+    Case2(gc, *out)
+    Check(TextView(out), "66616c7365", 2)
+    VecClear(out.bytes)
+    Case3(gc, *out)
+    Check(TextView(out), "74727565", 3)
+    VecClear(out.bytes)
+    Case4(gc, *out)
+    Check(TextView(out), "30", 4)
+    VecClear(out.bytes)
+    Case5(gc, *out)
+    Check(TextView(out), "30", 5)
+    VecClear(out.bytes)
+    Case6(gc, *out)
+    Check(TextView(out), "31", 6)
+    VecClear(out.bytes)
+    Case7(gc, *out)
+    Check(TextView(out), "31", 7)
+    VecClear(out.bytes)
+    Case8(gc, *out)
+    Check(TextView(out), "66616c7365", 8)
+    VecClear(out.bytes)
+    Case9(gc, *out)
+    Check(TextView(out), "74727565", 9)
+    VecClear(out.bytes)
+    Case10(gc, *out)
+    Check(TextView(out), "74727565", 10)
+    VecClear(out.bytes)
+    Case11(gc, *out)
+    Check(TextView(out), "74727565", 11)
+    VecClear(out.bytes)
+    Case12(gc, *out)
+    Check(TextView(out), "30", 12)
+    VecClear(out.bytes)
+    Case13(gc, *out)
+    Check(TextView(out), "35", 13)
+    VecClear(out.bytes)
+    Case14(gc, *out)
+    Check(TextView(out), "36", 14)
+    VecClear(out.bytes)
+    Case15(gc, *out)
+    Check(TextView(out), "31", 15)
+    VecClear(out.bytes)
+    Case16(gc, *out)
+    Check(TextView(out), "66616c7365", 16)
+    VecClear(out.bytes)
+    Case17(gc, *out)
+    Check(TextView(out), "66616c7365", 17)
+    VecClear(out.bytes)
+    Case18(gc, *out)
+    Check(TextView(out), "66616c7365", 18)
+    VecClear(out.bytes)
+    Case19(gc, *out)
+    Check(TextView(out), "66616c7365", 19)
+    VecClear(out.bytes)
+    Case20(gc, *out)
+    Check(TextView(out), "2d31", 20)
+    VecClear(out.bytes)
+    Case21(gc, *out)
+    Check(TextView(out), "2d31", 21)
+    VecClear(out.bytes)
+    Case22(gc, *out)
+    Check(TextView(out), "30", 22)
+    VecClear(out.bytes)
+    Case23(gc, *out)
+    Check(TextView(out), "2d31", 23)
+    VecClear(out.bytes)
+    Case24(gc, *out)
+    Check(TextView(out), "66616c7365", 24)
+    VecClear(out.bytes)
+    Case25(gc, *out)
+    Check(TextView(out), "74727565", 25)
+    VecClear(out.bytes)
+    Case26(gc, *out)
+    Check(TextView(out), "66616c7365", 26)
+    VecClear(out.bytes)
+    Case27(gc, *out)
+    Check(TextView(out), "74727565", 27)
+    VecClear(out.bytes)
+    Case28(gc, *out)
+    Check(TextView(out), "30", 28)
+    VecClear(out.bytes)
+    Case29(gc, *out)
+    Check(TextView(out), "30", 29)
+    VecClear(out.bytes)
+    Case30(gc, *out)
+    Check(TextView(out), "31", 30)
+    VecClear(out.bytes)
+    Case31(gc, *out)
+    Check(TextView(out), "31", 31)
+    VecClear(out.bytes)
+    Case32(gc, *out)
+    Check(TextView(out), "66616c7365", 32)
+    VecClear(out.bytes)
+    Case33(gc, *out)
+    Check(TextView(out), "74727565", 33)
+    VecClear(out.bytes)
+    Case34(gc, *out)
+    Check(TextView(out), "66616c7365", 34)
+    VecClear(out.bytes)
+    Case35(gc, *out)
+    Check(TextView(out), "74727565", 35)
+    VecClear(out.bytes)
+    Case36(gc, *out)
+    Check(TextView(out), "30", 36)
+    VecClear(out.bytes)
+    Case37(gc, *out)
+    Check(TextView(out), "30", 37)
+    VecClear(out.bytes)
+    Case38(gc, *out)
+    Check(TextView(out), "31", 38)
+    VecClear(out.bytes)
+    Case39(gc, *out)
+    Check(TextView(out), "31", 39)
+    VecClear(out.bytes)
+    Case40(gc, *out)
+    Check(TextView(out), "66616c7365", 40)
+    VecClear(out.bytes)
+    Case41(gc, *out)
+    Check(TextView(out), "74727565", 41)
+    VecClear(out.bytes)
+    Case42(gc, *out)
+    Check(TextView(out), "34", 42)
+    VecClear(out.bytes)
+    Case43(gc, *out)
+    Check(TextView(out), "34", 43)
+    VecClear(out.bytes)
+    Case44(gc, *out)
+    Check(TextView(out), "636869636b656e", 44)
+    VecClear(out.bytes)
+    Case45(gc, *out)
+    Check(TextView(out), "636869636b656e", 45)
+    VecClear(out.bytes)
+    Case46(gc, *out)
+    Check(TextView(out), "636869636b656e", 46)
+    VecClear(out.bytes)
+    Case47(gc, *out)
+    Check(TextView(out), "66616c7365", 47)
+    VecClear(out.bytes)
+    Case48(gc, *out)
+    Check(TextView(out), "2d31", 48)
+    VecClear(out.bytes)
+    Case49(gc, *out)
+    Check(TextView(out), "2d31", 49)
+    VecClear(out.bytes)
+    Case50(gc, *out)
+    Check(TextView(out), "636869636b656e", 50)
+    VecClear(out.bytes)
+    Case51(gc, *out)
+    Check(TextView(out), "636869636b656e", 51)
+    VecClear(out.bytes)
+    Case52(gc, *out)
+    Check(TextView(out), "636869636b656e", 52)
+    VecClear(out.bytes)
+    Case53(gc, *out)
+    Check(TextView(out), "74727565", 53)
+    VecClear(out.bytes)
+    Case54(gc, *out)
+    Check(TextView(out), "36", 54)
+    VecClear(out.bytes)
+    Case55(gc, *out)
+    Check(TextView(out), "36", 55)
+    VecClear(out.bytes)
+    Case56(gc, *out)
+    Check(TextView(out), "e697a5e69cace8aa9e78", 56)
+    VecClear(out.bytes)
+    Case57(gc, *out)
+    Check(TextView(out), "e697a5e69cace8aa9e78", 57)
+    VecClear(out.bytes)
+    Case58(gc, *out)
+    Check(TextView(out), "e697a5e69cace8aa9e78", 58)
+    VecClear(out.bytes)
+    Case59(gc, *out)
+    Check(TextView(out), "74727565", 59)
+    VecClear(out.bytes)
+    Case60(gc, *out)
+    Check(TextView(out), "31", 60)
+    VecClear(out.bytes)
+    Case61(gc, *out)
+    Check(TextView(out), "31", 61)
+    VecClear(out.bytes)
+    Case62(gc, *out)
+    Check(TextView(out), "61c3bf62", 62)
+    VecClear(out.bytes)
+    Case63(gc, *out)
+    Check(TextView(out), "61c3bf62", 63)
+    VecClear(out.bytes)
+    Case64(gc, *out)
+    Check(TextView(out), "61c3bf62", 64)
+    VecClear(out.bytes)
+    Case65(gc, *out)
+    Check(TextView(out), "66616c7365", 65)
+    VecClear(out.bytes)
+    Case66(gc, *out)
+    Check(TextView(out), "2d31", 66)
+    VecClear(out.bytes)
+    Case67(gc, *out)
+    Check(TextView(out), "2d31", 67)
+    VecClear(out.bytes)
+    Case68(gc, *out)
+    Check(TextView(out), "616263efbfbd", 68)
+    VecClear(out.bytes)
+    Case69(gc, *out)
+    Check(TextView(out), "616263efbfbd", 69)
+    VecClear(out.bytes)
+    Case70(gc, *out)
+    Check(TextView(out), "616263efbfbd", 70)
+    VecClear(out.bytes)
+    Case71(gc, *out)
+    Check(TextView(out), "66616c7365", 71)
+    VecClear(out.bytes)
+    Case72(gc, *out)
+    Check(TextView(out), "2d31", 72)
+    VecClear(out.bytes)
+    Case73(gc, *out)
+    Check(TextView(out), "2d31", 73)
+    VecClear(out.bytes)
+    Case74(gc, *out)
+    Check(TextView(out), "78", 74)
+    VecClear(out.bytes)
+    Case75(gc, *out)
+    Check(TextView(out), "78", 75)
+    VecClear(out.bytes)
+    Case76(gc, *out)
+    Check(TextView(out), "78", 76)
+    VecClear(out.bytes)
+    Case77(gc, *out)
+    Check(TextView(out), "66616c7365", 77)
+    VecClear(out.bytes)
+    Case78(gc, *out)
+    Check(TextView(out), "2d31", 78)
+    VecClear(out.bytes)
+    Case79(gc, *out)
+    Check(TextView(out), "2d31", 79)
+    VecClear(out.bytes)
+    Case80(gc, *out)
+    Check(TextView(out), "c3bf", 80)
+    VecClear(out.bytes)
+    Case81(gc, *out)
+    Check(TextView(out), "c3bf", 81)
+    VecClear(out.bytes)
+    Case82(gc, *out)
+    Check(TextView(out), "c3bf", 82)
+    VecClear(out.bytes)
+    Case83(gc, *out)
+    Check(TextView(out), "74727565", 83)
+    VecClear(out.bytes)
+    Case84(gc, *out)
+    Check(TextView(out), "74727565", 84)
+    VecClear(out.bytes)
+    Case85(gc, *out)
+    Check(TextView(out), "66616c7365", 85)
+    VecClear(out.bytes)
+    Case86(gc, *out)
+    Check(TextView(out), "74727565", 86)
+    VecClear(out.bytes)
+    Case87(gc, *out)
+    Check(TextView(out), "74727565", 87)
+    VecClear(out.bytes)
+    Case88(gc, *out)
+    Check(TextView(out), "74727565", 88)
+    VecClear(out.bytes)
+    Case89(gc, *out)
+    Check(TextView(out), "66616c7365", 89)
+    VecClear(out.bytes)
+    Case90(gc, *out)
+    Check(TextView(out), "74727565", 90)
+    VecClear(out.bytes)
+    Case91(gc, *out)
+    Check(TextView(out), "66616c7365", 91)
+    VecClear(out.bytes)
+    Case92(gc, *out)
+    Check(TextView(out), "34", 92)
+    VecClear(out.bytes)
+    Case93(gc, *out)
+    Check(TextView(out), "74727565", 93)
+    VecClear(out.bytes)
+    Case94(gc, *out)
+    Check(TextView(out), "2d31", 94)
+    VecClear(out.bytes)
+    Case95(gc, *out)
+    Check(TextView(out), "66616c7365", 95)
+    VecClear(out.bytes)
+    Case96(gc, *out)
+    Check(TextView(out), "36", 96)
+    VecClear(out.bytes)
+    Case97(gc, *out)
+    Check(TextView(out), "74727565", 97)
+    VecClear(out.bytes)
+    Case98(gc, *out)
+    Check(TextView(out), "2d31", 98)
+    VecClear(out.bytes)
+    Case99(gc, *out)
+    Check(TextView(out), "66616c7365", 99)
+    VecClear(out.bytes)
+    Case100(gc, *out)
+    Check(TextView(out), "2d31", 100)
+    VecClear(out.bytes)
+    Case101(gc, *out)
+    Check(TextView(out), "66616c7365", 101)
+    VecClear(out.bytes)
+    Case102(gc, *out)
+    Check(TextView(out), "30", 102)
+    VecClear(out.bytes)
+    Case103(gc, *out)
+    Check(TextView(out), "35", 103)
+    VecClear(out.bytes)
+    Case104(gc, *out)
+    Check(TextView(out), "2d31", 104)
+    VecClear(out.bytes)
+    Case105(gc, *out)
+    Check(TextView(out), "2d31", 105)
+    VecClear(out.bytes)
+    Case106(gc, *out)
+    Check(TextView(out), "32", 106)
+    VecClear(out.bytes)
+    Case107(gc, *out)
+    Check(TextView(out), "32", 107)
+    VecClear(out.bytes)
+    Case108(gc, *out)
+    Check(TextView(out), "611f622f631f74727565", 108)
+    VecClear(out.bytes)
+    Case109(gc, *out)
+    Check(TextView(out), "612f621f631f74727565", 109)
+    VecClear(out.bytes)
+    Case110(gc, *out)
+    Check(TextView(out), "612f622f631f66616c7365", 110)
+    VecClear(out.bytes)
+    Case111(gc, *out)
+    Check(TextView(out), "612f622f631f66616c7365", 111)
+    VecClear(out.bytes)
+    Case112(gc, *out)
+    Check(TextView(out), "612f622f63", 112)
+    VecClear(out.bytes)
+    Case113(gc, *out)
+    Check(TextView(out), "612f622f63", 113)
+    VecClear(out.bytes)
+    Case114(gc, *out)
+    Check(TextView(out), "6162631f1f66616c7365", 114)
+    VecClear(out.bytes)
+    Case115(gc, *out)
+    Check(TextView(out), "6162631f1f66616c7365", 115)
+    VecClear(out.bytes)
+    Case116(gc, *out)
+    Check(TextView(out), "6162631f66616c7365", 116)
+    VecClear(out.bytes)
+    Case117(gc, *out)
+    Check(TextView(out), "6162631f66616c7365", 117)
+    VecClear(out.bytes)
+    Case118(gc, *out)
+    Check(TextView(out), "616263", 118)
+    VecClear(out.bytes)
+    Case119(gc, *out)
+    Check(TextView(out), "616263", 119)
+    VecClear(out.bytes)
+    Case120(gc, *out)
+    Check(TextView(out), "1f1f74727565", 120)
+    VecClear(out.bytes)
+    Case121(gc, *out)
+    Check(TextView(out), "1f1f74727565", 121)
+    VecClear(out.bytes)
+    Case122(gc, *out)
+    Check(TextView(out), "1f74727565", 122)
+    VecClear(out.bytes)
+    Case123(gc, *out)
+    Check(TextView(out), "1f74727565", 123)
+    VecClear(out.bytes)
+    Case124(gc, *out)
+    Check(TextView(out), "", 124)
+    VecClear(out.bytes)
+    Case125(gc, *out)
+    Check(TextView(out), "", 125)
+    VecClear(out.bytes)
+    Case126(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f781f791f74727565", 126)
+    VecClear(out.bytes)
+    Case127(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f781f791f74727565", 127)
+    VecClear(out.bytes)
+    Case128(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f782f6e6f64655f6d6f64756c65732f791f66616c7365", 128)
+    VecClear(out.bytes)
+    Case129(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f782f6e6f64655f6d6f64756c65732f791f66616c7365", 129)
+    VecClear(out.bytes)
+    Case130(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f782f6e6f64655f6d6f64756c65732f79", 130)
+    VecClear(out.bytes)
+    Case131(gc, *out)
+    Check(TextView(out), "6e6f64655f6d6f64756c65732f782f6e6f64655f6d6f64756c65732f79", 131)
+    VecClear(out.bytes)
+    Case132(gc, *out)
+    Check(TextView(out), "1f1f74727565", 132)
+    VecClear(out.bytes)
+    Case133(gc, *out)
+    Check(TextView(out), "1f1f74727565", 133)
+    VecClear(out.bytes)
+    Case134(gc, *out)
+    Check(TextView(out), "1f74727565", 134)
+    VecClear(out.bytes)
+    Case135(gc, *out)
+    Check(TextView(out), "1f74727565", 135)
+    VecClear(out.bytes)
+    Case136(gc, *out)
+    Check(TextView(out), "", 136)
+    VecClear(out.bytes)
+    Case137(gc, *out)
+    Check(TextView(out), "", 137)
+    VecClear(out.bytes)
+    Case138(gc, *out)
+    Check(TextView(out), "6869", 138)
+    VecClear(out.bytes)
+    Case139(gc, *out)
+    Check(TextView(out), "313a68693a313a66616c7365", 139)
+    VecClear(out.bytes)
+    Case140(gc, *out)
+    Check(TextView(out), "78", 140)
+    VecClear(out.bytes)
+    Case141(gc, *out)
+    Check(TextView(out), "313a783a313a66616c7365", 141)
+    VecClear(out.bytes)
+    Case142(gc, *out)
+    Check(TextView(out), "78", 142)
+    VecClear(out.bytes)
+    Case143(gc, *out)
+    Check(TextView(out), "313a783a313a66616c7365", 143)
+    VecClear(out.bytes)
+    Case144(gc, *out)
+    Check(TextView(out), "", 144)
+    VecClear(out.bytes)
+    Case145(gc, *out)
+    Check(TextView(out), "303a3a303a66616c7365", 145)
+    VecClear(out.bytes)
+    Case146(gc, *out)
+    Check(TextView(out), "78", 146)
+    VecClear(out.bytes)
+    Case147(gc, *out)
+    Check(TextView(out), "313a783a313a66616c7365", 147)
+    VecClear(out.bytes)
+    Case148(gc, *out)
+    Check(TextView(out), "c3bf", 148)
+    VecClear(out.bytes)
+    Case149(gc, *out)
+    Check(TextView(out), "313ac3bf3a313a66616c7365", 149)
+    VecClear(out.bytes)
+    Case150(gc, *out)
+    Check(TextView(out), "", 150)
+    VecClear(out.bytes)
+    Case151(gc, *out)
+    Check(TextView(out), "303a3a303a66616c7365", 151)
+    VecClear(out.bytes)
+    Case152(gc, *out)
+    Check(TextView(out), "6162", 152)
+    VecClear(out.bytes)
+    Case153(gc, *out)
+    Check(TextView(out), "313a61623a313a66616c7365", 153)
+    VecClear(out.bytes)
+    Case154(gc, *out)
+    Check(TextView(out), "616263343536", 154)
+    VecClear(out.bytes)
+    Case155(gc, *out)
+    Check(TextView(out), "313233616263", 155)
+    VecClear(out.bytes)
+    Case156(gc, *out)
+    Check(TextView(out), "616263", 156)
+    VecClear(out.bytes)
+    Case157(gc, *out)
+    Check(TextView(out), "30", 157)
+    VecClear(out.bytes)
+    Case158(gc, *out)
+    Check(TextView(out), "38", 158)
+    VecClear(out.bytes)
+    Case159(gc, *out)
+    Check(TextView(out), "74727565", 159)
+    VecClear(out.bytes)
+    Case160(gc, *out)
+    Check(TextView(out), "616263", 160)
+    VecClear(out.bytes)
+    Case161(gc, *out)
+    Check(TextView(out), "616263", 161)
+    VecClear(out.bytes)
+    Case162(gc, *out)
+    Check(TextView(out), "616263", 162)
+    VecClear(out.bytes)
+    Case163(gc, *out)
+    Check(TextView(out), "2d31", 163)
+    VecClear(out.bytes)
+    Case164(gc, *out)
+    Check(TextView(out), "2d31", 164)
+    VecClear(out.bytes)
+    Case165(gc, *out)
+    Check(TextView(out), "66616c7365", 165)
+    VecClear(out.bytes)
+    Case166(gc, *out)
+    Check(TextView(out), "", 166)
+    VecClear(out.bytes)
+    Case167(gc, *out)
+    Check(TextView(out), "", 167)
+    VecClear(out.bytes)
+    Case168(gc, *out)
+    Check(TextView(out), "", 168)
+    VecClear(out.bytes)
+    Case169(gc, *out)
+    Check(TextView(out), "30", 169)
+    VecClear(out.bytes)
+    Case170(gc, *out)
+    Check(TextView(out), "30", 170)
+    VecClear(out.bytes)
+    Case171(gc, *out)
+    Check(TextView(out), "74727565", 171)
+    VecClear(out.bytes)
+    Case172(gc, *out)
+    Check(TextView(out), "", 172)
+    VecClear(out.bytes)
+    Case173(gc, *out)
+    Check(TextView(out), "", 173)
+    VecClear(out.bytes)
+    Case174(gc, *out)
+    Check(TextView(out), "", 174)
+    VecClear(out.bytes)
+    Case175(gc, *out)
+    Check(TextView(out), "2d31", 175)
+    VecClear(out.bytes)
+    Case176(gc, *out)
+    Check(TextView(out), "2d31", 176)
+    VecClear(out.bytes)
+    Case177(gc, *out)
+    Check(TextView(out), "66616c7365", 177)
+    VecClear(out.bytes)
+    Case178(gc, *out)
+    Check(TextView(out), "c3bf32", 178)
+    VecClear(out.bytes)
+    Case179(gc, *out)
+    Check(TextView(out), "31c3bf", 179)
+    VecClear(out.bytes)
+    Case180(gc, *out)
+    Check(TextView(out), "c3bf", 180)
+    VecClear(out.bytes)
+    Case181(gc, *out)
+    Check(TextView(out), "30", 181)
+    VecClear(out.bytes)
+    Case182(gc, *out)
+    Check(TextView(out), "33", 182)
+    VecClear(out.bytes)
+    Case183(gc, *out)
+    Check(TextView(out), "74727565", 183)
+    VecClear(out.bytes)
+    Case184(gc, *out)
+    Check(TextView(out), "333a611e621e633a333a66616c7365", 184)
+    VecClear(out.bytes)
+    Case185(gc, *out)
+    Check(TextView(out), "323a611e622c633a323a66616c7365", 185)
+    VecClear(out.bytes)
+    Case186(gc, *out)
+    Check(TextView(out), "303a3a303a74727565", 186)
+    VecClear(out.bytes)
+    Case187(gc, *out)
+    Check(TextView(out), "333a611e621e633a363a66616c7365", 187)
+    VecClear(out.bytes)
+    Case188(gc, *out)
+    Check(TextView(out), "333a611e621e633a333a66616c7365", 188)
+    VecClear(out.bytes)
+    Case189(gc, *out)
+    Check(TextView(out), "323ae697a51ee69cac3a323a66616c7365", 189)
+    VecClear(out.bytes)
+    Case190(gc, *out)
+    Check(TextView(out), "323a611e62633a323a66616c7365", 190)
+    VecClear(out.bytes)
+    Case191(gc, *out)
+    Check(TextView(out), "313a3a313a66616c7365", 191)
+    VecClear(out.bytes)
+    Case192(gc, *out)
+    Check(TextView(out), "303a3a303a66616c7365", 192)
+    VecClear(out.bytes)
+    Case193(gc, *out)
+    Check(TextView(out), "353a1e611e1e621e3a353a66616c7365", 193)
+    VecClear(out.bytes)
+    Case194(gc, *out)
+    Check(TextView(out), "333a611e621e633a333a66616c7365", 194)
+    VecClear(out.bytes)
+    Case195(gc, *out)
+    Check(TextView(out), "612b622b63", 195)
+    VecClear(out.bytes)
+    Case196(gc, *out)
+    Check(TextView(out), "323a611e623a323a66616c7365", 196)
+    VecClear(out.bytes)
+    Case197(gc, *out)
+    Check(TextView(out), "612b62", 197)
+    VecClear(out.bytes)
+    Case198(gc, *out)
+    Check(TextView(out), "313a783a313a66616c7365", 198)
+    VecClear(out.bytes)
+    Case199(gc, *out)
+    Check(TextView(out), "78", 199)
+    VecClear(out.bytes)
+    Case200(gc, *out)
+    Check(TextView(out), "616261626162", 200)
+    VecClear(out.bytes)
+    Case201(gc, *out)
+    Check(TextView(out), "", 201)
+    VecClear(out.bytes)
+    Case202(gc, *out)
+    Check(TextView(out), "", 202)
+    VecClear(out.bytes)
+    Case203(gc, *out)
+    Check(TextView(out), "6f696e6b79206f696e6b79206f696e6b", 203)
+    VecClear(out.bytes)
+    Case204(gc, *out)
+    Check(TextView(out), "6d6f6f206d6f6f206d6f6f", 204)
+    VecClear(out.bytes)
+    Case205(gc, *out)
+    Check(TextView(out), "2d612d622d632d", 205)
+    VecClear(out.bytes)
+    Case206(gc, *out)
+    Check(TextView(out), "7ce697a57ce69cac", 206)
+    VecClear(out.bytes)
+    Case207(gc, *out)
+    Check(TextView(out), "616161", 207)
+    VecClear(out.bytes)
+    Case208(gc, *out)
+    Check(TextView(out), "616263", 208)
+    VecClear(out.bytes)
+    Case209(gc, *out)
+    Check(TextView(out), "616263", 209)
+    VecClear(out.bytes)
+    Case210(gc, *out)
+    Check(TextView(out), "613a3a623a3a63", 210)
+    VecClear(out.bytes)
+    Case211(gc, *out)
+    Check(TextView(out), "68656c6c6f2c20e4b896e7958c", 211)
+    VecClear(out.bytes)
+    Case212(gc, *out)
+    Check(TextView(out), "48454c4c4f2c20e4b896e7958c", 212)
+    VecClear(out.bytes)
+    Case213(gc, *out)
+    Check(TextView(out), "616c7265616479206c6f776572", 213)
+    VecClear(out.bytes)
+    Case214(gc, *out)
+    Check(TextView(out), "414c5245414459204c4f574552", 214)
+    VecClear(out.bytes)
+    Case215(gc, *out)
+    Check(TextView(out), "697374616e62756c", 215)
+    VecClear(out.bytes)
+    Case216(gc, *out)
+    Check(TextView(out), "c4b05354414e42554c", 216)
+    VecClear(out.bytes)
+    Case217(gc, *out)
+    Check(TextView(out), "cf83ceb1cf83", 217)
+    VecClear(out.bytes)
+    Case218(gc, *out)
+    Check(TextView(out), "cea3ce91cea3", 218)
+    VecClear(out.bytes)
+    Case219(gc, *out)
+    Check(TextView(out), "73747261c39f65", 219)
+    VecClear(out.bytes)
+    Case220(gc, *out)
+    Check(TextView(out), "53545241c39f45", 220)
+    VecClear(out.bytes)
+    Case221(gc, *out)
+    Check(TextView(out), "c786", 221)
+    VecClear(out.bytes)
+    Case222(gc, *out)
+    Check(TextView(out), "c784", 222)
+    VecClear(out.bytes)
+    Case223(gc, *out)
+    Check(TextView(out), "61c3bf62", 223)
+    VecClear(out.bytes)
+    Case224(gc, *out)
+    Check(TextView(out), "41c5b842", 224)
+    VecClear(out.bytes)
+    Case225(gc, *out)
+    Check(TextView(out), "e1be8020efac8020c58920c7b0", 225)
+    VecClear(out.bytes)
+    Case226(gc, *out)
+    Check(TextView(out), "e1be8820efac8020c58920c7b0", 226)
+    VecClear(out.bytes)
+    Case227(gc, *out)
+    Check(TextView(out), "e2b480ea9f81", 227)
+    VecClear(out.bytes)
+    Case228(gc, *out)
+    Check(TextView(out), "e182a0ea9f80", 228)
+    VecClear(out.bytes)
+    Case229(gc, *out)
+    Check(TextView(out), "414243", 229)
+    VecClear(out.bytes)
+    Case230(gc, *out)
+    Check(TextView(out), "58c3bf59", 230)
+    VecClear(out.bytes)
+    Case231(gc, *out)
+    Check(TextView(out), "4b454550", 231)
+    VecClear(out.bytes)
+    Case232(gc, *out)
+    Check(TextView(out), "61c3bfc3be62c3bf63", 232)
+    VecClear(out.bytes)
+    Case233(gc, *out)
+    Check(TextView(out), "6f6b", 233)
+    VecClear(out.bytes)
+    Case234(gc, *out)
+    Check(TextView(out), "c3bf", 234)
+    VecClear(out.bytes)
+    Case235(gc, *out)
+    Check(TextView(out), "636c6f6e65", 235)
+    VecClear(out.bytes)
+    Case236(gc, *out)
+    Check(TextView(out), "69745c277320227822", 236)
+    VecClear(out.bytes)
+    Case237(gc, *out)
+    Check(TextView(out), "313131", 237)
+    VecClear(out.bytes)
+    Case238(gc, *out)
+    Check(TextView(out), "586158c358a958", 238)
+    VecClear(out.bytes)
+    Case239(gc, *out)
+    Check(TextView(out), "3f613f3f623f", 239)
+    VecClear(out.bytes)
+    Case240(gc, *out)
+    Check(TextView(out), "610a620a63", 240)
+    VecClear(out.bytes)
+    Case241(gc, *out)
+    Check(TextView(out), "62616162", 241)
+    VecClear(out.bytes)
+    Case242(gc, *out)
+    Check(TextView(out), "", 242)
+    VecClear(out.bytes)
+    Case243(gc, *out)
+    Check(TextView(out), "616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616221e4b896efbfbd1f38371f382c382c382c382c31362c31362c31362c31362c33322c33322c33322c33322c33322c33322c33322c33322c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c36342c3132382c3132382c3132382c3132382c3132382c3132382c3132382c3132382c", 243)
+    VecClear(out.bytes)
+    Case244(gc, *out)
+    Check(TextView(out), "68656c6c6f20776f726c642c2074686973206973206c6f6e6765721f31361f33321f781f38", 244)
+    VecClear(out.bytes)
+    Case245(gc, *out)
+    Check(TextView(out), "30", 245)
+    VecClear(out.bytes)
+    Case246(gc, *out)
+    Check(TextView(out), "30", 246)
+    VecClear(out.bytes)
+    Case247(gc, *out)
+    Check(TextView(out), "30", 247)
+    VecClear(out.bytes)
+    Case248(gc, *out)
+    Check(TextView(out), "30", 248)
+    VecClear(out.bytes)
+    Case249(gc, *out)
+    Check(TextView(out), "2d3432", 249)
+    VecClear(out.bytes)
+    Case250(gc, *out)
+    Check(TextView(out), "2d313031303130", 250)
+    VecClear(out.bytes)
+    Case251(gc, *out)
+    Check(TextView(out), "2d3261", 251)
+    VecClear(out.bytes)
+    Case252(gc, *out)
+    Check(TextView(out), "2d3136", 252)
+    VecClear(out.bytes)
+    Case253(gc, *out)
+    Check(TextView(out), "39323233333732303336383534373735383037", 253)
+    VecClear(out.bytes)
+    Case254(gc, *out)
+    Check(TextView(out), "313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131", 254)
+    VecClear(out.bytes)
+    Case255(gc, *out)
+    Check(TextView(out), "37666666666666666666666666666666", 255)
+    VecClear(out.bytes)
+    Case256(gc, *out)
+    Check(TextView(out), "3179327030696a333265386537", 256)
+    VecClear(out.bytes)
+    Case257(gc, *out)
+    Check(TextView(out), "2d39323233333732303336383534373735383038", 257)
+    VecClear(out.bytes)
+    Case258(gc, *out)
+    Check(TextView(out), "2d31303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030", 258)
+    VecClear(out.bytes)
+    Case259(gc, *out)
+    Check(TextView(out), "2d38303030303030303030303030303030", 259)
+    VecClear(out.bytes)
+    Case260(gc, *out)
+    Check(TextView(out), "2d3179327030696a333265386538", 260)
+    VecClear(out.bytes)
+    Case261(gc, *out)
+    Check(TextView(out), "3138343436373434303733373039353531363135", 261)
+    VecClear(out.bytes)
+    Case262(gc, *out)
+    Check(TextView(out), "6666", 262)
+    VecClear(out.bytes)
+    Case263(gc, *out)
+    Check(TextView(out), "3132331f3c6e696c3e", 263)
+    VecClear(out.bytes)
+    Case264(gc, *out)
+    Check(TextView(out), "2d3132331f3c6e696c3e", 264)
+    VecClear(out.bytes)
+    Case265(gc, *out)
+    Check(TextView(out), "371f3c6e696c3e", 265)
+    VecClear(out.bytes)
+    Case266(gc, *out)
+    Check(TextView(out), "33311f3c6e696c3e", 266)
+    VecClear(out.bytes)
+    Case267(gc, *out)
+    Check(TextView(out), "351f3c6e696c3e", 267)
+    VecClear(out.bytes)
+    Case268(gc, *out)
+    Check(TextView(out), "31351f3c6e696c3e", 268)
+    VecClear(out.bytes)
+    Case269(gc, *out)
+    Check(TextView(out), "31351f3c6e696c3e", 269)
+    VecClear(out.bytes)
+    Case270(gc, *out)
+    Check(TextView(out), "313030301f3c6e696c3e", 270)
+    VecClear(out.bytes)
+    Case271(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e672022315f303030223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 271)
+    VecClear(out.bytes)
+    Case272(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e6720225f31223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 272)
+    VecClear(out.bytes)
+    Case273(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e672022315f5f30223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 273)
+    VecClear(out.bytes)
+    Case274(gc, *out)
+    Check(TextView(out), "3132371f737472636f6e762e5061727365496e743a2070617273696e672022313238223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 274)
+    VecClear(out.bytes)
+    Case275(gc, *out)
+    Check(TextView(out), "2d3132381f737472636f6e762e5061727365496e743a2070617273696e6720222d313239223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 275)
+    VecClear(out.bytes)
+    Case276(gc, *out)
+    Check(TextView(out), "2d3132381f3c6e696c3e", 276)
+    VecClear(out.bytes)
+    Case277(gc, *out)
+    Check(TextView(out), "393232333337323033363835343737353830371f737472636f6e762e5061727365496e743a2070617273696e67202239323233333732303336383534373735383038223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 277)
+    VecClear(out.bytes)
+    Case278(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e672022616263223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 278)
+    VecClear(out.bytes)
+    Case279(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e672022223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 279)
+    VecClear(out.bytes)
+    Case280(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e6720223132223a20696e76616c6964206261736520311d2a737472636f6e762e4e756d4572726f72", 280)
+    VecClear(out.bytes)
+    Case281(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e6720223132223a20696e76616c6964206269742073697a652036351d2a737472636f6e762e4e756d4572726f72", 281)
+    VecClear(out.bytes)
+    Case282(gc, *out)
+    Check(TextView(out), "313239351f3c6e696c3e", 282)
+    VecClear(out.bytes)
+    Case283(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365496e743a2070617273696e6720222d223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 283)
+    VecClear(out.bytes)
+    Case284(gc, *out)
+    Check(TextView(out), "3235351f3c6e696c3e", 284)
+    VecClear(out.bytes)
+    Case285(gc, *out)
+    Check(TextView(out), "3235351f737472636f6e762e506172736555696e743a2070617273696e672022323536223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 285)
+    VecClear(out.bytes)
+    Case286(gc, *out)
+    Check(TextView(out), "31383434363734343037333730393535313631351f3c6e696c3e", 286)
+    VecClear(out.bytes)
+    Case287(gc, *out)
+    Check(TextView(out), "31383434363734343037333730393535313631351f737472636f6e762e506172736555696e743a2070617273696e6720223138343436373434303733373039353531363136223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 287)
+    VecClear(out.bytes)
+    Case288(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e506172736555696e743a2070617273696e6720222d31223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 288)
+    VecClear(out.bytes)
+    Case289(gc, *out)
+    Check(TextView(out), "3235351f3c6e696c3e", 289)
+    VecClear(out.bytes)
+    Case290(gc, *out)
+    Check(TextView(out), "34321f3c6e696c3e", 290)
+    VecClear(out.bytes)
+    Case291(gc, *out)
+    Check(TextView(out), "2d34321f3c6e696c3e", 291)
+    VecClear(out.bytes)
+    Case292(gc, *out)
+    Check(TextView(out), "311f3c6e696c3e", 292)
+    VecClear(out.bytes)
+    Case293(gc, *out)
+    Check(TextView(out), "371f3c6e696c3e", 293)
+    VecClear(out.bytes)
+    Case294(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e41746f693a2070617273696e672022313261223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 294)
+    VecClear(out.bytes)
+    Case295(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e41746f693a2070617273696e672022223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 295)
+    VecClear(out.bytes)
+    Case296(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e41746f693a2070617273696e6720222d223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 296)
+    VecClear(out.bytes)
+    Case297(gc, *out)
+    Check(TextView(out), "393232333337323033363835343737353830371f737472636f6e762e41746f693a2070617273696e6720223939393939393939393939393939393939393939223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 297)
+    VecClear(out.bytes)
+    Case298(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e41746f693a2070617273696e672022315f303030223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 298)
+    VecClear(out.bytes)
+    Case299(gc, *out)
+    Check(TextView(out), "3132333435363738393031323334353637381f3c6e696c3e", 299)
+    VecClear(out.bytes)
+    Case300(gc, *out)
+    Check(TextView(out), "747275651f3c6e696c3e", 300)
+    VecClear(out.bytes)
+    Case301(gc, *out)
+    Check(TextView(out), "747275651f3c6e696c3e", 301)
+    VecClear(out.bytes)
+    Case302(gc, *out)
+    Check(TextView(out), "747275651f3c6e696c3e", 302)
+    VecClear(out.bytes)
+    Case303(gc, *out)
+    Check(TextView(out), "747275651f3c6e696c3e", 303)
+    VecClear(out.bytes)
+    Case304(gc, *out)
+    Check(TextView(out), "66616c73651f3c6e696c3e", 304)
+    VecClear(out.bytes)
+    Case305(gc, *out)
+    Check(TextView(out), "66616c73651f3c6e696c3e", 305)
+    VecClear(out.bytes)
+    Case306(gc, *out)
+    Check(TextView(out), "66616c73651f737472636f6e762e5061727365426f6f6c3a2070617273696e672022796573223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 306)
+    VecClear(out.bytes)
+    Case307(gc, *out)
+    Check(TextView(out), "66616c73651f737472636f6e762e5061727365426f6f6c3a2070617273696e672022223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 307)
+    VecClear(out.bytes)
+    Case308(gc, *out)
+    Check(TextView(out), "332e31343135391f3c6e696c3e", 308)
+    VecClear(out.bytes)
+    Case309(gc, *out)
+    Check(TextView(out), "31652b3330381f3c6e696c3e", 309)
+    VecClear(out.bytes)
+    Case310(gc, *out)
+    Check(TextView(out), "2b496e661f737472636f6e762e5061727365466c6f61743a2070617273696e6720223165333039223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 310)
+    VecClear(out.bytes)
+    Case311(gc, *out)
+    Check(TextView(out), "2d496e661f737472636f6e762e5061727365466c6f61743a2070617273696e6720222d3165343030223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 311)
+    VecClear(out.bytes)
+    Case312(gc, *out)
+    Check(TextView(out), "301f3c6e696c3e", 312)
+    VecClear(out.bytes)
+    Case313(gc, *out)
+    Check(TextView(out), "35652d3332341f3c6e696c3e", 313)
+    VecClear(out.bytes)
+    Case314(gc, *out)
+    Check(TextView(out), "35652d3332341f3c6e696c3e", 314)
+    VecClear(out.bytes)
+    Case315(gc, *out)
+    Check(TextView(out), "302e31303030303030303134393031313631321f3c6e696c3e", 315)
+    VecClear(out.bytes)
+    Case316(gc, *out)
+    Check(TextView(out), "2b496e661f737472636f6e762e5061727365466c6f61743a2070617273696e672022332e34303238323336653338223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 316)
+    VecClear(out.bytes)
+    Case317(gc, *out)
+    Check(TextView(out), "313030302e351f3c6e696c3e", 317)
+    VecClear(out.bytes)
+    Case318(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e672022315f5f30223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 318)
+    VecClear(out.bytes)
+    Case319(gc, *out)
+    Check(TextView(out), "302e32351f3c6e696c3e", 319)
+    VecClear(out.bytes)
+    Case320(gc, *out)
+    Check(TextView(out), "331f3c6e696c3e", 320)
+    VecClear(out.bytes)
+    Case321(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e67202230783170223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 321)
+    VecClear(out.bytes)
+    Case322(gc, *out)
+    Check(TextView(out), "2b496e661f3c6e696c3e", 322)
+    VecClear(out.bytes)
+    Case323(gc, *out)
+    Check(TextView(out), "2d496e661f3c6e696c3e", 323)
+    VecClear(out.bytes)
+    Case324(gc, *out)
+    Check(TextView(out), "2b496e661f3c6e696c3e", 324)
+    VecClear(out.bytes)
+    Case325(gc, *out)
+    Check(TextView(out), "4e614e1f3c6e696c3e", 325)
+    VecClear(out.bytes)
+    Case326(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e6720222b6e616e223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 326)
+    VecClear(out.bytes)
+    Case327(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e672022312e3578223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 327)
+    VecClear(out.bytes)
+    Case328(gc, *out)
+    Check(TextView(out), "302e351f3c6e696c3e", 328)
+    VecClear(out.bytes)
+    Case329(gc, *out)
+    Check(TextView(out), "351f3c6e696c3e", 329)
+    VecClear(out.bytes)
+    Case330(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e672022223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 330)
+    VecClear(out.bytes)
+    Case331(gc, *out)
+    Check(TextView(out), "301f737472636f6e762e5061727365466c6f61743a2070617273696e6720223165223a20696e76616c69642073796e7461781d2a737472636f6e762e4e756d4572726f72", 331)
+    VecClear(out.bytes)
+    Case332(gc, *out)
+    Check(TextView(out), "312e32333435363738393031323334353638652b32391f3c6e696c3e", 332)
+    VecClear(out.bytes)
+    Case333(gc, *out)
+    Check(TextView(out), "31652d33361f3c6e696c3e", 333)
+    VecClear(out.bytes)
+    Case334(gc, *out)
+    Check(TextView(out), "392e303037313939323534373430393932652b31351f3c6e696c3e", 334)
+    VecClear(out.bytes)
+    Case335(gc, *out)
+    Check(TextView(out), "312e37393736393331333438363233313537652b3330381f3c6e696c3e", 335)
+    VecClear(out.bytes)
+    Case336(gc, *out)
+    Check(TextView(out), "2b496e661f737472636f6e762e5061727365466c6f61743a2070617273696e672022312e3739373639333133343836323331353965333038223a2076616c7565206f7574206f662072616e67651d2a737472636f6e762e4e756d4572726f72", 336)
+    VecClear(out.bytes)
+    Case337(gc, *out)
+    Check(TextView(out), "6162631f3c6e696c3e", 337)
+    VecClear(out.bytes)
+    Case338(gc, *out)
+    Check(TextView(out), "610962c3a941411f3c6e696c3e", 338)
+    VecClear(out.bytes)
+    Case339(gc, *out)
+    Check(TextView(out), "781f3c6e696c3e", 339)
+    VecClear(out.bytes)
+    Case340(gc, *out)
+    Check(TextView(out), "271f3c6e696c3e", 340)
+    VecClear(out.bytes)
+    Case341(gc, *out)
+    Check(TextView(out), "7261775c6e1f3c6e696c3e", 341)
+    VecClear(out.bytes)
+    Case342(gc, *out)
+    Check(TextView(out), "61621f3c6e696c3e", 342)
+    VecClear(out.bytes)
+    Case343(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 343)
+    VecClear(out.bytes)
+    Case344(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 344)
+    VecClear(out.bytes)
+    Case345(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 345)
+    VecClear(out.bytes)
+    Case346(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 346)
+    VecClear(out.bytes)
+    Case347(gc, *out)
+    Check(TextView(out), "f48fbfbf1f3c6e696c3e", 347)
+    VecClear(out.bytes)
+    Case348(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 348)
+    VecClear(out.bytes)
+    Case349(gc, *out)
+    Check(TextView(out), "1f3c6e696c3e", 349)
+    VecClear(out.bytes)
+    Case350(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 350)
+    VecClear(out.bytes)
+    Case351(gc, *out)
+    Check(TextView(out), "ff1f3c6e696c3e", 351)
+    VecClear(out.bytes)
+    Case352(gc, *out)
+    Check(TextView(out), "1f696e76616c69642073796e7461781d2a6572726f72732e6572726f72537472696e67", 352)
+    VecClear(out.bytes)
+    Case353(gc, *out)
+    Check(TextView(out), "c3a91f3c6e696c3e", 353)
+    VecClear(out.bytes)
+    Case354(gc, *out)
+    Check(TextView(out), "74727565", 354)
+    VecClear(out.bytes)
+    Case355(gc, *out)
+    Check(TextView(out), "66616c7365", 355)
+    VecClear(out.bytes)
+    Case356(gc, *out)
+    Check(TextView(out), "66616c7365", 356)
+    VecClear(out.bytes)
+    Case357(gc, *out)
+    Check(TextView(out), "74727565", 357)
+    VecClear(out.bytes)
+    Case358(gc, *out)
+    Check(TextView(out), "66616c7365", 358)
+    VecClear(out.bytes)
+    Case359(gc, *out)
+    Check(TextView(out), "66616c7365", 359)
+    VecClear(out.bytes)
+    Case360(gc, *out)
+    Check(TextView(out), "66616c7365", 360)
+    VecClear(out.bytes)
+    Case361(gc, *out)
+    Check(TextView(out), "74727565", 361)
+    VecFree(out.bytes)
+    Runtime.GoFrameClose(gc, frame)
+    frame = Runtime.GoFrameOpen(gc, layouts.roots)
+    Stress(gc)
+    Runtime.GoFrameClose(gc, frame)
+    Runtime.GoContextEnd(gc)
+    return failures
+}

@@ -447,6 +447,7 @@ CConvert :: (c: *CTranslation) {
     while declaration >= 0 && c.diagnostic.code == "" {
         c.declaration = declaration
         CDeclarationSource(c, declaration, source)
+        CMarkDeclaration(c, declaration)
         if COwnTypeDeclaration(c, declaration) {
             kind := CNodeKind(c, declaration)
             if kind == "FunctionDecl" {

@@ -506,11 +506,21 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
     S15FlagClear(cast(*void)(*(diagnostic_diagnostic_lock)))
 }
 
+#scope_file
+ConvertedSourceSpan :: (span: IR.ZirSourceSpan) -> IR.ZirSourceSpan #foreign compiler "ConvertedSourceSpan";
+
 #scope_export
 #program_export "S15DiagnosticMessage"
 S15DiagnosticMessage :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.DiagnosticDetails, message: *u8, length: s32) {
     buffers: *DiagnosticVBuffers = alloc_buffers()
-    report(span, severity, code, details, message, length, buffers)
+    mapped := ConvertedSourceSpan(span)
+    authored: Check.DiagnosticDetails
+    if details != null && mapped.file != span.file {
+        authored = details[0]
+        authored.document = null
+        details = *authored
+    }
+    report(mapped, severity, code, details, message, length, buffers)
     free(cast(*void)(buffers))
 }
 

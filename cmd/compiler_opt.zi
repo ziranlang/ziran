@@ -1672,6 +1672,14 @@ SameOrigin :: (left: LirOrigin, right: LirOrigin) -> bool {
         left.end == right.end && left.parent == right.parent
 }
 
+OriginHash :: (origin: LirOrigin) -> u64 {
+    fields: [8]s64 = .[cast(s64)origin.file, cast(s64)origin.line, cast(s64)origin.column, cast(s64)origin.end_line,
+        cast(s64)origin.end_column, origin.begin, origin.end, cast(s64)origin.parent]
+    hash: u64 = 14695981039346656037
+    for field: fields { hash = (hash ^ cast(u64)field) * 1099511628211 }
+    return hash ^ (hash >> 29)
+}
+
 CompactPass :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits) -> bool {
     state.counters.compact.runs += 1
     program := LirReadProgram(*owner.storage)
@@ -1805,20 +1813,25 @@ CompactPass :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits) -> boo
     state.counters.compact.types += program.types.count - cast(s64)type_count
     program.types = program.types[:type_count]
 
-    if !Scratch(state, program.origins.count, 53) {
+    if !Scratch(state, program.origins.count, 69) {
         VecFree(constant_used); VecFree(constant_map); VecFree(type_used); VecFree(type_map)
         return false
     }
     origin_used: Vec(u8)
     origin_map: Vec(s32)
     origins: Vec(LirOrigin)
+    origin_slots: Vec(s32)
+    slot_count: s64 = 16
+    while slot_count < program.origins.count * 2 { slot_count *= 2 }
     if !VecResizeBounded(origin_used, program.origins.count, program.origins.count) ||
         !VecResizeBounded(origin_map, program.origins.count, program.origins.count) ||
-        !VecResizeBounded(origins, program.origins.count, program.origins.count) {
+        !VecResizeBounded(origins, program.origins.count, program.origins.count) ||
+        !VecResizeBounded(origin_slots, slot_count, slot_count) {
         VecFree(constant_used); VecFree(constant_map); VecFree(type_used); VecFree(type_map)
-        VecFree(origin_used); VecFree(origin_map); VecFree(origins)
+        VecFree(origin_used); VecFree(origin_map); VecFree(origins); VecFree(origin_slots)
         return Fail(state, .Allocation)
     }
+    slot_mask := cast(u64)(slot_count - 1)
     for origin: 0..program.origins.count - 1 { origin_map[origin] = -2 }
     for function: program.functions {
         if function.origin != LirNoId { origin_used[function.origin] = 1 }
@@ -1849,13 +1862,16 @@ CompactPass :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits) -> boo
             if origin.parent != LirNoId && origin_map[origin.parent] < 0 { continue }
             if origin.parent != LirNoId { origin.parent = origin_map[origin.parent] }
             canonical: s32 = LirNoId
-            for at: 0..origin_count - 1 {
-                if SameOrigin(origins[at], origin) { canonical = cast(s32)at; break }
+            slot := cast(s64)(OriginHash(origin) & slot_mask)
+            while origin_slots[slot] != 0 {
+                if SameOrigin(origins[origin_slots[slot] - 1], origin) { canonical = origin_slots[slot] - 1; break }
+                slot = cast(s64)(cast(u64)(slot + 1) & slot_mask)
             }
             if canonical == LirNoId {
                 canonical = origin_count
                 origins[origin_count] = origin
                 origin_count += 1
+                origin_slots[slot] = origin_count
             }
             origin_map[old] = canonical
             resolved += 1
@@ -1863,7 +1879,7 @@ CompactPass :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits) -> boo
         }
         if !progress {
             VecFree(constant_used); VecFree(constant_map); VecFree(type_used); VecFree(type_map)
-            VecFree(origin_used); VecFree(origin_map); VecFree(origins)
+            VecFree(origin_used); VecFree(origin_map); VecFree(origins); VecFree(origin_slots)
             return Fail(state, .VerifyPass)
         }
     }
@@ -1885,7 +1901,7 @@ CompactPass :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits) -> boo
     program.origins = origins[:origin_count]
 
     VecFree(constant_used); VecFree(constant_map); VecFree(type_used); VecFree(type_map)
-    VecFree(origin_used); VecFree(origin_map)
+    VecFree(origin_used); VecFree(origin_map); VecFree(origin_slots)
     if !VerifyPass(state, program, limits) { VecFree(origins); return false }
     result := CloneProgram(state, program, limits, *owner.storage)
     VecFree(origins)

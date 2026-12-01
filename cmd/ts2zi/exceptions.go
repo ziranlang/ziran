@@ -508,6 +508,9 @@ func (l *lowerer) route(source *ast.Node, kind pendingKind, value, site string) 
 		phase = 1
 	}
 	r.routed[phase][kind] = true
+	if kind == pendingThrow && l.classCompletionFrame() {
+		value = l.closureFrameValue(source, value)
+	}
 	l.line(source, r.pending+" = "+l.pending(kind, value, site, len(l.steps)-1))
 	l.line(source, "break "+r.label)
 	return true
@@ -550,6 +553,10 @@ func (l *lowerer) returnPending(source *ast.Node) {
 	for _, text := range l.handler.returns {
 		l.line(source, text)
 	}
+	if plan := l.activeClassConstructor(); plan != nil {
+		l.finishClassConstructor(source, plan)
+	}
+	l.line(source, "return")
 }
 
 func (l *lowerer) completionGuard(source *ast.Node, value string) string {
@@ -584,7 +591,7 @@ func (l *lowerer) throwStatement(node *ast.Node) {
 		l.fail(value, "lower.exceptions.thrown_value", "thrown "+l.check.TypeToString(l.check.GetTypeAtLocation(value))+" has no checked value representation")
 		return
 	}
-	if !l.scalarCarrier(value) {
+	if !l.classCompletionFrame() && !l.scalarCarrier(value) {
 		l.fail(value, "lower.exceptions.managed_value", "a thrown value whose carrier may hold a managed reference requires rooted pending completions")
 		return
 	}
@@ -614,14 +621,19 @@ func (l *lowerer) routeReturn(node *ast.Node) bool {
 	if l.handler == nil || l.intercepting(pendingReturn) == nil {
 		return false
 	}
-	if l.managedValueType(l.result) {
+	rootedResult := l.classCompletionFrame() && l.handler.slotValue != nil
+	if !rootedResult && l.managedValueType(l.result) {
 		l.fail(node, "lower.exceptions.managed_value", "returning a managed reference through finally requires a rooted result slot")
 		return true
 	}
 	if value := node.Expression(); value != nil {
 		l.handler.slot = true
 		if l.handler.slotValue != nil {
-			l.line(node, "__ts_result = "+l.handler.slotValue(value))
+			text := l.handler.slotValue(value)
+			if rootedResult {
+				text = l.closureFrameValue(value, text)
+			}
+			l.line(node, "__ts_result = "+text)
 		} else {
 			l.line(node, "__ts_result = "+l.valueFor(value, l.result))
 		}
@@ -672,7 +684,7 @@ func (l *lowerer) mayThrow(node *ast.Node) bool {
 		if found || ast.IsFunctionLike(child) {
 			return found
 		}
-		if child.Kind == ast.KindThrowStatement ||
+		if child.Kind == ast.KindThrowStatement || len(l.classes) != 0 && l.classOperation(child) ||
 			child.Kind == ast.KindCallExpression && (l.throwingCallee(child) != nil || l.selectedThrowingCall(child)) {
 			found = true
 			return true

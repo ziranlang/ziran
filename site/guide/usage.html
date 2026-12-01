@@ -1208,6 +1208,14 @@ itself. <code>std/go_errors</code> adds <code>GoErrorsUnwrap</code>, <code>GoErr
 <code>GoErrorsAsType</code> and <code>GoErrorsJoin</code> with Go's rules for <code>Is</code>, <code>As</code> and
 <code>Unwrap</code> methods; <code>Unwrap() []error</code> returns a <code>GoSlice</code> of data, length and
 capacity.</p>
+<p><code>std/go_strings</code> and <code>std/go_strconv</code> carry the parts of Go's <code>strings</code> and
+<code>strconv</code> that converted code calls, with Go's names behind a <code>GoStrings</code> or
+<code>GoStrconv</code> prefix: searching, cutting, trimming, splitting into a <code>GoSlice</code>,
+joining, replacing, case mapping with Go's per-rune rules, <code>Replacer</code>, integer
+and float formatting and parsing with <code>*strconv.NumError</code> results, <code>Unquote</code>
+and <code>IsPrint</code>. A <code>GoBuilder</code> is a zero-ready <code>strings.Builder</code> that grows as
+Go's appends do and hands out its contents without copying; keep it in rooted
+storage, since growth allocates.</p>
 <p>A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints <code>panic:</code> and Go's
 runtime message and ends the program with status 2, through <code>Fail</code> on the ZX
@@ -1636,6 +1644,15 @@ the converter has them. It then runs <code>ziran check --publish-to OUTPUT</code
 them and renames the stage onto OUTPUT. OUTPUT must not exist yet. Publication
 reports <code>convert.output.exists</code>, <code>convert.receipt</code>, <code>convert.check</code> and
 <code>convert.output.publish</code>.</p>
+<p>Each converter also writes a <code>sources.map</code> (version 3) that records, for every
+generated line, the authored file, line and column: the TypeScript node for
+<code>ts2zi</code>, the enclosing Go declaration or statement for <code>go2zi</code>, and the C
+declaration for <code>c2zi</code>, including declarations from a sibling header. With
+<code>ZIRAN_CONVERTED_SOURCES</code> naming that file, <code>ziran check</code> and the other tools
+report diagnostics and law evidence at the authored position. Only <code>ts2zi</code>
+modules take the authored path as their import identity; <code>go2zi</code> and <code>c2zi</code>
+modules keep their generated paths for imports and package ownership. Maps from
+earlier versions are rejected as <code>module.converted_manifest</code>.</p>
 <h2 id="convert-go-source-to-ziran">Convert Go source to Ziran</h2>
 <p>Build <code>go2zi</code> with <code>make go2zi</code> or install it with <code>make install-go2zi</code> after
 <code>make install-user</code>. Building the converter requires Go 1.22 or newer. Keep

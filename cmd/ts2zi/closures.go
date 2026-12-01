@@ -16,14 +16,17 @@ type captureField struct {
 }
 
 type closurePlan struct {
-	node         *ast.Node
-	id           int
-	env          string
-	entry        string
-	emittedEntry string
-	fields       []captureField
-	valueUsed    bool
-	slots        int
+	node             *ast.Node
+	id               int
+	env              string
+	entry            string
+	emittedEntry     string
+	fields           []captureField
+	valueUsed        bool
+	slots            int
+	classConstructor *classPlan
+	classMethod      *classPlan
+	classFields      *classPlan
 }
 
 type closureScope struct {
@@ -80,8 +83,10 @@ func (l *lowerer) functionValueType(typ *checker.Type) bool {
 
 func closureFunctionNode(node *ast.Node) bool {
 	switch node.Kind {
-	case ast.KindFunctionDeclaration, ast.KindArrowFunction, ast.KindFunctionExpression:
+	case ast.KindFunctionDeclaration, ast.KindArrowFunction, ast.KindFunctionExpression, ast.KindConstructor:
 		return true
+	case ast.KindMethodDeclaration:
+		return node.Parent != nil && (node.Parent.Kind == ast.KindClassDeclaration || node.Parent.Kind == ast.KindClassExpression)
 	}
 	return false
 }
@@ -131,14 +136,11 @@ func (l *lowerer) closureScopeOf(node *ast.Node) *closureScope {
 
 func (l *lowerer) registerClosureBindings(node *ast.Node, scope *closureScope) {
 	var inner *closureScope
-	switch node.Kind {
-	case ast.KindFunctionDeclaration, ast.KindArrowFunction, ast.KindFunctionExpression:
-		plan := &closurePlan{node: node, id: l.closurePlansCount, env: fmt.Sprintf("__ts_env_%d", l.closurePlansCount), entry: fmt.Sprintf("__ts_entry_%d", l.closurePlansCount)}
+	switch {
+	case closureFunctionNode(node):
+		inner = l.newClosureScope(node)
+		plan := inner.plan
 		plan.valueUsed = node.Kind != ast.KindFunctionDeclaration || node.Parent == nil || node.Parent.Kind != ast.KindSourceFile
-		l.closurePlansCount++
-		l.closurePlans[node] = plan
-		inner = &closureScope{plan: plan, cells: make(map[*ast.Symbol]*bindingCell)}
-		l.closureScopes[node] = inner
 		if node.Kind == ast.KindFunctionDeclaration && node.Name() != nil {
 			if symbol := l.check.GetSymbolAtLocation(node.Name()); symbol != nil {
 				l.symbolClosures[symbol] = scope
@@ -152,7 +154,19 @@ func (l *lowerer) registerClosureBindings(node *ast.Node, scope *closureScope) {
 				l.symbolClosures[symbol] = inner
 			}
 		}
-	case ast.KindVariableDeclaration:
+	case node.Kind == ast.KindPropertyDeclaration && node.Parent != nil &&
+		(node.Parent.Kind == ast.KindClassDeclaration || node.Parent.Kind == ast.KindClassExpression):
+		for _, member := range node.Parent.Members() {
+			if member.Kind == ast.KindPropertyDeclaration {
+				inner = l.closureScopes[member]
+				break
+			}
+		}
+		if inner == nil {
+			inner = l.newClosureScope(node)
+		}
+		l.closureScopes[node] = inner
+	case node.Kind == ast.KindVariableDeclaration:
 		if symbol := l.check.GetSymbolAtLocation(node.Name()); symbol != nil {
 			l.symbolClosures[symbol] = scope
 		}
@@ -164,6 +178,16 @@ func (l *lowerer) registerClosureBindings(node *ast.Node, scope *closureScope) {
 		l.registerClosureBindings(child, inner)
 		return false
 	})
+}
+
+func (l *lowerer) newClosureScope(node *ast.Node) *closureScope {
+	id := l.closurePlansCount
+	plan := &closurePlan{node: node, id: id, env: fmt.Sprintf("__ts_env_%d", id), entry: fmt.Sprintf("__ts_entry_%d", id)}
+	l.closurePlansCount++
+	l.closurePlans[node] = plan
+	scope := &closureScope{plan: plan, cells: make(map[*ast.Symbol]*bindingCell)}
+	l.closureScopes[node] = scope
+	return scope
 }
 
 func (l *lowerer) walkAssignedSymbols(node *ast.Node) {
@@ -589,7 +613,11 @@ func (l *lowerer) emitClosureParameter(parameter *ast.Node, index int) {
 	storage := l.declaredType(symbol)
 	binding := l.capturedBinding(symbol)
 	if binding != nil && binding.cell {
-		l.closureCellAlloc(binding, parameter, l.closureArgumentValueFromFrame(parameter, index), true)
+		value := l.closureArgumentValueFromFrame(parameter, index)
+		if l.activeClassConstructor() != nil || l.activeClassReceiverEntry() {
+			value = fmt.Sprintf("frame.arguments[%d]", index)
+		}
+		l.closureCellAlloc(binding, parameter, value, true)
 		return
 	}
 	if l.functionValueType(storage) {
@@ -653,29 +681,41 @@ func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool)
 	l.closureDefer = false
 	l.closureEntry = plan
 	decl := plan.node
-	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(decl))
-	if len(plan.fields) != 0 {
+	l.result = nil
+	if plan.classFields == nil {
+		l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(decl))
+	}
+	if plan.classConstructor != nil {
+		l.emitClassConstructorStart(plan.classConstructor)
+	} else if len(plan.fields) != 0 {
 		l.line(decl, "__ts_env := cast(*"+plan.env+")frame.callee.environment")
 	}
-	for index, parameter := range decl.Parameters() {
-		l.emitClosureParameter(parameter, index)
-	}
-	body := decl.Body()
-	if body != nil && body.Kind == ast.KindBlock {
-		l.closureFunctionPrologue(body)
-		l.beginEntryHandler(decl, "<<output", "return", l.scalarOperation("Value"), l.closureArgumentValue,
-			[]string{"output.value = __ts_result", "output.kind = .Normal", "return"})
-		for _, statement := range body.Statements() {
-			l.statement(statement)
+	if plan.classFields != nil {
+		l.emitInstanceFields(plan.classFields)
+	} else {
+		for index, parameter := range decl.Parameters() {
+			l.emitClosureParameter(parameter, index)
 		}
-		l.endHandler(decl)
-	} else if body != nil {
-		l.closureReturnStatement(body, body)
+		body := decl.Body()
+		if body != nil && body.Kind == ast.KindBlock {
+			l.closureFunctionPrologue(body)
+			l.beginEntryHandler(decl, "<<output", "return", l.scalarOperation("Value"), l.closureArgumentValue,
+				[]string{"output.value = __ts_result", "output.kind = .Normal"})
+			for _, statement := range body.Statements() {
+				l.statement(statement)
+			}
+			l.endHandler(decl)
+		} else if body != nil {
+			l.closureReturnStatement(body, body)
+		}
+	}
+	l.line(decl, "output.kind = .Normal")
+	l.line(decl, "output.value = "+l.scalarOperation("Undefined")+"()")
+	if plan.classConstructor != nil {
+		l.finishClassConstructor(decl, plan.classConstructor)
 	}
 	l.closureEntry = priorEntry
 	l.closureDefer = priorDefer
-	l.line(decl, "output.kind = .Normal")
-	l.line(decl, "output.value = "+l.scalarOperation("Undefined")+"()")
 	plan.slots = l.frame.slots
 	l.body, l.steps, l.result, l.frame = priorBody, priorSteps, priorResult, priorFrame
 	l.closurePending, l.used = priorPending, priorUsed
@@ -740,7 +780,7 @@ func (l *lowerer) closureCurrentValue(node *ast.Node, symbol *ast.Symbol) string
 	return l.closureBox(node, l.reference(node))
 }
 
-func (l *lowerer) closureCreation(plan *closurePlan) string {
+func (l *lowerer) closureEnvironment(plan *closurePlan) string {
 	for _, field := range plan.fields {
 		if field.cell && l.closureCellRef(plan.node, field.symbol, l.capturedSymbols[field.symbol]) == "" {
 			l.fail(plan.node, "closure.capture_cell", "captured binding has no allocated cell")
@@ -761,6 +801,14 @@ func (l *lowerer) closureCreation(plan *closurePlan) string {
 			value = l.closureCurrentValue(plan.node, field.symbol)
 		}
 		l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), environment + "." + field.name + " = " + value})
+	}
+	return environment
+}
+
+func (l *lowerer) closureCreation(plan *closurePlan) string {
+	environment := l.closureEnvironment(plan)
+	if l.err != nil {
+		return ""
 	}
 	closure := l.closureTemp("__ts_closure")
 	l.closurePending = append(l.closurePending, emittedLine{l.span(plan.node), closure + " := " + l.closuresOperation("MakeClosure") + "(__ts_execution, " + l.closureEmittedName(plan) + ", cast(*void)" + environment + ")"})
@@ -816,6 +864,9 @@ func (l *lowerer) closureDispatchReference(node *ast.Node) closureDispatch {
 		}
 		return closureDispatch{callee: l.closureFrameValue(current, l.closureRead(current, symbol, l.capturedBinding(symbol))), receiver: l.closureDispatchReceiver()}
 	case ast.KindPropertyAccessExpression:
+		if l.classMember(current) {
+			return l.classMemberReference(current)
+		}
 		if l.closureObjectType(l.check.GetTypeAtLocation(current.Expression())) {
 			property := current.AsPropertyAccessExpression()
 			receiver := l.closureFrameValue(current, l.closureObjectBase(property.Expression))
@@ -914,6 +965,9 @@ func (l *lowerer) closureReturnStatement(node *ast.Node, value *ast.Node) {
 		l.line(node, "output.value = "+l.scalarOperation("Undefined")+"()")
 	}
 	l.line(node, "output.kind = .Normal")
+	if plan := l.activeClassConstructor(); plan != nil {
+		l.finishClassConstructor(node, plan)
+	}
 	l.line(node, "return")
 }
 
@@ -1237,6 +1291,9 @@ func (l *lowerer) emitClosureModuleInit() {
 	var lines []emittedLine
 	lines = append(lines, emittedLine{span, "__ts_init_module :: () -> bool {"})
 	lines = append(lines, emittedLine{span, "    __ts_execution := EnsureRealm()"})
+	if len(l.classes) > 0 {
+		lines = append(lines, emittedLine{span, "    if !__ts_classes.InitializeClassRealm(__ts_execution, *__ts_class_realm) { return false }"})
+	}
 	if l.closureRootCount > 0 || len(l.closureIdentityOrder) > 0 {
 		offsetExpressions := make([]string, 0, l.closureRootCount+len(l.closureIdentityOrder))
 		for index := 0; index < l.closureRootCount; index++ {
@@ -1429,6 +1486,8 @@ func (l *lowerer) closureEntryModule() bool {
 
 func (l *lowerer) routeClosureDeclaration(node *ast.Node, scope string) {
 	switch node.Kind {
+	case ast.KindClassDeclaration:
+		l.classDeclaration(node)
 	case ast.KindFunctionDeclaration:
 		if plan := l.closurePlans[node]; plan != nil && node.Name() != nil {
 			exported := ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0
@@ -1466,6 +1525,10 @@ func (l *lowerer) routeClosureDeclaration(node *ast.Node, scope string) {
 func (l *lowerer) lowerClosureMainBody(node *ast.Node) {
 	l.closureMainNode = node
 	l.closureMainName = l.declaredName(node.Name())
+	priorBody := l.body
+	if len(l.classes) > 0 {
+		l.body = &l.classEntryBody
+	}
 	priorResult, priorEntry, priorDefer := l.result, l.closureEntry, l.closureDefer
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
 	l.closureEntry = nil
@@ -1483,6 +1546,7 @@ func (l *lowerer) lowerClosureMainBody(node *ast.Node) {
 		l.endHandler(node)
 	}
 	l.result, l.closureEntry, l.closureDefer = priorResult, priorEntry, priorDefer
+	l.body = priorBody
 }
 
 func (l *lowerer) closureVariableDeclaration(list *ast.Node, decl *ast.Node) bool {
@@ -1497,6 +1561,11 @@ func (l *lowerer) closureVariableDeclaration(list *ast.Node, decl *ast.Node) boo
 		return true
 	}
 	storage := l.declaredType(symbol)
+	if l.classValueType(storage) && decl.Initializer() != nil {
+		name := l.binding(decl.Name())
+		l.line(decl, name+": "+l.closureValueType()+" = "+l.closureFrameValue(decl, l.expressionWithTag(decl.Initializer(), true)))
+		return true
+	}
 	if l.functionValueType(storage) {
 		if decl.Initializer() == nil {
 			return false
@@ -1524,6 +1593,9 @@ func (l *lowerer) closureObjectValue(node *ast.Node) string {
 }
 
 func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
+	if l.classNeedsStatements(node) {
+		return true
+	}
 	found := false
 	var walk func(*ast.Node)
 	walk = func(current *ast.Node) {
@@ -1548,14 +1620,14 @@ func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
 
 func (l *lowerer) closureDeferredCondition(node *ast.Node) string {
 	prior := l.closureDefer
-	l.closureDefer = true
+	l.closureDefer = !l.classNeedsStatements(node)
 	condition := l.condition(node)
 	l.closureDefer = prior
 	return condition
 }
 
 func (l *lowerer) closureWhileStatement(node *ast.Node) {
-	l.line(node, "while true {")
+	l.line(node, "while "+l.loopLabel()+"true {")
 	condition := l.closureDeferredCondition(node.Expression())
 	l.flushClosurePending()
 	l.line(node, "if !("+condition+") { break }")
@@ -1621,6 +1693,10 @@ func (l *lowerer) closureForStatement(node *ast.Node) {
 }
 
 func (l *lowerer) closureCompoundUpdate(node *ast.Node, operand *ast.Node, operator string, right *ast.Node) bool {
+	if l.classMember(operand) {
+		l.fail(operand, "class.field_update", "compound class field updates require place lowering")
+		return true
+	}
 	target := operand
 	for target != nil && target.Kind == ast.KindParenthesizedExpression {
 		target = target.Expression()
@@ -1683,6 +1759,9 @@ func (l *lowerer) closureConditional(node *ast.Node) string {
 }
 
 func (l *lowerer) closureConditionalNeedsStatements(node *ast.Node) bool {
+	if l.classNeedsStatements(node) {
+		return true
+	}
 	found := false
 	var walk func(*ast.Node)
 	walk = func(current *ast.Node) {
@@ -1730,7 +1809,7 @@ func (l *lowerer) closureCalleeIsClosure(node *ast.Node) bool {
 		}
 		return false
 	case ast.KindPropertyAccessExpression:
-		return l.closureObjectType(l.check.GetTypeAtLocation(current.Expression()))
+		return l.classMember(current) || l.closureObjectType(l.check.GetTypeAtLocation(current.Expression()))
 	case ast.KindElementAccessExpression:
 		access := current.AsElementAccessExpression()
 		base := access.Expression

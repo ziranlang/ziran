@@ -788,6 +788,29 @@ TS
     return !test.failed && NativeExpect(test, run[:], "42\n")
 }
 
+TsxNodeVerify :: (test: *NativeTest, source: string) -> bool {
+    expected := string.["node", "--input-type=module", "-e",
+        "const {Verify} = await import(process.argv[1]); console.log(Number(Verify()));", source]
+    return NativeExpect(test, expected[:], "1\n")
+}
+
+TsxManagedBundle :: (test: *NativeTest, root: string, source: string, entry: string) -> bool {
+    image := CheckPath(root, "managed.zx")
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", entry, "-o", image, source]
+    unused NativeRun(test, build[:])
+    tools := PathParent(test.ziran)
+    backends := string.["engine", "native"]
+    for backend: backends {
+        run := string.[CheckPath(tools, "zi2zx"), "run", "--backend", backend, image]
+        if test.failed || !NativeExpect(test, run[:], "1\n") { return false }
+    }
+    wasm := CheckPath(root, "managed.wasm")
+    lower := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, image]
+    unused NativeRun(test, lower[:])
+    run_wasm := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
+    return !test.failed && NativeExpect(test, run_wasm[:], "1\n")
+}
+
 TsxManagedRecords :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "managed_typescript")
     source := CheckPath(root, "managed.ts")
@@ -823,29 +846,68 @@ export function Verify(): boolean {
 export function NumberEntry(): number { return 42; }
 TS
         ) { return false }
-    expected := string.["node", "--input-type=module", "-e",
-        "const {Verify} = await import(process.argv[1]); console.log(Number(Verify()));", source]
-    if !NativeExpect(test, expected[:], "1\n") { return false }
-    image := CheckPath(root, "managed.zx")
-    build := string.[test.ziran, "bundle", "--root", root, "--entry", "managed:Verify", "-o", image, source]
-    unused NativeRun(test, build[:])
-    tools := PathParent(test.ziran)
-    backends := string.["engine", "native"]
-    for backend: backends {
-        run := string.[CheckPath(tools, "zi2zx"), "run", "--backend", backend, image]
-        if test.failed || !NativeExpect(test, run[:], "1\n") { return false }
-    }
-    wasm := CheckPath(root, "managed.wasm")
-    lower := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, image]
-    unused NativeRun(test, lower[:])
-    run_wasm := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
-    if test.failed || !NativeExpect(test, run_wasm[:], "1\n") { return false }
+    if !TsxNodeVerify(test, source) || !TsxManagedBundle(test, root, source, "managed:Verify") { return false }
     rejected := string.[test.ziran, "bundle", "--root", root, "--entry", "managed:NumberEntry",
         "-o", CheckPath(root, "rejected.zx"), source]
     result := NativeInvoke(test, rejected[:])
     return NativeAssert(test, result.code > 0 && result.code < 124 &&
         TextContains(result.error, "managed.ts:27:1: ts2zi.managed.entry_signature:"),
         CheckConcat("missing authored managed entry diagnostic: ", result.error))
+}
+
+TsxManagedClasses :: (test: *NativeTest) -> bool {
+    root := CheckPath(test.work, "managed_classes")
+    source := CheckPath(root, "class_exceptions.ts")
+    if !NativeWrite(test, source, #string TS
+class Base {
+    count = 3;
+    #value = 7;
+    constructor(value: number) {
+        try {
+            this.count = value + this.#value;
+            return;
+        } finally {
+            this.count = this.count + 1;
+        }
+    }
+    has(other: Base): boolean { return #value in other; }
+    read(): number { return this.count; }
+    clone(): Base {
+        try {
+            return new Base(this.count);
+        } finally {
+            this.count = 3;
+        }
+    }
+}
+class Derived extends Base {
+    override read(): number { return super.read() + 1; }
+}
+class Broken extends null {}
+export function Verify(): boolean {
+    const value = new Derived(1);
+    const clone = value.clone();
+    if (!(value instanceof Base) || !(value instanceof Derived)) { return false; }
+    if (!(clone instanceof Base) || clone instanceof Derived || clone === value) { return false; }
+    if (!("read" in value) || !("count" in value) || "missing" in value) { return false; }
+    if (!value.has(clone) || clone.read() !== 17 || value.read() !== 4) { return false; }
+    try {
+        new Broken();
+        return false;
+    } catch {}
+    try {
+        try { throw clone; } finally { new Derived(2); }
+    } catch (caught) {
+        return caught instanceof Base && caught === clone;
+    }
+    return false;
+}
+TS
+        ) || !TsxNodeVerify(test, source) { return false }
+    saved := CheckPath(root, "ir")
+    save := string.[test.ziran, "ir", "--root", root, "--entry", "class_exceptions:Verify", "-o", saved, source]
+    unused NativeRun(test, save[:])
+    return !test.failed && TsxManagedBundle(test, saved, CheckPath(saved, "class_exceptions.zir"), "class_exceptions:Verify")
 }
 
 TsxWorkshopPasses :: (test: *NativeTest) -> bool {
@@ -903,7 +965,7 @@ interface Box {
 }
 
 function makeCounter(): () => number {
-    let count = 0;
+    let count: Array<number>[number] = 0;
     return () => { count += 1; return count; };
 }
 
@@ -918,7 +980,7 @@ export function main(): boolean {
     counter();
     counter();
     const counterOk = counter() === 3;
-    const lets = [(): number => 0, (): number => 0, (): number => 0];
+    const lets: Array<() => number> = [(): number => 0, (): number => 0, (): number => 0];
     for (let i = 0; i < 3; i++) { lets[i] = () => i; }
     const vars = [(): number => 0, (): number => 0, (): number => 0];
     for (var j = 0; j < 3; j++) { vars[j] = () => j; }
@@ -1171,7 +1233,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
        !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
-       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
+       !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxManagedClasses(*test) ||
+       !TsxWorkshopPasses(*test) || !TsxProject(*test) { return 1 }
     print("native TSX: typed imports, JSX, cache/project invalidation and source/saved C, Go, engine, native executable and Wasm parity passed\n")
     return 0
 }

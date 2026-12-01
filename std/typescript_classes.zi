@@ -1,0 +1,454 @@
+Values :: #import "std/typescript_values";
+Objects :: #import "std/typescript_objects";
+Closures :: #import "std/typescript_closures";
+Runtime :: #import "std/go_runtime";
+
+#scope_file
+PrivateField :: struct {
+    next: *PrivateField;
+    owner: *ClassState;
+    name: u32;
+    value: Values.Value;
+}
+
+PrototypeUnits: [9]u16 = u16.[112, 114, 111, 116, 111, 116, 121, 112, 101];
+PrototypeKey: Values.StringData = .{units = *PrototypeUnits[0], length = 9};
+ConstructorUnits: [11]u16 = u16.[99, 111, 110, 115, 116, 114, 117, 99, 116, 111, 114];
+ConstructorKey: Values.StringData = .{units = *ConstructorUnits[0], length = 11};
+
+Offset :: (field: *void, base: *void) -> s64 {
+    return cast(s64)(cast(usize)field - cast(usize)base)
+}
+
+Root :: (gc: *Runtime.GoContext, frame: s64, slot: s64, pointer: *void) {
+    Runtime.GoFrameSet(gc, frame, slot * cast(s64)size_of(usize), pointer)
+}
+
+FindPrivateField :: (object: *Values.ObjectHeader, owner: *ClassState, name: u32) -> *PrivateField {
+    field := cast(*PrivateField)object.privateFields
+    while field != null {
+        if field.owner == owner && field.name == name { return field }
+        field = field.next
+    }
+    return null
+}
+
+ThrowError :: (context: *Values.Context, prototype: *Values.ObjectHeader,
+                   site: Values.Site, message: string, output: *Values.Completion) {
+    frame := Objects.OpenProcedureFrame(context, 2)
+    defer Objects.CloseValueFrame(context, frame)
+    object := Objects.NewObject(context, prototype)
+    error := Objects.RootValue(context, frame, 0, Objects.ObjectValue(object))
+    name := Objects.RootValue(context, frame, 1, Closures.MakeString(context, "message"))
+    text := Closures.MakeString(context, message)
+    Objects.DefineOwnDataWithAttributes(context, object, Values.StringRef(name), text, .{writable = true, configurable = true})
+    output.kind = .Throw
+    output.value = error
+    output.site = site
+}
+
+#scope_export
+ClassIntrinsics :: struct {
+    functionPrototype: *Values.ObjectHeader;
+    objectPrototype: *Values.ObjectHeader;
+    typeErrorPrototype: *Values.ObjectHeader;
+    referenceErrorPrototype: *Values.ObjectHeader;
+}
+
+ClassRealm :: struct {
+    intrinsics: ClassIntrinsics;
+    layout: s32;
+    privateLayout: s32;
+}
+
+FunctionPrototypeCall :: (context: *Values.Context, frame: *Values.CallFrame, output: *Values.Completion) {
+    unused context
+    unused frame
+    output.kind = .Normal
+    output.value = Values.Undefined()
+}
+
+InitializeClassRealm :: (context: *Values.Context, realm: *ClassRealm) -> bool {
+    intrinsics := *realm.intrinsics
+    base := cast(*void)intrinsics
+    offsets: [4]s64 = .[
+        Offset(cast(*void)*intrinsics.objectPrototype, base),
+        Offset(cast(*void)*intrinsics.functionPrototype, base),
+        Offset(cast(*void)*intrinsics.typeErrorPrototype, base),
+        Offset(cast(*void)*intrinsics.referenceErrorPrototype, base),
+    ]
+    roots := Closures.LayoutForPointers(context, cast(s64)type_info(ClassIntrinsics).size,
+                                       cast(s64)type_info(ClassIntrinsics).align, offsets[:])
+    realm.layout = RegisterClassState(context)
+    realm.privateLayout = RegisterPrivateField(context)
+    if roots < 0 || realm.layout < 0 || realm.privateLayout < 0 { return false }
+    Closures.RootGlobals(context, roots, base)
+    intrinsics.objectPrototype = Objects.NewObject(context, null)
+    prototype := Closures.MakeClosure(context, FunctionPrototypeCall, null)
+    intrinsics.functionPrototype = cast(*Values.ObjectHeader)prototype.reference
+    intrinsics.functionPrototype.prototype = intrinsics.objectPrototype
+    intrinsics.typeErrorPrototype = Objects.NewObject(context, intrinsics.objectPrototype)
+    intrinsics.referenceErrorPrototype = Objects.NewObject(context, intrinsics.objectPrototype)
+    return true
+}
+
+CallClass :: (context: *Values.Context, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) {
+    ThrowError(context, intrinsics.typeErrorPrototype, site, "class constructor cannot be invoked without new", output)
+}
+
+OrdinaryClassInstanceOf :: (context: *Values.Context, object: Values.Value, callee: Values.Value,
+                           intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> bool {
+    if callee.tag != .Function {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "right operand of instanceof is not callable", output)
+        return false
+    }
+    if object.tag != .Object && object.tag != .Function { return false }
+    constructor := cast(*Values.ObjectHeader)callee.reference
+    target := Objects.LookupDataSlot(constructor, *PrototypeKey).value
+    if target.tag != .Object && target.tag != .Function {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "constructor prototype is not an object", output)
+        return false
+    }
+    current := (cast(*Values.ObjectHeader)object.reference).prototype
+    while current != null {
+        if cast(*void)current == target.reference { return true }
+        current = current.prototype
+    }
+    return false
+}
+
+ClassParents :: struct {
+    constructor: *Values.ObjectHeader;
+    prototype: *Values.ObjectHeader;
+}
+
+ResolveClassParents :: (context: *Values.Context, hasHeritage: bool, heritage: Values.Value,
+                        intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> ClassParents {
+    if !hasHeritage { return .{constructor = intrinsics.functionPrototype, prototype = intrinsics.objectPrototype} }
+    if heritage.tag == .Null { return .{constructor = intrinsics.functionPrototype} }
+    constructor := Closures.ConstructorOf(heritage)
+    if constructor != null {
+        parent := Objects.LookupDataSlot(*constructor.object, *PrototypeKey).value
+        if parent.tag == .Object || parent.tag == .Function {
+            return .{constructor = *constructor.object, prototype = cast(*Values.ObjectHeader)parent.reference}
+        }
+        if parent.tag == .Null { return .{constructor = *constructor.object} }
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "superclass prototype must be an object or null", output)
+        return .{}
+    }
+    ThrowError(context, intrinsics.typeErrorPrototype, site, "superclass is not a constructor", output)
+    return .{}
+}
+
+Construct :: (context: *Values.Context, callee: Values.Value, arguments: *Values.Value,
+             argumentCount: s64, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    constructor := Closures.ConstructorOf(callee)
+    if constructor != null {
+        return Closures.ConstructFunction(context, constructor, constructor, arguments, argumentCount, output)
+    }
+    ThrowError(context, intrinsics.typeErrorPrototype, site, "callee is not a constructor", output)
+    return Values.Undefined()
+}
+
+ConstructSuper :: (context: *Values.Context, frame: *Values.CallFrame, arguments: *Values.Value,
+                  argumentCount: s64, intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    constructor := Closures.FunctionFromHeader(frame.callee.object.prototype)
+    if constructor == null || constructor.construct == null {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "superclass is not a constructor", output)
+        return Values.Undefined()
+    }
+    return Closures.ConstructFunction(context, constructor, frame.newTarget, arguments, argumentCount, output)
+}
+
+AllocateReceiver :: (context: *Values.Context, state: *ClassState,
+                     newTarget: *Values.FunctionObject, objectPrototype: *Values.ObjectHeader) -> Values.Value {
+    current := Objects.LookupDataSlot(*newTarget.object, *PrototypeKey).value
+    prototype := ifx current.tag == .Object || current.tag == .Function then cast(*Values.ObjectHeader)current.reference else objectPrototype
+    return NewClassInstance(context, state, prototype)
+}
+
+ConstructorReceiver :: struct {
+    initialized: bool;
+    value: Values.Value;
+}
+
+ReadReceiver :: (context: *Values.Context, receiver: *ConstructorReceiver, intrinsics: *ClassIntrinsics,
+                 site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if receiver.initialized { return receiver.value }
+    ThrowError(context, intrinsics.referenceErrorPrototype, site, "must call super constructor before accessing 'this'", output)
+    return Values.Undefined()
+}
+
+BindReceiver :: (context: *Values.Context, receiver: *ConstructorReceiver, value: Values.Value,
+                 intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> bool {
+    if receiver.initialized {
+        ThrowError(context, intrinsics.referenceErrorPrototype, site, "super constructor may only be called once", output)
+        return false
+    }
+    receiver.value = value
+    receiver.initialized = true
+    return true
+}
+
+FinishBaseConstructor :: (receiver: Values.Value, output: *Values.Completion) {
+    if output.kind != .Normal || output.value.tag == .Object || output.value.tag == .Function { return }
+    output.value = receiver
+}
+
+FinishDerivedConstructor :: (context: *Values.Context, receiver: *ConstructorReceiver,
+                             intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) {
+    if output.kind != .Normal || output.value.tag == .Object || output.value.tag == .Function { return }
+    if output.value.tag != .Undefined {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "derived constructors may only return an object or undefined", output)
+        return
+    }
+    value := ReadReceiver(context, receiver, intrinsics, site, output)
+    if output.kind == .Normal { output.value = value }
+}
+
+ClassState :: struct {
+    constructor: *Values.FunctionObject;
+    prototype: *Values.ObjectHeader;
+    lexical: *void;
+    instanceInitializer: *Values.FunctionObject;
+    instanceShape: Values.Shape;
+}
+
+RegisterClassState :: (context: *Values.Context) -> s32 {
+    gc := cast(*Runtime.GoContext)context.collector
+    registry := *gc.registry
+    state: ClassState
+    base := cast(*void)*state
+    layout := Runtime.GoLayoutBegin(registry, cast(s64)type_info(ClassState).size, cast(s64)type_info(ClassState).align)
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*state.constructor, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*state.prototype, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*state.lexical, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*state.instanceInitializer, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*state.instanceShape.descriptors, base))
+    if !Runtime.GoLayoutEnd(registry, layout) { return -1 }
+    return layout
+}
+
+AllocateClassState :: (context: *Values.Context, layout: s32, lexical: *void) -> *ClassState {
+    gc := cast(*Runtime.GoContext)context.collector
+    frame := Objects.OpenProcedureFrame(context, 1)
+    Root(gc, frame, 0, lexical)
+    state := cast(*ClassState)Runtime.GoNew(gc, layout)
+    state.lexical = lexical
+    state.instanceShape.classIdentity = cast(u64)cast(usize)state
+    Objects.CloseValueFrame(context, frame)
+    return state
+}
+
+LinkClassObjects :: (context: *Values.Context, state: *ClassState, constructor: *Values.FunctionObject,
+                     constructorParent: *Values.ObjectHeader, prototypeParent: *Values.ObjectHeader) {
+    gc := cast(*Runtime.GoContext)context.collector
+    frame := Objects.OpenProcedureFrame(context, 4)
+    Root(gc, frame, 0, cast(*void)state)
+    Root(gc, frame, 1, cast(*void)constructor)
+    Root(gc, frame, 2, cast(*void)constructorParent)
+    Root(gc, frame, 3, cast(*void)prototypeParent)
+    state.prototype = Objects.NewObject(context, prototypeParent)
+    state.constructor = constructor
+    state.instanceShape.layout = state.prototype.shape.layout
+    constructor.object.prototype = constructorParent
+    constructor.environment = cast(*void)state
+    Objects.DefineOwnDataWithAttributes(context, *constructor.object, *PrototypeKey, Objects.ObjectValue(state.prototype), .{})
+    constructorValue: Values.Value = .{tag = .Function, reference = cast(*void)constructor}
+    Objects.DefineOwnDataWithAttributes(context, state.prototype, *ConstructorKey, constructorValue, .{writable = true, configurable = true})
+    Objects.CloseValueFrame(context, frame)
+}
+
+CreateClass :: (context: *Values.Context, layout: s32, hasHeritage: bool, heritage: Values.Value,
+                intrinsics: *ClassIntrinsics, lexical: *void, invoke: Values.CallTarget,
+                construct: Values.CallTarget, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    parents := ResolveClassParents(context, hasHeritage, heritage, intrinsics, site, output)
+    if output.kind != .Normal { return Values.Undefined() }
+    gc := cast(*Runtime.GoContext)context.collector
+    frame := Objects.OpenProcedureFrame(context, 4)
+    defer Objects.CloseValueFrame(context, frame)
+    Root(gc, frame, 0, cast(*void)parents.constructor)
+    Root(gc, frame, 1, cast(*void)parents.prototype)
+    state := AllocateClassState(context, layout, lexical)
+    Root(gc, frame, 2, cast(*void)state)
+    value := Objects.RootValue(context, frame, 3, Closures.FunctionNew(context, invoke, construct, cast(*void)state))
+    LinkClassObjects(context, state, cast(*Values.FunctionObject)value.reference, parents.constructor, parents.prototype)
+    return value
+}
+
+InstallMethod :: (context: *Values.Context, classValue: Values.Value, isStatic: bool, key: *Values.StringData,
+                  invoke: Values.CallTarget, lexical: *void, intrinsics: *ClassIntrinsics) {
+    constructor := cast(*Values.FunctionObject)classValue.reference
+    state := cast(*ClassState)constructor.environment
+    home := ifx isStatic then *constructor.object else state.prototype
+    method := Closures.MakeClosure(context, invoke, lexical)
+    function := cast(*Values.FunctionObject)method.reference
+    function.homeObject = home
+    function.classOwner = cast(*void)state
+    function.object.prototype = intrinsics.functionPrototype
+    Objects.DefineOwnDataWithAttributes(context, home, key, method, .{writable = true, configurable = true})
+}
+
+InstallInstanceInitializer :: (context: *Values.Context, classValue: Values.Value, invoke: Values.CallTarget, lexical: *void) {
+    constructor := cast(*Values.FunctionObject)classValue.reference
+    state := cast(*ClassState)constructor.environment
+    initializer := Closures.MakeClosure(context, invoke, lexical)
+    state.instanceInitializer = cast(*Values.FunctionObject)initializer.reference
+    state.instanceInitializer.homeObject = state.prototype
+    state.instanceInitializer.classOwner = cast(*void)state
+}
+
+InitializeInstance :: (context: *Values.Context, frame: *Values.CallFrame, receiver: Values.Value, output: *Values.Completion) {
+    state := cast(*ClassState)frame.callee.environment
+    unused Closures.InvokeFunction(context, state.instanceInitializer, receiver, null, 0, output)
+}
+
+HasProperty :: (context: *Values.Context, receiver: Values.Value, key: *Values.StringData,
+                intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> bool {
+    if receiver.tag != .Object && receiver.tag != .Function {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "class property presence requires an object receiver", output)
+        return false
+    }
+    return Objects.GetOwnOrInherited(receiver, key).present
+}
+
+ReadProperty :: (context: *Values.Context, receiver: Values.Value, key: *Values.StringData,
+                 intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if receiver.tag == .Object || receiver.tag == .Function {
+        return Objects.GetOwnOrInherited(receiver, key).value
+    }
+    if Values.Nullish(receiver) {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "cannot read a class property of a nullish receiver", output)
+    }
+    return Values.Undefined()
+}
+
+WriteProperty :: (context: *Values.Context, receiver: Values.Value, key: *Values.StringData, value: Values.Value,
+                  intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if receiver.tag != .Object && receiver.tag != .Function {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "class property write requires an object receiver", output)
+        return Values.Undefined()
+    }
+    object := cast(*Values.ObjectHeader)receiver.reference
+    current := object
+    while current != null {
+        if Objects.OwnDataSlot(current, key).present {
+            attributes := Objects.OwnDataAttributes(current, key)
+            if !attributes.writable {
+                ThrowError(context, intrinsics.typeErrorPrototype, site, "class property is read-only", output)
+                return Values.Undefined()
+            }
+            if current == object {
+                Objects.DefineOwnDataWithAttributes(context, object, key, value, attributes)
+                return value
+            }
+            break
+        }
+        current = current.prototype
+    }
+    Objects.DefineOwnData(context, object, key, value)
+    return value
+}
+
+ReadSuperProperty :: (context: *Values.Context, frame: *Values.CallFrame, key: *Values.StringData,
+                      intrinsics: *ClassIntrinsics, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    parent := frame.callee.homeObject.prototype
+    if parent == null {
+        ThrowError(context, intrinsics.typeErrorPrototype, site, "super property lookup has a null prototype", output)
+        return Values.Undefined()
+    }
+    return Objects.LookupDataSlot(parent, key).value
+}
+
+NewClassInstance :: (context: *Values.Context, state: *ClassState, prototype: *Values.ObjectHeader) -> Values.Value {
+    gc := cast(*Runtime.GoContext)context.collector
+    frame := Objects.OpenProcedureFrame(context, 2)
+    Root(gc, frame, 0, cast(*void)state)
+    Root(gc, frame, 1, cast(*void)prototype)
+    object := Objects.NewObject(context, prototype)
+    object.shape = *state.instanceShape
+    Objects.CloseValueFrame(context, frame)
+    return Objects.ObjectValue(object)
+}
+
+RegisterPrivateField :: (context: *Values.Context) -> s32 {
+    gc := cast(*Runtime.GoContext)context.collector
+    registry := *gc.registry
+    field: PrivateField
+    base := cast(*void)*field
+    layout := Runtime.GoLayoutBegin(registry, cast(s64)type_info(PrivateField).size, cast(s64)type_info(PrivateField).align)
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*field.next, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*field.owner, base))
+    Runtime.GoLayoutPointer(registry, layout, Offset(cast(*void)*field.value.reference, base))
+    if !Runtime.GoLayoutEnd(registry, layout) { return -1 }
+    return layout
+}
+
+InstallPrivateField :: (context: *Values.Context, layout: s32, object: *Values.ObjectHeader,
+                        owner: *ClassState, name: u32, value: Values.Value) -> bool {
+    if FindPrivateField(object, owner, name) != null { return false }
+    gc := cast(*Runtime.GoContext)context.collector
+    frame := Objects.OpenProcedureFrame(context, 3)
+    Root(gc, frame, 0, cast(*void)object)
+    Root(gc, frame, 1, cast(*void)owner)
+    Root(gc, frame, 2, value.reference)
+    added := cast(*PrivateField)Runtime.GoNew(gc, layout)
+    added.next = cast(*PrivateField)object.privateFields
+    added.owner = owner
+    added.name = name
+    added.value = value
+    object.privateFields = cast(*void)added
+    Objects.CloseValueFrame(context, frame)
+    return true
+}
+
+HasPrivateField :: (object: *Values.ObjectHeader, owner: *ClassState, name: u32) -> bool {
+    return FindPrivateField(object, owner, name) != null
+}
+
+GetPrivateField :: (object: *Values.ObjectHeader, owner: *ClassState, name: u32) -> Values.PropertySlot {
+    field := FindPrivateField(object, owner, name)
+    if field == null { return .{} }
+    return Values.Present(field.value)
+}
+
+SetPrivateField :: (object: *Values.ObjectHeader, owner: *ClassState, name: u32, value: Values.Value) -> bool {
+    field := FindPrivateField(object, owner, name)
+    if field == null { return false }
+    field.value = value
+    return true
+}
+
+DefinePrivate :: (context: *Values.Context, realm: *ClassRealm, receiver: Values.Value, owner: *ClassState,
+                   name: u32, value: Values.Value, site: Values.Site, output: *Values.Completion) {
+    if InstallPrivateField(context, realm.privateLayout, cast(*Values.ObjectHeader)receiver.reference, owner, name, value) { return }
+    ThrowError(context, realm.intrinsics.typeErrorPrototype, site, "private field already installed", output)
+}
+
+ReadPrivate :: (context: *Values.Context, realm: *ClassRealm, receiver: Values.Value, owner: *ClassState,
+                 name: u32, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if receiver.tag == .Object || receiver.tag == .Function {
+        slot := GetPrivateField(cast(*Values.ObjectHeader)receiver.reference, owner, name)
+        if slot.present { return slot.value }
+    }
+    ThrowError(context, realm.intrinsics.typeErrorPrototype, site, "receiver lacks the private field brand", output)
+    return Values.Undefined()
+}
+
+WritePrivate :: (context: *Values.Context, realm: *ClassRealm, receiver: Values.Value, owner: *ClassState,
+                  name: u32, value: Values.Value, site: Values.Site, output: *Values.Completion) -> Values.Value {
+    if receiver.tag == .Object || receiver.tag == .Function {
+        if SetPrivateField(cast(*Values.ObjectHeader)receiver.reference, owner, name, value) { return value }
+    }
+    ThrowError(context, realm.intrinsics.typeErrorPrototype, site, "receiver lacks the private field brand", output)
+    return Values.Undefined()
+}
+
+ContainsPrivate :: (context: *Values.Context, realm: *ClassRealm, receiver: Values.Value, owner: *ClassState,
+                     name: u32, site: Values.Site, output: *Values.Completion) -> bool {
+    if receiver.tag == .Object || receiver.tag == .Function {
+        return HasPrivateField(cast(*Values.ObjectHeader)receiver.reference, owner, name)
+    }
+    ThrowError(context, realm.intrinsics.typeErrorPrototype, site, "private brand check requires an object receiver", output)
+    return false
+}

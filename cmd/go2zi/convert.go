@@ -38,7 +38,7 @@ type module struct {
 	host           *hostBridge
 	simd           bool
 	retained       []*module
-	body           bytes.Buffer
+	body           positionBuffer
 }
 
 type enumMember struct {
@@ -46,6 +46,8 @@ type enumMember struct {
 }
 
 type converter struct {
+	position        token.Position
+	lineMaps        map[string]moduleLines
 	boundMethods    map[types.Object]boundMethod
 	cForeignCalls   map[types.Object]*cForeignBinding
 	cForeigns       map[*ast.FuncDecl]*cForeignBinding
@@ -354,7 +356,7 @@ func (c *converter) index(entryName string) error {
 			return c.unsupported(f, "ambiguous Ziran module path "+name)
 		}
 		paths[name] = true
-		c.modules[f] = &module{file: f, source: name, guard: camel(strings.TrimSuffix(path.Base(name), ".zi")),
+		c.modules[f] = &module{body: positionBuffer{at: &c.position}, file: f, source: name, guard: camel(strings.TrimSuffix(path.Base(name), ".zi")),
 			generated: origin != "", imports: make(map[*module]string), libraries: make(map[string]string),
 			nativeTypes: make(map[string]types.Object), stdlib: make(map[string]bool)}
 		if origin != "" {
@@ -762,6 +764,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			if private {
 				writeLine(&m.body, 0, "#scope_file")
 			}
+			c.position = c.fset.Position(decl.Pos())
 			c.declaration(decl, &m.body, 0)
 			if private {
 				writeLine(&m.body, 0, "#scope_export\n")
@@ -771,6 +774,7 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 			}
 		}
 	}
+	c.position = token.Position{}
 	c.restoreMapTemplates()
 	c.restoreResultTemplate()
 	c.restoreVectorTemplates()
@@ -844,7 +848,20 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		if len(m.externs) > 0 {
 			out.WriteString(strings.Join(m.externs, "\n") + "\n\n")
 		}
-		out.WriteString(strings.TrimSpace(m.body.String()) + "\n")
+		body := m.body.String()
+		trimmed := strings.TrimSpace(body)
+		lines := make([]token.Position, strings.Count(out.String(), "\n"))
+		skipped := strings.Count(body[:strings.Index(body, trimmed)], "\n")
+		lines = append(lines, m.body.lines[min(skipped, len(m.body.lines)):]...)
+		out.WriteString(trimmed + "\n")
+		total := strings.Count(out.String(), "\n")
+		for len(lines) < total {
+			lines = append(lines, token.Position{})
+		}
+		lines = lines[:total]
+		if authored := c.fset.Position(file.Package).Filename; filepath.Ext(authored) == ".go" {
+			c.lineMaps[m.source] = moduleLines{authored: authored, lines: lines}
+		}
 		files[m.source] = out.Bytes()
 		result.Sources = append(result.Sources, m.source)
 	}

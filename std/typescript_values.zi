@@ -33,6 +33,7 @@ Context :: struct {
 
 Shape :: struct {
     layout: s32;
+    isFunction: bool;
     classIdentity: u64;
     descriptors: *void;
 }
@@ -41,6 +42,7 @@ ObjectHeader :: struct {
     shape: *Shape;
     prototype: *ObjectHeader;
     properties: *void;
+    privateFields: *void;
 }
 
 Site :: struct {
@@ -85,6 +87,8 @@ FunctionObject :: struct {
     invoke: CallTarget;
     construct: CallTarget;
     environment: *void;
+    homeObject: *ObjectHeader;
+    classOwner: *void;
 }
 
 CallFrame :: struct {

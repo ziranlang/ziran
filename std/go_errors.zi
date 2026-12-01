@@ -10,6 +10,14 @@ UnwrapAllThunk :: #type (gc: *GoContext, recv: *void) -> GoSlice;
 IsThunk :: #type (gc: *GoContext, recv: *void, target: GoIface) -> bool;
 AsThunk :: #type (gc: *GoContext, recv: *void, target: GoAny) -> bool;
 
+ErrorString :: struct {
+    s: string
+}
+
+ErrorStringError :: (gc: *GoContext, recv: *void) -> string {
+    return GoStringAt(cast(*void)*(cast(*ErrorString)recv).s)
+}
+
 JoinError :: struct {
     errs: GoSlice
 }
@@ -20,17 +28,6 @@ Offset :: (at: *void, bytes: s64) -> *void {
 
 Slot :: (tab: *GoItab) -> *void {
     return Offset(cast(*void)tab, cast(s64)size_of(GoItab))
-}
-
-StringView :: (bytes: []u8) -> string {
-    return TextView(bytes)
-}
-
-NewString :: (gc: *GoContext, text: string) -> string {
-    if text.count == 0 { return "" }
-    data := cast(*u8)GoNewElements(gc, GoLayoutBytes(gc), text.count)
-    for index: cast(s64)0..text.count - 1 { data[index] = text[index] }
-    return StringView(data[0:text.count])
 }
 
 CopyBytes :: (target: *void, source: *void, count: s64) {
@@ -53,7 +50,7 @@ JoinErrorError :: (gc: *GoContext, recv: *void) -> string {
         if index > 0 { VecPush(text.bytes, 10) }
         BuilderAppend(text.bytes, ErrorText(gc, errs[index]))
     }
-    return NewString(gc, TextView(text))
+    return GoNewString(gc, TextView(text))
 }
 
 JoinErrorUnwrap :: (gc: *GoContext, recv: *void) -> GoSlice {
@@ -90,6 +87,38 @@ Types :: (gc: *GoContext) -> *GoErrorTypes {
     GoLayoutPointer(*gc.registry, types.frameLayout, word)
     GoLayoutPointer(*gc.registry, types.frameLayout, word * 2)
     unused EndLayout(gc, types.frameLayout)
+
+    types.stringType.key = "string"
+    types.stringType.name = "string"
+    types.stringType.kind = .String
+    types.stringType.size = cast(s64)size_of(string)
+    types.stringType.layout = GoLayoutString(gc)
+    types.stringType.equal = GoEqualString
+    types.stringType.hash = GoHashString
+    GoTypeRegister(gc, *types.stringType)
+    types.errorStringFields[0] = .{name = "s", type = *types.stringType, offset = 0}
+    types.errorString.key = "errors.errorString"
+    types.errorString.name = "errors.errorString"
+    types.errorString.kind = .Struct
+    types.errorString.size = cast(s64)size_of(ErrorString)
+    types.errorString.layout = GoLayoutString(gc)
+    types.errorString.equal = GoEqualString
+    types.errorString.hash = GoHashString
+    types.errorString.fields = types.errorStringFields[:]
+    GoTypeRegister(gc, *types.errorString)
+    types.errorStringMethods[0] = .{name = "Error", signature = "func() string"}
+    (cast(*TextThunk)*types.errorStringMethods[0].code).* = ErrorStringError
+    types.errorStringPointer.key = "*errors.errorString"
+    types.errorStringPointer.name = "*errors.errorString"
+    types.errorStringPointer.kind = .Pointer
+    types.errorStringPointer.size = word
+    types.errorStringPointer.layout = cast(s32)-1
+    types.errorStringPointer.direct = true
+    types.errorStringPointer.equal = GoEqualWord
+    types.errorStringPointer.hash = GoHashWord
+    types.errorStringPointer.elem = *types.errorString
+    types.errorStringPointer.methods = types.errorStringMethods[:]
+    GoTypeRegister(gc, *types.errorStringPointer)
 
     types.errorSlice.key = "[]error"
     types.errorSlice.name = "[]error"
@@ -307,6 +336,13 @@ AsTypeChain :: (gc: *GoContext, types: *GoErrorTypes, err: GoIface, want: *GoTyp
 }
 
 #scope_export
+GoErrorsNew :: (gc: *GoContext, text: string) -> GoIface {
+    types := Types(gc)
+    record := cast(*ErrorString)GoNew(gc, GoLayoutString(gc))
+    record.s = text
+    return GoIfaceOf(gc, GoErrorType(gc), *types.errorStringPointer, cast(*void)record)
+}
+
 GoErrorsUnwrap :: (gc: *GoContext, err: GoIface) -> GoIface {
     empty: GoIface
     if err.tab == null { return empty }

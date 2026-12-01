@@ -2,6 +2,7 @@
 #import "go_runtime_gc"
 #import "go_runtime_platform"
 #import "hash_map"
+UnicodeData :: #import "unicode_data"
 
 #scope_file
 UnregisteredText :: "Go runtime: type descriptor is not registered in this context";
@@ -162,6 +163,9 @@ ValuesBegin :: (gc: *GoContext) {
     values.funcLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoFunc(GoMethodCode)), word)
     GoLayoutPointer(*gc.registry, values.funcLayout, cast(s64)size_of(GoMethodCode))
     unused EndLayout(gc, values.funcLayout)
+    values.sliceLayout = GoLayoutBegin(*gc.registry, cast(s64)size_of(GoSlice), word)
+    GoLayoutPointer(*gc.registry, values.sliceLayout, 0)
+    unused EndLayout(gc, values.sliceLayout)
     values.ready = true
     values.errorMethods[0] = .{name = "Error", signature = "func() string"}
     InterfaceType(*values.errorType, "error", values.errorMethods[:], values.anyLayout)
@@ -172,6 +176,123 @@ ValuesBegin :: (gc: *GoContext) {
 }
 
 #scope_export
+GoRuneError :: 65533;
+GoMaxRune :: 1114111;
+
+GoRune :: struct {
+    value: s32
+    width: s64
+}
+
+GoNewString :: (gc: *GoContext, text: string) -> string {
+    if text.count == 0 { return "" }
+    data := cast(*u8)GoNewElements(gc, GoLayoutBytes(gc), text.count)
+    for index: cast(s64)0..text.count - 1 {
+        data[index] = text[index]
+    }
+    return StringView(data[0:text.count])
+}
+
+GoDecodeRune :: (text: string, at: s64) -> GoRune {
+    result: GoRune = .{value = GoRuneError, width = 1}
+    first := cast(s32)text[at]
+    if first < 128 { result.value = first; return result }
+    left := text.count - at
+    if first >= 194 && first <= 223 {
+        if left < 2 { return result }
+        b1 := cast(s32)text[at + 1]
+        if b1 < 128 || b1 > 191 { return result }
+        result.value = ((first & 31) << 6) | (b1 & 63)
+        result.width = 2
+        return result
+    }
+    if first >= 224 && first <= 239 {
+        if left < 3 { return result }
+        b1 := cast(s32)text[at + 1]
+        low: s32 = 128
+        high: s32 = 191
+        if first == 224 { low = 160 }
+        if first == 237 { high = 159 }
+        if b1 < low || b1 > high { return result }
+        b2 := cast(s32)text[at + 2]
+        if b2 < 128 || b2 > 191 { return result }
+        result.value = ((first & 15) << 12) | ((b1 & 63) << 6) | (b2 & 63)
+        result.width = 3
+        return result
+    }
+    if first >= 240 && first <= 244 {
+        if left < 4 { return result }
+        b1 := cast(s32)text[at + 1]
+        low: s32 = 128
+        high: s32 = 191
+        if first == 240 { low = 144 }
+        if first == 244 { high = 143 }
+        if b1 < low || b1 > high { return result }
+        b2 := cast(s32)text[at + 2]
+        b3 := cast(s32)text[at + 3]
+        if b2 < 128 || b2 > 191 || b3 < 128 || b3 > 191 { return result }
+        result.value = ((first & 7) << 18) | ((b1 & 63) << 12) | ((b2 & 63) << 6) | (b3 & 63)
+        result.width = 4
+        return result
+    }
+    return result
+}
+
+GoDecodeLastRune :: (text: string, end: s64) -> GoRune {
+    result: GoRune = .{value = GoRuneError, width = 1}
+    if end <= 0 { result.width = 0; return result }
+    last := cast(s32)text[end - 1]
+    if last < 128 { result.value = last; return result }
+    limit := end - 4
+    if limit < 0 { limit = 0 }
+    start := end - 1
+    while start > limit && (cast(s32)text[start] & 192) == 128 { start -= 1 }
+    decoded := GoDecodeRune(text[0:end], start)
+    if start + decoded.width != end { return result }
+    return decoded
+}
+
+GoRuneCount :: (text: string) -> s64 {
+    count: s64 = 0
+    at: s64 = 0
+    while at < text.count {
+        at += GoDecodeRune(text, at).width
+        count += 1
+    }
+    return count
+}
+
+GoValidRune :: (value: s64) -> bool {
+    if value < 0 || value > GoMaxRune { return false }
+    return value < 55296 || value > 57343
+}
+
+GoAppendRune :: (out: *Vec(u8), value: s64) {
+    point := value
+    if !GoValidRune(point) { point = GoRuneError }
+    if point < 128 {
+        VecPush(<<out, cast(u8)point)
+    } else if point < 2048 {
+        VecPush(<<out, cast(u8)(192 | (point >> 6)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    } else if point < 65536 {
+        VecPush(<<out, cast(u8)(224 | (point >> 12)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 6) & 63)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    } else {
+        VecPush(<<out, cast(u8)(240 | (point >> 18)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 12) & 63)))
+        VecPush(<<out, cast(u8)(128 | ((point >> 6) & 63)))
+        VecPush(<<out, cast(u8)(128 | (point & 63)))
+    }
+}
+
+GoIsPrint :: (value: s64) -> bool {
+    if value < 128 { return value >= 32 && value < 127 }
+    if !GoValidRune(value) { return false }
+    return (UnicodeData.Property(cast(u32)value) & 32) != 0
+}
+
 GoLayoutBytes :: (gc: *GoContext) -> s32 {
     RequireValues(gc)
     return gc.values.bytesLayout
@@ -185,6 +306,11 @@ GoLayoutString :: (gc: *GoContext) -> s32 {
 GoLayoutAny :: (gc: *GoContext) -> s32 {
     RequireValues(gc)
     return gc.values.anyLayout
+}
+
+GoLayoutSliceRecord :: (gc: *GoContext) -> s32 {
+    RequireValues(gc)
+    return gc.values.sliceLayout
 }
 
 GoLayoutFunc :: (gc: *GoContext) -> s32 {

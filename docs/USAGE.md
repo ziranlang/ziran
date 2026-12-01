@@ -1389,6 +1389,15 @@ itself. `std/go_errors` adds `GoErrorsUnwrap`, `GoErrorsIs`, `GoErrorsAs`,
 `Unwrap` methods; `Unwrap() []error` returns a `GoSlice` of data, length and
 capacity.
 
+`std/go_strings` and `std/go_strconv` carry the parts of Go's `strings` and
+`strconv` that converted code calls, with Go's names behind a `GoStrings` or
+`GoStrconv` prefix: searching, cutting, trimming, splitting into a `GoSlice`,
+joining, replacing, case mapping with Go's per-rune rules, `Replacer`, integer
+and float formatting and parsing with `*strconv.NumError` results, `Unquote`
+and `IsPrint`. A `GoBuilder` is a zero-ready `strings.Builder` that grows as
+Go's appends do and hands out its contents without copying; keep it in rooted
+storage, since growth allocates.
+
 A failed assertion, a nil interface call, a comparison of uncomparable values,
 an unhashable map key or an assignment to a nil map prints `panic: ` and Go's
 runtime message and ends the program with status 2, through `Fail` on the ZX
@@ -1832,6 +1841,16 @@ the converter has them. It then runs `ziran check --publish-to OUTPUT` (or
 them and renames the stage onto OUTPUT. OUTPUT must not exist yet. Publication
 reports `convert.output.exists`, `convert.receipt`, `convert.check` and
 `convert.output.publish`.
+
+Each converter also writes a `sources.map` (version 3) that records, for every
+generated line, the authored file, line and column: the TypeScript node for
+`ts2zi`, the enclosing Go declaration or statement for `go2zi`, and the C
+declaration for `c2zi`, including declarations from a sibling header. With
+`ZIRAN_CONVERTED_SOURCES` naming that file, `ziran check` and the other tools
+report diagnostics and law evidence at the authored position. Only `ts2zi`
+modules take the authored path as their import identity; `go2zi` and `c2zi`
+modules keep their generated paths for imports and package ownership. Maps from
+earlier versions are rejected as `module.converted_manifest`.
 
 ## Convert Go source to Ziran
 

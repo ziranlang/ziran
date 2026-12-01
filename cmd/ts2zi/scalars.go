@@ -127,6 +127,9 @@ func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
 	case ast.KindIdentifier:
 		return l.bindingTagged(l.check.GetSymbolAtLocation(node))
 	case ast.KindPropertyAccessExpression:
+		if l.classMember(node) {
+			return true
+		}
 		if l.managedValueType(l.check.GetTypeAtLocation(node.Expression())) {
 			return true
 		}
@@ -252,6 +255,9 @@ func (l *lowerer) assignment(left, right *ast.Node) string {
 	}
 	for left.Kind == ast.KindParenthesizedExpression {
 		left = left.Expression()
+	}
+	if l.classMember(left) {
+		return l.classMemberWrite(left, right)
 	}
 	if left.Kind == ast.KindIdentifier {
 		symbol := l.check.GetSymbolAtLocation(left)

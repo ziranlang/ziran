@@ -8,6 +8,7 @@ OwnProperty :: struct {
     next: *OwnProperty;
     key: *Values.StringData;
     slot: Values.PropertySlot;
+    attributes: DataAttributes;
 }
 
 FrameLayout :: struct {
@@ -33,6 +34,12 @@ Allocate :: (context: *Values.Context, layout: s32, first: *void, second: *void,
 }
 
 #scope_export
+DataAttributes :: struct {
+    writable: bool;
+    enumerable: bool;
+    configurable: bool;
+}
+
 ObjectRealm :: struct {
     objectShape: Values.Shape;
     propertyLayout: s32;
@@ -69,6 +76,7 @@ InitObjects :: (context: *Values.Context, gc: *Runtime.GoContext, realm: *Object
     Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.shape, cast(*void)*header))
     Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.prototype, cast(*void)*header))
     Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.properties, cast(*void)*header))
+    Runtime.GoLayoutPointer(registry, headerLayout, Offset(cast(*void)*header.privateFields, cast(*void)*header))
     if !Runtime.GoLayoutEnd(registry, headerLayout) { return false }
 
     property: OwnProperty
@@ -143,15 +151,19 @@ NewRecord :: (context: *Values.Context) -> Values.Value {
     return ObjectValue(NewObject(context, realm.prototype))
 }
 
-IsObjectInstance :: (context: *Values.Context, value: Values.Value) -> bool {
+HasPrototype :: (value: Values.Value, prototype: *Values.ObjectHeader) -> bool {
     if value.tag != .Object && value.tag != .Function { return false }
-    realm := cast(*ObjectRealm)context.realm
     current := (cast(*Values.ObjectHeader)value.reference).prototype
     while current != null {
-        if current == realm.prototype { return true }
+        if current == prototype { return true }
         current = current.prototype
     }
     return false
+}
+
+IsObjectInstance :: (context: *Values.Context, value: Values.Value) -> bool {
+    realm := cast(*ObjectRealm)context.realm
+    return HasPrototype(value, realm.prototype)
 }
 
 GetOwnOrInherited :: (object: Values.Value, key: *Values.StringData) -> Values.PropertySlot {
@@ -162,13 +174,21 @@ SetRecordField :: (context: *Values.Context, object: Values.Value, key: *Values.
     DefineOwnData(context, cast(*Values.ObjectHeader)object.reference, key, value)
 }
 
-OwnDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Values.PropertySlot {
+#scope_file
+FindOwnData :: (object: *Values.ObjectHeader, key: *Values.StringData) -> *OwnProperty {
     property := cast(*OwnProperty)object.properties
     while property != null {
-        if Values.StringEqual(property.key, key) { return property.slot }
+        if Values.StringEqual(property.key, key) { return property }
         property = property.next
     }
-    return .{}
+    return null
+}
+
+#scope_export
+OwnDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Values.PropertySlot {
+    property := FindOwnData(object, key)
+    if property == null { return .{} }
+    return property.slot
 }
 
 LookupDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Values.PropertySlot {
@@ -181,12 +201,24 @@ LookupDataSlot :: (object: *Values.ObjectHeader, key: *Values.StringData) -> Val
     return .{}
 }
 
+OwnDataAttributes :: (object: *Values.ObjectHeader, key: *Values.StringData) -> DataAttributes {
+    property := FindOwnData(object, key)
+    if property == null { return .{} }
+    return property.attributes
+}
+
 DefineOwnData :: (context: *Values.Context, object: *Values.ObjectHeader, key: *Values.StringData, value: Values.Value) {
+    DefineOwnDataWithAttributes(context, object, key, value, .{writable = true, enumerable = true, configurable = true})
+}
+
+DefineOwnDataWithAttributes :: (context: *Values.Context, object: *Values.ObjectHeader, key: *Values.StringData,
+                                value: Values.Value, attributes: DataAttributes) {
     last: *OwnProperty
     property := cast(*OwnProperty)object.properties
     while property != null {
         if Values.StringEqual(property.key, key) {
             property.slot = Values.Present(value)
+            property.attributes = attributes
             return
         }
         last = property
@@ -197,6 +229,7 @@ DefineOwnData :: (context: *Values.Context, object: *Values.ObjectHeader, key: *
     added := cast(*OwnProperty)Allocate(context, realm.propertyLayout, cast(*void)object, cast(*void)key, value.reference)
     added.key = key
     added.slot = Values.Present(value)
+    added.attributes = attributes
     if last == null {
         object.properties = cast(*void)added
     } else {

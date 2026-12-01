@@ -1,0 +1,795 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+UnicodeData :: #import "unicode_data"
+
+GoRuneTest :: #type (gc: *GoContext, env: *void, r: s32) -> bool;
+GoRuneMap :: #type (gc: *GoContext, env: *void, r: s32) -> s32;
+
+GoBuilder :: struct {
+    addr: *void
+    buf: GoSlice
+}
+
+#scope_file
+OrbitFrom: [44]s32 = .[107, 115, 223, 229, 304, 305, 452, 455, 458, 497, 912, 931, 944, 946, 949, 952, 953, 954, 956, 960, 961, 962, 966, 969, 977, 1012, 1074, 1076, 1086, 1089, 1090, 1098, 1123, 7300, 7777, 8126, 8147, 8163, 8486, 8490, 8491, 42571, 64261, 64262];
+OrbitTo: [44]s32 = .[8490, 383, 7838, 8491, 304, 305, 453, 456, 459, 498, 8147, 962, 8163, 976, 1013, 977, 8126, 1008, 181, 982, 1009, 963, 981, 8486, 1012, 920, 7296, 7297, 7298, 7299, 7300, 7302, 7303, 7301, 7835, 837, 912, 944, 937, 75, 197, 7304, 64262, 64261];
+
+SizeClasses: [68]s64 = .[0, 8, 16, 24, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 240, 256, 288, 320, 352, 384, 416, 448, 480, 512, 576, 640, 704, 768, 896, 1024, 1152, 1280, 1408, 1536, 1792, 2048, 2304, 2688, 3072, 3200, 3456, 4096, 4864, 5376, 6144, 6528, 6784, 6912, 8192, 9472, 9728, 10240, 10880, 12288, 13568, 14336, 16384, 18432, 19072, 20480, 21760, 24576, 27264, 28672, 32768];
+
+StringView :: (bytes: []u8) -> string {
+    return TextView(bytes)
+}
+
+Single :: (point: s32, mode: s32) -> s32 {
+    record := UnicodeData.Mapping(cast(u32)point, mode)
+    if record.count == 0 { return point }
+    if cast(s32)record[3] != 1 { return -1 }
+    return cast(s32)UnicodeData.Point(record, 4)
+}
+
+SimpleLower :: (point: s32) -> s32 {
+    if point < 128 {
+        if point >= 65 && point <= 90 { return point + 32 }
+        return point
+    }
+    if point == 304 { return 105 }
+    if !GoValidRune(cast(s64)point) { return point }
+    lower := Single(point, 1)
+    if lower < 0 { return point }
+    return lower
+}
+
+SimpleUpper :: (point: s32) -> s32 {
+    if point < 128 {
+        if point >= 97 && point <= 122 { return point - 32 }
+        return point
+    }
+    if !GoValidRune(cast(s64)point) { return point }
+    upper := Single(point, 3)
+    if upper >= 0 { return upper }
+    title := Single(point, 2)
+    if title >= 0 { return title }
+    return point
+}
+
+SimpleFold :: (point: s32) -> s32 {
+    if point < 0 || point > GoMaxRune { return point }
+    for index: cast(s64)0..43 {
+        if OrbitFrom[index] == point { return OrbitTo[index] }
+    }
+    lower := SimpleLower(point)
+    if lower != point { return lower }
+    return SimpleUpper(point)
+}
+
+IsSpace :: (point: s32) -> bool {
+    if point <= 255 {
+        return point == 9 || point == 10 || point == 11 || point == 12 || point == 13 || point == 32 || point == 133 || point == 160
+    }
+    if point == 5760 || point == 8232 || point == 8233 || point == 8239 || point == 8287 || point == 12288 { return true }
+    return point >= 8192 && point <= 8202
+}
+
+Test :: (gc: *GoContext, f: GoFunc(GoRuneTest), point: s32) -> bool {
+    GoFuncCheck(gc, f)
+    return f.code(gc, f.env, point)
+}
+
+IndexFuncTruth :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest), truth: bool) -> s64 {
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if Test(gc, f, decoded.value) == truth { return at }
+        at += decoded.width
+    }
+    return -1
+}
+
+LastIndexFuncTruth :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest), truth: bool) -> s64 {
+    end := s.count
+    while end > 0 {
+        decoded := GoDecodeLastRune(s, end)
+        end -= decoded.width
+        if Test(gc, f, decoded.value) == truth { return end }
+    }
+    return -1
+}
+
+IndexSpace :: (s: string, truth: bool) -> s64 {
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if IsSpace(decoded.value) == truth { return at }
+        at += decoded.width
+    }
+    return -1
+}
+
+LastIndexSpace :: (s: string, truth: bool) -> s64 {
+    end := s.count
+    while end > 0 {
+        decoded := GoDecodeLastRune(s, end)
+        end -= decoded.width
+        if IsSpace(decoded.value) == truth { return end }
+    }
+    return -1
+}
+
+TrimRightAt :: (s: string, found: s64) -> string {
+    end := found
+    if end >= 0 && s[end] >= 128 {
+        end += GoDecodeRune(s, end).width
+    } else {
+        end += 1
+    }
+    return s[0:end]
+}
+
+Equal :: (a: string, b: string, at: s64) -> bool {
+    if at < 0 || at + b.count > a.count { return false }
+    for index: cast(s64)0..b.count - 1 {
+        if a[at + index] != b[index] { return false }
+    }
+    return true
+}
+
+StringElements :: (gc: *GoContext, count: s64) -> *string {
+    return cast(*string)GoNewElements(gc, GoLayoutString(gc), count)
+}
+
+CopyWords :: (target: *void, source: *void, bytes: s64) {
+    to := cast(*u8)target
+    from := cast(*u8)source
+    for index: cast(s64)0..bytes - 1 { to[index] = from[index] }
+}
+
+NextCapacity :: (needed: s64, old: s64) -> s64 {
+    capacity := old
+    doubled := capacity + capacity
+    if needed > doubled { return needed }
+    if old < 256 { return doubled }
+    while true {
+        capacity += (capacity + 768) >> 2
+        if capacity >= needed { return capacity }
+    }
+    return capacity
+}
+
+RoundSize :: (size: s64) -> s64 {
+    if size <= 32768 {
+        for index: cast(s64)0..67 {
+            if SizeClasses[index] >= size { return SizeClasses[index] }
+        }
+    }
+    return (size + 8191) / 8192 * 8192
+}
+
+CopyCheck :: (gc: *GoContext, b: *GoBuilder) {
+    if b.addr == null {
+        b.addr = cast(*void)b
+    } else if b.addr != cast(*void)b {
+        GoPanicString(gc, "strings: illegal use of non-zero Builder copied by value")
+    }
+}
+
+Reserve :: (gc: *GoContext, b: *GoBuilder, capacity: s64) {
+    data := cast(*u8)GoNewElements(gc, GoLayoutBytes(gc), capacity)
+    old := cast(*u8)b.buf.data
+    for index: cast(s64)0..b.buf.count - 1 { data[index] = old[index] }
+    b.buf.data = cast(*void)data
+    b.buf.capacity = capacity
+}
+
+Append :: (gc: *GoContext, b: *GoBuilder, extra: s64) -> *u8 {
+    needed := b.buf.count + extra
+    if needed > b.buf.capacity {
+        Reserve(gc, b, RoundSize(NextCapacity(needed, b.buf.capacity)))
+    }
+    at := cast(*u8)b.buf.data
+    return cast(*u8)(cast(u64)at + cast(u64)b.buf.count)
+}
+
+ReplacerSlice :: (replacer: *void) -> GoSlice {
+    return (cast(*GoSlice)replacer).*
+}
+
+Element :: (slice: GoSlice, index: s64) -> *string {
+    return cast(*string)(cast(u64)slice.data + cast(u64)(index * cast(s64)size_of(string)))
+}
+
+#scope_export
+GoStringsHasPrefix :: (s: string, prefix: string) -> bool {
+    return Equal(s, prefix, 0)
+}
+
+GoStringsHasSuffix :: (s: string, suffix: string) -> bool {
+    return Equal(s, suffix, s.count - suffix.count)
+}
+
+GoStringsIndexByte :: (s: string, c: u8) -> s64 {
+    for index: cast(s64)0..s.count - 1 {
+        if s[index] == c { return index }
+    }
+    return -1
+}
+
+GoStringsLastIndexByte :: (s: string, c: u8) -> s64 {
+    index := s.count - 1
+    while index >= 0 {
+        if s[index] == c { return index }
+        index -= 1
+    }
+    return -1
+}
+
+GoStringsIndex :: (s: string, substr: string) -> s64 {
+    if substr.count == 0 { return 0 }
+    if substr.count > s.count { return -1 }
+    first := substr[0]
+    for at: cast(s64)0..s.count - substr.count {
+        if s[at] == first && Equal(s, substr, at) { return at }
+    }
+    return -1
+}
+
+GoStringsLastIndex :: (s: string, substr: string) -> s64 {
+    if substr.count == 0 { return s.count }
+    at := s.count - substr.count
+    while at >= 0 {
+        if Equal(s, substr, at) { return at }
+        at -= 1
+    }
+    return -1
+}
+
+GoStringsIndexRune :: (s: string, r: s32) -> s64 {
+    if r >= 0 && r < 128 { return GoStringsIndexByte(s, cast(u8)r) }
+    if r == GoRuneError {
+        at: s64 = 0
+        while at < s.count {
+            decoded := GoDecodeRune(s, at)
+            if decoded.value == GoRuneError { return at }
+            at += decoded.width
+        }
+        return -1
+    }
+    if !GoValidRune(cast(s64)r) { return -1 }
+    encoded: Text
+    GoAppendRune(*encoded.bytes, cast(s64)r)
+    return GoStringsIndex(s, TextView(encoded))
+}
+
+GoStringsContains :: (s: string, substr: string) -> bool {
+    return GoStringsIndex(s, substr) >= 0
+}
+
+GoStringsContainsRune :: (s: string, r: s32) -> bool {
+    return GoStringsIndexRune(s, r) >= 0
+}
+
+GoStringsIndexAny :: (s: string, chars: string) -> s64 {
+    if chars.count == 0 { return -1 }
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if GoStringsIndexRune(chars, decoded.value) >= 0 { return at }
+        at += decoded.width
+    }
+    return -1
+}
+
+GoStringsLastIndexAny :: (s: string, chars: string) -> s64 {
+    if chars.count == 0 { return -1 }
+    if s.count == 1 {
+        point := cast(s32)s[0]
+        if point >= 128 { point = GoRuneError }
+        if GoStringsIndexRune(chars, point) >= 0 { return 0 }
+        return -1
+    }
+    end := s.count
+    while end > 0 {
+        decoded := GoDecodeLastRune(s, end)
+        end -= decoded.width
+        if GoStringsIndexRune(chars, decoded.value) >= 0 { return end }
+    }
+    return -1
+}
+
+GoStringsContainsAny :: (s: string, chars: string) -> bool {
+    return GoStringsIndexAny(s, chars) >= 0
+}
+
+GoStringsIndexFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> s64 {
+    return IndexFuncTruth(gc, s, f, true)
+}
+
+GoStringsLastIndexFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> s64 {
+    return LastIndexFuncTruth(gc, s, f, true)
+}
+
+GoStringsContainsFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> bool {
+    return IndexFuncTruth(gc, s, f, true) >= 0
+}
+
+GoStringsCompare :: (a: string, b: string) -> s64 {
+    count := a.count
+    if b.count < count { count = b.count }
+    for index: cast(s64)0..count - 1 {
+        if a[index] < b[index] { return -1 }
+        if a[index] > b[index] { return 1 }
+    }
+    if a.count < b.count { return -1 }
+    if a.count > b.count { return 1 }
+    return 0
+}
+
+GoStringsCount :: (s: string, substr: string) -> s64 {
+    if substr.count == 0 { return GoRuneCount(s) + 1 }
+    count: s64 = 0
+    at: s64 = 0
+    while at <= s.count - substr.count {
+        if Equal(s, substr, at) {
+            count += 1
+            at += substr.count
+        } else {
+            at += 1
+        }
+    }
+    return count
+}
+
+GoStringsCut :: (s: string, sep: string) -> (before: string, after: string, found: bool) {
+    at := GoStringsIndex(s, sep)
+    if at < 0 { return s, "", false }
+    return s[0:at], s[at + sep.count:s.count], true
+}
+
+GoStringsCutLast :: (s: string, sep: string) -> (before: string, after: string, found: bool) {
+    at := GoStringsLastIndex(s, sep)
+    if at < 0 { return s, "", false }
+    return s[0:at], s[at + sep.count:s.count], true
+}
+
+GoStringsCutPrefix :: (s: string, prefix: string) -> (after: string, found: bool) {
+    if !Equal(s, prefix, 0) { return s, false }
+    return s[prefix.count:s.count], true
+}
+
+GoStringsCutSuffix :: (s: string, suffix: string) -> (before: string, found: bool) {
+    if !Equal(s, suffix, s.count - suffix.count) { return s, false }
+    return s[0:s.count - suffix.count], true
+}
+
+GoStringsTrimPrefix :: (s: string, prefix: string) -> string {
+    if Equal(s, prefix, 0) { return s[prefix.count:s.count] }
+    return s
+}
+
+GoStringsTrimSuffix :: (s: string, suffix: string) -> string {
+    if Equal(s, suffix, s.count - suffix.count) { return s[0:s.count - suffix.count] }
+    return s
+}
+
+GoStringsEqualFold :: (s: string, t: string) -> bool {
+    left: s64 = 0
+    right: s64 = 0
+    while left < s.count {
+        if right >= t.count { return false }
+        a := GoDecodeRune(s, left)
+        b := GoDecodeRune(t, right)
+        left += a.width
+        right += b.width
+        sr := a.value
+        tr := b.value
+        if sr == tr { continue }
+        if tr < sr {
+            swap := tr
+            tr = sr
+            sr = swap
+        }
+        if tr < 128 {
+            if sr >= 65 && sr <= 90 && tr == sr + 32 { continue }
+            return false
+        }
+        folded := SimpleFold(sr)
+        while folded != sr && folded < tr { folded = SimpleFold(folded) }
+        if folded == tr { continue }
+        return false
+    }
+    return right == t.count
+}
+
+GoStringsTrimLeft :: (s: string, cutset: string) -> string {
+    if s.count == 0 || cutset.count == 0 { return s }
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if GoStringsIndexRune(cutset, decoded.value) < 0 { break }
+        at += decoded.width
+    }
+    return s[at:s.count]
+}
+
+GoStringsTrimRight :: (s: string, cutset: string) -> string {
+    if s.count == 0 || cutset.count == 0 { return s }
+    end := s.count
+    while end > 0 {
+        decoded := GoDecodeLastRune(s, end)
+        if GoStringsIndexRune(cutset, decoded.value) < 0 { break }
+        end -= decoded.width
+    }
+    return s[0:end]
+}
+
+GoStringsTrim :: (s: string, cutset: string) -> string {
+    if s.count == 0 || cutset.count == 0 { return s }
+    return GoStringsTrimRight(GoStringsTrimLeft(s, cutset), cutset)
+}
+
+GoStringsTrimSpace :: (s: string) -> string {
+    start: s64 = 0
+    while start < s.count {
+        c := s[start]
+        if c >= 128 {
+            rest := s[start:s.count]
+            first := IndexSpace(rest, false)
+            if first < 0 { return "" }
+            trimmed := rest[first:rest.count]
+            return TrimRightAt(trimmed, LastIndexSpace(trimmed, false))
+        }
+        if !(c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32) { break }
+        start += 1
+    }
+    stop := s.count
+    while stop > start {
+        c := s[stop - 1]
+        if c >= 128 {
+            part := s[start:stop]
+            return TrimRightAt(part, LastIndexSpace(part, false))
+        }
+        if !(c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32) { break }
+        stop -= 1
+    }
+    return s[start:stop]
+}
+
+GoStringsTrimLeftFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> string {
+    at := IndexFuncTruth(gc, s, f, false)
+    if at < 0 { return "" }
+    return s[at:s.count]
+}
+
+GoStringsTrimRightFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> string {
+    return TrimRightAt(s, LastIndexFuncTruth(gc, s, f, false))
+}
+
+GoStringsTrimFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -> string {
+    return GoStringsTrimRightFunc(gc, GoStringsTrimLeftFunc(gc, s, f), f)
+}
+
+GoStringsSplitN :: (gc: *GoContext, s: string, sep: string, n: s64) -> GoSlice {
+    result: GoSlice
+    if n == 0 { return result }
+    if sep.count == 0 {
+        runes := GoRuneCount(s)
+        count := n
+        if count < 0 || count > runes { count = runes }
+        if count == 0 {
+            result.data = cast(*void)StringElements(gc, 0)
+            return result
+        }
+        items := StringElements(gc, count)
+        rest := s
+        for index: cast(s64)0..count - 2 {
+            width := GoDecodeRune(rest, 0).width
+            items[index] = rest[0:width]
+            rest = rest[width:rest.count]
+        }
+        items[count - 1] = rest
+        return .{data = cast(*void)items, count = count, capacity = count}
+    }
+    count := n
+    if count < 0 { count = GoStringsCount(s, sep) + 1 }
+    if count > s.count + 1 { count = s.count + 1 }
+    items := StringElements(gc, count)
+    rest := s
+    index: s64 = 0
+    while index < count - 1 {
+        at := GoStringsIndex(rest, sep)
+        if at < 0 { break }
+        items[index] = rest[0:at]
+        rest = rest[at + sep.count:rest.count]
+        index += 1
+    }
+    items[index] = rest
+    return .{data = cast(*void)items, count = index + 1, capacity = count}
+}
+
+GoStringsSplit :: (gc: *GoContext, s: string, sep: string) -> GoSlice {
+    return GoStringsSplitN(gc, s, sep, -1)
+}
+
+GoStringsFields :: (gc: *GoContext, s: string) -> GoSlice {
+    count: s64 = 0
+    inField := false
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        space := IsSpace(decoded.value)
+        if !space && !inField { count += 1 }
+        inField = !space
+        at += decoded.width
+    }
+    items := StringElements(gc, count)
+    index: s64 = 0
+    start: s64 = -1
+    at = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if IsSpace(decoded.value) {
+            if start >= 0 {
+                items[index] = s[start:at]
+                index += 1
+                start = -1
+            }
+        } else if start < 0 {
+            start = at
+        }
+        at += decoded.width
+    }
+    if start >= 0 {
+        items[index] = s[start:s.count]
+        index += 1
+    }
+    return .{data = cast(*void)items, count = count, capacity = count}
+}
+
+GoStringsJoin :: (gc: *GoContext, elems: GoSlice, sep: string) -> string {
+    if elems.count == 0 { return "" }
+    if elems.count == 1 { return GoStringAt(cast(*void)Element(elems, 0)) }
+    text: Text
+    for index: cast(s64)0..elems.count - 1 {
+        if index > 0 { BuilderAppend(text.bytes, sep) }
+        BuilderAppend(text.bytes, GoStringAt(cast(*void)Element(elems, index)))
+    }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsRepeat :: (gc: *GoContext, s: string, count: s64) -> string {
+    if count < 0 { GoPanicString(gc, "strings: negative Repeat count") }
+    if count == 0 || s.count == 0 { return "" }
+    if s.count > 9223372036854775807 / count { GoPanicString(gc, "strings: Repeat output length overflow") }
+    text: Text
+    for index: cast(s64)0..count - 1 { BuilderAppend(text.bytes, s) }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsReplace :: (gc: *GoContext, s: string, old: string, new: string, n: s64) -> string {
+    if old == new || n == 0 { return s }
+    matches := GoStringsCount(s, old)
+    if matches == 0 { return s }
+    limit := n
+    if limit < 0 || matches < limit { limit = matches }
+    text: Text
+    start: s64 = 0
+    for index: cast(s64)0..limit - 1 {
+        at := start
+        if old.count == 0 {
+            if index > 0 { at += GoDecodeRune(s, start).width }
+        } else {
+            at += GoStringsIndex(s[start:s.count], old)
+        }
+        BuilderAppend(text.bytes, s[start:at])
+        BuilderAppend(text.bytes, new)
+        start = at + old.count
+    }
+    BuilderAppend(text.bytes, s[start:s.count])
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsReplaceAll :: (gc: *GoContext, s: string, old: string, new: string) -> string {
+    return GoStringsReplace(gc, s, old, new, -1)
+}
+
+GoStringsMap :: (gc: *GoContext, mapping: GoFunc(GoRuneMap), s: string) -> string {
+    GoFuncCheck(gc, mapping)
+    changed := false
+    at: s64 = 0
+    text: Text
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        mapped := mapping.code(gc, mapping.env, decoded.value)
+        if mapped != decoded.value || (decoded.value == GoRuneError && decoded.width == 1) { changed = true }
+        if mapped >= 0 { GoAppendRune(*text.bytes, cast(s64)mapped) }
+        at += decoded.width
+    }
+    if !changed { return s }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsToLower :: (gc: *GoContext, s: string) -> string {
+    changed := false
+    at: s64 = 0
+    text: Text
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        mapped := SimpleLower(decoded.value)
+        if mapped != decoded.value || (decoded.value == GoRuneError && decoded.width == 1) { changed = true }
+        GoAppendRune(*text.bytes, cast(s64)mapped)
+        at += decoded.width
+    }
+    if !changed { return s }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsToUpper :: (gc: *GoContext, s: string) -> string {
+    changed := false
+    at: s64 = 0
+    text: Text
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        mapped := SimpleUpper(decoded.value)
+        if mapped != decoded.value || (decoded.value == GoRuneError && decoded.width == 1) { changed = true }
+        GoAppendRune(*text.bytes, cast(s64)mapped)
+        at += decoded.width
+    }
+    if !changed { return s }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsClone :: (gc: *GoContext, s: string) -> string {
+    return GoNewString(gc, s)
+}
+
+GoStringsToValidUTF8 :: (gc: *GoContext, s: string, replacement: string) -> string {
+    valid := true
+    at: s64 = 0
+    while at < s.count {
+        decoded := GoDecodeRune(s, at)
+        if decoded.value == GoRuneError && decoded.width == 1 {
+            valid = false
+            break
+        }
+        at += decoded.width
+    }
+    if valid { return s }
+    text: Text
+    invalid := false
+    at = 0
+    while at < s.count {
+        c := s[at]
+        if c < 128 {
+            VecPush(text.bytes, c)
+            invalid = false
+            at += 1
+            continue
+        }
+        decoded := GoDecodeRune(s, at)
+        if decoded.width == 1 {
+            if !invalid {
+                invalid = true
+                BuilderAppend(text.bytes, replacement)
+            }
+            at += 1
+            continue
+        }
+        invalid = false
+        BuilderAppend(text.bytes, s[at:at + decoded.width])
+        at += decoded.width
+    }
+    return GoNewString(gc, TextView(text))
+}
+
+GoStringsNewReplacer :: (gc: *GoContext, oldnew: GoSlice) -> *void {
+    if oldnew.count % 2 == 1 { GoPanicString(gc, "strings.NewReplacer: odd argument count") }
+    frame := GoFrameOpen(gc, GoLayoutSliceRecord(gc))
+    record := cast(*GoSlice)GoNew(gc, GoLayoutSliceRecord(gc))
+    GoFrameSet(gc, frame, 0, cast(*void)record)
+    items := StringElements(gc, oldnew.count)
+    for index: cast(s64)0..oldnew.count - 1 {
+        CopyWords(cast(*void)*items[index], cast(*void)Element(oldnew, index), cast(s64)size_of(string))
+    }
+    record.* = .{data = cast(*void)items, count = oldnew.count, capacity = oldnew.count}
+    GoFrameClose(gc, frame)
+    return cast(*void)record
+}
+
+GoReplacerReplace :: (gc: *GoContext, replacer: *void, s: string) -> string {
+    pairs := ReplacerSlice(replacer)
+    text: Text
+    last: s64 = 0
+    previousEmpty := false
+    changed := false
+    at: s64 = 0
+    while at <= s.count {
+        matched: s64 = -1
+        index: s64 = 0
+        while index < pairs.count {
+            old := GoStringAt(cast(*void)Element(pairs, index))
+            if !(old.count == 0 && previousEmpty) && Equal(s, old, at) {
+                matched = index
+                break
+            }
+            index += 2
+        }
+        if matched >= 0 {
+            keyLength := GoStringAt(cast(*void)Element(pairs, matched)).count
+            previousEmpty = keyLength == 0
+            BuilderAppend(text.bytes, s[last:at])
+            BuilderAppend(text.bytes, GoStringAt(cast(*void)Element(pairs, matched + 1)))
+            changed = true
+            at += keyLength
+            last = at
+            continue
+        }
+        previousEmpty = false
+        at += 1
+    }
+    if !changed { return s }
+    BuilderAppend(text.bytes, s[last:s.count])
+    return GoNewString(gc, TextView(text))
+}
+
+GoBuilderWriteString :: (gc: *GoContext, b: *GoBuilder, s: string) -> s64 {
+    CopyCheck(gc, b)
+    target := Append(gc, b, s.count)
+    for index: cast(s64)0..s.count - 1 { target[index] = s[index] }
+    b.buf.count += s.count
+    return s.count
+}
+
+GoBuilderWriteByte :: (gc: *GoContext, b: *GoBuilder, c: u8) {
+    CopyCheck(gc, b)
+    target := Append(gc, b, 1)
+    target[0] = c
+    b.buf.count += 1
+}
+
+GoBuilderWriteRune :: (gc: *GoContext, b: *GoBuilder, r: s32) -> s64 {
+    CopyCheck(gc, b)
+    encoded: Vec(u8)
+    GoAppendRune(*encoded, cast(s64)r)
+    count := encoded.count
+    target := Append(gc, b, count)
+    for index: cast(s64)0..count - 1 { target[index] = encoded[index] }
+    b.buf.count += count
+    VecFree(encoded)
+    return count
+}
+
+GoBuilderWrite :: (gc: *GoContext, b: *GoBuilder, p: GoSlice) -> s64 {
+    CopyCheck(gc, b)
+    target := Append(gc, b, p.count)
+    source := cast(*u8)p.data
+    for index: cast(s64)0..p.count - 1 { target[index] = source[index] }
+    b.buf.count += p.count
+    return p.count
+}
+
+GoBuilderGrow :: (gc: *GoContext, b: *GoBuilder, n: s64) {
+    CopyCheck(gc, b)
+    if n < 0 { GoPanicString(gc, "strings.Builder.Grow: negative count") }
+    if b.buf.capacity - b.buf.count < n { Reserve(gc, b, RoundSize(2 * b.buf.capacity + n)) }
+}
+
+GoBuilderLen :: (b: *GoBuilder) -> s64 {
+    return b.buf.count
+}
+
+GoBuilderCap :: (b: *GoBuilder) -> s64 {
+    return b.buf.capacity
+}
+
+GoBuilderReset :: (b: *GoBuilder) {
+    b.addr = null
+    empty: GoSlice
+    b.buf = empty
+}
+
+GoBuilderString :: (b: *GoBuilder) -> string {
+    if b.buf.count == 0 { return "" }
+    data := cast(*u8)b.buf.data
+    return StringView(data[0:b.buf.count])
+}

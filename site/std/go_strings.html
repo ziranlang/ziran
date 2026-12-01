@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="API reference for the Ziran std/go_strings module."><title>std/go_strings · Ziran</title><link rel="canonical" href="https://ziran-lang.org/std/go_strings"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html" aria-current="page">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
+<main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../modules.html#std">Modules</a> / Standard library</p><h1>std/go_strings</h1><p class="module-meta"><span class="status-badge is-in-progress">In progress</span> <span class="module-target">Needs: Host capability.</span> Available on master (Unreleased).</p></div>
+<div class="article-grid"><aside class="page-toc"><strong>Declarations</strong><a href="#GoRuneTest">GoRuneTest</a><a href="#GoRuneMap">GoRuneMap</a><a href="#GoBuilder">GoBuilder</a><a href="#GoStringsHasPrefix">GoStringsHasPrefix</a><a href="#GoStringsHasSuffix">GoStringsHasSuffix</a><a href="#GoStringsIndexByte">GoStringsIndexByte</a><a href="#GoStringsLastIndexByte">GoStringsLastIndexByte</a><a href="#GoStringsIndex">GoStringsIndex</a><a href="#GoStringsLastIndex">GoStringsLastIndex</a><a href="#GoStringsIndexRune">GoStringsIndexRune</a><a href="#GoStringsContains">GoStringsContains</a><a href="#GoStringsContainsRune">GoStringsContainsRune</a><a href="#GoStringsIndexAny">GoStringsIndexAny</a><a href="#GoStringsLastIndexAny">GoStringsLastIndexAny</a><a href="#GoStringsContainsAny">GoStringsContainsAny</a><a href="#GoStringsIndexFunc">GoStringsIndexFunc</a><a href="#GoStringsLastIndexFunc">GoStringsLastIndexFunc</a><a href="#GoStringsContainsFunc">GoStringsContainsFunc</a><a href="#GoStringsCompare">GoStringsCompare</a><a href="#GoStringsCount">GoStringsCount</a><a href="#GoStringsCut">GoStringsCut</a><a href="#GoStringsCutLast">GoStringsCutLast</a><a href="#GoStringsCutPrefix">GoStringsCutPrefix</a><a href="#GoStringsCutSuffix">GoStringsCutSuffix</a><a href="#GoStringsTrimPrefix">GoStringsTrimPrefix</a><a href="#GoStringsTrimSuffix">GoStringsTrimSuffix</a><a href="#GoStringsEqualFold">GoStringsEqualFold</a><a href="#GoStringsTrimLeft">GoStringsTrimLeft</a><a href="#GoStringsTrimRight">GoStringsTrimRight</a><a href="#GoStringsTrim">GoStringsTrim</a><a href="#GoStringsTrimSpace">GoStringsTrimSpace</a><a href="#GoStringsTrimLeftFunc">GoStringsTrimLeftFunc</a><a href="#GoStringsTrimRightFunc">GoStringsTrimRightFunc</a><a href="#GoStringsTrimFunc">GoStringsTrimFunc</a><a href="#GoStringsSplitN">GoStringsSplitN</a><a href="#GoStringsSplit">GoStringsSplit</a><a href="#GoStringsFields">GoStringsFields</a><a href="#GoStringsJoin">GoStringsJoin</a><a href="#GoStringsRepeat">GoStringsRepeat</a><a href="#GoStringsReplace">GoStringsReplace</a><a href="#GoStringsReplaceAll">GoStringsReplaceAll</a><a href="#GoStringsMap">GoStringsMap</a><a href="#GoStringsToLower">GoStringsToLower</a><a href="#GoStringsToUpper">GoStringsToUpper</a><a href="#GoStringsClone">GoStringsClone</a><a href="#GoStringsToValidUTF8">GoStringsToValidUTF8</a><a href="#GoStringsNewReplacer">GoStringsNewReplacer</a><a href="#GoReplacerReplace">GoReplacerReplace</a><a href="#GoBuilderWriteString">GoBuilderWriteString</a><a href="#GoBuilderWriteByte">GoBuilderWriteByte</a><a href="#GoBuilderWriteRune">GoBuilderWriteRune</a><a href="#GoBuilderWrite">GoBuilderWrite</a><a href="#GoBuilderGrow">GoBuilderGrow</a><a href="#GoBuilderLen">GoBuilderLen</a><a href="#GoBuilderCap">GoBuilderCap</a><a href="#GoBuilderReset">GoBuilderReset</a><a href="#GoBuilderString">GoBuilderString</a></aside><div class="article-body api-body">
+<section><p>Import with <code>#import "std/go_strings"</code>.</p><div class="api-list">
+<div id="GoRuneTest"><code>GoRuneTest :: #type (gc: *GoContext, env: *void, r: s32) -&gt; bool</code></div>
+<div id="GoRuneMap"><code>GoRuneMap :: #type (gc: *GoContext, env: *void, r: s32) -&gt; s32</code></div>
+<div id="GoBuilder"><code>GoBuilder :: struct { addr: *void; buf: GoSlice; }</code></div>
+<div id="GoStringsHasPrefix"><code>GoStringsHasPrefix :: (s: string, prefix: string) -&gt; bool</code></div>
+<div id="GoStringsHasSuffix"><code>GoStringsHasSuffix :: (s: string, suffix: string) -&gt; bool</code></div>
+<div id="GoStringsIndexByte"><code>GoStringsIndexByte :: (s: string, c: u8) -&gt; s64</code></div>
+<div id="GoStringsLastIndexByte"><code>GoStringsLastIndexByte :: (s: string, c: u8) -&gt; s64</code></div>
+<div id="GoStringsIndex"><code>GoStringsIndex :: (s: string, substr: string) -&gt; s64</code></div>
+<div id="GoStringsLastIndex"><code>GoStringsLastIndex :: (s: string, substr: string) -&gt; s64</code></div>
+<div id="GoStringsIndexRune"><code>GoStringsIndexRune :: (s: string, r: s32) -&gt; s64</code></div>
+<div id="GoStringsContains"><code>GoStringsContains :: (s: string, substr: string) -&gt; bool</code></div>
+<div id="GoStringsContainsRune"><code>GoStringsContainsRune :: (s: string, r: s32) -&gt; bool</code></div>
+<div id="GoStringsIndexAny"><code>GoStringsIndexAny :: (s: string, chars: string) -&gt; s64</code></div>
+<div id="GoStringsLastIndexAny"><code>GoStringsLastIndexAny :: (s: string, chars: string) -&gt; s64</code></div>
+<div id="GoStringsContainsAny"><code>GoStringsContainsAny :: (s: string, chars: string) -&gt; bool</code></div>
+<div id="GoStringsIndexFunc"><code>GoStringsIndexFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; s64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsLastIndexFunc"><code>GoStringsLastIndexFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; s64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsContainsFunc"><code>GoStringsContainsFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; bool</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsCompare"><code>GoStringsCompare :: (a: string, b: string) -&gt; s64</code></div>
+<div id="GoStringsCount"><code>GoStringsCount :: (s: string, substr: string) -&gt; s64</code></div>
+<div id="GoStringsCut"><code>GoStringsCut :: (s: string, sep: string) -&gt; (string, string, bool)</code></div>
+<div id="GoStringsCutLast"><code>GoStringsCutLast :: (s: string, sep: string) -&gt; (string, string, bool)</code></div>
+<div id="GoStringsCutPrefix"><code>GoStringsCutPrefix :: (s: string, prefix: string) -&gt; (string, bool)</code></div>
+<div id="GoStringsCutSuffix"><code>GoStringsCutSuffix :: (s: string, suffix: string) -&gt; (string, bool)</code></div>
+<div id="GoStringsTrimPrefix"><code>GoStringsTrimPrefix :: (s: string, prefix: string) -&gt; string</code></div>
+<div id="GoStringsTrimSuffix"><code>GoStringsTrimSuffix :: (s: string, suffix: string) -&gt; string</code></div>
+<div id="GoStringsEqualFold"><code>GoStringsEqualFold :: (s: string, t: string) -&gt; bool</code></div>
+<div id="GoStringsTrimLeft"><code>GoStringsTrimLeft :: (s: string, cutset: string) -&gt; string</code></div>
+<div id="GoStringsTrimRight"><code>GoStringsTrimRight :: (s: string, cutset: string) -&gt; string</code></div>
+<div id="GoStringsTrim"><code>GoStringsTrim :: (s: string, cutset: string) -&gt; string</code></div>
+<div id="GoStringsTrimSpace"><code>GoStringsTrimSpace :: (s: string) -&gt; string</code></div>
+<div id="GoStringsTrimLeftFunc"><code>GoStringsTrimLeftFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsTrimRightFunc"><code>GoStringsTrimRightFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsTrimFunc"><code>GoStringsTrimFunc :: (gc: *GoContext, s: string, f: GoFunc(GoRuneTest)) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsSplitN"><code>GoStringsSplitN :: (gc: *GoContext, s: string, sep: string, n: s64) -&gt; GoSlice</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsSplit"><code>GoStringsSplit :: (gc: *GoContext, s: string, sep: string) -&gt; GoSlice</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsFields"><code>GoStringsFields :: (gc: *GoContext, s: string) -&gt; GoSlice</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsJoin"><code>GoStringsJoin :: (gc: *GoContext, elems: GoSlice, sep: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsRepeat"><code>GoStringsRepeat :: (gc: *GoContext, s: string, count: s64) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsReplace"><code>GoStringsReplace :: (gc: *GoContext, s: string, old: string, new: string, n: s64) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsReplaceAll"><code>GoStringsReplaceAll :: (gc: *GoContext, s: string, old: string, new: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsMap"><code>GoStringsMap :: (gc: *GoContext, mapping: GoFunc(GoRuneMap), s: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsToLower"><code>GoStringsToLower :: (gc: *GoContext, s: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsToUpper"><code>GoStringsToUpper :: (gc: *GoContext, s: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsClone"><code>GoStringsClone :: (gc: *GoContext, s: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsToValidUTF8"><code>GoStringsToValidUTF8 :: (gc: *GoContext, s: string, replacement: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoStringsNewReplacer"><code>GoStringsNewReplacer :: (gc: *GoContext, oldnew: GoSlice) -&gt; *void</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoReplacerReplace"><code>GoReplacerReplace :: (gc: *GoContext, replacer: *void, s: string) -&gt; string</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderWriteString"><code>GoBuilderWriteString :: (gc: *GoContext, b: *GoBuilder, s: string) -&gt; s64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderWriteByte"><code>GoBuilderWriteByte :: (gc: *GoContext, b: *GoBuilder, c: u8)</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderWriteRune"><code>GoBuilderWriteRune :: (gc: *GoContext, b: *GoBuilder, r: s32) -&gt; s64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderWrite"><code>GoBuilderWrite :: (gc: *GoContext, b: *GoBuilder, p: GoSlice) -&gt; s64</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderGrow"><code>GoBuilderGrow :: (gc: *GoContext, b: *GoBuilder, n: s64)</code><p class="api-note">Needs a host capability.</p></div>
+<div id="GoBuilderLen"><code>GoBuilderLen :: (b: *GoBuilder) -&gt; s64</code></div>
+<div id="GoBuilderCap"><code>GoBuilderCap :: (b: *GoBuilder) -&gt; s64</code></div>
+<div id="GoBuilderReset"><code>GoBuilderReset :: (b: *GoBuilder)</code></div>
+<div id="GoBuilderString"><code>GoBuilderString :: (b: *GoBuilder) -&gt; string</code></div>
+</div><p><a class="text-link" href="https://github.com/ziranlang/ziran/blob/master/std/go_strings.zi">Source ↗</a> · <a class="text-link" href="../modules.html#std">All modules</a></p></section>
+</div></div></main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="../index.html#support">Support</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body></html>

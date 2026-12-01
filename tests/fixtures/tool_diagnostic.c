@@ -11,6 +11,7 @@ void FrontendCacheDiagnostic(void) {}
 struct CompilerMessage;
 void CompilerEmitMessage(struct CompilerMessage *message) { assert(message); }
 const char *SpanPath(ZirSourceSpan span) { (void)span; return ""; }
+ZirSourceSpan ConvertedSourceSpan(ZirSourceSpan span) { return span; }
 int main(int argc, char **argv) {
     SetDiagnosticFormat("json");
     /* A failure that reported nothing gets one diagnostic; success, a failure

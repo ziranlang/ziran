@@ -10,15 +10,15 @@
 <div id="PropertySlot"><code>PropertySlot :: struct { present: bool; value: Value; }</code></div>
 <div id="StringData"><code>StringData :: struct { units: *u16; length: s64; }</code></div>
 <div id="Context"><code>Context :: struct { collector: *void; realm: *void; }</code></div>
-<div id="Shape"><code>Shape :: struct { layout: s32; classIdentity: u64; descriptors: *void; }</code></div>
-<div id="ObjectHeader"><code>ObjectHeader :: struct { shape: *Shape; prototype: *ObjectHeader; properties: *void; }</code></div>
+<div id="Shape"><code>Shape :: struct { layout: s32; isFunction: bool; classIdentity: u64; descriptors: *void; }</code></div>
+<div id="ObjectHeader"><code>ObjectHeader :: struct { shape: *Shape; prototype: *ObjectHeader; properties: *void; privateFields: *void; }</code></div>
 <div id="Site"><code>Site :: struct { moduleIndex: u32; start: u64; end: u64; }</code></div>
 <div id="CompletionKind"><code>CompletionKind :: enum { Normal = 0; Throw = 1; }</code></div>
 <div id="Completion"><code>Completion :: struct { kind: CompletionKind; value: Value; site: Site; }</code></div>
 <div id="PendingKind"><code>PendingKind :: enum { Normal = 0; Return = 1; Throw = 2; Break = 3; Continue = 4; }</code></div>
 <div id="PendingCompletion"><code>PendingCompletion :: struct { kind: PendingKind; value: Value; site: Site; target: u32; }</code></div>
 <div id="ValueCell"><code>ValueCell :: struct { initialized: bool; value: Value; }</code></div>
-<div id="FunctionObject"><code>FunctionObject :: struct { object: ObjectHeader; invoke: CallTarget; construct: CallTarget; environment: *void; }</code></div>
+<div id="FunctionObject"><code>FunctionObject :: struct { object: ObjectHeader; invoke: CallTarget; construct: CallTarget; environment: *void; homeObject: *ObjectHeader; classOwner: *void; }</code></div>
 <div id="CallFrame"><code>CallFrame :: struct { callee: *FunctionObject; receiver: Value; newTarget: *FunctionObject; arguments: *Value; argumentCount: s64; }</code></div>
 <div id="CallTarget"><code>CallTarget :: #type (context: *Context, frame: *CallFrame, output: *Completion)</code></div>
 <div id="Undefined"><code>Undefined :: () -&gt; Value</code></div>

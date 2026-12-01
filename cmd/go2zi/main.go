@@ -159,7 +159,7 @@ func inputPaths(args []string, profile build.Context) ([]string, error) {
 	return paths, nil
 }
 
-func sourceCheck(opts options, root, output string, sources []string, native bool) error {
+func sourceCheck(opts options, root, output string, sources []string, native, mapped bool) error {
 	checker := opts.checker
 	if checker == "" {
 		if path, err := os.Executable(); err == nil {
@@ -182,7 +182,11 @@ func sourceCheck(opts options, root, output string, sources []string, native boo
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	check := func(args []string) error {
-		out, err := exec.CommandContext(ctx, checker, args...).CombinedOutput()
+		command := exec.CommandContext(ctx, checker, args...)
+		if mapped {
+			command.Env = append(os.Environ(), "ZIRAN_CONVERTED_SOURCES="+filepath.Join(root, "sources.map"))
+		}
+		out, err := command.CombinedOutput()
 		if err == nil {
 			return nil
 		}
@@ -249,7 +253,21 @@ func run(opts options, args []string) error {
 	if err := os.WriteFile(filepath.Join(stage, "receipt.json"), append(metadata, '\n'), 0644); err != nil {
 		return err
 	}
-	return sourceCheck(opts, stage, output, result.Sources, conversion.native)
+	mapped := false
+	for _, name := range result.Sources {
+		_, found := conversion.lineMaps[name]
+		mapped = mapped || found
+	}
+	if mapped {
+		data, err := sourceMap(conversion.lineMaps, result.Sources)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(stage, "sources.map"), data, 0644); err != nil {
+			return err
+		}
+	}
+	return sourceCheck(opts, stage, output, result.Sources, conversion.native, mapped)
 }
 
 func parseDiagnostic(err error) error {
@@ -262,7 +280,7 @@ func parseDiagnostic(err error) error {
 
 func load(paths []string, profile build.Context) (*converter, error) {
 	c := &converter{
-		fset: token.NewFileSet(), modules: make(map[*ast.File]*module), bindings: make(map[types.Object]binding),
+		fset: token.NewFileSet(), lineMaps: make(map[string]moduleLines), modules: make(map[*ast.File]*module), bindings: make(map[types.Object]binding),
 		usedNames: make(map[string]int), uses: make(map[types.Object]int), tables: make(map[types.Object]*ast.CompositeLit),
 		skipped: make(map[ast.Node]bool), enums: make(map[types.Object][]enumMember),
 		helpers: make(map[types.Object]bool), fields: make(map[*types.Var]string), adapters: make(map[types.Object]adapters),
@@ -524,6 +542,81 @@ func quote(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+type positionBuffer struct {
+	bytes.Buffer
+	at    *token.Position
+	lines []token.Position
+}
+
+func (b *positionBuffer) record(text []byte) {
+	for _, value := range text {
+		if value == '\n' {
+			position := token.Position{}
+			if b.at != nil {
+				position = *b.at
+			}
+			b.lines = append(b.lines, position)
+		}
+	}
+}
+
+func (b *positionBuffer) Write(text []byte) (int, error) {
+	b.record(text)
+	return b.Buffer.Write(text)
+}
+
+func (b *positionBuffer) WriteString(text string) (int, error) {
+	b.record([]byte(text))
+	return b.Buffer.WriteString(text)
+}
+
+func (b *positionBuffer) WriteByte(value byte) error {
+	b.record([]byte{value})
+	return b.Buffer.WriteByte(value)
+}
+
+type moduleLines struct {
+	authored string
+	lines    []token.Position
+}
+
+func sourceMap(maps map[string]moduleLines, sources []string) ([]byte, error) {
+	var out bytes.Buffer
+	out.WriteString("ziran-sources-v3\n")
+	for _, name := range sources {
+		module, ok := maps[name]
+		if !ok {
+			continue
+		}
+		authored, err := filepath.Abs(module.authored)
+		if err != nil {
+			return nil, err
+		}
+		paths := map[string]int{authored: 0}
+		fmt.Fprintf(&out, "%x\n%x\n0", authored, name)
+		tokens := make([]string, len(module.lines))
+		for index, position := range module.lines {
+			if position.Line <= 0 {
+				tokens[index] = "-"
+				continue
+			}
+			path, err := filepath.Abs(position.Filename)
+			if err != nil {
+				return nil, err
+			}
+			source, seen := paths[path]
+			if !seen {
+				source = len(paths)
+				paths[path] = source
+				fmt.Fprintf(&out, " %x", path)
+			}
+			tokens[index] = fmt.Sprintf("%d:%d:%d", source, position.Line, position.Column)
+		}
+		out.WriteString("\n\n" + strings.Join(tokens, " ") + "\n")
+	}
+	return out.Bytes(), nil
 }
 
 func writeLine(out io.Writer, depth int, text string) {

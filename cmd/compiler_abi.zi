@@ -200,7 +200,8 @@ MachineAbiScratchRegister :: (target: TargetDescription) -> s32 {
 }
 
 MachineAbiRuntimeRegister :: (target: TargetDescription) -> s32 {
-    if target.arch != .X86_64 || !TargetMachineLoweringSupported(target) { return -1 }
+    if !TargetMachineLoweringSupported(target) || target.arch == .ArmV7 { return -1 }
+    if target.arch == .AArch64 { return 28 }
     return cast(s32)X64Register.R13
 }
 

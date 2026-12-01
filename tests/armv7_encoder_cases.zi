@@ -25,14 +25,15 @@ Check :: (condition: bool, message: string) -> bool {
 
 Mode :: enum s32 { Verify; Encode }
 
-Apply :: (b: *Builder, mode: Mode, owner: *V7.MachineV7Owner, limits: MachineLimits) -> MachineDiagnostic {
+Apply :: (b: *Builder, mode: Mode, owner: *V7.MachineV7Owner, limits: MachineLimits,
+    executable: bool = true) -> MachineDiagnostic {
     program := MachineProgram.{version = MachineVersion, target = b.target, text = b.text[:], types = b.types[:],
         type_ids = b.type_ids[:],
         globals = b.globals[:], functions = b.functions[:], blocks = b.blocks[:], virtuals = b.virtuals[:],
         instructions = b.instructions[:], operands = b.operands[:], edges = b.edges[:],
         stack_objects = b.stack_objects[:], relocations = b.relocations[:], calls = b.calls[:],
         entry = b.entry, stage = b.stage, frames = b.frames[:], spills = b.spills[:],
-        scratch_general = 5, scratch_float = 7}
+        scratch_general = 5, scratch_float = 7, executable = executable}
     if mode == .Verify { return MachineVerifyAllocated(program, limits) }
     return V7.MachineV7Encode(program, limits, owner)
 }
@@ -194,10 +195,21 @@ Basics :: () -> bool {
         if relocation.kind == .RuntimeHelper || relocation.kind == .RuntimeTrap { widths_ok = widths_ok && relocation.width == 4 }
         if relocation.kind == .FuelCounter { widths_ok = widths_ok && relocation.width == 2 }
     }
-    return Check(halves == 2 && helpers == 1 && traps == 3, "relocation counts") &&
-        Check(widths_ok, "image relocation widths") &&
-        Check(machine.target.arch == .ArmV7 && machine.fuel_offset >= 0 && machine.pointer_offset > 0,
-            "image layout")
+    if !Check(halves == 2 && helpers == 1 && traps == 3, "relocation counts") ||
+        !Check(widths_ok, "image relocation widths") ||
+        !Check(machine.target.arch == .ArmV7 && machine.fuel_offset >= 0 && machine.pointer_offset > 0,
+            "image layout") { return false }
+    bundle: V7.MachineV7Owner
+    defer V7.MachineV7Free(*bundle)
+    if !Check(Apply(*b, .Encode, *bundle, limits, false).problem == .None, "bundle encode") { return false }
+    runtime := V7.MachineV7View(*bundle)
+    for relocation: runtime.relocations {
+        if !Check(relocation.kind != .FuelCounter && relocation.kind != .StackLimit &&
+            relocation.kind != .PointerRuntime, "bundle code names no runtime address") { return false }
+    }
+    return Instruction(runtime, ids.fuel,
+        "08 a0 9b e5 00 c0 9a e5 04 e0 9a e5 01 c0 5c e2 00 e0 de e2 00 c0 8a e5 04 e0 8a e5 03 00 00 2a 04 00 00 e3 ff 0f 4f e3 00 00 00 eb f0 00 f0 e7",
+        "bundle fuel through the runtime block at r11 + 8")
 }
 
 // A tie that does not hold and a target the encoder does not serve are

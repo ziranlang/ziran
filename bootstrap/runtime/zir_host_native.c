@@ -287,9 +287,6 @@ struct NativeInstance {
     size_t jit_marker_size;
     unsigned char *data;
     size_t data_size;
-    int64_t fuel_offset;
-    int64_t trap_offset;
-    int64_t stack_limit_offset;
     void *entry;
     int has_result;
     _Atomic int terminal;
@@ -356,16 +353,6 @@ native_context(NativeInstance *instance)
 {
     return native_current != NULL && native_current->root == instance->root ?
         native_current : instance;
-}
-
-static unsigned char *
-native_runtime_data(NativeInstance *instance)
-{
-#if defined(__x86_64__)
-    return instance->runtime;
-#else
-    return instance->data;
-#endif
 }
 
 static pthread_mutex_t native_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -2018,9 +2005,7 @@ NativeTrap(NativeInstance *instance, uint32_t code, uintptr_t at)
         instance->foreign_frame = frame->previous;
     }
     instance->root->terminal = 1;
-    if(instance->trap_offset >= 0 && instance->data_size >= sizeof(code) &&
-       (uint64_t)instance->trap_offset <= instance->data_size - sizeof(code))
-        memcpy(native_runtime_data(instance) + instance->trap_offset, &code, sizeof(code));
+    memcpy(instance->runtime + MachineRuntimeTrap, &code, sizeof(code));
     instance->trap_code = code;
     instance->trap_pc = at;
     instance->terminal = 1;
@@ -2925,15 +2910,11 @@ native_pointers_open(NativeInstance *instance, MachineImage image, unsigned char
             (unsigned long long)table, error);
         return 0;
     }
-#if defined(__x86_64__)
-    instance->pointer_header = instance->runtime + 24;
+    instance->pointer_header = instance->runtime + MachineRuntimePointer;
     uint64_t shared = (uint64_t)(uintptr_t)instance->pointer_header;
-    memcpy(instance->pointer_header + MachinePointerHeaderBytes, &shared, sizeof(shared));
+    memcpy(instance->pointer_header + MachinePointerHeaderShared, &shared, sizeof(shared));
     int64_t remaining = instance->limit > 0 ? instance->limit : INT64_MAX;
     memcpy(instance->pointer_header + MachinePointerHeaderBytes + 16, &remaining, sizeof(remaining));
-#else
-    instance->pointer_header = instance->data + image.pointer_offset;
-#endif
     unsigned char *base = instance->pointers.address;
     native_set_header(instance, MachinePointerHeaderArenaTop, 0);
     native_set_header(instance, MachinePointerHeaderArenaLimit, 0);
@@ -3037,7 +3018,7 @@ static int64_t
 native_fuel(const NativeInstance *instance)
 {
     int64_t fuel;
-    memcpy(&fuel, native_runtime_data((NativeInstance *)instance) + instance->fuel_offset, sizeof(fuel));
+    memcpy(&fuel, instance->runtime + MachineRuntimeFuel, sizeof(fuel));
     return fuel;
 }
 
@@ -3121,6 +3102,30 @@ native_invoke_frame(NativeAbiFrame *frame __attribute__((unused)),
         "pop %r12\n"
         "leave\n"
         "ret\n");
+}
+#elif defined(__aarch64__)
+__attribute__((naked, noinline)) static long long
+native_enter(void *address __attribute__((unused)), unsigned char *runtime __attribute__((unused)))
+{
+    __asm__ volatile (
+        "stp x29, x30, [sp, #-32]!\n"
+        "mov x29, sp\n"
+        "str x28, [sp, #16]\n"
+        "mov x28, x1\n"
+        "blr x0\n"
+        "ldr x28, [sp, #16]\n"
+        "ldp x29, x30, [sp], #32\n"
+        "ret\n");
+}
+#elif defined(__arm__)
+__attribute__((naked, noinline)) static long long
+native_enter(void *address __attribute__((unused)), unsigned char *runtime __attribute__((unused)))
+{
+    __asm__ volatile (
+        "push {r4, lr}\n"
+        "mov ip, r1\n"
+        "blx r0\n"
+        "pop {r4, pc}\n");
 }
 #endif
 
@@ -3297,9 +3302,6 @@ native_thread_context(NativeInstance *instance)
         thread->arena = root->arena;
         thread->data = root->data;
         thread->data_size = root->data_size;
-        thread->fuel_offset = root->fuel_offset;
-        thread->trap_offset = root->trap_offset;
-        thread->stack_limit_offset = root->stack_limit_offset;
         thread->entry = root->entry;
         thread->has_result = root->has_result;
         thread->unbounded = root->unbounded;
@@ -3310,11 +3312,11 @@ native_thread_context(NativeInstance *instance)
         thread->checked = root->checked;
         thread->constants = root->constants;
         thread->pointers = root->pointers;
-        thread->pointer_header = thread->runtime + 24;
+        thread->pointer_header = thread->runtime + MachineRuntimePointer;
         native_set_header(thread, MachinePointerHeaderCapacity, MachinePointerCapacity);
         native_set_header(thread, MachinePointerHeaderTable, (uint64_t)(uintptr_t)root->pointers.address);
         uint64_t shared = (uint64_t)(uintptr_t)root->pointer_header;
-        memcpy(thread->pointer_header + MachinePointerHeaderBytes, &shared, sizeof(shared));
+        memcpy(thread->pointer_header + MachinePointerHeaderShared, &shared, sizeof(shared));
         native_set_header(thread, MachinePointerHeaderArenaTop, 0);
         native_set_header(thread, MachinePointerHeaderArenaLimit, 0);
         ZxConsoleOpen(&thread->console);
@@ -3339,7 +3341,7 @@ native_call_entry(NativeInstance *instance, void *address, long long *result,
 {
     if(instance->active == NULL) {
         uint64_t limit = native_stack_limit();
-        memcpy(native_runtime_data(instance) + instance->stack_limit_offset, &limit, sizeof(limit));
+        memcpy(instance->runtime + MachineRuntimeStackLimit, &limit, sizeof(limit));
     }
     NativeActiveCall call = {.previous = instance->active, .foreign = instance->foreign_frame};
     NativeInstance *previous = native_current;
@@ -3355,11 +3357,7 @@ native_call_entry(NativeInstance *instance, void *address, long long *result,
             address, stack_bytes, instance->runtime, 0);
 #else
         (void)frame; (void)stack_bytes;
-        {
-            long long (*entry)(void);
-            memcpy(&entry, &address, sizeof(entry));
-            value = entry();
-        }
+        value = native_enter(address, instance->runtime);
 #endif
         if(result != NULL) *result = value;
         called = 1;
@@ -3398,7 +3396,7 @@ native_call_frame(NativeInstance *instance, void *address, long long *result,
         uintptr_t base = (uintptr_t)instance->frames.address;
         native_set_header(instance, MachinePointerHeaderArenaTop, (uint64_t)base);
         native_set_header(instance, MachinePointerHeaderArenaLimit, (uint64_t)(base + instance->frames.size));
-        memcpy(native_runtime_data(instance) + instance->fuel_offset, &budget, sizeof(budget));
+        memcpy(instance->runtime + MachineRuntimeFuel, &budget, sizeof(budget));
     }
     int called = native_call_entry(instance, address, result, frame, stack_bytes);
     if(outermost) {
@@ -3580,21 +3578,13 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         goto failed;
     unsigned char *base = instance->arena.address;
 #if defined(__x86_64__)
-    const int64_t runtime_offsets[3] = {0, 16, 24};
+    const int64_t runtime_offsets[3] = {MachineRuntimeFuel, MachineRuntimeStackLimit, MachineRuntimePointer};
     memcpy(base + runtime_offsets_at, runtime_offsets, sizeof(runtime_offsets));
 #else
     (void)runtime_offsets_at;
 #endif
     instance->data = base + code_pages;
     instance->data_size = instance->arena.size - code_pages;
-    instance->fuel_offset = image.fuel_offset;
-    instance->trap_offset = image.fuel_offset + 8;
-    instance->stack_limit_offset = image.stack_limit_offset;
-#if defined(__x86_64__)
-    instance->fuel_offset = 0;
-    instance->trap_offset = 8;
-    instance->stack_limit_offset = 16;
-#endif
     instance->has_result = code->has_result;
     instance->unbounded = code->unbounded;
     instance->limit = max_steps > 0 ? max_steps : 0;
@@ -3662,29 +3652,19 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
                offsets[symbol] >= image.constants.bytes.length)
                 goto failed;
             target = (uintptr_t)(base + constants_at + offsets[symbol]);
+#if defined(__x86_64__)
         } else if(relocation.kind == MachineRelocationKind_FuelCounter &&
                   relocation.symbol == 0) {
             if(image.fuel_offset < 0 ||
                image.fuel_offset > (int64_t)instance->data_size - 8)
                 goto failed;
-#if defined(__x86_64__)
             target = (uintptr_t)(base + runtime_offsets_at + 0);
-#else
-            target = (uintptr_t)(instance->data + image.fuel_offset);
-#endif
         } else if(relocation.kind == MachineRelocationKind_StackLimit &&
                   relocation.symbol == 0) {
-#if defined(__x86_64__)
             target = (uintptr_t)(base + runtime_offsets_at + 8);
-#else
-            target = (uintptr_t)(instance->data + image.stack_limit_offset);
-#endif
         } else if(relocation.kind == MachineRelocationKind_PointerRuntime &&
                   relocation.symbol == 0) {
-#if defined(__x86_64__)
             target = (uintptr_t)(base + runtime_offsets_at + 16);
-#else
-            target = (uintptr_t)(instance->data + image.pointer_offset);
 #endif
         } else if(relocation.kind == MachineRelocationKind_RuntimeTrap) {
             target = (uintptr_t)(base + trap_at);

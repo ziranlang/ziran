@@ -68,6 +68,11 @@ MachinePointerHeaderArenaTop :: 24
 MachinePointerHeaderArenaLimit :: 32
 MachinePointerHeaderTable :: 40
 MachinePointerHeaderBytes :: 48
+MachinePointerHeaderShared :: 48
+MachineRuntimeFuel :: 0
+MachineRuntimeTrap :: 8
+MachineRuntimeStackLimit :: 16
+MachineRuntimePointer :: 24
 // Frame arena bytes, the engine's value-byte limit.
 MachinePointerArenaBytes :: 268435456
 

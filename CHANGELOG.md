@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- `std/go_sort` adds Go's `sort` and `slices` sorting on the managed heap:
+  `slices.Sort`, `SortFunc`, `SortStableFunc`, `BinarySearch` and
+  `BinarySearchFunc`, plus `sort.Slice`, `SliceStable`, `Sort`, `Stable` and
+  `Search`. It uses Go 1.27's own pattern-defeating quicksort and
+  insertion-block merge sort, so comparators run in the same order, with the
+  same arguments, as in Go. Comparators may allocate and collect, and a nil
+  one panics only when it is first called.
+- c2zi proves record locals initialized field by field: array-field element writes and whole-field memcpy/memset, union reads through another equal-size member, and writes and reads through a pointer to the record or one of its fields held in a local or another local's field.
+- go2zi converts `slices.SortFunc`, `SortStableFunc` and `Sort` with managed
+  comparators onto the Go sorting runtime.
+
 - TypeScript `await` works inside `finally`: pending returns, rejections, `break`
   and `continue` resume or are overridden as in JavaScript.
 

@@ -293,7 +293,9 @@ ExprName :: (text: string) -> *u8 {
 
 ParseSourceExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string, span: IR.ZirSourceSpan,
     expected: string, stmt_index: s32, default_depth: s32) -> s32 {
-    if ByteIndex(text, 31) < 0 { return ParseExpression(fn, module, text, span, expected, stmt_index, default_depth) }
+    if ByteIndex(text, 31) < 0 {
+        return ParseExpressionFrom(fn, module, text, span, expected, stmt_index, default_depth, ByteIndex(text, 0) < 0)
+    }
     size := cast(usize)text.count + 1
     copy := cast(*u8)ExprAllocate(size)
     defer ExprFree(cast(*void)copy)

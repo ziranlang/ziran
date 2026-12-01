@@ -17,6 +17,22 @@ Diagnose :: (span: IR.ZirSourceSpan, code: string, message: string, subject: str
 Keep :: (text: string) -> *u8 { return ZiranKeepText(text) }
 KeepName :: (text: string) -> *u8 { return ZiranKeepName(text) }
 KeepParameters :: (text: string) -> *u8 { return ZiranKeepParameters(text) }
+SliceInside :: (outer: string, inner: string) -> bool {
+    whole := cast(*TextBytes)*outer
+    part := cast(*TextBytes)*inner
+    return part.length != 0 && cast(usize)part.data >= cast(usize)whole.data &&
+        cast(usize)part.data + part.length <= cast(usize)whole.data + whole.length
+}
+KeepSourceText :: (source: string, slice: string) -> *u8 {
+    if !SliceInside(source, slice) { return Keep(slice) }
+    part := cast(*TextBytes)*slice
+    return CKeepTextSlice(part.data, part.length)
+}
+KeepSourceName :: (source: string, slice: string) -> *u8 {
+    if !SliceInside(source, slice) { return KeepName(slice) }
+    part := cast(*TextBytes)*slice
+    return CKeepTextSlice(part.data, part.length)
+}
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 { return CSpanPath(span) }
 // Call after changing what FindType or ResolveFunctionAt read; see zir.h.
 LookupsChanged :: () { SymbolLookupsChanged() }
@@ -105,6 +121,9 @@ ZiranAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: string, 
 AddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: string, span: IR.ZirSourceSpan) -> *IR.ZirExpr {
     return FunctionAddExpr(fn, kind, Keep(text), span)
 }
+AddKeptExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, kept: *u8, span: IR.ZirSourceSpan) -> *IR.ZirExpr {
+    return FunctionAddExpr(fn, kind, kept, span)
+}
 // MODULE's type NAME, setting OWNER, when not null, to its declaring module.
 FindType :: (module: *IR.ZirModule, name: string, owner: **IR.ZirModule) -> *IR.ZirType {
     spelled: [256]u8
@@ -122,6 +141,7 @@ Fatal :: (span: IR.ZirSourceSpan, code: string, message: string) {
 #scope_file
 FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8,
                     span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
+CKeepTextSlice :: (text: *u8, length: usize) -> *u8 #foreign compiler "KeepTextSlice";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 exit :: (status: s32) #foreign compiler "exit";

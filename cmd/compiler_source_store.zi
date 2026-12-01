@@ -550,6 +550,15 @@ KeepText :: (text: *u8) -> *u8 {
     unreachable
 }
 
+#program_export "KeepTextSlice"
+KeepTextSlice :: (text: *u8, length: usize) -> *u8 {
+    thread: *CompilerThread = kept_texts_thread()
+    memory: *void = CompilerThreadPause(thread)
+    kept: *u8 = keep_text(thread, text, length)
+    CompilerThreadResume(thread, memory)
+    return kept
+}
+
 #scope_file
 keep_cut_paused :: (text: *u8, capacity: usize) -> *u8 {
     thread: *CompilerThread = kept_texts_thread()

@@ -68,6 +68,7 @@ int32_t SourceFile(uint8_t* path);
 int32_t RawTextRegister(uint8_t* body, size_t length);
 uint8_t* RawTextExpand(uint8_t* text);
 uint8_t* KeepText(uint8_t* text);
+uint8_t* KeepTextSlice(uint8_t* text, size_t length);
 uint8_t* KeepName(uint8_t* text);
 uint8_t* KeepParameters(uint8_t* text);
 int32_t is_ident_char(int32_t c);

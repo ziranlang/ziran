@@ -748,28 +748,24 @@ Reexports :: (state: *State, module: *IR.ZirModule) -> string {
 Module :: (state: *State, module: *IR.ZirModule) -> string {
     out: Vec(u8); Append(*out, "// Generated from checked Ziran declarations.\n"); index: s32 = 0
     while index < module.import_count {
-        item := *module.imports[index]
-        if item.resolved_module != null {
+        item := *module.imports[index]; index += 1
+        if !IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) { continue }
+        if item.kind == .MODULE && item.resolved_module != null {
+            alias := IR.CText(*item.name[0])
+            if TextHasPrefix(alias, "__") { continue }
+            if !Identifier(alias) { return Fail(state, "module alias has no TypeScript identifier:", alias) }
             target := ProjectionIndex(state, item.resolved_module)
             if target < 0 { return Fail(state, "resolved import is absent from the graph") }
-            path := ModuleSpecifier(target)
-            if item.kind == .MODULE {
-                alias := IR.CText(*item.name[0])
-                if !Identifier(alias) { return Fail(state, "module alias has no TypeScript identifier:", alias) }
-                if IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) && !TextHasPrefix(alias, "__") {
-                    merged := CallableNamespace(state, module, item.resolved_module, alias)
-                    if merged.count > 0 { Append(*out, merged) }
-                    else { Append(*out, Join(Join("export * as ", alias, " from "), JsonQuote(path), ";\n")) }
-                }
-            }
-        } else if item.kind == .EXTERN && IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) {
+            merged := CallableNamespace(state, module, item.resolved_module, alias)
+            if merged.count > 0 { Append(*out, merged) }
+            else { Append(*out, Join(Join("export * as ", alias, " from "), JsonQuote(ModuleSpecifier(target)), ";\n")) }
+        } else if item.kind == .EXTERN && item.resolved_module == null {
             state.span = item.span; name := IR.CText(*item.name[0])
             if !Identifier(name) { return Fail(state, "foreign procedure has no TypeScript identifier:", name) }
             args := Arguments(state, module, *item.args[0], Services.Keep(""), "")
             Append(*out, Join(Join("export declare function ", name, "("), args, "): "))
             Append(*out, Join(Type(state, module, IR.CText(*item.return_type[0])), ";\n"))
         }
-        index += 1
     }
     Append(*out, Reexports(state, module))
     index = 0
@@ -1033,11 +1029,15 @@ RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, vie
         source = JsonNext(*request, source)
     }
 }
-Manifest :: (state: *State, views_path: *u8) -> string {
-    document: JsonDocument; root := JsonNewObject(*document)
-    unused JsonSet(*document, root, "schema_version", JsonNewInteger(*document, 1))
-    globals := JsonNewArray(*document); unused JsonAppend(*document, globals, JsonNewString(*document, "native.d.ts"))
-    unused JsonSet(*document, root, "globals", globals); resolutions := JsonNewArray(*document)
+TypeScriptSource :: (path: string) -> bool {
+    return TextHasSuffix(path, ".ts") || TextHasSuffix(path, ".tsx") ||
+        TextHasSuffix(path, ".mts") || TextHasSuffix(path, ".cts")
+}
+Manifest :: (state: *State, document: *JsonDocument, views_path: *u8) -> s32 {
+    root := JsonNewObject(document)
+    unused JsonSet(document, root, "schema_version", JsonNewInteger(document, 1))
+    globals := JsonNewArray(document); unused JsonAppend(document, globals, JsonNewString(document, "native.d.ts"))
+    unused JsonSet(document, root, "globals", globals); resolutions := JsonNewArray(document)
     paths: Vec(string); imports: Vec(s32); index: s32 = 0
     while index < state.module_count && !state.failed {
         module := state.modules[index]; edge: s32 = 0
@@ -1047,8 +1047,7 @@ Manifest :: (state: *State, views_path: *u8) -> string {
             authored := DocumentForSpan(module, item.span)
             path := IR.CText(SpanPath(item.span))
             if authored != null { path = DocumentPath(authored) }
-            if !TextHasSuffix(path, ".ts") && !TextHasSuffix(path, ".tsx") &&
-                !TextHasSuffix(path, ".mts") && !TextHasSuffix(path, ".cts") { continue }
+            if !TypeScriptSource(path) { continue }
             state.span = item.span; path = AuthoredPath(state, path)
             if state.failed { break }
             source, ok := ReadEntireFile(path)
@@ -1060,32 +1059,23 @@ Manifest :: (state: *State, views_path: *u8) -> string {
             spelling := ImportSpelling(state, item, authored, source); slot: s64 = -1
             for saved, position: paths { if saved == path { slot = position; break } }
             if slot < 0 {
-                row := JsonNewObject(*document); entries := JsonNewObject(*document)
-                unused JsonSet(*document, row, "source", JsonNewString(*document, path))
-                unused JsonSet(*document, row, "imports", entries); unused JsonAppend(*document, resolutions, row)
+                row := JsonNewObject(document); entries := JsonNewObject(document)
+                unused JsonSet(document, row, "source", JsonNewString(document, path))
+                unused JsonSet(document, row, "imports", entries); unused JsonAppend(document, resolutions, row)
                 slot = paths.count; unused VecPush(paths, path); unused VecPush(imports, entries)
             }
             state.viewer = module
             target := ProjectionIndex(state, item.resolved_module)
             if target < 0 { unused Fail(state, "manifest import is absent from the checked graph"); break }
-            existing := JsonMember(*document, imports[slot], spelling); file := ModuleFile(target)
-            if existing >= 0 && !JsonIs(*document, existing, file) { unused Fail(state, "one authored import resolves to different checked modules:", spelling); break }
-            unused JsonSet(*document, imports[slot], spelling, JsonNewString(*document, file))
+            existing := JsonMember(document, imports[slot], spelling); file := ModuleFile(target)
+            if existing >= 0 && !JsonIs(document, existing, file) { unused Fail(state, "one authored import resolves to different checked modules:", spelling); break }
+            unused JsonSet(document, imports[slot], spelling, JsonNewString(document, file))
         }
         index += 1
     }
-    RequestedViews(state, *document, resolutions, views_path)
-    unused JsonSet(*document, root, "resolutions", resolutions)
-    declarations := JsonNewArray(*document)
-    for projection, number: state.projections {
-        row := JsonNewObject(*document)
-        unused JsonSet(*document, row, "module", JsonNewString(*document, IR.CText(*projection.module.name[0])))
-        unused JsonSet(*document, row, "source", JsonNewString(*document, ProjectionPath(state, projection.module)))
-        unused JsonSet(*document, row, "declaration", JsonNewString(*document, ModuleFile(cast(s32)number)))
-        unused JsonAppend(*document, declarations, row)
-    }
-    unused JsonSet(*document, root, "declarations", declarations)
-    return JsonWrite(*document, root, JsonCompactStyle(false))
+    RequestedViews(state, document, resolutions, views_path)
+    unused JsonSet(document, root, "resolutions", resolutions)
+    return root
 }
 Directories :: (path: string) -> bool {
     if DirectoryExists(path) { return true }
@@ -1162,11 +1152,18 @@ Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, d
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
     defer ReleaseScopes(*state)
-    // Stable public baselines retain their graph module numbers. Authored
-    // imports and every transitive reference add requester-package variants.
-    index: s32 = 0
-    while index < module_count { unused ProjectionIndex(*state, modules[index]); index += 1 }
-    manifest := Manifest(*state, views_path); state.viewer = null; globals := Globals(*state)
+    if views_path == null {
+        for index: cast(s32)0..module_count - 1 { unused ProjectionIndex(*state, modules[index]) }
+    } else {
+        for index: 0..programs.count - 1 {
+            if !TypeScriptSource(IR.CText(programs.paths[index])) { continue }
+            program := programs.programs[index]
+            for member: 0..program.module_count - 1 { unused ProjectionIndex(*state, *program.modules[member]) }
+        }
+    }
+    document: JsonDocument
+    manifest_root := Manifest(*state, *document, views_path)
+    state.viewer = null; globals := Globals(*state)
     module_position: s64 = 0; type_position: s64 = 0
     while !state.failed && (module_position < state.projections.count || type_position < state.used.count) {
         if module_position < state.projections.count {
@@ -1187,6 +1184,16 @@ Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, d
     for projection, position: state.projections {
         if !WriteEntireFile(Join(output, "/", ModuleFile(cast(s32)position)), projection.text) { unused Fail(*state, "cannot write module declarations:", output); return 1 }
     }
+    declarations := JsonNewArray(*document)
+    for projection, number: state.projections {
+        row := JsonNewObject(*document)
+        unused JsonSet(*document, row, "module", JsonNewString(*document, IR.CText(*projection.module.name[0])))
+        unused JsonSet(*document, row, "source", JsonNewString(*document, ProjectionPath(*state, projection.module)))
+        unused JsonSet(*document, row, "declaration", JsonNewString(*document, ModuleFile(cast(s32)number)))
+        unused JsonAppend(*document, declarations, row)
+    }
+    unused JsonSet(*document, manifest_root, "declarations", declarations)
+    manifest := JsonWrite(*document, manifest_root, JsonCompactStyle(false))
     temporary := Join(manifest_path, ".tmp")
     if !WriteEntireFile(temporary, Join(manifest, "\n")) || !RenamePath(temporary, manifest_path) { unused Fail(*state, "cannot publish declaration manifest:", output); return 1 }
     return 0

@@ -2,6 +2,7 @@
 // slots, typed null, slice element stores (scalar and record elements),
 // views of records, comparisons of unsigned values with literals, and an
 // untyped float literal compared with a float32, which takes the float32 type.
+using Vectors :: #import "std/vec"
 Callback :: #type (value: s32) -> s32;
 Relay :: #type (value: s32) -> s32;
 slot: Callback;
@@ -14,6 +15,7 @@ Fill :: (output: []u8, value: u8) {
     for i: 0..cast(s32)output.count - 1 { output[i] = value + cast(u8)i }
 }
 Pair :: struct { a: s32; b: s32 }
+Holder :: struct { fmt: Vec(u8); count: s32 }
 Bump :: (pairs: []Pair) {
     pairs[1].b = 7
     pairs[0].a += 3
@@ -43,6 +45,12 @@ main :: () -> s32 {
     relay := cast(Relay)cast(Callback)Twice
     Install(cast(Callback)relay)
     if slot(relay(5)) != 20 { return 10 }
+    held := cast(*void)*slot
+    if (cast(*Callback)held).* == null { return 12 }
+    holder: Holder
+    VecPush(holder.fmt, 4)
+    holder.count = 38
+    if holder.count + cast(s32)holder.fmt[0] != 42 { return 13 }
     bytes: [4]u8
     Fill(bytes[:], 10)
     if bytes[0] != 10 || bytes[3] != 13 { return 3 }

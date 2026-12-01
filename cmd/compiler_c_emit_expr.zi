@@ -2393,7 +2393,8 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
             } else if operand_slot.is_c_call != 0 {
                 CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s %s NULL"), *buffers.a[0], *expr.op[0]), IR.ZIR_TEXT_MAX)
             } else {
-                CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s.call %s NULL"), *buffers.a[0], *expr.op[0]), IR.ZIR_TEXT_MAX)
+                PostfixBase(*buffers.a[0], *buffers.source[0], IR.ZIR_TEXT_MAX)
+                CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("%s.call %s NULL"), *buffers.source[0], *expr.op[0]), IR.ZIR_TEXT_MAX)
             }
             atom = 0
             pure = e.pure

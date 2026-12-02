@@ -193,7 +193,7 @@ END
     allowed := string.[zx, "run", "--backend", "engine", broken_zx]
     if !NativeExpect(test, allowed[:], "portable body\n0\n") { return false }
     limited := string.[zx, "run", "--backend", "native", "--fuel", "1000", broken_zx]
-    stopped := NativeInvoke(test, limited[:], timeout = 10000)
+    stopped := NativeInvoke(test, limited[:])
     return NativeAssert(test, !stopped.timed_out && stopped.code != 0 && stopped.output == "" &&
         TextContains(stopped.error, "stopped after 1000 steps"), CheckConcat("native loop did not trap once at the execution limit: ",
             CheckConcat(stopped.output, stopped.error)))

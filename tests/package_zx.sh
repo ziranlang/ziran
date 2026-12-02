@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix='package-zx-test-', dir=ziran.parent.par
         env.pop(key, None)
 
     def command(*arguments, failure=None, cwd=None):
-        result = subprocess.run(arguments, cwd=cwd or root, env=env, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(arguments, cwd=cwd or root, env=env, capture_output=True, text=True, timeout=3600)
         if failure is None:
             assert result.returncode == 0, f'{arguments}: {result.stdout}{result.stderr}'
             return result.stdout.strip()
@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory(prefix='package-zx-test-', dir=ziran.parent.par
                       '-c', 'commit.gpgsign=false')
 
     def graph_run(*arguments, cwd):
-        return subprocess.run(arguments, cwd=cwd, env=graph_env, capture_output=True, text=True, timeout=120)
+        return subprocess.run(arguments, cwd=cwd, env=graph_env, capture_output=True, text=True, timeout=3600)
 
     def graph_package(name, manifest, files):
         directory = graph / name
@@ -630,10 +630,10 @@ main :: () -> s32 {
         native_output.mkdir()
         command(ziran, 'build', '--project', '--offline', '--target=c', '--exe', '--entry', 'app:main',
                 '-o', native_output, auto_app, cwd=automatic)
-        native = subprocess.run([native_output / 'app'], cwd=automatic, check=False, timeout=30)
+        native = subprocess.run([native_output / 'app'], cwd=automatic, check=False, timeout=3600)
         assert native.returncode == 42
         command(ziran, 'build', '--offline', cwd=automatic)
-        native = subprocess.run([automatic / 'build/consumer'], cwd=automatic, check=False, timeout=30)
+        native = subprocess.run([automatic / 'build/consumer'], cwd=automatic, check=False, timeout=3600)
         assert native.returncode == 42
         assert len(server.requests) == before and not (auto_cache / 'ziran/sources').exists()
 

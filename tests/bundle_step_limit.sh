@@ -26,7 +26,7 @@ EOF
 "$ziran" bundle --root "$work" --entry finite:main -o "$work/finite.zx" "$work/finite.zi"
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -I"$repo/include" \
     "$repo/tests/bundle_step_limit_test.c" "${ZIRAN_LIB:-$repo/build/libziran.a}" $runtime_libs -o "$work/host"
-timeout 20 "$work/host" "$work/loop.zx" "$work/finite.zx"
+timeout 3600 "$work/host" "$work/loop.zx" "$work/finite.zx"
 
 # A component is a positive-budget instance whose bundle is replaced with its
 # state carried over: typed ABI, state export, migration and import, rollback

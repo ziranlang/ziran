@@ -193,7 +193,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeChildrenStop(*children)
     racing := string.[tool, "run", bundle]
     for racer: 0..3 { unused racer; VecPush(children, NativeSpawn(*test, racing[:], "racer")) }
-    deadline := MonotonicMilliseconds() + 120000
+    deadline := MonotonicMilliseconds() + NativePatience
     for index: cast(s64)0..children.count - 1 {
         while !PollProcess(*children[index].run) {
             if !NativeAssert(*test, MonotonicMilliseconds() < deadline, "a racing run did not finish") { return 1 }

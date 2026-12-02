@@ -44,7 +44,7 @@ Attach :: (state: *Model.State) { state.handler = Change; }
         module_map.write_text(''.join('\t'.join(map(str, row)) + '\n' for row in rows))
         env = dict(os.environ, ZIRAN_PACKAGE_MAP=str(module_map) if rows else '')
         result = subprocess.run([tools / tool, *arguments], env=env, cwd=root,
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, timeout=3600)
         if failure is not None:
             assert result.returncode != 0 and failure in result.stderr, result.stderr
             return

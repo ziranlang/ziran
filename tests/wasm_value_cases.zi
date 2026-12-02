@@ -8,7 +8,7 @@ using Vectors :: #import "std/vec"
 WasmValueCase :: struct { name: string; expected: string }
 
 WasmValueCommand :: (test: *NativeTest, arguments: []string) -> NativeCommand {
-    result := NativeInvoke(test, arguments, "", 45000)
+    result := NativeInvoke(test, arguments)
     unused NativeAssert(test, result.code == 0, CheckConcat("WebAssembly local test command failed: ", CheckConcat(TextDetach(TextJoin(arguments, " ")), CheckConcat("\n", CheckConcat(result.output, result.error)))))
     return result
 }

@@ -48,7 +48,7 @@ SemanticRaw :: (context: SemanticContext, request: string, apply: bool = true, a
     for argument: prefix { VecPush(command, argument) }
     if module_path != "" { VecPush(command, "--module-path"); VecPush(command, module_path) }
     if apply { VecPush(command, "--apply") }; VecPush(command, context.request)
-    result := NativeInvoke(test, command[:], "", 30000)
+    result := NativeInvoke(test, command[:])
     if !NativeAssert(test, result.code == 0 && accepted || result.code > 0 && result.code < 124 && !accepted, CheckConcat("semantic edit acceptance differs\n", CheckConcat(request, CheckConcat("\n", result.error)))) { return false }
     after := NativeRead(test, context.source)
     if !accepted {

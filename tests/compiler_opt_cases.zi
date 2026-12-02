@@ -298,7 +298,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     bundle_command := string.[test.ziran, "bundle", "--root", root,
         "--module-path", modules, "--entry", entry, "-o", bundle, source]
     // Bundling the whole optimizer takes several minutes in the sanitizer build.
-    unused NativeRun(*test, bundle_command[:], "", 0, 600000)
+    unused NativeRun(*test, bundle_command[:])
     bundle_run := string.[test.ziran, "run", bundle]
     if !NativeExpect(*test, bundle_run[:], CheckConcat(expected, "0\n")) { return 1 }
 

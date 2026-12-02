@@ -62,7 +62,7 @@ InlineInference :: (test: *NativeTest) -> bool {
         name := TextDetach(JsonKey(*fixtures, item)); path := CheckPath(root, CheckConcat(name, ".zi"))
         if !NativeWrite(test, path, CheckConcat(TextDetach(JsonString(*fixtures, item)), "\n")) { return false }
         arguments := string.[test.ziran, "check", "--root", root, "--diagnostics=json", path]
-        result := NativeInvoke(test, arguments[:], "", 30000)
+        result := NativeInvoke(test, arguments[:])
         if !NativeAssert(test, result.code > 0 && result.code < 124 && result.output == "", CheckConcat("invalid inference accepted or emitted source: ", name)) { return false }
         lines := TextLines(result.error)
         if !NativeAssert(test, lines.count > 0, "missing inference diagnostics") { return false }
@@ -296,12 +296,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
     else if mode == "bundle-versions" { valid = InlineBundleVersions(*test) }
     else if mode == "recovery-probe" && argc == 6 {
         arguments := string.[TextFromCString(argv[4]), TextFromCString(argv[5]), test.work]
-        result := NativeInvoke(*test, arguments[:], "", 30000)
+        result := NativeInvoke(*test, arguments[:])
         valid = NativeAssert(*test, result.code == 0 && TextContains(result.output, "recover"), CheckConcat("parser recovery probe failed or omitted its recovery result\n", CheckConcat(result.output, result.error)))
         if valid { print("%", result.output) }
     }
     else if mode == "probe" && argc == 5 {
-        arguments := string.[TextFromCString(argv[4])]; result := NativeInvoke(*test, arguments[:], "", 10000)
+        arguments := string.[TextFromCString(argv[4])]; result := NativeInvoke(*test, arguments[:])
         if result.output != "" { print("%", result.output) }; if result.error != "" { unused PrintError(result.error) }
         valid = NativeAssert(*test, result.code == 0, "native body-eligibility probe failed or timed out")
     }

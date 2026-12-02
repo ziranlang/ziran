@@ -73,7 +73,7 @@ FixtureDigest :: (test: *NativeTest, value: string) -> string {
 PackageCommand :: (test: *NativeTest, directory: string, arguments: []string, success: bool = true) -> string {
     command: Vec(string); VecPush(command, test.ziran)
     for argument: arguments { VecPush(command, argument) }
-    result := NativeInvoke(test, command[:], directory, 180000, true)
+    result := NativeInvoke(test, command[:], directory, NativePatience, true)
     unused NativeAssert(test, ifx success then result.code == 0 else result.code > 0 && result.code < 124,
         CheckConcat("unexpected package command result: ", CheckConcat(TextDetach(TextJoin(command[:], " ")), CheckConcat("\n", result.output))))
     return result.output

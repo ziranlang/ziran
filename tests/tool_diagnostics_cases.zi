@@ -8,7 +8,7 @@
 using Vectors :: #import "std/vec"
 
 ToolDiagnostics :: (test: *NativeTest, arguments: []string, code: string) -> JsonDocument {
-    result := NativeInvoke(test, arguments, "", 30000)
+    result := NativeInvoke(test, arguments)
     if !NativeAssert(test, result.code > 0 && result.code <= 127 && result.code != 124, CheckConcat("diagnostic command unexpectedly succeeded, timed out or crashed: ", TextDetach(TextJoin(arguments, " ")))) { return .{} }
     records: JsonDocument; records.root = JsonNewArray(*records); found := false; lines := TextLines(result.error)
     if !NativeAssert(test, lines.count > 0, "diagnostic tool emitted no JSON") { return .{} }

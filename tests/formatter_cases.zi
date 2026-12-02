@@ -46,7 +46,7 @@ FormatterCollapse :: (text: string) -> string {
 
 FormatterCommand :: (test: *NativeTest, arguments: []string, expected: s32 = 0) -> NativeCommand {
     command: Vec(string); VecPush(command, CheckPath(PathParent(test.ziran), "zi-fmt")); for argument: arguments { VecPush(command, argument) }
-    result := NativeInvoke(test, command[:], "", 10000)
+    result := NativeInvoke(test, command[:])
     unused NativeAssert(test, result.code == expected, CheckConcat("formatter command failed: ", CheckConcat(TextDetach(TextJoin(command[:], " ")), CheckConcat("\n", result.error))))
     return result
 }
@@ -65,7 +65,7 @@ FormatterNoTemporary :: (test: *NativeTest, directory: string) -> bool {
 
 FormatterLaws :: (test: *NativeTest, path: string) -> JsonDocument {
     result: JsonDocument; result.root = JsonNewArray(*result)
-    arguments := string.[test.ziran, "check", "--root", test.work, path]; actual := NativeInvoke(test, arguments[:], "", 30000); lines := TextLines(TextTrimEnd(actual.output))
+    arguments := string.[test.ziran, "check", "--root", test.work, path]; actual := NativeInvoke(test, arguments[:]); lines := TextLines(TextTrimEnd(actual.output))
     if !NativeAssert(test, actual.code == 0 && lines.count == 2, CheckConcat("formatter law fixture did not prove both laws: ", actual.error)) { return .{} }
     for line: lines {
         row: JsonDocument

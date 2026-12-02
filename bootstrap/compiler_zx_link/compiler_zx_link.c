@@ -1120,7 +1120,10 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
             int32_t* value_52 = &(statement->lhs_root);
             int32_t value_53 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->lhs_root, 0, fold_constants);
             (*value_52) = value_53;
-            ok = statement->expr_root >= -1 && statement->lhs_root >= -1;
+            int32_t* value_54 = &(statement->declared_type_root);
+            int32_t value_55 = compiler_zx_link_CopyLiveExpression(original, output, mapping, statement->declared_type_root, 0, false);
+            (*value_54) = value_55;
+            ok = statement->expr_root >= -1 && statement->lhs_root >= -1 && statement->declared_type_root >= -1;
             if (s == range_last_38) {
                 break;
             }
@@ -1140,8 +1143,8 @@ compiler_zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
     }
     zir_foreign_compiler_zx_link__free((uint8_t*)(original->stmts));
     zir_foreign_compiler_zx_link__free((uint8_t*)(original->exprs));
-    ZirFunction* value_54 = &((*(fn)));
-    (*value_54) = *(output);
+    ZirFunction* value_56 = &((*(fn)));
+    (*value_56) = *(output);
     bool cleanup_return_2 = true;
     {
         zir_foreign_compiler_zx_link__free((uint8_t*)(original));

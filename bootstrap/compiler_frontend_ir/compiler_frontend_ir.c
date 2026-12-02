@@ -6379,8 +6379,10 @@ FunctionAddStmt(ZirFunction* fn, ZirStmtKind kind, uint8_t* text, ZirSourceSpan 
     (*value_12) = -1;
     int32_t* value_13 = &(st->lhs_root);
     (*value_13) = -1;
-    ZirSourceSpan* value_14 = &(st->span);
-    (*value_14) = span;
+    int32_t* value_14 = &(st->declared_type_root);
+    (*value_14) = -1;
+    ZirSourceSpan* value_15 = &(st->span);
+    (*value_15) = span;
     return st;
 }
 
@@ -6389,12 +6391,18 @@ StmtReset(ZirStmt* stmt)
 {
     (void)sizeof("ziran.c.export-root");
     zir_foreign_compiler_frontend_ir__memset((void*)(stmt), 0, (size_t)(sizeof(ZirStmt)));
-    const char ** value_0 = &(stmt->names.name);
-    uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral(""));
-    (*value_0) = (const char *)(value_1);
-    const char ** value_2 = &(stmt->type);
-    uint8_t* value_3 = compiler_parse_types_ParserCString(StringLiteral(""));
-    (*value_2) = (const char *)(value_3);
+    int32_t* value_0 = &(stmt->expr_root);
+    (*value_0) = -1;
+    int32_t* value_1 = &(stmt->lhs_root);
+    (*value_1) = -1;
+    int32_t* value_2 = &(stmt->declared_type_root);
+    (*value_2) = -1;
+    const char ** value_3 = &(stmt->names.name);
+    uint8_t* value_4 = compiler_parse_types_ParserCString(StringLiteral(""));
+    (*value_3) = (const char *)(value_4);
+    const char ** value_5 = &(stmt->type);
+    uint8_t* value_6 = compiler_parse_types_ParserCString(StringLiteral(""));
+    (*value_5) = (const char *)(value_6);
 }
 
 void

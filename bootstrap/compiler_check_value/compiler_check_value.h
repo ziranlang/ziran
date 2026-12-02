@@ -17,6 +17,7 @@ typedef struct __type_9f828aa1372cb21a __type_9f828aa1372cb21a;
 #include "compiler_check_types.h"
 #include "compiler_services.h"
 #include "compiler_text.h"
+#include "compiler_type.h"
 #include "vec.h"
 #include "compiler_foreign.h"
 

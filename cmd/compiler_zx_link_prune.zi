@@ -296,7 +296,8 @@ PruneFunction :: (fn: *IR.ZirFunction, fold_constants: bool = true) -> bool {
         statement := StatementAt(output, s)
         statement.expr_root = CopyLiveExpression(original, output, mapping, statement.expr_root, 0, fold_constants)
         statement.lhs_root = CopyLiveExpression(original, output, mapping, statement.lhs_root, 0, fold_constants)
-        ok = statement.expr_root >= -1 && statement.lhs_root >= -1
+        statement.declared_type_root = CopyLiveExpression(original, output, mapping, statement.declared_type_root, 0, false)
+        ok = statement.expr_root >= -1 && statement.lhs_root >= -1 && statement.declared_type_root >= -1
     }
     free(cast(*u8)mapping)
     if !ok {

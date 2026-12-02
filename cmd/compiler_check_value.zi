@@ -4,6 +4,7 @@ using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 Services :: #import "compiler_services"
 Text :: #import "compiler_text"
+Types :: #import "compiler_type"
 using Vectors :: #import "std/vec"
 #import "compiler_foreign"
 
@@ -2229,52 +2230,9 @@ contextual_slot :: (c: *Checker, index: s32, expected: *u8) {
 #scope_export
 #program_export "TypeOfOperand"
 TypeOfOperand :: (source: *u8, operand: *u8, capacity: usize) -> s32 {
-    open: *u8
-    close: *u8 = null
-    depth: s32 = 0
-    quote: s32 = 0
-    source = skip_ws(source)
-    if ((strncmp(source, CheckCString("type_of"), cast(usize)(cast(u64)(7))) != 0) || ((isalnum(cast(s32)(cast(u8)((source)[7]))) != 0) || (cast(s32)(cast(s8)((source)[7])) == 95))) {
-        return 0
-    }
-    open = skip_ws(cast(*u8)(cast(usize)(source) + cast(usize)(7) * size_of(u8)))
-    if (cast(s32)(cast(s8)((open)[0])) != 40) {
-        return 0
-    }
-    {
-        p: *u8 = open
-        while check_loop_99 := ((p)[0] != 0) {
-            if (quote != 0) {
-                if ((cast(s32)(cast(s8)((p)[0])) == 92) && ((p)[1] != 0)) {
-                    CheckPost6(*(p))
-                } else {
-                    if (cast(s32)(cast(s8)((p)[0])) == quote) {
-                        quote = 0
-                    }
-                }
-            } else {
-                if ((cast(s32)(cast(s8)((p)[0])) == 34) || (cast(s32)(cast(s8)((p)[0])) == 39)) {
-                    quote = cast(s32)(cast(s8)((p)[0]))
-                } else {
-                    if (cast(s32)(cast(s8)((p)[0])) == 40) {
-                        CheckPost0(*(depth))
-                    } else {
-                        if ((cast(s32)(cast(s8)((p)[0])) == 41) && (CheckPre4(*(depth)) == 0)) {
-                            close = p
-                            break check_loop_99
-                        }
-                    }
-                }
-            }
-            CheckPost6(*(p))
-        }
-    }
-    if (((close == cast(*u8)((null))) || (cast(s32)(cast(s8)((skip_ws(cast(*u8)(cast(usize)(close) + cast(usize)(1) * size_of(u8))))[0])) != 0)) || (cast(usize)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1)))) >= capacity)) {
-        return 0
-    }
-    snprintf(operand, capacity, CheckCString("%.*s"), cast(s32)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1)))), cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8)))
-    trim_in_place(operand)
-    return cast(s32)(cast(s32)(cast(s8)((operand)[0])) != 0)
+    parsed := Types.TypeOfOperand(IR.CText(source))
+    if parsed.count == 0 || cast(usize)parsed.count >= capacity { return 0 }
+    return ifx IR.CopyText(IR.CBuffer(operand, capacity), parsed) then 1 else 0
 }
 
 #scope_file

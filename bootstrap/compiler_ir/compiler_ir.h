@@ -286,6 +286,7 @@ struct ZirStmt {
     int32_t for_step;
     int32_t expr_root;
     int32_t lhs_root;
+    int32_t declared_type_root;
     union {
         ZirStmtNames names;
         union {

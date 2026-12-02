@@ -2588,6 +2588,7 @@ FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: 
     (st).text = KeepText(text)
     (st).expr_root = (-1)
     (st).lhs_root = (-1)
+    (st).declared_type_root = -1
     (st).span = span
     return st
 }
@@ -2597,6 +2598,9 @@ FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: 
 #program_export "StmtReset"
 StmtReset :: (stmt: *IR.ZirStmt) {
     memset(cast(*void)(stmt), 0, cast(usize)size_of(IR.ZirStmt))
+    stmt.expr_root = -1
+    stmt.lhs_root = -1
+    stmt.declared_type_root = -1
     ((stmt).names).name = ParserCString("")
     (stmt).type = ParserCString("")
 }

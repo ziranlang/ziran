@@ -413,30 +413,51 @@ ExpressionOwners(ZirFunction* fn)
                     (*value_32) = (int32_t)((uint32_t)((*value_32)) + 1u);
                 }
             }
+            int32_t* value_33 = owners;
+            int32_t* value_34 = pending;
+            int32_t* value_35 = &(top);
+            int32_t value_36 = count;
+            int32_t value_37 = stmt->declared_type_root;
+            {
+                int32_t* value_39 = value_33;
+                int32_t* value_40 = value_34;
+                int32_t* value_41 = value_35;
+                int32_t value_42 = value_36;
+                int32_t value_43 = value_37;
+                int32_t value_44 = index;
+                if (value_43 >= 0 && value_43 < value_42 && value_39[value_43] < 0) {
+                    int32_t* value_45 = &(value_39[value_43]);
+                    (*value_45) = value_44;
+                    int32_t* value_46 = &(value_40[*(value_41)]);
+                    (*value_46) = value_43;
+                    int32_t* value_47 = &((*(value_41)));
+                    (*value_47) = (int32_t)((uint32_t)((*value_47)) + 1u);
+                }
+            }
             while (top > 0) {
                 top = (int32_t)((uint32_t)top - 1u);
                 ZirExpr* expr = &(fn->exprs[pending[top]]);
                 int32_t links[5] = {expr->left, expr->right, expr->first_child, expr->next_sibling, expr->third};
                 for (int64_t it_index = 0LL; it_index < 5; it_index++) {
                     int32_t link = (links)[it_index];
-                    int32_t* value_33 = owners;
-                    int32_t* value_34 = pending;
-                    int32_t* value_35 = &(top);
-                    int32_t value_36 = count;
+                    int32_t* value_48 = owners;
+                    int32_t* value_49 = pending;
+                    int32_t* value_50 = &(top);
+                    int32_t value_51 = count;
                     {
-                        int32_t* value_38 = value_33;
-                        int32_t* value_39 = value_34;
-                        int32_t* value_40 = value_35;
-                        int32_t value_41 = value_36;
-                        int32_t value_42 = link;
-                        int32_t value_43 = index;
-                        if (value_42 >= 0 && value_42 < value_41 && value_38[value_42] < 0) {
-                            int32_t* value_44 = &(value_38[value_42]);
-                            (*value_44) = value_43;
-                            int32_t* value_45 = &(value_39[*(value_40)]);
-                            (*value_45) = value_42;
-                            int32_t* value_46 = &((*(value_40)));
-                            (*value_46) = (int32_t)((uint32_t)((*value_46)) + 1u);
+                        int32_t* value_53 = value_48;
+                        int32_t* value_54 = value_49;
+                        int32_t* value_55 = value_50;
+                        int32_t value_56 = value_51;
+                        int32_t value_57 = link;
+                        int32_t value_58 = index;
+                        if (value_57 >= 0 && value_57 < value_56 && value_53[value_57] < 0) {
+                            int32_t* value_59 = &(value_53[value_57]);
+                            (*value_59) = value_58;
+                            int32_t* value_60 = &(value_54[*(value_55)]);
+                            (*value_60) = value_57;
+                            int32_t* value_61 = &((*(value_55)));
+                            (*value_61) = (int32_t)((uint32_t)((*value_61)) + 1u);
                         }
                     }
                 }
@@ -553,6 +574,9 @@ void
 CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
 {
     (void)sizeof("ziran.c.export-root");
+    if (fn->from_ir != 0 && fn->is_specialization == 0) {
+        return;
+    }
     zir_foreign_compiler_parse__ExprFree((void*)(fn->exprs));
     ZirExpr** value_0 = &(fn->exprs);
     (*value_0) = (void *)0;
@@ -562,10 +586,10 @@ CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
     (*value_2) = 0;
     bool pending = false;
     {
-        int32_t range_first_5 = 0;
-        int32_t range_last_5 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
-        int32_t i = range_first_5;
-        if (i <= range_last_5) for (;;) {
+        int32_t range_first_8 = 0;
+        int32_t range_last_8 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
+        int32_t i = range_first_8;
+        if (i <= range_last_8) for (;;) {
             String text = compiler_ir_CText((uint8_t*)(fn->stmts[i]).text);
             String value_3 = text;
             String value_4 = StringLiteral("#insert");
@@ -592,7 +616,9 @@ CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
             (*value_13) = -1;
             int32_t* value_14 = &((fn->stmts[i]).lhs_root);
             (*value_14) = -1;
-            if (i == range_last_5) {
+            int32_t* value_15 = &((fn->stmts[i]).declared_type_root);
+            (*value_15) = -1;
+            if (i == range_last_8) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -602,174 +628,186 @@ CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
         return;
     }
     {
-        int32_t range_first_16 = 0;
-        int32_t range_last_16 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
-        int32_t i = range_first_16;
-        if (i <= range_last_16) for (;;) {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
+        int32_t i = range_first_20;
+        if (i <= range_last_20) for (;;) {
             ZirStmt* statement = &(fn->stmts[i]);
-            int32_t* value_15 = &(statement->expr_root);
-            (*value_15) = -1;
-            int32_t* value_16 = &(statement->lhs_root);
+            int32_t* value_16 = &(statement->expr_root);
             (*value_16) = -1;
+            int32_t* value_17 = &(statement->lhs_root);
+            (*value_17) = -1;
+            int32_t* value_18 = &(statement->declared_type_root);
+            (*value_18) = -1;
             String text = compiler_ir_CText((uint8_t*)statement->text);
             if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1))) {
-                String value_17 = text;
-                String value_18 = StringLiteral("#asm");
-                bool value_19 = false;
+                String value_19 = text;
+                String value_20 = StringLiteral("#asm");
+                bool value_21 = false;
                 {
-                    String value_21 = value_17;
-                    String value_22 = value_18;
-                    value_19 = (int64_t)(value_21).length >= (int64_t)(value_22).length && StringEqual(StringRangeAt(value_21, (int64_t)0LL, (int64_t)(int64_t)(value_22).length), value_22);
+                    String value_23 = value_19;
+                    String value_24 = value_20;
+                    value_21 = (int64_t)(value_23).length >= (int64_t)(value_24).length && StringEqual(StringRangeAt(value_23, (int64_t)0LL, (int64_t)(int64_t)(value_24).length), value_24);
                 }
-                bool value_23 = value_19;
-                if (value_23) {
-                    bool value_24 = (int64_t)(text).length == 4LL;
-                    bool value_25 = value_24;
-                    if (!value_25) {
-                        bool value_26 = compiler_text_IdentifierByte((uint8_t)text.data[4]);
-                        value_25 = !value_26;
+                bool value_25 = value_21;
+                if (value_25) {
+                    bool value_26 = (int64_t)(text).length == 4LL;
+                    bool value_27 = value_26;
+                    if (!value_27) {
+                        bool value_28 = compiler_text_IdentifierByte((uint8_t)text.data[4]);
+                        value_27 = !value_28;
                     }
-                    value_23 = value_25;
+                    value_25 = value_27;
                 }
-                if (value_23) {
-                    String value_27 = compiler_ir_CText((uint8_t*)statement->names.assembly_text);
-                    int64_t value_28 = (int64_t)(value_27).length;
-                    if (value_28 == 0LL) {
+                if (value_25) {
+                    String value_29 = compiler_ir_CText((uint8_t*)statement->names.assembly_text);
+                    int64_t value_30 = (int64_t)(value_29).length;
+                    if (value_30 == 0LL) {
                         uint8_t* assembly = zir_foreign_compiler_parse__ExprAssemblyBlockText((uint8_t*)statement->text, statement->span);
-                        ZirStmtNames* value_29 = &(statement->names);
-                        (*value_29) = (ZirStmtNames){.assembly_text = (const char *)(assembly)};
+                        ZirStmtNames* value_31 = &(statement->names);
+                        (*value_31) = (ZirStmtNames){.assembly_text = (const char *)(assembly)};
                     }
                     if (((uint8_t*)statement->names.assembly_text) == ((void *)0)) {
                         zir_foreign_compiler_parse__ExprExit(1);
                     }
-                    if (i == range_last_16) {
+                    if (i == range_last_20) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
                     continue;
                 }
-                String value_30 = StringLiteral("");
-                uint8_t* value_31 = (void *)0;
+                String value_32 = StringLiteral("");
+                uint8_t* value_33 = (void *)0;
                 {
-                    String value_33 = value_30;
-                    value_31 = ((ExprText*)(&(value_33)))->data;
+                    String value_35 = value_32;
+                    value_33 = ((ExprText*)(&(value_35)))->data;
                 }
-                uint8_t* empty = value_31;
-                ZirStmtNames* value_34 = &(statement->names);
-                (*value_34) = (ZirStmtNames){.assembly_text = (const char *)(empty)};
+                uint8_t* empty = value_33;
+                ZirStmtNames* value_36 = &(statement->names);
+                (*value_36) = (ZirStmtNames){.assembly_text = (const char *)(empty)};
             }
             if (statement->is_using != 0 && ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(5))) {
-                int32_t* value_35 = &(statement->expr_root);
-                ZirFunction* value_36 = fn;
-                ZirModule* value_37 = module;
-                String value_38 = StringLiteral("0");
-                ZirSourceSpan value_39 = statement->span;
-                String value_40 = StringLiteral("");
-                int32_t value_41 = 0;
+                int32_t* value_37 = &(statement->expr_root);
+                ZirFunction* value_38 = fn;
+                ZirModule* value_39 = module;
+                String value_40 = StringLiteral("0");
+                ZirSourceSpan value_41 = statement->span;
+                String value_42 = StringLiteral("");
+                int32_t value_43 = 0;
                 {
-                    ZirFunction* value_43 = value_36;
-                    ZirModule* value_44 = value_37;
-                    String value_45 = value_38;
-                    ZirSourceSpan value_46 = value_39;
+                    ZirFunction* value_45 = value_38;
+                    ZirModule* value_46 = value_39;
                     String value_47 = value_40;
-                    int32_t value_48 = -1;
-                    int32_t value_49 = -1;
-                    value_41 = compiler_parse_ParseExpressionFrom(value_43, value_44, value_45, value_46, value_47, value_48, value_49, false);
+                    ZirSourceSpan value_48 = value_41;
+                    String value_49 = value_42;
+                    int32_t value_50 = -1;
+                    int32_t value_51 = -1;
+                    value_43 = compiler_parse_ParseExpressionFrom(value_45, value_46, value_47, value_48, value_49, value_50, value_51, false);
                 }
-                (*value_35) = value_41;
-                if (i == range_last_16) {
+                (*value_37) = value_43;
+                if (i == range_last_20) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
             StatementExpression parts = compiler_expression_StatementParts(text, (StatementKind)((int32_t)(((ZirStmtKind)(statement->kind)))));
-            int32_t* value_50 = &(statement->is_else);
-            int32_t value_51 = 0;
+            int32_t* value_52 = &(statement->is_else);
+            int32_t value_53 = 0;
             if (parts.is_else) {
-                value_51 = 1;
+                value_53 = 1;
             } else {
-                value_51 = 0;
+                value_53 = 0;
             }
-            (*value_50) = value_51;
+            (*value_52) = value_53;
             if (((StatementExpressionError)(parts.error)) == ((StatementExpressionError)(1))) {
                 String prefix = StringLiteral("unknown declaration modifier: ");
                 uint8_t message[8192] = {0};
-                Slice value_52 = {message, 8192};
-                compiler_ir_CopyText(value_52, prefix);
-                Slice value_53 = {message, 8192};
-                Slice value_54 = SliceRangeAt(value_53, (int64_t)(int64_t)(prefix).length, (int64_t)value_53.length, sizeof(uint8_t));
-                compiler_ir_CopyText(value_54, parts.modifier);
-                ZirSourceSpan value_55 = statement->span;
-                Slice value_56 = {message, 8192};
-                compiler_services_Fatal(value_55, StringLiteral("parse.modifier"), compiler_ir_BufferText(value_56));
+                Slice value_54 = {message, 8192};
+                compiler_ir_CopyText(value_54, prefix);
+                Slice value_55 = {message, 8192};
+                Slice value_56 = SliceRangeAt(value_55, (int64_t)(int64_t)(prefix).length, (int64_t)value_55.length, sizeof(uint8_t));
+                compiler_ir_CopyText(value_56, parts.modifier);
+                ZirSourceSpan value_57 = statement->span;
+                Slice value_58 = {message, 8192};
+                compiler_services_Fatal(value_57, StringLiteral("parse.modifier"), compiler_ir_BufferText(value_58));
             }
             if (((StatementExpressionError)(parts.error)) == ((StatementExpressionError)(2))) {
                 compiler_services_Fatal(statement->span, StringLiteral("parse.jai_syntax"), StringLiteral("C-style array literal is not valid Jai syntax; use .[...]"));
             }
             if (parts.has_declaration) {
-                String value_57 = parts.name;
-                uint8_t* value_58 = (void *)0;
+                String value_59 = parts.name;
+                uint8_t* value_60 = (void *)0;
                 {
-                    String value_60 = value_57;
-                    int64_t value_61 = 127LL;
-                    String value_62 = StringView(NULL, 0);
-                    if ((int64_t)(value_60).length <= value_61) {
-                        value_62 = value_60;
+                    String value_62 = value_59;
+                    int64_t value_63 = 127LL;
+                    String value_64 = StringView(NULL, 0);
+                    if ((int64_t)(value_62).length <= value_63) {
+                        value_64 = value_62;
                     } else {
-                        value_62 = StringRangeAt(value_60, (int64_t)0LL, (int64_t)value_61);
+                        value_64 = StringRangeAt(value_62, (int64_t)0LL, (int64_t)value_63);
                     }
-                    value_58 = compiler_services_KeepName(value_62);
+                    value_60 = compiler_services_KeepName(value_64);
                 }
-                uint8_t* name = value_58;
-                String value_63 = parts.type;
-                uint8_t* value_64 = (void *)0;
+                uint8_t* name = value_60;
+                String value_65 = parts.type;
+                uint8_t* value_66 = (void *)0;
                 {
-                    String value_66 = value_63;
-                    int64_t value_67 = 127LL;
-                    String value_68 = StringView(NULL, 0);
-                    if ((int64_t)(value_66).length <= value_67) {
-                        value_68 = value_66;
+                    String value_68 = value_65;
+                    int64_t value_69 = 127LL;
+                    String value_70 = StringView(NULL, 0);
+                    if ((int64_t)(value_68).length <= value_69) {
+                        value_70 = value_68;
                     } else {
-                        value_68 = StringRangeAt(value_66, (int64_t)0LL, (int64_t)value_67);
+                        value_70 = StringRangeAt(value_68, (int64_t)0LL, (int64_t)value_69);
                     }
-                    value_64 = compiler_services_KeepName(value_68);
+                    value_66 = compiler_services_KeepName(value_70);
                 }
-                uint8_t* type = value_64;
-                ZirStmtNames* value_69 = &(statement->names);
-                (*value_69) = (ZirStmtNames){.name = (const char *)(name)};
-                const char ** value_70 = &(statement->type);
-                (*value_70) = (const char *)(type);
+                uint8_t* type = value_66;
+                ZirStmtNames* value_71 = &(statement->names);
+                (*value_71) = (ZirStmtNames){.name = (const char *)(name)};
+                const char ** value_72 = &(statement->type);
+                (*value_72) = (const char *)(type);
+                String operand = compiler_type_TypeOfOperand(parts.type);
+                if ((int64_t)(operand).length > 0LL) {
+                    int32_t* value_73 = &(statement->declared_type_root);
+                    ZirFunction* value_74 = fn;
+                    ZirModule* value_75 = module;
+                    String value_76 = operand;
+                    ZirSourceSpan value_77 = compiler_parse_PartSpan(text, operand, statement->span);
+                    int32_t value_78 = compiler_parse_ParseSourceExpr(value_74, value_75, value_76, value_77, StringLiteral(""), i, 0);
+                    (*value_73) = value_78;
+                }
             }
             if ((int64_t)(parts.assignment).length != 0LL) {
-                Slice value_71 = {statement->assignment_op, 4};
-                compiler_ir_CopyText(value_71, parts.assignment);
-                int32_t* value_72 = &(statement->lhs_root);
-                ZirFunction* value_73 = fn;
-                ZirModule* value_74 = module;
-                String value_75 = parts.lhs;
-                ZirSourceSpan value_76 = compiler_parse_PartSpan(text, parts.lhs, statement->span);
-                int32_t value_77 = compiler_parse_ParseSourceExpr(value_73, value_74, value_75, value_76, StringLiteral(""), i, 0);
-                (*value_72) = value_77;
-            }
-            if (parts.has_value) {
-                String value_78 = StringView(NULL, 0);
-                if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3))) {
-                    String value_79 = compiler_ir_CText((uint8_t*)statement->type);
-                    value_78 = value_79;
-                } else {
-                    value_78 = StringLiteral("");
-                }
-                String expected = value_78;
-                int32_t* value_80 = &(statement->expr_root);
+                Slice value_79 = {statement->assignment_op, 4};
+                compiler_ir_CopyText(value_79, parts.assignment);
+                int32_t* value_80 = &(statement->lhs_root);
                 ZirFunction* value_81 = fn;
                 ZirModule* value_82 = module;
-                String value_83 = parts.value;
-                ZirSourceSpan value_84 = compiler_parse_PartSpan(text, parts.value, statement->span);
-                int32_t value_85 = compiler_parse_ParseSourceExpr(value_81, value_82, value_83, value_84, expected, i, 0);
+                String value_83 = parts.lhs;
+                ZirSourceSpan value_84 = compiler_parse_PartSpan(text, parts.lhs, statement->span);
+                int32_t value_85 = compiler_parse_ParseSourceExpr(value_81, value_82, value_83, value_84, StringLiteral(""), i, 0);
                 (*value_80) = value_85;
             }
-            if (i == range_last_16) {
+            if (parts.has_value) {
+                String value_86 = StringView(NULL, 0);
+                if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3))) {
+                    String value_87 = compiler_ir_CText((uint8_t*)statement->type);
+                    value_86 = value_87;
+                } else {
+                    value_86 = StringLiteral("");
+                }
+                String expected = value_86;
+                int32_t* value_88 = &(statement->expr_root);
+                ZirFunction* value_89 = fn;
+                ZirModule* value_90 = module;
+                String value_91 = parts.value;
+                ZirSourceSpan value_92 = compiler_parse_PartSpan(text, parts.value, statement->span);
+                int32_t value_93 = compiler_parse_ParseSourceExpr(value_89, value_90, value_91, value_92, expected, i, 0);
+                (*value_88) = value_93;
+            }
+            if (i == range_last_20) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);

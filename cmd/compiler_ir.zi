@@ -149,6 +149,7 @@ ZirStmt :: struct {
     for_step: s32  // on a counting loop's step: that loop's loop_id
     expr_root: s32  // index into enclosing function exprs, or -1
     lhs_root: s32  // structured assignment destination, or -1
+    declared_type_root: s32
     using names: ZirStmtNames #c "union"
     type: *u8 #c "const char *"  // declared or inferred type; KeepName
     assignment_op: [4]u8 #c "char"

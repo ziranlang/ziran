@@ -17,6 +17,18 @@ CheckConcat :: (left: string, right: string) -> string {
     return TextDetach(TextJoin(parts[:], ""))
 }
 CheckPath :: (directory: string, name: string) -> string { return TextDetach(JoinPath(directory, name)) }
+
+CheckSlotTake :: (slots: string) -> s32 {
+    index: s64 = 0
+    while true {
+        path := CheckPath(slots, CheckConcat("slot-", CheckNumber(index)))
+        if !PathExists(path) { return -1 }
+        fd := LockPath(path, true, false)
+        if fd >= 0 { return fd }
+        index += 1
+    }
+    return -1
+}
 CheckNumber :: (value: s64) -> string {
     bytes: [64]u8
     return TextDetach(TextCopy(FormatInteger(value, bytes[:])))

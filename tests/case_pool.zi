@@ -3,6 +3,7 @@
 #import "native_test"
 #import "check_support"
 #import "std/environment_linux"
+#import "std/file_tree_linux"
 #import "std/process_run_linux"
 #import "std/text_tools"
 #import "std/timer_linux"
@@ -14,6 +15,7 @@ CaseJob :: struct {
     output_path: string
     error_path: string
     started_ms: s64
+    slot: s32
     started: bool
     finished: bool
     run: ProcessRun
@@ -51,7 +53,10 @@ RunCases :: (test: *NativeTest, names: []string, commands: []string) -> s32 {
     count := names.count
     jobs: Vec(CaseJob)
     if !NativeAssert(test, VecResize(jobs, count), "allocate case jobs") { return 1 }
+    for index: cast(s64)0..count - 1 { jobs[index].slot = -1 }
     workers := CaseWorkerCount(count)
+    slots := EnvironmentText("ZIRAN_CHECK_SLOTS")
+    tried: s64 = 0
     next: s64 = 0
     running: s64 = 0
     remaining := count
@@ -61,6 +66,13 @@ RunCases :: (test: *NativeTest, names: []string, commands: []string) -> s32 {
             return 130
         }
         while next < count && running < workers {
+            if slots != "" && running > 0 {
+                now := MonotonicMilliseconds()
+                if now - tried < 50 { break }
+                tried = now
+                jobs[next].slot = CheckSlotTake(slots)
+                if jobs[next].slot < 0 { break }
+            }
             command := TextSplit(commands[next], "\n")
             test.counter += 1
             log_prefix := CheckPath(test.work, CheckConcat(names[next], CheckConcat("-", CheckNumber(test.counter))))
@@ -90,6 +102,7 @@ RunCases :: (test: *NativeTest, names: []string, commands: []string) -> s32 {
                 continue
             }
             jobs[index].finished = true
+            UnlockPath(jobs[index].slot); jobs[index].slot = -1
             running -= 1
             remaining -= 1
             if jobs[index].run.code != 0 {

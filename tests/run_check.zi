@@ -24,6 +24,7 @@ CheckOptions :: struct {
     logs: string
     filter: string
     jobs: s64
+    processors: s64
     incremental: bool
     no_cache: bool
     list: bool
@@ -37,13 +38,12 @@ CheckUsage :: () {
 ReadCheckOptions :: (arguments: []string, options: *CheckOptions) -> bool {
     options.repo = TextDetach(ResolvePath("."))
     options.bin = "build/bin"
+    command: [1]string = .["nproc"]
+    output, code := CheckCapture(command[:])
+    value, valid := TextInteger(TextTrim(output))
+    options.processors = ifx code == 0 && valid && value > 0 then value else cast(s64)1
     options.jobs = EnvironmentNumber("BUILD_QUEUE_JOBS", 0)
-    if options.jobs <= 0 {
-        command: [1]string = .["nproc"]
-        output, code := CheckCapture(command[:])
-        value, valid := TextInteger(TextTrim(output))
-        options.jobs = ifx code == 0 && valid && value > 0 then value else cast(s64)1
-    }
+    if options.jobs <= 0 { options.jobs = options.processors }
     index: s64 = 0
     while index < arguments.count {
         option := arguments[index]
@@ -286,6 +286,13 @@ ExecuteChecks :: (options: CheckOptions, self: string) -> s32 {
     scratch := TextDetach(CreateTemporaryDirectory(options.logs, "ziran-check."))
     if scratch == "" { return 1 }
     defer { unused RemoveTree(scratch) }
+    slots := CheckPath(scratch, "slots")
+    if !CreateDirectories(slots) { return 1 }
+    for slot: cast(s64)0..options.processors - 1 {
+        if !WriteEntireFile(CheckPath(slots, CheckConcat("slot-", CheckNumber(slot))), "") { return 1 }
+    }
+    held: Vec(s32)
+    for index: cast(s64)0..checks.count - 1 { VecPush(held, -1) }
     CatchTermination()
     print("Running % checks with % jobs (% reused)\n", selection.count - reused,
         ifx options.jobs < selection.count - reused then options.jobs else selection.count - reused, reused)
@@ -311,13 +318,17 @@ ExecuteChecks :: (options: CheckOptions, self: string) -> s32 {
         }
         while pending < selection.count && running < options.jobs {
             index := selection[pending]
+            if checks[index].finished { pending += 1; continue }
+            slot := CheckSlotTake(slots)
+            if slot < 0 { break }
+            held[index] = slot
             pending += 1
-            if checks[index].finished { continue }
             checks[index].log = CheckPath(options.logs, CheckConcat(checks[index].name, ".log"))
             checks[index].scratch = TextDetach(CreateTemporaryDirectory(scratch, CheckConcat(checks[index].name, ".")))
             child_environment: Vec(string)
             for value: environment { VecPush(child_environment, value) }
             VecPush(child_environment, CheckConcat("TMPDIR=", checks[index].scratch))
+            VecPush(child_environment, CheckConcat("ZIRAN_CHECK_SLOTS=", slots))
             arguments := CheckArguments(checks[index].name, options.bin, options.repo)
             command: ProcessOptions = .{.arguments = arguments[:], .directory = options.repo,
                 .environment = child_environment[:], .output_path = checks[index].log, .merge_error = true, .new_session = true}
@@ -333,6 +344,7 @@ ExecuteChecks :: (options: CheckOptions, self: string) -> s32 {
             checks[index].code = checks[index].run.code
             checks[index].nanoseconds = MonotonicNanoseconds() - checks[index].started
             checks[index].finished = true
+            UnlockPath(held[index]); held[index] = -1
             running -= 1; remaining -= 1
             if checks[index].scratch != "" { unused RemoveTree(checks[index].scratch) }
             print("% % (%s%\n", ifx checks[index].code == 0 then "PASS" else "FAIL", checks[index].name,

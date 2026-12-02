@@ -345,6 +345,11 @@ CEmitLocalRecords :: (c: *CTranslation, function: s32) {
 CTypeMentions :: (c: *CTranslation, node: s32, needle: string) -> bool {
     spelling := CField(c, CMember(c, node, "type"), "qualType")
     at := TextFind(spelling, needle)
+    if at > 0 {
+        before := spelling[at - 1]
+        if (before >= #char "a" && before <= #char "z") || (before >= #char "A" && before <= #char "Z") ||
+            (before >= #char "0" && before <= #char "9") || before == #char "_" { at = -1 }
+    }
     if at >= 0 {
         end := at + needle.count
         if end == spelling.count { return true }
@@ -367,6 +372,18 @@ CSystemRecordUsed :: (c: *CTranslation, record: s32) -> bool {
     declaration := CChild(c, c.tree.root)
     while declaration >= 0 {
         if COwnTypeDeclaration(c, declaration) && CTypeMentions(c, declaration, TextView(needle[:])) { return true }
+        declaration = CNext(c, declaration)
+    }
+    return false
+}
+
+CSystemTypedefRecordUsed :: (c: *CTranslation, record: s32) -> bool {
+    if COwnTypeDeclaration(c, record) || CField(c, record, "tagUsed") != "struct" || CField(c, record, "name") != "" { return false }
+    name := CRecordTypedefName(c, record, "struct ")
+    if name == "" { return false }
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if COwnTypeDeclaration(c, declaration) && CTypeMentions(c, declaration, name) { return true }
         declaration = CNext(c, declaration)
     }
     return false
@@ -650,7 +667,8 @@ CConvert :: (c: *CTranslation) {
             if c.diagnostic.code == "" && short != "" { CRegisterNested(c, declaration, short) }
         } else if COwnTypeDeclaration(c, declaration) && CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 {
             CRegisterLocalRecords(c, declaration)
-        } else if CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") && CSystemRecordUsed(c, declaration) {
+        } else if CNodeKind(c, declaration) == "RecordDecl" && CFlag(c, declaration, "completeDefinition") &&
+            (CSystemRecordUsed(c, declaration) || CSystemTypedefRecordUsed(c, declaration)) {
             unused CRegisterRecord(c, declaration)
         }
         declaration = CNext(c, declaration)

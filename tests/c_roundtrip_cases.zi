@@ -817,6 +817,25 @@ int main(void) {
 }
 C
         },
+        .{name = "div_family", code = 42, cgo = true, pipeline = true, engine_import = "libc:div", handwritten = #string C
+#include <stdlib.h>
+int main(void) {
+    div_t a = div(17, 5);
+    ldiv_t b = ldiv(-17L, 5L);
+    lldiv_t c = lldiv(17LL, -5LL);
+    a = div(-17, -5);
+    int i, last;
+    srand(7);
+    int first = rand();
+    for (i = 0; i < 3; ++i) { last = rand(); }
+    srand(7);
+    int again = rand();
+    int seeded = first == again && last >= 0;
+    int path = getenv("C2ZI_SURELY_UNSET_VARIABLE") == NULL;
+    return a.quot * 10 + a.rem + (int)b.quot + (int)b.rem + (int)c.quot + (int)c.rem + 20 + seeded + path - 2;
+}
+C
+        },
         .{name = "union_arrays", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
 #include <string.h>
 typedef int ii;

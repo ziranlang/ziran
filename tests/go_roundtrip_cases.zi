@@ -1,7 +1,9 @@
 // Compare the checked Ziran → Go → Ziran → Go paths through the public tools.
 #import "native_test"
 #import "check_support"
+#import "case_pool"
 #import "std/byte_text_linux"
+#import "std/environment_linux"
 #import "std/file"
 #import "std/file_tree_linux"
 #import "std/json_document"
@@ -64,6 +66,15 @@ RoundtripLink :: (target: string, path: string) -> bool {
 RoundtripJob :: struct { name: string; before: string; work: string; library: bool; host: bool; success: bool; built: bool }
 
 roundtrip_jobs: Vec(RoundtripJob);
+roundtrip_group: s64 = 0;
+roundtrip_groups: s64 = 1;
+roundtrip_units: s64 = 0;
+
+RoundtripMine :: () -> bool {
+    unit := roundtrip_units
+    roundtrip_units += 1
+    return unit % roundtrip_groups == roundtrip_group
+}
 
 RoundtripBehavior :: (test: *NativeTest, before: string, work: string, entry: string, probe: string, host: string, success: bool, name: string) {
     library := entry == "" && host == ""
@@ -161,6 +172,10 @@ RoundtripCaseForm :: (test: *NativeTest, root: string, input: []string, name: st
 }
 
 RoundtripCase :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
+    if RoundtripMine() { RoundtripCaseRun(test, root, input, name, package, entry, probe, host, success) }
+}
+
+RoundtripCaseRun :: (test: *NativeTest, root: string, input: []string, name: string, package: string, entry: string, probe: string = "", host: string = "", success: bool = false) {
     RoundtripCaseForm(test, root, input, name, package, entry, probe, host, success)
     if test.failed || input.count == 0 || TextHasSuffix(input[0], ".zir") { return }
     saved_root := CheckPath(CheckPath(test.work, name), "saved-ir")
@@ -205,6 +220,7 @@ ZI)
 }
 
 RoundtripPrivateScopes :: (test: *NativeTest) {
+    if !RoundtripMine() { return }
     root := CheckPath(test.work, "visibility-source")
     source := CheckPath(root, "visibility.zi")
     unused NativeWrite(test, source, #string ZI
@@ -218,9 +234,9 @@ main :: () -> s32 { print("%\n", Public()); return 42 }
 ZI)
     input := string.[source]
     probe := "package parity\nimport \"testing\"\nfunc TestVisibility(t *testing.T) { if Visibility_Public()!=42 { t.Fatal(\"visibility result\") } }\n"
-    RoundtripCase(test, root, input[:], "private_scopes_library", "parity", "", probe)
+    RoundtripCaseRun(test, root, input[:], "private_scopes_library", "parity", "", probe)
     if test.failed { return }
-    RoundtripCase(test, root, input[:], "private_scopes_entry", "main", "visibility:main")
+    RoundtripCaseRun(test, root, input[:], "private_scopes_entry", "main", "visibility:main")
     if test.failed { return }
     forms := string.["private_scopes_library", "private_scopes_entry"]
     for form: forms {
@@ -242,6 +258,7 @@ ZI)
 }
 
 RoundtripGoSource :: (test: *NativeTest, name: string, body: string, probe: string, prefix: string = "go_array_") {
+    if !RoundtripMine() { return }
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     work := CheckPath(test.work, CheckConcat("go_first_", name))
     original := CheckPath(work, "original/input.go")
@@ -258,7 +275,7 @@ RoundtripGoSource :: (test: *NativeTest, name: string, body: string, probe: stri
     source := CheckPath(recovered, "input.zi")
     unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "native array/length recovery imported Go builtins")
     inputs := string.[source]
-    RoundtripCase(test, recovered, inputs[:], CheckConcat(prefix, name), "parity", "", probe)
+    RoundtripCaseRun(test, recovered, inputs[:], CheckConcat(prefix, name), "parity", "", probe)
     if test.failed { return }
     output := CheckPath(work, "native-c")
     zi2c := CheckPath(PathParent(test.ziran), "zi2c")
@@ -269,6 +286,7 @@ RoundtripGoSource :: (test: *NativeTest, name: string, body: string, probe: stri
 }
 
 RoundtripGoSliceLiterals :: (test: *NativeTest) {
+    if !RoundtripMine() { return }
     work := CheckPath(test.work, "native-slice-literals")
     original := CheckPath(work, "input.go")
     probe := CheckPath(work, "probe_test.go")
@@ -365,6 +383,7 @@ RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, 
     NativeSet(test, "CGO_ENABLED", "1")
     defer NativeSet(test, "CGO_ENABLED", "0")
     for name, index: names {
+        if !RoundtripMine() { continue }
         expected: s32 = ifx index >= first_failure then 2 else 0
         stage := CheckPath(work, name)
         reference := CheckPath(stage, "reference-bin")
@@ -496,6 +515,7 @@ GO
     if test.failed { return }
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     std := CheckPath(test.repo, "std")
+    if !RoundtripMine() { return }
     once_bodies := string.["var o sync.Once;go o.Do(func(){})", "var o sync.Once;o.Do(func(){recover()})", "var o sync.Once;defer o.Do(func(){})", "f:=sync.OnceFunc(func(){});f()", "f:=sync.OnceValues(func()(int,int){return 1,2});f()", "var o sync.Once;var x any=o;_ = x", "var o sync.Once;var x any=&o;_ = x", "f:=sync.OnceValue[int];g:=f(func()int{return 1});g()", "f:=sync.OnceValue(func()[2]int{return [2]int{1,2}});f()", "f:=sync.OnceValue(func()struct{}{return struct{}{}});f()"]
     for body, index: once_bodies {
         source := CheckPath(work, CheckConcat("once-reject-", CheckConcat(CheckNumber(index), ".go")))
@@ -584,6 +604,7 @@ GO
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     std := CheckPath(test.repo, "std")
     rejects := string.["package parity\nfunc value()(n int){defer func(){n++}();return}\nfunc Main()int32{return int32(value())}\n", "package parity\nfunc Main()int32{f:=func()(n int32){defer func(){n++}();return};return f()}\n", "// Code generated by zi2go from input.zi. DO NOT EDIT.\npackage parity\nfunc Main()(n int32){return}\n"]
+    if !RoundtripMine() { return }
     reasons := string.["named Go results with defer", "named Go results with defer", "named Go results require managed native return storage"]
     for code, index: rejects {
         source := CheckPath(work, CheckConcat("reject-", CheckConcat(CheckNumber(index), ".go")))
@@ -1019,6 +1040,7 @@ GO
     names := string.["Main", "Huge", "NilPositive", "BuilderNegative", "BuilderCopied", "BuilderNil", "MapNilWrite", "MapUnhashable", "MapNegativeShift", "CapacityIndex", "CapacityHigh", "CapacityMax", "CapacityMakeLen", "CapacityMakeCap", "CapacityGrowNegative", "CapacityGrowOverflow"]
     messages := string.["", "", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: strings.Builder.Grow: negative count\n", "panic: strings: illegal use of non-zero Builder copied by value\n", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: assignment to entry in nil map\n", "panic: hash of unhashable type: []int32\n", "panic: runtime error: negative shift amount\n", "panic: runtime error: index out of range [3] with length 2\n", "panic: runtime error: slice bounds out of range [:5] with capacity 4\n", "panic: runtime error: slice bounds out of range [::5] with capacity 4\n", "panic: runtime error: makeslice: len out of range\n", "panic: runtime error: makeslice: cap out of range\n", "panic: cannot be negative\n", "panic: runtime error: growslice: len out of range\n"]
     RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 2)
+    if !RoundtripMine() { return }
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     std := CheckPath(test.repo, "std")
     recursive := string.["type Recur func(Recur) Recur", "type State func(*int) State", "type A func(B);type B func(A)"]
@@ -1075,6 +1097,7 @@ GO
     NativeSet(test, "CGO_ENABLED", "1")
     defer NativeSet(test, "CGO_ENABLED", "0")
     for name, index: names {
+        if !RoundtripMine() { continue }
         stage := CheckPath(work, name)
         reference := CheckPath(stage, "reference-bin")
         launcher := CheckPath(work, "reference/main.go")
@@ -1132,7 +1155,7 @@ GO
         NativeGoPanicMessage(test, go_run[:], messages[index])
         if test.failed { return }
     }
-    print("Native source panic messages passed Go, C, engine, native ZX, Wasm and exported Go\n")
+    if RoundtripMine() { print("Native source panic messages passed Go, C, engine, native ZX, Wasm and exported Go\n") }
 }
 
 RoundtripGoArrays :: (test: *NativeTest) {
@@ -1166,6 +1189,7 @@ RoundtripGoArrays :: (test: *NativeTest) {
         RoundtripGoSource(test, name, bodies[index], probe)
         if test.failed { return }
     }
+    if !RoundtripMine() { return }
     prints := string.["print(1, 2)", "println(1.25, 2)"]
     for body, index: prints {
         source := CheckPath(test.work, CheckConcat(CheckConcat("builtin-print-", CheckNumber(index)), ".go"))
@@ -1235,6 +1259,7 @@ func TestVariadic(t *testing.T) {
 }
 GO)
     if test.failed { return }
+    if !RoundtripMine() { return }
     cases := string.[
         "Bad :: () #go_variadic { }",
         "Bad :: (value: s32) #go_variadic { }",
@@ -1306,6 +1331,7 @@ func Result() int32 { value:=Direct{Root:Root{N:42},Deep:Deep{Left:Left{Root:Roo
 GO
     , "package parity\nimport \"testing\"\nfunc TestResult(t *testing.T){ if v:=Result(); v!=42 { t.Fatal(v) } }\n", "go_method_")
     if test.failed { return }
+    if !RoundtripMine() { return }
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     {
         input := CheckPath(test.work, "method_ambiguous_field.go")
@@ -1349,13 +1375,40 @@ main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "go-roundtrip-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
+    grouped := argc >= 6 && TextFromCString(argv[3]) == "--group"
+    if grouped {
+        index, index_valid := TextInteger(TextFromCString(argv[4]))
+        count, count_valid := TextInteger(TextFromCString(argv[5]))
+        if !NativeAssert(*test, index_valid && count_valid && count > 0 && index >= 0 && index < count,
+            "--group needs an index below a positive group count") { return 1 }
+        roundtrip_group = index
+        roundtrip_groups = count
+    }
     VecPush(test.environment, "GO111MODULE=off")
     VecPush(test.environment, "GOTOOLCHAIN=local")
     VecPush(test.environment, "CGO_ENABLED=0")
-    VecPush(test.environment, "GOFLAGS=-p=2")
+    VecPush(test.environment, ifx EnvironmentNumber("BUILD_QUEUE_JOBS", 2) == 1 then "GOFLAGS=-p=1" else "GOFLAGS=-p=2")
     root := CheckPath(test.repo, "examples")
     examples := NativeFiles(root, ".zi")
     if !NativeAssert(*test, examples.count > 0, "no examples for roundtrip") { return 1 }
+    if !grouped {
+        workers := CaseWorkerCount(examples.count)
+        if workers > 1 {
+            self := TextDetach(ResolvePath("/proc/self/exe"))
+            NativeSet(*test, "BUILD_QUEUE_JOBS", "1")
+            NativeSet(*test, "ZIRAN_JOBS", "1")
+            NativeSet(*test, "GOMAXPROCS", "1")
+            names: Vec(string)
+            commands: Vec(string)
+            for index: cast(s64)0..workers - 1 {
+                name := CheckConcat("group-", CheckNumber(index))
+                VecPush(names, name)
+                command := string.[self, test.ziran, CheckPath(test.work, name), "--group", CheckNumber(index), CheckNumber(workers)]
+                VecPush(commands, CaseCommand(command[:]))
+            }
+            return RunCases(*test, names[:], commands[:])
+        }
+    }
     for source: examples {
         file := PathName(source)
         name := file[:file.count - 3]
@@ -1875,11 +1928,13 @@ main :: () {
 }
 ZI
     )
-    ir := CheckPath(parallel, "ir")
-    save := string.[test.ziran, "ir", "--root", parallel, "--module-path", CheckPath(test.repo, "std"), "-o", ir, parallel_source]
-    unused NativeRun(*test, save[:])
-    saved := string.[CheckPath(ir, "work.zir")]
-    RoundtripCase(*test, ir, saved[:], "parallel_saved_ir", "main", "work:main")
+    if RoundtripMine() {
+        ir := CheckPath(parallel, "ir")
+        save := string.[test.ziran, "ir", "--root", parallel, "--module-path", CheckPath(test.repo, "std"), "-o", ir, parallel_source]
+        unused NativeRun(*test, save[:])
+        saved := string.[CheckPath(ir, "work.zir")]
+        RoundtripCaseRun(*test, ir, saved[:], "parallel_saved_ir", "main", "work:main")
+    }
     if test.failed { return 1 }
     args_root := CheckPath(test.work, "argv_source")
     args_source := CheckPath(args_root, "entry.zi")
@@ -1896,12 +1951,15 @@ ZI
     args_input := string.[args_source]
     RoundtripCase(*test, args_root, args_input[:], "native_argv", "main", "entry:main")
     if test.failed { return 1 }
+    rejects := RoundtripMine()
     invalid := CheckPath(test.work, "unsupported.go")
     unused NativeWrite(*test, invalid, "package fixture\nimport \"unsafe\"\nvar Pointer unsafe.Pointer\n")
     output := CheckPath(test.work, "failed-output")
     reject := string.[CheckPath(PathParent(test.ziran), "go2zi"), "-diagnostics=json", "-o", output, invalid]
-    unused NativeReject(*test, reject[:], "go2zi.unsupported")
-    unused NativeAssert(*test, !PathExists(output), "failed conversion published output")
+    if rejects {
+        unused NativeReject(*test, reject[:], "go2zi.unsupported")
+        unused NativeAssert(*test, !PathExists(output), "failed conversion published output")
+    }
     changed_startup := CheckPath(test.work, "changed-startup.go")
     unused NativeWrite(*test, changed_startup, #string GO
 // Code generated by zi2go from startup_check.zi. DO NOT EDIT.
@@ -1921,8 +1979,10 @@ GO
     )
     reject[3] = CheckPath(test.work, "changed-startup-output")
     reject[4] = changed_startup
-    unused NativeReject(*test, reject[:], "go2zi.unsupported")
-    unused NativeAssert(*test, !PathExists(reject[3]), "changed startup guard published output")
+    if rejects {
+        unused NativeReject(*test, reject[:], "go2zi.unsupported")
+        unused NativeAssert(*test, !PathExists(reject[3]), "changed startup guard published output")
+    }
     if test.failed { return 1 }
     RoundtripFinish(*test)
     return ifx test.failed then 1 else 0

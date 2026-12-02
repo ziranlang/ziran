@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Go output passes C callbacks such as `qsort`'s comparator to C library calls
+  as `void *`, so its cgo code compiles under GCC 15's default C23, where
+  `int (*)()` declares a function with no parameters.
 - `make check` builds the audio codecs offline from pinned, hash-checked sources
   fetched once by `make audio-sources`, so a cold build directory needs network;
   Wine-using checks each run their own prefix and server.

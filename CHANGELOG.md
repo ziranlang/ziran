@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Native Go runtime panics inside panic-value `Error`/`String` methods use the
+  shared context panic-printing hook and Go fatal messages on every target.
 - Native Go 1.26 `new(value)` evaluates the operand once and initializes traced
   storage from its checked value, preserving default types and shallow copies.
 - `libziran.a` is built from fat LTO objects that carry machine code next to

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"syscall/js"
@@ -86,8 +87,6 @@ func browserConvert(this js.Value, args []js.Value) any {
 		if path, err := preludeDirectoryPath(); err == nil && path != "" {
 			defer os.RemoveAll(path)
 		}
-		// The same seeded discovery the CLI path runs: it projects the
-		// prelude's Ziran imports so the checker sees their declarations.
 		globals, imports, sources, err = discoverNativeAPI(ctx, fs, request.Project, request.Root, sources, request.Output, request.Globals, nativeModules, host, preludeSeeds(preludeRoots, fs, nil))
 	} else {
 		globals, imports, sources, err = discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host, nil)

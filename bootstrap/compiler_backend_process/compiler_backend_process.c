@@ -93,7 +93,7 @@ void zir_encoded_foreign_1cd1ecb166af98b1____ziran_foreign_40(uint8_t* phase, ui
 #else
 void zir_encoded_foreign_1cd1ecb166af98b1____ziran_foreign_40(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
 #endif
-__type_9f828aa1372cb21a zir_g_d5833df4729739a7 = {0};
+__type_9f828aa1372cb21a zir_g_c34287dd490587d8 = {0};
 
 int32_t
 compiler_backend_process_WorkerLimit(void)
@@ -161,7 +161,8 @@ compiler_backend_process_BuildLock(String directory)
         }
         return cleanup_return_0;
     }
-    int32_t descriptor = zir_encoded_foreign_1cd1ecb166af98b1____ziran_foreign_28(&(name[0]), 393282, 384LL);
+    int32_t inherited_by_compilers = 131138;
+    int32_t descriptor = zir_encoded_foreign_1cd1ecb166af98b1____ziran_foreign_28(&(name[0]), inherited_by_compilers, 384LL);
     if (descriptor < 0) {
         int32_t cleanup_return_1 = -1;
         {
@@ -3185,8 +3186,8 @@ compiler_backend_process_ProfileEnd(String phase, uint64_t started)
 uint8_t*
 compiler_backend_process_ProfileName(String name)
 {
-    for (int64_t it_index = 0LL; it_index < zir_g_d5833df4729739a7.count; it_index++) {
-        String value = (zir_g_d5833df4729739a7).data[it_index];
+    for (int64_t it_index = 0LL; it_index < zir_g_c34287dd490587d8.count; it_index++) {
+        String value = (zir_g_c34287dd490587d8).data[it_index];
         if (StringEqual(value, name)) {
             OwnedText* descriptor = (OwnedText*)(&(value));
             return descriptor->data;
@@ -3199,10 +3200,10 @@ compiler_backend_process_ProfileName(String name)
     String owned = compiler_backend_process_CText(pointer);
     String value_0 = owned;
     bool value_1 = false;
-    void *value_2 = ZirVecGrow((void *)(zir_g_d5833df4729739a7).data, &(zir_g_d5833df4729739a7).capacity, (zir_g_d5833df4729739a7).count, sizeof(*(zir_g_d5833df4729739a7).data));
+    void *value_2 = ZirVecGrow((void *)(zir_g_c34287dd490587d8).data, &(zir_g_c34287dd490587d8).capacity, (zir_g_c34287dd490587d8).count, sizeof(*(zir_g_c34287dd490587d8).data));
     if (value_2 != NULL) {
-        (zir_g_d5833df4729739a7).data = value_2;
-        (zir_g_d5833df4729739a7).data[(zir_g_d5833df4729739a7).count++] = value_0;
+        (zir_g_c34287dd490587d8).data = value_2;
+        (zir_g_c34287dd490587d8).data[(zir_g_c34287dd490587d8).count++] = value_0;
         value_1 = true;
     }
     if (!value_1) {

@@ -94,8 +94,7 @@ extern "C" {
 #define TextMaximum 4096
 #define LockReadWrite 2
 #define LockCreate 64
-#define LockCloseOnExec 131072
-#define LockNoFollow 262144
+#define LockNoFollow 131072
 #define ProcessorsOnline 84
 #define AffinityBytes 128
 #define ToolLogMaximum 4095
@@ -215,7 +214,7 @@ struct __type_a62c3df80303f6fb {
     int64_t capacity;
 };
 #endif
-extern __type_9f828aa1372cb21a zir_g_d5833df4729739a7;
+extern __type_9f828aa1372cb21a zir_g_c34287dd490587d8;
 #ifdef __APPLE__
 int64_t zir_foreign_compiler_backend_process__SysconfByName(int32_t name) __asm__("_sysconf");
 #else

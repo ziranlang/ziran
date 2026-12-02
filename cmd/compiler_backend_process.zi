@@ -18,13 +18,15 @@ LockReadWrite :: 2
 // Darwin numbers its open flags and sysconf names differently.
 #if #defined(__APPLE__) {
     LockCreate :: 512
-    LockCloseOnExec :: 16777216
     LockNoFollow :: 256
     ProcessorsOnline :: 58
 } else {
     LockCreate :: 64
-    LockCloseOnExec :: 131072
-    LockNoFollow :: 262144
+    #if CPU == .ARM64 || CPU == .ARMV7 || #defined(__aarch64__) || #defined(__arm__) {
+        LockNoFollow :: 32768
+    } else {
+        LockNoFollow :: 131072
+    }
     ProcessorsOnline :: 84
 }
 AffinityBytes :: 128
@@ -64,7 +66,8 @@ BuildLock :: (directory: string) -> s32 {
     defer { ReleaseOwnedText(lock_path) }
     name: [TextMaximum]u8
     if !CreateDirectories(directory) || !CStrings.CopyCString(lock_path, name[:]) { return -1 }
-    descriptor := OpenLock(*name[0], LockReadWrite | LockCreate | LockCloseOnExec | LockNoFollow, 384)
+    inherited_by_compilers: s32 = LockReadWrite | LockCreate | LockNoFollow
+    descriptor := OpenLock(*name[0], inherited_by_compilers, 384)
     if descriptor < 0 { return -1 }
     info := Snapshots.PathStatus(lock_path, false)
     if info.kind != .File { CloseDescriptor(descriptor); return -1 }

@@ -23,12 +23,18 @@ func nativeMapType(t types.Type) *types.Map {
 // have no equality or hash operation, while their keys retain checked Go types.
 func (c *converter) managedMapType(t types.Type, node ast.Node) string {
 	m := nativeMapType(t)
+	if c.managed.json && managedJSONOptionsKey(m.Key()) {
+		return c.fail(node, "native JSON v2: Options map keys require concrete checked option identity")
+	}
 	index := len(c.managed.types)
 	d := managedType{typ: t, name: fmt.Sprintf("type_%d", index), base: "*void", kind: "Map", owner: c.active, init: c.fresh("GoManagedDescribeMap_"), lazy: true}
 	d.methods = managedMethodSet(t)
 	c.managed.types = append(c.managed.types, d)
 	key := c.managedType(m.Key(), node)
 	d.elem = c.managedType(m.Elem(), node)
+	if c.managed.json && managedJSONNeedsPointer(t) {
+		d.jsonPointer = c.managedType(types.NewPointer(t), node)
+	}
 	c.managed.types[index] = d
 	if c.err != nil {
 		return d.name
@@ -39,6 +45,9 @@ func (c *converter) managedMapType(t types.Type, node ast.Node) string {
 	identity := types.TypeString(t, func(p *types.Package) string { return p.Path() })
 	name := types.TypeString(t, func(p *types.Package) string { return p.Name() })
 	fmt.Fprintf(&b, " descriptor.key=%s\n descriptor.name=%s\n descriptor.kind=.Map\n descriptor.size=cast(s64)size_of(*void)\n layout:=GoLayoutBegin(*gc.registry,descriptor.size,cast(s64)size_of(*void))\n GoLayoutPointer(*gc.registry,layout,0)\n if !GoLayoutEnd(*gc.registry,layout) {GoFatalAbort(\"Go collector: invalid native map layout\")}\n descriptor.layout=layout\n descriptor.mapKey=%s\n descriptor.elem=%s\n", quote(identity), quote(name), c.managedDescriptor(key, "execution"), c.managedDescriptor(d.elem, "execution"))
+	if d.jsonPointer != "" {
+		fmt.Fprintf(&b, " descriptor.jsonPointer=%s\n", c.managedDescriptor(d.jsonPointer, "execution"))
+	}
 	c.managedFillMethods(&b, d, node)
 	fmt.Fprintf(&b, " GoTypeRegister(gc,descriptor)\n execution.%s_state=2\n return descriptor\n}\n", d.name)
 	c.active.externs = append(c.active.externs, b.String())

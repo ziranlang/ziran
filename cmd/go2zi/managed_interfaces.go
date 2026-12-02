@@ -33,7 +33,7 @@ func managedMethodSignature(sig *types.Signature) string {
 }
 
 func (c *converter) managedMethodABI(sig *types.Signature, node ast.Node) (string, []string, string) {
-	if sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 {
+	if sig.Variadic() || (sig.Results().Len() > 1 && !c.managedJSONIO(sig)) || sig.TypeParams().Len() != 0 {
 		return c.fail(node, "interface method needs checked variadic, multiple-result or generic invocation"), nil, ""
 	}
 	params := []string{"*GoContext", "*void"}
@@ -45,6 +45,10 @@ func (c *converter) managedMethodABI(sig *types.Signature, node ast.Node) (strin
 		}
 	}
 	result := "void"
+	if c.managedJSONIO(sig) {
+		c.active.stdlib["go_json_text"] = true
+		result = "GoJsonIOResult"
+	}
 	if sig.Results().Len() == 1 {
 		result = c.typename(sig.Results().At(0).Type(), node)
 		if !c.active.generated && nativeSliceType(sig.Results().At(0).Type()) != nil {
@@ -67,6 +71,16 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 		if !c.localPackage(fn.Pkg()) {
 			c.fail(node, "interface method %s needs a checked local implementation", fn.Name())
 			return
+		}
+		if c.managed.json {
+			switch fn.Name() {
+			case "MarshalJSON", "MarshalText":
+				c.fail(node, "native JSON v2: legacy %s methods require a checked native byte-slice/error adapter; use MarshalJSONTo for the supported codec boundary", fn.Name())
+				return
+			case "UnmarshalJSON", "UnmarshalText":
+				c.fail(node, "native JSON v2: legacy %s methods require a checked native byte-slice adapter; use UnmarshalJSONFrom for the supported codec boundary", fn.Name())
+				return
+			}
 		}
 		alias, _, result := c.managedMethodABI(sig, node)
 		if c.err != nil {
@@ -102,7 +116,9 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 			prefix = "return "
 			suffix = " -> " + result
 		}
-		if sig.Results().Len() == 1 && !c.active.generated && nativeSliceType(sig.Results().At(0).Type()) != nil {
+		if c.managedJSONIO(sig) {
+			fmt.Fprintf(&body, " values:=%s(%s)\n result: GoJsonIOResult=.{count=values.value_0,error=values.value_1}\n return result\n", c.ref(fn), strings.Join(args, ","))
+		} else if sig.Results().Len() == 1 && !c.active.generated && nativeSliceType(sig.Results().At(0).Type()) != nil {
 			fmt.Fprintf(&body, " value:=%s(%s)\n return %s\n", c.ref(fn), strings.Join(args, ","), nativeSliceRaw("value"))
 		} else {
 			fmt.Fprintf(&body, " %s%s(%s)\n", prefix, c.ref(fn), strings.Join(args, ","))
@@ -198,6 +214,11 @@ func (c *converter) managedInterfaceInvoker(selection *types.Selection, node ast
 			suffix = " -> " + c.typename(sig.Results().At(0).Type(), node)
 			invoke = "result:=code(" + strings.Join(args, ",") + ")\n return " + nativeSliceResult("result", c.typename(slice.Elem(), node))
 		}
+	}
+	if c.managedJSONIO(sig) {
+		packet := c.typename(sig.Results(), node)
+		suffix = " -> " + packet
+		invoke = "values:=code(" + strings.Join(args, ",") + ")\n result: " + packet + "=.{value_0=values.count,value_1=values.error}\n return result"
 	}
 	body := fmt.Sprintf("%s :: (%s)%s {\n tab:=GoIfaceTab(*execution.gc,value)\n code:=(cast(*%s)(cast(usize)tab+cast(usize)size_of(GoItab)+%d*cast(usize)size_of(GoMethodCode))).*\n %s\n}\n", helper, strings.Join(params, ","), suffix, alias, index, invoke)
 	c.active.externs = append(c.active.externs, body)

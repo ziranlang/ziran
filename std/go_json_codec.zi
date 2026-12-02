@@ -1,0 +1,684 @@
+#import "go_runtime_gc"
+#import "go_runtime_types"
+#import "go_runtime_values"
+#import "go_runtime_maps"
+#import "go_runtime_platform"
+#import "go_strconv"
+#import "go_strings"
+#import "go_errors"
+#import "go_json_fields"
+#import "go_json_text"
+#import "vec"
+#import "option"
+
+GoJsonCodecTypes :: struct {
+    boolean: *GoType
+    text: *GoType
+    number: *GoType
+    array: *GoType
+    object: *GoType
+}
+
+#scope_file
+JsonEncodeMethod :: #type (gc: *GoContext, receiver: *void, encoder: *GoJsonEncoder) -> GoIface;
+JsonDecodeMethod :: #type (gc: *GoContext, receiver: *void, decoder: *GoJsonDecoder) -> GoIface;
+JsonZeroMethod :: #type (gc: *GoContext, receiver: *void) -> bool;
+Pair :: struct { name: string; value: *void }
+Visit :: struct {data: *void; type: *GoType; count: s64}
+NativeSlice :: struct {data: *void; count: isize; capacity: isize}
+
+Equal :: (a: string, b: string) -> bool {
+    if a.count != b.count { return false }
+    for i: cast(s64)0..a.count-1 { if a[i] != b[i] { return false } }
+    return true
+}
+
+Less :: (a: string, b: string) -> bool {
+    count := a.count
+    if b.count < count { count = b.count }
+    for i: cast(s64)0..count-1 {
+        if a[i] < b[i] { return true }
+        if a[i] > b[i] { return false }
+    }
+    return a.count < b.count
+}
+
+Offset :: (at: *void, bytes: s64) -> *void { return cast(*void)(cast(usize)at+cast(usize)bytes) }
+
+Root :: (gc: *GoContext, data: *void) -> s64 {
+    unused GoJsonLayout(gc,1)
+    frame := GoFrameOpen(gc,gc.values.jsonTypes.rootLayout)
+    GoFrameSet(gc,frame,0,data)
+    return frame
+}
+
+Failure :: (gc: *GoContext, encoder: *GoJsonEncoder, text: string) -> GoIface {
+    if encoder.error.tab == null { encoder.error = GoErrorsNew(gc,text) }
+    return encoder.error
+}
+
+DecodeFailure :: (gc: *GoContext, decoder: *GoJsonDecoder, text: string) -> bool {
+    if decoder.error.tab == null { decoder.error = GoErrorsNew(gc,text) }
+    return false
+}
+
+Method :: (type: *GoType, name: string, signature: string) -> *GoMethodCode {
+    if type.jsonPointer != null {
+        pointer := type.jsonPointer
+        for index: cast(s64)0..pointer.methods.count-1 {
+            if Equal(pointer.methods[index].name,name) && Equal(pointer.methods[index].signature,signature) { return *pointer.methods[index].code }
+        }
+    }
+    for index: cast(s64)0..type.methods.count-1 {
+        method := type.methods[index]
+        if Equal(method.name,name) {
+            if Equal(method.signature,signature) { return *type.methods[index].code }
+            return null
+        }
+    }
+    return null
+}
+
+HasMethod :: (type: *GoType, name: string) -> bool {
+    if type.jsonPointer != null && HasMethod(type.jsonPointer,name) {return true}
+    for index: cast(s64)0..type.methods.count-1 { if Equal(type.methods[index].name,name) { return true } }
+    return false
+}
+
+Signed :: (at: *void, size: s64) -> s64 {
+    if size == 1 { return cast(s64)(cast(*s8)at).* }
+    if size == 2 { return cast(s64)(cast(*s16)at).* }
+    if size == 4 { return cast(s64)(cast(*s32)at).* }
+    return (cast(*s64)at).*
+}
+
+Unsigned :: (at: *void, size: s64) -> u64 {
+    if size == 1 { return cast(u64)(cast(*u8)at).* }
+    if size == 2 { return cast(u64)(cast(*u16)at).* }
+    if size == 4 { return cast(u64)(cast(*u32)at).* }
+    return (cast(*u64)at).*
+}
+
+IsSigned :: (kind: GoKind) -> bool { return kind == .Int || kind == .Int8 || kind == .Int16 || kind == .Int32 || kind == .Int64 }
+IsUnsigned :: (kind: GoKind) -> bool { return kind == .Uint || kind == .Uint8 || kind == .Uint16 || kind == .Uint32 || kind == .Uint64 || kind == .Uintptr }
+
+RawValue :: (type: *GoType) -> bool { return Equal(type.key,"encoding/json/jsontext.Value") }
+
+Slice :: (type: *GoType, at: *void) -> GoSlice {
+    if type.nativeSlice {
+        value := cast(*NativeSlice)at
+        return .{data=value.data,count=cast(s64)value.count,capacity=cast(s64)value.capacity}
+    }
+    return (cast(*GoSlice)at).*
+}
+
+SetSlice :: (type: *GoType, at: *void, value: GoSlice) {
+    if type.nativeSlice {
+        slot := cast(*NativeSlice)at
+        slot.data = value.data
+        slot.count = cast(isize)value.count
+        slot.capacity = cast(isize)value.capacity
+    } else { (cast(*GoSlice)at).* = value }
+}
+
+Zero :: (gc: *GoContext, type: *GoType, at: *void) -> bool {
+    if type.kind == .Pointer && (cast(**void)at).* == null {return true}
+    method := Method(type,"IsZero","func() bool")
+    if method != null {
+        code := (cast(*JsonZeroMethod)method).*
+        data := at
+        if type.direct { data = (cast(**void)at).* }
+        return code(gc,data)
+    }
+    kind := type.kind
+    if kind == .Pointer || kind == .Map || kind == .Chan || kind == .UnsafePointer { return (cast(**void)at).* == null }
+    if kind == .String { return ((cast(*string)at).*).count == 0 }
+    if kind == .Slice { return Slice(type,at).data == null }
+    if kind == .Interface {
+        if type.methods.count == 0 { return (cast(*GoAny)at).type == null }
+        return (cast(*GoIface)at).tab == null
+    }
+    if kind == .Float32 { return (cast(*float32)at).* == 0 }
+    if kind == .Float64 { return (cast(*float64)at).* == 0 }
+    if kind == .Struct {
+        for index: cast(s64)0..type.fields.count-1 {
+            field := type.fields[index]
+            if !Equal(field.name,"_") && !Zero(gc,field.type,Offset(at,field.offset)) { return false }
+        }
+        return true
+    }
+    if kind == .Array {
+        for index: cast(s64)0..type.length-1 { if !Zero(gc,type.elem,Offset(at,index*type.elem.size)) { return false } }
+        return true
+    }
+    bytes := cast(*u8)at
+    for index: cast(s64)0..type.size-1 { if bytes[index] != 0 { return false } }
+    return true
+}
+
+Token :: (gc: *GoContext, encoder: *GoJsonEncoder, raw: string) -> bool {
+    value: GoJsonToken = .{raw=raw}
+    return GoJsonWriteToken(gc,encoder,value).tab == null
+}
+
+WriteString :: (gc: *GoContext, encoder: *GoJsonEncoder, value: string) -> bool {
+    out: Text
+    if !GoJsonQuote(*out.bytes,value,(encoder.options.values & 1) != 0) { unused Failure(gc,encoder,"native JSON v2: invalid UTF-8 in Go string"); return false }
+    return Token(gc,encoder,TextView(out))
+}
+
+Base64 :: (bytes: GoSlice) -> Text {
+    out: Text
+    alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    source := cast(*u8)bytes.data
+    at: s64 = 0
+    while at < bytes.count {
+        count := bytes.count-at
+        value := cast(u32)source[at] << 16
+        if count > 1 { value |= cast(u32)source[at+1] << 8 }
+        if count > 2 { value |= cast(u32)source[at+2] }
+        VecPush(out.bytes,alphabet[(value >> 18) & 63])
+        VecPush(out.bytes,alphabet[(value >> 12) & 63])
+        if count > 1 { VecPush(out.bytes,alphabet[(value >> 6) & 63]) } else { VecPush(out.bytes,61) }
+        if count > 2 { VecPush(out.bytes,alphabet[value & 63]) } else { VecPush(out.bytes,61) }
+        at += 3
+    }
+    return out
+}
+
+Encode :: (gc: *GoContext, encoder: *GoJsonEncoder, type: *GoType, at: *void, stringify: bool, visiting: *Vec(Visit)) -> bool {
+    if encoder.error.tab != null { return false }
+    if visiting.count > 1000 { unused Failure(gc,encoder,"native JSON v2: native codec recursion depth exceeds 1000"); return false }
+    kind := type.kind
+    if Equal(type.key,"encoding/json/internal/jsonopts.Options") || Equal(type.key,"encoding/json/jsontext.Token") || Equal(type.key,"encoding/json/jsontext.Encoder") || Equal(type.key,"encoding/json/jsontext.Decoder") {
+        unused Failure(gc,encoder,"native JSON v2: options, tokens and coder internals are opaque native runtime values"); return false
+    }
+    if kind == .Pointer && (cast(**void)at).* == null { return Token(gc,encoder,"null") }
+    data := at
+    if type.direct { data = (cast(**void)at).* }
+    custom := Method(type,"MarshalJSONTo","func(*encoding/json/jsontext.Encoder) error")
+    if custom != null {
+        beforeDepth := encoder.stack.count
+        beforeCount:=encoder.rootValues
+        if beforeDepth>0 {states:=cast(*GoJsonState)encoder.stack.data;beforeCount=states[beforeDepth-1].count}
+        code := (cast(*JsonEncodeMethod)custom).*
+        err := code(gc,data,encoder)
+        if err.tab != null { encoder.error = err; return false }
+        afterCount:=encoder.rootValues
+        if beforeDepth>0 {states:=cast(*GoJsonState)encoder.stack.data;afterCount=states[beforeDepth-1].count}
+        if encoder.stack.count != beforeDepth || afterCount!=beforeCount+1 {
+            unused Failure(gc,encoder,"native JSON v2: MarshalJSONTo must write exactly one complete value"); return false
+        }
+        return true
+    }
+    if HasMethod(type,"MarshalJSON") || HasMethod(type,"MarshalText") {
+        unused Failure(gc,encoder,"native JSON v2: legacy MarshalJSON and text marshaler methods need checked result adapters"); return false
+    }
+    if stringify && kind != .Pointer && !IsSigned(kind) && !IsUnsigned(kind) && kind != .Float32 && kind != .Float64 {
+        unused Failure(gc,encoder,"native JSON v2: invalid use of string tag on a non-numeric field");return false
+    }
+    if kind == .Interface {
+        value: GoAny
+        if type.methods.count == 0 { value = (cast(*GoAny)at).* } else { value = GoAnyOf((cast(*GoIface)at).*) }
+        if value.type == null { return Token(gc,encoder,"null") }
+        payload := value.data
+        if value.type.direct { return Encode(gc,encoder,value.type,cast(*void)*payload,stringify,visiting) }
+        return Encode(gc,encoder,value.type,payload,stringify,visiting)
+    }
+    if kind == .Bool { if (cast(*bool)at).* { return Token(gc,encoder,"true") }; return Token(gc,encoder,"false") }
+    if kind == .String { return WriteString(gc,encoder,(cast(*string)at).*) }
+    number: Text
+    if IsSigned(kind) { BuilderAppend(number.bytes,GoStrconvFormatInt(gc,Signed(at,type.size),10)) }
+    else if IsUnsigned(kind) { BuilderAppend(number.bytes,GoStrconvFormatUint(gc,Unsigned(at,type.size),10)) }
+    else if kind == .Float32 || kind == .Float64 {
+        value: float64
+        bits: s64 = 64
+        if kind == .Float32 { value = cast(float64)(cast(*float32)at).*; bits = 32 } else { value = (cast(*float64)at).* }
+        format: u8 = 102
+        magnitude:=value
+        if magnitude<0 {magnitude=-magnitude}
+        if magnitude!=0 && (magnitude<0.000001 || magnitude>=1000000000000000000000.0) {format=101}
+        exponent: Vec(u8)
+        GoStrconvAppendFloat(*exponent,value,format,-1,bits)
+        for index: cast(s64)0..exponent.count-1 {
+            if exponent[index]==48 && index>1 && (exponent[index-1]==45 || exponent[index-1]==43) && exponent[index-2]==101 {continue}
+            VecPush(number.bytes,exponent[index])
+        }
+    }
+    if number.bytes.count > 0 {
+        if stringify { return WriteString(gc,encoder,TextView(number)) }
+        return Token(gc,encoder,TextView(number))
+    }
+    if kind == .Pointer {
+        for index: cast(s64)0..visiting.count-1 {
+            if visiting.*[index].data == data && visiting.*[index].type == type { unused Failure(gc,encoder,"native JSON v2: encountered a cycle"); return false }
+        }
+        VecPush(<<visiting,.{data=data,type=type})
+        result := Encode(gc,encoder,type.elem,data,stringify,visiting)
+        unused VecPop(<<visiting)
+        return result
+    }
+    if kind == .Slice || kind == .Array {
+        slice: GoSlice
+        if kind == .Slice { slice = Slice(type,at) } else { slice = .{data=at,count=type.length,capacity=type.length} }
+        if RawValue(type) {
+            if slice.count == 0 { return Token(gc,encoder,"null") }
+            return GoJsonWriteValue(gc,encoder,slice).tab == null
+        }
+        if type.elem.kind == .Uint8 && Method(type.elem,"MarshalJSONTo","func(*encoding/json/jsontext.Encoder) error") == null {
+            encoded := Base64(slice)
+            return WriteString(gc,encoder,TextView(encoded))
+        }
+        for index: cast(s64)0..visiting.count-1 {
+            if slice.data != null && visiting.*[index].data == slice.data && visiting.*[index].type == type && visiting.*[index].count == slice.count { unused Failure(gc,encoder,"native JSON v2: encountered a cycle"); return false }
+        }
+        VecPush(<<visiting,.{data=slice.data,type=type,count=slice.count})
+        if !Token(gc,encoder,"[") { unused VecPop(<<visiting); return false }
+        for index: cast(s64)0..slice.count-1 {
+            if !Encode(gc,encoder,type.elem,Offset(slice.data,index*type.elem.size),stringify,visiting) { unused VecPop(<<visiting); return false }
+        }
+        unused VecPop(<<visiting)
+        return Token(gc,encoder,"]")
+    }
+    if kind == .Map {
+        data = (cast(**void)at).*
+        if type.mapKey.kind != .String { unused Failure(gc,encoder,"native JSON v2: map keys require native string keys; numeric/text-marshaled keys need separate adapters"); return false }
+        for index: cast(s64)0..visiting.count-1 {
+            if data != null && visiting.*[index].data == data && visiting.*[index].type == type { unused Failure(gc,encoder,"native JSON v2: encountered a cycle"); return false }
+        }
+        VecPush(<<visiting,.{data=data,type=type})
+        pairs: Vec(Pair)
+        iter: GoMapIter
+        GoMapIterInit(data,*iter)
+        key: *void
+        value: *void
+        while GoMapIterNext(gc,*iter,*key,*value) { VecPush(pairs,.{name=(cast(*string)key).*,value=value}) }
+        if (encoder.options.values & 4) != 0 {
+            for i: cast(s64)1..pairs.count-1 {
+                item := pairs[i]
+                j := i
+                while j > 0 && Less(item.name,pairs[j-1].name) { pairs[j] = pairs[j-1]; j -= 1 }
+                pairs[j] = item
+            }
+        }
+        if !Token(gc,encoder,"{") { unused VecPop(<<visiting); return false }
+        for index: cast(s64)0..pairs.count-1 {
+            if !WriteString(gc,encoder,pairs[index].name) || !Encode(gc,encoder,type.elem,pairs[index].value,stringify,visiting) { unused VecPop(<<visiting); return false }
+        }
+        unused VecPop(<<visiting)
+        return Token(gc,encoder,"}")
+    }
+    if kind == .Struct {
+        fields: GoJsonFields
+        GoJsonResolveFields(gc,type,*fields)
+        defer GoJsonReleaseFields(gc,*fields)
+        if fields.error.count != 0 { unused Failure(gc,encoder,fields.error); return false }
+        if !Token(gc,encoder,"{") { return false }
+        for index: cast(s64)0..fields.fields.count-1 {
+            field := fields.fields[index]
+            if !field.selected { continue }
+            value := GoJsonFieldAddress(gc,*fields,field,at,false)
+            if value == null { continue }
+            if field.omitzero && Zero(gc,field.type,value) { continue }
+            if field.omitempty {
+                writer: GoIface
+                options: GoSlice
+                preview := GoJsonNewEncoder(gc,writer,options)
+                frame := Root(gc,cast(*void)preview)
+                preview.options = encoder.options
+                preview.options.present &= ~cast(u64)24
+                result := Encode(gc,preview,field.type,value,field.stringify || stringify,visiting)
+                if !result { encoder.error = preview.error; GoFrameClose(gc,frame); return false }
+                text := GoBuilderString(*preview.buffer)
+                omit := Equal(text,"null\n") || Equal(text,"\"\"\n") || Equal(text,"[]\n") || Equal(text,"{}\n")
+                if !omit {
+                    if !WriteString(gc,encoder,field.name) { GoFrameClose(gc,frame); return false }
+                    raw := preview.buffer.buf
+                    raw.count -= 1
+                    if GoJsonWriteValue(gc,encoder,raw).tab != null { GoFrameClose(gc,frame); return false }
+                }
+                GoFrameClose(gc,frame)
+            } else {
+                if !WriteString(gc,encoder,field.name) || !Encode(gc,encoder,field.type,value,field.stringify || stringify,visiting) { return false }
+            }
+        }
+        return Token(gc,encoder,"}")
+    }
+    unused Failure(gc,encoder,"native JSON v2: unsupported Go value kind (channels, functions, complex and unsafe pointers cannot be JSON encoded)")
+    return false
+}
+
+#scope_export
+GoJsonMarshalEncode :: (gc: *GoContext, encoder: *GoJsonEncoder, value: GoAny, options: GoSlice) -> GoIface {
+    if encoder == null { GoPanicNil(gc) }
+    before := encoder.options
+    encoder.options = GoJsonMerge(before,options)
+    if !Equal(before.indent,encoder.options.indent) || !Equal(before.prefix,encoder.options.prefix) || ((before.present ^ encoder.options.present) & 24)!=0 {
+        encoder.options=before
+        return Failure(gc,encoder,"native JSON v2: cannot change encoder whitespace through MarshalEncode")
+    }
+    if encoder.stack.count>0 {
+        states:=cast(*GoJsonState)encoder.stack.data
+        state:=states[encoder.stack.count-1]
+        if state.kind==123 && state.count%2==0 && ((before.values ^ encoder.options.values)&3)!=0 {
+            encoder.options=before
+            return Failure(gc,encoder,"native JSON v2: cannot change name validation options while encoding an object name")
+        }
+    }
+    visiting: Vec(Visit)
+    ok := true
+    if value.type == null { ok = Token(gc,encoder,"null") }
+    else {
+        payload := value.data
+        if value.type.direct { ok = Encode(gc,encoder,value.type,cast(*void)*payload,false,*visiting) }
+        else { ok = Encode(gc,encoder,value.type,payload,false,*visiting) }
+    }
+    encoder.options = before
+    return encoder.error
+}
+
+#scope_file
+Clear :: (at: *void, bytes: s64) {
+    data := cast(*u8)at
+    for index: cast(s64)0..bytes-1 { data[index] = 0 }
+}
+
+Copy :: (to: *void, from: *void, count: s64) {
+    target := cast(*u8)to
+    source := cast(*u8)from
+    for index: cast(s64)0..count-1 { target[index] = source[index] }
+}
+
+StoreSigned :: (at: *void, size: s64, value: s64) {
+    if size == 1 { (cast(*s8)at).* = cast(s8)value }
+    else if size == 2 { (cast(*s16)at).* = cast(s16)value }
+    else if size == 4 { (cast(*s32)at).* = cast(s32)value }
+    else { (cast(*s64)at).* = value }
+}
+
+StoreUnsigned :: (at: *void, size: s64, value: u64) {
+    if size == 1 { (cast(*u8)at).* = cast(u8)value }
+    else if size == 2 { (cast(*u16)at).* = cast(u16)value }
+    else if size == 4 { (cast(*u32)at).* = cast(u32)value }
+    else { (cast(*u64)at).* = value }
+}
+
+Base64Digit :: (byte: u8) -> s64 {
+    if byte >= 65 && byte <= 90 { return cast(s64)byte-65 }
+    if byte >= 97 && byte <= 122 { return cast(s64)byte-71 }
+    if byte >= 48 && byte <= 57 { return cast(s64)byte+4 }
+    if byte == 43 { return 62 }
+    if byte == 47 { return 63 }
+    return -1
+}
+
+Unbase64 :: (text: string, out: *Vec(u8)) -> bool {
+    block: [4]u8
+    count: s64 = 0
+    ended := false
+    for index: cast(s64)0..text.count-1 {
+        ch := text[index]
+        if ch == 10 || ch == 13 { continue }
+        if ended { return false }
+        block[count] = ch
+        count += 1
+        if count != 4 { continue }
+        a := Base64Digit(block[0])
+        b := Base64Digit(block[1])
+        c := Base64Digit(block[2])
+        d := Base64Digit(block[3])
+        if a < 0 || b < 0 { return false }
+        VecPush(<<out,cast(u8)((a << 2) | (b >> 4)))
+        if block[2] == 61 {
+            if block[3] != 61 { return false }
+            ended = true
+        } else {
+            if c < 0 { return false }
+            VecPush(<<out,cast(u8)((b << 4) | (c >> 2)))
+            if block[3] == 61 {
+                ended = true
+            } else {
+                if d < 0 { return false }
+                VecPush(<<out,cast(u8)((c << 6) | d))
+            }
+        }
+        count = 0
+    }
+    return count == 0
+}
+
+Decode :: (gc: *GoContext, decoder: *GoJsonDecoder, type: *GoType, at: *void, stringify: bool, defaults: GoJsonCodecTypes, depth: s64) -> bool {
+    if decoder.error.tab != null { return false }
+    if depth > 1000 { return DecodeFailure(gc,decoder,"native JSON v2: native codec recursion depth exceeds 1000") }
+    kind := GoJsonPeekKind(gc,decoder)
+    if kind == 0 {if decoder.error.tab == null {decoder.error=GoJsonEOF(gc)};return false}
+    if type.kind == .Pointer && kind == 110 {
+        unused GoJsonReadToken(gc,decoder)
+        (cast(**void)at).* = null
+        return decoder.error.tab == null
+    }
+    if type.kind == .Pointer && (cast(**void)at).* == null {
+        (cast(**void)at).* = GoNewUnique(gc,type.elem.layout)
+    }
+    payload := at
+    if type.direct { payload = (cast(**void)at).* }
+    custom := Method(type,"UnmarshalJSONFrom","func(*encoding/json/jsontext.Decoder) error")
+    if custom != null {
+        beforeDepth := decoder.stack.count
+        beforeAt := decoder.base+decoder.at
+        beforeCount:=decoder.rootValues
+        if beforeDepth>0 {states:=cast(*GoJsonState)decoder.stack.data;beforeCount=states[beforeDepth-1].count}
+        code := (cast(*JsonDecodeMethod)custom).*
+        err := code(gc,payload,decoder)
+        if err.tab != null { decoder.error = err; return false }
+        afterCount:=decoder.rootValues
+        if beforeDepth>0 {states:=cast(*GoJsonState)decoder.stack.data;afterCount=states[beforeDepth-1].count}
+        if decoder.stack.count != beforeDepth || decoder.base+decoder.at == beforeAt || afterCount!=beforeCount+1 { return DecodeFailure(gc,decoder,"native JSON v2: UnmarshalJSONFrom must consume exactly one complete value") }
+        return true
+    }
+    if HasMethod(type,"UnmarshalJSON") || HasMethod(type,"UnmarshalText") {
+        return DecodeFailure(gc,decoder,"native JSON v2: legacy UnmarshalJSON and text unmarshaler methods need checked native adapters")
+    }
+    if type.kind == .Pointer { return Decode(gc,decoder,type.elem,payload,stringify,defaults,depth+1) }
+    if stringify && !IsSigned(type.kind) && !IsUnsigned(type.kind) && type.kind != .Float32 && type.kind != .Float64 {
+        return DecodeFailure(gc,decoder,"native JSON v2: invalid use of string tag on a non-numeric field")
+    }
+    if kind == 110 {
+        unused GoJsonReadToken(gc,decoder)
+        Clear(at,type.size)
+        return decoder.error.tab == null
+    }
+    if type.kind == .Interface {
+        if type.methods.count != 0 { return DecodeFailure(gc,decoder,"native JSON v2: cannot decode JSON into a non-empty interface without a concrete custom unmarshaler") }
+        value := cast(*GoAny)at
+        if value.type != null && value.type.kind == .Pointer && value.data != null { return Decode(gc,decoder,value.type,cast(*void)*value.data,stringify,defaults,depth+1) }
+        concrete: *GoType
+        if kind == 34 { concrete = defaults.text }
+        else if kind == 116 || kind == 102 { concrete = defaults.boolean }
+        else if kind == 48 { concrete = defaults.number }
+        else if kind == 91 { concrete = defaults.array }
+        else if kind == 123 { concrete = defaults.object }
+        if concrete == null { return DecodeFailure(gc,decoder,"native JSON v2: invalid dynamic JSON value") }
+        if concrete.direct {
+            value.type = concrete
+            value.data = null
+            return Decode(gc,decoder,concrete,cast(*void)*value.data,stringify,defaults,depth+1)
+        }
+        storage := GoBox(gc,concrete)
+        value.type = concrete
+        value.data = storage
+        return Decode(gc,decoder,concrete,storage,stringify,defaults,depth+1)
+    }
+    if RawValue(type) {
+        raw := GoJsonReadValue(gc,decoder)
+        if decoder.error.tab != null { return false }
+        bytes := GoSliceMake(gc,GoLayoutBytes(gc),raw.count,raw.count,1)
+        Copy(bytes.data,raw.data,raw.count)
+        SetSlice(type,at,bytes)
+        return true
+    }
+    if type.kind == .String {
+        if kind != 34 { return DecodeFailure(gc,decoder,"native JSON v2: cannot decode non-string into Go string") }
+        token := GoJsonReadToken(gc,decoder)
+        if decoder.error.tab != null { return false }
+        (cast(*string)at).* = GoJsonUnquote(gc,token.raw)
+        return true
+    }
+    if type.kind == .Bool {
+        if kind != 116 && kind != 102 { return DecodeFailure(gc,decoder,"native JSON v2: cannot decode non-boolean into Go bool") }
+        unused GoJsonReadToken(gc,decoder)
+        (cast(*bool)at).* = kind == 116
+        return decoder.error.tab == null
+    }
+    if IsSigned(type.kind) || IsUnsigned(type.kind) || type.kind == .Float32 || type.kind == .Float64 {
+        if (!stringify && kind != 48) || (stringify && kind != 34) { return DecodeFailure(gc,decoder,"native JSON v2: numeric JSON kind disagrees with checked number/string option") }
+        token := GoJsonReadToken(gc,decoder)
+        if decoder.error.tab != null { return false }
+        raw := token.raw
+        number: Text
+        if stringify {
+            decoded := GoJsonUnquote(gc,raw)
+            BuilderAppend(number.bytes,decoded)
+            raw = TextView(number)
+            check: GoJsonDecoder = .{source=raw,loaded=true}
+            token = GoJsonReadToken(gc,*check)
+            if check.error.tab != null || check.at != raw.count || token.raw.count == 0 || GoJsonValueKind(.{data=cast(*void)GoStringData(raw),count=raw.count}) != 48 {
+                return DecodeFailure(gc,decoder,"native JSON v2: invalid stringified JSON number")
+            }
+        }
+        if IsSigned(type.kind) {
+            value, err := GoStrconvParseInt(gc,raw,10,type.size*8)
+            if err.tab != null { return DecodeFailure(gc,decoder,"native JSON v2: invalid or overflowing Go integer") }
+            StoreSigned(at,type.size,value)
+        } else if IsUnsigned(type.kind) {
+            value, err := GoStrconvParseUint(gc,raw,10,type.size*8)
+            if err.tab != null { return DecodeFailure(gc,decoder,"native JSON v2: invalid or overflowing Go unsigned integer") }
+            StoreUnsigned(at,type.size,value)
+        } else {
+            value, err := GoStrconvParseFloat(gc,raw,type.size*8)
+            if err.tab != null { return DecodeFailure(gc,decoder,"native JSON v2: invalid or overflowing Go float") }
+            if type.kind == .Float32 { (cast(*float32)at).* = cast(float32)value } else { (cast(*float64)at).* = value }
+        }
+        return true
+    }
+    if (type.kind == .Slice || type.kind == .Array) && type.elem.kind == .Uint8 && Method(type.elem,"UnmarshalJSONFrom","func(*encoding/json/jsontext.Decoder) error") == null {
+        if kind != 34 { return DecodeFailure(gc,decoder,"native JSON v2: byte slice requires a base64 JSON string") }
+        token := GoJsonReadToken(gc,decoder)
+        if decoder.error.tab != null { return false }
+        text := GoJsonUnquote(gc,token.raw)
+        bytes: Vec(u8)
+        if !Unbase64(text,*bytes) { return DecodeFailure(gc,decoder,"native JSON v2: invalid base64 byte slice") }
+        value: GoSlice
+        if type.kind == .Array {
+            if bytes.count != type.length {return DecodeFailure(gc,decoder,"native JSON v2: base64 byte array length disagrees with checked Go array length")}
+            value=.{data=at,count=bytes.count,capacity=bytes.count}
+        } else {value=GoSliceMake(gc,GoLayoutBytes(gc),bytes.count,bytes.count,1)}
+        output := cast(*u8)value.data
+        for index: cast(s64)0..bytes.count-1 { output[index] = bytes[index] }
+        if type.kind == .Slice {SetSlice(type,at,value)}
+        return true
+    }
+    if type.kind == .Slice || type.kind == .Array {
+        if kind != 91 { return DecodeFailure(gc,decoder,"native JSON v2: array or slice requires a JSON array") }
+        unused GoJsonReadToken(gc,decoder)
+        count: s64 = 0
+        if type.kind == .Slice {
+            slice := Slice(type,at)
+            slice.count = 0
+            if slice.data == null { slice = GoSliceMake(gc,type.elem.layout,0,0,type.elem.size) }
+            SetSlice(type,at,slice)
+        }
+        while decoder.error.tab == null && GoJsonPeekKind(gc,decoder) != 93 {
+            storage: *void
+            if type.kind == .Array {
+                if count >= type.length { return DecodeFailure(gc,decoder,"native JSON v2: JSON array length exceeds checked Go array length") }
+                storage = Offset(at,count*type.elem.size)
+            } else {
+                slice := Slice(type,at)
+                slice = GoSliceGrow(gc,slice,count+1,type.elem.layout,type.elem.size)
+                SetSlice(type,at,slice)
+                storage = Offset(slice.data,count*type.elem.size)
+                Clear(storage,type.elem.size)
+            }
+            if !Decode(gc,decoder,type.elem,storage,stringify,defaults,depth+1) { return false }
+            count += 1
+        }
+        unused GoJsonReadToken(gc,decoder)
+        if decoder.error.tab != null { return false }
+        if type.kind == .Array && count != type.length { return DecodeFailure(gc,decoder,"native JSON v2: JSON array length is less than checked Go array length") }
+        return true
+    }
+    if type.kind == .Map {
+        if kind != 123 || type.mapKey.kind != .String { return DecodeFailure(gc,decoder,"native JSON v2: map decoding requires a JSON object and checked string keys") }
+        table := cast(**void)at
+        if table.* == null { table.* = GoMapMake(gc,type,0) }
+        unused GoJsonReadToken(gc,decoder)
+        while decoder.error.tab == null && GoJsonPeekKind(gc,decoder) != 125 {
+            token := GoJsonReadToken(gc,decoder)
+            if decoder.error.tab != null { return false }
+            key := GoJsonUnquote(gc,token.raw)
+            root := Root(gc,GoStringData(key))
+            value := GoMapAssign(gc,table.*,cast(*void)*key)
+            GoFrameClose(gc,root)
+            if !Decode(gc,decoder,type.elem,value,stringify,defaults,depth+1) { return false }
+        }
+        unused GoJsonReadToken(gc,decoder)
+        return decoder.error.tab == null
+    }
+    if type.kind == .Struct {
+        if kind != 123 { return DecodeFailure(gc,decoder,"native JSON v2: Go struct requires a JSON object") }
+        fields: GoJsonFields
+        GoJsonResolveFields(gc,type,*fields)
+        defer GoJsonReleaseFields(gc,*fields)
+        if fields.error.count != 0 { return DecodeFailure(gc,decoder,fields.error) }
+        unused GoJsonReadToken(gc,decoder)
+        while decoder.error.tab == null && GoJsonPeekKind(gc,decoder) != 125 {
+            token := GoJsonReadToken(gc,decoder)
+            if decoder.error.tab != null { return false }
+            key := GoJsonUnquote(gc,token.raw)
+            found := false
+            for index: cast(s64)0..fields.fields.count-1 {
+                field := fields.fields[index]
+                if !field.selected || !Equal(key,field.name) { continue }
+                storage := GoJsonFieldAddress(gc,*fields,field,at,true)
+                if fields.error.count != 0 { return DecodeFailure(gc,decoder,fields.error) }
+                if !Decode(gc,decoder,field.type,storage,field.stringify || stringify,defaults,depth+1) { return false }
+                found = true
+                break
+            }
+            if !found { unused GoJsonReadValue(gc,decoder) }
+        }
+        unused GoJsonReadToken(gc,decoder)
+        return decoder.error.tab == null
+    }
+    return DecodeFailure(gc,decoder,"native JSON v2: unsupported destination kind (channel, function, complex or unsafe pointer)")
+}
+
+#scope_export
+GoJsonUnmarshalDecode :: (gc: *GoContext, decoder: *GoJsonDecoder, value: GoAny, options: GoSlice, defaults: GoJsonCodecTypes) -> GoIface {
+    if decoder == null { GoPanicNil(gc) }
+    if value.type == null || value.type.kind != .Pointer || value.data == null {
+        unused DecodeFailure(gc,decoder,"native JSON v2: Unmarshal requires a non-nil pointer destination")
+        return decoder.error
+    }
+    before := decoder.options
+    decoder.options = GoJsonMerge(before,options)
+    if decoder.stack.count > 0 {
+        states:=cast(*GoJsonState)decoder.stack.data
+        state:=states[decoder.stack.count-1]
+        if state.kind==123 && state.count%2==0 && ((before.values ^ decoder.options.values)&3)!=0 {
+            decoder.options=before
+            unused DecodeFailure(gc,decoder,"native JSON v2: cannot change name validation options while decoding an object name")
+            return decoder.error
+        }
+    }
+    unused Decode(gc,decoder,value.type.elem,value.data,false,defaults,0)
+    decoder.options = before
+    return decoder.error
+}
+
+GoJsonFinishDecode :: (gc: *GoContext, decoder: *GoJsonDecoder) -> GoIface {
+    kind := GoJsonPeekKind(gc,decoder)
+    if decoder.error.tab == null && kind != 0 { unused DecodeFailure(gc,decoder,"native JSON v2: trailing data after JSON value") }
+    return decoder.error
+}

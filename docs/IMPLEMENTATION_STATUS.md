@@ -86,8 +86,66 @@ Native Go struct descriptors retain each physical field's checked name,
 converted payload offset, type, exported/embedded flags, unexported declaring
 package path and raw tag bytes in declaration order. Exported fields have an
 empty package path. The metadata preserves struct payload layout and existing
-field consumers; it does not flatten embedding or resolve JSON field names.
-JSONv2 codecs and field resolution remain separate work.
+field consumers. Native JSONv2 field resolution consumes this metadata without
+flattening the physical record layout.
+
+Native Go `encoding/json/v2` and `encoding/json/jsontext` calls use checked
+native adapters and `std/go_json_fields`, `std/go_json_text` and
+`std/go_json_codec`. Enable these experimental Go packages when loading input:
+`GOEXPERIMENT=jsonv2 build/bin/go2zi -entry Main -std std -o OUTPUT INPUT`.
+The converted program runs through the native runtime on C, instruction-engine
+ZX, native ZX, Wasm and exported Go targets. It does not require a Go JSON
+codec at execution time. A caller-owned managed execution remains required;
+ordinary library exports keep the `go2zi.managed_export` boundary.
+
+The supported surface includes `Marshal`, `MarshalWrite`, `MarshalEncode`,
+`Unmarshal`, `UnmarshalRead`, `UnmarshalDecode`, `JoinOptions`, `Deterministic`,
+`AllowInvalidUTF8`, `AllowDuplicateNames`, `WithIndent` and `WithIndentPrefix`.
+Options compose left to right, including nil and expanded option slices.
+`jsontext.NewEncoder`/`NewDecoder`, `WriteToken`/`WriteValue`,
+`ReadToken`/`ReadValue`/`SkipValue`/`PeekKind`, `Value.Kind`, token constants,
+`String`/`Bool` token constructors, token `Kind`/`String`/`Bool`/`Clone` and
+`Kind.String` use native values. Borrowed string/number tokens are invalidated
+by the next decoder operation; `Clone` preserves their contents. Reader and
+writer dispatch requires a converted implementation of the exact
+`Read`/`Write([]byte) (int, error)` method signature. Readers consume input
+incrementally, preserving split UTF-8, escapes and numbers. Writers release
+successfully flushed buffers; flush boundaries are not a Go API guarantee.
+
+Codecs cover booleans, strings, checked integer/float values, pointers, arrays,
+slices, empty interfaces and maps with checked string keys. Byte slices and
+byte arrays use base64; `jsontext.Value` carries raw JSON. Default dynamic
+values use bool, string, float64, `[]any` and `map[string]any`. Struct field
+resolution consumes checked physical metadata without changing payload
+layout: export visibility, declaration order, promoted struct fields,
+recursive embedding, shallow-field and explicit-name dominance, ambiguous
+field omission, `-`, ordinary names, `omitzero`, `omitempty`, numeric `string`,
+`embed` and `case:strict`. Unknown members are skipped under the default
+policy. Exact-signature `MarshalJSONTo`, `UnmarshalJSONFrom` and `IsZero`
+methods use checked native dispatch, including pointer method sets; a custom
+codec must produce or consume exactly one complete value. Byte results,
+options, tokens, coders, errors and decoded graphs remain in their managed
+execution's traced storage.
+
+Remaining JSON boundaries are explicit:
+
+| Boundary | Current result |
+| --- | --- |
+| Other options, registries, generic callbacks, coder/token/value methods, JSON function or method values, promoted coder methods and method expressions | Conversion diagnostic. |
+| Typed JSON errors and coder internals as JSON values | Unsupported native representation or codec error; semantic/syntax errors currently use ordinary native errors, without Go's typed wrapping, exact text, offsets or error-chain identity. |
+| Legacy `MarshalJSON`/`UnmarshalJSON`, text marshaler methods and `errors.ErrUnsupported` custom-codec fallback | Conversion diagnostic; only the checked `To`/`From` custom codec contract above is admitted. |
+| Options boxed into another interface, compared against a non-nil option or used as map keys | Conversion diagnostic; concrete Go option identity is not represented. |
+| Quoted/control-character tag names, other tag options (`case:ignore`, `format`, `unknown`), duplicate tag options, embedded map/raw expansion and embedded structs with custom codecs | Named native field-resolution error. |
+| Named private fields, invalid private tags and allocation through nil private embedded pointers | Named native field-resolution error. |
+| Non-string map keys, unsupported Go value kinds, or decoding into a nonempty interface without a concrete custom unmarshaler | Named native codec error. |
+| Cycles and codec recursion exceeding 1000 levels | Named native codec error; the depth boundary differs from Go. |
+| Continuing after reader/writer or codec errors, exact partial-write state, retry and reset behavior | Unqualified; native coder errors are sticky and invalid I/O byte counts or nil-error short writes fail explicitly. |
+
+General Go conversion boundaries still apply. Full Go standard-library and
+tsgo conversion remain unfinished. The retained roundtrip harness compares
+supported value/streaming behavior, errors-as-failure, exact token panics,
+forced collection, tsgo's JSON wrapper and conversion rejections; it does not
+claim parity for the remaining boundaries above.
 
 Native Go dependency records retain private embedded type identity when declarations are renamed. Value, pointer and alias embeddings preserve promoted fields and methods, interface dispatch, recursive type identity and declaring-package metadata across source packages.
 

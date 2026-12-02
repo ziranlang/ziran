@@ -67,6 +67,12 @@ func (c *converter) managedFindHeap(body *ast.BlockStmt) map[types.Object]bool {
 }
 
 func (c *converter) managedLayoutFields(out io.Writer, t types.Type, value, base string) {
+	if paths, ok := managedJSONRootPaths(t); ok {
+		for _, path := range paths {
+			fmt.Fprintf(out, " GoLayoutPointer(*execution.gc.registry,layout,cast(s64)(cast(usize)(cast(*void)*(%s)%s)-cast(usize)%s))\n", value, path, base)
+		}
+		return
+	}
 	if managedOnceType(t) {
 		return
 	}

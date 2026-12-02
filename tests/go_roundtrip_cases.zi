@@ -786,6 +786,545 @@ ZI
     , "example.com/embedding")
 }
 
+RoundtripGoJSON :: (test: *NativeTest) {
+    NativeSet(test,"GOEXPERIMENT","jsonv2")
+    defer NativeSet(test,"GOEXPERIMENT","")
+    {
+    work := CheckPath(test.work,"native-json-values")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package jsonfixture
+import("encoding/json/v2";"encoding/json/jsontext")
+type Base struct{ A int;B string }
+type Shadow struct{ Base; A int }
+type Left struct{ X int }
+type Right struct{ X int }
+type Ambiguous struct{ Left;Right;Y int }
+type Tagged struct{ X int `json:"X"` }
+type Dominant struct{ Left;Tagged }
+type hidden struct{ Y int }
+type Promoted struct{ hidden; Z int }
+type Recursive struct{ *Recursive; Value int }
+type Omit struct{ Zero int `json:",omitzero"`; Empty int `json:",omitempty"`; False bool `json:",omitempty"`; List []int `json:",omitempty"`; Map map[string]int `json:",omitempty"`; Text string `json:",omitempty"`; Nil *int `json:",omitzero"` }
+type Quoted struct{ N int `json:",string"`; Values []int }
+type Counter int
+func(c *Counter)MarshalJSONTo(e *jsontext.Encoder)error{return json.MarshalEncode(e,int(*c)+10)}
+func(c *Counter)UnmarshalJSONFrom(d *jsontext.Decoder)error{var n int;if err:=json.UnmarshalDecode(d,&n);err!=nil{return err};*c=Counter(n-10);return nil}
+func(c *Counter)IsZero()bool{return *c==5}
+type Custom struct{ C Counter `json:",omitzero"` }
+func check(v any,want string)bool{out,err:=json.Marshal(v,json.Deterministic(true));return err==nil&&string(out)==want}
+func Main()int32{
+ if !check(Shadow{Base:Base{A:1,B:"b"},A:2},`{"B":"b","A":2}`){return 1}
+ if !check(Ambiguous{Left:Left{1},Right:Right{2},Y:3},`{"Y":3}`){return 2}
+ if !check(Dominant{Left:Left{1},Tagged:Tagged{2}},`{"X":2}`){return 3}
+ if !check(Promoted{hidden:hidden{7},Z:8},`{"Y":7,"Z":8}`){return 4}
+ if !check(Recursive{Value:9},`{"Value":9}`){return 5}
+ if !check(Omit{},`{"Empty":0,"False":false}`){return 6}
+ if !check(Quoted{N:12,Values:[]int{1,2}},`{"N":"12","Values":[1,2]}`){return 7}
+ if !check([]byte("abc"),`"YWJj"`){return 8}
+ if !check(jsontext.Value(` { "x": [1, true] } `),`{"x":[1,true]}`){return 9}
+ if !check(map[string]any{"a":[]any{true,"s",3.25,nil},"b":map[string]int{},"c":[]int(nil)},`{"a":[true,"s",3.25,null],"b":{},"c":[]}`){return 10}
+ if !check(Custom{C:5},`{}`)||!check(Custom{C:2},`{"C":12}`){return 11}
+ var c Custom
+ if err:=json.Unmarshal([]byte(`{"C":13}`),&c);err!=nil||c.C!=3{return 12}
+ var shadow Shadow
+ if err:=json.Unmarshal([]byte(`{"A":2,"B":"b","ignored":{"x":[1]}}`),&shadow);err!=nil||shadow.A!=2||shadow.B!="b"||shadow.Base.A!=0{return 13}
+ var p Promoted
+ if err:=json.Unmarshal([]byte(`{"Y":7,"Z":8}`),&p);err!=nil||p.Y!=7||p.Z!=8{return 14}
+ var q Quoted
+ if err:=json.Unmarshal([]byte(`{"N":"12","Values":[1,2]}`),&q);err!=nil||q.N!=12||len(q.Values)!=2||q.Values[1]!=2{return 15}
+ var dynamic any
+ if err:=json.Unmarshal([]byte(`{"a":[true,"s",3.25,null],"b":{},"c":[]}`),&dynamic);err!=nil||!check(dynamic,`{"a":[true,"s",3.25,null],"b":{},"c":[]}`){return 16}
+ if !check([][]int{{},{1}},`[[],[1]]`){return 17}
+ var bad int8
+ if err:=json.Unmarshal([]byte(`128`),&bad);err==nil{return 18}
+ if err:=json.Unmarshal([]byte(`1 2`),&bad);err==nil{return 19}
+ var duplicate map[string]int
+ if err:=json.Unmarshal([]byte(`{"x":1,"\u0078":2}`),&duplicate);err==nil{return 20}
+ if err:=json.Unmarshal([]byte(`{"x":1,"\u0078":2}`),&duplicate,jsontext.AllowDuplicateNames(true));err!=nil||duplicate["x"]!=2{return 21}
+ var bytes []byte
+ if err:=json.Unmarshal([]byte(`"YWJj"`),&bytes);err!=nil||string(bytes)!="abc"{return 22}
+ var array [2]int
+ if err:=json.Unmarshal([]byte(`[1]`),&array);err==nil{return 23}
+ value:=map[string]any{}
+ value["self"]=value
+ if _,err:=json.Marshal(value);err==nil{return 24}
+ if !check([]float64{0.000001,0.0000001,1e20,1e21,-0.25},`[0.000001,1e-7,100000000000000000000,1e+21,-0.25]`){return 25}
+ return 0
+}
+GO
+    )
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    }
+    {
+    work := CheckPath(test.work,"native-json-stream")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package jsonfixture
+import("encoding/json/v2";"encoding/json/jsontext";"io")
+type Writer struct { Data []byte }
+func(w *Writer) Write(p []byte)(int,error){ w.Data=append(w.Data,p...);return len(p),nil }
+type Reader struct{Data []byte;At int}
+func(r *Reader)Read(p []byte)(int,error){if r.At==len(r.Data){return 0,io.EOF};n:=copy(p,r.Data[r.At:]);r.At+=n;return n,nil}
+type Wrapped struct {N int}
+func(w Wrapped)MarshalJSONTo(enc *jsontext.Encoder)error{return json.MarshalEncode(enc,w.N)}
+func(w *Wrapped)UnmarshalJSONFrom(dec *jsontext.Decoder)error{return json.UnmarshalDecode(dec,&w.N)}
+type Row struct {Name string `json:"name"`; Value Wrapped `json:"value"`}
+func Main()int32{
+ opts:=[]json.Options{jsontext.AllowInvalidUTF8(true),json.Deterministic(true)}
+ joined:=json.JoinOptions(opts...)
+ out,err:=json.Marshal(Row{Name:"alpha",Value:Wrapped{N:9}},joined)
+ if err!=nil||string(out)!=`{"name":"alpha","value":9}`{return 1}
+ var row Row
+ err=json.Unmarshal(out,&row)
+ if err!=nil||row.Name!="alpha"||row.Value.N!=9{return 2}
+ writer:=new(Writer)
+ err=json.MarshalWrite(writer,map[string]int{"b":2,"a":1},json.Deterministic(true))
+ if err!=nil||string(writer.Data)!="{\"a\":1,\"b\":2}"{return 3}
+ reader:=&Reader{Data:writer.Data}
+ var mapping map[string]int
+ err=json.UnmarshalRead(reader,&mapping)
+ if err!=nil||mapping["a"]!=1||mapping["b"]!=2{return 4}
+ dec:=jsontext.NewDecoder(&Reader{Data:[]byte(`{"x":[1,null]}`)})
+ tok,err:=dec.ReadToken()
+ if err!=nil||tok.Kind()!='{'{return 5}
+ var key string
+ err=json.UnmarshalDecode(dec,&key)
+ if err!=nil||key!="x"||dec.PeekKind()!='['{return 6}
+ raw,err:=dec.ReadValue()
+ if err!=nil||string(raw)!=`[1,null]`||raw.Kind()!='['{return 7}
+ _,err=dec.ReadToken()
+ if err!=nil{return 8}
+ _,err=dec.ReadToken()
+ if err!=io.EOF{return 9}
+ return 0
+}
+GO
+    )
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    }
+    {
+    work := CheckPath(test.work,"native-json-incremental")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package jsonfixture
+import("encoding/json/v2";"encoding/json/jsontext";"io";"errors")
+type Reader struct{Data []byte;At int;Chunk int;Guard bool}
+func(r *Reader) Read(p []byte)(int,error){
+ if r.At==len(r.Data){if r.Guard{return 0,errors.New("read beyond completed value")};return 0,io.EOF}
+ n:=len(r.Data)-r.At;if n>r.Chunk{n=r.Chunk};if n>len(p){n=len(p)}
+ copy(p,r.Data[r.At:r.At+n]);r.At+=n;return n,nil
+}
+type Writer struct{Data []byte}
+func(w *Writer)Write(p []byte)(int,error){w.Data=append(w.Data,p...);return len(p),nil}
+type Value struct{Text string;Number float64;Bytes []byte;List []int}
+func Main()int32{
+ data:=[]byte(`{"Text":"😀\ud83d\ude00\n","Number":-12.75e-2,"Bytes":"YWJj","List":[1,2,3]}`)
+ for chunk:=1;chunk<20;chunk++{
+  r:=&Reader{Data:data,Chunk:chunk,Guard:true};d:=jsontext.NewDecoder(r);var v Value
+  if err:=json.UnmarshalDecode(d,&v);err!=nil{return 1}
+  if v.Text!="😀😀\n"||v.Number!=-0.1275||string(v.Bytes)!="abc"||len(v.List)!=3||v.List[2]!=3{return 2}
+  if r.At!=len(data){return 3}
+ }
+ d:=jsontext.NewDecoder(&Reader{Data:[]byte(`[1,true,null,"x"]`),Chunk:1})
+ raw,err:=d.ReadValue();if err!=nil||string(raw)!=`[1,true,null,"x"]`{return 4}
+ _,err=d.ReadToken();if err!=io.EOF{return 5}
+ var v Value
+ if err=json.UnmarshalRead(&Reader{Data:data,Chunk:1},&v);err!=nil{return 6}
+ many:=[]byte{}
+ for i:=0;i<5000;i++{many=append(many,'0',' ')}
+ d=jsontext.NewDecoder(&Reader{Data:many,Chunk:17})
+ for i:=0;i<5000;i++{t,e:=d.ReadToken();if e!=nil||t.String()!="0"{return 7}}
+ if _,err=d.ReadToken();err!=io.EOF{return 8}
+ w:=&Writer{};e:=jsontext.NewEncoder(w)
+ for i:=0;i<5000;i++{if err=json.MarshalEncode(e,0);err!=nil{return 9}}
+ if len(w.Data)!=10000{return 10}
+ for i:=0;i<len(w.Data);i+=2{if w.Data[i]!='0'||w.Data[i+1]!='\n'{return 11}}
+ return 0
+}
+GO
+    )
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    }
+    {
+    work := CheckPath(test.work,"native-json-contracts")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package jsonfixture
+import("encoding/json/v2";"encoding/json/jsontext";"errors";"io")
+type Writer struct {Data []byte;Short bool;Err error}
+func(w *Writer)Write(p []byte)(int,error){n:=len(p);if w.Short&&n>0{n--};w.Data=append(w.Data,p[:n]...);return n,w.Err}
+type Reader struct{Data []byte;At int;Err error}
+func(r *Reader)Read(p []byte)(int,error){if r.At==len(r.Data){if r.Err!=nil{return 0,r.Err};return 0,io.EOF};n:=copy(p,r.Data[r.At:]);r.At+=n;return n,r.Err}
+type Empty struct{}
+func(Empty)MarshalJSONTo(e *jsontext.Encoder)error{return nil}
+type Two struct{}
+func(Two)MarshalJSONTo(e *jsontext.Encoder)error{if err:=json.MarshalEncode(e,1);err!=nil{return err};return json.MarshalEncode(e,2)}
+type WrongDecode struct{N int}
+func(w *WrongDecode)UnmarshalJSONFrom(d *jsontext.Decoder)error{return nil}
+func Expired()int32{d:=jsontext.NewDecoder(&Reader{Data:[]byte(`"first" "second"`)});t,_:=d.ReadToken();d.PeekKind();_ = t.String();return 1}
+func BadBool()int32{_ = jsontext.Null.Bool();return 1}
+func BadIndent()int32{_ = jsontext.WithIndent("x");return 1}
+func Main()int32{
+ var zero jsontext.Token
+ if zero.Kind()!=0||zero.String()!="<invalid jsontext.Token>"||jsontext.KindInvalid.String()!="invalid"{return 1}
+ if jsontext.True.Bool()!=true||jsontext.False.Bool()!=false||jsontext.String("x").String()!="x"{return 2}
+ d:=jsontext.NewDecoder(&Reader{Data:[]byte(`"first" "second"`)})
+ t,err:=d.ReadToken();if err!=nil{return 3};t=t.Clone();d.PeekKind();if t.String()!="first"||t.Kind().String()!="string"{return 4}
+ if _,err=json.Marshal(Empty{});err==nil{return 5}
+ if _,err=json.Marshal(Two{});err==nil{return 6}
+ var wrong WrongDecode
+ if err=json.Unmarshal([]byte(`1`),&wrong);err==nil{return 7}
+ var duplicate map[string]int
+ opts:=json.JoinOptions(jsontext.AllowDuplicateNames(true),jsontext.AllowDuplicateNames(false))
+ if opts==nil{return 8}
+ if err=json.Unmarshal([]byte(`{"x":1,"x":2}`),&duplicate,opts);err==nil{return 9}
+ invalid:=string([]byte{255})
+ if _,err=json.Marshal(invalid);err==nil{return 10}
+ if data,err:=json.Marshal(invalid,jsontext.AllowInvalidUTF8(true));err!=nil||string(data)!="\"�\""{return 11}
+ if data,err:=json.Marshal(map[string]int{"a":1},jsontext.WithIndentPrefix(" "),jsontext.WithIndent("\t"));err!=nil||string(data)!="{\n \t\"a\": 1\n }"{return 12}
+ w:=&Writer{Err:errors.New("write sentinel")}
+ if err=json.MarshalWrite(w,12);err==nil||!contains(err.Error(),"write sentinel"){return 14}
+ var n int
+ if err=json.UnmarshalRead(&Reader{Data:[]byte(`12 `),Err:errors.New("read sentinel")},&n);err==nil||!contains(err.Error(),"read sentinel"){return 15}
+ d=jsontext.NewDecoder(&Reader{Data:[]byte(`12 {"x":1}`)})
+ if err=json.UnmarshalDecode(d,&n);err!=nil||n!=12{return 16}
+ var obj map[string]int
+ if err=json.UnmarshalDecode(d,&obj);err!=nil||obj["x"]!=1{return 17}
+ n=42
+ if err=json.Unmarshal([]byte(`null`),&n);err!=nil||n!=0{return 18}
+ var bytes [3]byte
+ if err=json.Unmarshal([]byte(`"YWJj"`),&bytes);err!=nil||bytes[0]!='a'||bytes[2]!='c'{return 19}
+ if raw,err:=json.Marshal(bytes);err!=nil||string(raw)!=`"YWJj"`{return 20}
+ if jsontext.Kind(255).String()!="<invalid jsontext.Kind: '\\xff'>"{return 21}
+ return 0
+}
+
+func contains(s,want string)bool{for i:=0;i+len(want)<=len(s);i++{if s[i:i+len(want)]==want{return true}};return false}
+GO
+    )
+    names := string.["Main","Expired","BadBool","BadIndent"]
+    messages := string.["","panic: invalid jsontext.Token; it has been voided by a subsequent json.Decoder call\n","panic: invalid JSON token kind: null\n","panic: json: invalid character 'x' in indent\n"]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    }
+    {
+    work := CheckPath(test.work,"native-json-lifetimes")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package jsonfixture
+import("encoding/json/v2";"encoding/json/jsontext";"io")
+type Reader struct{Data []byte;At int}
+func(r *Reader)Read(p []byte)(int,error){if r.At==len(r.Data){return 0,io.EOF};n:=copy(p,r.Data[r.At:]);r.At+=n;return n,nil}
+func Encoded()[]byte{data,_:=json.Marshal(map[string]any{"list":[]string{"one","two"}},json.Deterministic(true));return data}
+func Decoded()any{var v any;_ = json.Unmarshal([]byte(`{"list":["one","two"]}`),&v);return v}
+func CheckDecoded(v any)bool{data,err:=json.Marshal(v,json.Deterministic(true));return err==nil&&string(data)==`{"list":["one","two"]}`}
+func Option()json.Options{parts:=[]byte{' ',' '};return json.JoinOptions(jsontext.WithIndent(string(parts)),json.Deterministic(true))}
+func CheckOption(o json.Options)bool{data,err:=json.Marshal(map[string]int{"a":1},o);return err==nil&&string(data)=="{\n  \"a\": 1\n}"}
+func Borrowed()jsontext.Token{d:=jsontext.NewDecoder(&Reader{Data:[]byte(`"borrowed"`)});t,_:=d.ReadToken();return t}
+func Decoder()*jsontext.Decoder{return jsontext.NewDecoder(&Reader{Data:[]byte(`[1,"retained"]`)})}
+func CheckDecoder(d *jsontext.Decoder)bool{raw,err:=d.ReadValue();return err==nil&&string(raw)==`[1,"retained"]`}
+func Main()int32{if string(Encoded())!=`{"list":["one","two"]}`||!CheckDecoded(Decoded())||!CheckOption(Option())||Borrowed().String()!="borrowed"||!CheckDecoder(Decoder()){return 1};return 0}
+GO
+    )
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1,#string ZI
+using Runtime :: #import "go_runtime"
+Values :: #import "go_runtime_values"
+Json :: #import "go_json_text"
+App :: #import "input"
+Context :: #import "go_managed_context"
+
+main :: () -> s32 {
+    execution: Context.GoManagedExecution
+    Context.GoManagedBegin(*execution)
+    defer Context.GoManagedEnd(*execution)
+    gc := *execution.gc
+    layout := Runtime.GoLayoutBegin(*gc.registry,6*cast(s64)size_of(usize),cast(s64)size_of(usize))
+    for index: cast(s64)0..5 {Runtime.GoLayoutPointer(*gc.registry,layout,index*cast(s64)size_of(usize))}
+    if !Runtime.GoLayoutEnd(*gc.registry,layout) {return 1}
+    frame := Runtime.GoFrameOpen(gc,layout)
+    defer Runtime.GoFrameClose(gc,frame)
+    bytes := App.Encoded(*execution)
+    Runtime.GoFrameSet(gc,frame,0,cast(*void)bytes.data)
+    value := App.Decoded(*execution)
+    Runtime.GoFrameSet(gc,frame,cast(s64)size_of(usize),value.data)
+    option := App.Option(*execution)
+    Runtime.GoFrameSet(gc,frame,2*cast(s64)size_of(usize),cast(*void)option)
+    token := App.Borrowed(*execution)
+    Runtime.GoFrameSet(gc,frame,3*cast(s64)size_of(usize),Values.GoStringData(token.raw))
+    Runtime.GoFrameSet(gc,frame,4*cast(s64)size_of(usize),cast(*void)token.owner)
+    decoder := App.Decoder(*execution)
+    Runtime.GoFrameSet(gc,frame,5*cast(s64)size_of(usize),cast(*void)decoder)
+    unused Runtime.GoCollectNow(gc)
+    if TextView(bytes.data[0:cast(s64)bytes.count]) != "{\"list\":[\"one\",\"two\"]}" {return 2}
+    if !App.CheckDecoded(*execution,value) {return 3}
+    if !App.CheckOption(*execution,option) {return 4}
+    if Json.GoJsonTokenString(gc,token) != "borrowed" {return 5}
+    if !App.CheckDecoder(*execution,decoder) {return 6}
+    unused Runtime.GoCollectNow(gc)
+    if !App.CheckDecoded(*execution,value) || Json.GoJsonTokenString(gc,token) != "borrowed" {return 7}
+    return 0
+}
+ZI
+    )
+    if test.failed {return}
+    }
+    {
+    work := CheckPath(test.work,"native-json-tsgo-wrapper")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package json
+
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"io"
+	"slices"
+)
+
+var allowInvalid []json.Options = slices.Clip([]json.Options{jsontext.AllowInvalidUTF8(true)})
+
+func Marshal(in any, opts ...json.Options) (out []byte, err error) {
+	if len(opts) == 0 {
+		opts = allowInvalid
+	} else {
+		opts = append(allowInvalid, opts...)
+	}
+	return json.Marshal(in, opts...)
+}
+
+func MarshalEncode(out *jsontext.Encoder, in any, opts ...json.Options) (err error) {
+	if len(opts) == 0 {
+		opts = allowInvalid
+	} else {
+		opts = append(allowInvalid, opts...)
+	}
+	return json.MarshalEncode(out, in, opts...)
+}
+
+func MarshalWrite(out io.Writer, in any, opts ...json.Options) (err error) {
+	if len(opts) == 0 {
+		opts = allowInvalid
+	} else {
+		opts = append(allowInvalid, opts...)
+	}
+	return json.MarshalWrite(out, in, opts...)
+}
+
+func MarshalIndent(in any, prefix, indent string) (out []byte, err error) {
+	if prefix == "" && indent == "" {
+		return Marshal(in)
+	}
+	return Marshal(in, jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
+}
+
+func MarshalIndentWrite(out io.Writer, in any, prefix, indent string) (err error) {
+	if prefix == "" && indent == "" {
+		return MarshalWrite(out, in)
+	}
+	return MarshalWrite(out, in, jsontext.WithIndentPrefix(prefix), jsontext.WithIndent(indent))
+}
+
+func Unmarshal(in []byte, out any, opts ...json.Options) (err error) {
+	return json.Unmarshal(in, out, opts...)
+}
+
+func UnmarshalDecode(in *jsontext.Decoder, out any, opts ...json.Options) (err error) {
+	return json.UnmarshalDecode(in, out, opts...)
+}
+
+func UnmarshalRead(in io.Reader, out any, opts ...json.Options) (err error) {
+	return json.UnmarshalRead(in, out, opts...)
+}
+
+func AllowDuplicateNames(allow bool) json.Options {
+	return jsontext.AllowDuplicateNames(allow)
+}
+
+func Deterministic(v bool) json.Options {
+	return json.Deterministic(v)
+}
+
+func WithIndent(indent string) json.Options {
+	return jsontext.WithIndent(indent)
+}
+
+func NewDecoder(r io.Reader) *jsontext.Decoder {
+	return jsontext.NewDecoder(r)
+}
+
+type (
+	Value           = jsontext.Value
+	Kind            = jsontext.Kind
+	UnmarshalerFrom = json.UnmarshalerFrom
+	MarshalerTo     = json.MarshalerTo
+	Decoder         = jsontext.Decoder
+	Encoder         = jsontext.Encoder
+)
+
+var (
+	BeginObject = jsontext.BeginObject
+	EndObject   = jsontext.EndObject
+	Null        = jsontext.Null
+	BeginArray  = jsontext.BeginArray
+	EndArray    = jsontext.EndArray
+)
+
+func Main() int32 {
+ data,err:=Marshal(map[string]string{"x":"value"},Deterministic(true))
+ if err!=nil||string(data)!=`{"x":"value"}` {return 1}
+ var value map[string]string
+ if err=Unmarshal(data,&value);err!=nil||value["x"]!="value"{return 2}
+ opts:=[]json.Options{nil,WithIndent("  ")}
+ data,err=Marshal(map[string]int{"x":1},opts...)
+ if err!=nil||string(data)!="{\n  \"x\": 1\n}"{return 3}
+ return 0
+}
+GO
+    )
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    }
+    tool:=CheckPath(PathParent(test.ziran),"go2zi")
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-function")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+func Main()int32{f:=json.Marshal;_,_=f(1);return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"managed function value needs checked")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-option")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+func Main()int32{_,_=json.Marshal(1,json.RejectUnknownMembers(true));return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"native JSON v2:")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-method")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/jsontext"
+func Main()int32{_,_=jsontext.True.Int();return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"native JSON v2:")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-typed-error")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+func Main()int32{var e *json.SemanticError;if e!=nil{return 1};return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"native JSON v2:")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-legacy")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+type T int
+func(T)MarshalJSON()([]byte,error){return []byte("null"),nil}
+func Main()int32{_,_=json.Marshal(T(0));return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"native JSON v2:")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-sentinel")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import("encoding/json/v2";"encoding/json/jsontext";"errors")
+type T int
+func(T)MarshalJSONTo(*jsontext.Encoder)error{return errors.ErrUnsupported}
+func Main()int32{_,_=json.Marshal(T(0));return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"errors.ErrUnsupported")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-options-box")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+func Main()int32{var x any=json.Deterministic(true);_=x;return 0}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"Options")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+    if RoundtripMine() {
+    work:=CheckPath(test.work,"native-json-reject-options-key")
+    original:=CheckPath(work,"input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "encoding/json/v2"
+func Main()int32{m:=map[json.Options]int{json.Deterministic(true):1};return int32(len(m)-1)}
+GO
+    )
+    output:=CheckPath(work,"source")
+    arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,original]
+    unused NativeReject(test,arguments[:],"Options map keys")
+    unused NativeAssert(test,!PathExists(output),"rejected JSON conversion published output")
+    if test.failed {return}
+    }
+}
+
 RoundtripGoNew :: (test: *NativeTest) {
     work := CheckPath(test.work, "native-new")
     original := CheckPath(work, "reference/app/input.go")
@@ -1678,6 +2217,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoImportedEmbedding(*test)
     if test.failed { return 1 }
     RoundtripGoNew(*test)
+    if test.failed { return 1 }
+    RoundtripGoJSON(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

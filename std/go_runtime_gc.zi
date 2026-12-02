@@ -114,6 +114,7 @@ GoField :: struct {
 }
 
 GoType :: struct {
+    jsonPointer: *GoType
     key: string
     name: string
     kind: GoKind
@@ -227,7 +228,19 @@ GoFmtTypes :: struct {
     wrapErrorsMethods: [2]GoMethod
 }
 
+GoJsonLayouts :: struct {
+    eof: GoIface
+    ready: bool
+    optionsLayout: s32
+    tokenLayout: s32
+    stateLayout: s32
+    encoderLayout: s32
+    decoderLayout: s32
+    rootLayout: s32
+}
+
 GoValues :: struct {
+    jsonTypes: GoJsonLayouts
     types: HashMap(string, *GoType)
     itabs: HashMap(u64, *GoItab)
     itabBlocks: Vec(Vec(u64))

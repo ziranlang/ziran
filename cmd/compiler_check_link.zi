@@ -13,7 +13,6 @@ ExpandProcedureInserts :: (module: *IR.ZirModule, user: *IR.ZirModule, fn: *IR.Z
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextSelect :: (context: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
-CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 ExpressionOwners :: (fn: *IR.ZirFunction) -> *s32 #foreign compiler "ExpressionOwners";
 ExpressionLexicalCallTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ExpressionLexicalCallTarget";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
@@ -548,7 +547,6 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
             S12Post2(*(s))
         }
     }
-    StructureFunction(fn, module)
     return 1
 }
 
@@ -1283,9 +1281,4 @@ instance_default_arguments :: (fn: *IR.ZirFunction) -> bool {
     }
     fn.default_args_text = KeepParameters(*rebuilt.items[0])
     return true
-}
-
-#scope_file
-StructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
-    CompilerStructureFunction(fn, cast(*IR.ZirModule)(module))
 }

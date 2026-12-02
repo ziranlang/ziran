@@ -1,7 +1,7 @@
 // Windows x86-64 parity for native executables. Every revision-28 parity
 // program (tests/zx_parity_list.zi) lowers to ZX once, and zx2native writes
 // it as a Linux ELF and as a Windows PE32+ .exe. The .exe runs under Wine
-// with a private prefix in build/ and no display, and must print what the
+// with its own prefix and wineserver and no display, and must print what the
 // ELF prints and exit with its status, traps included. Both executables are
 // reproducible. Every .exe keeps W^X sections, is ASLR- and NX-ready, and
 // its base relocations reach only addresses inside its image; hello.exe
@@ -10,8 +10,8 @@
 // than once buffers its output and imports GetConsoleMode too: a console
 // gets each line once it ends, a redirected descriptor whole buffers.
 //
-// Wine is WINE, or wine on PATH. Without it the test is skipped, unless
-// WINDOWS_REQUIRED=1, as in CI.
+// Wine is WINE or wine on PATH, its server WINESERVER or wineserver on PATH.
+// Without them the test is skipped, unless WINDOWS_REQUIRED=1, as in CI.
 #import "native_test"
 #import "zx_parity_list"
 #import "check_cache"
@@ -476,6 +476,14 @@ WindowsHosts :: (test: *NativeTest, tools: string, wine: string) -> bool {
     return NativeAssert(test, NativeSameFile(exe, again), "ABI gap modified the executable") && !test.failed
 }
 
+WineStop :: (test: *NativeTest, server: string) {
+    flags := string.["-k", "-w"]
+    for flag: flags {
+        stop := string.["env", "-u", "TMPDIR", server, flag]
+        output, code := CheckCapture(stop[:], "", test.environment[:])
+    }
+}
+
 #program_export
 main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "zx-windows-parity-")
@@ -483,16 +491,26 @@ main :: (argc: s32, argv: **u8) -> s32 {
     defer NativeCleanup(*test)
     selected := EnvironmentText("WINE")
     wine := CheckExecutable(ifx selected != "" then selected else "wine")
-    if wine == "" {
-        print("SKIP: Windows parity needs Wine\n")
+    chosen := EnvironmentText("WINESERVER")
+    server := CheckExecutable(ifx chosen != "" then chosen else "wineserver")
+    if wine == "" || server == "" {
+        print("SKIP: Windows parity needs Wine and its wineserver (WINE, WINESERVER or PATH)\n")
         return ifx EnvironmentText("WINDOWS_REQUIRED") == "1" then 1 else 0
     }
-    // A private prefix in build/, kept between runs; no display, Mono or
-    // Gecko.
-    prefix := CheckPath(test.repo, "build/wine-prefix")
+    // This run's own prefix and persistent wineserver, stopped on every exit;
+    // no display, Mono or Gecko.
+    prefix := CheckPath(test.work, "wine")
+    if !NativeAssert(*test, CreateDirectories(prefix), "cannot create the Wine prefix") { return 1 }
     NativeSet(*test, "WINEPREFIX", prefix)
+    NativeSet(*test, "WINESERVER", server)
     NativeSet(*test, "WINEDEBUG", "-all")
     NativeSet(*test, "WINEDLLOVERRIDES", "mscoree,mshtml=")
+    defer WineStop(*test, server)
+    start := string.["env", "-u", "TMPDIR", server, "-p"]
+    unused NativeRun(*test, start[:])
+    boot := string.["env", "-u", "TMPDIR", wine, "wineboot.exe", "--init"]
+    unused NativeRun(*test, boot[:], "", 0, 600000)
+    if test.failed { return 1 }
     // Wine commands start without the check's private TMPDIR: Wine 9.0 run as
     // root (CI containers) aborts with "free(): invalid pointer" whenever
     // TMPDIR is set, and Wine needs none.
@@ -543,11 +561,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
     unused NativeAssert(*test, ConsoleLines(*test, tools, wine), "console line mode failed")
     unused NativeAssert(*test, FilesClock(*test, tools, wine), "built-in files and clock failed")
     unused NativeAssert(*test, WindowsHosts(*test, tools, wine), "Windows external hosts failed")
-    server := CheckExecutable("wineserver")
-    if server != "" {
-        stop := string.["env", "-u", "TMPDIR", server, "-k"]
-        unused NativeInvoke(*test, stop[:])
-    }
     if test.failed { return 1 }
     if !test.temporary && !NativeWrite(*test, CheckPath(test.work, "native-host/expected-count"), CheckNumber(cases.count + 5)) { return 1 }
     print("Windows console line mode: the first line reaches a terminal while the program works, on Linux and Windows\n")

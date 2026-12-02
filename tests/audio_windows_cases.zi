@@ -62,11 +62,15 @@ main :: (argc: s32, argv: **u8) -> s32 {
     NativeUnset(*test, "WINELOADER")
     NativeUnset(*test, "WINEDLLPATH")
     NativeUnset(*test, "WINEDLLOVERRIDES")
+    chosen := EnvironmentText("WINESERVER")
+    server := CheckExecutable(ifx chosen != "" then chosen else "wineserver")
+    if !NativeAssert(*test, server != "", "Windows audio tests need Wine's wineserver (WINESERVER or PATH)") { return 1 }
     VecPush(test.environment, CheckConcat("WINEPREFIX=", CheckPath(test.work, "wine")))
+    VecPush(test.environment, CheckConcat("WINESERVER=", server))
     VecPush(test.environment, "WINEARCH=win64"); VecPush(test.environment, "WINEDEBUG=-all")
     report := CheckPath(test.work, "mirror.txt")
     expected := CheckPath(test.work, "xiph.txt")
-    script := "set -eu; trap 'wineserver -k; wineserver -w' EXIT; wine wineboot.exe --init; wine \"$1\" sizes \"$2\"; wine \"$3\" >\"$4\"; wine \"$5\""
+    script := "set -eu; \"$WINESERVER\" -p; trap '\"$WINESERVER\" -k; \"$WINESERVER\" -w' EXIT; wine wineboot.exe --init; wine \"$1\" sizes \"$2\"; wine \"$3\" >\"$4\"; wine \"$5\""
     run := string.["xvfb-run", "-a", "-n", "400", "-s", "-screen 0 640x480x24", "env", "-u", "TMPDIR", "sh", "-c", script,
         "audio-windows", mirror, report, xiph, expected, decoder]
     unused NativeRun(*test, run[:])

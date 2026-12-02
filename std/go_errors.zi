@@ -120,7 +120,7 @@ Types :: (gc: *GoContext) -> *GoErrorTypes {
     types.errorStringPointer.methods = types.errorStringMethods[:]
     GoTypeRegister(gc, *types.errorStringPointer)
 
-    types.errorSlice.key = "[]error"
+    types.errorSlice.key = "@runtime:[]error"
     types.errorSlice.name = "[]error"
     types.errorSlice.kind = .Slice
     types.errorSlice.size = cast(s64)size_of(GoSlice)

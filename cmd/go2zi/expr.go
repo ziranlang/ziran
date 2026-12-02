@@ -144,6 +144,11 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
+		if c.managed != nil && !c.active.generated {
+			if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Slice); ok {
+				return c.nativeSliceIndex(e)
+			}
+		}
 		if pointer, index := c.pointerIndex(e); pointer != nil {
 			return "(" + c.expr(pointer) + ")[" + c.expr(index) + "]"
 		}
@@ -164,6 +169,11 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + c.expr(e.Index) + "]"
 	case *ast.SliceExpr:
+		if c.managed != nil && !c.active.generated {
+			if text, ok := c.nativeSliceExpression(e); ok {
+				return text
+			}
+		}
 		if owner := c.vectorData(e.X); owner != nil {
 			if e.Slice3 {
 				return c.fail(e, "owned vector views need their canonical two-index bounds")
@@ -182,7 +192,7 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		if !c.active.generated {
 			_, isSlice := c.info.TypeOf(e.X).Underlying().(*types.Slice)
-			if e.Slice3 && !sameExpr(c, e.High, e.Max) || isSlice && !e.Slice3 {
+			if e.Slice3 && !sameExpr(c, e.High, e.Max) || isSlice && !e.Slice3 && !c.nativeSliceViewBounded(e) {
 				return c.fail(e, "Go slice expression can expose capacity beyond its Ziran slice bound")
 			}
 		}
@@ -488,6 +498,13 @@ func (c *converter) call(e *ast.CallExpr) string {
 	if pkg, _ := c.symbol(e.Fun); pkg == "unsafe" {
 		return c.fail(e, "unsafe operation requires a complete checked TextView lowering")
 	}
+	if id := ident(e.Fun); id != nil {
+		if obj, ok := c.object(id).(*types.Builtin); ok {
+			if text, handled := c.nativeSliceBuiltin(e, obj.Name()); handled {
+				return text
+			}
+		}
+	}
 	if e.Ellipsis.IsValid() {
 		return c.fail(e, "variadic slice expansion is unsupported")
 	}
@@ -675,6 +692,9 @@ func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
 }
 
 func (c *converter) builtin(e *ast.CallExpr, name string) string {
+	if text, ok := c.nativeSliceBuiltin(e, name); ok {
+		return text
+	}
 	if text, ok := c.managedMapBuiltin(e, name); ok {
 		return text
 	}
@@ -770,6 +790,11 @@ func (c *converter) collectionSize(e *ast.CallExpr, name string) string {
 		parameter := c.typename(typ, operand)
 		return c.foreign("builtin", "len", nil, []string{parameter}, "isize", "") + "(" + c.expr(operand) + ")"
 	}
+	if c.managed != nil && !c.active.generated && name == "cap" {
+		if _, slice := typ.Underlying().(*types.Slice); slice {
+			return "(" + c.expr(operand) + ").capacity"
+		}
+	}
 	underlying := typ.Underlying()
 	if pointer, ok := underlying.(*types.Pointer); ok {
 		underlying = pointer.Elem().Underlying()
@@ -861,11 +886,17 @@ func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
 }
 
 func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
+	if text, ok := c.nativeSlicesCall(e, pkg, symbol); ok {
+		return text
+	}
 	if text, ok := c.managedSort(e, pkg, symbol); ok {
 		return text
 	}
 	if text, ok := c.managedUTF8(e, pkg, symbol); ok {
 		return text
+	}
+	if c.nativeSliceForeignBoundary(e) {
+		return c.fail(e, "Go slice boundary to %s.%s requires a checked capacity-preserving adapter", pkg, symbol)
 	}
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || sig.Variadic() || sig.Results().Len() > 1 || sig.TypeParams().Len() != 0 || len(e.Args) != sig.Params().Len() {
@@ -894,6 +925,12 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 }
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	if text, ok := c.nativeSlicesCall(e, pkg, symbol); ok {
+		if attrs != "" {
+			return c.fail(e, "deferred Go slice call requires checked defer lowering")
+		}
+		return "unused " + text
+	}
 	if text, ok := c.managedBuilderCall(e); ok {
 		if attrs != "" {
 			return c.fail(e, "deferred Go Builder method requires checked defer lowering")
@@ -911,6 +948,9 @@ func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string)
 			return c.fail(e, "deferred Go UTF-8 call requires checked defer lowering")
 		}
 		return "unused " + text
+	}
+	if c.nativeSliceForeignBoundary(e) {
+		return c.fail(e, "Go slice boundary to %s.%s requires a checked capacity-preserving adapter", pkg, symbol)
 	}
 	sig, ok := c.info.TypeOf(e.Fun).(*types.Signature)
 	if !ok || e.Ellipsis.IsValid() || sig.TypeParams().Len() != 0 {

@@ -201,6 +201,9 @@ func (c *converter) managedAssignmentTarget(exp ast.Expr, out io.Writer, depth i
 			return c.fail(e, "multiple assignment map targets require a checked map store contract")
 		}
 		index := c.managedSaveOperand(e.Index, out, depth)
+		if nativeSliceType(c.info.TypeOf(e.X)) != nil {
+			return c.nativeSliceIndexValue(base, index, c.info.TypeOf(e.X), c.info.TypeOf(e.Index), e)
+		}
 		return "(" + base + ")[" + index + "]"
 	case *ast.SelectorExpr:
 		sel := c.info.Selections[e]

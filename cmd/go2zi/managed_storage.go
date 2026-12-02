@@ -41,6 +41,11 @@ func (c *converter) managedFindHeap(body *ast.BlockStmt) map[types.Object]bool {
 				result[capture] = true
 			}
 		}
+		if view, ok := n.(*ast.SliceExpr); ok {
+			if _, array := c.info.TypeOf(view.X).Underlying().(*types.Array); array {
+				mark(view.X)
+			}
+		}
 		if u, ok := n.(*ast.UnaryExpr); ok && u.Op == token.AND {
 			mark(u.X)
 		}

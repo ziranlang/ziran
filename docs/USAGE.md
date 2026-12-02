@@ -2127,11 +2127,34 @@ panic-printing message: they need a shared runtime hook and currently exit
 through their ordinary runtime panic path. Other unsupported argument types
 retain their checked representation diagnostics.
 
-Scalar and record slice literals use managed backing storage. Keyed and mixed
-literals evaluate elements in source order, zero omitted positions and preserve
-backing identity; empty literals remain non-nil. Named slice types and element
-addresses retain that backing storage. Raw nested slice element representations
-and general slice capacity operations still report unsupported diagnostics.
+The checked native package graph retains the existing borrowed-view ABI only
+when slices have no capacity operations, unproven reslicing, managed storage
+or escaping slice results. Such length-only library exports keep their ordinary
+ABI. Capacity operations force the managed representation throughout the graph;
+ordinary library exports that need an execution-session lifetime adapter reject
+with `go2zi.managed_export` before publication.
+
+Native Go slices carry their data pointer, length and capacity through managed
+parameters, results, globals, closures and nested aggregates. Keyed literals
+preserve evaluation order and zero-filled holes; empty literals remain non-nil.
+`make` accepts length and capacity. Two- and three-index slices preserve backing
+identity and checked bounds; array slices keep escaped backing storage alive.
+`append` supports fixed arguments, slice/string expansion and zero arguments,
+reuses spare capacity, and copies overlapping inputs correctly. `copy`, `clear`,
+`slices.Clip` and `slices.Grow` use the same portable representation. Growth
+capacities follow the Go 1.27 Linux allocator for the target pointer width,
+including pointer-bearing size classes, independently of Ziran storage layout.
+Native interface methods bridge slice parameters and results to the runtime
+header explicitly, including `Unwrap() []error` on 32-bit targets.
+
+Zero-size slice elements remain unsupported. Foreign Go calls and mixed
+native/generated boundaries containing slices or dynamic interfaces require a
+checked adapter; conversion rejects these before publication when that adapter
+is missing. Generated Go recovery retains its existing Ziran view contract.
+Managed native variadic calls pack the checked slice descriptor explicitly;
+the emitted procedures use that execution ABI, without `#go_variadic` on the
+descriptor.
+Deferred Clip/Grow calls remain unsupported until checked defer lowering exists.
 
 ## Convert C source and translate between C and Go
 

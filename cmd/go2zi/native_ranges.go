@@ -103,7 +103,11 @@ func (c *converter) nativeRange(s *ast.RangeStmt, out io.Writer, depth int) bool
 		emit(depth, c.loopPrefix(s.For)+"for "+index+": cast(s64)0..cast(s64)("+count+") - 1 {")
 		bind(s.Key, index)
 		if wantValue {
-			bind(s.Value, source+"["+index+"]")
+			value := source + "[" + index + "]"
+			if isSlice && c.managed != nil {
+				value = source + ".data[" + index + "]"
+			}
+			bind(s.Value, value)
 		}
 	}
 	if c.managed != nil && c.managed.frame != nil {

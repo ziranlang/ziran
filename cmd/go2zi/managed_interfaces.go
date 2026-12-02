@@ -38,11 +38,18 @@ func (c *converter) managedMethodABI(sig *types.Signature, node ast.Node) (strin
 	}
 	params := []string{"*GoContext", "*void"}
 	for i := 0; i < sig.Params().Len(); i++ {
-		params = append(params, c.typename(sig.Params().At(i).Type(), node))
+		if !c.active.generated && nativeSliceType(sig.Params().At(i).Type()) != nil {
+			params = append(params, "GoSlice")
+		} else {
+			params = append(params, c.typename(sig.Params().At(i).Type(), node))
+		}
 	}
 	result := "void"
 	if sig.Results().Len() == 1 {
 		result = c.typename(sig.Results().At(0).Type(), node)
+		if !c.active.generated && nativeSliceType(sig.Results().At(0).Type()) != nil {
+			result = "GoSlice"
+		}
 	}
 	alias := c.fresh("GoManagedMethodInvoke_")
 	c.active.externs = append(c.active.externs, alias+" :: #type ("+strings.Join(params, ",")+") -> "+result+";")
@@ -81,8 +88,13 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 		args = append(args, c.selectedReceiver("receiver", selection, node))
 		for j := 0; j < sig.Params().Len(); j++ {
 			arg := fmt.Sprintf("arg_%d", j)
-			params = append(params, arg+": "+c.typename(sig.Params().At(j).Type(), node))
-			args = append(args, arg)
+			if slice := nativeSliceType(sig.Params().At(j).Type()); !c.active.generated && slice != nil {
+				params = append(params, arg+": GoSlice")
+				args = append(args, nativeSliceResult(arg, c.typename(slice.Elem(), node)))
+			} else {
+				params = append(params, arg+": "+c.typename(sig.Params().At(j).Type(), node))
+				args = append(args, arg)
+			}
 		}
 		prefix := ""
 		suffix := ""
@@ -90,7 +102,11 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 			prefix = "return "
 			suffix = " -> " + result
 		}
-		fmt.Fprintf(&body, " %s%s(%s)\n", prefix, c.ref(fn), strings.Join(args, ","))
+		if sig.Results().Len() == 1 && !c.active.generated && nativeSliceType(sig.Results().At(0).Type()) != nil {
+			fmt.Fprintf(&body, " value:=%s(%s)\n return %s\n", c.ref(fn), strings.Join(args, ","), nativeSliceRaw("value"))
+		} else {
+			fmt.Fprintf(&body, " %s%s(%s)\n", prefix, c.ref(fn), strings.Join(args, ","))
+		}
 		c.active.externs = append(c.active.externs, thunk+" :: ("+strings.Join(params, ",")+")"+suffix+" {\n"+body.String()+"}\n")
 		fmt.Fprintf(b, " (cast(*%s)*execution.%s_methods[%d].code).* = %s\n", alias, d.name, i, thunk)
 	}
@@ -165,14 +181,25 @@ func (c *converter) managedInterfaceInvoker(selection *types.Selection, node ast
 	for i := 0; i < sig.Params().Len(); i++ {
 		name := fmt.Sprintf("arg_%d", i)
 		params = append(params, name+": "+c.typename(sig.Params().At(i).Type(), node))
-		args = append(args, name)
+		if !c.active.generated && nativeSliceType(sig.Params().At(i).Type()) != nil {
+			args = append(args, nativeSliceRaw(name))
+		} else {
+			args = append(args, name)
+		}
 	}
 	suffix, prefix := "", ""
 	if result != "void" {
 		suffix = " -> " + result
 		prefix = "return "
 	}
-	body := fmt.Sprintf("%s :: (%s)%s {\n tab:=GoIfaceTab(*execution.gc,value)\n code:=(cast(*%s)(cast(usize)tab+cast(usize)size_of(GoItab)+%d*cast(usize)size_of(GoMethodCode))).*\n %scode(%s)\n}\n", helper, strings.Join(params, ","), suffix, alias, index, prefix, strings.Join(args, ","))
+	invoke := prefix + "code(" + strings.Join(args, ",") + ")"
+	if sig.Results().Len() == 1 && !c.active.generated {
+		if slice := nativeSliceType(sig.Results().At(0).Type()); slice != nil {
+			suffix = " -> " + c.typename(sig.Results().At(0).Type(), node)
+			invoke = "result:=code(" + strings.Join(args, ",") + ")\n return " + nativeSliceResult("result", c.typename(slice.Elem(), node))
+		}
+	}
+	body := fmt.Sprintf("%s :: (%s)%s {\n tab:=GoIfaceTab(*execution.gc,value)\n code:=(cast(*%s)(cast(usize)tab+cast(usize)size_of(GoItab)+%d*cast(usize)size_of(GoMethodCode))).*\n %s\n}\n", helper, strings.Join(params, ","), suffix, alias, index, invoke)
 	c.active.externs = append(c.active.externs, body)
 	return helper, sig
 }

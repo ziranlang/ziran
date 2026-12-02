@@ -62,7 +62,7 @@ func (c *converter) managedUTF8(e *ast.CallExpr, pkg, symbol string) (string, bo
 		body = " return cast(isize)GoUtf8RuneCountInString(value)\n"
 	case "Valid":
 		// Validation consumes the byte view's length, never its capacity.
-		body = " bytes: GoSlice = .{data=(cast(**void)*value).*,count=cast(s64)value.count}\n return GoUtf8Valid(bytes)\n"
+		body = " bytes: GoSlice = .{data=cast(*void)value.data,count=cast(s64)value.count,capacity=cast(s64)value.capacity}\n return GoUtf8Valid(bytes)\n"
 	default:
 		body = " return GoUtf8" + symbol + "(value)\n"
 	}

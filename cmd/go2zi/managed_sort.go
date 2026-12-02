@@ -54,7 +54,7 @@ func (c *converter) managedSort(e *ast.CallExpr, pkg, symbol string) (string, bo
 	params := []string{"execution: *GoManagedExecution", "values: " + c.typename(sliceType, e)}
 	args := []string{"__go_execution", c.exprAs(e.Args[0], sliceType)}
 	var body strings.Builder
-	fmt.Fprintln(&body, " x: GoSlice = .{data=(cast(**void)*values).*,count=cast(s64)values.count}")
+	fmt.Fprintln(&body, " x: GoSlice = .{data=cast(*void)values.data,count=cast(s64)values.count,capacity=cast(s64)values.capacity}")
 	runtimeName := "GoSlices" + symbol
 	if symbol == "Sort" {
 		fmt.Fprintf(&body, " %s(*execution.gc,x,%s)\n", runtimeName, c.managedDescriptor(desc, "execution"))

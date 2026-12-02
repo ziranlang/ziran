@@ -47,7 +47,7 @@ func (c *converter) managedOrderedBinarySearch(e *ast.CallExpr) string {
 	fmt.Fprintf(&body, " if !GoLayoutEnd(*execution.gc.registry,layout) {GoFatalAbort(\"Go collector: invalid ordered search roots\")}\n execution.%s=layout\n }\n frame:=GoFrameOpen(*execution.gc,execution.%s)\n defer GoFrameClose(*execution.gc,frame)\n", layoutField, layoutField)
 	c.managedRootFields(&body, sliceType, "values", "0", "execution", "frame")
 	c.managedRootFields(&body, target, "target", "1", "execution", "frame")
-	body.WriteString(" x: GoSlice = .{data=(cast(**void)*values).*,count=cast(s64)values.count}\n")
+	body.WriteString(" x: GoSlice = .{data=cast(*void)values.data,count=cast(s64)values.count,capacity=cast(s64)values.capacity}\n")
 	fmt.Fprintf(&body, " index,found:=GoSlicesBinarySearch(*execution.gc,x,%s,cast(*void)*target)\n result: %s\n result.value_0=cast(isize)index\n result.value_1=found\n return result\n}\n", c.managedDescriptor(desc, "execution"), resultType)
 	c.active.externs = append(c.active.externs, body.String())
 	return helper + "(__go_execution," + c.exprAs(e.Args[0], sliceType) + "," + c.exprAs(e.Args[1], target) + ")"

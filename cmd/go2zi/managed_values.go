@@ -11,6 +11,18 @@ func (c *converter) managedConvert(exp ast.Expr, expected types.Type) (string, b
 	if c.managed == nil || expected == nil {
 		return "", false
 	}
+	if !c.active.generated && nativeSliceType(expected) != nil {
+		actual := c.info.TypeOf(exp)
+		if actual == types.Typ[types.UntypedNil] {
+			helper := c.fresh("GoNativeNilSlice_")
+			typ := c.typename(expected, exp)
+			c.active.externs = append(c.active.externs, helper+" :: () -> "+typ+" {value: "+typ+";return value}\n")
+			return helper + "()", true
+		}
+		if source := nativeSliceType(actual); source != nil && types.Identical(source.Elem(), nativeSliceType(expected).Elem()) {
+			return c.managedRoot(c.expr(exp), expected), true
+		}
+	}
 	if tuple, ok := expected.(*types.Tuple); ok && !c.active.generated {
 		return c.managedTupleConvert(exp, tuple), true
 	}

@@ -74,14 +74,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     server: ProcessRun
     if !NativeAssert(*test, StartProcess(options, *server), "start private fixture server") { return 1 }
     defer NativeStop(*server, 3000)
-    deadline := MonotonicMilliseconds() + 5000
-    while !PathExists(port_file) {
-        if !NativeAssert(*test, !PollProcess(*server) && MonotonicMilliseconds() < deadline, "private fixture server did not bind") { return 1 }
-        unused SleepMilliseconds(5)
-    }
-    port := TextTrim(NativeRead(*test, port_file))
-    number, valid := TextInteger(port)
-    if !NativeAssert(*test, valid && number > 0 && number < 65536, "invalid private fixture server port") { return 1 }
+    port := LoopbackPort(*test, *server, port_file, CheckPath(test.work, "native-server.stderr"), "private fixture server")
+    if port == "" { return 1 }
     base := CheckConcat("http://127.0.0.1:", CheckConcat(port, "/"))
     browser: NativeBrowser
     defer BrowserClose(*browser)

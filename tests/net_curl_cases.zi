@@ -53,14 +53,8 @@ NetCurlCases :: (argc: s32, argv: **u8, mode: string) -> s32 {
         .output_path = CheckPath(test.work, "server.stdout"), .error_path = CheckPath(test.work, "server.stderr")}
     if !NativeAssert(*test, StartProcess(server_options, *server), "start private loopback server") { return 1 }
     defer NativeStop(*server, 3000)
-    deadline := MonotonicMilliseconds() + 5000
-    while !PathExists(port_file) {
-        if !NativeAssert(*test, !PollProcess(*server) && MonotonicMilliseconds() < deadline, "loopback server did not bind") { return 1 }
-        unused SleepMilliseconds(5)
-    }
-    port := TextTrim(NativeRead(*test, port_file))
-    value, valid := TextInteger(port)
-    if !NativeAssert(*test, valid && value > 0 && value < 65536, "invalid ephemeral server port") { return 1 }
+    port := LoopbackPort(*test, *server, port_file, CheckPath(test.work, "server.stderr"), "loopback server")
+    if port == "" { return 1 }
     url := CheckConcat(ifx mode == "http" then "http://127.0.0.1:" else "ws://127.0.0.1:", CheckConcat(port, ifx mode == "http" then "" else "/events"))
     run := string.[executable, url]; unused NativeRun(*test, run[:])
     if mode == "http" {

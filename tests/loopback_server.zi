@@ -1,5 +1,6 @@
 // Disposable loopback fixtures for native HTTP/WebSocket clients and browser
 // tests. Every connection runs in a child owned by the server's process group.
+#import "native_test"
 #import "check_support"
 #import "std/byte_text_linux"
 #import "std/file"
@@ -209,6 +210,25 @@ ServerStop :: (children: *Vec(s32)) {
             }
         }
     }
+}
+
+LoopbackPatience :: 600000
+
+LoopbackPort :: (test: *NativeTest, server: *ProcessRun, port_file: string, errors: string, label: string) -> string {
+    deadline := MonotonicMilliseconds() + LoopbackPatience
+    while !PathExists(port_file) {
+        if PollProcess(server) {
+            unused NativeAssert(test, false, CheckConcat(label, CheckConcat(" exited before binding with status ",
+                CheckConcat(CheckNumber(cast(s64)server.code), CheckConcat(":\n", NativeRead(test, errors))))))
+            return ""
+        }
+        if !NativeAssert(test, MonotonicMilliseconds() < deadline, CheckConcat(label, " did not bind")) { return "" }
+        unused SleepMilliseconds(5)
+    }
+    port := TextTrim(NativeRead(test, port_file))
+    number, valid := TextInteger(port)
+    if !NativeAssert(test, valid && number > 0 && number < 65536, CheckConcat("invalid ", CheckConcat(label, " port"))) { return "" }
+    return port
 }
 
 LoopbackServer :: (mode: string, root: string, port_file: string) -> s32 {

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Go output returns C records by value from foreign calls: the cgo adapter
+  declares a C struct with the record's field sequence, checks its size against
+  the native result and copies it into the Go record, and go2zi recovers these
+  adapters.
+- c2zi converts `div`, `ldiv` and `lldiv` with their `div_t` records from system
+  headers, plus `getenv`, `rand` and `srand`, and proves scalars written in
+  `for (i = A; i < B; ++i)` loops that run at least once.
 - Native Go conversion supports named result variables, bare/explicit returns,
   blank results and tuple forwarding, including captured/addressed result cells
   and single-result closures. Named results with defer and generated-Go named

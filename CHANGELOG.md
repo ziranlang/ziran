@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native Go conversion supports named result variables, bare/explicit returns,
+  blank results and tuple forwarding, including captured/addressed result cells
+  and single-result closures. Named results with defer and generated-Go named
+  results retain explicit diagnostics until their return contracts are checked.
 - Native Go conversion supports single-threaded `sync.Once.Do` and
   `sync.OnceValue` with traced initializer/cached values, copy/evaluation
   semantics, nil panics, Go 1.27 repanic annotations and

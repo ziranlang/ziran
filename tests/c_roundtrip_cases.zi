@@ -1,6 +1,7 @@
 #import "native_test"
 #import "check_support"
 #import "roundtrip_ir"
+#import "case_pool"
 #import "std/byte_text_linux"
 #import "std/environment_linux"
 #import "std/file_tree_linux"
@@ -49,7 +50,7 @@ CGoCompile :: (test: *NativeTest, source: string, output: string, cgo: bool = fa
         unused VecPush(command, "env")
         unused VecPush(command, "CGO_ENABLED=1")
     }
-    words := string.["go", "build", "-p", "2", "-o", output, "."]
+    words := string.["go", "build", "-p", CGoParallel(), "-o", output, "."]
     for word: words { unused VecPush(command, word) }
     unused NativeRun(test, command[:], source)
 }
@@ -100,6 +101,11 @@ CLink :: (target: string, path: string) -> bool {
     return CopyCString(target, from[:]) && CopyCString(path, to[:]) && CLinkRaw(*from[0], *to[0]) == 0
 }
 
+CGoParallel :: () -> string {
+    jobs := EnvironmentNumber("BUILD_QUEUE_JOBS", 2)
+    return CheckNumber(ifx jobs == 1 then jobs else cast(s64)2)
+}
+
 CGoJob :: struct { source: string; binary: string; cgo: bool; fixture: s64 }
 CGoCheck :: struct { label: string; binary: string; expected: NativeCommand; arguments: []string; fixture: s64 }
 CGoFixture :: struct { name: string; ready: bool }
@@ -127,7 +133,7 @@ CGoBuildGroup :: (test: *NativeTest, batch: *CGoBatch, cgo: bool, built: []bool)
     if !CreateDirectories(output) { return }
     command: Vec(string)
     if cgo { unused VecPush(command, "env"); unused VecPush(command, "CGO_ENABLED=1") }
-    words := string.["go", "build", "-p", "2", "-o", CheckConcat(output, "/")]
+    words := string.["go", "build", "-p", CGoParallel(), "-o", CheckConcat(output, "/")]
     for word: words { unused VecPush(command, word) }
     members: Vec(s64)
     for job, index: batch.jobs {
@@ -148,7 +154,7 @@ CGoBuildGroup :: (test: *NativeTest, batch: *CGoBatch, cgo: bool, built: []bool)
         job := batch.jobs[index]
         single: Vec(string)
         if cgo { unused VecPush(single, "env"); unused VecPush(single, "CGO_ENABLED=1") }
-        alone := string.["go", "build", "-p", "2", "-o", job.binary, "."]
+        alone := string.["go", "build", "-p", CGoParallel(), "-o", job.binary, "."]
         for word: alone { unused VecPush(single, word) }
         attempt := NativeInvoke(test, single[:], job.source)
         built[index] = attempt.code == 0
@@ -434,7 +440,7 @@ func TestAdvance(t *testing.T) {
 }
 GO
         )
-        command := string.["go", "test", "-p", "2", "."]
+        command := string.["go", "test", "-p", CGoParallel(), "."]
         unused NativeRun(test, command[:], output)
     }
     if !test.failed { print("c pipeline library\n") }
@@ -610,6 +616,17 @@ main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "c-roundtrip-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
+    grouped := argc >= 6 && TextFromCString(argv[3]) == "--group"
+    group: s64 = 0
+    groups: s64 = 1
+    if grouped {
+        index, index_valid := TextInteger(TextFromCString(argv[4]))
+        count, count_valid := TextInteger(TextFromCString(argv[5]))
+        if !NativeAssert(*test, index_valid && count_valid && count > 0 && index >= 0 && index < count,
+            "--group needs an index below a positive group count") { return 1 }
+        group = index
+        groups = count
+    }
     bins := PathParent(test.ziran)
     zi2c := CheckPath(bins, "zi2c")
     converter := CheckPath(bins, "c2zi")
@@ -1659,24 +1676,50 @@ int main(void) {
 C
         },
     ]
+    tasks := fixtures.count + 4
+    if !grouped {
+        workers := CaseWorkerCount(tasks)
+        if workers > 1 {
+            self := TextDetach(ResolvePath("/proc/self/exe"))
+            NativeSet(*test, "BUILD_QUEUE_JOBS", "1")
+            NativeSet(*test, "ZIRAN_JOBS", "1")
+            NativeSet(*test, "GOMAXPROCS", "1")
+            names: Vec(string)
+            commands: Vec(string)
+            for index: cast(s64)0..workers - 1 {
+                name := CheckConcat("group-", CheckNumber(index))
+                VecPush(names, name)
+                command := string.[self, test.ziran, CheckPath(test.work, name), "--group", CheckNumber(index), CheckNumber(workers)]
+                VecPush(commands, CaseCommand(command[:]))
+            }
+            return RunCases(*test, names[:], commands[:])
+        }
+    }
     failed := false
     batch: CGoBatch
-    for fixture: fixtures {
+    for fixture, index: fixtures {
+        if index % groups != group { continue }
         COne(*test, fixture, zi2c, converter, clang, tools, *batch)
         failed = failed || test.failed
         test.failed = false
     }
     failed = CGoFinish(*test, *batch) || failed
-    CGoFirst(*test, zi2c, converter, clang, tools)
-    failed = failed || test.failed
-    test.failed = false
-    CLibraryPipeline(*test, zi2c, converter, clang, tools)
-    failed = failed || test.failed
-    test.failed = false
-    CDefines(*test, tools, converter, clang)
-    failed = failed || test.failed
-    test.failed = false
-    CRejectCases(*test, converter, clang)
+    if fixtures.count % groups == group {
+        CGoFirst(*test, zi2c, converter, clang, tools)
+        failed = failed || test.failed
+        test.failed = false
+    }
+    if (fixtures.count + 1) % groups == group {
+        CLibraryPipeline(*test, zi2c, converter, clang, tools)
+        failed = failed || test.failed
+        test.failed = false
+    }
+    if (fixtures.count + 2) % groups == group {
+        CDefines(*test, tools, converter, clang)
+        failed = failed || test.failed
+        test.failed = false
+    }
+    if (fixtures.count + 3) % groups == group { CRejectCases(*test, converter, clang) }
     if failed || test.failed { return 1 }
     return 0
 }

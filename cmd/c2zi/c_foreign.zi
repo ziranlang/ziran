@@ -101,6 +101,11 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     if name == "strerror" { return "libc", "*s8(s32)" }
     if name == "tmpnam" { return "libc", "*s8(*s8)" }
     if name == "getenv" { return "libc", "*s8(*s8)" }
+    if name == "write" {
+        signature: Vec(u8)
+        BuilderPrint(*signature, "%(s32,*void,%)", ifx c.pointer_size == 8 then "s64" else "s32", size)
+        return "libc", BuilderFinish(signature)
+    }
     if name == "rand" { return "libc", "s32()" }
     if name == "srand" { return "libc", "void(u32)" }
     if name == "__ctype_tolower_loc" { return "libc", "**s32()" }
@@ -230,6 +235,14 @@ CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
         count += 1
     }
     unused BuilderAppend(signature, ")")
+    if name == "write" {
+        unsigned_view: Text = TextReplace(expected, "*void", "*u8")
+        signed_view: Text = TextReplace(expected, "*void", "*s8")
+        if TextView(signature[:]) == TextView(unsigned_view) || TextView(signature[:]) == TextView(signed_view) {
+            VecClear(signature)
+            unused BuilderAppend(signature, expected)
+        }
+    }
     if result == "" || TextView(signature[:]) != expected {
         CFail(c, site, "c2zi.foreign.signature", spelling)
         return ""

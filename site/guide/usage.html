@@ -2069,11 +2069,15 @@ files or an explicit list of <code>.c</code> files with distinct basenames. Sele
 <code>--c-standard c99</code>. The default is C11. Declarations from directly included
 sibling headers can supply types. The new output directory contains a checked
 <code>.zi</code> module per translation unit and a <code>receipt.json</code> with the source
-inventory, package name and executable entry when present.</p>
+inventory, package name and executable entry when present. A function declared
+in one unit and defined in another must have the same type in both, where the
+<code>_Bool</code> and <code>bool</code> spellings name the same type.</p>
 <p><code>c2go</code> runs <code>c2zi</code> and then <code>zi2go</code>. <code>go2c</code> runs <code>go2zi</code> and then <code>zi2c</code>. Both
 use the intermediate manifest to select the package or entry. <code>go2c</code> accepts
 <code>--entry FUNCTION</code>, <code>--goos</code>, <code>--goarch</code> and <code>--tags</code>. Pick new output paths for
-each step.</p>
+each step. In zi2c output, a character-pointer cast of a <code>u8</code> slice's <code>data</code>
+reads the same bytes, so <code>StringView</code> over such a slice converts back to
+<code>TextView</code>; other element reinterpretations keep <code>c2zi.slice.conflicting-elements</code>.</p>
 <pre><code class="language-sh">export PATH=&quot;$PWD/build/bin:$PATH&quot;
 zi2c --root examples --entry hello:main --emit-main -o /tmp/hello-c examples/hello.zi
 c2zi --std std -o /tmp/hello-zi /tmp/hello-c
@@ -2126,6 +2130,8 @@ A complete <code>struct</code> from a system header that the unit names, such as
 A system typedef of an anonymous struct that the unit names, such as <code>div_t</code>,
 <code>ldiv_t</code> and <code>lldiv_t</code>, converts the same way, so <code>div</code>, <code>ldiv</code> and <code>lldiv</code>
 return it by value; <code>getenv</code>, <code>rand</code> and <code>srand</code> convert as C calls.
+POSIX <code>write</code> binds as <code>ssize_t write(int, const void *, size_t)</code> and also
+accepts the byte-pointer buffer that zi2c declares for it.
 A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local,
 or a whole field of a record local, initializes it. Record locals are tracked
 per field: element writes to array fields, reads of a union through another

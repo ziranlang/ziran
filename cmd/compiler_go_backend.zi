@@ -212,6 +212,8 @@ NativeConstantOwner :: (module: *IR.ZirModule, name: *u8) -> *IR.ZirModule #fore
 NativeEnumMemberName :: (owner: *IR.ZirModule, type: *IR.ZirType, member: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeEnumMemberName";
 NativeGoModuleIdentity :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, file_stem: *u8, file_size: usize, guard: *u8, guard_size: usize) #foreign compiler "NativeGoModuleIdentity";
 NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeGoFunctionName";
+NativeGoNamesBegin :: () #foreign compiler "NativeGoNamesBegin";
+NativeGoNamesEnd :: () #foreign compiler "NativeGoNamesEnd";
 NativeGoType :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeGoType";
 NativeTypeAtUse :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeTypeAtUse";
 NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
@@ -451,6 +453,8 @@ go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_c
         }
     }
     ctx.g_functions = cast(*ZirGoGlobalFunction)AllocateOrExit(capacity * size_of(ZirGoGlobalFunction))
+    NativeGoNamesBegin()
+    defer NativeGoNamesEnd()
     {
         pi: s32 = 0
         while true {

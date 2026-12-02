@@ -225,6 +225,16 @@ void zir_foreign_compiler_go_backend__NativeGoFunctionName(ZirProgram** programs
 void zir_foreign_compiler_go_backend__NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size) __asm__("NativeGoFunctionName");
 #endif
 #ifdef __APPLE__
+void zir_foreign_compiler_go_backend__NativeGoNamesBegin(void) __asm__("_NativeGoNamesBegin");
+#else
+void zir_foreign_compiler_go_backend__NativeGoNamesBegin(void) __asm__("NativeGoNamesBegin");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_go_backend__NativeGoNamesEnd(void) __asm__("_NativeGoNamesEnd");
+#else
+void zir_foreign_compiler_go_backend__NativeGoNamesEnd(void) __asm__("NativeGoNamesEnd");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_go_backend__NativeGoType(ZirModule* module, uint8_t* type, uint8_t* out, size_t size) __asm__("_NativeGoType");
 #else
 int32_t zir_foreign_compiler_go_backend__NativeGoType(ZirModule* module, uint8_t* type, uint8_t* out, size_t size) __asm__("NativeGoType");
@@ -1061,6 +1071,7 @@ compiler_go_backend_go_build_global_functions(GoLowerState* ctx, ZirProgram** pr
     ZirGoGlobalFunction** value_1 = &(ctx->g_functions);
     void* value_2 = zir_foreign_compiler_go_backend__AllocateOrExit(capacity * sizeof(ZirGoGlobalFunction));
     (*value_1) = (ZirGoGlobalFunction*)(value_2);
+    zir_foreign_compiler_go_backend__NativeGoNamesBegin();
     {
         int32_t pi = 0;
         while (true) {
@@ -1125,6 +1136,7 @@ compiler_go_backend_go_build_global_functions(GoLowerState* ctx, ZirProgram** pr
             pi = (int32_t)((uint32_t)pi + 1u);
         }
     }
+    zir_foreign_compiler_go_backend__NativeGoNamesEnd();
 }
 
 static uint8_t*

@@ -36,6 +36,12 @@ typedef struct ModuleIdentity ModuleIdentity;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GoNameTable
+#define ZIRAN_TYPE_FORWARD_GoNameTable
+typedef struct GoNameTable GoNameTable;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ModuleIdentities
 #define ZIRAN_TYPE_FORWARD_ModuleIdentities
 typedef struct ModuleIdentities ModuleIdentities;
@@ -189,6 +195,23 @@ struct ModuleIdentity {
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
 
+struct GoNameTable {
+    int32_t active;
+    size_t programs;
+    int32_t program_count;
+    ZirModule* module;
+    size_t functions;
+    int32_t count;
+    uint8_t guard[256];
+    uint8_t* names;
+    int32_t* first;
+    int32_t* totals;
+    int32_t* slots;
+    uint64_t mask;
+};
+#endif
+#ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
+
 struct ModuleIdentities {
     size_t programs;
     int32_t count;
@@ -201,6 +224,7 @@ struct ModuleIdentities {
     uint8_t** globals;
     int32_t global_count;
     int32_t global_capacity;
+    GoNameTable go_names;
 };
 #endif
 #ifdef ZIRAN_COMPILER_C_EMIT_H_PRIVATE
@@ -245,6 +269,8 @@ struct RuntimeUse {
 };
 #endif
 void NativeNamesReset(void);
+void NativeGoNamesBegin(void);
+void NativeGoNamesEnd(void);
 int32_t TypeHasZeroArray(ZirModule* module, uint8_t* type);
 int32_t ModuleUsesSlices(ZirModule* module);
 int32_t ModuleHeaderUsesVectors(ZirModule* module);

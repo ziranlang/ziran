@@ -9,7 +9,7 @@ Generic :: #import "compiler_check_generic"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 80
+ZIR_FORMAT_VERSION :: 81
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -358,7 +358,11 @@ describe_statement_fields :: (input: *void, output: *Field) -> usize {
     output[16] = serial_field(input, cast(*void)*record.checks, size_of(type_of(record.checks)), .Integer)
     output[17] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
     output[18] = serial_field(input, cast(*void)*record.declared_type_root, size_of(type_of(record.declared_type_root)), .Integer)
-    return 19
+    output[19] = serial_field(input, cast(*void)*record.authored_id, size_of(type_of(record.authored_id)), .Integer)
+    output[20] = serial_field(input, cast(*void)*record.authored_part, size_of(type_of(record.authored_part)), .Integer)
+    output[21] = serial_field(input, cast(*void)*record.cleanup_kind, size_of(type_of(record.cleanup_kind)), .Integer)
+    output[22] = serial_field(input, cast(*void)*record.authored_step, size_of(type_of(record.authored_step)), .Integer)
+    return 23
 }
 
 
@@ -1645,6 +1649,8 @@ write_function :: (out: *Writer, function: *IR.ZirFunction) -> s32 {
     if (!(write_fields(out, cast(*void)(function), describe_function_fields) != 0) || !(write_records((out), cast(*void)(((function)).stmts), ((function)).stmt_count, cast(usize)size_of(IR.ZirStmt), describe_statement_fields) != 0)) {
         return 0
     }
+    if write_records(out, cast(*void)function.authored_stmts, function.authored_count,
+        size_of(IR.ZirStmt), describe_statement_fields) == 0 { return 0 }
     owners: *s32 = ExpressionOwners(cast(*IR.ZirFunction)(function))
     if (((function).expr_count > 0) && (owners == cast(*s32)((null)))) {
         (out).problem = ParserCString("out of memory writing IR")
@@ -1674,6 +1680,9 @@ read_function :: (reader: *Reader, function: *IR.ZirFunction) -> s32 {
         }
         if !(0 != 0) { break check_loop_27 }
     }
+    function.authored_stmts = cast(*IR.ZirStmt)read_records(reader, *function.authored_count,
+        size_of(IR.ZirStmt), describe_statement_fields)
+    if reader.problem != null { return 0 }
     (reader).function = function
     (reader).last_owner = 0
     (reader).last_bias = cast(s64)(0)
@@ -1935,6 +1944,70 @@ unresolved_imported_type :: (module: *IR.ZirModule, name: *u8) -> bool {
     return false
 }
 
+// Fallthrough is a structured authored marker after the checker consumes its
+// executable directive. It must end a case arm before another sibling case.
+#scope_file
+saved_authored_through_valid :: (function: *IR.ZirFunction, index: s32) -> bool {
+    if index + 1 >= function.authored_count || function.authored_stmts[index + 1].kind != .CASE { return false }
+    depth: s32 = 0
+    in_case := false
+    cursor := index - 1
+    while cursor >= 0 {
+        node := *function.authored_stmts[cursor]
+        kind := node.kind
+        if kind == .BLOCK_CLOSE { depth += 1 }
+        else if kind == .BLOCK_OPEN || kind == .IF || kind == .WHILE || kind == .IF_CASE ||
+            kind == .DEFER && node.cleanup_kind == .UNKNOWN {
+            if depth == 0 { return kind == .IF_CASE && in_case }
+            depth -= 1
+        } else if depth == 0 && kind == .CASE { in_case = true }
+        cursor -= 1
+    }
+    return false
+}
+
+// Authored nodes contain no independent expression graph. Their identities
+// refer only to ordinary checked statements; never accept executable cleanup
+// markers or negative identities from a saved file.
+#scope_file
+saved_authored_valid :: (function: *IR.ZirFunction) -> bool {
+    if function.authored_count < 0 { return false }
+    for index: cast(s32)0..function.stmt_count - 1 {
+        node := *function.stmts[index]
+        if node.authored_id < 0 || node.authored_part < 0 || node.authored_step < 0 ||
+            node.authored_id == 0 && node.authored_part != 0 || node.cleanup_kind != .UNKNOWN { return false }
+    }
+    for index: cast(s32)0..function.authored_count - 1 {
+        node := *function.authored_stmts[index]
+        if node.kind <= .UNKNOWN || node.kind > .CASE_THROUGH || node.kind == .FOR ||
+            node.authored_id <= 0 || node.authored_part < 0 || node.authored_step < 0 ||
+            node.expr_root != -1 || node.lhs_root != -1 || node.declared_type_root != -1 { return false }
+        if node.kind == .CASE_THROUGH && (node.authored_part != 0 || node.authored_step != 0 ||
+            !saved_authored_through_valid(function, index)) { return false }
+        for previous: cast(s32)0..index - 1 {
+            other := *function.authored_stmts[previous]
+            if node.authored_id == other.authored_id && node.authored_part == other.authored_part { return false }
+        }
+        // A source node may have no executable copy when its only cleanup
+        // path cannot run. Keep it for native IR consumers; source projection
+        // rejects missing checked roots instead of emitting unchecked text.
+        if node.kind == .DEFER {
+            if node.cleanup_kind != .UNKNOWN && node.cleanup_kind != .EXPR &&
+                node.cleanup_kind != .ASSIGN && node.cleanup_kind != .UNUSED { return false }
+        } else if node.cleanup_kind != .UNKNOWN { return false }
+        for candidate: cast(s32)0..function.stmt_count - 1 {
+            checked := *function.stmts[candidate]
+            if node.authored_id != checked.authored_id || node.authored_part != checked.authored_part { continue }
+            if node.kind == .CASE_THROUGH { return false }
+            if node.kind == .DEFER {
+                if node.cleanup_kind != checked.kind { return false }
+            } else if node.kind != checked.kind && !(node.kind == .RETURN && checked.kind == .DECL) { return false }
+            break
+        }
+    }
+    return true
+}
+
 #scope_file
 saved_type_info_valid :: (function: *IR.ZirFunction, expression: *IR.ZirExpr) -> bool {
     if function.is_template == 0 || expression.name[0] == 0 ||
@@ -2101,6 +2174,7 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                     {
                         if function.go_variadic < 0 || function.go_variadic > 1 || !variadic_signature_valid(function) { return 0 }
                         if !Generic.PointerStorageViewsValid(function) { return 0 }
+                        if !saved_authored_valid(function) { return 0 }
                         if function.go_variadic != 0 && (function.is_extern != 0 || function.is_template != 0 || function.is_specialization != 0 || function.is_global_initializer != 0 || function.is_conversion != 0) { return 0 }
                         if function.is_native_arrow < 0 || function.is_native_arrow > 1 { return 0 }
                         if function.modify_predicate != null && function.modify_predicate[0] != 0 && function.is_template == 0 { return 0 }

@@ -17,6 +17,8 @@ PackageMapFree :: (map: *Packages.ZirPackageMap) #foreign compiler "PackageMapFr
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ParametersOf :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
+CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
+CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 
 Parameter :: struct {
     text: *u8
@@ -61,6 +63,8 @@ Emitter :: struct {
     packages: *Packages.ZirPackageMap
     renames: Vec(Rename)
     statement: s32
+    authored_checked: Vec(s32)  // authored source index -> executable checked index
+    authored_steps: Vec(s32)  // active loops whose inline advances are suppressed
     narrowed: Vec(string)
     bounds: Vec(string)
     results: Vec(ResultBinding)
@@ -1024,8 +1028,9 @@ SymbolicNative :: (out: *Emitter, type: s32, depth: s32 = 0) -> string {
 
 StatementType :: (out: *Emitter, index: s32) -> string {
     if out.generic != null {
+        checked := ifx out.authored_checked.count > 0 then out.authored_checked[index] else index
         for binding: out.generic.bindings[:] {
-            if binding.statement == index { return SymbolicNative(out, binding.type) }
+            if binding.statement == checked { return SymbolicNative(out, binding.type) }
         }
         Gap(out, Statement(out, index).span, CString("generic declaration without a checked binding"))
         return ""
@@ -1640,7 +1645,7 @@ BlockEnd :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
     index := begin + 1
     while index < end {
         kind := fn.stmts[index].kind
-        if kind == .IF || kind == .WHILE || kind == .BLOCK_OPEN || kind == .FOR || kind == .CASE || kind == .IF_CASE { depth += 1 }
+        if kind == .IF || kind == .WHILE || kind == .BLOCK_OPEN || kind == .FOR || kind == .CASE || kind == .IF_CASE || kind == .DEFER && fn.stmts[index].cleanup_kind == .UNKNOWN { depth += 1 }
         if kind == .BLOCK_CLOSE {
             depth -= 1
             if depth == 0 { return index }
@@ -2377,16 +2382,85 @@ LoopStep :: (out: *Emitter, head: s32, close: s32) -> s32 {
     return -1
 }
 
+// FOR lowering emits advances on fallthrough and before continue. Authored
+// cleanup runs before that advance. Moving only the tagged advance to the next
+// iteration boundary lets ordinary JS finally run before fallthrough/continue,
+// while break and return exit without advancing. The checked expression graph
+// and native executable body are unchanged.
+AuthoredLoop :: (out: *Emitter, head: s32, tail: s32, close: s32) {
+    statement := Statement(out, head)
+    first := "__ziran_loop_first"
+    taken := true
+    while taken {
+        taken = Local(out, first)
+        for used: out.bounds[:] { if used == first { taken = true } }
+        if taken { first = GenericTS.Join(first, "_") }
+    }
+    unused VecPush(out.bounds, first)
+    Indent(out)
+    Put(out, "let "); Put(out, first); Put(out, ": boolean = true;\n")
+    Line(out, "while (true) {")
+    out.depth += 1
+    unused VecPush(out.loops, -1)
+    Indent(out)
+    Put(out, "if (!"); Put(out, first); Put(out, ") {\n")
+    out.depth += 1
+    Sequence(out, tail, close)
+    out.depth -= 1
+    Line(out, "}")
+    Indent(out)
+    Put(out, first); Put(out, " = false;\n")
+    Indent(out)
+    Put(out, "if (!(")
+    Emit(out, statement.expr_root, "bool", PREC_CONDITIONAL)
+    Put(out, ")) { break; }\n")
+    unused VecPush(out.authored_steps, statement.authored_id)
+    Sequence(out, head + 1, tail)
+    unused VecResize(out.authored_steps, out.authored_steps.count - 1)
+    unused VecResize(out.loops, out.loops.count - 1)
+    out.depth -= 1
+    Line(out, "}")
+}
+
 Sequence :: (out: *Emitter, begin: s32, end: s32) {
     index := begin
     while index < end && !out.failed {
         statement := *out.fn.stmts[index]
         out.statement = index
-        if Skip(out, index) {
+        skip_step := false
+        for loop: out.authored_steps[:] {
+            if statement.authored_step == loop { skip_step = true }
+        }
+        if Skip(out, index) || skip_step {
             index += 1
             continue
         }
-        if statement.kind == .DECL && ResultsGroup(out, index) > 0 {
+        if statement.kind == .DEFER {
+            if statement.cleanup_kind == .UNUSED { index += 1; continue }
+            close := ifx statement.cleanup_kind == .UNKNOWN then BlockEnd(out.fn, index, end) else index
+            if close >= end { Gap(out, statement.span, CString("unterminated authored cleanup scope")); return }
+            Line(out, "try {")
+            out.depth += 1
+            Sequence(out, close + 1, end)
+            out.depth -= 1
+            Line(out, "} finally {")
+            out.depth += 1
+            if statement.cleanup_kind == .UNKNOWN {
+                Sequence(out, index + 1, close)
+            } else {
+                // Render the checked single action through ordinary statement
+                // emission, preserving its assignment/operator and pointer rules.
+                original := statement[0]
+                action := original
+                action.kind = statement.cleanup_kind
+                out.fn.stmts[index] = action
+                Sequence(out, index, index + 1)
+                out.fn.stmts[index] = original
+            }
+            out.depth -= 1
+            Line(out, "}")
+            return
+        } else if statement.kind == .DECL && ResultsGroup(out, index) > 0 {
             count := ResultsGroup(out, index)
             Indent(out)
             Put(out, "let [")
@@ -2453,6 +2527,15 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
             index = If(out, index, end, false)
         } else if statement.kind == .WHILE {
             close := BlockEnd(out.fn, index, end)
+            tail := close
+            if out.authored_checked.count > 0 && statement.authored_id > 0 {
+                while tail > index + 1 && out.fn.stmts[tail - 1].authored_step == statement.authored_id { tail -= 1 }
+            }
+            if tail < close {
+                AuthoredLoop(out, index, tail, close)
+                index = close + 1
+                continue
+            }
             unused VecPush(out.loops, LoopStep(out, index, close))
             Indent(out)
             Put(out, "while (")
@@ -2465,7 +2548,8 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
             unused VecResize(out.loops, out.loops.count - 1)
             index = close
         } else if statement.kind == .BLOCK_OPEN {
-            loop := MatchLoop(out, index, end)
+            loop: Loop
+            if out.authored_checked.count == 0 { loop = MatchLoop(out, index, end) }
             if loop.form != 0 {
                 ForLoop(out, loop)
                 index = loop.close + 1
@@ -2538,7 +2622,7 @@ ScopeEnd :: (fn: *IR.ZirFunction, index: s32) -> s32 {
     while at >= 0 {
         kind := fn.stmts[at].kind
         if kind == .BLOCK_CLOSE { depth += 1 }
-        if kind == .IF || kind == .WHILE || kind == .BLOCK_OPEN || kind == .FOR || kind == .CASE || kind == .IF_CASE {
+        if kind == .IF || kind == .WHILE || kind == .BLOCK_OPEN || kind == .FOR || kind == .CASE || kind == .IF_CASE || kind == .DEFER && fn.stmts[at].cleanup_kind == .UNKNOWN {
             if depth == 0 { return BlockEnd(fn, at, fn.stmt_count) }
             depth -= 1
         }
@@ -2686,6 +2770,40 @@ InputCopy :: (function: *IR.ZirFunction, name: string) -> s32 {
     return -1
 }
 
+// Project lexical source nodes onto the checked executable graph. Cleanup
+// actions can have many exit-path copies; identity selects their first checked
+// instance. The original return's identity belongs to its result initializer.
+AuthoredView :: (out: *Emitter, function: *IR.ZirFunction, body: *IR.ZirStmt) -> bool {
+    unused VecResize(out.authored_checked, 0)
+    for index: cast(s32)0..function.authored_count - 1 {
+        source := function.authored_stmts[index]
+        checked: s32 = -1
+        for candidate: cast(s32)0..function.stmt_count - 1 {
+            node := *function.stmts[candidate]
+            if source.authored_id == node.authored_id && source.authored_part == node.authored_part {
+                checked = candidate
+                break
+            }
+        }
+        if checked >= 0 {
+            node := *function.stmts[checked]
+            source.expr_root = node.expr_root
+            source.lhs_root = node.lhs_root
+            source.declared_type_root = node.declared_type_root
+            source.names = node.names
+            source.type = node.type
+            source.assignment_op = node.assignment_op
+        } else if source.kind != .BLOCK_OPEN && source.kind != .BLOCK_CLOSE &&
+            !(source.kind == .DEFER && (source.cleanup_kind == .UNKNOWN || source.cleanup_kind == .UNUSED)) {
+            Gap(out, source.span, CString("authored statement without a checked identity"))
+            return false
+        }
+        body[index] = source
+        unused VecPush(out.authored_checked, checked)
+    }
+    return true
+}
+
 Function :: (out: *Emitter, function: *IR.ZirFunction) {
     if Text(*function.overload_name[0]).count > 0 { Gap(out, function.span, CString("overloaded procedure")); return }
     if function.is_extern != 0 { Gap(out, function.span, CString("foreign procedure")); return }
@@ -2707,6 +2825,20 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
         out.generic = *graph
     }
     program_export := function.export_symbol[0] != 0 || function.exported != 0
+    authored: *IR.ZirStmt
+    defer CompilerFree(cast(*void)authored)
+    defer VecFree(out.authored_checked)
+    defer VecFree(out.authored_steps)
+    view := function[0]
+    if function.authored_count > 0 {
+        authored = cast(*IR.ZirStmt)CompilerCalloc(cast(usize)function.authored_count, size_of(IR.ZirStmt))
+        if authored == null { Gap(out, function.span, CString("out of memory projecting authored body")); return }
+        if !AuthoredView(out, function, authored) { return }
+        view.stmts = authored
+        view.stmt_count = function.authored_count
+        view.stmt_cap = view.stmt_count
+        function = *view
+    }
     out.fn = function
     unused VecResize(out.skipped, 0)
     unused VecResize(out.bounds, 0)

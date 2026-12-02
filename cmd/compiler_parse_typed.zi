@@ -2829,6 +2829,10 @@ compile_lower_loops :: (fn: *IR.ZirFunction, module: *IR.ZirModule, lowered: *IR
     for 0..fn.stmt_count - 1 { if fn.stmts[it].kind == .FOR { needed = true; break } }
     if !needed { return 0 }
     lowered[0] = fn[0]
+    // Compile-time evaluation owns only its executable copy. Never lower or
+    // free the source function's authored metadata through this shallow copy.
+    lowered.authored_stmts = null
+    lowered.authored_count = 0
     lowered.stmts = cast(*IR.ZirStmt)CompilerMalloc(cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
     if lowered.stmts == null { return -1 }
     lowered.stmt_cap = fn.stmt_count
@@ -2941,6 +2945,7 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
     inserted: bool
     defer { if inserted { CompilerFree(cast(*void)lowered.exprs) } }
     defer CompilerFree(cast(*void)lowered.stmts)
+    defer CompilerFree(cast(*void)lowered.authored_stmts)
     lowered_loops: s32
     bound_storage_0 := cast(*ParserArray16_s32)AllocateOrExit(size_of(ParserArray16_s32))
     defer CompilerFree(cast(*void)bound_storage_0)
@@ -3025,6 +3030,8 @@ evaluate_typed_function_with_buffers_in_state :: (evaluation: *EvaluationState, 
         if bind_compile_types(evaluation, body_storage_2, module, signature, *bound_storage_0.items[0], arguments) == 0 { return 0 }
         if inserted {
             lowered = fn[0]
+            lowered.authored_stmts = null
+            lowered.authored_count = 0
             lowered.stmts = cast(*IR.ZirStmt)CompilerMalloc(cast(usize)fn.stmt_count * size_of(IR.ZirStmt))
             lowered.exprs = null
             lowered.expr_count = 0

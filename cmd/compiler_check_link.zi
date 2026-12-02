@@ -1054,6 +1054,12 @@ retain_template_dependency :: (module: *IR.ZirModule, function: *IR.ZirFunction,
     (retained).from_ir = 1
     (retained).stmts = null
     (retained).exprs = null
+    (retained).authored_stmts = null
+    if copy.authored_count > 0 {
+        retained.authored_stmts = cast(*IR.ZirStmt)AllocateOrExit(cast(usize)copy.authored_count * size_of(IR.ZirStmt))
+        memcpy(cast(*void)retained.authored_stmts, cast(*void)copy.authored_stmts,
+            cast(usize)copy.authored_count * size_of(IR.ZirStmt))
+    }
     (retained).stmt_cap = (retained).stmt_count
     (retained).expr_cap = (retained).expr_count
     if ((copy).stmt_count > 0) {
@@ -1105,6 +1111,9 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             (instance).uses_host = 0
             (instance).stmts = null
             (instance).exprs = null
+            // Source export emits the generic declaration, not its instances.
+            instance.authored_stmts = null
+            instance.authored_count = 0
             (instance).stmt_cap = (instance).stmt_count
             (instance).expr_cap = (instance).expr_count
             if ((instance).stmt_count > 0) {

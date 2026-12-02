@@ -150,6 +150,10 @@ typedef struct CachePending CachePending;
 typedef struct FrontendCacheName FrontendCacheName;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_85ce10ed7dcba01b
+#define ZIRAN_CONCRETE_FORWARD___type_85ce10ed7dcba01b
+typedef struct __type_85ce10ed7dcba01b __type_85ce10ed7dcba01b;
+#endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_CacheExitHandler
 #define ZIRAN_CALLABLE_CacheExitHandler
@@ -162,6 +166,7 @@ typedef void (*CacheExitHandler)(void);
 #include "compiler_check_types.h"
 #include "compiler_zir_serial.h"
 #include "compiler_converted_sources.h"
+#include "vec.h"
 #include "compiler_context_types.h"
 #include "compiler_foreign.h"
 #include "compiler_typescript_request.h"
@@ -354,6 +359,15 @@ struct FrontendCacheName {
     uint8_t items[70];
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_85ce10ed7dcba01b
+#define ZIRAN_CONCRETE___type_85ce10ed7dcba01b
+
+struct __type_85ce10ed7dcba01b {
+    ZirModule** data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
 uint8_t* compiler_load_ToolchainStandardDirectory(void);
 uint8_t* compiler_load_ToolchainIncludeDirectory(void);
 void ProgramsFree(ProgramSet* set);
@@ -368,6 +382,7 @@ int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* 
 
 /* Small procedures other modules inline; compiler_load.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_LOAD_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
+#include "zir_vec.h"
 #include <stdint.h>
 static inline int32_t compiler_load_ProgramsLoad_ziran_inline(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count);
 #define compiler_load_ProgramsLoad(...) compiler_load_ProgramsLoad_ziran_inline(__VA_ARGS__)

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Saved IR retains original defer registration scopes and checked statement
+  identities. Native TypeScript source export emits lexical `try`/`finally`
+  with LIFO cleanup, return evaluation before cleanup and per-iteration cleanup
+  before loop advancement, including after saved-module relocation.
 - Native TypeScript accepts nullable reference annotations on local bindings,
   preserving null checks, reassignment and ordinary borrow checking.
 - Copying records through native pointers preserves the backing lifetimes of
@@ -45,7 +49,9 @@
 - Go emission indexes local declarations and their last reads once per
   function, avoiding repeated walks of later expression trees.
 - Native TypeScript projection requests constants and enum declarations used
-  by imported native signatures, including fixed-array capacities.
+  by imported native signatures, including fixed-array capacities and enum
+  namespace activation through visible native re-exports. Native type shadowing
+  and file and package visibility apply to these requests.
 - TypeScript API and source export recognize addresses of module and
   file-private globals as non-null references, using the called procedure's
   module for imported calls. Nullable pointer values keep their nullability.

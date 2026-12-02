@@ -464,12 +464,15 @@ CopyFunction :: (target: *IR.ZirFunction, source: *IR.ZirFunction) -> bool {
     <<target = <<source
     target.stmts = null
     target.exprs = null
+    target.authored_stmts = null
     // These private arrays contain only the live nodes, not the source's
     // spare storage. Later checking/lowering can append to either array.
     target.stmt_cap = source.stmt_count
     target.expr_cap = source.expr_count
     failed := false
     target.stmts = cast(*IR.ZirStmt)CopyRecords(cast(*u8)source.stmts, source.stmt_count, size_of(IR.ZirStmt), *failed)
+    if failed { return false }
+    target.authored_stmts = cast(*IR.ZirStmt)CopyRecords(cast(*u8)source.authored_stmts, source.authored_count, size_of(IR.ZirStmt), *failed)
     if failed { return false }
     target.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*u8)source.exprs, source.expr_count, size_of(IR.ZirExpr), *failed)
     return !failed

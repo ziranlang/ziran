@@ -176,6 +176,7 @@ enum {
     ZIR_STMT_UNUSED = 14,
     ZIR_STMT_UNREACHABLE = 15,
     ZIR_STMT_IF_CASE = 16,
+    ZIR_STMT_CASE_THROUGH = 17,
 };
 
 enum {
@@ -274,6 +275,10 @@ union ZirStmtNames {
 
 struct ZirStmt {
     ZirStmtKind kind;
+    int32_t authored_id;
+    int32_t authored_part;
+    int32_t authored_step;
+    ZirStmtKind cleanup_kind;
     int32_t is_using;
     int32_t is_parallel;
     int32_t is_gpu;
@@ -368,6 +373,10 @@ struct ZirFunction {
     char extern_symbol[128];
     char extern_library[1024];
     ZirSourceSpan span;
+    ZirStmt* authored_stmts;
+    int32_t authored_count;
+    int32_t authored_origin;
+    int32_t authored_next_part;
     ZirStmt* stmts;
     int32_t stmt_count;
     int32_t stmt_cap;

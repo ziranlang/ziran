@@ -31,6 +31,7 @@ ZirStmtKind :: enum s32 #c "ZIR_STMT_" {
     UNUSED
     UNREACHABLE
     IF_CASE
+    CASE_THROUGH  // authored-only arm fallthrough; consumed by checked lowering
 }
 
 ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
@@ -137,6 +138,12 @@ ZirStmtNames :: union {
 
 ZirStmt :: struct {
     kind: ZirStmtKind
+    // Authored identity survives lowering and cleanup copies. Zero means generated
+    // without an authored counterpart; part identifies a lowered loop operation.
+    authored_id: s32
+    authored_part: s32
+    authored_step: s32  // source loop identity for generated advance operations
+    cleanup_kind: ZirStmtKind  // authored DEFER: EXPR/ASSIGN, UNKNOWN for a block
     is_using: s32  // template namespace activation; lowered in checked bodies
     is_parallel: s32  // `#parallel for` region; serial lowering, checked rules
     is_gpu: s32  // `#parallel_gpu for` region; pointers rejected pre-offload
@@ -225,6 +232,13 @@ ZirFunction :: struct {
     extern_symbol: [ZIR_NAME_MAX]u8 #c "char"  // stripped C symbol for c.* externs
     extern_library: [ZIR_PATH_MAX]u8 #c "char"  // authored native #system_library target
     span: ZirSourceSpan
+    // Normalized authored lexical body, retained before cleanup expansion.
+    // Expressions/types are obtained from checked stmts with the same identity;
+    // this body is never executed or parsed as unchecked source on export.
+    authored_stmts: *ZirStmt
+    authored_count: s32
+    authored_origin: s32  // in-memory loop-lowering builder state
+    authored_next_part: s32
     stmts: *ZirStmt
     stmt_count: s32
     stmt_cap: s32

@@ -5,6 +5,7 @@ Packages :: #import "compiler_package_resolve"
 Check :: #import "compiler_check_types"
 Serial :: #import "compiler_zir_serial"
 Converted :: #import, file "compiler_converted_sources.zi";
+using Vectors :: #import "std/vec"
 
 Messages :: #import "compiler_context_types"
 #import "compiler_foreign"
@@ -465,6 +466,24 @@ TypeScriptModuleBoundary :: (path: *u8, root: *u8, end: s64) -> *IR.ZirProgram {
     return program
 }
 
+#scope_file
+typescript_storage_push :: (modules: *Vec(*IR.ZirModule), target: *IR.ZirModule) {
+    for index: 0..modules.count - 1 { if (<<modules)[index] == target { return } }
+    if !VecPush(<<modules, target) { DiagnosticOutOfMemory(); ExitProcess(1); unreachable }
+}
+
+typescript_storage_declared :: (module: *IR.ZirModule, name: string, local: bool) -> bool {
+    for index: 0..module.type_count - 1 {
+        candidate := *module.types[index]
+        if IR.CText(*candidate.name[0]) != name { continue }
+        if candidate.is_file_private != 0 &&
+           (!local || (module.lookup_path[0] != 0 &&
+            IR.CText(*module.lookup_path[0]) != IR.CText(SpanPath(candidate.span)))) { continue }
+        return true
+    }
+    return false
+}
+
 #scope_export
 #program_export "RequireTypeScriptStorageType"
 RequireTypeScriptStorageType :: (module: *IR.ZirModule, type_name: *u8) {
@@ -472,24 +491,52 @@ RequireTypeScriptStorageType :: (module: *IR.ZirModule, type_name: *u8) {
     if request == null || module == null { return }
     spelling := IR.CText(type_name)
     alias_end: s64 = 0
+    name_end := spelling.count
     for index: 0..spelling.count - 1 {
-        if spelling[index] == #char "." { alias_end = index; break }
-        if spelling[index] == #char "(" { break }
+        if spelling[index] == #char "." && alias_end == 0 { alias_end = index }
+        if spelling[index] == #char "(" { name_end = index; break }
     }
+    name := spelling[:name_end]
+    if alias_end > 0 { name = spelling[alias_end + 1:name_end] }
+    if alias_end == 0 && typescript_storage_declared(module, name, true) { return }
+    // Match ordinary type lookup: local imports enter the search, then only
+    // visible `using` re-exports cross further module boundaries. A native
+    // declaration shadows re-exports even when it is inaccessible to the user.
+    modules: Vec(*IR.ZirModule)
+    defer VecFree(modules)
+    if alias_end == 0 { typescript_storage_push(*modules, module) }
     for index: 0..module.import_count - 1 {
         item := *module.imports[index]
         target := item.resolved_module
-        if target == null || target.type_count != 0 { continue }
+        if target == null || (item.is_file_private != 0 && module.lookup_path[0] != 0 &&
+            IR.CText(*module.lookup_path[0]) != IR.CText(SpanPath(item.span))) { continue }
         if alias_end > 0 {
             if item.kind != IR.ZirImportKind.MODULE || IR.CText(*item.name[0]) != spelling[:alias_end] { continue }
         } else if item.kind != IR.ZirImportKind.OPEN && (item.kind != IR.ZirImportKind.MODULE || item.is_using == 0) { continue }
-        source := SpanPath(target.span)
-        if PathIsAbsolute(source) == 0 || TypeScriptSourceEnd(IR.CText(source)) < 0 || strchr(source, 10) != null || strchr(source, 13) != null { continue }
-        file := CompilerFopen(request, ParserCString("ab"))
-        if file == null { return }
-        unused fputs(source, file)
-        unused fputs(ParserCString("\n"), file)
-        unused fclose(file)
+        typescript_storage_push(*modules, target)
+    }
+    cursor: s64 = ifx alias_end == 0 then 1 else 0
+    while cursor < modules.count {
+        scope := modules[cursor]
+        cursor += 1
+        if typescript_storage_declared(scope, name, false) { continue }
+        source := SpanPath(scope.span)
+        if scope.type_count == 0 && PathIsAbsolute(source) != 0 &&
+           TypeScriptSourceEnd(IR.CText(source)) >= 0 && strchr(source, 10) == null && strchr(source, 13) == null {
+            file := CompilerFopen(request, ParserCString("ab"))
+            if file == null { return }
+            unused fputs(source, file)
+            unused fputs(ParserCString("\n"), file)
+            unused fclose(file)
+            continue
+        }
+        for index: 0..scope.import_count - 1 {
+            item := *scope.imports[index]
+            if item.resolved_module == null || item.is_using == 0 ||
+               !IR.PackageVisible(module, scope, item.is_public, item.is_package_private, item.is_file_private) ||
+               (item.kind != IR.ZirImportKind.OPEN && item.kind != IR.ZirImportKind.MODULE) { continue }
+            typescript_storage_push(*modules, item.resolved_module)
+        }
     }
 }
 

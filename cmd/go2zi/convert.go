@@ -98,6 +98,7 @@ type converter struct {
 	entry              types.Object
 	err                error
 	native             bool
+	namedResults       []*types.Var
 	resultType         types.Type
 	sizes              types.Sizes
 }

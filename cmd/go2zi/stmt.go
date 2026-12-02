@@ -271,11 +271,8 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		c.fail(d, "procedure %s needs unsupported Go variadics, type parameters, results, initializer, or native linkage", d.Name.Name)
 		return
 	}
-	for i := 0; i < sig.Results().Len(); i++ {
-		if sig.Results().At(i).Name() != "" {
-			c.fail(d, "named Go results require a checked return lowering")
-			return
-		}
+	if !c.managedNamedResultsCheck(sig, d.Body) {
+		return
 	}
 	var params []string
 	if c.managed != nil {
@@ -359,6 +356,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	}
 	writeLine(out, 0, start+" {")
 	c.resultType = nil
+	c.namedResults = nil
 	if sig.Results().Len() > 1 {
 		c.resultType = sig.Results()
 	}
@@ -388,6 +386,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 			c.managedHeapBind(obj, c.ref(obj), &body, 1)
 		}
 
+		c.managedNamedResultsBegin(sig, d, &body)
 		c.block(d.Body.List, &body, 1, nil)
 		writeLine(out, 1, "if __go_execution."+frame.name+" < 0 {")
 		writeLine(out, 2, fmt.Sprintf("layout := GoLayoutBegin(*__go_execution.gc.registry, %d * cast(s64)size_of(usize), cast(s64)size_of(usize))", frame.slots))
@@ -403,6 +402,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		c.managed.frame = nil
 	}
 	c.resultType = nil
+	c.namedResults = nil
 	writeLine(out, 0, "}\n")
 	if c.managed != nil && obj == c.entry {
 		if sig.Params().Len() != 0 || sig.Results().Len() == 1 && !entryScalar(sig.Results().At(0).Type()) {
@@ -965,6 +965,9 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		}
 		line(text + ";")
 	case *ast.ReturnStmt:
+		if c.managedNamedResultsReturn(s, out, depth) {
+			return
+		}
 		if c.managedResultsReturn(s, out, depth) {
 			return
 		}

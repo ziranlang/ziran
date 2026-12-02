@@ -55,7 +55,7 @@ The backend drivers share the frontend and checked IR. `make install-user`
 installs those tools. The standalone `go2zi` tool converts a Go package into
 editable `.zi` source.
 
-Native Go conversion supports function values with zero or one unnamed result,
+Native Go conversion supports function values with zero or one result,
 including returned, copied, nested and recursive closures. Captures share
 collector-traced variable cells. Bound method values preserve value receiver
 snapshots or pointer receiver identity; captured and address-taken range
@@ -101,16 +101,21 @@ The runtime follows Go's comparison order and stable-sort behavior. A nil
 comparator panics only if the sort invokes it; empty and single-element slices
 make no comparator calls.
 
-Native Go functions and concrete methods support several unnamed results with
+Native Go functions and concrete methods support named and unnamed results with
 checked packet identities shared across converted files. Results are evaluated
 and rooted in order before transfer; record and array payloads use traced private
 copies. Parallel `:=`, `=` and `var` bindings save all values before writing their
 targets. Forwarded returns and tuple argument lists use the same checked
 conversions, including calls through supported function values and interface
-methods. Map assignment targets and named results remain unsupported.
+methods. Named results start at their Go zero values; bare returns read those
+variables, and explicit returns evaluate every operand before assigning the
+results. Addressed or captured results keep traced variable cells. Map
+assignment targets remain unsupported.
 
-Generic, variadic and multiple-result closure calls, named closure results,
-and captured three-clause loop initializer variables remain unsupported and report a diagnostic at the Go source. Ordinary Go library
+Named procedures and single-result closures with `defer` reject until the
+checked return epilogue can preserve deferred result mutations. Named results
+in generated Go also reject rather than claiming exporter parity.
+Generic, variadic and multiple-result closure calls, and captured three-clause loop initializer variables remain unsupported and report a diagnostic at the Go source. Ordinary Go library
 exports over managed code report `go2zi.managed_export`: native bindings need
 an explicit caller-owned execution session, and returned managed values must
 remain within that session's lifetime. The session binding adapter is not yet

@@ -82,6 +82,13 @@ append/copy/clear and Clip/Grow, with Go 1.27 allocator growth capacities and
 portable bounds panics. Zero-size elements and unchecked foreign or mixed
 native/generated slice/interface boundaries reject before publication.
 
+Native Go procedures and concrete methods support named result variables,
+including zero initialization, bare/explicit returns, tuple forwarding,
+blank results and traced captured/addressed result cells. Single-result
+closures share the same storage semantics. Named results with defer and
+named results in generated Go remain unsupported; general multiple-result
+function values remain outside the checked invocation ABI.
+
 Single-threaded `sync.Once.Do` and `sync.OnceValue` preserve one-time execution,
 zero-state copies and traced cached identities through the portable runtime.
 Initializer panics retain Go 1.27's `[recovered, repanicked]` annotation

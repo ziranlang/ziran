@@ -59,7 +59,7 @@ func (c *converter) discoverManaged() {
 				}
 			}
 			if decl, ok := n.(*ast.FuncDecl); ok {
-				if fn, ok := c.object(decl.Name).(*types.Func); ok && fn.Type().(*types.Signature).Results().Len() > 1 {
+				if fn, ok := c.object(decl.Name).(*types.Func); ok && (fn.Type().(*types.Signature).Results().Len() > 1 || hasNamedResults(fn.Type().(*types.Signature))) {
 					c.managed = &managedConversion{}
 				}
 			}

@@ -2256,6 +2256,9 @@ reading the buffer after an unchecked `fgets` keeps
 A complete `struct` from a system header that the unit names, such as
 `struct tm`, converts to a `c2zi_record_` record with the header's fields, and
 `gmtime`, `localtime`, `mktime` and `asctime` convert as C calls on it.
+A system typedef of an anonymous struct that the unit names, such as `div_t`,
+`ldiv_t` and `lldiv_t`, converts the same way, so `div`, `ldiv` and `lldiv`
+return it by value; `getenv`, `rand` and `srand` convert as C calls.
 A `memcpy`, `memmove` or `memset` whose constant length covers a whole local,
 or a whole field of a record local, initializes it. Record locals are tracked
 per field: element writes to array fields, reads of a union through another
@@ -2274,7 +2277,8 @@ An array's address stored in a constant-index element of a local array of
 pointers, as in `e[0] = d`, is tracked like a pointer local, so `*(e[0][1])`
 reads `d[1]`; copying, passing or overwriting that holder array ends the proof.
 A `for (int i = A; i < B; i++)` loop with constants `A < B`, no jumps and an
-unchanged counter runs its body at least once for these proofs. Record fields
+unchanged counter runs its body at least once for these proofs, also with a
+counter assigned in the loop header (`for (i = A; ...)`) and for scalar locals. Record fields
 track the bytes written from their start, through constant-index elements and
 such loops, and inside a loop body `a[i]` reads after an earlier `a[i]` write
 in the same body. A `const` global definition with external linkage converts
@@ -2541,8 +2545,10 @@ continue to call those packages directly. C ABI calls need `CGO_ENABLED=1`
 and a C compiler. `LDFLAGS` and `LDLIBS` are preserved in the cgo preamble.
 By-value record parameters can contain scalars, enums, pointers and C procedure
 values. Generated adapters pass their fields separately through cgo and
-reconstruct the native record in C. Record results, nested records, arrays and
-slice parameters require scalar or pointer bindings. C variadic calls with
+reconstruct the native record in C. By-value record results with scalar and
+pointer fields return through a C struct with the same field sequence, checked
+for equal size and copied into the Go record; go2zi recovers these adapters.
+Nested records, arrays and slice parameters require scalar or pointer bindings. C variadic calls with
 scalar, pointer and C procedure arguments generate fixed cgo adapters for
 their checked argument types; the C wrapper applies native default argument
 promotions.

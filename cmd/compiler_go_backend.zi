@@ -3031,7 +3031,22 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                 }
             }
             fputs(CStr("\"\n"), out)
-            go_c_type(ctx, *((binding).ret)[0], 0, *(type)[0], size_of([256]u8), (module).span)
+            result_record := ifx binding.c_header[0] == 0 then go_c_record(ctx, *binding.ret[0]) else null
+            if result_record != null {
+                fprintf(out, CStr("typedef struct {\n"))
+                offset: usize = 0
+                field: IR.ZirTypeField
+                index: s32 = 0
+                while TypeNextField(result_record, *offset, *field) == 1 {
+                    go_c_type(ctx, *field.type[0], 0, *type[0], cast(usize)type.count, result_record.span)
+                    fprintf(out, CStr("    %s f%d;\n"), *type[0], index)
+                    index += 1
+                }
+                fprintf(out, CStr("} zirRet_%s_%s;\n"), *ctx.g_guard[0], *binding.source[0])
+                snprintf(*type[0], cast(usize)type.count, CStr("zirRet_%s_%s"), *ctx.g_guard[0], *binding.source[0])
+            } else {
+                go_c_type(ctx, *((binding).ret)[0], 0, *(type)[0], size_of([256]u8), (module).span)
+            }
             if binding.is_data != 0 {
                 fprintf(out, CStr("extern %s zirNative_%s_%s __asm__(ZIR_C_ASM_NAME(\"%s\"));\n"), *type[0], *ctx.g_guard[0], *binding.source[0], *binding.c_symbol[0])
                 fprintf(out, CStr("static %s zirCall_%s_%s(void) { return zirNative_%s_%s; }\n"), *type[0], *ctx.g_guard[0], *binding.source[0], *ctx.g_guard[0], *binding.source[0])
@@ -3059,7 +3074,11 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
             // checked binding its own entry even when modules describe the
             // same native pointer with different compatible pointee types.
             {
-                go_c_type(ctx, *binding.ret[0], 0, *type[0], cast(usize)type.count, module.span)
+                if result_record != null {
+                    snprintf(*type[0], cast(usize)type.count, CStr("zirRet_%s_%s"), *ctx.g_guard[0], *binding.source[0])
+                } else {
+                    go_c_type(ctx, *binding.ret[0], 0, *type[0], cast(usize)type.count, module.span)
+                }
                 fprintf(out, CStr("static %s zirCall_%s_%s("), *type[0], *ctx.g_guard[0], *binding.source[0])
                 count: s32 = 0
                 for p: 0..binding.pcount - 1 {
@@ -3081,7 +3100,9 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                     }
                 }
                 if count == 0 { fputs(CStr("void"), out) }
-                if strcmp(*binding.ret[0], CStr("void")) != 0 {
+                if result_record != null {
+                    fprintf(out, CStr(") { zirRet_%s_%s zirOut; __auto_type zirResult = "), *ctx.g_guard[0], *binding.source[0])
+                } else if strcmp(*binding.ret[0], CStr("void")) != 0 {
                     go_c_type(ctx, *binding.ret[0], 0, *type[0], cast(usize)type.count, module.span)
                     fprintf(out, CStr(") { return (%s)"), *type[0])
                 } else {
@@ -3120,7 +3141,12 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                     }
                     fputs(CStr("}"), out)
                 }
-                fputs(CStr("); }\n"), out)
+                if result_record != null {
+                    fputs(CStr("); _Static_assert(sizeof(zirResult) == sizeof(zirOut), \"C record result layout\"); "), out)
+                    fputs(CStr("__builtin_memcpy(&zirOut, &zirResult, sizeof(zirOut)); return zirOut; }\n"), out)
+                } else {
+                    fputs(CStr("); }\n"), out)
+                }
             }
             i += 1
         }
@@ -3325,7 +3351,25 @@ emit_go_c_adapters :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                 }
             }
             fputs(CStr(")\n"), out)
-            if (strcmp(*((binding).ret)[0], CStr("void")) != 0) {
+            returned := ifx binding.c_header[0] == 0 then go_c_record(ctx, *binding.ret[0]) else null
+            if returned != null {
+                require_go_type(ctx, *binding.ret[0], *type[0], cast(usize)type.count, module.span)
+                fprintf(out, CStr("\treturn %s{"), *type[0])
+                offset: usize = 0
+                field: IR.ZirTypeField
+                index: s32 = 0
+                while TypeNextField(returned, *offset, *field) == 1 {
+                    field_name: [256]u8
+                    field_type: [256]u8
+                    go_field_ident(*field.name[0], *field_name[0], cast(usize)field_name.count)
+                    require_go_type(ctx, *field.type[0], *field_type[0], cast(usize)field_type.count, returned.span)
+                    pointer := field.type[0] == #char "*"
+                    fprintf(out, CStr("%s%s: (%s)(%sresult.f%d%s)"), ifx index != 0 then CStr(", ") else CStr(""), *field_name[0], *field_type[0],
+                            ifx pointer then CStr("unsafe.Pointer(") else CStr(""), index, ifx pointer then CStr(")") else CStr(""))
+                    index += 1
+                }
+                fputs(CStr("}\n"), out)
+            } else if (strcmp(*((binding).ret)[0], CStr("void")) != 0) {
                 require_go_type(ctx, *((binding).ret)[0], *(type)[0], size_of([256]u8), (module).span)
                 fprintf(out, CStr("\treturn (%s)(%sresult%s)\n"), *(type)[0], (ifx (((binding).ret)[0] == #char "*") then CStr("unsafe.Pointer(") else CStr("")), (ifx (((binding).ret)[0] == #char "*") then CStr(")") else CStr("")))
             }

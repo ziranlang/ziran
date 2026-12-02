@@ -18,6 +18,8 @@ const cForeignPreamble = "#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#inc
 var cForeignStatic = regexp.MustCompile(`^static ([A-Za-z_][A-Za-z0-9_]*\**) zirCall_([A-Za-z0-9_]+)\(([^\n]*)\) \{ (?:return \([^\n()]+\))?([A-Za-z_][A-Za-z0-9_]*)\(([^\n;]*)\); \}\n`)
 var cForeignExtern = regexp.MustCompile(`^extern ([A-Za-z_][A-Za-z0-9_]*\**) zirNative_([A-Za-z0-9_]+)\(([^\n]*)\) __asm__\(ZIR_C_ASM_NAME\("([A-Za-z_][A-Za-z0-9_]*)"\)\);\n`)
 var cForeignData = regexp.MustCompile(`^extern ([A-Za-z_][A-Za-z0-9_]*\**) zirNative_([A-Za-z0-9_]+) __asm__\(ZIR_C_ASM_NAME\("([A-Za-z_][A-Za-z0-9_]*)"\)\);\nstatic ([A-Za-z_][A-Za-z0-9_]*\**) zirCall_([A-Za-z0-9_]+)\(void\) \{ return zirNative_([A-Za-z0-9_]+); \}\n`)
+var cForeignResultRecord = regexp.MustCompile(`^typedef struct \{\n((?:    [A-Za-z_][A-Za-z0-9_]*\** f[0-9]+;\n)+)\} zirRet_([A-Za-z0-9_]+);\n`)
+var cForeignRecordStatic = regexp.MustCompile(`^static zirRet_([A-Za-z0-9_]+) zirCall_([A-Za-z0-9_]+)\(([^\n]*)\) \{ zirRet_([A-Za-z0-9_]+) zirOut; __auto_type zirResult = ([A-Za-z_][A-Za-z0-9_]*)\(([^\n;]*)\); _Static_assert\(sizeof\(zirResult\) == sizeof\(zirOut\), "C record result layout"\); __builtin_memcpy\(&zirOut, &zirResult, sizeof\(zirOut\)\); return zirOut; \}\n`)
 var cForeignLibrary = regexp.MustCompile(`^#define ZIR_C_LIBRARY_([A-Za-z0-9_]+) ("(?:[^"\\\r\n]|\\[0-7]{3})*")\n`)
 var cVarSpecialization = regexp.MustCompile(`^(.*)__zir_cvar_[0-9]+_[0-9]+$`)
 
@@ -30,6 +32,7 @@ type cForeignBinding struct {
 	data                          bool
 	base                          *cForeignBinding
 	records                       map[int]ast.Expr
+	resultFields                  []*ast.Field
 }
 
 func cABIType(typ string, goSyntax bool) string {
@@ -67,6 +70,26 @@ func cRecordPointer(typ string, expr ast.Expr, structs map[string]bool) bool {
 	}
 	name, ok := star.X.(*ast.Ident)
 	return ok && structs[name.Name]
+}
+
+func cPackageStructTypes(files []*ast.File) map[string]*ast.StructType {
+	structs := make(map[string]*ast.StructType)
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				if typeSpec, ok := spec.(*ast.TypeSpec); ok {
+					if record, ok := typeSpec.Type.(*ast.StructType); ok {
+						structs[typeSpec.Name.Name] = record
+					}
+				}
+			}
+		}
+	}
+	return structs
 }
 
 func cPackageStructs(files []*ast.File) map[string]bool {
@@ -164,7 +187,18 @@ func (f *cForeignBinding) goText(c *converter) string {
 		result = "result := "
 	}
 	fmt.Fprintf(&out, "%sC.zirCall_%s_%s(%s)\n", result, f.guard, f.source, strings.Join(args, ", "))
-	if f.result != "void" {
+	if f.resultFields != nil {
+		var fields []string
+		for index, field := range f.resultFields {
+			goType := sourceNode(c.fset, field.Type)
+			value := fmt.Sprintf("result.f%d", index)
+			if strings.HasPrefix(goType, "*") || goType == "unsafe.Pointer" {
+				value = "unsafe.Pointer(" + value + ")"
+			}
+			fields = append(fields, field.Names[0].Name+": ("+goType+")("+value+")")
+		}
+		fmt.Fprintf(&out, "return %s{%s}\n", sourceNode(c.fset, f.fn.Type.Results.List[0].Type), strings.Join(fields, ", "))
+	} else if f.result != "void" {
 		value := "result"
 		if strings.HasSuffix(f.result, "*") {
 			value = "unsafe.Pointer(result)"
@@ -177,6 +211,7 @@ func (f *cForeignBinding) goText(c *converter) string {
 func (c *converter) prepareCForeigns(files []*ast.File) error {
 	c.cForeigns = make(map[*ast.FuncDecl]*cForeignBinding)
 	structs := cPackageStructs(files)
+	structTypes := cPackageStructTypes(files)
 	for _, file := range files {
 		if c.cCallbacks != nil && c.cCallbacks.files[file] {
 			continue
@@ -221,6 +256,7 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 		libraries := make(map[string]string)
 		usedLibraries := make(map[string]bool)
 		variadic := make(map[string]bool)
+		resultRecords := make(map[string][]string)
 		for strings.TrimSpace(preamble) != "" {
 			consumed := false
 			if c.cCallbacks != nil {
@@ -249,6 +285,22 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 					return c.unsupported(file, "unsupported exported C ABI library")
 				}
 				libraries[match[1]] = library
+				preamble = strings.TrimPrefix(preamble, match[0])
+				continue
+			}
+			if match := cForeignResultRecord.FindStringSubmatch(preamble); match != nil {
+				if resultRecords[match[2]] != nil {
+					return c.unsupported(file, "duplicate exported C ABI record result")
+				}
+				var fieldTypes []string
+				for index, line := range strings.Split(strings.TrimSuffix(match[1], "\n"), "\n") {
+					typ, ok := strings.CutSuffix(strings.TrimPrefix(line, "    "), fmt.Sprintf(" f%d;", index))
+					if !ok || cABIType(typ, false) == "" {
+						return c.unsupported(file, "unsupported exported C ABI record result field")
+					}
+					fieldTypes = append(fieldTypes, typ)
+				}
+				resultRecords[match[2]] = fieldTypes
 				preamble = strings.TrimPrefix(preamble, match[0])
 				continue
 			}
@@ -291,6 +343,14 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				continue
 			}
 			match := cForeignStatic.FindStringSubmatch(preamble)
+			recordResult := false
+			if record := cForeignRecordStatic.FindStringSubmatch(preamble); record != nil {
+				if record[1] != record[2] || record[4] != record[2] || resultRecords[record[2]] == nil {
+					return c.unsupported(file, "unrecognized exported C ABI record result adapter")
+				}
+				match = []string{record[0], "zirRet_" + record[1], record[2], record[3], record[5], record[6]}
+				recordResult = true
+			}
 			if match == nil || !strings.HasPrefix(match[2], guard+"_") || libraries[match[2]] == "" {
 				return c.unsupported(file, "unrecognized exported C ABI declaration")
 			}
@@ -311,7 +371,7 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				}
 				binding.symbol = symbols[match[2]]
 			}
-			if c.cForeignABIType(binding.result, false) == "" {
+			if !recordResult && c.cForeignABIType(binding.result, false) == "" {
 				return c.unsupported(fn, "unsupported exported C ABI result")
 			}
 			results := 0
@@ -319,6 +379,27 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				results = len(fn.Type.Results.List)
 			}
 			binding.records = make(map[int]ast.Expr)
+			if recordResult {
+				if results != 1 || len(fn.Type.Results.List[0].Names) != 0 {
+					return c.unsupported(fn, "C ABI record result shape differs from Go adapter")
+				}
+				name, ok := fn.Type.Results.List[0].Type.(*ast.Ident)
+				record := structTypes[""]
+				if ok {
+					record = structTypes[name.Name]
+				}
+				fieldTypes := resultRecords[match[2]]
+				if record == nil || record.Fields == nil || len(record.Fields.List) != len(fieldTypes) {
+					return c.unsupported(fn, "C ABI record result differs from Go struct")
+				}
+				for index, field := range record.Fields.List {
+					if len(field.Names) != 1 || sourceNode(c.fset, field.Type) != cABIGoType(fieldTypes[index]) {
+						return c.unsupported(fn, "C ABI record result field differs from Go struct")
+					}
+				}
+				binding.records[-1] = fn.Type.Results.List[0].Type
+				binding.resultFields = record.Fields.List
+			}
 			if results == 1 && len(fn.Type.Results.List[0].Names) == 0 && cRecordPointer(binding.result, fn.Type.Results.List[0].Type, structs) {
 				binding.records[-1] = fn.Type.Results.List[0].Type
 			}
@@ -374,6 +455,10 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				prefix = "return (" + binding.result + ")"
 			}
 			expected := "static " + binding.result + " zirCall_" + guard + "_" + source + "(" + match[3] + ") { " + prefix + match[4] + "(" + match[5] + "); }\n"
+			if recordResult {
+				expected = "static " + binding.result + " zirCall_" + guard + "_" + source + "(" + match[3] + ") { " + binding.result + " zirOut; __auto_type zirResult = " +
+					match[4] + "(" + match[5] + "); _Static_assert(sizeof(zirResult) == sizeof(zirOut), \"C record result layout\"); __builtin_memcpy(&zirOut, &zirResult, sizeof(zirOut)); return zirOut; }\n"
+			}
 			if expected != match[0] || !c.callbackFunctionMatches(fn, binding.goText(c)) {
 				return c.unsupported(fn, "unrecognized exported C ABI adapter")
 			}

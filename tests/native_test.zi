@@ -83,8 +83,9 @@ NativeStart :: (argc: s32, argv: **u8, prefix: string) -> NativeTest {
         result.failed = true
         return result
     }
-    removals: [5]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "GDK_DISPLAY"]
+    removals: [4]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "GDK_DISPLAY"]
     for name: removals { VecPush(result.environment, name) }
+    VecPush(result.environment, "DBUS_SESSION_BUS_ADDRESS=disabled:")
     VecPush(result.environment, "HARMONY_DESKTOP_RECOVERY=0")
     VecPush(result.environment, "YUE_DESKTOP_RECOVERY=0")
     return result

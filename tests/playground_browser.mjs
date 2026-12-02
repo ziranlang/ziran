@@ -14,7 +14,7 @@ const environment = {...process.env};
 delete environment.DISPLAY;
 delete environment.WAYLAND_DISPLAY;
 delete environment.XAUTHORITY;
-delete environment.DBUS_SESSION_BUS_ADDRESS;
+environment.DBUS_SESSION_BUS_ADDRESS = 'disabled:';
 environment.YUE_DESKTOP_RECOVERY = '0';
 environment.HARMONY_DESKTOP_RECOVERY = '0';
 const server = http.createServer(async (request, response) => {

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Converted Go pointer dereferences, field selections, value receivers and array
+  indexes emit Go nil/bounds panics across targets. Assignments preserve final
+  store checks, nil pointer methods remain callable, and typed nil pointer
+  conversions export compilable Go.
+- `go2zi --tags` follows Go build-tag parsing, including quoted whitespace
+  lists, and preserves the exact selection for dependency and embed queries.
+- Native Go conversion embeds checked string and byte-slice asset data, with
+  Go pattern selection, independent mutable slices and package initialization
+  order. `embed.FS` remains explicitly unsupported pending filesystem APIs.
+- Go directory conversion ignores native assembly excluded by the selected
+  build profile and Go's ignored-file rules; selected assembly stays rejected.
 - c2zi reads character-pointer casts of a `u8` slice's data as the same bytes
   and converts zi2c's `StringView` over such a slice back to `TextView`, binds
   POSIX `write` with `ssize_t` as a pointer-sized signed integer, and treats

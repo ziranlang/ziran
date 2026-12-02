@@ -130,6 +130,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	fs := osvfs.FS()
 	var imports nativeImportTable
 	var preludeRoots []tspath.RootedFilePath
+	var preludeRoot string
 	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
 		return frontendError{code: "ts2zi.native.api", message: "use API discovery or supply native declarations"}
 	}
@@ -146,6 +147,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		if err != nil {
 			return err
 		}
+		preludeRoot = base
 		fs, sources, preludeRoots, err = withPreludeRoots(base, fs, sources)
 		if err != nil {
 			return err
@@ -175,7 +177,24 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		}
 		defer os.RemoveAll(directory)
 		var projected string
-		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, cliNativeDiscovery(ctx, apiTool, native), preludeSeeds(preludeRoots, fs, native.modulePaths))
+		host := cliNativeDiscovery(ctx, apiTool, native)
+		seeded := preludeSeeds(preludeRoots, fs, native.modulePaths)
+		if len(preludeRoots) != 0 {
+			for _, name := range preludeModuleNames() {
+				key := discoveredImport{source: preludeRoots[0], name: name}
+				if seeded[key] != "" || !strings.HasPrefix(name, "std/") {
+					continue
+				}
+				path, err := host.resolve(key, preludeRoot)
+				if err != nil {
+					return err
+				}
+				if path == "" {
+					return frontendError{code: "ts2zi.std", message: "standard library module " + name + " not found; set ZIRAN_STD"}
+				}
+			}
+		}
+		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, host, seeded)
 		if err != nil {
 			return err
 		}

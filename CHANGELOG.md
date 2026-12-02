@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native Go 1.26 `new(value)` evaluates the operand once and initializes traced
+  storage from its checked value, preserving default types and shallow copies.
+- `libziran.a` is built from fat LTO objects that carry machine code next to
+  their LTO IR, so programs that link it with `-fno-lto` skip link-time code
+  generation and clang can link it; links with LTO behave as before. The check
+  suite links its hosts that way and uses about a third less CPU.
+- Android's `std/file_tree` selects its `stat` field offsets from
+  `--target-cpu` as well as the C architecture define.
 - Native Go JSONv2 supports checked field resolution, the core marshal/unmarshal
   and token-stream APIs, ordered options, native reader/writer dispatch,
   base64 bytes and `MarshalJSONTo`/`UnmarshalJSONFrom` methods on all execution

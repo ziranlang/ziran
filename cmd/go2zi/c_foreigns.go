@@ -346,7 +346,7 @@ func (c *converter) prepareCForeigns(files []*ast.File) error {
 				binding.params = append(binding.params, typ)
 				arg := fmt.Sprintf("a%d", i)
 				if cb := c.cForeignCallback(typ); cb != nil && !strings.HasPrefix(match[4], "zirNative_") {
-					arg = "(" + callbackScalar(cb.result, false) + " (*)())(void *)" + arg
+					arg = "(void *)" + arg
 				}
 				args = append(args, arg)
 			}

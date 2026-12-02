@@ -8701,10 +8701,8 @@ compiler_go_backend_emit_go_c_preamble(GoLowerState* ctx, void* out, ZirModule* 
                                 ZirModule* callback_owner = (void *)0;
                                 ZirType* callback_slot = compiler_go_backend_go_callback_slot(ctx->type_scope, (binding->parameters->items[p]).type, &(callback_owner));
                                 if (callback_slot != ((void *)0)) {
-                                    uint8_t callback_result[256] = {0};
-                                    compiler_go_backend_go_c_type(ctx, &(callback_slot->procedure_return_type[0]), 0, &(callback_result[0]), 256, callback_slot->span);
                                     void* value_186 = out;
-                                    String value_187 = StringLiteral("%s(%s (*)())(void *)a%d");
+                                    String value_187 = StringLiteral("%s(void *)a%d");
                                     uint8_t* value_188 = (void *)0;
                                     {
                                         String value_190 = value_187;
@@ -8728,7 +8726,7 @@ compiler_go_backend_emit_go_c_preamble(GoLowerState* ctx, void* out, ZirModule* 
                                         }
                                         value_191 = value_197;
                                     }
-                                    zir_foreign_compiler_go_backend__fprintf(value_186, value_188, value_191, &(callback_result[0]), p);
+                                    zir_foreign_compiler_go_backend__fprintf(value_186, value_188, value_191, p);
                                     if (p == range_last_188) {
                                         break;
                                     }

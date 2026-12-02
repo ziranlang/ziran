@@ -2403,7 +2403,7 @@ rebuild_conversion_layout :: (fn: *IR.ZirFunction) -> s32 {
         s: s32 = 0
         while check_loop_192 := (s < (fn).stmt_count) {
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-            if (!(rebuild_postorder(fn, (st).expr_root, out, *(count), remap) != 0) || !(rebuild_postorder(fn, (st).lhs_root, out, *(count), remap) != 0)) {
+            if (!(rebuild_postorder(fn, (st).expr_root, out, *(count), remap) != 0) || !(rebuild_postorder(fn, (st).lhs_root, out, *(count), remap) != 0) || rebuild_postorder(fn, st.declared_type_root, out, *count, remap) == 0) {
                 CompilerFree(cast(*void)(out))
                 CompilerFree(cast(*void)(remap))
                 return 0
@@ -2420,6 +2420,9 @@ rebuild_conversion_layout :: (fn: *IR.ZirFunction) -> s32 {
             }
             if ((st).lhs_root >= 0) {
                 (st).lhs_root = (remap)[(st).lhs_root]
+            }
+            if st.declared_type_root >= 0 {
+                st.declared_type_root = remap[st.declared_type_root]
             }
             CheckPost0(*(s))
         }

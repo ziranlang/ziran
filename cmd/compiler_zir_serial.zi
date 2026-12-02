@@ -8,7 +8,7 @@ Check :: #import "compiler_check_types"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 77
+ZIR_FORMAT_VERSION :: 78
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -356,7 +356,8 @@ describe_statement_fields :: (input: *void, output: *Field) -> usize {
     output[15] = serial_field(input, cast(*void)*record.is_gpu, size_of(type_of(record.is_gpu)), .Integer)
     output[16] = serial_field(input, cast(*void)*record.checks, size_of(type_of(record.checks)), .Integer)
     output[17] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
-    return 18
+    output[18] = serial_field(input, cast(*void)*record.declared_type_root, size_of(type_of(record.declared_type_root)), .Integer)
+    return 19
 }
 
 
@@ -2108,6 +2109,8 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                             if ((((((((((((((((((cast(s32)((statement).kind) <= cast(s32)(0)) || (cast(s32)((statement).kind) > cast(s32)(16))) || ((cast(s32)((statement).kind) == cast(s32)(16)) && !pending_body)) || (((statement).is_else != 0) && ((statement).is_else != 1))) || (((statement).is_using != 0) && ((statement).is_using != 1))) || (((statement).is_using != 0) && ((!((function).is_template != 0) || ((cast(s32)((statement).kind) != cast(s32)(3)) && (cast(s32)((statement).kind) != cast(s32)(5)))) || !(using_path_valid(((statement).names).name, cast(s32)(cast(s32)((statement).kind) == cast(s32)(5))) != 0)))) || (((statement).is_else != 0) && (cast(s32)((statement).kind) != cast(s32)(6)))) || ((statement).loop_id < 0)) || ((statement).target_id < 0)) || (((statement).loop_id != 0) && (cast(s32)((statement).kind) != cast(s32)(7)))) || ((statement).for_form < 0)) || ((statement).for_form > 2)) || (((statement).for_form != 0) && !((statement).loop_id != 0))) || ((statement).for_step < 0)) || (((statement).for_step != 0) && (cast(s32)((statement).kind) != cast(s32)(4)))) || ((((statement).target_id != 0) && (cast(s32)((statement).kind) != cast(s32)(11))) && (cast(s32)((statement).kind) != cast(s32)(12)))) || !(reference_valid((statement).expr_root, (function).expr_count) != 0)) || !(reference_valid((statement).lhs_root, (function).expr_count) != 0)) {
                                 return 0
                             }
+                            if reference_valid(statement.declared_type_root, function.expr_count) == 0 ||
+                               statement.declared_type_root >= 0 && statement.kind != .DECL { return 0 }
                             PersistencePost3(*(s))
                         }
                     }

@@ -1998,7 +1998,7 @@ order_using_expressions :: (function: *IR.ZirFunction) -> s32 {
             s: s32 = 0
             while check_loop_62 := (s < (function).stmt_count) {
                 statement: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((function).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-                if (!(order_expression(*(order), (statement).lhs_root, 0) != 0) || !(order_expression(*(order), (statement).expr_root, 0) != 0)) {
+                if (!(order_expression(*(order), (statement).lhs_root, 0) != 0) || !(order_expression(*(order), (statement).expr_root, 0) != 0) || order_expression(*order, statement.declared_type_root, 0) == 0) {
                     break goto_failed
                 }
                 CheckPost0(*(s))
@@ -2035,6 +2035,9 @@ order_using_expressions :: (function: *IR.ZirFunction) -> s32 {
                 }
                 if ((statement).lhs_root >= 0) {
                     (statement).lhs_root = ((order).map)[(statement).lhs_root]
+                }
+                if statement.declared_type_root >= 0 {
+                    statement.declared_type_root = order.map[statement.declared_type_root]
                 }
                 CheckPost0(*(s))
             }

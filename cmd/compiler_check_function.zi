@@ -70,7 +70,6 @@ readonly_text_destination :: (c: *State.Checker, index: s32) -> s32 #foreign com
 rebuild_conversion_layout :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_rebuild_conversion_layout";
 reown_member_path :: (c: *State.Checker, index: s32) #foreign compiler "private_check_reown_member_path";
 reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_reserve_compound_constants";
-resolve_declared_type_of :: (c: *State.Checker, type: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_resolve_declared_type_of";
 results_first_type :: (c: *State.Checker, type: *u8, out: *u8, size: usize) -> *u8 #foreign compiler "private_check_results_first_type";
 scalar_case_type :: (type: *u8) -> s32 #foreign compiler "private_check_scalar_case_type";
 select_first_result :: (c: *State.Checker, index: s32) -> *u8 #foreign compiler "private_check_select_first_result";
@@ -532,13 +531,21 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                     promote_using_tree(c, (st).lhs_root)
                     promote_using_tree(c, (st).expr_root)
                 }
-                if (cast(s32)((st).kind) == 3) {
-                    declared_storage_0_value: S12Array128_u8
-                    declared_storage_0 := *declared_storage_0_value
-                    copy_text(cast(*u8)(*((declared_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (st).type)
-                    resolved: s32 = resolve_declared_type_of(c, cast(*u8)(*((declared_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (st).span)
-                    st = cast(*IR.ZirStmt)(cast(usize)(((c).fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt))
-                    (st).type = (ifx (resolved != 0) then KeepName(cast(*u8)(*((declared_storage_0[0]).items))) else CheckCString(""))
+                if st.kind == .DECL && st.declared_type_root >= 0 {
+                    saved_expected := c.expected_type
+                    c.expected_type.items[0] = 0
+                    errors := c.errors
+                    inferred := expression_type(c, st.declared_type_root)
+                    resolved := inferred
+                    if strcmp(inferred, CheckCString("integer")) == 0 { resolved = CheckCString("s64") }
+                    if strcmp(inferred, CheckCString("real")) == 0 { resolved = CheckCString("float64") }
+                    resolved = KeepName(resolved)
+                    c.expected_type = saved_expected
+                    st = *c.fn.stmts[i]
+                    if resolved[0] == 0 || strcmp(resolved, CheckCString("void")) == 0 || strcmp(resolved, CheckCString("null")) == 0 {
+                        if c.errors == errors { error(c, st.span, CheckCString("type_of operand has no type"), c.fn.exprs[st.declared_type_root].text) }
+                        st.type = CheckCString("")
+                    } else { st.type = resolved }
                 }
                 st = cast(*IR.ZirStmt)(cast(usize)(((c).fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt))
                 if ((StatementHasAssembly(st) != 0) || ((cast(s32)(cast(s8)(((st).text)[0])) == 35) && (starts_word((st).text, CheckCString("#asm")) != 0))) {

@@ -190,7 +190,11 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 					return err
 				}
 				if path == "" {
-					return frontendError{code: "ts2zi.std", message: "standard library module " + name + " not found; set ZIRAN_STD"}
+					message := "standard library module " + name + " not found; set ZIRAN_STD"
+					if os.Getenv("ZIRAN_PACKAGE_MAP") != "" {
+						message = "standard library module " + name + " not found in package map"
+					}
+					return frontendError{code: "ts2zi.std", message: message}
 				}
 			}
 		}

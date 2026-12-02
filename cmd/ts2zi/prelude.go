@@ -357,7 +357,12 @@ func preludeSeeds(roots []tspath.RootedFilePath, fs vfs.FS, modulePaths []string
 	if len(roots) == 0 {
 		return nil
 	}
-	native := preludeNativePaths(preludeModuleNames(), modulePaths, fs)
+	var native map[string]string
+	// A package map owns native import resolution. Let zi-api resolve these
+	// imports instead of seeding a second standard library beside the tool.
+	if os.Getenv("ZIRAN_PACKAGE_MAP") == "" {
+		native = preludeNativePaths(preludeModuleNames(), modulePaths, fs)
+	}
 	seeds := make(map[discoveredImport]tspath.RootedFilePath)
 	for _, root := range roots {
 		for name, path := range native {
@@ -935,6 +940,17 @@ func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
 	if mapPath == "" {
 		return
 	}
+	data, err := os.ReadFile(mapPath)
+	if err != nil {
+		return
+	}
+	original := string(data)
+	for _, line := range strings.Split(original, "\n") {
+		fields := strings.Split(line, "\t")
+		if len(fields) == 3 && fields[0] == "P" && fields[1] == "std" {
+			return
+		}
+	}
 	native := preludeNativePaths(preludeModuleNames(), modulePaths, fs)
 	directories := make(map[string][]string)
 	for _, name := range preludeModuleNames() {
@@ -952,11 +968,6 @@ func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
 	if len(directories) == 0 {
 		return
 	}
-	data, err := os.ReadFile(mapPath)
-	if err != nil {
-		return
-	}
-	original := string(data)
 	block := ""
 	found := make([]string, 0, len(directories))
 	for directory := range directories {

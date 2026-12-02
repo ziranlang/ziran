@@ -198,6 +198,7 @@ SpliceStmts :: (c: *Callers, f: *RangeFacts, caller: *ZirFunction, s: s32, call:
     for s2: 0..caller.stmt_count - 1 { if caller.stmts[s2].loop_id > loops { loops = caller.stmts[s2].loop_id } }
     plain.expr_root = -1
     plain.lhs_root = -1
+    plain.declared_type_root = -1
     plain.span = st.span
     for s2: 0..s - 1 {
         copy.stmts[k] = caller.stmts[s2]
@@ -242,6 +243,7 @@ SpliceStmts :: (c: *Callers, f: *RangeFacts, caller: *ZirFunction, s: s32, call:
         <<into = callee.stmts[s2]
         if into.expr_root >= 0 { into.expr_root += site.offset }
         if into.lhs_root >= 0 { into.lhs_root += site.offset }
+        if into.declared_type_root >= 0 { into.declared_type_root += site.offset }
         if into.loop_id > 0 { into.loop_id += loops }
         if into.target_id > 0 { into.target_id += loops }
         if into.for_step > 0 { into.for_step += loops }

@@ -16,6 +16,33 @@ RecordField :: struct {
 ElementType :: struct { valid: bool; element: string; capacity: s64 }
 ForeignCall :: struct { kind: s32; module: string; receiver: string; symbol: string }
 
+TypeOfOperand :: (source: string) -> string {
+    source = Trim(source)
+    if source.count <= 7 || source[0:7] != "type_of" || Text.IdentifierByte(source[7]) { return "" }
+    open := Text.SkipSpace(source, 7, false)
+    if open >= source.count || source[open] != 40 { return "" }
+    depth: s64 = 0
+    quote: u8 = 0
+    at := open
+    while at < source.count {
+        byte := source[at]
+        if quote != 0 {
+            if byte == 92 && at + 1 < source.count { at += 1 }
+            else if byte == quote { quote = 0 }
+        } else if byte == 34 || byte == 39 { quote = byte }
+        else if byte == 40 { depth += 1 }
+        else if byte == 41 {
+            depth -= 1
+            if depth == 0 {
+                if Trim(source[at + 1:]).count != 0 { return "" }
+                return Trim(source[open + 1:at])
+            }
+        }
+        at += 1
+    }
+    return ""
+}
+
 TargetKnown :: (target: string) -> bool {
     return target == "c" || target == "go" || target == "zx"
 }

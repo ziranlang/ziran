@@ -69,6 +69,7 @@ struct VectorSpelling {
     int32_t lanes;
     int32_t bits;
 };
+String compiler_type_TypeOfOperand(String source);
 bool compiler_type_TargetKnown(String target);
 String compiler_type_ForeignTypeTarget(String foreign, bool is_map);
 bool compiler_type_ForeignImportSupported(String target, String foreign);

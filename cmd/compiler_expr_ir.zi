@@ -50,6 +50,7 @@ ExprStatementOwners :: (fn: *IR.ZirFunction) -> *s32 {
         top: s32 = 0
         QueueOwner(owners, pending, *top, count, stmt.expr_root, index)
         QueueOwner(owners, pending, *top, count, stmt.lhs_root, index)
+        QueueOwner(owners, pending, *top, count, stmt.declared_type_root, index)
         while top > 0 {
             top -= 1
             expr := *fn.exprs[pending[top]]
@@ -115,6 +116,7 @@ ExprSavedOffset :: (cursor: *ExprStatementCursor, text: *void,
 
 #program_export "CompilerStructureFunction"
 ExprStructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
+    if fn.from_ir != 0 && fn.is_specialization == 0 { return }
     ExprFree(cast(*void)fn.exprs)
     fn.exprs = null; fn.expr_count = 0; fn.expr_cap = 0
     pending := false
@@ -123,11 +125,12 @@ ExprStructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
         if HasPrefix(text, "#insert") && (text.count == 7 || !Text.IdentifierByte(text[7])) { pending = true }
         fn.stmts[i].expr_root = -1
         fn.stmts[i].lhs_root = -1
+        fn.stmts[i].declared_type_root = -1
     }
     if pending { return }
     for i: cast(s32)0..fn.stmt_count - 1 {
         statement := *fn.stmts[i]
-        statement.expr_root = -1; statement.lhs_root = -1
+        statement.expr_root = -1; statement.lhs_root = -1; statement.declared_type_root = -1
         text := IR.CText(statement.text)
         if statement.kind == IR.ZirStmtKind.BLOCK_OPEN {
             if HasPrefix(text, "#asm") && (text.count == 4 || !Text.IdentifierByte(text[4])) {
@@ -163,6 +166,11 @@ ExprStructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
             type := ExprName(parts.type)
             statement.names = .{name = name}
             statement.type = type
+            operand := Type.TypeOfOperand(parts.type)
+            if operand.count > 0 {
+                statement.declared_type_root = ParseSourceExpr(fn, module, operand,
+                    PartSpan(text, operand, statement.span), "", i, 0)
+            }
         }
         if parts.assignment.count != 0 {
             unused IR.CopyText(statement.assignment_op[:], parts.assignment)

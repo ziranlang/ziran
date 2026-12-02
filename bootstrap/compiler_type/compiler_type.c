@@ -17,6 +17,70 @@ static String compiler_type_Trim(String source) ZIRAN_MAYBE_UNUSED;
 static bool compiler_type_Identifier(String source) ZIRAN_MAYBE_UNUSED;
 static VectorSpelling Vectors[30] = {{.name = {"u8x16", sizeof("u8x16") - 1}, .lane = {"u8", sizeof("u8") - 1}, .c = {"zi_u8x16", sizeof("zi_u8x16") - 1}, .go = {"[16]uint8", sizeof("[16]uint8") - 1}, .lanes = 16, .bits = 8}, {.name = {"s8x16", sizeof("s8x16") - 1}, .lane = {"s8", sizeof("s8") - 1}, .c = {"zi_s8x16", sizeof("zi_s8x16") - 1}, .go = {"[16]int8", sizeof("[16]int8") - 1}, .lanes = 16, .bits = 8}, {.name = {"u16x8", sizeof("u16x8") - 1}, .lane = {"u16", sizeof("u16") - 1}, .c = {"zi_u16x8", sizeof("zi_u16x8") - 1}, .go = {"[8]uint16", sizeof("[8]uint16") - 1}, .lanes = 8, .bits = 16}, {.name = {"s16x8", sizeof("s16x8") - 1}, .lane = {"s16", sizeof("s16") - 1}, .c = {"zi_s16x8", sizeof("zi_s16x8") - 1}, .go = {"[8]int16", sizeof("[8]int16") - 1}, .lanes = 8, .bits = 16}, {.name = {"u32x4", sizeof("u32x4") - 1}, .lane = {"u32", sizeof("u32") - 1}, .c = {"zi_u32x4", sizeof("zi_u32x4") - 1}, .go = {"[4]uint32", sizeof("[4]uint32") - 1}, .lanes = 4, .bits = 32}, {.name = {"s32x4", sizeof("s32x4") - 1}, .lane = {"s32", sizeof("s32") - 1}, .c = {"zi_s32x4", sizeof("zi_s32x4") - 1}, .go = {"[4]int32", sizeof("[4]int32") - 1}, .lanes = 4, .bits = 32}, {.name = {"u64x2", sizeof("u64x2") - 1}, .lane = {"u64", sizeof("u64") - 1}, .c = {"zi_u64x2", sizeof("zi_u64x2") - 1}, .go = {"[2]uint64", sizeof("[2]uint64") - 1}, .lanes = 2, .bits = 64}, {.name = {"s64x2", sizeof("s64x2") - 1}, .lane = {"s64", sizeof("s64") - 1}, .c = {"zi_s64x2", sizeof("zi_s64x2") - 1}, .go = {"[2]int64", sizeof("[2]int64") - 1}, .lanes = 2, .bits = 64}, {.name = {"f32x4", sizeof("f32x4") - 1}, .lane = {"float32", sizeof("float32") - 1}, .c = {"zi_f32x4", sizeof("zi_f32x4") - 1}, .go = {"[4]float32", sizeof("[4]float32") - 1}, .lanes = 4, .bits = 32}, {.name = {"f64x2", sizeof("f64x2") - 1}, .lane = {"float64", sizeof("float64") - 1}, .c = {"zi_f64x2", sizeof("zi_f64x2") - 1}, .go = {"[2]float64", sizeof("[2]float64") - 1}, .lanes = 2, .bits = 64}, {.name = {"u8x32", sizeof("u8x32") - 1}, .lane = {"u8", sizeof("u8") - 1}, .c = {"zi_u8x32", sizeof("zi_u8x32") - 1}, .go = {"[32]uint8", sizeof("[32]uint8") - 1}, .lanes = 32, .bits = 8}, {.name = {"s8x32", sizeof("s8x32") - 1}, .lane = {"s8", sizeof("s8") - 1}, .c = {"zi_s8x32", sizeof("zi_s8x32") - 1}, .go = {"[32]int8", sizeof("[32]int8") - 1}, .lanes = 32, .bits = 8}, {.name = {"u16x16", sizeof("u16x16") - 1}, .lane = {"u16", sizeof("u16") - 1}, .c = {"zi_u16x16", sizeof("zi_u16x16") - 1}, .go = {"[16]uint16", sizeof("[16]uint16") - 1}, .lanes = 16, .bits = 16}, {.name = {"s16x16", sizeof("s16x16") - 1}, .lane = {"s16", sizeof("s16") - 1}, .c = {"zi_s16x16", sizeof("zi_s16x16") - 1}, .go = {"[16]int16", sizeof("[16]int16") - 1}, .lanes = 16, .bits = 16}, {.name = {"u32x8", sizeof("u32x8") - 1}, .lane = {"u32", sizeof("u32") - 1}, .c = {"zi_u32x8", sizeof("zi_u32x8") - 1}, .go = {"[8]uint32", sizeof("[8]uint32") - 1}, .lanes = 8, .bits = 32}, {.name = {"s32x8", sizeof("s32x8") - 1}, .lane = {"s32", sizeof("s32") - 1}, .c = {"zi_s32x8", sizeof("zi_s32x8") - 1}, .go = {"[8]int32", sizeof("[8]int32") - 1}, .lanes = 8, .bits = 32}, {.name = {"u64x4", sizeof("u64x4") - 1}, .lane = {"u64", sizeof("u64") - 1}, .c = {"zi_u64x4", sizeof("zi_u64x4") - 1}, .go = {"[4]uint64", sizeof("[4]uint64") - 1}, .lanes = 4, .bits = 64}, {.name = {"s64x4", sizeof("s64x4") - 1}, .lane = {"s64", sizeof("s64") - 1}, .c = {"zi_s64x4", sizeof("zi_s64x4") - 1}, .go = {"[4]int64", sizeof("[4]int64") - 1}, .lanes = 4, .bits = 64}, {.name = {"f32x8", sizeof("f32x8") - 1}, .lane = {"float32", sizeof("float32") - 1}, .c = {"zi_f32x8", sizeof("zi_f32x8") - 1}, .go = {"[8]float32", sizeof("[8]float32") - 1}, .lanes = 8, .bits = 32}, {.name = {"f64x4", sizeof("f64x4") - 1}, .lane = {"float64", sizeof("float64") - 1}, .c = {"zi_f64x4", sizeof("zi_f64x4") - 1}, .go = {"[4]float64", sizeof("[4]float64") - 1}, .lanes = 4, .bits = 64}, {.name = {"u8xN", sizeof("u8xN") - 1}, .lane = {"u8", sizeof("u8") - 1}, .c = {"zi_u8xN", sizeof("zi_u8xN") - 1}, .go = {"[16]uint8", sizeof("[16]uint8") - 1}, .block = {"u8x16", sizeof("u8x16") - 1}, .lanes = 16, .bits = 8}, {.name = {"s8xN", sizeof("s8xN") - 1}, .lane = {"s8", sizeof("s8") - 1}, .c = {"zi_s8xN", sizeof("zi_s8xN") - 1}, .go = {"[16]int8", sizeof("[16]int8") - 1}, .block = {"s8x16", sizeof("s8x16") - 1}, .lanes = 16, .bits = 8}, {.name = {"u16xN", sizeof("u16xN") - 1}, .lane = {"u16", sizeof("u16") - 1}, .c = {"zi_u16xN", sizeof("zi_u16xN") - 1}, .go = {"[8]uint16", sizeof("[8]uint16") - 1}, .block = {"u16x8", sizeof("u16x8") - 1}, .lanes = 8, .bits = 16}, {.name = {"s16xN", sizeof("s16xN") - 1}, .lane = {"s16", sizeof("s16") - 1}, .c = {"zi_s16xN", sizeof("zi_s16xN") - 1}, .go = {"[8]int16", sizeof("[8]int16") - 1}, .block = {"s16x8", sizeof("s16x8") - 1}, .lanes = 8, .bits = 16}, {.name = {"u32xN", sizeof("u32xN") - 1}, .lane = {"u32", sizeof("u32") - 1}, .c = {"zi_u32xN", sizeof("zi_u32xN") - 1}, .go = {"[4]uint32", sizeof("[4]uint32") - 1}, .block = {"u32x4", sizeof("u32x4") - 1}, .lanes = 4, .bits = 32}, {.name = {"s32xN", sizeof("s32xN") - 1}, .lane = {"s32", sizeof("s32") - 1}, .c = {"zi_s32xN", sizeof("zi_s32xN") - 1}, .go = {"[4]int32", sizeof("[4]int32") - 1}, .block = {"s32x4", sizeof("s32x4") - 1}, .lanes = 4, .bits = 32}, {.name = {"u64xN", sizeof("u64xN") - 1}, .lane = {"u64", sizeof("u64") - 1}, .c = {"zi_u64xN", sizeof("zi_u64xN") - 1}, .go = {"[2]uint64", sizeof("[2]uint64") - 1}, .block = {"u64x2", sizeof("u64x2") - 1}, .lanes = 2, .bits = 64}, {.name = {"s64xN", sizeof("s64xN") - 1}, .lane = {"s64", sizeof("s64") - 1}, .c = {"zi_s64xN", sizeof("zi_s64xN") - 1}, .go = {"[2]int64", sizeof("[2]int64") - 1}, .block = {"s64x2", sizeof("s64x2") - 1}, .lanes = 2, .bits = 64}, {.name = {"f32xN", sizeof("f32xN") - 1}, .lane = {"float32", sizeof("float32") - 1}, .c = {"zi_f32xN", sizeof("zi_f32xN") - 1}, .go = {"[4]float32", sizeof("[4]float32") - 1}, .block = {"f32x4", sizeof("f32x4") - 1}, .lanes = 4, .bits = 32}, {.name = {"f64xN", sizeof("f64xN") - 1}, .lane = {"float64", sizeof("float64") - 1}, .c = {"zi_f64xN", sizeof("zi_f64xN") - 1}, .go = {"[2]float64", sizeof("[2]float64") - 1}, .block = {"f64x2", sizeof("f64x2") - 1}, .lanes = 2, .bits = 64}};
 
+String
+compiler_type_TypeOfOperand(String source)
+{
+    String value_0 = source;
+    String value_1 = StringView(NULL, 0);
+    {
+        String value_3 = value_0;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
+    }
+    source = value_1;
+    bool value_5 = (int64_t)(source).length <= 7LL || !StringEqual(StringRangeAt(source, (int64_t)0LL, (int64_t)7LL), StringLiteral("type_of"));
+    bool value_6 = value_5;
+    if (value_6 || compiler_text_IdentifierByte((uint8_t)source.data[7])) {
+        return StringLiteral("");
+    }
+    int64_t open = compiler_text_SkipSpace(source, 7LL, false);
+    if (open >= (int64_t)(source).length || (uint8_t)source.data[open] != 40) {
+        return StringLiteral("");
+    }
+    int64_t depth = 0LL;
+    uint8_t quote = 0;
+    int64_t at = open;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (quote != 0) {
+            if (byte == 92 && (int64_t)((uint64_t)at + UINT64_C(1)) < (int64_t)(source).length) {
+                at = (int64_t)((uint64_t)at + UINT64_C(1));
+            } else if (byte == quote) {
+                quote = 0;
+            }
+        } else if (byte == 34 || byte == 39) {
+            quote = byte;
+        } else if (byte == 40) {
+            depth = (int64_t)((uint64_t)depth + UINT64_C(1));
+        } else if (byte == 41) {
+            depth = (int64_t)((uint64_t)depth - UINT64_C(1));
+            if (depth == 0LL) {
+                String value_7 = StringRangeAt(source, (int64_t)((int64_t)((uint64_t)at + UINT64_C(1))), (int64_t)source.length);
+                String value_8 = StringView(NULL, 0);
+                {
+                    String value_10 = value_7;
+                    SourceRange value_11 = compiler_text_TrimRange(value_10);
+                    value_8 = StringRangeAt(value_10, (int64_t)value_11.begin, (int64_t)value_11.end);
+                }
+                int64_t value_12 = (int64_t)(value_8).length;
+                if (value_12 != 0LL) {
+                    return StringLiteral("");
+                }
+                String value_13 = StringRangeAt(source, (int64_t)((int64_t)((uint64_t)open + UINT64_C(1))), (int64_t)at);
+                String value_14 = StringView(NULL, 0);
+                {
+                    String value_16 = value_13;
+                    SourceRange value_17 = compiler_text_TrimRange(value_16);
+                    value_14 = StringRangeAt(value_16, (int64_t)value_17.begin, (int64_t)value_17.end);
+                }
+                return value_14;
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return StringLiteral("");
+}
+
 bool
 compiler_type_TargetKnown(String target)
 {

@@ -5403,7 +5403,7 @@ private_check_rebuild_conversion_layout(ZirFunction* fn)
                 bool value_5 = compiler_check_statement_rebuild_postorder(fn, st->lhs_root, out, &(count), remap) != 0;
                 value_4 = !value_5;
             }
-            if (value_4) {
+            if (value_4 || compiler_check_statement_rebuild_postorder(fn, st->declared_type_root, out, &(count), remap) == 0) {
                 zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(out));
                 zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(remap));
                 return 0;
@@ -5427,12 +5427,16 @@ private_check_rebuild_conversion_layout(ZirFunction* fn)
                 int32_t* value_7 = &(st->lhs_root);
                 (*value_7) = remap[st->lhs_root];
             }
+            if (st->declared_type_root >= 0) {
+                int32_t* value_8 = &(st->declared_type_root);
+                (*value_8) = remap[st->declared_type_root];
+            }
             compiler_check_types_CheckPost0(&(s));
         }
     }
     zir_foreign_compiler_check_statement__memcpy((void*)(fn->exprs), (void*)(out), (size_t)(((uint64_t)((uint64_t)((size_t)(count)) * (uint64_t)(sizeof(ZirExpr))))));
-    int32_t* value_8 = &(fn->expr_count);
-    (*value_8) = count;
+    int32_t* value_9 = &(fn->expr_count);
+    (*value_9) = count;
     zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(out));
     zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(remap));
     return 1;

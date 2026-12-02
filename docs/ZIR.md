@@ -32,6 +32,11 @@ Owned callables retain their erased ABI, concrete environment construction,
 invoke and cleanup procedure values, and invocation-local borrow provenance.
 Consumers recheck capture types and provenance along with ordinary moves.
 
+Format 78 retains each declaration's `type_of` operand as a structured,
+unevaluated expression root. Checking uses its expression graph to resolve
+the declared type. Expression rewriting and linking preserve the root;
+runtime lowering does not evaluate it.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).

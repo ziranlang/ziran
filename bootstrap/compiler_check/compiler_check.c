@@ -3986,7 +3986,7 @@ private_check_order_using_expressions(ZirFunction* function)
                         bool value_10 = compiler_check_order_expression(&(order), statement->expr_root, 0) != 0;
                         value_9 = !value_10;
                     }
-                    if (value_9) {
+                    if (value_9 || compiler_check_order_expression(&(order), statement->declared_type_root, 0) == 0) {
                         goto zir_loop_break_1;
                     }
                     compiler_check_types_CheckPost0(&(s));
@@ -4039,16 +4039,20 @@ private_check_order_using_expressions(ZirFunction* function)
                         int32_t* value_17 = &(statement->lhs_root);
                         (*value_17) = order.map[statement->lhs_root];
                     }
+                    if (statement->declared_type_root >= 0) {
+                        int32_t* value_18 = &(statement->declared_type_root);
+                        (*value_18) = order.map[statement->declared_type_root];
+                    }
                     compiler_check_types_CheckPost0(&(s));
                 }
             }
             zir_encoded_foreign_db75f2f733e13c03____ziran_foreign_59((void*)(function->exprs));
-            ZirExpr** value_18 = &(function->exprs);
-            (*value_18) = order.ordered;
-            int32_t* value_19 = &(function->expr_count);
-            (*value_19) = order.count;
-            int32_t* value_20 = &(function->expr_cap);
-            (*value_20) = count;
+            ZirExpr** value_19 = &(function->exprs);
+            (*value_19) = order.ordered;
+            int32_t* value_20 = &(function->expr_count);
+            (*value_20) = order.count;
+            int32_t* value_21 = &(function->expr_cap);
+            (*value_21) = count;
             zir_encoded_foreign_db75f2f733e13c03____ziran_foreign_59((void*)(order.map));
             zir_encoded_foreign_db75f2f733e13c03____ziran_foreign_59((void*)(order.state));
             return 1;

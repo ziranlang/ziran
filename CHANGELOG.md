@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Declaration `type_of` operands retain structured expression roots through
+  checking, expression rewrites and saved IR. ZIR format 78 validates these
+  roots without adding runtime evaluation of type operands.
+- TypeScript prelude imports honor the project's package map, avoiding
+  duplicate standard-library identities when the toolchain and dependency
+  graph use different source copies.
 - `zi2ts --module` exports pointer code: `NativePtr<T>` storage and casts,
   `NativeRef<T>` or `NativeNullableRef<T>` parameters and results from the
   procedure's null checks, `NativeNullableProcedure<F>` fields,

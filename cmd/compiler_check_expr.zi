@@ -313,49 +313,6 @@ bind_from_application :: (c: *Checker, declaration_owner: *IR.ZirModule, paramet
     CompilerFree(cast(*void)(types))
 }
 
-#scope_export
-#program_export "private_check_resolve_declared_type_of"
-resolve_declared_type_of :: (c: *Checker, type: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 {
-    operand_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
-    defer CompilerFree(cast(*void)operand_storage_0)
-    memset(cast(*void)operand_storage_0, 0, size_of(CheckArray4096_u8))
-    if !(TypeOfOperand(type, cast(*u8)(*((operand_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != 0) {
-        return 1
-    }
-    probe: *IR.ZirFunction = cast(*IR.ZirFunction)(CompilerCalloc(cast(usize)(1), cast(usize)(cast(u64)size_of(IR.ZirFunction))))
-    if (probe == cast(*IR.ZirFunction)((null))) {
-        (c).failed = 1
-        return 0
-    }
-    saved_fn: *IR.ZirFunction = (c).fn
-    saved_stmt: *IR.ZirStmt = (c).current_stmt
-    saved_expected_storage_1_value: CheckArray128_u8
-    saved_expected_storage_1 := *saved_expected_storage_1_value
-    copy_text(cast(*u8)(*((saved_expected_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
-    ((c).expected_type).items[0] = cast(u8)(0)
-    errors: s32 = (c).errors
-    root: s32 = ParseExpr(probe, (c).module, cast(*u8)(*((operand_storage_0[0]).items)), span)
-    (c).fn = probe
-    (c).current_stmt = null
-    inferred: *u8 = (ifx (root >= 0) then expression_type(c, root) else CheckCString(""))
-    resolved_storage_2_value: CheckArray128_u8
-    resolved_storage_2 := *resolved_storage_2_value
-    copy_text(cast(*u8)(*((resolved_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (ifx !(strcmp(inferred, CheckCString("integer")) != 0) then CheckCString("s64") else (ifx !(strcmp(inferred, CheckCString("real")) != 0) then CheckCString("float64") else inferred)))
-    (c).fn = saved_fn
-    (c).current_stmt = saved_stmt
-    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_1[0]).items)))
-    CompilerFree(cast(*void)((probe).exprs))
-    CompilerFree(cast(*void)(probe))
-    if ((!((resolved_storage_2[0]).items[0] != 0) || !(strcmp(cast(*u8)(*((resolved_storage_2[0]).items)), CheckCString("void")) != 0)) || !(strcmp(cast(*u8)(*((resolved_storage_2[0]).items)), CheckCString("null")) != 0)) {
-        if ((c).errors == errors) {
-            error(c, span, CheckCString("type_of operand has no type"), cast(*u8)(*((operand_storage_0[0]).items)))
-        }
-        return 0
-    }
-    copy_text(type, capacity, cast(*u8)(*((resolved_storage_2[0]).items)))
-    return 1
-}
-
 #scope_file
 overload_fit :: (c: *Checker, owner: *IR.ZirModule, wanted: *u8, found: *u8) -> s32 {
     scalar: *u8 = ScalarType(wanted)

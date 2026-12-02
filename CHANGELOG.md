@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- c2zi converts assignment and compound-assignment chains (`a[0] = a[1] = -13`,
+  `x <<= y <<= 1`), `*p++ = v`, pointer `++`/`--` on fields and `*p`, writes
+  in `if` conditions and `switch` selectors, and nested constant pointer
+  offsets; the C corpus's operators.c now converts with output identical to
+  clang.
 - Native Go slices preserve length, capacity and aliases through nested managed
   values, checked reslicing, append expansion, overlap-safe copy, clear, Clip and
   Grow, with Go 1.27 allocator capacities on 32-bit and 64-bit targets.

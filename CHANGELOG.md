@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native Go name collision checks compute each module's readable names once
+  instead of reformatting every other function's name per function, so a
+  warm zi2c build of a 1,622-function converted Go program takes about 500 ms
+  instead of 600 ms; generated C and Go are unchanged.
 - zi2c checks modules with many initialized globals much faster: startup
   literal evaluation indexes the defines it has already copied instead of
   scanning them for every global, so c2zi's 20,470-line stdlib.c conversion

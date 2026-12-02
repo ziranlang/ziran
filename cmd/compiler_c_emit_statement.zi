@@ -702,7 +702,7 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
     e.indent = 0
     e.locals = cast(*Local)calloc(cast(usize)fn.stmt_count + 65, size_of(Local))
     if e.locals == null { return }
-    defer { free(cast(*void)e.locals) }
+    defer { free(cast(*void)e.locals); CBindingReadsFree(e) }
     e.minify = Val.zir_minify_output
     fprintf(out, CStr("#include \"ziran_parallel.h\"\n\n"))
     ordinal: s32 = 0
@@ -844,16 +844,54 @@ GoBindingReadLater :: (fn: *IR.ZirFunction, declaration: s32) -> bool {
     return read
 }
 
-CBindingUnread :: (fn: *IR.ZirFunction, name: *u8) -> bool {
+CBindingNameHash :: (name: *u8) -> u32 {
+    hash: u32 = 2166136261
+    i: s64 = 0
+    while name[i] != 0 {
+        hash = (hash ^ cast(u32)name[i]) * 16777619
+        i += 1
+    }
+    return hash
+}
+
+CBindingReadsBuild :: (e: *Emitter) {
+    fn := e.fn
+    target := cast(*u8)AllocateOrExit(cast(usize)fn.expr_count + 1)
+    memset(cast(*void)target, 0, cast(usize)fn.expr_count + 1)
+    for s: cast(s32)0..fn.stmt_count - 1 {
+        root := fn.stmts[s].lhs_root
+        if root >= 0 && root < fn.expr_count { target[root] = 1 }
+    }
+    reads: s64 = 0
     for x: cast(s32)0..fn.expr_count - 1 {
-        if fn.exprs[x].kind != .IDENT || fn.exprs[x].name == null || strcmp(fn.exprs[x].name, name) != 0 {
-            continue
-        }
-        is_target := false
-        for s: cast(s32)0..fn.stmt_count - 1 {
-            if fn.stmts[s].lhs_root == x { is_target = true; break }
-        }
-        if !is_target { return false }
+        if fn.exprs[x].kind == .IDENT && fn.exprs[x].name != null && target[x] == 0 { reads += 1 }
+    }
+    capacity: s64 = 16
+    while capacity < reads * 2 { capacity *= 2 }
+    e.read_names = cast(**u8)AllocateOrExit(cast(usize)capacity * size_of(*u8))
+    memset(cast(*void)e.read_names, 0, cast(usize)capacity * size_of(*u8))
+    e.read_name_mask = cast(u32)(capacity - 1)
+    for x: cast(s32)0..fn.expr_count - 1 {
+        if fn.exprs[x].kind != .IDENT || fn.exprs[x].name == null || target[x] != 0 { continue }
+        name := fn.exprs[x].name
+        slot := CBindingNameHash(name) & e.read_name_mask
+        while e.read_names[slot] != null && strcmp(e.read_names[slot], name) != 0 { slot = (slot + 1) & e.read_name_mask }
+        e.read_names[slot] = name
+    }
+    free(cast(*void)target)
+}
+
+CBindingReadsFree :: (e: *Emitter) {
+    free(cast(*void)e.read_names)
+    e.read_names = null
+}
+
+CBindingUnread :: (e: *Emitter, name: *u8) -> bool {
+    if e.read_names == null { CBindingReadsBuild(e) }
+    slot := CBindingNameHash(name) & e.read_name_mask
+    while e.read_names[slot] != null {
+        if strcmp(e.read_names[slot], name) == 0 { return false }
+        slot = (slot + 1) & e.read_name_mask
     }
     return true
 }
@@ -1188,6 +1226,7 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     Fresh(e, *label[0])
     memcpy(cast(*void)inner, cast(*void)e, size_of(Emitter))
     inner.fn = fn
+    inner.read_names = null
     inner.locals = locals
     inner.local_count = 0
     inner.depth = 0
@@ -1213,12 +1252,13 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
         LocalBinding(inner, items[p].name, *binding[0])
         Declare(inner, *binding[0], items[p].type, val_slot)
         TrackLocal(inner, items[p].name, CCanonical(items[p].type), *binding[0])
-        if CBindingUnread(fn, items[p].name) {
+        if CBindingUnread(inner, items[p].name) {
             EmitIndent(inner); fprintf(inner.out, CStr("(void)%s;\n"), *binding[0])
         }
     }
     EmitSequence(inner, 0, fn.stmt_count)
     RangeFactsMod.RangeFactsFree(inner.ranges)
+    CBindingReadsFree(inner)
     e.serial = inner.serial
     if inner.inline_jumps != 0 {
         EmitIndent(e); fprintf(e.out, CStr("%s: ;\n"), *label[0])
@@ -1521,7 +1561,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                     e.resolve(e.context, st.type, *element[0], IR.ZIR_NAME_MAX * 2)
                     EmitIndent(e); fprintf(e.out, CStr("%s %s;\n"), *element[0], *binding[0])
                 }
-                if CBindingUnread(e.fn, st.name) {
+                if CBindingUnread(e, st.name) {
                     EmitIndent(e); fprintf(e.out, CStr("(void)%s;\n"), *binding[0])
                 }
                 TrackLocal(e, st.name, st.type, *binding[0])
@@ -1552,7 +1592,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
             if e.target == .ZIR_GO && !GoBindingReadLater(e.fn, i) {
                 EmitIndent(e); fprintf(e.out, CStr("_ = %s\n"), *binding[0])
             }
-            if e.target == .ZIR_C && (CTypeHasZeroArray(e.module, st.type) != 0 || CBindingUnread(e.fn, st.name)) {
+            if e.target == .ZIR_C && (CTypeHasZeroArray(e.module, st.type) != 0 || CBindingUnread(e, st.name)) {
                 EmitIndent(e); fprintf(e.out, CStr("(void)%s;\n"), *binding[0])
             }
             TrackLocal(e, st.name, st.type, *binding[0])
@@ -1905,7 +1945,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
         Diagnostic(fn.span, CStr("emit.expression"), CStr("out of memory during scalar emission"))
         exit(1)
     }
-    defer { free(cast(*void)e.locals) }
+    defer { free(cast(*void)e.locals); CBindingReadsFree(e) }
     args := FunctionArgs(fn)
     count := ifx skip_ws(args)[0] != 0 then split_top_level(args, params, 64, IR.ZIR_TEXT_MAX) else cast(s32)0
     for i: cast(s32)0..count - 1 {

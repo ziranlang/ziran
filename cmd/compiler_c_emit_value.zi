@@ -66,6 +66,8 @@ Emitter :: struct {
     value_names_function_counts: [4]s32
     value_names_function_mentions: [2]bool
     value_names_function_next: s32
+    read_names: **u8
+    read_name_mask: u32
 }
 
 zir_minify_output: s32 = 0;

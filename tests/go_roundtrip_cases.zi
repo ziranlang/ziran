@@ -375,7 +375,7 @@ NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32, me
     else { unused NativeRun(test, command) }
 }
 
-RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, names: []string, messages: []string, first_failure: s64) {
+RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, names: []string, messages: []string, first_failure: s64, zi_probe: string = "") {
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     zi2c := CheckPath(PathParent(test.ziran), "zi2c")
     runner := CheckPath(PathParent(test.ziran), "zi2zx")
@@ -407,11 +407,18 @@ RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, 
         unused NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(recovered, "receipt.json"))), "invalid Search receipt")
         entry := CheckField(*document, document.root, "entry")
         if !NativeAssert(test, entry != "", "Search entry missing") { return }
+        if zi_probe != "" {
+            source = CheckPath(recovered, "go_field_probe.zi")
+            unused NativeWrite(test, source, zi_probe)
+            entry = "go_field_probe:main"
+        }
+        output_name := PathName(source)
+        output_name = output_name[:output_name.count - 3]
         c_output := CheckPath(stage, "c")
         c_build := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", std, "-o", c_output, source]
         unused NativeRun(test, c_build[:])
         if test.failed { return }
-        c_run := string.[CheckPath(c_output, "input")]
+        c_run := string.[CheckPath(c_output, output_name)]
         NativeGoSearchResult(test, c_run[:], expected, messages[index])
         bundle := CheckPath(stage, "search.zx")
         bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
@@ -617,6 +624,68 @@ GO
         if test.failed { return }
     }
     print("Native named results passed Go, C, engine, native ZX, Wasm and exported Go\n")
+}
+
+RoundtripGoFieldMetadata :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-field-metadata")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, original, #string GO
+package parity
+import "fmt"
+type Inner struct{ Value int }
+type lower struct{ Hidden int }
+type Alias = Inner
+type Record struct {
+ Alias `json:"embedded,omitempty"`
+ *lower `json:"private"`
+ Name string `json:"name" xml:"escaped\"tag"`
+ hidden int `json:"hidden"`
+ Éclair int `json:"unicode"`
+ Next *Record
+}
+func Value()any{return Record{Name:fmt.Sprintf("%s","value")}}
+func Main()int32{
+ v:=Value();if v.(Record).Name!="value"{return 1}
+ if fmt.Sprintf("%+v",v)!="{Alias:{Value:0} lower:<nil> Name:value hidden:0 Éclair:0 Next:<nil>}"{return 3}
+ return 0
+}
+GO
+)
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 1, #string ZI
+using Runtime :: #import "go_runtime"
+App :: #import "input"
+Context :: #import "go_managed_context"
+
+Field :: (field: Runtime.GoField, name: string, exported: bool, embedded: bool, path: string, tag: string) -> bool {
+    return field.name == name && field.exported == exported && field.embedded == embedded && field.packagePath == path && field.tag == tag
+}
+
+main :: () -> s32 {
+    execution: Context.GoManagedExecution
+    Context.GoManagedBegin(*execution)
+    defer Context.GoManagedEnd(*execution)
+    value := App.Value(*execution)
+    type := value.type
+    if type == null || type.fields.count != 6 { return 1 }
+    if !Field(type.fields[0], "Alias", true, true, "", "json:\"embedded,omitempty\"") { return 2 }
+    if !Field(type.fields[1], "lower", false, true, "parity", "json:\"private\"") { return 3 }
+    if !Field(type.fields[2], "Name", true, false, "", "json:\"name\" xml:\"escaped\\\"tag\"") { return 4 }
+    if !Field(type.fields[3], "hidden", false, false, "parity", "json:\"hidden\"") { return 5 }
+    if !Field(type.fields[4], "Éclair", true, false, "", "json:\"unicode\"") { return 6 }
+    if !Field(type.fields[5], "Next", true, false, "", "") { return 7 }
+    probe: App.Record
+    if type.size != cast(s64)size_of(App.Record) { return 8 }
+    if type.fields[2].offset != cast(s64)(cast(usize)*probe.Name - cast(usize)*probe) { return 9 }
+    if type.fields[5].type.elem != type { return 10 }
+    if !type.fields[0].type.fields[0].exported || !type.fields[1].type.elem.fields[0].exported { return 11 }
+    unused Runtime.GoCollectNow(*execution.gc)
+    if !Field(type.fields[2], "Name", true, false, "", "json:\"name\" xml:\"escaped\\\"tag\"") { return 12 }
+    return App.main()
+}
+ZI
+    )
 }
 
 RoundtripGoSearch :: (test: *NativeTest) {
@@ -1434,6 +1503,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     RoundtripGoOnce(*test)
     RoundtripGoNamedResults(*test)
+    if test.failed { return 1 }
+    RoundtripGoFieldMetadata(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

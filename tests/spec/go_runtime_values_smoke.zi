@@ -1,5 +1,8 @@
 using Runtime :: #import "go_runtime"
 Values :: #import "go_runtime_values"
+Errors :: #import "go_errors"
+Fmt :: #import "go_fmt"
+Strconv :: #import "go_strconv"
 
 Rect :: struct {
     w: s64
@@ -560,6 +563,40 @@ Stress :: (gc: *Runtime.GoContext, layouts: Layouts) {
     Runtime.GoFrameClose(gc, frame)
 }
 
+LegacyGoField :: struct { name: string; type: *Runtime.GoType; offset: s64 }
+CheckGoField :: (field: Runtime.GoField, name: string, exported: bool, embedded: bool, path: string, tag: string, id: s32) {
+    Expect(field.name==name && field.exported==exported && field.embedded==embedded && field.packagePath==path && field.tag==tag,id)
+}
+
+CheckGoFieldMetadata :: (gc: *Runtime.GoContext) {
+    legacy: LegacyGoField
+    current: Runtime.GoField
+    Expect(cast(usize)*legacy.type-cast(usize)*legacy==cast(usize)*current.type-cast(usize)*current,101)
+    Expect(cast(usize)*legacy.offset-cast(usize)*legacy==cast(usize)*current.offset-cast(usize)*current,102)
+    Expect(!current.exported && !current.embedded && current.packagePath=="" && current.tag=="",103)
+    layout:=Runtime.GoLayoutBegin(*gc.registry,cast(s64)size_of(*void),cast(s64)size_of(*void))
+    Runtime.GoLayoutPointer(*gc.registry,layout,0)
+    Expect(Runtime.GoLayoutEnd(*gc.registry,layout),124)
+    frame:=Runtime.GoFrameOpen(gc,layout)
+    defer Runtime.GoFrameClose(gc,frame)
+    base:=Errors.GoErrorsNew(gc,"base")
+    Runtime.GoFrameSet(gc,frame,0,base.data)
+    CheckGoField(base.tab.type.elem.fields[0],"s",false,false,"errors","",116)
+    list:=Runtime.GoIface.[base]
+    joined:=Errors.GoErrorsJoin(gc,list[:])
+    CheckGoField(joined.tab.type.elem.fields[0],"errs",false,false,"errors","",117)
+    pack:=Runtime.GoAny.[Values.GoAnyOf(base),Values.GoAnyOf(base)]
+    wrapped:=Fmt.GoErrorf(gc,"%w",pack[0:1])
+    CheckGoField(wrapped.tab.type.elem.fields[0],"msg",false,false,"fmt","",118)
+    CheckGoField(wrapped.tab.type.elem.fields[1],"err",false,false,"fmt","",119)
+    wraps:=Fmt.GoErrorf(gc,"%w %w",pack[:])
+    CheckGoField(wraps.tab.type.elem.fields[1],"errs",false,false,"fmt","",120)
+    num:=Strconv.GoStrconvNumErrorType(gc).elem
+    CheckGoField(num.fields[0],"Func",true,false,"","",121)
+    CheckGoField(num.fields[1],"Num",true,false,"","",122)
+    CheckGoField(num.fields[2],"Err",true,false,"","",123)
+}
+
 main :: () -> s32 {
     context: Runtime.GoContext
     gc := *context
@@ -568,6 +605,7 @@ main :: () -> s32 {
     DefineTypes(gc, layouts)
     Values(gc, layouts)
     Stress(gc, layouts)
+    CheckGoFieldMetadata(gc)
     Runtime.GoContextEnd(gc)
     Expect(context.values.itabBlocks.capacity == 0 && !context.values.ready, 40)
 

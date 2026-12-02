@@ -89,6 +89,12 @@ keep the backing storage and captured state rooted while a comparator allocates.
 The runtime follows Go's comparison order and stable-sort behavior. A nil
 comparator panics only if the sort invokes it; empty and single-element slices
 make no comparator calls.</p>
+<p>Native Go struct descriptors retain each physical field's checked name,
+converted payload offset, type, exported/embedded flags, unexported declaring
+package path and raw tag bytes in declaration order. Exported fields have an
+empty package path. The metadata preserves struct payload layout and existing
+field consumers; it does not flatten embedding or resolve JSON field names.
+JSONv2 codecs and field resolution remain separate work.</p>
 <p>Native Go functions and concrete methods support named and unnamed results with
 checked packet identities shared across converted files. Results are evaluated
 and rooted in order before transfer; record and array payloads use traced private

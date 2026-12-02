@@ -30,7 +30,7 @@
 <div id="GoHash"><code>GoHash :: #type (gc: *GoContext, value: *void, seed: u64) -&gt; u64</code></div>
 <div id="GoMethodCode"><code>GoMethodCode :: #type (gc: *GoContext) -&gt; s64</code></div>
 <div id="GoMethod"><code>GoMethod :: struct { name: string; signature: string; code: GoMethodCode; }</code></div>
-<div id="GoField"><code>GoField :: struct { name: string; type: *GoType; offset: s64; }</code></div>
+<div id="GoField"><code>GoField :: struct { name: string; type: *GoType; offset: s64; exported: bool; embedded: bool; packagePath: string; tag: string; }</code></div>
 <div id="GoType"><code>GoType :: struct { key: string; name: string; kind: GoKind; size: s64; layout: s32; direct: bool; equal: GoEqual; hash: GoHash; elem: *GoType; mapKey: *GoType; length: s64; nativeSlice: bool; fields: []GoField; methods: []GoMethod; canonical: *GoType; owner: *GoContext; index: s64; }</code></div>
 <div id="GoItab"><code>GoItab :: struct { inter: *GoType; type: *GoType; }</code></div>
 <div id="GoAny"><code>GoAny :: struct { type: *GoType; data: *void; }</code></div>

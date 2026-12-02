@@ -170,8 +170,11 @@ Single-threaded `sync.Once.Do` and `sync.OnceValue` preserve one-time execution,
 zero-state copies and traced cached identities through the portable runtime.
 Initializer panics retain Go 1.27's `[recovered, repanicked]` annotation
 through the same portable panic printer on every target.
-Native goroutines, threaded shared executions and observable panic recovery
-remain unsupported.
+Panic printing state is owned by `GoContext`: runtime checks and callbacks
+inside `Error`/`String` use the same fatal printing path as explicit nested
+source panics, preserving runtime panic type names and bypassing the OnceValue
+repanic annotation for fatal failures. Native goroutines, threaded shared
+executions and observable panic recovery remain unsupported.
 
 Channel state still requires a representable checked binding.
 Builtin `print`/`println` reject with `go2zi.builtin_print`: Go runtime

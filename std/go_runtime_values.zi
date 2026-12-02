@@ -104,7 +104,8 @@ BuildItab :: (gc: *GoContext, inter: *GoType, type: *GoType) -> *GoItab {
     return tab
 }
 
-PanicText :: (gc: *GoContext, text: string) {
+PanicText :: (gc: *GoContext, text: string, panic_type: string = "") {
+    GoPanicPrinting(gc,text,panic_type)
     parts := string.["panic: ", text]
     GoPanicContextExit(gc, Concat(parts[:]))
 }
@@ -112,20 +113,20 @@ PanicText :: (gc: *GoContext, text: string) {
 ConversionPanic :: (gc: *GoContext, source: string, have: *GoType, want: *GoType) {
     if have == null {
         parts := string.["interface conversion: ", source, " is nil, not ", want.name]
-        PanicText(gc, Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]),"*runtime.TypeAssertionError")
     }
     parts := string.["interface conversion: ", source, " is ", have.name, ", not ", want.name]
-    PanicText(gc, Concat(parts[:]))
+    PanicText(gc, Concat(parts[:]),"*runtime.TypeAssertionError")
 }
 
 MissingPanic :: (gc: *GoContext, inter: *GoType, have: *GoType) {
     if have == null {
         parts := string.["interface conversion: interface is nil, not ", inter.name]
-        PanicText(gc, Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]),"*runtime.TypeAssertionError")
     }
     missing := FirstMissing(Canon(inter), Canon(have))
     parts := string.["interface conversion: ", have.name, " is not ", inter.name, ": missing method ", MethodDisplay(inter.methods[missing].name)]
-    PanicText(gc, Concat(parts[:]))
+    PanicText(gc, Concat(parts[:]),"*runtime.TypeAssertionError")
 }
 
 NotImplemented :: (inter: *GoType, type: *GoType) {
@@ -395,11 +396,11 @@ GoSliceMake :: (gc: *GoContext, layout: s32, length: s64, capacity: s64, elemSiz
     limit := cast(s64)((~cast(usize)0) >> 1)
     allocationLimit := GoSliceMaxAllocation()
     if length < 0 || length > limit || elemSize < 0 || elemSize > 0 && length > allocationLimit / elemSize {
-        GoPanicString(gc, "runtime error: makeslice: len out of range")
+        GoPanicRuntime(gc, "runtime error: makeslice: len out of range")
         return .{}
     }
     if capacity < length || capacity > limit || elemSize > 0 && capacity > allocationLimit / elemSize {
-        GoPanicString(gc, "runtime error: makeslice: cap out of range")
+        GoPanicRuntime(gc, "runtime error: makeslice: cap out of range")
         return .{}
     }
     return .{data=GoNewElements(gc,layout,capacity),count=length,capacity=capacity}
@@ -411,7 +412,7 @@ GoSliceGrow :: (gc: *GoContext, x: GoSlice, newLen: s64, layout: s32, elemSize: 
 
 GoSliceGrowSized :: (gc: *GoContext, x: GoSlice, newLen: s64, layout: s32, elemSize: s64, growthSize: s64) -> GoSlice {
     if newLen < 0 || newLen > cast(s64)((~cast(usize)0) >> 1) {
-        GoPanicString(gc, "runtime error: growslice: len out of range")
+        GoPanicRuntime(gc, "runtime error: growslice: len out of range")
         return .{}
     }
     if newLen <= x.capacity { return .{data = x.data, count = newLen, capacity = x.capacity} }
@@ -601,12 +602,32 @@ GoPanicContextExit :: (gc: *GoContext, message: string) {
     GoPanicExit(message)
 }
 
+GoPanicPrinting :: (gc: *GoContext, text: string, panic_type: string) {
+    if gc == null || !gc.panicPrinting { return }
+    out: Vec(u8)
+    BuilderAppend(out,"fatal error: panic while printing panic value: ")
+    if panic_type != "" {
+        BuilderAppend(out,"type ")
+        BuilderAppend(out,panic_type)
+    } else {
+        for index: cast(s64)0..text.count-1 {
+            unused VecPush(out,text[index])
+            if text[index] == 10 { unused VecPush(out,9) }
+        }
+    }
+    GoPanicExit(BuilderFinish(out))
+}
+
+GoPanicRuntime :: (gc: *GoContext, text: string, panic_type: string = "runtime.errorString") {
+    PanicText(gc,text,panic_type)
+}
+
 GoPanicString :: (gc: *GoContext, text: string) {
     PanicText(gc, text)
 }
 
 GoPanicNil :: (gc: *GoContext) {
-    PanicText(gc, "runtime error: invalid memory address or nil pointer dereference")
+    PanicText(gc, "runtime error: invalid memory address or nil pointer dereference","runtime.errorString")
 }
 
 GoAnyEqual :: (gc: *GoContext, a: GoAny, b: GoAny) -> bool {
@@ -615,7 +636,7 @@ GoAnyEqual :: (gc: *GoContext, a: GoAny, b: GoAny) -> bool {
     if left != Canon(b.type) { return false }
     if left.equal == null {
         parts := string.["runtime error: comparing uncomparable type ", left.name]
-        PanicText(gc, Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]),"runtime.errorString")
     }
     return left.equal(gc, a.data, b.data)
 }
@@ -625,7 +646,7 @@ GoAnyHash :: (gc: *GoContext, value: GoAny, seed: u64) -> u64 {
     type := Canon(value.type)
     if type.hash == null {
         parts := string.["runtime error: hash of unhashable type ", type.name]
-        PanicText(gc, Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]),"runtime.errorString")
     }
     return Mix(type.hash(gc, value.data, seed ^ 3274737278470985117))
 }
@@ -776,5 +797,5 @@ GoPanicBounds :: (gc: *GoContext, code: s32, x: u64, signed: bool, y: s64) {
         for index: end..19 { VecPush(out,digits[index]) }
         at += 1
     }
-    GoPanicString(gc,BuilderFinish(out))
+    GoPanicRuntime(gc,BuilderFinish(out),"runtime.boundsError")
 }

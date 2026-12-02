@@ -2222,16 +2222,21 @@ contract: it prints Go 1.27's panic message to stderr and exits with status 2
 on C, Go, ZX and Wasm. Supported checked values retain named scalar formatting,
 multiline string indentation and `Error` before `String` method precedence;
 nil uses Go's modern (`panicnil=0`) `PanicNilError` message; the legacy
-`GODEBUG=panicnil=1` mode is unsupported. An explicit nested source panic
-while an `Error` or `String` method prints uses Go's fatal panic-printing message.
+`GODEBUG=panicnil=1` mode is unsupported. A nested panic while an `Error` or `String` method prints uses Go's fatal
+panic-printing message, for both explicit source panics and runtime checks.
 Arguments and receivers remain rooted through allocating methods. Aggregate
 messages include their checked type and an address, whose value depends on the
 target. Go stack traces, panic unwinding and general `recover` are not synthesized.
-Runtime-generated panics inside `Error`/`String` methods (including nil,
-bounds and type-assertion failures) remain unsupported for the fatal
-panic-printing message: they need a shared runtime hook and currently exit
-through their ordinary runtime panic path. Other unsupported argument types
-retain their checked representation diagnostics.
+Printing state belongs to the current `GoContext` and is shared by source
+methods, runtime checks and callbacks. Runtime panics preserve their Go type
+names in the fatal message, including bounds, nil, type assertions and map
+checks; literal string panics retain newline indentation. Fatal printing
+failures bypass the `sync.OnceValue` recovery/repanic annotation. Sharing
+one context across concurrent native Go executions remains unsupported.
+Direct nil pointer dereferences and pointer-to-array indexing without an
+emitted runtime check do not yet
+use this hook; they require a separate frontend nil-check lowering.
+Other unsupported argument types retain their checked representation diagnostics.
 
 The checked native package graph retains the existing borrowed-view ABI only
 when slices have no capacity operations, unproven reslicing, managed storage

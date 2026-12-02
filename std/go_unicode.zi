@@ -51,7 +51,7 @@ OrbitTo: [44]s32 = .[8490, 383, 7838, 8491, 304, 305, 453, 456, 459, 498, 8147, 
 
 Stride :: (gc: *GoContext, offset: u32, stride: u32) -> bool {
     if stride == 1 { return true }
-    if stride == 0 { GoPanicString(gc, "runtime error: integer divide by zero") }
+    if stride == 0 { GoPanicRuntime(gc, "runtime error: integer divide by zero") }
     return offset % stride == 0
 }
 

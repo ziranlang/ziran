@@ -84,6 +84,7 @@ GoContext :: struct {
     heap: GoHeap
     stack: GoStack
     values: GoValues
+    panicPrinting: bool
     panicRepanicked: s64
 }
 
@@ -668,6 +669,7 @@ GoContextInit :: (gc: *GoContext) {
     RequireLive(gc)
     gc.heap.pressureBytes = DefaultPressure
     gc.heap.ready = true
+    gc.panicPrinting = false
     chunk := New(Chunk8)
     if chunk == null { gc.heap.error = 6; GoFatalAbort("Go collector: allocation failed") }
     base := cast(u64)chunk

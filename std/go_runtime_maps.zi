@@ -222,7 +222,7 @@ UnhashablePanic :: (gc: *GoContext, type: *GoType) {
     parts: Text
     BuilderAppend(parts.bytes, "hash of unhashable type: ")
     BuilderAppend(parts.bytes, type.name)
-    GoPanicString(gc, TextView(parts))
+    GoPanicRuntime(gc, TextView(parts),"maps.unhashableTypeError")
 }
 
 KeyCheck :: (gc: *GoContext, type: *GoType, at: *void) {
@@ -256,7 +256,7 @@ KeyCheck :: (gc: *GoContext, type: *GoType, at: *void) {
 }
 
 NilMapPanic :: (gc: *GoContext) {
-    GoPanicString(gc, "assignment to entry in nil map")
+    GoPanicRuntime(gc, "assignment to entry in nil map","runtime.plainError")
 }
 
 Insert :: (gc: *GoContext, map: *GoMap, info: GoMapInfo, key: *void, hash: u64) -> *void {

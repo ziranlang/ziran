@@ -2017,16 +2017,21 @@ contract: it prints Go 1.27's panic message to stderr and exits with status 2
 on C, Go, ZX and Wasm. Supported checked values retain named scalar formatting,
 multiline string indentation and <code>Error</code> before <code>String</code> method precedence;
 nil uses Go's modern (<code>panicnil=0</code>) <code>PanicNilError</code> message; the legacy
-<code>GODEBUG=panicnil=1</code> mode is unsupported. An explicit nested source panic
-while an <code>Error</code> or <code>String</code> method prints uses Go's fatal panic-printing message.
+<code>GODEBUG=panicnil=1</code> mode is unsupported. A nested panic while an <code>Error</code> or <code>String</code> method prints uses Go's fatal
+panic-printing message, for both explicit source panics and runtime checks.
 Arguments and receivers remain rooted through allocating methods. Aggregate
 messages include their checked type and an address, whose value depends on the
 target. Go stack traces, panic unwinding and general <code>recover</code> are not synthesized.
-Runtime-generated panics inside <code>Error</code>/<code>String</code> methods (including nil,
-bounds and type-assertion failures) remain unsupported for the fatal
-panic-printing message: they need a shared runtime hook and currently exit
-through their ordinary runtime panic path. Other unsupported argument types
-retain their checked representation diagnostics.</p>
+Printing state belongs to the current <code>GoContext</code> and is shared by source
+methods, runtime checks and callbacks. Runtime panics preserve their Go type
+names in the fatal message, including bounds, nil, type assertions and map
+checks; literal string panics retain newline indentation. Fatal printing
+failures bypass the <code>sync.OnceValue</code> recovery/repanic annotation. Sharing
+one context across concurrent native Go executions remains unsupported.
+Direct nil pointer dereferences and pointer-to-array indexing without an
+emitted runtime check do not yet
+use this hook; they require a separate frontend nil-check lowering.
+Other unsupported argument types retain their checked representation diagnostics.</p>
 <p>The checked native package graph retains the existing borrowed-view ABI only
 when slices have no capacity operations, unproven reslicing, managed storage
 or escaping slice results. Such length-only library exports keep their ordinary

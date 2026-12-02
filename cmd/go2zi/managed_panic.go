@@ -40,10 +40,8 @@ func (c *converter) nativePanic(call *ast.CallExpr) string {
 	fmt.Fprintf(&b, `%s :: (execution: *GoManagedExecution,value: GoAny) {
  gc:=*execution.gc
  out: Vec(u8)
- if execution.native_panic_printing {
- BuilderAppend(out,"fatal error: panic while printing panic value: ")
- if value.type == null {BuilderAppend(out,"type *runtime.PanicNilError")} else if value.type.key == "string" {%s(*out,(cast(*string)value.data).*)} else {BuilderAppend(out,"type ");BuilderAppend(out,value.type.name)}
- GoPanicExit(BuilderFinish(out))
+ if gc.panicPrinting {
+ if value.type == null {GoPanicPrinting(gc,"","*runtime.PanicNilError")} else if value.type.key == "string" {GoPanicPrinting(gc,(cast(*string)value.data).*,"")} else {GoPanicPrinting(gc,"",value.type.name)}
  return
  }
  BuilderAppend(out,"panic: ")
@@ -52,16 +50,16 @@ func (c *converter) nativePanic(call *ast.CallExpr) string {
  GoPanicContextExit(gc,BuilderFinish(out))
  return
  }
-`, helper, indent)
+`, helper)
 	// The caller's interface root keeps both direct receiver pointers and boxed
 	// aggregates alive through descriptor lookup and allocating text methods.
 	fmt.Fprintf(&b, ` tab:=GoItabOf(gc,GoErrorType(gc),value.type)
  if tab == null {tab=GoItabOf(gc,GoStringerType(gc),value.type)}
  if tab != null {
  code:=(cast(*%s)(cast(usize)tab+cast(usize)size_of(GoItab))).*
- execution.native_panic_printing=true
+ gc.panicPrinting=true
  message:=code(gc,value.data)
- execution.native_panic_printing=false
+ gc.panicPrinting=false
  %s(*out,message)
  GoPanicContextExit(gc,BuilderFinish(out))
  return

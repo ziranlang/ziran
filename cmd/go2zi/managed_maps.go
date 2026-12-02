@@ -249,7 +249,7 @@ func (c *converter) managedMapShift(t, countType types.Type, value, count string
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s :: (execution: *GoManagedExecution,value: %s,count: %s) -> %s {\n", name, typ, c.typename(countType, s), typ)
 	if countType.Underlying().(*types.Basic).Info()&types.IsUnsigned == 0 {
-		b.WriteString(" if count < 0 {GoPanicString(*execution.gc,\"runtime error: negative shift amount\")}\n")
+		b.WriteString(" if count < 0 {GoPanicRuntime(*execution.gc,\"runtime error: negative shift amount\")}\n")
 	}
 	fmt.Fprintf(&b, " if cast(u64)count >= cast(u64)size_of(%s)*8 {\n", typ)
 	if s.Tok == token.SHR_ASSIGN && t.Underlying().(*types.Basic).Info()&types.IsUnsigned == 0 {

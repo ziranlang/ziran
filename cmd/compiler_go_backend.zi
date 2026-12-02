@@ -3099,9 +3099,7 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
                             callback_owner: *IR.ZirModule = null
                             callback_slot := go_callback_slot(ctx.type_scope, binding.parameters.items[p].type, *callback_owner)
                             if callback_slot != null {
-                                callback_result: [256]u8
-                                go_c_type(ctx, *callback_slot.procedure_return_type[0], 0, *callback_result[0], 256, callback_slot.span)
-                                fprintf(out, CStr("%s(%s (*)())(void *)a%d"), ifx p != 0 then CStr(", ") else CStr(""), *callback_result[0], p)
+                                fprintf(out, CStr("%s(void *)a%d"), ifx p != 0 then CStr(", ") else CStr(""), p)
                                 continue
                             }
                             if binding.parameters.items[p].type[0] == #char "*" && binding.parameters.items[p].type[1] == #char "*" {

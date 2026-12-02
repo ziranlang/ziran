@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- ts2zi converts the Array.prototype surface: join, concat, slice, sort,
+  reverse, splice, flat and reduce. Concatenation, splice and flatten preserve
+  holes, sort and reverse mutate in place and return the receiver, splice
+  clamps negative and overlong bounds, and reduce throws TypeError on an
+  empty array without an initial value. Annotated empty array literals lower
+  as managed arrays, join coerces `undefined` and `null` elements like
+  JavaScript, and arrays mixing scalar and array element types stay
+  ineligible for managed conversion.
 - The checker keeps its symbol lookup cache when a statement's file is already
   the selected lookup file, instead of discarding it on every statement, so
   checking a large converted Go program takes about a fifth less time.

@@ -2,12 +2,22 @@
 
 ## [Unreleased]
 
+- Native Go imports preserve checked identities for private embedded types,
+  including pointer aliases and promoted fields, methods and interfaces across
+  dependency packages.
+- ts2zi converts the String.prototype surface: charAt, charCodeAt, codePointAt,
+  at, indexOf, includes, startsWith, lastIndexOf, endsWith, slice, substring,
+  repeat, padStart, padEnd, replace with `$`-pattern substitutions, trim
+  variants, toUpperCase/toLowerCase and concat. JavaScript UTF-16 code-unit
+  semantics hold over native UTF-8 text, JSON.stringify escapes lone
+  surrogates, and `.length` reads the unit count in authored sources.
 - Native Go struct descriptors retain exported/embedded flags, unexported
   declaring-package paths and exact raw tags. Builtin errors, fmt wrappers and
   strconv.NumError descriptors carry the same metadata.
 - zi2c emits functions with many locals much faster: the unread-local check
   uses one name index per function instead of scanning every expression for
-  every local, so a function with 16k locals compiles in 1.4 s instead of 6.5 s.
+  every local, and tracked locals are looked up through a name index, so a
+  function with 16k locals compiles in 1.4 s instead of 6.5 s.
 - Go output returns C records by value from foreign calls: the cgo adapter
   declares a C struct with the record's field sequence, checks its size against
   the native result and copies it into the Go record, and go2zi recovers these

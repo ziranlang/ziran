@@ -1041,9 +1041,9 @@ $(eval $(call compiler-port-rules,check_s12_types,$(CHECK_PORT_HEADERS),$(CHECK_
 $(eval $(call compiler-port-rules,check_generic,$(CHECK_PORT_HEADERS) $(TEXT_READY) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,parse_types),$(CHECK_PORT_IMPORTS) cmd/compiler_text.zi cmd/compiler_type.zi cmd/compiler_services.zi cmd/compiler_parse_types.zi std/vec.zi))
 $(foreach module,$(CHECK_PROGRAM_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_s12_types),$(CHECK_PORT_IMPORTS) cmd/compiler_check_s12_types.zi)))
-$(call compiler-port-object,check_program): $(call compiler-port-ready,check_generic)
+$(foreach module,check_function check_program,$(call compiler-port-object,$(module))): $(call compiler-port-ready,check_generic)
 ifneq ($(BOOTSTRAP),1)
-$(call compiler-port-dir,check_program)/.generated: cmd/compiler_check_generic.zi
+$(foreach module,check_function check_program,$(call compiler-port-dir,$(module))/.generated): cmd/compiler_check_generic.zi
 endif
 PARSE_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_parse_types.zi
 PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
@@ -1092,8 +1092,8 @@ $(eval $(call compiler-port-rules,zx_link,$(IR_READY),cmd/compiler_ir.zi cmd/com
 
 PARSE_COMPILER_SOURCES := cmd/compiler_parse.zi cmd/compiler_token.zi cmd/compiler_expr_ir.zi cmd/compiler_expression.zi \
     cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_type.zi
-SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi
-SERIAL_HEADERS := $(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(PARSE_READY) \
+SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi cmd/compiler_check_generic.zi
+SERIAL_HEADERS := $(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_generic) $(PARSE_READY) \
     $(EXPRESSION_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(PROOF_KERNEL_READY)
 PERSISTENCE_FILES_IMPORTS := $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi cmd/compiler_files.zi
 PERSISTENCE_FILES_HEADERS := $(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types) $(call compiler-port-ready,files)
@@ -1101,7 +1101,7 @@ PACKAGE_RESOLVE_IMPORTS := $(PERSISTENCE_FILES_IMPORTS) cmd/compiler_source_stor
 PACKAGE_RESOLVE_HEADERS := $(PERSISTENCE_FILES_HEADERS) $(call compiler-port-ready,source_store) $(PROOF_KERNEL_READY)
 $(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi))
 $(eval $(call compiler-port-rules,package_resolve,$(PACKAGE_RESOLVE_HEADERS),$(PACKAGE_RESOLVE_IMPORTS)))
-$(eval $(call compiler-port-rules,converted_sources,$(IR_READY),cmd/compiler_ir.zi std/vec.zi))
+$(eval $(call compiler-port-rules,converted_sources,$(IR_READY) $(call compiler-port-ready,check_generic),cmd/compiler_ir.zi cmd/compiler_check_generic.zi std/vec.zi))
 $(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi cmd/compiler_converted_sources.zi cmd/compiler_typescript_request.zi))
 $(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler_bundle.zi))
 $(call obj,$(PERSISTENCE_HOST)): $(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(BUNDLE_READY) \

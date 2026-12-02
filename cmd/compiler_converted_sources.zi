@@ -1,5 +1,6 @@
 using Vectors :: #import "std/vec"
 IR :: #import "compiler_ir"
+Generic :: #import "compiler_check_generic"
 #import "compiler_foreign"
 
 #scope_file
@@ -21,6 +22,13 @@ Entry :: struct {
     import_count: s64
     first_line: s64
     line_count: s64
+    first_view: s64
+    view_count: s64
+}
+
+FunctionPointerViews :: struct {
+    name: *u8
+    storage: *u8
 }
 
 ImportPosition :: struct {
@@ -40,6 +48,7 @@ SourceMap :: struct {
     imports: Vec(ImportPosition)
     paths: Vec(*u8)
     lines: Vec(LinePosition)
+    views: Vec(FunctionPointerViews)
     root: *u8
 }
 
@@ -53,7 +62,7 @@ Find :: (sources: *SourceMap, path: *u8) -> *Entry {
     return null
 }
 
-RestoreImports :: (sources: *SourceMap, entry: *Entry, program: *IR.ZirProgram) {
+RestoreMetadata :: (sources: *SourceMap, entry: *Entry, program: *IR.ZirProgram) -> bool {
     for number: 0..program.module_count - 1 {
         module := *program.modules[number]
         for index: 0..module.import_count - 1 {
@@ -67,6 +76,23 @@ RestoreImports :: (sources: *SourceMap, entry: *Entry, program: *IR.ZirProgram) 
             }
         }
     }
+    for index: entry.first_view..entry.first_view + entry.view_count - 1 {
+        view := sources.views[index]
+        found := false
+        for number: 0..program.module_count - 1 {
+            module := *program.modules[number]
+            for position: 0..module.function_count - 1 {
+                fn := *module.functions[position]
+                if strcmp(cast(*u8)*fn.name, view.name) != 0 { continue }
+                if found { return false }
+                fn.pointer_storage_views = KeepText(view.storage)
+                if !Generic.PointerStorageViewsValid(fn) { return false }
+                found = true
+            }
+        }
+        if !found { return false }
+    }
+    return true
 }
 
 Free :: (sources: *SourceMap) {
@@ -76,10 +102,15 @@ Free :: (sources: *SourceMap) {
     for path: sources.paths {
         CompilerFree(cast(*void)path)
     }
+    for view: sources.views {
+        CompilerFree(cast(*void)view.name)
+        CompilerFree(cast(*void)view.storage)
+    }
     VecFree(sources.entries)
     VecFree(sources.imports)
     VecFree(sources.paths)
     VecFree(sources.lines)
+    VecFree(sources.views)
     CompilerFree(cast(*void)sources.root)
     sources.root = null
 }
@@ -210,10 +241,41 @@ ReadLines :: (sources: *SourceMap, text: string, position: *s64, first_source: s
     return Expect(text, position, #char "\n")
 }
 
+ReadViews :: (sources: *SourceMap, text: string, position: *s64) -> bool {
+    first := sources.views.count
+    while <<position < text.count && text[<<position] != #char "\n" {
+        name := DecodePath(text, position, #char ":")
+        if name == null { return false }
+        if !Expect(text, position, #char ":") { CompilerFree(cast(*void)name); return false }
+        start := <<position
+        marked := false
+        while <<position < text.count && (text[<<position] == #char "-" || text[<<position] == #char "p") {
+            if text[<<position] == #char "p" { marked = true }
+            <<position += 1
+        }
+        if !marked || <<position >= text.count {
+            CompilerFree(cast(*void)name)
+            return false
+        }
+        for index: first..sources.views.count - 1 {
+            if strcmp(name, sources.views[index].name) == 0 { CompilerFree(cast(*void)name); return false }
+        }
+        storage := CString(text[start:<<position])
+        if storage == null || !VecPush(sources.views, .{name, storage}) {
+            CompilerFree(cast(*void)name)
+            CompilerFree(cast(*void)storage)
+            return false
+        }
+        if text[<<position] == #char "\n" { break }
+        if !Expect(text, position, #char " ") { return false }
+    }
+    return Expect(text, position, #char "\n")
+}
+
 #scope_export
 Read :: (sources: *SourceMap, map_path: *u8, contents: *u8) -> bool {
     text := IR.CText(contents)
-    header := "ziran-sources-v3\n"
+    header := "ziran-sources-v4\n"
     if text.count <= header.count || text[:header.count] != header { return false }
     absolute := CanonicalPath(map_path)
     if absolute == null { return false }
@@ -259,10 +321,12 @@ Read :: (sources: *SourceMap, map_path: *u8, contents: *u8) -> bool {
         first_source := ReadSources(sources, text, *position, authored)
         first_import := sources.imports.count
         first_line := sources.lines.count
+        first_view := sources.views.count
         if first_source < 0 || !ReadImports(sources, text, *position) ||
-            !ReadLines(sources, text, *position, first_source) ||
+            !ReadLines(sources, text, *position, first_source) || !ReadViews(sources, text, *position) ||
             !VecPush(sources.entries, .{sources.paths[first_source], generated, identity, first_import,
-                sources.imports.count - first_import, first_line, sources.lines.count - first_line}) {
+                sources.imports.count - first_import, first_line, sources.lines.count - first_line,
+                first_view, sources.views.count - first_view}) {
             CompilerFree(cast(*void)generated)
             return false
         }

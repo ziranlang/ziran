@@ -9,6 +9,10 @@
 #define ZIRAN_TYPE_FORWARD_Entry
 typedef struct Entry Entry;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_FunctionPointerViews
+#define ZIRAN_TYPE_FORWARD_FunctionPointerViews
+typedef struct FunctionPointerViews FunctionPointerViews;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ImportPosition
 #define ZIRAN_TYPE_FORWARD_ImportPosition
 typedef struct ImportPosition ImportPosition;
@@ -33,12 +37,17 @@ typedef struct __type_6897586eed124d12 __type_6897586eed124d12;
 #define ZIRAN_CONCRETE_FORWARD___type_38547700eb53f151
 typedef struct __type_38547700eb53f151 __type_38547700eb53f151;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_48b7d506a52c5391
+#define ZIRAN_CONCRETE_FORWARD___type_48b7d506a52c5391
+typedef struct __type_48b7d506a52c5391 __type_48b7d506a52c5391;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_SourceMap
 #define ZIRAN_TYPE_FORWARD_SourceMap
 typedef struct SourceMap SourceMap;
 #endif
 #include "vec.h"
 #include "compiler_ir.h"
+#include "compiler_check_generic.h"
 #include "compiler_foreign.h"
 
 #ifdef __cplusplus
@@ -53,6 +62,13 @@ struct Entry {
     int64_t import_count;
     int64_t first_line;
     int64_t line_count;
+    int64_t first_view;
+    int64_t view_count;
+};
+
+struct FunctionPointerViews {
+    uint8_t* name;
+    uint8_t* storage;
 };
 
 struct ImportPosition {
@@ -102,16 +118,26 @@ struct __type_38547700eb53f151 {
     int64_t capacity;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_48b7d506a52c5391
+#define ZIRAN_CONCRETE___type_48b7d506a52c5391
+
+struct __type_48b7d506a52c5391 {
+    FunctionPointerViews* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
 
 struct SourceMap {
     __type_77b89b386098b9f8 entries;
     __type_76c6ec0f346a8a4e imports;
     __type_6897586eed124d12 paths;
     __type_38547700eb53f151 lines;
+    __type_48b7d506a52c5391 views;
     uint8_t* root;
 };
 Entry* compiler_converted_sources_Find(SourceMap* sources, uint8_t* path);
-void compiler_converted_sources_RestoreImports(SourceMap* sources, Entry* entry, ZirProgram* program);
+bool compiler_converted_sources_RestoreMetadata(SourceMap* sources, Entry* entry, ZirProgram* program);
 void compiler_converted_sources_Free(SourceMap* sources);
 bool compiler_converted_sources_Read(SourceMap* sources, uint8_t* map_path, uint8_t* contents);
 bool compiler_converted_sources_Activate(uint8_t* map_path, uint8_t* contents);

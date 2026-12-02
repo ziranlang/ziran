@@ -211,6 +211,7 @@ ZirFunction :: struct {
     template_name: [ZIR_NAME_MAX]u8 #c "char"  // original generic declaration name; span disambiguates private names
     template_original_name: [ZIR_NAME_MAX]u8 #c "char"  // declaration identity before private-name rewriting
     template_original_module: [ZIR_NAME_MAX]u8 #c "char"  // specialization symbol's owner before package rebinding
+    pointer_storage_views: *u8 #c "const char *"  // return then parameters: p explicit NativePtr, - inferred; immutable kept text
     specialization_type: [ZIR_NAME_MAX]u8 #c "char"
     modify_predicate: *u8 #c "const char *"
     overload_name: [ZIR_NAME_MAX]u8 #c "char"  // source name shared by overloads; name is unique

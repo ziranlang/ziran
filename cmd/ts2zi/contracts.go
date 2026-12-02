@@ -289,6 +289,12 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 		return l.fail(node, "contract.condition", "nativeDefined must appear in a compile-time if condition")
 	case "nativeZero":
 		return l.nativeZero(node)
+	case "nativeBinary":
+		return l.nativeScalarOperation(node, false)
+	case "nativeUnary":
+		return l.nativeScalarOperation(node, true)
+	case "nativeScalarAssign":
+		return l.fail(node, "contract.scalar_assignment", "nativeScalarAssign requires a standalone write statement")
 	case "nativePtrCast":
 		if len(args) == 1 && len(types) == 1 {
 			return "cast(*" + l.typeNode(types[0]) + ")(" + l.expression(args[0]) + ")"

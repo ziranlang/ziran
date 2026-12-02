@@ -55,6 +55,11 @@ original name when colliding file-private names are rewritten. TypeScript source
 the checked declaration for calls. Entry linking drops these source references
 when it discards the generic declarations and keeps only concrete code.
 
+Format 80 retains explicit native pointer storage views on converted procedure
+parameters and results. The reader validates their positions and pointer types.
+API and source export preserve authored `NativePtr` signatures after conversion
+and saved-module relocation; unmarked references keep their checked inference.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Converted native TypeScript preserves explicitly authored `NativePtr`
+  parameter and result storage views through checked source maps and ZIR
+  format 80, including later API declarations and source re-export.
+- Generic scalar arithmetic, bitwise operations, shifts and compound
+  assignments export through checked TypeScript contracts. Indexed compound
+  targets retain single evaluation when re-imported.
+- Inferred conditional expressions retain checked nullable native pointer and
+  reference types when one branch is `null`.
 - Checked generic procedures retain symbolic binder, lexical binding, type,
   call and structural constraint identities in ZIR format 79. API declarations
   and native TypeScript source export use that shared contract; saved modules

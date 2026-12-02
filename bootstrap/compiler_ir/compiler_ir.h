@@ -354,6 +354,7 @@ struct ZirFunction {
     char template_name[128];
     char template_original_name[128];
     char template_original_module[128];
+    const char * pointer_storage_views;
     char specialization_type[128];
     const char * modify_predicate;
     char overload_name[128];

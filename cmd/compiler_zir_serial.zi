@@ -3,12 +3,13 @@ IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
 Expr :: #import "compiler_parse"
 Check :: #import "compiler_check_types"
+Generic :: #import "compiler_check_generic"
 #import "compiler_foreign"
 
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 79
+ZIR_FORMAT_VERSION :: 80
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -429,7 +430,8 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[38] = serial_field(input, cast(*void)*record.template_name, size_of(type_of(record.template_name)), .String)
     output[39] = serial_field(input, cast(*void)*record.template_original_name, size_of(type_of(record.template_original_name)), .String)
     output[40] = serial_field(input, cast(*void)*record.template_original_module, size_of(type_of(record.template_original_module)), .String)
-    return 41
+    output[41] = serial_field(input, cast(*void)*record.pointer_storage_views, 0, .Text)
+    return 42
 }
 
 
@@ -2098,6 +2100,7 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                     }
                     {
                         if function.go_variadic < 0 || function.go_variadic > 1 || !variadic_signature_valid(function) { return 0 }
+                        if !Generic.PointerStorageViewsValid(function) { return 0 }
                         if function.go_variadic != 0 && (function.is_extern != 0 || function.is_template != 0 || function.is_specialization != 0 || function.is_global_initializer != 0 || function.is_conversion != 0) { return 0 }
                         if function.is_native_arrow < 0 || function.is_native_arrow > 1 { return 0 }
                         if function.modify_predicate != null && function.modify_predicate[0] != 0 && function.is_template == 0 { return 0 }

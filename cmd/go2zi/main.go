@@ -629,7 +629,7 @@ type moduleLines struct {
 
 func sourceMap(maps map[string]moduleLines, sources []string) ([]byte, error) {
 	var out bytes.Buffer
-	out.WriteString("ziran-sources-v3\n")
+	out.WriteString("ziran-sources-v4\n")
 	for _, name := range sources {
 		module, ok := maps[name]
 		if !ok {
@@ -659,7 +659,7 @@ func sourceMap(maps map[string]moduleLines, sources []string) ([]byte, error) {
 			}
 			tokens[index] = fmt.Sprintf("%d:%d:%d", source, position.Line, position.Column)
 		}
-		out.WriteString("\n\n" + strings.Join(tokens, " ") + "\n")
+		out.WriteString("\n\n" + strings.Join(tokens, " ") + "\n\n")
 	}
 	return out.Bytes(), nil
 }

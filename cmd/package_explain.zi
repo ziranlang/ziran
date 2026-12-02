@@ -155,6 +155,7 @@ ts2zi.native.api
 ts2zi.output
 ts2zi.project.sources
 ts2zi.request
+ts2zi.signature
 ts2zi.tool
 type.identity
 wasm.container
@@ -351,6 +352,7 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="ts2zi.output", summary="The TypeScript converter cannot write its intermediate files.", action="Check that the compiler cache directory is writable."},
         .{prefix="ts2zi.project.sources", summary="The TypeScript API command cannot enumerate a project module root or include one of its sources.", action="Check that the package module roots and TypeScript source files exist and are readable, then run ziran api --typescript --project again."},
         .{prefix="ts2zi.request", summary="A compiler asked ziran to convert TypeScript that a native module imports, and that exchange failed.", action="Run the command through ziran, which converts those imports and runs the compiler again; an import that still names TypeScript after conversion must be reachable by the converter."},
+        .{prefix="ts2zi.signature", summary="Converted TypeScript contains invalid native pointer storage metadata.", action="Regenerate the converted sources with the matching ts2zi toolchain, then check the authored native pointer parameter and result types."},
         .{prefix="ts2zi.tool", summary="The pinned TypeScript converter is missing.", action="Use the matching ts2zi executable beside the rest of the Ziran toolchain."},
         .{prefix="wasm.gap.", summary="The zx2wasm lowering of portable ZX has no code for a form in this program.", action="Run the .zx with zi2zx run or keep it to the forms the message names as supported; another engine is not selected automatically."},
         .{prefix="wasm.", summary="The executable ZX given to zx2wasm is unreadable or fails verification.", action="Rebuild the .zx with zi2zx from current source; an image from another toolchain version is rejected."},

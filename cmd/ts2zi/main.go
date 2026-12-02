@@ -360,7 +360,7 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 
 func encodeSourceMap(modules []moduleOutput) string {
 	var sourceMap strings.Builder
-	sourceMap.WriteString("ziran-sources-v3\n")
+	sourceMap.WriteString("ziran-sources-v4\n")
 	for _, module := range modules {
 		if module.injected {
 			continue
@@ -397,6 +397,13 @@ func encodeSourceMap(modules []moduleOutput) string {
 			} else {
 				sourceMap.WriteByte('-')
 			}
+		}
+		sourceMap.WriteByte('\n')
+		for index, view := range module.pointerViews {
+			if index > 0 {
+				sourceMap.WriteByte(' ')
+			}
+			fmt.Fprintf(&sourceMap, "%x:%s", view.name, view.storage)
 		}
 		sourceMap.WriteByte('\n')
 	}

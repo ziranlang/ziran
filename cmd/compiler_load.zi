@@ -570,7 +570,11 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     ts_end := TypeScriptSourceEnd(IR.CText(canonical))
     if mapped != null {
         program = frontend_load(context_local, mapped.generated, context_local.converted.root, strlen(mapped.generated), mapped.generated)
-        if program != null { Converted.RestoreImports(*context_local.converted, mapped, program) }
+        if program != null && !Converted.RestoreMetadata(*context_local.converted, mapped, program) {
+            Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.signature"), ParserCString("invalid converted pointer storage signature"))
+            ProgramFree(program)
+            program = null
+        }
     } else if context_local.declaration_graph && ts_end >= 0 {
         program = TypeScriptModuleBoundary(canonical, root, ts_end)
     } else if ts_end >= 0 && context_local.typescript_request != null {

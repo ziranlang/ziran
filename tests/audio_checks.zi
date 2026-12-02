@@ -52,10 +52,13 @@ Compile :: (test: *NativeTest, source: string, name: string, fake: bool, sdl: bo
 }
 
 CodecTest :: (test: *NativeTest) {
-    // The archives go to the build directory of the toolchain under test,
-    // which `make sanitize` names through MAKEFLAGS, and are linked from there.
-    archive := string.["make", CheckConcat("BUILD_DIR=", BuildDirectory(test)), "audio-codecs"]
-    unused NativeRun(test, archive[:])
+    // make check builds the archives offline in the build directory of the
+    // toolchain under test before any check starts; this test only links them.
+    libraries := string.["libziran_mp3.a", "libvorbisfile.a", "libvorbis.a", "libogg.a"]
+    for library: libraries {
+        archive := CheckPath(AudioNative(test), library)
+        if !NativeAssert(test, PathStatus(archive, false).kind == .File, CheckConcat(archive, " is missing; build it with make audio-codecs")) { return }
+    }
     client := Compile(test, "tests/audio_decode_cases.zi", "decode", false, false, true)
     mp3 := CheckPath(test.work, "tone.mp3"); vorbis := CheckPath(test.work, "tone.ogg")
     names := string.[mp3, vorbis]; codecs := string.["libmp3lame", "libvorbis"]

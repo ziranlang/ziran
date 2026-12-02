@@ -1353,7 +1353,7 @@ zx-wasm-test: all
 # Optional decoder for std/audio_mp3; no SDL or other UI dependency.
 .PHONY: audio-mp3
 audio-mp3:
-	$(CMAKE) -S std/native -B $(BUILD_DIR)/audio/native -DCMAKE_C_COMPILER=$(CC)
+	$(CMAKE) -S std/native -B $(BUILD_DIR)/audio/native -DCMAKE_C_COMPILER=$(CC) -DZIRAN_AUDIO_OFFLINE=OFF
 	$(CMAKE) --build $(BUILD_DIR)/audio/native --target ziran_mp3
 
 # Native ZX on an Android device: ANDROID_ARCH is aarch64 or armv7.
@@ -1441,8 +1441,18 @@ include assembly.mk
 audio-windows-test: all
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/ziran run --target=c --root tests tests/audio_windows_cases.zi -- $(abspath $(BIN_DIR)/ziran) $(abspath $(BUILD_DIR)/audio/windows)
 
-# Headless consumers can reuse both core native codec archives.
-.PHONY: audio-codecs
-audio-codecs:
-	$(CMAKE) -S std/native -B $(BUILD_DIR)/audio/native -DCMAKE_C_COMPILER=$(CC) -DZIRAN_AUDIO_VORBIS=ON
-	$(CMAKE) --build $(BUILD_DIR)/audio/native --target ziran_mp3 vorbisfile
+# Headless consumers can reuse both core native codec archives. Only
+# audio-sources fetches the pinned sources; the archives build offline before
+# any check runs.
+AUDIO_NATIVE := $(BUILD_DIR)/audio/native
+.PHONY: audio-sources audio-codecs
+audio-sources: $(AUDIO_NATIVE)/.sources
+audio-codecs: $(AUDIO_NATIVE)/.codecs
+$(AUDIO_NATIVE)/.sources: std/native/CMakeLists.txt std/native/AudioCodecs.cmake
+	$(CMAKE) -S std/native -B $(AUDIO_NATIVE) -DCMAKE_C_COMPILER=$(CC) -DZIRAN_AUDIO_VORBIS=ON -DZIRAN_AUDIO_OFFLINE=OFF
+	touch $@
+$(AUDIO_NATIVE)/.codecs: $(AUDIO_NATIVE)/.sources std/native/ziran_mp3.c
+	$(CMAKE) -S std/native -B $(AUDIO_NATIVE) -DCMAKE_C_COMPILER=$(CC) -DZIRAN_AUDIO_VORBIS=ON -DZIRAN_AUDIO_OFFLINE=ON
+	$(CMAKE) --build $(AUDIO_NATIVE) --target ziran_mp3 vorbisfile
+	touch $@
+check: $(AUDIO_NATIVE)/.codecs

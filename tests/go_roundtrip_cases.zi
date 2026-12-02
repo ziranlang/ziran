@@ -543,6 +543,64 @@ func ZeroStructCheck()int32 {
  return 0
 }
 
+var switchTrace string
+var switchTags int32
+func SwitchTag()int32 {switchTags++;return 7}
+func SwitchCase(mark string,value int32)int32{switchTrace=fmt.Sprintf("%s%s",switchTrace,mark);return value}
+func SwitchCond(mark string,value bool)bool{switchTrace=fmt.Sprintf("%s%s",switchTrace,mark);return value}
+func SwitchTextCase(mark string,value string)string{switchTrace=fmt.Sprintf("%s%s",switchTrace,mark);return fmt.Sprintf("%s",value)}
+func SwitchTextTag()string{switchTags++;return fmt.Sprintf("%s","target")}
+func SwitchNestedReturning(x int32)int32{switch x{case 1,2:for range 2{break};return 7;default:if x>3{return 8}else{return 9}}}
+func SwitchBreaking(x int32)int32{switch x{case 1,2:break;default:return 8};return 9}
+func SwitchPanicReturning(x int32)int32{switch x{case 1,2:return 6;default:panic("unexpected")}}
+type SwitchFlag bool
+func SwitchTagless()int32 {switch {case false,true:return 3;default:return 4}}
+func SwitchReturning(x int32)int32 {switch x {case 1,2:return 4;default:return 5}}
+func SwitchFallReturning(x int32)int32 {switch x {case 1,2:fallthrough;default:return 5}}
+func SwitchInitValue()int32 {switch n:=SwitchTag();n {case 1,7:return n;default:return 0}}
+func SwitchCheck()int32 {
+ switchTrace="";switchTags=0;result:=int32(0)
+ switch SwitchTag(){case SwitchCase("a",1),SwitchCase("b",7),SwitchCase("bad",7):result=1;case SwitchCase("bad2",7):return 1;default:return 2}
+ if result!=1 || switchTrace!="ab" || switchTags!=1{return 3}
+ switchTrace="";result=0
+ switch SwitchTag(){default:result=2;case SwitchCase("a",1),3:result=3;case SwitchCase("b",7),SwitchCase("bad",7):result=4}
+ if result!=4 || switchTrace!="ab" || switchTags!=2{return 4}
+ switchTrace="";result=0
+ switch int32(4){default:result=1;case SwitchCase("a",1),SwitchCase("b",2):return 5;case 3,SwitchCase("c",5):return 6}
+ if result!=1 || switchTrace!="abc"{return 7}
+ switchTrace="";result=0
+ switch {case SwitchCond("a",false),false,SwitchCond("b",true),SwitchCond("bad",true):result=1;case SwitchCond("bad2",true):return 8;default:return 9}
+ if result!=1 || switchTrace!="ab"{return 10}
+ switchTrace="";result=0
+ switch int32(7){case SwitchCase("a",7),SwitchCase("bad",7):result=1;fallthrough;default:result+=2;fallthrough;case SwitchCase("bad2",3),4:result+=4}
+ if result!=7 || switchTrace!="a"{return 11}
+ switchTrace="";result=0
+ switch {case SwitchCond("a",false),SwitchCond("b",true):result=1;fallthrough;case SwitchCond("bad",false):result+=2;fallthrough;default:result+=4}
+ if result!=7 || switchTrace!="ab"{return 12}
+ switchTrace="";switch "target" {case SwitchTextCase("a","miss"),SwitchTextCase("b","target"),SwitchTextCase("bad","target"):result=9;default:return 13};if result!=9 || switchTrace!="ab"{return 14}
+ var boxed any=int32(7);switch boxed {case int(7),int32(7),int64(7):result=10;default:return 15};if result!=10{return 16}
+ switch any(nil) {case "x",nil:result=11;default:return 17};if result!=11{return 18}
+ result=0;switch int32(1){case 1,2:if true{result++;break};result+=100;default:result=50};if result!=1{return 19}
+ result=0;for i:=range int32(4){switch i{case 0,1:continue;case 2:result++;break;default:result+=2};result+=4};if result!=11{return 20}
+ result=0;for i:=int32(0);i<4;i++{switch i{case 0,1:if true{continue};case 2:result++;default:result+=2};result+=4};if result!=11{return 21}
+ result=0;for i:=range int32(4){switch i{case 0,1:switch i{case 0,1:continue};result+=100;case 2,3:result++};result+=4};if result!=10{return 22}
+ result=0;switch int32(1){case 1,2:for i:=range int32(4){if i<2{continue};result++;break};result+=3};if result!=4{return 23}
+ result=0;Exit:switch int32(1){case 1,2:for range 3{result++;break Exit};result+=99};if result!=1{return 24}
+ result=0;Outer:for i:=range int32(3){switch i{case 0,1:for range 1{result++;continue Outer};default:result++};result+=10};if result!=13{return 25}
+ if SwitchTagless()!=3 || SwitchReturning(2)!=4 || SwitchReturning(9)!=5 || SwitchFallReturning(1)!=5 || SwitchInitValue()!=7{return 26}
+ before:=switchTags;switch SwitchTag(){};if switchTags!=before+1{return 27};switchTrace="";switch {case SwitchCond("a",false),SwitchCond("b",false):return 28};if switchTrace!="ab"{return 29}
+ var closure func()int32;switch n:=int32(8);n {case 7,8:closure=func()int32{return n}};if closure()!=8{return 30}
+ switchTrace="";switch int32(7){case SwitchCase("a",0),7,SwitchCase("bad",7):result=12;default:return 31};if result!=12 || switchTrace!="a"{return 32}
+ switchTrace="";switch {case SwitchCond("a",false),true,SwitchCond("bad",true):result=13;default:return 33};if result!=13 || switchTrace!="a"{return 34}
+ switch SwitchFlag(true){case SwitchFlag(false),true:result=14};if result!=14{return 35}
+ switch float32(2.5){case float32(1),float32(2.5):result=15;default:return 36};if result!=15{return 37}
+ switch int32(2){case 1,2:result=16;fallthrough; ;case 3:result++};if result!=17{return 38}
+ before=switchTags;switchTrace="";switch SwitchTextTag(){case SwitchTextCase("a","miss"),SwitchTextCase("b","target"),SwitchTextCase("bad","target"):result=18;default:return 39};if result!=18 || switchTrace!="ab" || switchTags!=before+1{return 40}
+ before=switchTags;switchTrace="";switch any(SwitchTextTag()){case SwitchTextCase("a","miss"),SwitchTextCase("b","target"),SwitchTextCase("bad","target"):result=19;default:return 41};if result!=19 || switchTrace!="ab" || switchTags!=before+1{return 42}
+ if SwitchNestedReturning(1)!=7 || SwitchNestedReturning(4)!=8 || SwitchNestedReturning(3)!=9 || SwitchBreaking(1)!=9 || SwitchBreaking(4)!=8 || SwitchPanicReturning(2)!=6{return 43}
+ return 0
+}
+
 func Main()int32 {
  if value:=s.Search(Count(),Factory());value!=3 || trace!=12 || visits!=354 {return 1}
  trace=0;if value:=s.Search(ZeroCount(),NilFactory());value!=0 || trace!=12 {return 2}
@@ -568,6 +626,7 @@ func Main()int32 {
  if status:=MapCheck();status!=0 {return status+70}
  if status:=IntegerRangeCheck();status!=0 {return status+110}
  if status:=ZeroStructCheck();status!=0 {return status+130}
+ if status:=SwitchCheck();status!=0 {return status+170}
  return 0
 }
 // MaxInt64 on 64-bit targets; MaxInt32 on Wasm. No backing allocation.

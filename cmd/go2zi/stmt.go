@@ -980,6 +980,14 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 			line("return " + c.exprAs(s.Results[0], c.resultType) + ";")
 		}
 	case *ast.BranchStmt:
+		if !c.active.generated && c.nativeSwitch != nil && s.Label == nil && (s.Tok == token.BREAK || s.Tok == token.CONTINUE) {
+			if s.Tok == token.CONTINUE {
+				c.nativeSwitchContinue(out, depth, post)
+			} else {
+				line("break " + c.nativeSwitch.exit + ";")
+			}
+			return
+		}
 		if s.Tok != token.BREAK && s.Tok != token.CONTINUE {
 			c.fail(s, "labeled branch, goto or fallthrough needs an equivalent checked control flow")
 			return
@@ -1003,6 +1011,10 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 	case *ast.ForStmt:
 		c.forStatement(s, out, depth)
 	case *ast.LabeledStmt:
+		if sw, ok := s.Stmt.(*ast.SwitchStmt); ok && !c.active.generated {
+			c.nativeSwitchStatement(sw, s.Label, out, depth, post)
+			return
+		}
 		if loop, ok := s.Stmt.(*ast.RangeStmt); ok && !c.active.generated {
 			if basic, ok := c.info.TypeOf(loop.X).Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
 				defer c.enterLoop(nil)()
@@ -1389,6 +1401,10 @@ func (c *converter) rangeStatement(s *ast.RangeStmt, out io.Writer, depth int) {
 }
 
 func (c *converter) switchStatement(s *ast.SwitchStmt, out io.Writer, depth int, post ast.Stmt) {
+	if !c.active.generated {
+		c.nativeSwitchStatement(s, nil, out, depth, post)
+		return
+	}
 	if s.Init != nil || s.Tag == nil {
 		c.fail(s, "switch initializer or tagless switch requires checked control flow")
 		return

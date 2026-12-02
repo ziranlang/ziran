@@ -2094,6 +2094,14 @@ checked integer type and fresh captured cells each iteration. Assignment to an
 existing identifier, body changes to the visible variable, break, continue and
 labeled exits preserve Go behavior.
 
+Native executable conversion supports expression and tagless switches with
+initializer scopes and multi-value cases. The tag is evaluated once; case
+expressions run left to right until the first match, including mixed constants
+and calls. Default is selected only after all other cases miss. Fallthrough
+enters the following body without testing its cases. Nested break, continue and
+labeled exits in supported enclosing loops retain their Go targets, including
+a for-clause post on continue.
+
 Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve
 named Go type identity in interface boxing and assertions. Captured environments

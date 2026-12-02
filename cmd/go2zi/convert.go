@@ -47,6 +47,7 @@ type enumMember struct {
 }
 
 type converter struct {
+	nativeSwitch       *nativeSwitchControl
 	dependencyPackages map[*ast.File]*types.Package
 	nativeInitOrder    []*types.Initializer
 	nativeStartup      *nativeStartup

@@ -1031,7 +1031,11 @@ for incremental playback and exact seek. <code>std/audio_wav</code> also exposes
 and <code>std/audio_mpeg</code> provide incremental MP3 decoding and portable inspection.
 MP3 consumers build <code>make audio-mp3</code> and link
 <code>build/audio/native/libziran_mp3.a -lm</code>. The independent CMake recipe is
-<code>std/native/AudioCodecs.cmake</code>; it verifies the pinned dr_mp3 header and license.</p>
+<code>std/native/AudioCodecs.cmake</code>; it verifies the pinned dr_mp3 header and license.
+<code>make audio-sources</code> downloads the pinned dr_mp3, libogg and libvorbis sources
+once per build directory and stops with the URL when a download or SHA256 check
+fails; <code>make audio-codecs</code> then builds the archives offline. <code>make check</code>
+builds them first, so it needs network on a cold build directory.</p>
 <p><code>std/audio_sink</code> selects the device interface (<code>AudioSinkOpen</code>, <code>AudioSinkReady</code>,
 <code>AudioSinkClose</code>). Native desktop programs use SDL2 without needing a window.
 Native open starts a worker and immediately returns false while pending;

@@ -67,6 +67,7 @@ CSliceType :: struct {
     id: string
     parent: s32
     element: string
+    view: string
 }
 
 CBinding :: struct {
@@ -616,6 +617,7 @@ CSliceRoot :: (c: *CTranslation, slot: s32) -> s32 {
 CSliceElement :: (c: *CTranslation, node: s32) -> string {
     root := CSliceRoot(c, CSliceSlot(c, node))
     if root < 0 { return "" }
+    if c.slice_types[root].element == "" { return c.slice_types[root].view }
     return c.slice_types[root].element
 }
 

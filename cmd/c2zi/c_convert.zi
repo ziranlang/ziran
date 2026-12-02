@@ -718,7 +718,7 @@ CConvert :: (c: *CTranslation) {
                     if external < 0 {
                         if CForeignTarget(c, declaration, declaration) == "" { CFail(c, declaration, "c2zi.function.external", name) }
                     }
-                    else if c.external_bindings[external].signature != CTypeName(c, declaration) {
+                    else if !CSameSignature(c.external_bindings[external].signature, CTypeName(c, declaration)) {
                         CFail(c, declaration, "c2zi.function.external-type", name)
                     }
                 }
@@ -730,7 +730,7 @@ CConvert :: (c: *CTranslation) {
                     if CGlobalVariable(c, name) < 0 {
                         external := CExternalBindingIndex(c, name, "VarDecl")
                         if external < 0 { CFail(c, declaration, "c2zi.variable.external", name) }
-                        else if c.external_bindings[external].signature != CTypeName(c, declaration) {
+                        else if !CSameSignature(c.external_bindings[external].signature, CTypeName(c, declaration)) {
                             CFail(c, declaration, "c2zi.variable.external-type", name)
                         }
                     }

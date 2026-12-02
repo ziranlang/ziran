@@ -2280,12 +2280,16 @@ files or an explicit list of `.c` files with distinct basenames. Select C99 with
 `--c-standard c99`. The default is C11. Declarations from directly included
 sibling headers can supply types. The new output directory contains a checked
 `.zi` module per translation unit and a `receipt.json` with the source
-inventory, package name and executable entry when present.
+inventory, package name and executable entry when present. A function declared
+in one unit and defined in another must have the same type in both, where the
+`_Bool` and `bool` spellings name the same type.
 
 `c2go` runs `c2zi` and then `zi2go`. `go2c` runs `go2zi` and then `zi2c`. Both
 use the intermediate manifest to select the package or entry. `go2c` accepts
 `--entry FUNCTION`, `--goos`, `--goarch` and `--tags`. Pick new output paths for
-each step.
+each step. In zi2c output, a character-pointer cast of a `u8` slice's `data`
+reads the same bytes, so `StringView` over such a slice converts back to
+`TextView`; other element reinterpretations keep `c2zi.slice.conflicting-elements`.
 
 ```sh
 export PATH="$PWD/build/bin:$PATH"
@@ -2341,6 +2345,8 @@ A complete `struct` from a system header that the unit names, such as
 A system typedef of an anonymous struct that the unit names, such as `div_t`,
 `ldiv_t` and `lldiv_t`, converts the same way, so `div`, `ldiv` and `lldiv`
 return it by value; `getenv`, `rand` and `srand` convert as C calls.
+POSIX `write` binds as `ssize_t write(int, const void *, size_t)` and also
+accepts the byte-pointer buffer that zi2c declares for it.
 A `memcpy`, `memmove` or `memset` whose constant length covers a whole local,
 or a whole field of a record local, initializes it. Record locals are tracked
 per field: element writes to array fields, reads of a union through another

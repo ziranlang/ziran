@@ -34,7 +34,7 @@ CType :: (c: *CTranslation, spelling: string) -> string {
     if name == "uint32_t" { return "u32" }
     if name == "int64_t" { return "s64" }
     if name == "uint64_t" { return "u64" }
-    if name == "ptrdiff_t" || name == "intptr_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
+    if name == "ptrdiff_t" || name == "intptr_t" || name == "ssize_t" { return ifx c.pointer_size == 8 then "s64" else "s32" }
     if name == "time_t" { return ifx c.long_size == 8 then "s64" else "s32" }
     if name == "size_t" || name == "uintptr_t" { return ifx c.pointer_size == 8 then "u64" else "u32" }
     if c.generated && (name == "String" || name == "struct String") { return "string" }

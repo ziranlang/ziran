@@ -433,6 +433,13 @@ CQuote :: (c: *CTranslation, bytes: []u8) {
     CPut(c, "\"")
 }
 
+CSameSignature :: (left: string, right: string) -> bool {
+    if left == right { return true }
+    first := TextReplace(left, "_Bool", "bool")
+    second := TextReplace(right, "_Bool", "bool")
+    return TextView(first) == TextView(second)
+}
+
 CGeneratedStringView :: (c: *CTranslation, node: s32) -> bool {
     return c.generated && CCallName(c, node) == "StringView" && !CProgramDefinesFunction(c, "StringView") && CChild(c, node, 3) < 0
 }
@@ -461,9 +468,36 @@ CGeneratedLiteral :: (c: *CTranslation, node: s32) -> s32 {
     return -1
 }
 
+CGeneratedByteView :: (c: *CTranslation, node: s32) -> s32 {
+    if !CGeneratedStringView(c, node) { return -1 }
+    data := CTransparent(c, CChild(c, node, 1))
+    while CNodeKind(c, data) == "CStyleCastExpr" || CNodeKind(c, data) == "ImplicitCastExpr" {
+        data = CTransparent(c, CChild(c, data))
+    }
+    length := CTransparent(c, CChild(c, node, 2))
+    while CNodeKind(c, length) == "CStyleCastExpr" || CNodeKind(c, length) == "ImplicitCastExpr" {
+        length = CTransparent(c, CChild(c, length))
+    }
+    slice := CSliceProperty(c, data, "data")
+    counted := CSliceProperty(c, length, "length")
+    if slice < 0 || counted < 0 { return -1 }
+    left := CTransparent(c, slice)
+    right := CTransparent(c, counted)
+    if CNodeKind(c, left) != "DeclRefExpr" || CNodeKind(c, right) != "DeclRefExpr" || CReferenceId(c, left) != CReferenceId(c, right) ||
+        CSliceElement(c, slice) != "u8" { return -1 }
+    return slice
+}
+
 CGeneratedString :: (c: *CTranslation, node: s32) -> bool {
     if CGeneratedEmptyString(c, node) {
         CPut(c, "\"\"")
+        return true
+    }
+    bytes_view := CGeneratedByteView(c, node)
+    if bytes_view >= 0 {
+        CPut(c, "TextView(")
+        CExpr(c, bytes_view)
+        CPut(c, ")")
         return true
     }
     literal := CGeneratedLiteral(c, node)
@@ -1160,7 +1194,7 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
             }
             if target == "" { CFail(c, node, "c2zi.call.external", name); return }
         } else {
-        if CTypeName(c, procedure) != c.external_bindings[external].signature {
+        if !CSameSignature(CTypeName(c, procedure), c.external_bindings[external].signature) {
             CFail(c, node, "c2zi.call.external-type", name)
             return
         }
@@ -1626,7 +1660,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             if CGlobalVariable(c, name) >= 0 { CPut(c, CSourceName(c, name)); return }
             external := CExternalBindingIndex(c, name, "VarDecl")
             if external >= 0 {
-                if CTypeName(c, ref) != c.external_bindings[external].signature { CFail(c, value, "c2zi.variable.external-type", name); return }
+                if !CSameSignature(CTypeName(c, ref), c.external_bindings[external].signature) { CFail(c, value, "c2zi.variable.external-type", name); return }
                 CPut(c, CImportBinding(c, external))
                 return
             }

@@ -836,6 +836,12 @@ int main(void) {
 }
 C
         },
+        .{name = "posix_write", code = 42, cgo = true, pipeline = true, engine_import = "libc:write", expected_stdout = "written\nhi\n", handwritten = #string C
+#include <unistd.h>
+#include <string.h>
+int main(void) { const char *text = "written\n"; ssize_t n = write(1, text, strlen(text)); char bytes[3] = {104, 105, 10}; ssize_t m = write(1, bytes, 3); return (int)(n + m) + 31; }
+C
+        },
         .{name = "union_arrays", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
 #include <string.h>
 typedef int ii;
@@ -1548,6 +1554,16 @@ main :: () {
 ZIRAN
         },
         .{name = "arrays", pipeline = true, directory = "examples"},
+        .{name = "byte_text_view", code = 42, expected_stdout = "hi\n", ziran_source = #string ZIRAN
+main :: () -> s32 {
+    bytes: [4]u8 = u8.[104, 105, 10, 0]
+    view := bytes[0:3]
+    text := TextView(view)
+    print("%", text)
+    return cast(s32)text.count + 39
+}
+ZIRAN
+        },
         .{name = "array_slice", code = 42, ziran_source = #string ZIRAN
 Select :: (calls: *s32) -> s32 { <<calls += 1; return -1 }
 DefaultReturn :: () -> s32 {
@@ -1640,6 +1656,15 @@ int main(void) {
     }
     return first + data[1] - adjustment + exact[0] + data[2] + data[3];
 }
+C
+        },
+        .{name = "bool_signature", code = 42, companion = #string C
+#include <stdbool.h>
+bool is_ready(void) { return true; }
+C
+        , handwritten = #string C
+_Bool is_ready(void);
+int main(void) { return is_ready() ? 42 : 1; }
 C
         },
         .{name = "multi_unit", code = 42, companion = #string C

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- zi2c checks modules with many initialized globals much faster: startup
+  literal evaluation indexes the defines it has already copied instead of
+  scanning them for every global, so c2zi's 20,470-line stdlib.c conversion
+  compiles in about 11 s instead of 262 s.
 - Converted Go pointer dereferences, field selections, value receivers and array
   indexes emit Go nil/bounds panics across targets. Assignments preserve final
   store checks, nil pointer methods remain callable, and typed nil pointer

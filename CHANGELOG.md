@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- c2zi reads character-pointer casts of a `u8` slice's data as the same bytes
+  and converts zi2c's `StringView` over such a slice back to `TextView`, binds
+  POSIX `write` with `ssize_t` as a pointer-sized signed integer, and treats
+  `_Bool` and `bool` as the same type when matching declarations across
+  translation units.
+- ts2zi evaluates cyclic TypeScript module imports in authored order with live
+  bindings allocated first, reporting temporal-dead-zone reads at their
+  authored spans; cycles that need native storage keep
+  `ts2zi.module.native_cycle`.
+- ts2zi stops with `ts2zi.std` naming the missing standard library module
+  when it cannot find std, instead of reporting TypeScript name errors.
 - Native Go runtime panics inside panic-value `Error`/`String` methods use the
   shared context panic-printing hook and Go fatal messages on every target.
 - Native Go 1.26 `new(value)` evaluates the operand once and initializes traced

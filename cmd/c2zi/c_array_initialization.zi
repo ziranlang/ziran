@@ -514,17 +514,6 @@ CArrayBranch :: (c: *CTranslation, state: *CArrayInitialization, yes: s32, no: s
     return true
 }
 
-CArrayLeaves :: (c: *CTranslation, node: s32) -> bool {
-    kind := CNodeKind(c, node)
-    if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "ReturnStmt" || kind == "GotoStmt" || kind == "LabelStmt" { return true }
-    child := CChild(c, node)
-    while child >= 0 {
-        if CArrayLeaves(c, child) { return true }
-        child = CNext(c, child)
-    }
-    return false
-}
-
 CArrayFillStore :: (c: *CTranslation, state: *CArrayInitialization, node: s32, counter: string) -> bool {
     value := CTransparent(c, node)
     if CNodeKind(c, value) != "BinaryOperator" || CField(c, value, "opcode") != "=" { return false }
@@ -538,31 +527,16 @@ CArrayFillStore :: (c: *CTranslation, state: *CArrayInitialization, node: s32, c
 }
 
 CArrayFillLoop :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -> bool {
-    initial := CChild(c, node)
-    if CNodeKind(c, initial) != "DeclStmt" { return false }
-    variable := CChild(c, initial)
-    if variable < 0 || CNext(c, variable) >= 0 || CChild(c, variable) < 0 || !CIsInteger(CType(c, CTypeName(c, variable))) { return false }
-    start, constant := CIntegerValue(c, CChild(c, variable))
-    if !constant || start != 0 { return false }
-    counter := CField(c, variable, "id")
-    if CNodeKind(c, CChild(c, node, 1)) != "" { return false }
-    condition := CTransparent(c, CChild(c, node, 2))
-    if CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<" ||
-        CReferenceId(c, CChild(c, condition)) != counter { return false }
-    limit, bounded := CIntegerValue(c, CChild(c, condition, 1))
-    if !bounded || limit != state.cells.count { return false }
-    step := CTransparent(c, CChild(c, node, 3))
-    if CNodeKind(c, step) != "UnaryOperator" || CField(c, step, "opcode") != "++" || CReferenceId(c, CChild(c, step)) != counter { return false }
+    counter, start, limit, ok := CLoopAtLeastOnce(c, node)
+    if !ok || start != 0 || limit != state.cells.count { return false }
     body := CChild(c, node, 4)
-    if CArrayLeaves(c, body) { return false }
     stored := false
     statement := body
     if CNodeKind(c, body) == "CompoundStmt" { statement = CChild(c, body) }
     while statement >= 0 {
         if CArrayFillStore(c, state, statement, counter) {
-            if CChangesVariable(c, CChild(c, CTransparent(c, statement), 1), counter) { return false }
             stored = true
-        } else if CArrayRelevant(c, state, statement) || CChangesVariable(c, statement, counter) { return false }
+        } else if CArrayRelevant(c, state, statement) { return false }
         if statement == body { break }
         statement = CNext(c, statement)
     }

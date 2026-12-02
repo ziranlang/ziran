@@ -26,6 +26,8 @@ CTranslation :: struct {
     expression_values: Vec(CExpressionValue)
     address_taken: Vec(string)
     record_aliases: Vec(CRecordAlias)
+    record_counter: string
+    record_element_writes: Vec(string)
     hoisted_statics: Vec(CHoistedStatic)
     startup_skipped: Vec(string)
     startup_inits: Vec(CStartupInit)

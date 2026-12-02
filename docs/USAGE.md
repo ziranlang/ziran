@@ -2209,6 +2209,13 @@ type and no pointer that can reach it is cast, passed to a call, returned or
 stored outside locals. A `for (int i = 0; i < N; i++)` loop that assigns `a[i]`
 without reading `a` initializes an `N`-element array local, and a loop that
 never names a record local leaves its tracked fields as they were.
+A `for (int i = A; i < B; i++)` loop with constants `A < B`, no jumps and an
+unchanged counter runs its body at least once for these proofs. Record fields
+track the bytes written from their start, through constant-index elements and
+such loops, and inside a loop body `a[i]` reads after an earlier `a[i]` write
+in the same body. A `const` global definition with external linkage converts
+like a `static const` one, and pointer `+=` or `-=` by a constant works on any
+side-effect-free place such as `p->at`.
 `sizeof` on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,

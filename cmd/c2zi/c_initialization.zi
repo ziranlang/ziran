@@ -273,6 +273,38 @@ CAliasesCollect :: (c: *CTranslation, node: s32, id: string, aliases: *Vec(strin
     }
 }
 
+CBodyJumps :: (c: *CTranslation, node: s32) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "ReturnStmt" || kind == "GotoStmt" || kind == "LabelStmt" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CBodyJumps(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CLoopAtLeastOnce :: (c: *CTranslation, node: s32) -> (counter: string, first: s64, limit: s64, ok: bool) {
+    if CNodeKind(c, node) != "ForStmt" { return "", 0, 0, false }
+    initial := CChild(c, node)
+    if CNodeKind(c, initial) != "DeclStmt" { return "", 0, 0, false }
+    variable := CChild(c, initial)
+    if variable < 0 || CNext(c, variable) >= 0 || CChild(c, variable) < 0 || !CIsInteger(CType(c, CTypeName(c, variable))) { return "", 0, 0, false }
+    start, constant := CIntegerValue(c, CChild(c, variable))
+    counter := CField(c, variable, "id")
+    if !constant || CNodeKind(c, CChild(c, node, 1)) != "" { return "", 0, 0, false }
+    condition := CTransparent(c, CChild(c, node, 2))
+    if CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<" ||
+        CReferenceId(c, CChild(c, condition)) != counter { return "", 0, 0, false }
+    limit, bounded := CIntegerValue(c, CChild(c, condition, 1))
+    if !bounded || limit <= start { return "", 0, 0, false }
+    step := CTransparent(c, CChild(c, node, 3))
+    if CNodeKind(c, step) != "UnaryOperator" || CField(c, step, "opcode") != "++" || CReferenceId(c, CChild(c, step)) != counter { return "", 0, 0, false }
+    body := CChild(c, node, 4)
+    if CBodyJumps(c, body) || CChangesVariable(c, body, counter) { return "", 0, 0, false }
+    return counter, start, limit, true
+}
+
 CPointerReaches :: (c: *CTranslation, type_name: string, target: string, depth: s32) -> bool {
     if depth > 8 || type_name == "" { return false }
     if TextHasPrefix(type_name, "*") {
@@ -469,7 +501,7 @@ CInitializationReject :: (c: *CTranslation, local: s32) {
     CFail(c, local, "c2zi.variable.uninitialized", name)
 }
 
-CRecordInitializationField :: struct { id: string; initialized: bool }
+CRecordInitializationField :: struct { id: string; initialized: bool; size: s64; extent: s64 }
 
 CUnionMemberSizes :: (c: *CTranslation, record: s32, sizes: *Vec(s64)) -> bool {
     member := CChild(c, record)
@@ -630,6 +662,12 @@ CUnionStatement :: (c: *CTranslation, node: s32, id: string, record: s32, sizes:
         }
         return true
     }
+    if kind == "ForStmt" {
+        _, _, _, once := CLoopAtLeastOnce(c, value)
+        if once && !CReferencesVariable(c, CChild(c, value, 2), id) && !CReferencesVariable(c, CChild(c, value, 3), id) {
+            return CUnionStatement(c, CChild(c, value, 4), id, record, sizes, extent)
+        }
+    }
     if kind == "IfStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "ForStmt" || kind == "SwitchStmt" ||
         kind == "GotoStmt" || kind == "LabelStmt" { return !CReferencesVariable(c, value, id) }
     if CReferencesVariable(c, value, id) { return CUnionReads(c, value, id, record, sizes, <<extent) }
@@ -686,6 +724,13 @@ CRecordInitializationReads :: (c: *CTranslation, node: s32, id: string, fields: 
         return CField(c, CRef(c, value), "id") != id || CRecordInitializationComplete(fields)
     }
     kind := CNodeKind(c, value)
+    if kind == "ArraySubscriptExpr" {
+        leaf, begin, constant := CLeafOffset(c, value, id, fields)
+        width, _ := CTypeLayout(c, CType(c, CTypeName(c, value)))
+        if constant && width > 0 && begin + width <= fields[leaf].extent { return true }
+        key := CRecordElementKey(c, value, id)
+        if key != "" { for written: c.record_element_writes { if written == key { return true } } }
+    }
     if kind == "MemberExpr" || kind == "ArraySubscriptExpr" || (kind == "UnaryOperator" && CField(c, value, "opcode") == "*") {
         found: bool = false
         leaf := CRecordMemberPath(c, value, id, *found)
@@ -745,8 +790,86 @@ CRecordElementWrite :: (c: *CTranslation, node: s32, id: string, fields: []CReco
     if base < 0 || CNodeKind(c, base) != "MemberExpr" || CFlag(c, base, "isArrow") { return false }
     found: bool = false
     unused CRecordMemberPath(c, base, id, *found)
-    return found && CRecordInitializationReads(c, CChild(c, subscript, 1), id, fields) &&
-        CRecordInitializationReads(c, CChild(c, node, 1), id, fields)
+    if !found || !CRecordInitializationReads(c, CChild(c, subscript, 1), id, fields) ||
+        !CRecordInitializationReads(c, CChild(c, node, 1), id, fields) { return false }
+    leaf, begin, constant := CLeafOffset(c, subscript, id, fields)
+    width, _ := CTypeLayout(c, CType(c, CTypeName(c, subscript)))
+    if constant && width > 0 { CRecordExtend(fields, leaf, begin, begin + width) }
+    key := CRecordElementKey(c, subscript, id)
+    if key != "" { unused VecPush(c.record_element_writes, key) }
+    return true
+}
+
+CRecordExtend :: (fields: []CRecordInitializationField, leaf: s64, begin: s64, end: s64) {
+    if leaf < 0 || leaf >= fields.count || begin > fields[leaf].extent || end <= fields[leaf].extent { return }
+    fields[leaf].extent = end
+    if fields[leaf].extent >= fields[leaf].size { fields[leaf].initialized = true }
+}
+
+CRecordElementKey :: (c: *CTranslation, subscript: s32, id: string) -> string {
+    index := CTransparent(c, CChild(c, subscript, 1))
+    if c.record_counter == "" || CNodeKind(c, index) != "DeclRefExpr" || CReferenceId(c, index) != c.record_counter { return "" }
+    base := CChild(c, subscript)
+    while base >= 0 && (CNodeKind(c, base) == "ImplicitCastExpr" || CNodeKind(c, base) == "ParenExpr") { base = CChild(c, base) }
+    found: bool = false
+    path := CRecordMemberPath(c, base, id, *found)
+    if !found || path == "" { return "" }
+    key: Vec(u8)
+    BuilderPrint(*key, "%[%]", path, c.record_counter)
+    return BuilderFinish(key)
+}
+
+CLeafOffset :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> (leaf: s64, begin: s64, ok: bool) {
+    value := node
+    while value >= 0 && (CNodeKind(c, value) == "ImplicitCastExpr" || CNodeKind(c, value) == "ParenExpr") { value = CChild(c, value) }
+    kind := CNodeKind(c, value)
+    if kind == "MemberExpr" {
+        found: bool = false
+        path := CRecordMemberPath(c, value, id, *found)
+        if !found { return -1, 0, false }
+        for index: 0..fields.count - 1 { if fields[index].id == path { return index, 0, true } }
+        if CFlag(c, value, "isArrow") { return -1, 0, false }
+        base := CTransparent(c, CChild(c, value))
+        leaf, outer, ok := CLeafOffset(c, base, id, fields)
+        offset := CRecordFieldOffset(c, CType(c, CTypeName(c, base)), CField(c, value, "referencedMemberDecl"))
+        return leaf, outer + offset, ok && offset >= 0
+    }
+    if kind == "ArraySubscriptExpr" {
+        base := CChild(c, value)
+        while base >= 0 && (CNodeKind(c, base) == "ImplicitCastExpr" || CNodeKind(c, base) == "ParenExpr") { base = CChild(c, base) }
+        leaf, outer, ok := CLeafOffset(c, base, id, fields)
+        index, constant := CIntegerValue(c, CChild(c, value, 1))
+        width, _ := CTypeLayout(c, CType(c, CTypeName(c, value)))
+        whole, _ := CTypeLayout(c, CType(c, CTypeName(c, base)))
+        if !ok || !constant || index < 0 || width <= 0 || !TextHasPrefix(CType(c, CTypeName(c, base)), "[") ||
+            (index + 1) * width > whole { return -1, 0, false }
+        return leaf, outer + index * width, true
+    }
+    return -1, 0, false
+}
+
+CRecordLoopFill :: (c: *CTranslation, body: s32, id: string, fields: []CRecordInitializationField, counter: string, first: s64, limit: s64) {
+    statement := body
+    if CNodeKind(c, body) == "CompoundStmt" { statement = CChild(c, body) }
+    while statement >= 0 {
+        value := CTransparent(c, statement)
+        if CNodeKind(c, value) == "BinaryOperator" && CField(c, value, "opcode") == "=" {
+            subscript := CTransparent(c, CChild(c, value))
+            index := CTransparent(c, CChild(c, subscript, 1))
+            if CNodeKind(c, subscript) == "ArraySubscriptExpr" && CNodeKind(c, index) == "DeclRefExpr" && CReferenceId(c, index) == counter {
+                base := CChild(c, subscript)
+                while base >= 0 && (CNodeKind(c, base) == "ImplicitCastExpr" || CNodeKind(c, base) == "ParenExpr") { base = CChild(c, base) }
+                leaf, offset, ok := CLeafOffset(c, base, id, fields)
+                width, _ := CTypeLayout(c, CType(c, CTypeName(c, subscript)))
+                whole, _ := CTypeLayout(c, CType(c, CTypeName(c, base)))
+                if ok && width > 0 && first >= 0 && TextHasPrefix(CType(c, CTypeName(c, base)), "[") && limit * width <= whole {
+                    CRecordExtend(fields, leaf, offset + first * width, offset + limit * width)
+                }
+            }
+        }
+        if statement == body { break }
+        statement = CNext(c, statement)
+    }
 }
 
 CRecordMemoryWrite :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> s32 {
@@ -811,13 +934,18 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
     }
     if kind == "IfStmt" {
         if !CRecordInitializationReads(c, CChild(c, value), id, fields) { return false }
+        mark := c.record_element_writes.count
+        defer { unused VecResize(c.record_element_writes, mark) }
         left: Vec(CRecordInitializationField)
         right: Vec(CRecordInitializationField)
         defer { VecFree(left); VecFree(right) }
         for field: fields { unused VecPush(left, field); unused VecPush(right, field) }
         if !CRecordInitializationFlow(c, CChild(c, value, 1), id, left[:]) ||
             !CRecordInitializationFlow(c, CChild(c, value, 2), id, right[:]) { return false }
-        for index: 0..fields.count - 1 { fields[index].initialized = left[index].initialized && right[index].initialized }
+        for index: 0..fields.count - 1 {
+            fields[index].initialized = left[index].initialized && right[index].initialized
+            fields[index].extent = ifx left[index].extent < right[index].extent then left[index].extent else right[index].extent
+        }
         return true
     }
     if kind == "CallExpr" {
@@ -839,6 +967,21 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
     }
     if kind == "ReturnStmt" {
         return CChild(c, value) < 0 || CRecordInitializationReads(c, CChild(c, value), id, fields)
+    }
+    if kind == "ForStmt" {
+        counter, first, limit, once := CLoopAtLeastOnce(c, value)
+        if once && !CReferencesVariable(c, CChild(c, value, 2), id) && !CReferencesVariable(c, CChild(c, value, 3), id) {
+            outer := c.record_counter
+            mark := c.record_element_writes.count
+            c.record_counter = counter
+            body := CChild(c, value, 4)
+            proved := CRecordInitializationFlow(c, body, id, fields)
+            unused VecResize(c.record_element_writes, mark)
+            c.record_counter = outer
+            if !proved { return false }
+            CRecordLoopFill(c, body, id, fields, counter, first, limit)
+            return true
+        }
     }
     if (kind == "ForStmt" || kind == "WhileStmt" || kind == "DoStmt" || kind == "SwitchStmt") && CRecordFlowNeutral(c, value, id) { return true }
     if kind == "BreakStmt" || kind == "ContinueStmt" || kind == "GotoStmt" ||
@@ -908,7 +1051,8 @@ CRecordCollectFields :: (c: *CTranslation, record: s32, prefix: string, fields: 
         scalar, uniform, nested := CRecordFieldKind(c, field, CType(c, CTypeName(c, field)))
         leaf := BuilderFinish(path)
         if scalar || uniform {
-            unused VecPush(<<fields, .{id = leaf})
+            size, _ := CTypeLayout(c, CType(c, CTypeName(c, field)))
+            unused VecPush(<<fields, .{id = leaf, size = size})
         } else if nested >= 0 {
             if !CRecordCollectFields(c, nested, leaf, fields) { return false }
         } else { return false }

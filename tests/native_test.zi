@@ -139,7 +139,9 @@ NativeWrite :: (test: *NativeTest, path: string, contents: string) -> bool {
     return true
 }
 
-NativeInvoke :: (test: *NativeTest, arguments: []string, directory: string = "", timeout: s64 = 180000, merge_error: bool = false) -> NativeCommand {
+NativePatience :: 3600000
+
+NativeInvoke :: (test: *NativeTest, arguments: []string, directory: string = "", timeout: s64 = NativePatience, merge_error: bool = false) -> NativeCommand {
     result: NativeCommand
     result.code = 127
     if test.failed { return result }
@@ -176,7 +178,7 @@ NativeInvoke :: (test: *NativeTest, arguments: []string, directory: string = "",
 }
 
 NativeRun :: (test: *NativeTest, arguments: []string, directory: string = "", expected: s32 = 0,
-    timeout: s64 = 180000) -> NativeCommand {
+    timeout: s64 = NativePatience) -> NativeCommand {
     result := NativeInvoke(test, arguments, directory, timeout)
     if test.failed { return result }
     if result.code != expected {

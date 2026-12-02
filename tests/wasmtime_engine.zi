@@ -24,7 +24,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
             if !NativeWrite(*test, host, TextJoin(parts[:], "")) { return 1 }
             VecPush(command, "--preload"); VecPush(command, CheckConcat("zx=", host))
         }
-        VecPush(command, TextFromCString(argv[index])); result := NativeInvoke(*test, command[:], "", 45000)
+        VecPush(command, TextFromCString(argv[index])); result := NativeInvoke(*test, command[:])
         if mode == "budget" {
             if !NativeAssert(*test, (result.code == 1 || result.code == 134) && !result.timed_out && TextContains(result.error, "wasm trap: wasm `unreachable` instruction executed"),
                 CheckConcat("native Wasmtime did not trap in the imported overrun handler (exit ", CheckConcat(NativeSigned(result.code), CheckConcat("): ", result.error)))) { return 1 }

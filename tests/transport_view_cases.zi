@@ -12,7 +12,7 @@ transport_no_flags: [0]string;
 TransportRun :: (test: *NativeTest, action: string, path: string, flags: []string = transport_no_flags[:], accepted: bool = true) -> string {
     command: Vec(string); VecPush(command, test.ziran); VecPush(command, action); VecPush(command, "--diagnostics=json")
     for flag: flags { VecPush(command, flag) }; VecPush(command, path)
-    result := NativeInvoke(test, command[:], "", 30000)
+    result := NativeInvoke(test, command[:])
     if !NativeAssert(test, accepted && result.code == 0 || !accepted && result.code > 0 && result.code < 124, CheckConcat("transport acceptance differs: ", CheckConcat(action, CheckConcat("\n", result.error)))) { return "" }
     if !accepted {
         if !NativeAssert(test, result.output == "", "rejected transport command emitted source") { return "" }

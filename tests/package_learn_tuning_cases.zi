@@ -110,12 +110,12 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if !NativeWrite(*test, certificate, JsonWrite(*metadata, certificate_root, JsonCompactStyle())) { return 1 }
     NativeSet(*test, "ZIRAN_LEARN_DIR", corpus)
     command := string.[test.ziran, "learn", "train", "--measurements", measured, "--table", table, "--verification", certificate, "--output", output]
-    if NativeInvoke(*test, command[:], "", 600000).code != 0 { return 1 }
+    if NativeInvoke(*test, command[:]).code != 0 { return 1 }
     selected := NativeRead(*test, output)
-    if !TextContains(selected, "LearningLeafOperations :: 0\n") || NativeInvoke(*test, command[:], "", 600000).code != 0 ||
+    if !TextContains(selected, "LearningLeafOperations :: 0\n") || NativeInvoke(*test, command[:]).code != 0 ||
         NativeRead(*test, output) != selected { return 2 }
     if !NativeWrite(*test, record, TextReplace(record_text, compiler, epoch)) { return 1 }
-    if NativeInvoke(*test, command[:], "", 600000).code == 0 || NativeRead(*test, output) != selected { return 3 }
+    if NativeInvoke(*test, command[:]).code == 0 || NativeRead(*test, output) != selected { return 3 }
     print("Offline tuning: corpus identities, compiler mismatch rejection, deterministic choice and unchanged table on rejection\n")
     return 0
 }

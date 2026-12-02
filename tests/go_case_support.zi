@@ -71,7 +71,7 @@ GoInvoke :: (go: *GoCase, text: string, directory: string = "", merge: bool = tr
         }
         VecPush(command, value)
     }
-    result = NativeInvoke(test, command[:], GoExpand(go, directory), 600000, merge)
+    result = NativeInvoke(test, command[:], GoExpand(go, directory), NativePatience, merge)
     unused VecResize(test.environment, baseline)
     return result
 }

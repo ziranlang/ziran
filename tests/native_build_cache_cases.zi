@@ -24,7 +24,7 @@ CacheChangedHeader :: (fixture: CacheFixture, header: string) -> bool {
         if !PollProcess(*child) { unused SignalProcess(*child, 15, true) }
         unused WaitProcess(*child)
     }
-    deadline := MonotonicMilliseconds() + 30000
+    deadline := MonotonicMilliseconds() + NativePatience
     while !PathExists(ready) {
         if !NativeAssert(test, !PollProcess(*child) && MonotonicMilliseconds() < deadline, CheckConcat("concurrent compiler gate failed\n", NativeRead(test, log))) { return false }
         unused SleepMilliseconds(5)

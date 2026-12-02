@@ -21,11 +21,40 @@ func (l *lowerer) numericArrayType(typ *checker.Type) bool {
 	return !l.nativeText && numericArrayType(l.check, typ)
 }
 
+func managedArrayType(check *checker.Checker, typ *checker.Type) bool {
+	if typ == nil || typ.Flags()&checker.TypeFlagsObject == 0 || !check.IsArrayType(typ) {
+		return false
+	}
+	if numericArrayType(check, typ) {
+		return true
+	}
+	element := check.GetElementTypeOfArrayType(typ)
+	if element == nil {
+		return false
+	}
+	if scalarKinds(element) != 0 {
+		return true
+	}
+	if element.Flags()&checker.TypeFlagsObject == 0 {
+		return false
+	}
+	if len(check.GetSignaturesOfType(element, checker.SignatureKindCall)) != 0 {
+		return true
+	}
+	if element.IsClass() || recordValueType(check, element) {
+		return true
+	}
+	if check.IsArrayType(element) {
+		return managedArrayType(check, element)
+	}
+	return false
+}
+
 func (l *lowerer) activateNumericArrays(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindVariableDeclaration, ast.KindParameter, ast.KindArrayLiteralExpression,
 		ast.KindNewExpression, ast.KindCallExpression:
-		if l.numericArrayType(l.check.GetTypeAtLocation(node)) || l.arrayStaticMethod(node) == "isArray" {
+		if !l.nativeText && managedArrayType(l.check, l.check.GetTypeAtLocation(node)) || l.arrayStaticMethod(node) == "isArray" {
 			l.closureValues = true
 			l.numericArrays = true
 			return true
@@ -79,7 +108,7 @@ func (l *lowerer) arrayPropertyPresence(key, receiver *ast.Node) string {
 func (l *lowerer) arrayMember(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindElementAccessExpression, ast.KindPropertyAccessExpression:
-		return l.numericArrayType(l.check.GetTypeAtLocation(node.Expression()))
+		return l.closureArrayElements(l.check.GetTypeAtLocation(node.Expression())) != nil
 	}
 	return false
 }
@@ -158,7 +187,7 @@ func (l *lowerer) arrayStaticMethod(node *ast.Node) string {
 	if member.Kind != ast.KindPropertyAccessExpression || !l.standardValue(member.Expression(), "Array") {
 		return ""
 	}
-	if name := member.Name().Text(); name == "isArray" || name == "of" && l.numericArrayType(l.check.GetTypeAtLocation(node)) {
+	if name := member.Name().Text(); name == "isArray" || name == "of" && l.closureArrayElements(l.check.GetTypeAtLocation(node)) != nil {
 		return name
 	}
 	return ""
@@ -209,8 +238,8 @@ func (l *lowerer) arraySpreadLiteral(node *ast.Node, elements []*ast.Node) strin
 			call = l.closuresOperation("ArrayAppendHole") + "(" + array + ")"
 		case ast.KindSpreadElement:
 			source := element.Expression()
-			if !l.numericArrayType(l.check.GetTypeAtLocation(source)) {
-				return l.fail(element, "array.spread_iterator", "array spread requires a managed numeric array iterator")
+			if l.closureArrayElements(l.check.GetTypeAtLocation(source)) == nil {
+				return l.fail(element, "array.spread_iterator", "array spread requires a managed array iterator")
 			}
 			value := l.arrayReceiver(source)
 			call = l.closuresOperation("ArrayAppendIterable") + "(__ts_execution, " + array + ", " + value + ")"
@@ -307,11 +336,11 @@ func (l *lowerer) arrayReadLength(node *ast.Node) string {
 }
 
 func (l *lowerer) arraySignature(signature *checker.Signature) bool {
-	if l.numericArrayType(l.check.GetReturnTypeOfSignature(signature)) {
+	if l.closureArrayElements(l.check.GetReturnTypeOfSignature(signature)) != nil {
 		return true
 	}
 	for _, parameter := range signature.Parameters() {
-		if l.numericArrayType(l.declaredType(parameter)) {
+		if l.closureArrayElements(l.declaredType(parameter)) != nil {
 			return true
 		}
 	}
@@ -323,8 +352,8 @@ func (l *lowerer) arrayVisit(node, member *ast.Node, kind string) string {
 	if len(arguments) < 1 || len(arguments) > 2 || hasArraySpread(arguments) {
 		return l.fail(node, "array.callback_arguments", "Array callback methods require a callback and an optional receiver")
 	}
-	if kind == "Map" && !l.numericArrayType(l.check.GetTypeAtLocation(node)) {
-		return l.fail(node, "array.map_result", "managed Array.map requires a numeric result array")
+	if kind == "Map" && l.closureArrayElements(l.check.GetTypeAtLocation(node)) == nil {
+		return l.fail(node, "array.map_result", "managed Array.map requires a managed array result")
 	}
 	receiver := l.arrayReceiver(member.Expression())
 	callback := l.arrayStage(arguments[0], l.closureFrameValue(arguments[0], l.closureArgumentValue(arguments[0])))
@@ -420,11 +449,109 @@ func (l *lowerer) arrayBuiltinCall(node *ast.Node, keepTag bool) string {
 			return l.fail(node, "array.pop_arguments", "Array.pop requires an empty argument list")
 		}
 		result = l.closuresOperation("ArrayPop") + "(" + l.arrayReceiver(member.Expression()) + ")"
+	case "concat":
+		receiver := l.arrayReceiver(member.Expression())
+		arguments := node.Arguments()
+		if hasArraySpread(arguments) {
+			items := l.arraySpreadLiteral(node, arguments)
+			result = l.closuresOperation("ArrayConcatSpread") + "(__ts_execution, " + receiver + ", " + items + ")"
+			break
+		}
+		values := make([]string, 0, len(arguments))
+		for _, argument := range arguments {
+			values = append(values, l.arrayStage(argument, l.scalarValue(argument)))
+		}
+		result = l.closuresOperation("ArrayConcat") + "(__ts_execution, " + receiver + ", " + l.closureVector(node, values) + ")"
+	case "splice":
+		arguments := node.Arguments()
+		if hasArraySpread(arguments) {
+			return l.fail(node, "array.splice_spread", "Array.splice argument spreads require an iterator")
+		}
+		receiver := l.arrayReceiver(member.Expression())
+		if len(arguments) == 0 {
+			result = l.closuresOperation("ArraySlice") + "(__ts_execution, " + receiver + ", " + l.scalarOperation("Undefined") + "(), " + l.scalarOperation("Undefined") + "())"
+			break
+		}
+		start := l.arrayStage(arguments[0], l.scalarValue(arguments[0]))
+		deleteCount := l.scalarOperation("Undefined") + "()"
+		hasDeleteCount := "false"
+		if len(arguments) > 1 {
+			deleteCount = l.arrayStage(arguments[1], l.scalarValue(arguments[1]))
+			hasDeleteCount = "true"
+		}
+		values := make([]string, 0, len(arguments))
+		for index := 2; index < len(arguments); index++ {
+			values = append(values, l.arrayStage(arguments[index], l.scalarValue(arguments[index])))
+		}
+		result = l.closuresOperation("ArraySplice") + "(__ts_execution, " + receiver + ", " + start + ", " + deleteCount + ", " + hasDeleteCount + ", " + l.closureVector(node, values) + ")"
+	case "flat":
+		arguments := node.Arguments()
+		if len(arguments) > 1 || hasArraySpread(arguments) {
+			return l.fail(node, "array.flat_arguments", "Array.flat accepts an optional depth")
+		}
+		receiver := l.arrayReceiver(member.Expression())
+		depth := l.scalarOperation("Number") + "(1.0)"
+		if len(arguments) == 1 {
+			depth = l.arrayStage(arguments[0], l.scalarValue(arguments[0]))
+		}
+		result = l.closuresOperation("ArrayFlat") + "(__ts_execution, " + receiver + ", " + depth + ")"
+	case "join":
+		arguments := node.Arguments()
+		if len(arguments) > 1 || hasArraySpread(arguments) {
+			return l.fail(node, "array.join_arguments", "Array.join accepts an optional separator")
+		}
+		receiver := l.arrayReceiver(member.Expression())
+		separator := l.closuresOperation("MakeString") + "(__ts_execution, " + quoteZiran(",") + ")"
+		if len(arguments) == 1 {
+			separator = l.arrayStage(arguments[0], l.scalarValue(arguments[0]))
+		}
+		result = l.closuresOperation("ArrayJoin") + "(__ts_execution, " + receiver + ", " + separator + ")"
+	case "sort":
+		arguments := node.Arguments()
+		if len(arguments) > 1 || hasArraySpread(arguments) {
+			return l.fail(node, "array.sort_arguments", "Array.sort accepts an optional comparator")
+		}
+		receiver := l.arrayReceiver(member.Expression())
+		if len(arguments) == 1 && !l.functionValueType(l.check.GetTypeAtLocation(arguments[0])) {
+			return l.fail(node, "array.sort_comparator", "Array.sort requires a comparator function")
+		}
+		if len(arguments) == 0 {
+			result = l.closuresOperation("ArraySortDefault") + "(__ts_execution, " + receiver + ")"
+			break
+		}
+		callback := l.arrayStage(arguments[0], l.closureFrameValue(arguments[0], l.closureArgumentValue(arguments[0])))
+		staged := l.arrayStage(node, l.closuresOperation("ArraySortComparator")+"(__ts_execution, "+receiver+", "+callback+", "+l.scalarOperation("Undefined")+"(), "+l.closureCompletionPtr()+")")
+		l.closurePending = append(l.closurePending, emittedLine{l.span(node), l.closureGuardText(node)})
+		return staged
+	case "reduce":
+		arguments := node.Arguments()
+		if len(arguments) < 1 || len(arguments) > 2 || hasArraySpread(arguments) {
+			return l.fail(node, "array.reduce_arguments", "Array.reduce requires a callback and an optional initial value")
+		}
+		receiver := l.arrayReceiver(member.Expression())
+		callback := l.arrayStage(arguments[0], l.closureFrameValue(arguments[0], l.closureArgumentValue(arguments[0])))
+		initial := l.scalarOperation("Undefined") + "()"
+		hasInitial := "false"
+		if len(arguments) == 2 {
+			initial = l.arrayStage(arguments[1], l.closureFrameValue(arguments[1], l.closureArgumentValue(arguments[1])))
+			hasInitial = "true"
+		}
+		started := l.closureTemp("__ts_reduce_started")
+		l.closurePending = append(l.closurePending,
+			emittedLine{l.span(node), started + " := " + l.closuresOperation("ArrayReduceStart") + "(" + receiver + ", " + hasInitial + ")"},
+			emittedLine{l.span(node), "if !" + started + " {"},
+			emittedLine{l.span(node), "__ts_classes.ThrowError(__ts_execution, __ts_class_realm.intrinsics.typeErrorPrototype, " + l.site(node) + ", " + quoteZiran("Reduce of empty array with no initial value") + ", " + l.closureCompletionPtr() + ")"},
+			emittedLine{l.span(node), l.closureGuardText(node)},
+			emittedLine{l.span(node), "}"},
+		)
+		staged := l.arrayStage(node, l.closuresOperation("ArrayReduce")+"(__ts_execution, "+receiver+", "+callback+", "+l.scalarOperation("Undefined")+"(), "+initial+", "+hasInitial+", "+l.closureCompletionPtr()+")")
+		l.closurePending = append(l.closurePending, emittedLine{l.span(node), l.closureGuardText(node)})
+		return staged
 	default:
 		return l.fail(member, "array.method", "unsupported managed Array method "+member.Name().Text())
 	}
 	result = l.arrayStage(node, result)
-	if l.numericArrayType(l.check.GetTypeAtLocation(node)) {
+	if l.closureArrayElements(l.check.GetTypeAtLocation(node)) != nil || l.valueTagged(l.check.GetTypeAtLocation(node)) {
 		return l.closureFrameValue(node, result)
 	}
 	if keepTag {

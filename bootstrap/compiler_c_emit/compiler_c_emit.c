@@ -368,9 +368,9 @@ static void compiler_c_emit_NativeEntryError(ZirFunction* fn, uint8_t* target, u
 static void compiler_c_emit_CNumberHelpers(HelperEntry array_result_0_0[23]) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_GoNumberHelpers(HelperEntry array_result_0_0[10]) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_SimdIdentifier(uint8_t* start, size_t length) ZIRAN_MAYBE_UNUSED;
-static bool compiler_c_emit_WordByte(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes) ZIRAN_MAYBE_UNUSED;
 static uint32_t compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wanted) ZIRAN_MAYBE_UNUSED;
+static uint8_t runtime_scan_class[256] = {3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void
 compiler_c_emit_DestroyScratch(void* memory)
@@ -6422,12 +6422,6 @@ compiler_c_emit_SimdIdentifier(uint8_t* start, size_t length)
     return value_45;
 }
 
-static bool
-compiler_c_emit_WordByte(uint8_t c)
-{
-    return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95;
-}
-
 static uint32_t
 compiler_c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes)
 {
@@ -6450,81 +6444,84 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
     uint32_t lengths = compiler_c_emit_RuntimeUseLengths(&(uses[0]), includes);
     uint8_t* p = text;
     while (p[0] != 0) {
+        while ((runtime_scan_class)[(int64_t)(p[0])] == 0) {
+            uint8_t* value_0 = p;
+            uint8_t* value_1 = (void *)0;
+            {
+                uint8_t* value_3 = value_0;
+                size_t value_4 = 1;
+                value_1 = (uint8_t*)(((size_t)(value_3) + value_4));
+            }
+            p = value_1;
+        }
+        if (p[0] == 0) {
+            break;
+        }
         if (p[0] == 47 && p[1] == 47) {
             while (p[0] != 0 && p[0] != 10) {
-                uint8_t* value_0 = p;
-                uint8_t* value_1 = (void *)0;
+                uint8_t* value_5 = p;
+                uint8_t* value_6 = (void *)0;
                 {
-                    uint8_t* value_3 = value_0;
-                    size_t value_4 = 1;
-                    value_1 = (uint8_t*)(((size_t)(value_3) + value_4));
+                    uint8_t* value_8 = value_5;
+                    size_t value_9 = 1;
+                    value_6 = (uint8_t*)(((size_t)(value_8) + value_9));
                 }
-                p = value_1;
+                p = value_6;
             }
             continue;
         }
         if (p[0] == 47 && p[1] == 42) {
-            uint8_t* value_5 = p;
-            uint8_t* value_6 = (void *)0;
+            uint8_t* value_10 = p;
+            uint8_t* value_11 = (void *)0;
             {
-                uint8_t* value_8 = value_5;
-                size_t value_9 = 2;
-                value_6 = (uint8_t*)(((size_t)(value_8) + value_9));
+                uint8_t* value_13 = value_10;
+                size_t value_14 = 2;
+                value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
             }
-            p = value_6;
+            p = value_11;
             while (p[0] != 0 && !(p[0] == 42 && p[1] == 47)) {
-                uint8_t* value_10 = p;
-                uint8_t* value_11 = (void *)0;
-                {
-                    uint8_t* value_13 = value_10;
-                    size_t value_14 = 1;
-                    value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
-                }
-                p = value_11;
-            }
-            if (p[0] != 0) {
                 uint8_t* value_15 = p;
                 uint8_t* value_16 = (void *)0;
                 {
                     uint8_t* value_18 = value_15;
-                    size_t value_19 = 2;
+                    size_t value_19 = 1;
                     value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
                 }
                 p = value_16;
+            }
+            if (p[0] != 0) {
+                uint8_t* value_20 = p;
+                uint8_t* value_21 = (void *)0;
+                {
+                    uint8_t* value_23 = value_20;
+                    size_t value_24 = 2;
+                    value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
+                }
+                p = value_21;
             }
             continue;
         }
         if (p[0] == 34 || p[0] == 39) {
             uint8_t quote = p[0];
-            uint8_t* value_20 = p;
-            uint8_t* value_21 = (void *)0;
+            uint8_t* value_25 = p;
+            uint8_t* value_26 = (void *)0;
             {
-                uint8_t* value_23 = value_20;
-                size_t value_24 = 1;
-                value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
+                uint8_t* value_28 = value_25;
+                size_t value_29 = 1;
+                value_26 = (uint8_t*)(((size_t)(value_28) + value_29));
             }
-            p = value_21;
+            p = value_26;
             while (p[0] != 0 && p[0] != quote) {
                 if (p[0] == 92 && p[1] != 0) {
-                    uint8_t* value_25 = p;
-                    uint8_t* value_26 = (void *)0;
+                    uint8_t* value_30 = p;
+                    uint8_t* value_31 = (void *)0;
                     {
-                        uint8_t* value_28 = value_25;
-                        size_t value_29 = 1;
-                        value_26 = (uint8_t*)(((size_t)(value_28) + value_29));
+                        uint8_t* value_33 = value_30;
+                        size_t value_34 = 1;
+                        value_31 = (uint8_t*)(((size_t)(value_33) + value_34));
                     }
-                    p = value_26;
+                    p = value_31;
                 }
-                uint8_t* value_30 = p;
-                uint8_t* value_31 = (void *)0;
-                {
-                    uint8_t* value_33 = value_30;
-                    size_t value_34 = 1;
-                    value_31 = (uint8_t*)(((size_t)(value_33) + value_34));
-                }
-                p = value_31;
-            }
-            if (p[0] != 0) {
                 uint8_t* value_35 = p;
                 uint8_t* value_36 = (void *)0;
                 {
@@ -6534,16 +6531,19 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
                 }
                 p = value_36;
             }
+            if (p[0] != 0) {
+                uint8_t* value_40 = p;
+                uint8_t* value_41 = (void *)0;
+                {
+                    uint8_t* value_43 = value_40;
+                    size_t value_44 = 1;
+                    value_41 = (uint8_t*)(((size_t)(value_43) + value_44));
+                }
+                p = value_41;
+            }
             continue;
         }
-        uint8_t value_40 = p[0];
-        bool value_41 = false;
-        {
-            uint8_t value_43 = value_40;
-            bool value_44 = (value_43 >= 97 && value_43 <= 122) || (value_43 >= 65 && value_43 <= 90) || (value_43 >= 48 && value_43 <= 57);
-            value_41 = value_44 || value_43 == 95;
-        }
-        if (!value_41) {
+        if ((runtime_scan_class)[(int64_t)(p[0])] != 1) {
             uint8_t* value_45 = p;
             uint8_t* value_46 = (void *)0;
             {
@@ -6566,23 +6566,15 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
             p = value_51;
         }
         uint8_t* start = p;
-        while (true) {
-            uint8_t value_55 = p[0];
-            bool value_56 = false;
+        while ((runtime_scan_class)[(int64_t)(p[0])] == 1) {
+            uint8_t* value_55 = p;
+            uint8_t* value_56 = (void *)0;
             {
-                uint8_t value_58 = value_55;
-                bool value_59 = (value_58 >= 97 && value_58 <= 122) || (value_58 >= 65 && value_58 <= 90) || (value_58 >= 48 && value_58 <= 57);
-                value_56 = value_59 || value_58 == 95;
+                uint8_t* value_58 = value_55;
+                size_t value_59 = 1;
+                value_56 = (uint8_t*)(((size_t)(value_58) + value_59));
             }
-            if (!value_56) { break; }
-            uint8_t* value_60 = p;
-            uint8_t* value_61 = (void *)0;
-            {
-                uint8_t* value_63 = value_60;
-                size_t value_64 = 1;
-                value_61 = (uint8_t*)(((size_t)(value_63) + value_64));
-            }
-            p = value_61;
+            p = value_56;
         }
         size_t length = (size_t)(p) - (size_t)(start);
         if (length == 0) {
@@ -6590,9 +6582,9 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
         }
         if (start[0] == 122) {
             if (wanted && ((uint32_t)((uint32_t)includes & 32u)) == 0) {
-                uint32_t value_65 = includes;
-                uint32_t value_66 = compiler_c_emit_SimdIdentifier(start, length);
-                includes = (uint32_t)((uint32_t)value_65 | (uint32_t)value_66);
+                uint32_t value_60 = includes;
+                uint32_t value_61 = compiler_c_emit_SimdIdentifier(start, length);
+                includes = (uint32_t)((uint32_t)value_60 | (uint32_t)value_61);
             }
             if (simd != ((void *)0)) {
                 zir_foreign_compiler_c_emit__SimdUsesNote(simd, start, length);
@@ -6605,20 +6597,20 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
             uint32_t before = includes;
             for (int64_t i = 0LL; i <= 36LL; i++) {
                 RuntimeUse u = (uses)[i];
-                bool value_67 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0 && (size_t)((int64_t)(u.name).length) == length;
-                bool value_68 = value_67 && start[0] == (uint8_t)u.name.data[0];
-                bool value_69 = value_68;
-                if (value_69) {
-                    String value_70 = u.name;
-                    uint8_t* value_71 = (void *)0;
+                bool value_62 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0 && (size_t)((int64_t)(u.name).length) == length;
+                bool value_63 = value_62 && start[0] == (uint8_t)u.name.data[0];
+                bool value_64 = value_63;
+                if (value_64) {
+                    String value_65 = u.name;
+                    uint8_t* value_66 = (void *)0;
                     {
-                        String value_73 = value_70;
-                        value_71 = ((compiler_c_emit_StaticText*)(&(value_73)))->data;
+                        String value_68 = value_65;
+                        value_66 = ((compiler_c_emit_StaticText*)(&(value_68)))->data;
                     }
-                    bool value_74 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_71), length) == 0;
-                    value_69 = value_74;
+                    bool value_69 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_66), length) == 0;
+                    value_64 = value_69;
                 }
-                if (value_69) {
+                if (value_64) {
                     includes = (uint32_t)((uint32_t)includes | (uint32_t)(u.include));
                 }
             }
@@ -6628,26 +6620,26 @@ compiler_c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd,
         }
         if (calls != ((void *)0) && word == start && p[0] == 40) {
             {
-                int64_t range_first_76 = 0LL;
-                int64_t range_last_76 = 22LL;
-                int64_t i = range_first_76;
-                if (i <= range_last_76) for (;;) {
-                    bool value_75 = (size_t)((int64_t)((helpers[i]).name).length) == length;
-                    if (value_75) {
-                        String value_76 = (helpers[i]).name;
-                        uint8_t* value_77 = (void *)0;
+                int64_t range_first_82 = 0LL;
+                int64_t range_last_82 = 22LL;
+                int64_t i = range_first_82;
+                if (i <= range_last_82) for (;;) {
+                    bool value_70 = (size_t)((int64_t)((helpers[i]).name).length) == length;
+                    if (value_70) {
+                        String value_71 = (helpers[i]).name;
+                        uint8_t* value_72 = (void *)0;
                         {
-                            String value_79 = value_76;
-                            value_77 = ((compiler_c_emit_StaticText*)(&(value_79)))->data;
+                            String value_74 = value_71;
+                            value_72 = ((compiler_c_emit_StaticText*)(&(value_74)))->data;
                         }
-                        bool value_80 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_77), length) == 0;
-                        value_75 = value_80;
+                        bool value_75 = zir_foreign_compiler_c_emit__memcmp((void*)(start), (void*)(value_72), length) == 0;
+                        value_70 = value_75;
                     }
-                    if (value_75) {
-                        int32_t* value_81 = &(calls[i]);
-                        (*value_81) = 1;
+                    if (value_70) {
+                        int32_t* value_76 = &(calls[i]);
+                        (*value_76) = 1;
                     }
-                    if (i == range_last_76) {
+                    if (i == range_last_82) {
                         break;
                     }
                     i = (int64_t)((uint64_t)i + UINT64_C(1));

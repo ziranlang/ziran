@@ -26,6 +26,27 @@ export function JSONStringifyString(value: string): string {
                 VecPush(out, hi < 10 ? u8(48 + hi) : u8(87 + hi));
                 VecPush(out, lo < 10 ? u8(48 + lo) : u8(87 + lo));
             }
+        } else if (bn === 237 && i + s64(2) < s64(value.length)) {
+            const b1: number = value.charCodeAt(Number(i) + 1);
+            const b2: number = value.charCodeAt(Number(i) + 2);
+            if (b1 >= 160 && b1 <= 191 && b2 >= 128 && b2 <= 191) {
+                const unit: number = (bn - 224) * 4096 + (b1 - 128) * 64 + (b2 - 128);
+                const top: number = unit < 56320 ? 13 : 14;
+                const rest1: number = unit - top * 4096;
+                const d2: number = Number(s64(rest1 / 256));
+                const rest2: number = rest1 - d2 * 256;
+                const d3: number = Number(s64(rest2 / 16));
+                const d4: number = rest2 - d3 * 16;
+                VecPush(out, u8(92));
+                VecPush(out, u8(117));
+                VecPush(out, top < 10 ? u8(48 + top) : u8(87 + top));
+                VecPush(out, d2 < 10 ? u8(48 + d2) : u8(87 + d2));
+                VecPush(out, d3 < 10 ? u8(48 + d3) : u8(87 + d3));
+                VecPush(out, d4 < 10 ? u8(48 + d4) : u8(87 + d4));
+                i += s64(2);
+            } else {
+                VecPush(out, u8(bn));
+            }
         } else {
             VecPush(out, u8(bn));
         }

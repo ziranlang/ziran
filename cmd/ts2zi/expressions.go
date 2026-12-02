@@ -503,7 +503,10 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	if l.arrayMember(call.Expression) && call.Expression.Kind == ast.KindPropertyAccessExpression {
 		return l.arrayBuiltinCall(node, keepTag)
 	}
-	if text, ok := l.stringCharCodeAtCall(node); ok {
+	if text, ok := l.stringBuiltinCall(node, keepTag); ok {
+		return text
+	}
+	if text, ok := l.preludeNativeTextCall(node); ok {
 		return text
 	}
 	if call.Expression.Kind == ast.KindSuperKeyword {

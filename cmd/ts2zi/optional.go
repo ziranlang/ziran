@@ -90,7 +90,12 @@ func (l *lowerer) stringIndexKey(node *ast.Node) bool {
 
 func (l *lowerer) lowerStringAccess(node *ast.Node, access stringAccess, keepTag bool) string {
 	if access.nativeCount {
-		return "cast(float64)(" + l.expression(access.receiver) + ".count)"
+		receiver := l.expression(access.receiver)
+		if preludeInjectedSources([]string{l.file.FileName().AsString()}) != nil {
+			return "cast(float64)(" + receiver + ".count)"
+		}
+		qualifier := l.preludeImport("ts_prelude_string", l.span(node))
+		return qualifier + ".StringLength(" + receiver + ")"
 	}
 	var value string
 	switch {
@@ -120,35 +125,6 @@ func (l *lowerer) stringAccessProjection(node *ast.Node, access stringAccess, va
 		return l.fail(node, "optional.string_index_value", "retain the string index result as a string-or-undefined value or handle its missing case")
 	}
 	return l.scalarProjection(node, value)
-}
-
-func (l *lowerer) stringCharCodeAtCall(node *ast.Node) (string, bool) {
-	call := node.AsCallExpression()
-	if call.Expression.Kind != ast.KindPropertyAccessExpression {
-		return "", false
-	}
-	property := call.Expression.AsPropertyAccessExpression()
-	if property.Name().Text() != "charCodeAt" {
-		return "", false
-	}
-	receiver := property.Expression
-	kinds := scalarKinds(l.check.GetTypeAtLocation(receiver))
-	if kinds&scalarString == 0 || kinds & ^(scalarString|scalarNull|scalarUndefined) != 0 {
-		return "", false
-	}
-	arguments := call.Arguments.Nodes
-	if len(arguments) != 1 {
-		return l.fail(node, "string.char_code_at_arity", "charCodeAt requires one index argument"), true
-	}
-	if l.nativeText {
-		index := l.expression(arguments[0])
-		if scalarKinds(l.check.GetTypeAtLocation(arguments[0])) == scalarNumber {
-			index = "cast(s64)(" + index + ")"
-		}
-		return "cast(float64)(" + l.expression(receiver) + "[" + index + "])", true
-	}
-	value := l.scalarOperation("StringCharCodeAt") + "(" + l.scalarValue(receiver) + ", " + l.scalarValue(arguments[0]) + ")"
-	return l.scalarProjection(node, value), true
 }
 
 func (l *lowerer) stringMemberValue(node *ast.Node, receiver string, key *ast.Node) string {

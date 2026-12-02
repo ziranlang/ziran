@@ -100,6 +100,9 @@ var preludeManifest = map[string]preludeIntrinsic{
 	"Math.trunc":                {library: "lib.es2015.core.d.ts", module: "ts_prelude_math", export: "MathTrunc"},
 	"Number.prototype.toString": {library: "lib.es5.d.ts", module: "ts_prelude_number", export: "NumberToString", fixed: []string{"10"}},
 	"Number.prototype.toFixed":  {library: "lib.es5.d.ts", module: "ts_prelude_number", export: "NumberToFixed", fixed: []string{"0"}},
+	"String.prototype.repeat":   {library: "lib.es2015.core.d.ts", module: "ts_prelude_string", export: "StringRepeat"},
+	"String.prototype.padStart": {library: "lib.es2017.string.d.ts", module: "ts_prelude_string", export: "StringPadStart", fixed: []string{"\" \"", "\" \""}},
+	"String.prototype.padEnd":   {library: "lib.es2017.string.d.ts", module: "ts_prelude_string", export: "StringPadEnd", fixed: []string{"\" \"", "\" \""}},
 	"parseInt":                  {library: "lib.es5.d.ts", module: "ts_prelude_number", export: "ParseInt", fixed: []string{"", "0"}},
 	"parseFloat":                {library: "lib.es5.d.ts", module: "ts_prelude_number", export: "ParseFloat"},
 	"JSON.stringify":            {library: "lib.es5.d.ts", module: "ts_prelude_json", export: "JSONStringifyString"},
@@ -651,6 +654,33 @@ func preludeEntryAt(check *checker.Checker, node *ast.Node) (preludeIntrinsic, s
 // preludeDispatchCall resolves the manifest entry that lowers a call node,
 // including the JSON.stringify value-selection branch shared by the dispatch
 // lowerer and the exception seams.
+
+func preludeUnionJSONKind(check *checker.Checker, argument *ast.Node) string {
+	typ := check.GetTypeAtLocation(argument)
+	if !typ.IsUnion() {
+		return ""
+	}
+	kind := ""
+	for _, part := range typ.Types() {
+		flags := part.Flags()
+		switch {
+		case flags&checker.TypeFlagsStringLike != 0:
+			if kind == "" {
+				kind = "string"
+			}
+		case flags&checker.TypeFlagsNumberLike != 0:
+			if kind == "" {
+				kind = "number"
+			}
+		case flags&checker.TypeFlagsBooleanLike != 0:
+			if kind == "" {
+				kind = "boolean"
+			}
+		}
+	}
+	return kind
+}
+
 func preludeDispatchCall(check *checker.Checker, call *ast.Node) (preludeIntrinsic, string, bool) {
 	if call == nil || call.Kind != ast.KindCallExpression {
 		return preludeIntrinsic{}, "", false
@@ -680,7 +710,15 @@ func preludeDispatchCall(check *checker.Checker, call *ast.Node) (preludeIntrins
 			entry, ok = preludeLookup("JSON.stringify:boolean")
 			key = "JSON.stringify:boolean"
 		default:
-			return preludeIntrinsic{}, "", false
+			kind := preludeUnionJSONKind(check, argument)
+			if kind == "" {
+				return preludeIntrinsic{}, "", false
+			}
+			entry, ok = preludeLookup("JSON.stringify:" + kind)
+			if !ok {
+				return preludeIntrinsic{}, "", false
+			}
+			key = "JSON.stringify:" + kind
 		}
 		if !ok {
 			return preludeIntrinsic{}, "", false
@@ -810,6 +848,31 @@ func preludeInjectedSources(sources []string) map[string]bool {
 		}
 	}
 	return set
+}
+
+func (l *lowerer) preludeNativeTextCall(node *ast.Node) (string, bool) {
+	if l.nativeText || preludeInjectedSources([]string{l.file.FileName().AsString()}) == nil {
+		return "", false
+	}
+	call := node.AsCallExpression()
+	if call.Expression.Kind != ast.KindIdentifier || len(call.Arguments.Nodes) != 1 {
+		return "", false
+	}
+	symbol := l.check.GetSymbolAtLocation(call.Expression)
+	if symbol == nil {
+		return "", false
+	}
+	imported := l.imports[symbol]
+	argument := call.Arguments.Nodes[0]
+	switch {
+	case strings.HasSuffix(imported, ".TextDetach"):
+		return l.expression(argument), true
+	case strings.HasSuffix(imported, ".Upper") && scalarKinds(l.check.GetTypeAtLocation(argument)) == scalarString:
+		return l.closuresOperation("NativeUpper") + "(" + l.expression(argument) + ")", true
+	case strings.HasSuffix(imported, ".Lower") && scalarKinds(l.check.GetTypeAtLocation(argument)) == scalarString:
+		return l.closuresOperation("NativeLower") + "(" + l.expression(argument) + ")", true
+	}
+	return "", false
 }
 
 // preludeStandaloneStdPath returns the standard-library directory the prelude

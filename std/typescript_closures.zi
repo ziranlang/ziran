@@ -2,6 +2,9 @@ Values :: #import "std/typescript_values";
 Objects :: #import "std/typescript_objects";
 Runtime :: #import "std/go_runtime";
 Platform :: #import "std/go_runtime_platform";
+Math :: #import "std/math";
+using Vectors :: #import "std/vec";
+using Unicode :: #import "std/unicode";
 
 ArrayObject :: struct {
     object: Values.ObjectHeader;
@@ -629,4 +632,422 @@ GetProperty :: (object: Values.Value, key: Values.Value) -> Values.Value {
     slot := Objects.LookupDataSlot(cast(*Values.ObjectHeader)object.reference, Values.StringRef(key))
     if slot.present { return slot.value }
     return Values.Undefined()
+}
+
+#scope_file
+EmptyUnits: [1]u16 = u16.[0];
+EmptyData: Values.StringData = .{units = *EmptyUnits[0], length = 0};
+
+ToIntegerClamped :: (value: float64) -> s64 {
+    if value != value { return 0 }
+    if value >= 9007199254740991.0 { return 9007199254740991 }
+    if value <= -9007199254740991.0 { return -9007199254740991 }
+    return cast(s64)(value)
+}
+
+UnitsEqualAt :: (data: *Values.StringData, search: *Values.StringData, at: s64) -> bool {
+    if at < 0 || at + search.length > data.length { return false }
+    for index: cast(s64)0..search.length - 1 {
+        if data.units[at + index] != search.units[index] { return false }
+    }
+    return true
+}
+
+PushCodeUtf8 :: (out: *Vec(u8), code: u32) {
+    if code < 0x80 {
+        VecPush(<<out, cast(u8)code)
+    } else if code < 0x800 {
+        VecPush(<<out, cast(u8)(0xc0 | (code >> 6)))
+        VecPush(<<out, cast(u8)(0x80 | (code & 0x3f)))
+    } else if code < 0x10000 {
+        VecPush(<<out, cast(u8)(0xe0 | (code >> 12)))
+        VecPush(<<out, cast(u8)(0x80 | ((code >> 6) & 0x3f)))
+        VecPush(<<out, cast(u8)(0x80 | (code & 0x3f)))
+    } else {
+        VecPush(<<out, cast(u8)(0xf0 | (code >> 18)))
+        VecPush(<<out, cast(u8)(0x80 | ((code >> 12) & 0x3f)))
+        VecPush(<<out, cast(u8)(0x80 | ((code >> 6) & 0x3f)))
+        VecPush(<<out, cast(u8)(0x80 | (code & 0x3f)))
+    }
+}
+
+AppendUnitsUtf8 :: (out: *Vec(u8), data: *Values.StringData, from: s64, to: s64) {
+    at := from
+    while at < to {
+        code := cast(u32)data.units[at]
+        at += 1
+        if code >= 0xd800 && code < 0xdc00 && at < to && data.units[at] >= 0xdc00 && data.units[at] < 0xe000 {
+            code = 0x10000 + ((code - 0xd800) << 10) + (cast(u32)data.units[at] - 0xdc00)
+            at += 1
+        }
+        PushCodeUtf8(out, code)
+    }
+}
+
+UnitsToValue :: (context: *Values.Context, out: Vec(u8)) -> Values.Value {
+    return MakeString(context, BuilderFinish(out))
+}
+
+CopyUnits :: (context: *Values.Context, data: *Values.StringData, from: s64, to: s64) -> Values.Value {
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, from, to)
+    return UnitsToValue(context, out)
+}
+
+MakeStringFromUnits :: (context: *Values.Context, units: *u16, length: s64) -> Values.Value {
+    gc := GC(context)
+    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)units)
+    data := cast(*Values.StringData)Runtime.GoNew(gc, Realm(context).stringDataLayout)
+    data.units = units
+    data.length = length
+    Objects.CloseValueFrame(context, frame)
+    return Values.String(data)
+}
+
+TrimWhitespaceUnit :: (unit: u16) -> bool {
+    if unit == 9 || unit == 10 || unit == 11 || unit == 12 || unit == 13 { return true }
+    if unit == 32 || unit == 160 || unit == 65279 { return true }
+    if unit == 5760 || unit == 8232 || unit == 8233 || unit == 8239 || unit == 8287 || unit == 12288 { return true }
+    return unit >= 8192 && unit <= 8202
+}
+
+#scope_export
+EmptyStringValue :: () -> Values.Value { return Values.String(*EmptyData) }
+
+StringUnits :: (receiver: Values.Value) -> float64 {
+    if receiver.tag != .String { return 0.0 }
+    return cast(float64)Values.StringRef(receiver).length
+}
+
+StringCharAt :: (context: *Values.Context, receiver: Values.Value, index: float64) -> Values.Value {
+    if receiver.tag != .String { return EmptyStringValue() }
+    data := Values.StringRef(receiver)
+    at := ToIntegerClamped(index)
+    if at < 0 || at >= data.length { return EmptyStringValue() }
+    return CopyUnits(context, data, at, at + 1)
+}
+
+StringCharCodeAt :: (context: *Values.Context, receiver: Values.Value, index: float64) -> Values.Value {
+    if receiver.tag != .String { return Values.Number(Math.NotANumber()) }
+    data := Values.StringRef(receiver)
+    at := ToIntegerClamped(index)
+    if at < 0 || at >= data.length { return Values.Number(Math.NotANumber()) }
+    return Values.Number(cast(float64)data.units[at])
+}
+
+StringCodePointAt :: (context: *Values.Context, receiver: Values.Value, index: float64) -> Values.Value {
+    if receiver.tag != .String { return Values.Number(Math.NotANumber()) }
+    data := Values.StringRef(receiver)
+    at := ToIntegerClamped(index)
+    if at < 0 || at >= data.length { return Values.Number(Math.NotANumber()) }
+    unit := data.units[at]
+    if unit >= 55296 && unit < 56320 && at + 1 < data.length {
+        next := data.units[at + 1]
+        if next >= 56320 && next < 57344 {
+            return Values.Number(65536.0 + cast(float64)(unit - 55296) * 1024.0 + cast(float64)(next - 56320))
+        }
+    }
+    return Values.Number(cast(float64)unit)
+}
+
+StringAt :: (context: *Values.Context, receiver: Values.Value, index: float64) -> Values.Value {
+    if receiver.tag != .String { return Values.Undefined() }
+    data := Values.StringRef(receiver)
+    at := ToIntegerClamped(index)
+    if at < 0 { at += data.length }
+    if at < 0 || at >= data.length { return Values.Undefined() }
+    return CopyUnits(context, data, at, at + 1)
+}
+
+StringIndexOf :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, position: float64) -> Values.Value {
+    if receiver.tag != .String || search.tag != .String { return Values.Number(-1.0) }
+    data := Values.StringRef(receiver)
+    want := Values.StringRef(search)
+    start := ToIntegerClamped(position)
+    if start < 0 { start = 0 }
+    if start > data.length { start = data.length }
+    if want.length == 0 { return Values.Number(cast(float64)start) }
+    at := start
+    while at + want.length <= data.length {
+        if UnitsEqualAt(data, want, at) { return Values.Number(cast(float64)at) }
+        at += 1
+    }
+    return Values.Number(-1.0)
+}
+
+StringIncludes :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, position: float64) -> Values.Value {
+    found := StringIndexOf(context, receiver, search, position)
+    return Values.Boolean(found.number >= 0.0)
+}
+
+StringStartsWith :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, position: float64) -> Values.Value {
+    if receiver.tag != .String || search.tag != .String { return Values.Boolean(false) }
+    data := Values.StringRef(receiver)
+    want := Values.StringRef(search)
+    start := ToIntegerClamped(position)
+    if start < 0 { start = 0 }
+    if start > data.length { start = data.length }
+    if cast(float64)start + cast(float64)want.length > cast(float64)data.length { return Values.Boolean(false) }
+    return Values.Boolean(UnitsEqualAt(data, want, start))
+}
+
+StringLastIndexOf :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, position: float64, hasPosition: bool) -> Values.Value {
+    if receiver.tag != .String || search.tag != .String { return Values.Number(-1.0) }
+    data := Values.StringRef(receiver)
+    want := Values.StringRef(search)
+    start := data.length
+    if hasPosition {
+        start = ToIntegerClamped(position)
+        if start < 0 { start = 0 }
+        if start > data.length { start = data.length }
+    }
+    if want.length == 0 { return Values.Number(cast(float64)start) }
+    if cast(float64)start + cast(float64)want.length > cast(float64)data.length {
+        start = data.length - want.length
+    }
+    at := start
+    while at >= 0 {
+        if UnitsEqualAt(data, want, at) { return Values.Number(cast(float64)at) }
+        at -= 1
+    }
+    return Values.Number(-1.0)
+}
+
+StringEndsWith :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, end: float64, hasEnd: bool) -> Values.Value {
+    if receiver.tag != .String || search.tag != .String { return Values.Boolean(false) }
+    data := Values.StringRef(receiver)
+    want := Values.StringRef(search)
+    stop := data.length
+    if hasEnd {
+        stop = ToIntegerClamped(end)
+        if stop < 0 { stop = 0 }
+        if stop > data.length { stop = data.length }
+    }
+    if cast(float64)stop < cast(float64)want.length { return Values.Boolean(false) }
+    return Values.Boolean(UnitsEqualAt(data, want, stop - want.length))
+}
+
+StringSlice :: (context: *Values.Context, receiver: Values.Value, start: float64, end: float64, hasEnd: bool) -> Values.Value {
+    if receiver.tag != .String { return EmptyStringValue() }
+    data := Values.StringRef(receiver)
+    first := ToIntegerClamped(start)
+    if first < 0 { first += data.length }
+    if first < 0 { first = 0 }
+    if first > data.length { first = data.length }
+    last := data.length
+    if hasEnd {
+        last = ToIntegerClamped(end)
+        if last < 0 { last += data.length }
+        if last < 0 { last = 0 }
+        if last > data.length { last = data.length }
+    }
+    if last <= first { return EmptyStringValue() }
+    return CopyUnits(context, data, first, last)
+}
+
+StringSubstring :: (context: *Values.Context, receiver: Values.Value, start: float64, end: float64, hasEnd: bool) -> Values.Value {
+    if receiver.tag != .String { return EmptyStringValue() }
+    data := Values.StringRef(receiver)
+    first := ToIntegerClamped(start)
+    if first < 0 { first = 0 }
+    if first > data.length { first = data.length }
+    last := data.length
+    if hasEnd {
+        last = ToIntegerClamped(end)
+        if last < 0 { last = 0 }
+        if last > data.length { last = data.length }
+    }
+    if first > last {
+        swap := first
+        first = last
+        last = swap
+    }
+    if last <= first { return EmptyStringValue() }
+    return CopyUnits(context, data, first, last)
+}
+
+StringRepeat :: (context: *Values.Context, receiver: Values.Value, count: float64) -> Values.Value {
+    if receiver.tag != .String { return EmptyStringValue() }
+    data := Values.StringRef(receiver)
+    times := ToIntegerClamped(count)
+    if times < 0 { times = 0 }
+    if times == 0 || data.length == 0 { return EmptyStringValue() }
+    product := cast(float64)times * cast(float64)data.length
+    if product > 9007199254740991.0 { return EmptyStringValue() }
+    gc := GC(context)
+    units := cast(*u16)Runtime.GoNewElements(gc, Realm(context).unitsLayout, cast(s64)product)
+    if units == null { return Values.Undefined() }
+    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)units)
+    at: s64 = 0
+    while at < times {
+        for offset: cast(s64)0..data.length - 1 {
+            units[at * data.length + offset] = data.units[offset]
+        }
+        at += 1
+    }
+    Objects.CloseValueFrame(context, frame)
+    return MakeStringFromUnits(context, units, cast(s64)product)
+}
+
+StringPadStart :: (context: *Values.Context, receiver: Values.Value, maxLength: float64, fill: Values.Value, hasFill: bool) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    target := ToIntegerClamped(maxLength)
+    if target < 0 { target = 0 }
+    if target <= data.length { return receiver }
+    fillData := *EmptyData
+    if fill.tag == .String { fillData = Values.StringRef(fill) }
+    if fillData.length == 0 { return receiver }
+    padding := target - data.length
+    gc := GC(context)
+    units := cast(*u16)Runtime.GoNewElements(gc, Realm(context).unitsLayout, target)
+    if units == null { return Values.Undefined() }
+    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)units)
+    written: s64 = 0
+    while written < padding {
+        take := fillData.length
+        if written + take > padding { take = padding - written }
+        for offset: cast(s64)0..take - 1 { units[written + offset] = fillData.units[offset] }
+        written += take
+    }
+    for offset: cast(s64)0..data.length - 1 { units[written + offset] = data.units[offset] }
+    Objects.CloseValueFrame(context, frame)
+    return MakeStringFromUnits(context, units, target)
+}
+
+StringPadEnd :: (context: *Values.Context, receiver: Values.Value, maxLength: float64, fill: Values.Value, hasFill: bool) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    target := ToIntegerClamped(maxLength)
+    if target < 0 { target = 0 }
+    if target <= data.length { return receiver }
+    fillData := *EmptyData
+    if fill.tag == .String { fillData = Values.StringRef(fill) }
+    if fillData.length == 0 { return receiver }
+    padding := target - data.length
+    gc := GC(context)
+    units := cast(*u16)Runtime.GoNewElements(gc, Realm(context).unitsLayout, target)
+    if units == null { return Values.Undefined() }
+    frame := Objects.OpenValueFrame(context, Realm(context).rootsLayout)
+    Runtime.GoFrameSet(gc, frame, 0, cast(*void)units)
+    for offset: cast(s64)0..data.length - 1 { units[offset] = data.units[offset] }
+    written := data.length
+    while written < target {
+        take := fillData.length
+        if written + take > target { take = target - written }
+        for offset: cast(s64)0..take - 1 { units[written + offset] = fillData.units[offset] }
+        written += take
+    }
+    Objects.CloseValueFrame(context, frame)
+    return MakeStringFromUnits(context, units, target)
+}
+
+StringReplace :: (context: *Values.Context, receiver: Values.Value, search: Values.Value, replacement: Values.Value) -> Values.Value {
+    if receiver.tag != .String || search.tag != .String || replacement.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    want := Values.StringRef(search)
+    fill := Values.StringRef(replacement)
+    found: s64 = -1
+    at: s64 = 0
+    while at + want.length <= data.length {
+        if UnitsEqualAt(data, want, at) { found = at; break }
+        at += 1
+    }
+    if found < 0 { return receiver }
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, 0, found)
+    position: s64 = 0
+    while position < fill.length {
+        unit := fill.units[position]
+        if unit == 36 && position + 1 < fill.length {
+            next := fill.units[position + 1]
+            if next == 36 {
+                PushCodeUtf8(*out, 36)
+                position += 2
+                continue
+            }
+            if next == 38 {
+                AppendUnitsUtf8(*out, data, found, found + want.length)
+                position += 2
+                continue
+            }
+            if next == 96 {
+                AppendUnitsUtf8(*out, data, 0, found)
+                position += 2
+                continue
+            }
+            if next == 39 {
+                AppendUnitsUtf8(*out, data, found + want.length, data.length)
+                position += 2
+                continue
+            }
+        }
+        PushCodeUtf8(*out, cast(u32)unit)
+        position += 1
+    }
+    AppendUnitsUtf8(*out, data, found + want.length, data.length)
+    return UnitsToValue(context, out)
+}
+
+StringTrimStart :: (context: *Values.Context, receiver: Values.Value) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    at: s64 = 0
+    while at < data.length && TrimWhitespaceUnit(data.units[at]) { at += 1 }
+    if at == 0 { return receiver }
+    return CopyUnits(context, data, at, data.length)
+}
+
+StringTrimEnd :: (context: *Values.Context, receiver: Values.Value) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    at := data.length
+    while at > 0 && TrimWhitespaceUnit(data.units[at - 1]) { at -= 1 }
+    if at == data.length { return receiver }
+    return CopyUnits(context, data, 0, at)
+}
+
+StringTrim :: (context: *Values.Context, receiver: Values.Value) -> Values.Value {
+    trimmed := StringTrimStart(context, receiver)
+    return StringTrimEnd(context, trimmed)
+}
+
+StringToUpper :: (context: *Values.Context, receiver: Values.Value) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, 0, data.length)
+    return MakeString(context, Unicode.Upper(BuilderFinish(out)))
+}
+
+StringToLower :: (context: *Values.Context, receiver: Values.Value) -> Values.Value {
+    if receiver.tag != .String { return receiver }
+    data := Values.StringRef(receiver)
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, 0, data.length)
+    return MakeString(context, Unicode.Lower(BuilderFinish(out)))
+}
+
+NativeUpper :: (data: *Values.StringData) -> *Values.StringData {
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, 0, data.length)
+    return Values.StringRef(MakeString(ModuleRealm(), Unicode.Upper(BuilderFinish(out))))
+}
+
+NativeLower :: (data: *Values.StringData) -> *Values.StringData {
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, data, 0, data.length)
+    return Values.StringRef(MakeString(ModuleRealm(), Unicode.Lower(BuilderFinish(out))))
+}
+
+StringConcat :: (context: *Values.Context, left: Values.Value, right: Values.Value) -> Values.Value {
+    if left.tag != .String { return right }
+    if right.tag != .String { return left }
+    out: Vec(u8) = .{}
+    AppendUnitsUtf8(*out, Values.StringRef(left), 0, Values.StringRef(left).length)
+    AppendUnitsUtf8(*out, Values.StringRef(right), 0, Values.StringRef(right).length)
+    return UnitsToValue(context, out)
 }

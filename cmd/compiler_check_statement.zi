@@ -238,8 +238,14 @@ declared_application_valid_with_buffers :: (module: *IR.ZirModule, text: *u8, de
     if (depth > 16) {
         return 0
     }
-    while check_loop_117 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(CheckArray128_u8))) {
-        (name_storage_0[0]).items[CheckPost5(*(length))] = (CheckPost6(*(cursor)))[0]
+    while length + 1 < size_of(CheckArray128_u8) {
+        byte := cursor[0]
+        qualified := byte == #char "." && length > 0 &&
+            (isalpha(cast(s32)cursor[1]) != 0 || cursor[1] == #char "_")
+        if isalnum(cast(s32)byte) == 0 && byte != #char "_" && !qualified { break }
+        name_storage_0[0].items[length] = byte
+        length += 1
+        unused CheckPost6(*cursor)
     }
     (name_storage_0[0]).items[length] = cast(u8)(0)
     cursor = skip_ws(cursor)

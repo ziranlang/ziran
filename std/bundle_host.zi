@@ -463,3 +463,123 @@ CloseBundleComponent :: (component: *void) {
 CloseBundleComponentHandle :: (handle: *void) {
     RawBundleComponentHandleClose(handle)
 }
+
+// A resource-only bundle: a verified revision-30 container whose assets,
+// declared capability count and identities are readable without ever
+// decoding, planning or running its instruction payload. The record is the
+// typed handle every resource function takes; a null handle means the open
+// failed or the bundle is closed, and CloseResourceBundle invalidates it in
+// place. Nothing accepts a ResourceBundle for instantiation or execution.
+ResourceBundle :: struct {
+    handle: *void
+}
+
+#scope_file
+RawResourceBundleOpenBytes :: (data: *u8, size: usize) -> *void #foreign runtime "ResourceBundleOpenBytes";
+RawResourceBundleClose :: (bundle: *void) #foreign runtime "ResourceBundleClose";
+RawResourceBundleCapabilities :: (bundle: *void) -> usize #foreign runtime "ResourceBundleCapabilityCount";
+RawResourceBundleAssetCount :: (bundle: *void) -> usize #foreign runtime "ResourceBundleAssetCount";
+RawResourceBundleAssetName :: (bundle: *void, index: usize) -> *u8 #foreign runtime "ResourceBundleAssetName";
+RawResourceBundleAssetData :: (bundle: *void, index: usize) -> *u8 #foreign runtime "ResourceBundleAssetData";
+RawResourceBundleAssetSize :: (bundle: *void, index: usize) -> usize #foreign runtime "ResourceBundleAssetSize";
+RawResourceBundleProgramIdentity :: (bundle: *void, identity: *u8) #foreign runtime "ResourceBundleGetProgramIdentity";
+RawResourceBundleAssetIdentity :: (bundle: *void, identity: *u8) #foreign runtime "ResourceBundleGetAssetIdentity";
+RawResourceBundleContentIdentity :: (bundle: *void, identity: *u8) #foreign runtime "ResourceBundleGetContentIdentity";
+
+#scope_export
+// Input bytes are borrowed only during this call. On failure the record's
+// handle stays null.
+#program_export
+OpenResourceBundleBytes :: (data: *u8, size: u64) -> ResourceBundle {
+    result: ResourceBundle
+    narrowed := cast(usize)size
+    if cast(u64)narrowed != size {
+        return result
+    }
+    result.handle = RawResourceBundleOpenBytes(data, narrowed)
+    return result
+}
+
+#program_export
+CloseResourceBundle :: (bundle: *ResourceBundle) {
+    if bundle == null || bundle.handle == null { return }
+    RawResourceBundleClose(bundle.handle)
+    bundle.handle = null
+}
+
+// The container's declared reachable host capability count; a data pack
+// declares zero. Zero also means an invalid or closed handle.
+#program_export
+ResourceBundleCapabilities :: (bundle: *ResourceBundle) -> u64 {
+    if bundle == null || bundle.handle == null { return 0 }
+    return cast(u64)RawResourceBundleCapabilities(bundle.handle)
+}
+
+#program_export
+ResourceBundleAssets :: (bundle: *ResourceBundle) -> u64 {
+    if bundle == null || bundle.handle == null { return 0 }
+    return cast(u64)RawResourceBundleAssetCount(bundle.handle)
+}
+
+// Names and bytes are borrowed until CloseResourceBundle; an invalid index
+// or closed handle returns null/zero.
+#program_export
+ResourceBundleAssetPath :: (bundle: *ResourceBundle, index: u64) -> *u8 {
+    narrowed := cast(usize)index
+    if bundle == null || bundle.handle == null || cast(u64)narrowed != index {
+        return null
+    }
+    return RawResourceBundleAssetName(bundle.handle, narrowed)
+}
+
+#program_export
+ResourceBundleAssetBytes :: (bundle: *ResourceBundle, index: u64) -> *u8 {
+    narrowed := cast(usize)index
+    if bundle == null || bundle.handle == null || cast(u64)narrowed != index {
+        return null
+    }
+    return RawResourceBundleAssetData(bundle.handle, narrowed)
+}
+
+#program_export
+ResourceBundleAssetLength :: (bundle: *ResourceBundle, index: u64) -> u64 {
+    narrowed := cast(usize)index
+    if bundle == null || bundle.handle == null || cast(u64)narrowed != index {
+        return 0
+    }
+    return cast(u64)RawResourceBundleAssetSize(bundle.handle, narrowed)
+}
+
+// The three SHA-256 identities verified during the open: the stripped
+// program payload, the asset table, and the content identity binding entry,
+// features, program, assets, module linkage and host interface. A closed or
+// null handle zeroes the 32 output bytes.
+#program_export
+ResourceBundleProgramIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if bundle == null {
+        RawResourceBundleProgramIdentity(null, identity)
+        return
+    }
+    // A null, closed or failed handle passes through, so the facade zeroes.
+    RawResourceBundleProgramIdentity(bundle.handle, identity)
+}
+
+#program_export
+ResourceBundleAssetIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if bundle == null {
+        RawResourceBundleAssetIdentity(null, identity)
+        return
+    }
+    // A null, closed or failed handle passes through, so the facade zeroes.
+    RawResourceBundleAssetIdentity(bundle.handle, identity)
+}
+
+#program_export
+ResourceBundleContentIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if bundle == null {
+        RawResourceBundleContentIdentity(null, identity)
+        return
+    }
+    // A null, closed or failed handle passes through, so the facade zeroes.
+    RawResourceBundleContentIdentity(bundle.handle, identity)
+}

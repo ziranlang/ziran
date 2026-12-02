@@ -762,6 +762,132 @@ ZxExecRead :: (owner: *ZxExecOwner, input: string, limits: LirLimits) -> ZxExecR
     result.size = input.count
     return result
 }
+ZxResourceAsset :: struct { name: string; data: string }
+
+// The resource-only counterpart of ZxExecOwner: the verified container
+// fields and owned asset copies, never a decoded program.
+ZxResourceOwner :: struct {
+    valid: bool
+    entry: s32
+    capabilities: s64
+    assembly_required: s64
+    assets: s64
+    identity: [32]u8
+    asset_identity: [32]u8
+    content_identity: [32]u8
+    asset_storage: Vec(u8)
+    asset_table: Vec(ZxResourceAsset)
+}
+
+ZxExecReadResourcesFree :: (owner: *ZxResourceOwner) {
+    if owner == null { return }
+    VecFree(owner.asset_storage)
+    VecFree(owner.asset_table)
+    owner.valid = false
+    owner.entry = LirNoId
+    owner.capabilities = 0
+    owner.assembly_required = 0
+    owner.assets = 0
+}
+
+// Verifies the container and its assets exactly like ZxExecRead, sharing the
+// same framing passes, budget and digests, and copies the assets. The payload
+// LIR is never decoded or verified, so resources open whatever payload schema
+// a current container carries and nothing here can run. The input container
+// may be released immediately after this function succeeds.
+ZxExecReadResources :: (owner: *ZxResourceOwner, input: string, limits: LirLimits) -> ZxExecResult {
+    if owner == null { return Result(.Allocation) }
+    ZxExecReadResourcesFree(owner)
+    if !LimitsValid(limits) { return Result(.Limit) }
+    budget := BudgetBegin(limits)
+    if !BudgetFitsBytes(*budget, input.count) || !BudgetSpend(*budget, input.count) {
+        return Result(.Limit)
+    }
+    no_assets: []Bundle.Asset
+    layout := Bundle.ExecutableDecode(input, no_assets)
+    if layout.problem != .None {
+        result := Result(ifx layout.problem == .Variant then .Variant else .Container)
+        result.container = layout.problem
+        return result
+    }
+    if !BudgetStorage(*budget, layout.assets, 32) || !BudgetSpend(*budget, layout.assets) {
+        return Result(.Limit)
+    }
+    assets: Vec(Bundle.Asset)
+    if !VecResizeBounded(assets, layout.assets, layout.assets) {
+        return Result(.Allocation)
+    }
+    layout = Bundle.ExecutableDecode(input, assets[:])
+    if layout.problem != .None {
+        VecFree(assets)
+        result := Result(ifx layout.problem == .Variant then .Variant else .Container)
+        result.container = layout.problem
+        return result
+    }
+    program_digest := ProgramDigest(*budget, layout.program)
+    if !program_digest.valid { VecFree(assets); return Result(.Limit) }
+    assets_digest := AssetsDigest(*budget, assets[:])
+    if !assets_digest.valid { VecFree(assets); return Result(.Limit) }
+    content_digest := ContentDigest(*budget, layout.entry, program_digest.bytes, assets_digest.bytes,
+        layout.module_linkage, layout.interface)
+    if !content_digest.valid || !BudgetSpend(*budget, 96) {
+        VecFree(assets)
+        return Result(.Limit)
+    }
+    if !SameDigest(layout.program_identity, program_digest.bytes) ||
+        !SameDigest(layout.assets_identity, assets_digest.bytes) ||
+        !SameDigest(layout.content_identity, content_digest.bytes) {
+        VecFree(assets)
+        return Result(.Identity)
+    }
+    need: s64 = 0
+    for asset: assets[:] {
+        size := asset.name.count + asset.data.count + 2
+        if size < 0 || need > budget.maximum_bytes - size {
+            VecFree(assets)
+            return Result(.Limit)
+        }
+        need += size
+    }
+    if !BudgetStorage(*budget, need, 1) || !BudgetSpend(*budget, need) ||
+        !BudgetStorage(*budget, layout.assets, size_of(ZxResourceAsset)) {
+        VecFree(assets)
+        return Result(.Limit)
+    }
+    if !VecResizeBounded(owner.asset_storage, need, need) ||
+        !VecResizeBounded(owner.asset_table, layout.assets, layout.assets) {
+        VecFree(assets)
+        ZxExecReadResourcesFree(owner)
+        return Result(.Allocation)
+    }
+    at: s64 = 0
+    for index: cast(s64)0..layout.assets - 1 {
+        asset := assets[index]
+        name_at := at
+        for byte: asset.name { owner.asset_storage[at] = byte; at += 1 }
+        owner.asset_storage[at] = 0
+        at += 1
+        data_at := at
+        for byte: asset.data { owner.asset_storage[at] = byte; at += 1 }
+        owner.asset_storage[at] = 0
+        at += 1
+        owner.asset_table[index] = .{name = TextView(owner.asset_storage[name_at:name_at + asset.name.count]),
+            data = TextView(owner.asset_storage[data_at:data_at + asset.data.count])}
+    }
+    VecFree(assets)
+    owner.entry = layout.entry
+    owner.capabilities = layout.capabilities
+    owner.assembly_required = layout.assembly_required
+    owner.assets = layout.assets
+    owner.identity = program_digest.bytes
+    owner.asset_identity = assets_digest.bytes
+    owner.content_identity = content_digest.bytes
+    owner.valid = true
+    result := Result(.None)
+    result.size = input.count
+    return result
+}
+
 
 #scope_file
 

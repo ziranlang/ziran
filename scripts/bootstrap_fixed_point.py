@@ -344,13 +344,28 @@ def _stage_compiler(args, stage_root, name):
     return compile_stage(stage_root, build, make=args.make, jobs=args.jobs)
 
 
-def _prove(args, entries, update=False):
-    stage1 = os.path.join(args.scratch, "stage1")
+def _snapshot_stage(root):
+    if os.path.islink(root):
+        return ("symlink", os.readlink(root))
+    snapshot = {}
+    with os.scandir(root) as entries:
+        for entry in entries:
+            if entry.is_symlink():
+                snapshot[entry.name] = ("symlink", os.readlink(entry.path))
+            elif entry.is_dir():
+                snapshot[entry.name] = _snapshot_stage(entry.path)
+            else:
+                with open(entry.path, "rb") as handle:
+                    snapshot[entry.name] = handle.read()
+    return snapshot
+
+
+def _prove(args, entries, candidate=None):
+    stage1 = candidate if candidate is not None else os.path.join(args.scratch, "stage1")
     stage2 = os.path.join(args.scratch, "stage2")
     os.makedirs(args.scratch, exist_ok=True)
-    generate_stage(args.zi2c, entries, stage1,
-                   seed_root=args.seed_root if args.only and update else None)
-    if not update:
+    if candidate is None:
+        generate_stage(args.zi2c, entries, stage1)
         problems = compare_stage(entries, args.seed_root, stage1, extras=True)
         if problems:
             raise FixedPointError(
@@ -427,6 +442,7 @@ def main(argv=None):
         stage1 = os.path.join(args.scratch, "stage1")
         generate_stage(args.zi2c, entries, stage1,
                        seed_root=args.seed_root if args.only else None)
+        candidate_snapshot = _snapshot_stage(stage1)
         check_environment = _environment()
         check_environment["BOOTSTRAP_ROOT"] = os.path.abspath(stage1)
         check = subprocess.run(args.check_command, cwd=ROOT, shell=True,
@@ -435,7 +451,14 @@ def main(argv=None):
             print(f"bootstrap fixed point: refusing to update, "
                   f"'{args.check_command}' exited {check.returncode}", file=sys.stderr)
             return 1
-        stage1 = _prove(args, entries, update=True)
+        try:
+            unchanged = candidate_snapshot == _snapshot_stage(stage1)
+        except OSError:
+            unchanged = False
+        del candidate_snapshot
+        if not unchanged:
+            raise FixedPointError("stage 1 candidate changed during check-command")
+        stage1 = _prove(args, entries, candidate=stage1)
         atomic_update(entries, stage1, args.seed_root)
         problems = compare_stage(entries, args.seed_root, stage1, extras=True)
         if problems:

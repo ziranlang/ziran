@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Resource-only ZX readers expose verified assets and container identities
+  without decoding or executing the instruction payload. They require the
+  current container format; executable readers still require current LIR.
+- Bootstrap updates reuse the candidate that passed the full checks, removing
+  one complete generation pass. A changed candidate is refused before the
+  stage-two proof and publication.
+- Generic record fields resolve qualified type applications such as
+  `Vectors.Vec(T)` through their module imports.
+- Native TypeScript generic procedures accept checked callback constraints and
+  required mutable record fields. Type parameters remain inferred from native
+  arguments, and invalid calls report TypeScript diagnostics at the source.
 - `ziran api --typescript --project` includes every TypeScript implementation
   in the package module roots and writes `tsconfig.ziran.json` for the stock
   TypeScript checker. The config includes typed `ziran:contracts` declarations

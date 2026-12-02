@@ -366,6 +366,7 @@ PrintFloat64 :: (context: *void, function: s32, arguments: []u64, result: *u64) 
 }
 
 #load "compiler_zx_exec_bundle.zi";
+#load "compiler_zx_exec_resource.zi";
 #load "compiler_zx_exec_hosts.zi";
 #load "compiler_zx_exec_instance.zi";
 #load "compiler_zx_exec_wasm.zi";

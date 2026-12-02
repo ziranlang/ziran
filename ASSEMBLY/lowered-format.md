@@ -156,7 +156,7 @@ repeat function_count:
     u32 calling
     u32 flags             # bits 0 external, 1 variadic, 2 checked instruction flags,
                           # 3 assembly records, 4 assembly required, 5 local assembly gate,
-                          # 6 foreign linkage strings follow
+                          # 6 foreign linkage strings follow, 7 foreign data
     if flags & 64:
         string foreign_library    # authored #system_library target, e.g. libc
         string foreign_symbol     # declared C symbol for that target
@@ -205,7 +205,7 @@ and field values, then lets the authoritative verifier accept or reject the
 result. Enum values beyond the current declared range and flag bits outside
 the masks above are noncanonical format errors before verification.
 
-LIR schema 7 retains the per-type `calling` field and the function
+LIR schema 8 retains the per-type `calling` field and the function
 foreign-string block. A calling other than portable is valid only for
 `Function` types: the verifier accepts portable and C procedure signatures as
 values and rejects any other nonportable type calling. An external bodiless
@@ -218,9 +218,14 @@ all actual parameter types, after C default promotions (`float32` to
 `float64`, booleans and narrow integers to `s32`). Calls retain every actual
 argument, including those passed on the stack.
 
+Function flag bit 7 marks a foreign data read, with its native library and
+symbol in the same linkage strings. It is an external C entry with no
+parameters and a scalar or pointer result, rather than an executable body.
+Readers require schema 8; older payload schemas are rejected.
+
 ## Value storage layout
 
-Schema 7 uses the ordinary 64-bit Ziran data model for stored records.
+Schema 8 uses the ordinary 64-bit Ziran data model for stored records.
 Each field begins at the next multiple of its type's alignment. The record's
 alignment is the largest field alignment, and its size includes tail padding
 to that alignment. Integer and floating-point scalar alignment equals their

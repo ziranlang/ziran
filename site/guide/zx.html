@@ -481,6 +481,24 @@ Instantiation copies the binding names and indexes them, so caller order does
 not matter. Separate instances of one bundle may run concurrently; each owns its
 globals, which persist across <code>BundleInstanceRun</code> calls. Global initializers run
 when the instance opens.</p>
+<p>A host that needs only a container's files opens the same revision-30 image as
+a resource-only <code>ResourceBundle</code> with <code>ResourceBundleOpenBytes</code>
+(<code>OpenResourceBundleBytes</code> in <code>std/bundle_host</code>, returning a typed
+<code>ResourceBundle</code> record whose <code>handle</code> is null on failure). The reader shares
+the executable reader's container validation and identity verification, so it
+rejects malformed, truncated and hash-corrupt bytes through the same checks,
+but it never decodes, plans or runs the instruction payload: a bundle keeps
+its assets, declared capability count and the three verified SHA-256
+identities openable whatever payload LIR schema it carries, and no function
+accepts a <code>ResourceBundle</code> for execution. Payload verification and the
+capability-count cross-check stay in the executable reader. Asset accessors mirror the executable ones
+(<code>ResourceBundleAssetCount</code>, <code>ResourceBundleAssetName</code>,
+<code>ResourceBundleAssetData</code>, <code>ResourceBundleAssetSize</code>), with
+<code>ResourceBundleCapabilityCount</code> and the identity getters
+<code>ResourceBundleGetProgramIdentity</code>, <code>ResourceBundleGetAssetIdentity</code> and
+<code>ResourceBundleGetContentIdentity</code>; names and bytes are borrowed until
+<code>ResourceBundleClose</code>. Bundles that should run keep using <code>BundleOpenBytes</code>,
+which still requires the current payload LIR schema.</p>
 <p>For app images without assets, module linkage or additional attachments,
 <code>BundleOpenReadAt</code> verifies a seekable image without retaining the input
 bytes. Provide the image size (up to 256 MiB) and a callback that fills each

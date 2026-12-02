@@ -121,8 +121,12 @@ arrow functions and procedure type signatures are currently rejected.</p>
 <li>Native generic records use <code>Vec&lt;number&gt;</code> or <code>Domain.Box&lt;number&gt;</code> at type
   positions and retain the actual checked Ziran declaration and specialization.
   An <code>interface Holder&lt;T&gt; { value: T; }</code> declares a native generic record.
-  Nested type arguments are supported. Generic functions, constraints and
-  defaults are not implemented in the TSX frontend yet.</li>
+  Nested type arguments are supported. Generic procedures infer type parameters
+  from typed arguments. Native constraints accept a procedure signature such as
+  <code>Equal extends (left: T, right: T) =&gt; boolean</code>, or required mutable fields such
+  as <code>Pool extends { groups: Vec&lt;T&gt; }</code>; tsgo checks calls before native
+  specialization. Generic defaults, optional or readonly constraint fields,
+  and generic callback signatures remain unsupported.</li>
 <li>Native value slots require checked types. <code>any</code>, <code>unknown</code>, <code>never</code> and
   <code>null</code> are rejected. Use <code>?</code> to declare an optional record field or
   procedure parameter. An optional field or parameter accepts omission and

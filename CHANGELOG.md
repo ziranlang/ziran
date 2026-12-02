@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Native Go JSONv2 supports checked field resolution, the core marshal/unmarshal
+  and token-stream APIs, ordered options, native reader/writer dispatch,
+  base64 bytes and `MarshalJSONTo`/`UnmarshalJSONFrom` methods on all execution
+  targets. Managed values remain traced; unsupported JSON APIs, field rules
+  and codec boundaries are documented and diagnosed explicitly.
+- Android C generation selects the `renameat2` system call number from
+  `--target-cpu` as well as the C architecture define, so `std/file` builds
+  for Android without an extra `--define`.
+- zi2c's build lock uses the real per-platform `O_NOFOLLOW` (Linux previously
+  passed `O_NOATIME`, and ARM had no no-follow at all); it stays inherited by
+  the compilers it starts. The object store's sweep lock is close-on-exec.
 - Native Go `new(T)` uses traced, zero-initialized managed storage, including
   imported private types, pointer-bearing values and zero-size values. Native
   pointer-to-array indexing preserves Go's implicit dereference.

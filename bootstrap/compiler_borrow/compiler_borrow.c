@@ -5212,7 +5212,12 @@ compiler_borrow_pointee_view_origin(BorrowCheck* check, int32_t index)
         }
         return value_26;
     }
-    return compiler_borrow_expression_origin(check, index);
+    ZirExpr expression = check->current->fn->exprs[index];
+    bool value_27 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    if (value_27 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("&")))) {
+        return compiler_borrow_expression_origin(check, expression.right);
+    }
+    return compiler_borrow_pointer_view_origin(check, index);
 }
 
 static BorrowSource*
@@ -6888,6 +6893,15 @@ compiler_borrow_borrowed_capture_place(ZirFunction* fn, int32_t index, int32_t d
     bool value_11 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(9));
     if (value_11 || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(16))) {
         return compiler_borrow_borrowed_capture_place(fn, expression.left, (int32_t)((uint32_t)depth + 1u));
+    }
+    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(14)) && expression.right >= 0 && expression.third >= 0) {
+        ZirExpr yes = fn->exprs[expression.right];
+        ZirExpr no = fn->exprs[expression.third];
+        bool yes_borrowed = compiler_borrow_borrowed_capture_place(fn, expression.right, (int32_t)((uint32_t)depth + 1u));
+        bool no_borrowed = compiler_borrow_borrowed_capture_place(fn, expression.third, (int32_t)((uint32_t)depth + 1u));
+        bool yes_null = ((ZirExprKind)(yes.kind)) == ((ZirExprKind)(1)) && compiler_borrow_text_is((uint8_t*)yes.name, compiler_check_types_CheckCString(StringLiteral("null")));
+        bool no_null = ((ZirExprKind)(no.kind)) == ((ZirExprKind)(1)) && compiler_borrow_text_is((uint8_t*)no.name, compiler_check_types_CheckCString(StringLiteral("null")));
+        return (yes_borrowed || no_borrowed) && (yes_borrowed || yes_null) && (no_borrowed || no_null);
     }
     return false;
 }

@@ -106,8 +106,8 @@ arrow functions and procedure type signatures are currently rejected.
   never dereferenced.
   Explicitly authored pointer parameter and result types survive conversion,
   saved IR, API generation and source re-export without changing their brand.
-- `NativeNullableRef<T>` is a by-reference parameter or result that may be
-  `null`; after `=== null` narrows it, it is an ordinary `NativeRef<T>`.
+- `NativeNullableRef<T>` is a by-reference parameter, result or local binding
+  that may be `null`; after `=== null` narrows it, it is an ordinary `NativeRef<T>`.
   Checked Ziran declarations project a pointer parameter this way when the
   procedure compares it with `null` or declares a default. A pointer result
   is nullable unless every return proves the address of a local or parameter

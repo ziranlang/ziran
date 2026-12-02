@@ -834,11 +834,15 @@ Find :: (index: s32) -> *Counter {
     return *counters[index]
 }
 Double :: (value: s32) -> s32 { return value * 2 }
+ClearCounter :: (counter: *Counter) {
+    if counter != null { counter.target = 0 }
+}
 ZI
         ) { return false }
     if !NativeWrite(test, source, #string TS
 import { nativePtrAt, nativePtrCast, nativePtrSetAt, nativeZero } from "ziran:contracts";
-import { Counter, Double, Find, Slots, Target } from "storage_host";
+import { Scoped } from "std/callable";
+import { ClearCounter, Counter, Double, Find, Slots, Target } from "storage_host";
 
 export const LABEL = "storage";
 
@@ -853,10 +857,24 @@ export function Area(window_input: NativeInput<Window>): s32 {
 }
 
 function Enabled(counter: NativeNullableRef<Counter>): boolean {
-    if (counter === null) {
+    let selected: (NativeNullableRef<Counter>) = Find(-1n);
+    if (counter !== null) {
+        selected = counter;
+    }
+    if (selected === null) {
         return false;
     }
-    return counter.target > 0n;
+    return selected.target > 0n;
+}
+
+function Invoke(action: Scoped<() => void>): void { action(); }
+
+function ClearCaptured(slots: NativeRef<Slots>): void {
+    Invoke((): void => {
+        Invoke((): void => {
+            ClearCounter(slots.first === null ? null : nativeRef(nativePtrDeref(slots.first)));
+        });
+    });
 }
 
 export function Entry(): void {
@@ -865,6 +883,7 @@ export function Entry(): void {
         nativePrint("zero storage is not null\n");
         return;
     }
+    ClearCaptured(nativeRef(slots));
     slots.first = nativePtrCast<Counter>(Find(0n));
     slots.hook = Double;
     nativePtrSetAt(slots.first!, 1n, { target: 4n });
@@ -877,6 +896,11 @@ export function Entry(): void {
     const large = Area({ width: 2n, height: 4n });
     const enabled = Enabled(second) && !Enabled(null);
     const doubled = slots.hook!(total);
+    ClearCaptured(nativeRef(slots));
+    if (Target(second) !== 4n || Target(Find(0n)) !== 0n) {
+        nativePrint("captured pointer mutation failed\n");
+        return;
+    }
     nativePrint("% % % % %\n", LABEL, small, large, enabled, doubled);
 }
 TS

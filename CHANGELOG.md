@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Native TypeScript accepts nullable reference annotations on local bindings,
+  preserving null checks, reassignment and ordinary borrow checking.
+- Copying records through native pointers preserves the backing lifetimes of
+  their text and slice descriptors, including addresses of pointer elements.
+- Nullable conditional arguments preserve explicit borrowed callback captures;
+  mutation of captured value snapshots remains rejected.
 - Lifetime checks distinguish mutable fixed-array slices from immutable
   string-byte views, including slices held in records. Native pointer slots
   retain their pointee's manual storage contract when forwarding views;

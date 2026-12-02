@@ -164,14 +164,23 @@ PkgRunCompiler :: (arguments: []string, project_root: string, tool_directory: st
     run_values := PkgStrings(values.count + 2)
     if run_names.count == 0 || run_values.count == 0 { return PkgFail("cannot allocate the compiler environment") }
     base: s64 = 0
+    package_map_index: s64 = -1
+    input_package_map := ""
     for name, index: names {
         if name == "ZIRAN_CONVERTED_SOURCES" { continue }
+        if name == "ZIRAN_PACKAGE_MAP" && values[index].count > 0 {
+            package_map_index = base
+            input_package_map = values[index]
+        }
         run_names[base] = name
         run_values[base] = values[index]
         base += 1
     }
     count := base
     if (<<converted).count > 0 {
+        if package_map_index >= 0 {
+            run_values[package_map_index] = PkgJoin(<<converted, "/source/package-map.tsv")
+        }
         run_names[count] = "ZIRAN_CONVERTED_SOURCES"
         run_values[count] = PkgJoin(<<converted, "/source/sources.map")
         count += 1
@@ -186,11 +195,15 @@ PkgRunCompiler :: (arguments: []string, project_root: string, tool_directory: st
     if !listed.valid || listed.text.count == 0 {
         return PkgFailCode("ts2zi.request", "a compiler stopped for TypeScript conversion without naming its inputs")
     }
+    if package_map_index >= 0 { run_values[package_map_index] = input_package_map }
     if (<<converted).count > 0 { unused RemoveTree(<<converted); <<converted = "" }
     prepared := PkgPrepareTypeScript(arguments, project_root, tool_directory, cache, run_names[:base], run_values[:base], converted, listed.text)
     if prepared != 0 { return prepared }
     if (<<converted).count == 0 { return PkgFailCode("ts2zi.request", "TypeScript conversion produced no converted sources") }
     count = base
+    if package_map_index >= 0 {
+        run_values[package_map_index] = PkgJoin(<<converted, "/source/package-map.tsv")
+    }
     run_names[count] = "ZIRAN_CONVERTED_SOURCES"
     run_values[count] = PkgJoin(<<converted, "/source/sources.map")
     count += 1

@@ -378,6 +378,7 @@ func cliNativeDiscovery(ctx context.Context, tool string, options nativeOptions)
 			args := []string{"--resolve-ts-import", key.source.AsString(), key.name, root}
 			args = append(args, options.modulePaths...)
 			command := exec.CommandContext(ctx, tool, args...)
+			command.Env = options.environment()
 			var stderr bytes.Buffer
 			command.Stderr = &stderr
 			output, err := command.Output()
@@ -402,6 +403,7 @@ func cliNativeDiscovery(ctx context.Context, tool string, options nativeOptions)
 				args = append(args, "--typescript-sources", sourceMap)
 			}
 			command := exec.CommandContext(ctx, tool, append(options.arguments(args, false), native...)...)
+			command.Env = options.environment()
 			result, err := command.CombinedOutput()
 			if err == nil {
 				return nativeProjection{manifest: filepath.Join(projection, "manifest.json")}, nil

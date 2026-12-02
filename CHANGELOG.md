@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- TypeScript conversion keeps the selected package-map snapshot unchanged.
+  Generated sources publish their own `package-map.tsv` after native checking,
+  so cleaning and repeating a conversion cannot reuse stale prelude paths.
 - Declaration `type_of` operands retain structured expression roots through
   checking, expression rewrites and saved IR. ZIR format 78 validates these
   roots without adding runtime evaluation of type operands.

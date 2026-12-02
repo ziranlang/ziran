@@ -29,6 +29,12 @@ unique across source extensions. Package exports and lockfiles resolve imports
 in the same way as Ziran imports; an import of a Ziran module reads its actual
 checked declarations. Do not write a duplicate TypeScript interface for a
 Ziran record or action.</p>
+<p>Conversion leaves the selected package map unchanged. When a package map is
+active, <code>ts2zi</code> publishes <code>package-map.tsv</code> beside the checked generated
+sources; ordinary <code>ziran</code> commands select it automatically. Direct compiler
+consumers of those sources use that map with <code>sources.map</code>. Prelude discovery
+and checking use private maps, so a failed or repeated conversion cannot add
+temporary or stale generated paths to the project's input map.</p>
 <p>Exported native globals retain their declaration's record and callable types,
 including pointers, arrays and generic storage, across different import aliases.
 Reading or updating that storage uses the same native ownership checks.</p>

@@ -33,6 +33,13 @@ in the same way as Ziran imports; an import of a Ziran module reads its actual
 checked declarations. Do not write a duplicate TypeScript interface for a
 Ziran record or action.
 
+Conversion leaves the selected package map unchanged. When a package map is
+active, `ts2zi` publishes `package-map.tsv` beside the checked generated
+sources; ordinary `ziran` commands select it automatically. Direct compiler
+consumers of those sources use that map with `sources.map`. Prelude discovery
+and checking use private maps, so a failed or repeated conversion cannot add
+temporary or stale generated paths to the project's input map.
+
 Exported native globals retain their declaration's record and callable types,
 including pointers, arrays and generic storage, across different import aliases.
 Reading or updating that storage uses the same native ownership checks.

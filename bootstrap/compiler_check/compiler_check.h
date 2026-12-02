@@ -62,6 +62,7 @@ void private_check_activate_using_filtered(Checker* c, uint8_t* path, uint8_t* f
 void private_check_activate_using(Checker* c, uint8_t* path, ZirSourceSpan span);
 int32_t private_check_lower_file_record_using(ZirModule* module, uint8_t* source, size_t capacity, ZirSourceSpan span);
 int32_t private_check_evaluate_global_startup_literal(ZirModule* module, int32_t before, uint8_t* source, ZirSourceSpan span, uint8_t** literal, ZirModule** type_owner);
+int64_t compiler_check_startup_name_slot(ZirDefine* values, int32_t* slots, uint64_t mask, uint8_t* name);
 int32_t private_check_resolve_using_enum(Checker* c, uint8_t* name, ZirType** enumeration, uint8_t* source, size_t size);
 void private_check_promote_using_tree(Checker* c, int32_t index);
 int32_t private_check_order_using_expressions(ZirFunction* function);

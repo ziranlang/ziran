@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Native Go `new(T)` uses traced, zero-initialized managed storage, including
+  imported private types, pointer-bearing values and zero-size values. Native
+  pointer-to-array indexing preserves Go's implicit dereference.
 - Native Go imports preserve checked identities for private embedded types,
   including pointer aliases and promoted fields, methods and interfaces across
   dependency packages.

@@ -153,8 +153,10 @@ Native Go `new(T)` allocates zero-initialized, traced storage using the
 checked type layout, including imported private types, aliases, arrays,
 slices, maps, interfaces, function values and zero-size values. Pointer-to-array
 indexing preserves Go's implicit dereference. Allocations and their layouts
-belong to the current managed execution. The Go 1.27 `new(value)` form remains
-an explicit unsupported input. Existing unsupported type representations stay
+belong to the current managed execution. Go 1.26 `new(value)` evaluates its operand once, then allocates traced
+storage initialized with a shallow copy of that checked value. Untyped
+constants use their default types; pointer-bearing operands stay rooted
+through allocation and copied graphs remain traced. Existing unsupported type representations stay
 unsupported.
 
 Native Go procedures and concrete methods support named result variables,

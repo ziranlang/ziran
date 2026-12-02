@@ -64,6 +64,8 @@ GoAmd64Prepare :: (variant: *X64.AssemblyVariant, block: s32, by_value: s32, sto
 GoAmd64Supported :: (plan: *X64.GoAmd64Plan) -> s32 #foreign compiler "GoAmd64Supported";
 GoAmd64Write :: (declarations: *void, instructions: *void, plan: *X64.GoAmd64Plan, name: *u8) #foreign compiler "GoAmd64Write";
 NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeGoFunctionName";
+NativeGoNamesBegin :: () #foreign compiler "NativeGoNamesBegin";
+NativeGoNamesEnd :: () #foreign compiler "NativeGoNamesEnd";
 NativeGoType :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeGoType";
 NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
 ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
@@ -143,6 +145,8 @@ go_type :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) {
 
 name_used :: (programs: **IR.ZirProgram, count: s32, name: *u8) -> s32 {
     native: [512]u8
+    NativeGoNamesBegin()
+    defer NativeGoNamesEnd()
     {
         p: s32 = 0
         while true {

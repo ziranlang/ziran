@@ -322,6 +322,7 @@ static bool compiler_c_emit_IsSpace(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static uint8_t compiler_c_emit_ToUpper(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static uint8_t compiler_c_emit_ToLower(uint8_t c) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_emit_CheckFormat(int32_t n, size_t size) ZIRAN_MAYBE_UNUSED;
+static void compiler_c_emit_GoNamesRelease(GoNameTable* table) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_FreeModuleIdentities(void* value) ZIRAN_MAYBE_UNUSED;
 static ModuleIdentities* compiler_c_emit_ContextModuleIdentities(void) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_c_emit_TypeHasZeroArrayDepth(ZirModule* module, uint8_t* type, int32_t depth) ZIRAN_MAYBE_UNUSED;
@@ -362,6 +363,8 @@ static bool compiler_c_emit_SameFoldedName(uint8_t* left, uint8_t* right) ZIRAN_
 static void compiler_c_emit_ModuleIdentityUncached(ZirProgram** programs, int32_t count, ZirModule* module, uint8_t* file_stem, size_t file_size, uint8_t* guard, size_t guard_size) ZIRAN_MAYBE_UNUSED;
 static size_t compiler_c_emit_ModuleIdentitySlot(ModuleIdentities* id, ZirModule* module, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_ResetModuleIdentities(ModuleIdentities* id, ZirProgram** programs, int32_t count) ZIRAN_MAYBE_UNUSED;
+static uint64_t compiler_c_emit_GoNamesSlot(GoNameTable* table, uint8_t* name) ZIRAN_MAYBE_UNUSED;
+static void compiler_c_emit_GoNamesPrepare(GoNameTable* table, ZirProgram** programs, int32_t count, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static bool compiler_c_emit_NativeLinkerExport(ZirModule* module, ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_c_emit_NativeExportSymbol(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static void compiler_c_emit_NativeEntryError(ZirFunction* fn, uint8_t* target, uint8_t* reason) ZIRAN_MAYBE_UNUSED;
@@ -477,11 +480,31 @@ compiler_c_emit_CheckFormat(int32_t n, size_t size)
 }
 
 static void
+compiler_c_emit_GoNamesRelease(GoNameTable* table)
+{
+    zir_foreign_compiler_c_emit__free((void*)(table->names));
+    zir_foreign_compiler_c_emit__free((void*)(table->first));
+    zir_foreign_compiler_c_emit__free((void*)(table->totals));
+    zir_foreign_compiler_c_emit__free((void*)(table->slots));
+    uint8_t** value_0 = &(table->names);
+    (*value_0) = (void *)0;
+    int32_t** value_1 = &(table->first);
+    (*value_1) = (void *)0;
+    int32_t** value_2 = &(table->totals);
+    (*value_2) = (void *)0;
+    int32_t** value_3 = &(table->slots);
+    (*value_3) = (void *)0;
+    ZirModule** value_4 = &(table->module);
+    (*value_4) = (void *)0;
+}
+
+static void
 compiler_c_emit_FreeModuleIdentities(void* value)
 {
     ModuleIdentities* id = (ModuleIdentities*)(value);
     zir_foreign_compiler_c_emit__free((void*)(id->slots));
     zir_foreign_compiler_c_emit__free((void*)(id->globals));
+    compiler_c_emit_GoNamesRelease(&(id->go_names));
 }
 
 static ModuleIdentities*
@@ -498,7 +521,29 @@ NativeNamesReset(void)
     ModuleIdentities* identities = compiler_c_emit_ContextModuleIdentities();
     zir_foreign_compiler_c_emit__free((void*)(identities->slots));
     zir_foreign_compiler_c_emit__free((void*)(identities->globals));
+    compiler_c_emit_GoNamesRelease(&(identities->go_names));
     zir_foreign_compiler_c_emit__memset((void*)(identities), 0, sizeof(ModuleIdentities));
+}
+
+void
+NativeGoNamesBegin(void)
+{
+    (void)sizeof("ziran.c.export-root");
+    ModuleIdentities* identities = compiler_c_emit_ContextModuleIdentities();
+    int32_t* value_0 = &(identities->go_names.active);
+    (*value_0) = (int32_t)((uint32_t)((*value_0)) + 1u);
+}
+
+void
+NativeGoNamesEnd(void)
+{
+    (void)sizeof("ziran.c.export-root");
+    ModuleIdentities* identities = compiler_c_emit_ContextModuleIdentities();
+    int32_t* value_0 = &(identities->go_names.active);
+    (*value_0) = (int32_t)((uint32_t)((*value_0)) - 1u);
+    if (identities->go_names.active == 0) {
+        compiler_c_emit_GoNamesRelease(&(identities->go_names));
+    }
 }
 
 static int32_t
@@ -2110,25 +2155,26 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
         }
     }
     if (ok != 0) {
+        NativeGoNamesBegin();
         {
-            int32_t range_first_81 = 0;
-            int32_t range_last_81 = (int32_t)((uint32_t)count - 1u);
-            int32_t p = range_first_81;
-            if (p <= range_last_81) for (;;) {
+            int32_t range_first_82 = 0;
+            int32_t range_last_82 = (int32_t)((uint32_t)count - 1u);
+            int32_t p = range_first_82;
+            if (p <= range_last_82) for (;;) {
                 {
-                    int32_t range_first_82 = 0;
-                    int32_t range_last_82 = (int32_t)((uint32_t)((programs[p])->module_count) - 1u);
-                    int32_t m = range_first_82;
-                    if (m <= range_last_82) for (;;) {
+                    int32_t range_first_83 = 0;
+                    int32_t range_last_83 = (int32_t)((uint32_t)((programs[p])->module_count) - 1u);
+                    int32_t m = range_first_83;
+                    if (m <= range_last_83) for (;;) {
                         ZirModule* module = &(((programs[p])->modules)[m]);
                         {
-                            int32_t range_first_84 = 0;
-                            int32_t range_last_84 = (int32_t)((uint32_t)(module->function_count) - 1u);
-                            int32_t f = range_first_84;
-                            if (f <= range_last_84) for (;;) {
+                            int32_t range_first_85 = 0;
+                            int32_t range_last_85 = (int32_t)((uint32_t)(module->function_count) - 1u);
+                            int32_t f = range_first_85;
+                            if (f <= range_last_85) for (;;) {
                                 ZirFunction* function = &(module->functions[f]);
                                 if (function->is_template != 0) {
-                                    if (f == range_last_84) {
+                                    if (f == range_last_85) {
                                         break;
                                     }
                                     f = (int32_t)((uint32_t)f + 1u);
@@ -2151,17 +2197,17 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                                 if ((function->export_symbol)[0] != 0) {
                                     compiler_c_emit_NativeNamesMark(&(names[1]), &(function->export_symbol[0]));
                                 }
-                                if (f == range_last_84) {
+                                if (f == range_last_85) {
                                     break;
                                 }
                                 f = (int32_t)((uint32_t)f + 1u);
                             }
                         }
                         {
-                            int32_t range_first_101 = 0;
-                            int32_t range_last_101 = (int32_t)((uint32_t)(module->import_count) - 1u);
-                            int32_t i = range_first_101;
-                            if (i <= range_last_101) for (;;) {
+                            int32_t range_first_102 = 0;
+                            int32_t range_last_102 = (int32_t)((uint32_t)(module->import_count) - 1u);
+                            int32_t i = range_first_102;
+                            if (i <= range_last_102) for (;;) {
                                 ZirImport* foreign = &(module->imports[i]);
                                 bool value_18 = ((ZirImportKind)(foreign->kind)) != ((ZirImportKind)(3));
                                 bool value_19 = value_18;
@@ -2176,7 +2222,7 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                                     value_19 = value_24;
                                 }
                                 if (value_19) {
-                                    if (i == range_last_101) {
+                                    if (i == range_last_102) {
                                         break;
                                     }
                                     i = (int32_t)((uint32_t)i + 1u);
@@ -2186,24 +2232,25 @@ MarkNativeNameCollisions(ZirProgram** programs, int32_t count)
                                 NativeCForeignName(module, foreign, &(native[0]), 128 * 2);
                                 compiler_c_emit_NativeNamesMark(&(names[0]), &(native[0]));
                                 compiler_c_emit_NativeNamesMark(&(names[0]), &(foreign->target[2]));
-                                if (i == range_last_101) {
+                                if (i == range_last_102) {
                                     break;
                                 }
                                 i = (int32_t)((uint32_t)i + 1u);
                             }
                         }
-                        if (m == range_last_82) {
+                        if (m == range_last_83) {
                             break;
                         }
                         m = (int32_t)((uint32_t)m + 1u);
                     }
                 }
-                if (p == range_last_81) {
+                if (p == range_last_82) {
                     break;
                 }
                 p = (int32_t)((uint32_t)p + 1u);
             }
         }
+        NativeGoNamesEnd();
         compiler_c_emit_NativeNamesMarkTypeValues(&(names[0]));
         ok = compiler_c_emit_MarkNativeMacroCollisions(programs, count);
     }
@@ -4355,6 +4402,57 @@ void
 NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size)
 {
     (void)sizeof("ziran.c.export-root");
+    ModuleIdentities* value_0 = compiler_c_emit_ContextModuleIdentities();
+    GoNameTable* table = &(value_0->go_names);
+    size_t index = ((size_t)(fn) - (size_t)(module->functions)) / sizeof(ZirFunction);
+    if (table->active != 0 && (size_t)(fn) >= (size_t)(module->functions) && index < (size_t)(module->function_count)) {
+        compiler_c_emit_GoNamesPrepare(table, programs, count, module);
+        int32_t value_1 = 0;
+        if (fn->is_extern == 0 && fn->is_template == 0) {
+            value_1 = 1;
+        } else {
+            value_1 = 0;
+        }
+        int32_t others = (int32_t)((uint32_t)(table->totals[table->first[index]]) - (uint32_t)value_1);
+        uint8_t* value_2 = table->names;
+        size_t value_3 = index * 256;
+        uint8_t* value_4 = (void *)0;
+        {
+            uint8_t* value_6 = value_2;
+            size_t value_7 = value_3;
+            value_4 = (uint8_t*)(((size_t)(value_6) + value_7));
+        }
+        uint8_t* stored = value_4;
+        if (others > 0) {
+            uint64_t value_8 = 0;
+            {
+                value_8 = 14695981039346656037ULL;
+            }
+            uint64_t hash = compiler_c_emit_NativeHashText(value_8, &(fn->name[0]));
+            uint8_t* value_10 = out;
+            size_t value_11 = size;
+            String value_12 = StringLiteral("%s_%s__%016llx");
+            uint8_t* value_13 = (void *)0;
+            {
+                String value_15 = value_12;
+                value_13 = ((compiler_c_emit_StaticText*)(&(value_15)))->data;
+            }
+            int32_t value_16 = zir_foreign_compiler_c_emit__snprintf(value_10, value_11, value_13, &(table->guard[0]), stored, hash);
+            compiler_c_emit_CheckFormat(value_16, size);
+            return;
+        }
+        uint8_t* value_17 = out;
+        size_t value_18 = size;
+        String value_19 = StringLiteral("%s_%s");
+        uint8_t* value_20 = (void *)0;
+        {
+            String value_22 = value_19;
+            value_20 = ((compiler_c_emit_StaticText*)(&(value_22)))->data;
+        }
+        int32_t value_23 = zir_foreign_compiler_c_emit__snprintf(value_17, value_18, value_20, &(table->guard[0]), stored);
+        compiler_c_emit_CheckFormat(value_23, size);
+        return;
+    }
     uint8_t stem[1024] = {0};
     uint8_t guard[256] = {0};
     uint8_t name[256] = {0};
@@ -4363,13 +4461,13 @@ NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, Zi
     compiler_c_emit_ReadableFunctionName(module, fn, &(readable[0]), 128);
     zir_foreign_compiler_c_emit__camel_ident(&(readable[0]), &(name[0]), 256);
     {
-        int32_t range_first_7 = 0;
-        int32_t range_last_7 = (int32_t)((uint32_t)(module->function_count) - 1u);
-        int32_t i = range_first_7;
-        if (i <= range_last_7) for (;;) {
+        int32_t range_first_21 = 0;
+        int32_t range_last_21 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t i = range_first_21;
+        if (i <= range_last_21) for (;;) {
             ZirFunction* other = &(module->functions[i]);
             if (other == fn || other->is_extern != 0 || other->is_template != 0) {
-                if (i == range_last_7) {
+                if (i == range_last_21) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
@@ -4380,39 +4478,149 @@ NativeGoFunctionName(ZirProgram** programs, int32_t count, ZirModule* module, Zi
             compiler_c_emit_ReadableFunctionName(module, other, &(source[0]), 128);
             zir_foreign_compiler_c_emit__camel_ident(&(source[0]), &(candidate[0]), 256);
             if (zir_foreign_compiler_c_emit__strcmp(&(candidate[0]), &(name[0])) == 0) {
-                uint64_t value_0 = 0;
+                uint64_t value_24 = 0;
                 {
-                    value_0 = 14695981039346656037ULL;
+                    value_24 = 14695981039346656037ULL;
                 }
-                uint64_t hash = compiler_c_emit_NativeHashText(value_0, &(fn->name[0]));
-                uint8_t* value_2 = out;
-                size_t value_3 = size;
-                String value_4 = StringLiteral("%s_%s__%016llx");
-                uint8_t* value_5 = (void *)0;
+                uint64_t hash = compiler_c_emit_NativeHashText(value_24, &(fn->name[0]));
+                uint8_t* value_26 = out;
+                size_t value_27 = size;
+                String value_28 = StringLiteral("%s_%s__%016llx");
+                uint8_t* value_29 = (void *)0;
                 {
-                    String value_7 = value_4;
-                    value_5 = ((compiler_c_emit_StaticText*)(&(value_7)))->data;
+                    String value_31 = value_28;
+                    value_29 = ((compiler_c_emit_StaticText*)(&(value_31)))->data;
                 }
-                int32_t value_8 = zir_foreign_compiler_c_emit__snprintf(value_2, value_3, value_5, &(guard[0]), &(name[0]), hash);
-                compiler_c_emit_CheckFormat(value_8, size);
+                int32_t value_32 = zir_foreign_compiler_c_emit__snprintf(value_26, value_27, value_29, &(guard[0]), &(name[0]), hash);
+                compiler_c_emit_CheckFormat(value_32, size);
                 return;
             }
-            if (i == range_last_7) {
+            if (i == range_last_21) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t* value_9 = out;
-    size_t value_10 = size;
-    String value_11 = StringLiteral("%s_%s");
-    uint8_t* value_12 = (void *)0;
+    uint8_t* value_33 = out;
+    size_t value_34 = size;
+    String value_35 = StringLiteral("%s_%s");
+    uint8_t* value_36 = (void *)0;
     {
-        String value_14 = value_11;
-        value_12 = ((compiler_c_emit_StaticText*)(&(value_14)))->data;
+        String value_38 = value_35;
+        value_36 = ((compiler_c_emit_StaticText*)(&(value_38)))->data;
     }
-    int32_t value_15 = zir_foreign_compiler_c_emit__snprintf(value_9, value_10, value_12, &(guard[0]), &(name[0]));
-    compiler_c_emit_CheckFormat(value_15, size);
+    int32_t value_39 = zir_foreign_compiler_c_emit__snprintf(value_33, value_34, value_36, &(guard[0]), &(name[0]));
+    compiler_c_emit_CheckFormat(value_39, size);
+}
+
+static uint64_t
+compiler_c_emit_GoNamesSlot(GoNameTable* table, uint8_t* name)
+{
+    uint64_t value_0 = 0;
+    {
+        value_0 = 14695981039346656037ULL;
+    }
+    uint64_t value_2 = compiler_c_emit_NativeHashText(value_0, name);
+    uint64_t slot = (uint64_t)((uint64_t)value_2 & (uint64_t)(table->mask));
+    while (true) {
+        bool value_3 = table->slots[slot] >= 0;
+        bool value_4 = value_3;
+        if (value_4) {
+            uint8_t* value_5 = table->names;
+            size_t value_6 = (size_t)(table->slots[slot]) * 256;
+            uint8_t* value_7 = (void *)0;
+            {
+                uint8_t* value_9 = value_5;
+                size_t value_10 = value_6;
+                value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
+            }
+            bool value_11 = zir_foreign_compiler_c_emit__strcmp(value_7, name) != 0;
+            value_4 = value_11;
+        }
+        if (!value_4) { break; }
+        slot = (uint64_t)(((uint64_t)slot + UINT64_C(1)) & (uint64_t)(table->mask));
+    }
+    return slot;
+}
+
+static void
+compiler_c_emit_GoNamesPrepare(GoNameTable* table, ZirProgram** programs, int32_t count, ZirModule* module)
+{
+    bool value_0 = table->module == module && table->programs == (size_t)(programs) && table->program_count == count;
+    if (value_0 && table->functions == (size_t)(module->functions) && table->count == module->function_count) {
+        return;
+    }
+    compiler_c_emit_GoNamesRelease(table);
+    uint8_t stem[1024] = {0};
+    NativeGoModuleIdentity(programs, count, module, &(stem[0]), 1024, &(table->guard[0]), 256);
+    int32_t functions = module->function_count;
+    uint64_t capacity = 16ULL;
+    while (capacity < (uint64_t)(((uint64_t)(functions) * UINT64_C(2)) + UINT64_C(2))) {
+        capacity = (uint64_t)((uint64_t)capacity * UINT64_C(2));
+    }
+    uint8_t** value_1 = &(table->names);
+    void* value_2 = zir_foreign_compiler_c_emit__calloc((size_t)(functions) + 1, 256);
+    (*value_1) = (uint8_t*)(value_2);
+    int32_t** value_3 = &(table->first);
+    void* value_4 = zir_foreign_compiler_c_emit__calloc((size_t)(functions) + 1, sizeof(int32_t));
+    (*value_3) = (int32_t*)(value_4);
+    int32_t** value_5 = &(table->totals);
+    void* value_6 = zir_foreign_compiler_c_emit__calloc((size_t)(functions) + 1, sizeof(int32_t));
+    (*value_5) = (int32_t*)(value_6);
+    int32_t** value_7 = &(table->slots);
+    void* value_8 = zir_foreign_compiler_c_emit__malloc((size_t)(capacity) * sizeof(int32_t));
+    (*value_7) = (int32_t*)(value_8);
+    if (table->names == ((void *)0) || table->first == ((void *)0) || table->totals == ((void *)0) || table->slots == ((void *)0)) {
+        zir_foreign_compiler_c_emit__abort();
+    }
+    zir_foreign_compiler_c_emit__memset((void*)(table->slots), 255, (size_t)(capacity) * sizeof(int32_t));
+    uint64_t* value_9 = &(table->mask);
+    (*value_9) = (uint64_t)((uint64_t)capacity - UINT64_C(1));
+    {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)functions - 1u);
+        int32_t f = range_first_20;
+        if (f <= range_last_20) for (;;) {
+            ZirFunction* function = &(module->functions[f]);
+            uint8_t* value_10 = table->names;
+            size_t value_11 = (size_t)(f) * 256;
+            uint8_t* value_12 = (void *)0;
+            {
+                uint8_t* value_14 = value_10;
+                size_t value_15 = value_11;
+                value_12 = (uint8_t*)(((size_t)(value_14) + value_15));
+            }
+            uint8_t* stored = value_12;
+            uint8_t readable[128] = {0};
+            compiler_c_emit_ReadableFunctionName(module, function, &(readable[0]), 128);
+            zir_foreign_compiler_c_emit__camel_ident(&(readable[0]), stored, 256);
+            uint64_t slot = compiler_c_emit_GoNamesSlot(table, stored);
+            if (table->slots[slot] < 0) {
+                int32_t* value_16 = &(table->slots[slot]);
+                (*value_16) = f;
+            }
+            int32_t* value_17 = &(table->first[f]);
+            (*value_17) = table->slots[slot];
+            if (function->is_extern == 0 && function->is_template == 0) {
+                int32_t* value_18 = &(table->totals[table->first[f]]);
+                (*value_18) = (int32_t)((uint32_t)((*value_18)) + 1u);
+            }
+            if (f == range_last_20) {
+                break;
+            }
+            f = (int32_t)((uint32_t)f + 1u);
+        }
+    }
+    ZirModule** value_19 = &(table->module);
+    (*value_19) = module;
+    size_t* value_20 = &(table->programs);
+    (*value_20) = (size_t)(programs);
+    int32_t* value_21 = &(table->program_count);
+    (*value_21) = count;
+    size_t* value_22 = &(table->functions);
+    (*value_22) = (size_t)(module->functions);
+    int32_t* value_23 = &(table->count);
+    (*value_23) = functions;
 }
 
 void

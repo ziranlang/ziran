@@ -156,6 +156,21 @@ ModuleIdentity :: struct {
     guard: [256]u8
 }
 
+GoNameTable :: struct {
+    active: s32
+    programs: usize
+    program_count: s32
+    module: *IR.ZirModule
+    functions: usize
+    count: s32
+    guard: [256]u8
+    names: *u8
+    first: *s32
+    totals: *s32
+    slots: *s32
+    mask: u64
+}
+
 ModuleIdentities :: struct {
     programs: usize
     count: s32
@@ -169,12 +184,26 @@ ModuleIdentities :: struct {
     globals: **u8
     global_count: s32
     global_capacity: s32
+    go_names: GoNameTable
+}
+
+GoNamesRelease :: (table: *GoNameTable) {
+    free(cast(*void)table.names)
+    free(cast(*void)table.first)
+    free(cast(*void)table.totals)
+    free(cast(*void)table.slots)
+    table.names = null
+    table.first = null
+    table.totals = null
+    table.slots = null
+    table.module = null
 }
 
 FreeModuleIdentities :: (value: *void) {
     id := cast(*ModuleIdentities)value
     free(cast(*void)id.slots)
     free(cast(*void)id.globals)
+    GoNamesRelease(*id.go_names)
 }
 
 ContextModuleIdentities :: () -> *ModuleIdentities {
@@ -189,7 +218,21 @@ NativeNamesReset :: () {
     identities := ContextModuleIdentities()
     free(cast(*void)identities.slots)
     free(cast(*void)identities.globals)
+    GoNamesRelease(*identities.go_names)
     memset(cast(*void)identities, 0, size_of(ModuleIdentities))
+}
+
+#program_export
+NativeGoNamesBegin :: () {
+    identities := ContextModuleIdentities()
+    identities.go_names.active += 1
+}
+
+#program_export
+NativeGoNamesEnd :: () {
+    identities := ContextModuleIdentities()
+    identities.go_names.active -= 1
+    if identities.go_names.active == 0 { GoNamesRelease(*identities.go_names) }
 }
 
 #scope_file
@@ -838,6 +881,7 @@ MarkNativeNameCollisions :: (programs: **IR.ZirProgram, count: s32) -> s32 {
         }
     }
     if ok != 0 {
+        NativeGoNamesBegin()
         for p: cast(s32)0..count - 1 {
             for m: cast(s32)0..programs[p].module_count - 1 {
                 module := *programs[p].modules[m]
@@ -866,6 +910,7 @@ MarkNativeNameCollisions :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                 }
             }
         }
+        NativeGoNamesEnd()
         NativeNamesMarkTypeValues(*names[0])
         ok = MarkNativeMacroCollisions(programs, count)
     }
@@ -1623,6 +1668,20 @@ NativeGoModuleIdentity :: (programs: **IR.ZirProgram, count: s32, module: *IR.Zi
 #program_export
 NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule,
                          fn: *IR.ZirFunction, out: *u8, size: usize) {
+    table := *ContextModuleIdentities().go_names
+    index := (cast(usize)fn - cast(usize)module.functions) / size_of(IR.ZirFunction)
+    if table.active != 0 && cast(usize)fn >= cast(usize)module.functions && index < cast(usize)module.function_count {
+        GoNamesPrepare(table, programs, count, module)
+        others := table.totals[table.first[index]] - (ifx fn.is_extern == 0 && fn.is_template == 0 then cast(s32)1 else cast(s32)0)
+        stored := PtrAdd(table.names, index * 256)
+        if others > 0 {
+            hash := NativeHashText(FnvOffset(), *fn.name[0])
+            CheckFormat(snprintf(out, size, CStr("%s_%s__%016llx"), *table.guard[0], stored, hash), size)
+            return
+        }
+        CheckFormat(snprintf(out, size, CStr("%s_%s"), *table.guard[0], stored), size)
+        return
+    }
     stem: [IR.ZIR_PATH_MAX]u8
     guard: [256]u8
     name: [256]u8
@@ -1647,6 +1706,52 @@ NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirM
     }
     CheckFormat(snprintf(out, size, CStr("%s_%s"), *guard[0], *name[0]), size)
 }
+
+#scope_file
+
+GoNamesSlot :: (table: *GoNameTable, name: *u8) -> u64 {
+    slot := NativeHashText(FnvOffset(), name) & table.mask
+    while table.slots[slot] >= 0 && strcmp(PtrAdd(table.names, cast(usize)table.slots[slot] * 256), name) != 0 {
+        slot = (slot + 1) & table.mask
+    }
+    return slot
+}
+
+GoNamesPrepare :: (table: *GoNameTable, programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule) {
+    if table.module == module && table.programs == cast(usize)programs && table.program_count == count &&
+       table.functions == cast(usize)module.functions && table.count == module.function_count { return }
+    GoNamesRelease(table)
+    stem: [IR.ZIR_PATH_MAX]u8
+    NativeGoModuleIdentity(programs, count, module, *stem[0], IR.ZIR_PATH_MAX, *table.guard[0], 256)
+    functions := module.function_count
+    capacity: u64 = 16
+    while capacity < cast(u64)functions * 2 + 2 { capacity *= 2 }
+    table.names = cast(*u8)calloc(cast(usize)functions + 1, 256)
+    table.first = cast(*s32)calloc(cast(usize)functions + 1, size_of(s32))
+    table.totals = cast(*s32)calloc(cast(usize)functions + 1, size_of(s32))
+    table.slots = cast(*s32)malloc(cast(usize)capacity * size_of(s32))
+    if table.names == null || table.first == null || table.totals == null || table.slots == null { abort() }
+    memset(cast(*void)table.slots, 0xff, cast(usize)capacity * size_of(s32))
+    table.mask = capacity - 1
+    for f: cast(s32)0..functions - 1 {
+        function := *module.functions[f]
+        stored := PtrAdd(table.names, cast(usize)f * 256)
+        readable: [IR.ZIR_NAME_MAX]u8
+        ReadableFunctionName(module, function, *readable[0], IR.ZIR_NAME_MAX)
+        camel_ident(*readable[0], stored, 256)
+        slot := GoNamesSlot(table, stored)
+        if table.slots[slot] < 0 { table.slots[slot] = f }
+        table.first[f] = table.slots[slot]
+        if function.is_extern == 0 && function.is_template == 0 { table.totals[table.first[f]] += 1 }
+    }
+    table.module = module
+    table.programs = cast(usize)programs
+    table.program_count = count
+    table.functions = cast(usize)module.functions
+    table.count = functions
+}
+
+#scope_export
 
 #program_export
 NativeHeaderGuard :: (stem: *u8, out: *u8, size: usize) {

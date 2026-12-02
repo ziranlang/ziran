@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- c2zi converts external-linkage `const` globals such as `const Point2 p2[]`,
+  pointer `+=`/`-=` by a constant on any side-effect-free place, and proves
+  record fields initialized by byte range, including union fields written
+  element by element and constant-bounds `for` loops that run at least once.
 - Unions with fixed-array and record members, such as C's `float a[2]` or
   `int s[25]` over `unsigned char x[100]`, build for `.zx` (engine, native,
   Wasm) and Go as byte storage sized and aligned to the largest member;

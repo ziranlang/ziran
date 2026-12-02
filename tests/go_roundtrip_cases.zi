@@ -710,7 +710,7 @@ func New()Public{return Public{hidden:hidden{X:3},Name:"a"}}
 func NewPointer()Pointer{return Pointer{hidden:&hidden{X:4,Next:&hidden{X:8}}}}
 func NewAlias()Aliased{return Aliased{Alias: hidden{X:5}}}
 func NewPointerAlias()PointerAliased{return PointerAliased{PointerAlias:&hidden{X:6}}}
-func Cycle()Public {h:=&hidden{X:7};h.Next=h;return Public{hidden:*h,Name:"cycle"}}
+func Cycle()Public {h:=new(hidden);h.X=7;h.Next=h;return Public{hidden:*h,Name:"cycle"}}
 func Next(p Public)int{return p.Next.X}
 GO
 )
@@ -784,6 +784,77 @@ main :: () -> s32 {
 }
 ZI
     , "example.com/embedding")
+}
+
+RoundtripGoNew :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-new")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, original, #string GO
+package app
+import "fmt"
+type Number int
+type Alias = Record
+type Getter interface {Get()int}
+type Record struct {N int; Name string; Next *Record; Slice []*Record; Map map[string]*Record; Function func()int; Interface Getter}
+func (r *Record)Get()int{return r.N}
+var global=new(Record)
+func Returned()*Record{return new(Record)}
+func Value()any {
+ r:=new(Alias);r.N=37;r.Name=fmt.Sprintf("value%d",37)
+ r.Next=new(Record);r.Next.N=41
+ r.Slice=[]*Record{r.Next};r.Map=map[string]*Record{"child":r.Next}
+ child:=r.Next;r.Function=func()int{return child.N};r.Interface=r.Next
+ return r
+}
+func Valid(value any)bool {
+ r:=value.(*Record)
+ return r.N==37&&r.Name=="value37"&&r.Next.N==41&&r.Slice[0]==r.Next&&r.Map["child"]==r.Next&&r.Function()==41&&r.Interface.Get()==41
+}
+func Main()int32 {
+ integer:=new(int);number:=new(Number);floating:=new(float64);boolean:=new(bool);text:=new(string)
+ if integer==nil||number==nil||floating==nil||boolean==nil||text==nil{return 1}
+ if *integer!=0||*number!=0||*floating!=0||*boolean||*text!=""{return 2}
+ *integer=7;*number=9;*floating=1.5;*boolean=true;*text="ok"
+ if *integer!=7||*number!=9||*floating!=1.5||!*boolean||*text!="ok"{return 3}
+ first:=new(Record);second:=Returned()
+ if first==nil||second==nil||first==second||first.N!=0||first.Name!=""||first.Next!=nil||first.Slice!=nil||first.Map!=nil||first.Function!=nil||first.Interface!=nil{return 4}
+ array:=new([2]*Record);slice:=new([]*Record);mapping:=new(map[string]*Record);function:=new(func()int);inter:=new(Getter);emptyInter:=new(any);pointer:=new(*Record)
+ if array==nil||slice==nil||mapping==nil||function==nil||inter==nil||emptyInter==nil||pointer==nil{return 5}
+ if array[0]!=nil||array[1]!=nil||*slice!=nil||*mapping!=nil||*function!=nil||*inter!=nil||*emptyInter!=nil||*pointer!=nil{return 6}
+ first.N=13;array[0]=first;*slice=[]*Record{first};*mapping=map[string]*Record{"first":first};*function=func()int{return first.N};*inter=first;*emptyInter=first;*pointer=first
+ if array[0]!=first||(*slice)[0]!=first||(*mapping)["first"]!=first||(*function)()!=13||(*inter).Get()!=13||(*emptyInter).(*Record)!=first||*pointer!=first{return 7}
+ empty:=new(struct{});zero:=new([0]*Record)
+ if empty==nil||zero==nil||len(*zero)!=0{return 8}
+ if global==nil||global.N!=0{return 9};global.N=17;if global.Get()!=17{return 10}
+ if !Valid(Value()){return 11}
+ return 0
+}
+GO
+)
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 1, #string ZI
+using Runtime :: #import "go_runtime"
+App :: #import "input"
+Context :: #import "go_managed_context"
+main :: () -> s32 {
+    execution: Context.GoManagedExecution
+    Context.GoManagedBegin(*execution)
+    defer Context.GoManagedEnd(*execution)
+    gc := *execution.gc
+    layout := Runtime.GoLayoutBegin(*gc.registry,cast(s64)size_of(*void),cast(s64)size_of(*void))
+    Runtime.GoLayoutPointer(*gc.registry,layout,0)
+    if !Runtime.GoLayoutEnd(*gc.registry,layout) { return 1 }
+    frame := Runtime.GoFrameOpen(gc,layout)
+    defer Runtime.GoFrameClose(gc,frame)
+    value := App.Value(*execution)
+    Runtime.GoFrameSet(gc,frame,0,value.data)
+    unused Runtime.GoCollectNow(gc)
+    if !App.Valid(*execution,value) { return 2 }
+    return App.main()
+}
+ZI
+    )
 }
 
 RoundtripGoSearch :: (test: *NativeTest) {
@@ -1605,6 +1676,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoFieldMetadata(*test)
     if test.failed { return 1 }
     RoundtripGoImportedEmbedding(*test)
+    if test.failed { return 1 }
+    RoundtripGoNew(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

@@ -148,6 +148,11 @@ func (c *converter) expr(exp ast.Expr) string {
 			if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Slice); ok {
 				return c.nativeSliceIndex(e)
 			}
+			if pointer, ok := c.info.TypeOf(e.X).Underlying().(*types.Pointer); ok {
+				if _, array := pointer.Elem().Underlying().(*types.Array); array {
+					return "(" + c.expr(e.X) + ").*[" + c.expr(e.Index) + "]"
+				}
+			}
 		}
 		if pointer, index := c.pointerIndex(e); pointer != nil {
 			return "(" + c.expr(pointer) + ")[" + c.expr(index) + "]"
@@ -720,6 +725,9 @@ func (c *converter) builtin(e *ast.CallExpr, name string) string {
 		}
 		fallthrough
 	case "new", "make", "append", "copy", "delete", "clear":
+		if name == "new" && c.managed != nil && !c.active.generated {
+			return c.managedNew(e)
+		}
 		if name == "new" && c.active.generated && c.nativeNewAllocation(e) {
 			return "New(" + c.typeExpr(e.Args[0]) + ")"
 		}

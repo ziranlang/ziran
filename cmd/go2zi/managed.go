@@ -85,7 +85,7 @@ func (c *converter) discoverManaged() {
 					c.managed = &managedConversion{}
 				}
 			}
-			if builtin, ok := c.info.Uses[ident(call.Fun)].(*types.Builtin); ok && builtin.Name() == "panic" {
+			if builtin, ok := c.info.Uses[ident(call.Fun)].(*types.Builtin); ok && (builtin.Name() == "panic" || builtin.Name() == "new") {
 				c.managed = &managedConversion{}
 			}
 			pkg, name := c.foreignSymbol(call.Fun)

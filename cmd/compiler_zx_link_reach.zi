@@ -1625,6 +1625,12 @@ CopyKeptModule :: (state: *LinkState, m: s32, source: *IR.ZirModule, target: *IR
         for f: 0..source.function_count - 1 {
             if state.keep[m][f] == 0 { continue }
             if !CopyFunction(FunctionAt(target, next), FunctionAt(source, f)) { return false }
+            // An entry link retains concrete code and drops its generic
+            // declarations. The full checked module keeps source origins;
+            // this closed graph no longer has those declaration references.
+            FunctionAt(target, next).template_module[0] = 0
+            FunctionAt(target, next).template_name[0] = 0
+            FunctionAt(target, next).template_original_module[0] = 0
             next += 1
         }
     }

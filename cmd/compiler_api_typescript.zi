@@ -7,6 +7,8 @@ Services :: #import "compiler_services"
 Scan :: #import "compiler_scan"
 Rules :: #import "compiler_text"
 Null :: #import "compiler_ts_null"
+Generic :: #import "compiler_check_generic"
+GenericTS :: #import "compiler_ts_generic"
 #import "std/file"
 Trees :: #import "std/file_tree_linux"
 Paths :: #import "std/path"
@@ -477,10 +479,29 @@ ConstantType :: (state: *State, module: *IR.ZirModule, definition: *IR.ZirDefine
     }
     if checked == "real" { return "number" }; return Type(state, module, checked)
 }
+GenericTypeName :: (context: *void, owner: *IR.ZirModule, name: string) -> string {
+    state := cast(*State)context
+    return Type(state, owner, name)
+}
+GenericParameters :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
+    graph: Generic.Graph
+    defer Generic.Dispose(*graph)
+    if !Generic.Build(*graph, module, fn) {
+        if graph.error_expression >= 0 && graph.error_expression < fn.expr_count { state.span = fn.exprs[graph.error_expression].span }
+        return Fail(state, "generic body has no complete checked contract:", graph.detail)
+    }
+    if !Generic.MatchesContract(*graph, fn.template_contract) {
+        return Fail(state, "generic body contract does not match checked IR:", IR.CText(*fn.name[0]))
+    }
+    renderer := GenericTS.Renderer.{graph = *graph, context = cast(*void)state, name = GenericTypeName}
+    parameters := GenericTS.Constraints(*renderer)
+    if renderer.failed { return Fail(state, "generic constraint cannot be represented:", renderer.detail) }
+    return Join("<", parameters, ">")
+}
 FunctionSignature :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
     state.span = fn.span
     templates := ParameterNames(IR.CText(*fn.template_param[0])); signature := ""
-    if templates.count > 0 { signature = Join("<", templates, ">") }
+    if templates.count > 0 { signature = GenericParameters(state, module, fn) }
     abi := fn.is_extern != 0
     args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true, abi, fn)
     returned := IR.CText(*fn.return_type[0])

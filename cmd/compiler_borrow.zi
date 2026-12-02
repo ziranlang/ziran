@@ -3479,10 +3479,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                     if (view_type(check, (destination).type) != 0) {
                         // Resolve a checked alias to its owner. An untracked
                         // dereference still cannot retain local backing storage.
-                        target := assignment_target
-                        if target != null && destination.kind != .IDENT {
-                            target = storage_place(check, statement.lhs_root, 0).root
-                        }
+                        target := storage_place(check, statement.lhs_root, 0).root
                         source_storage_4 := cast(*Origin)AllocateOrExit(size_of(Origin))
                         defer CompilerFree(cast(*void)source_storage_4)
                         memset(cast(*void)source_storage_4, 0, size_of(Origin))
@@ -3490,7 +3487,19 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                         static_storage: s32 = cast(s32)((((!((source_storage_4[0]).invalid != 0) && !((source_storage_4[0]).unknown != 0)) && ((source_storage_4[0]).depth == 0)) && ((source_storage_4[0]).parameters == cast(u64)(0))) && ((source_storage_4[0]).pointees == cast(u64)(0)))
                         direct_view: s32 = cast(s32)((cast(s32)((destination).kind) == 1) && ((SliceElementType((destination).type, null, cast(usize)(0)) != 0) || !(strcmp((destination).type, CheckCString("string")) != 0)))
                         source_depth: s32 = (ifx (((source_storage_4[0]).pointees != cast(u64)(0)) && ((source_storage_4[0]).depth < 1)) then 1 else (source_storage_4[0]).depth)
-                        if (!(static_storage != 0) && ((((target == cast(*BorrowBinding)((null))) || (((target).captured != 0) && ((target).global_index < 0))) || (((source_storage_4[0]).invalid != 0) && (direct_view != 0))) || (source_depth > (target).depth))) {
+                        local_escape := false
+                        if direct_pointer_parameter(target) != 0 {
+                            backing := text_view_backings(check, statement.expr_root)
+                            while backing != null {
+                                root := backing.place.root
+                                if root != null && root.global_index < 0 && direct_pointer_parameter(root) == 0 &&
+                                (root.parameter < 0 || view_type(check, *root.type.items[0]) == 0) {
+                                    local_escape = true
+                                }
+                                backing = backing.next
+                            }
+                        }
+                        if local_escape || (!(static_storage != 0) && ((((target == cast(*BorrowBinding)((null))) || (((target).captured != 0) && ((target).global_index < 0))) || (((source_storage_4[0]).invalid != 0) && (direct_view != 0))) || (source_depth > (target).depth))) {
                             reject(check, (statement).span, (ifx !(strcmp((destination).type, CheckCString("string")) != 0) then CheckCString("text view assignment may escape its backing storage") else (ifx (SliceElementType((destination).type, null, cast(usize)(0)) != 0) then CheckCString("slice assignment may escape its backing storage") else CheckCString("view assignment may escape its backing storage"))))
                         } else {
                             if ((target != cast(*BorrowBinding)((null))) && ((target).local >= 0)) {

@@ -1085,6 +1085,12 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             copy_text(cast(*u8)(*((instance).name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).name).items)))
             copy_text(cast(*u8)(*((instance).specialization_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).type).items)))
             (instance).is_template = 0
+            instance.template_contract = null
+            instance.template_original_name[0] = 0
+            copy_text(*instance.template_module[0], cast(usize)IR.ZIR_NAME_MAX, *template_owner.name[0])
+            copy_text(*instance.template_original_module[0], cast(usize)IR.ZIR_NAME_MAX, *template_owner.name[0])
+            identity := ifx buffers.original.template_original_name[0] != 0 then *buffers.original.template_original_name[0] else *buffers.original.name[0]
+            copy_text(*instance.template_name[0], cast(usize)IR.ZIR_NAME_MAX, identity)
             (instance).is_specialization = 1
             instance.modify_predicate = null
             (instance).is_public = 1

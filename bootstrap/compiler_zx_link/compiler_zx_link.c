@@ -8112,6 +8112,30 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
                 if (!value_70) {
                     return false;
                 }
+                ZirFunction* value_84 = (void *)0;
+                {
+                    ZirModule* value_86 = target;
+                    int32_t value_87 = next;
+                    value_84 = &(value_86->functions[value_87]);
+                }
+                uint8_t* value_88 = &(value_84->template_module[0]);
+                (*value_88) = 0;
+                ZirFunction* value_89 = (void *)0;
+                {
+                    ZirModule* value_91 = target;
+                    int32_t value_92 = next;
+                    value_89 = &(value_91->functions[value_92]);
+                }
+                uint8_t* value_93 = &(value_89->template_name[0]);
+                (*value_93) = 0;
+                ZirFunction* value_94 = (void *)0;
+                {
+                    ZirModule* value_96 = target;
+                    int32_t value_97 = next;
+                    value_94 = &(value_96->functions[value_97]);
+                }
+                uint8_t* value_98 = &(value_94->template_original_module[0]);
+                (*value_98) = 0;
                 next = (int32_t)((uint32_t)next + 1u);
                 if (f == range_last_62) {
                     break;
@@ -8122,46 +8146,46 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
     }
     if (kept_types > 0) {
         zir_foreign_compiler_zx_link__SymbolLookupsChanged();
-        ZirType** value_84 = &(target->types);
-        uint8_t* value_85 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_types), sizeof(ZirType));
-        (*value_84) = (ZirType*)(value_85);
+        ZirType** value_99 = &(target->types);
+        uint8_t* value_100 = zir_foreign_compiler_zx_link__calloc((size_t)(kept_types), sizeof(ZirType));
+        (*value_99) = (ZirType*)(value_100);
         if (target->types == ((void *)0)) {
             return false;
         }
-        int32_t* value_86 = &(target->type_count);
-        (*value_86) = kept_types;
-        int32_t* value_87 = &(target->type_cap);
-        (*value_87) = kept_types;
+        int32_t* value_101 = &(target->type_count);
+        (*value_101) = kept_types;
+        int32_t* value_102 = &(target->type_cap);
+        (*value_102) = kept_types;
         int32_t next = 0;
         {
-            int32_t range_first_81 = 0;
-            int32_t range_last_81 = (int32_t)((uint32_t)(source->type_count) - 1u);
-            int32_t t = range_first_81;
-            if (t <= range_last_81) for (;;) {
+            int32_t range_first_84 = 0;
+            int32_t range_last_84 = (int32_t)((uint32_t)(source->type_count) - 1u);
+            int32_t t = range_first_84;
+            if (t <= range_last_84) for (;;) {
                 if (state->keep_types[m][t] == 0) {
-                    if (t == range_last_81) {
+                    if (t == range_last_84) {
                         break;
                     }
                     t = (int32_t)((uint32_t)t + 1u);
                     continue;
                 }
-                ZirType* value_88 = (void *)0;
+                ZirType* value_103 = (void *)0;
                 {
-                    ZirModule* value_90 = target;
-                    int32_t value_91 = next;
-                    value_88 = &(value_90->types[value_91]);
+                    ZirModule* value_105 = target;
+                    int32_t value_106 = next;
+                    value_103 = &(value_105->types[value_106]);
                 }
-                ZirType* slot = value_88;
-                ZirType* value_92 = &((*(slot)));
-                ZirType* value_93 = (void *)0;
+                ZirType* slot = value_103;
+                ZirType* value_107 = &((*(slot)));
+                ZirType* value_108 = (void *)0;
                 {
-                    ZirModule* value_95 = source;
-                    int32_t value_96 = t;
-                    value_93 = &(value_95->types[value_96]);
+                    ZirModule* value_110 = source;
+                    int32_t value_111 = t;
+                    value_108 = &(value_110->types[value_111]);
                 }
-                (*value_92) = *(value_93);
+                (*value_107) = *(value_108);
                 next = (int32_t)((uint32_t)next + 1u);
-                if (t == range_last_81) {
+                if (t == range_last_84) {
                     break;
                 }
                 t = (int32_t)((uint32_t)t + 1u);
@@ -8169,65 +8193,65 @@ compiler_zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, 
         }
     }
     if (source->import_count > 0) {
-        ZirImport** value_97 = &(target->imports);
-        uint8_t* value_98 = zir_foreign_compiler_zx_link__calloc((size_t)(source->import_count), sizeof(ZirImport));
-        (*value_97) = (ZirImport*)(value_98);
+        ZirImport** value_112 = &(target->imports);
+        uint8_t* value_113 = zir_foreign_compiler_zx_link__calloc((size_t)(source->import_count), sizeof(ZirImport));
+        (*value_112) = (ZirImport*)(value_113);
         if (target->imports == ((void *)0)) {
             return false;
         }
-        int32_t* value_99 = &(target->import_cap);
-        (*value_99) = source->import_count;
+        int32_t* value_114 = &(target->import_cap);
+        (*value_114) = source->import_count;
     }
     {
-        int32_t range_first_97 = 0;
-        int32_t range_last_97 = (int32_t)((uint32_t)(source->import_count) - 1u);
-        int32_t i = range_first_97;
-        if (i <= range_last_97) for (;;) {
-            ZirImport* value_100 = (void *)0;
+        int32_t range_first_100 = 0;
+        int32_t range_last_100 = (int32_t)((uint32_t)(source->import_count) - 1u);
+        int32_t i = range_first_100;
+        if (i <= range_last_100) for (;;) {
+            ZirImport* value_115 = (void *)0;
             {
-                ZirModule* value_102 = source;
-                int32_t value_103 = i;
-                value_100 = &(value_102->imports[value_103]);
+                ZirModule* value_117 = source;
+                int32_t value_118 = i;
+                value_115 = &(value_117->imports[value_118]);
             }
-            ZirImport* imported = value_100;
+            ZirImport* imported = value_115;
             int32_t d = compiler_zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
             bool startup = d >= 0 && state->startup_path[d] != 0;
-            bool value_104 = startup;
-            bool value_105 = value_104;
-            if (!value_105) {
-                LinkState* value_106 = state;
-                int32_t value_107 = m;
-                ZirImport* value_108 = imported;
-                bool value_109 = false;
+            bool value_119 = startup;
+            bool value_120 = value_119;
+            if (!value_120) {
+                LinkState* value_121 = state;
+                int32_t value_122 = m;
+                ZirImport* value_123 = imported;
+                bool value_124 = false;
                 {
-                    LinkState* value_111 = value_106;
-                    ZirModule* value_112 = source;
-                    int32_t value_113 = value_107;
-                    ZirImport* value_114 = value_108;
-                    bool value_115 = value_112->law_count != 0 || value_112->proof_count != 0 || value_114->is_using != 0;
-                    bool value_116 = value_115 || compiler_zx_link_ImportIsUsed(value_111->program, value_112, value_111->keep[value_113], value_111->keep, &(value_111->uses), value_111->keep_types, value_111->keep_defines, value_114);
-                    bool value_117 = value_116;
-                    bool value_118 = value_117 || compiler_zx_link_LawNamesImport(value_112, value_114);
-                    bool value_119 = value_118;
-                    value_109 = value_119 || compiler_zx_link_AliasPathKept(value_111, value_112, value_114);
+                    LinkState* value_126 = value_121;
+                    ZirModule* value_127 = source;
+                    int32_t value_128 = value_122;
+                    ZirImport* value_129 = value_123;
+                    bool value_130 = value_127->law_count != 0 || value_127->proof_count != 0 || value_129->is_using != 0;
+                    bool value_131 = value_130 || compiler_zx_link_ImportIsUsed(value_126->program, value_127, value_126->keep[value_128], value_126->keep, &(value_126->uses), value_126->keep_types, value_126->keep_defines, value_129);
+                    bool value_132 = value_131;
+                    bool value_133 = value_132 || compiler_zx_link_LawNamesImport(value_127, value_129);
+                    bool value_134 = value_133;
+                    value_124 = value_134 || compiler_zx_link_AliasPathKept(value_126, value_127, value_129);
                 }
-                value_105 = value_109;
+                value_120 = value_124;
             }
-            if (value_105) {
-                int32_t value_120 = target->import_count;
-                ZirImport* value_121 = (void *)0;
+            if (value_120) {
+                int32_t value_135 = target->import_count;
+                ZirImport* value_136 = (void *)0;
                 {
-                    ZirModule* value_123 = target;
-                    int32_t value_124 = value_120;
-                    value_121 = &(value_123->imports[value_124]);
+                    ZirModule* value_138 = target;
+                    int32_t value_139 = value_135;
+                    value_136 = &(value_138->imports[value_139]);
                 }
-                ZirImport* slot = value_121;
-                ZirImport* value_125 = &((*(slot)));
-                (*value_125) = *(imported);
-                int32_t* value_126 = &(target->import_count);
-                (*value_126) = (int32_t)((uint32_t)((*value_126)) + 1u);
+                ZirImport* slot = value_136;
+                ZirImport* value_140 = &((*(slot)));
+                (*value_140) = *(imported);
+                int32_t* value_141 = &(target->import_count);
+                (*value_141) = (int32_t)((uint32_t)((*value_141)) + 1u);
             }
-            if (i == range_last_97) {
+            if (i == range_last_100) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
@@ -9238,13 +9262,8 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         zir_foreign_compiler_zx_link__Diagnostic(value_39, value_41, value_45, spec);
         return 0;
     }
-    bool value_48 = compiler_zx_link_ResolveBindingModule(program, &(source_module[0]));
-    bool value_49 = !value_48;
-    if (!value_49) {
-        bool value_50 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
-        value_49 = !value_50;
-    }
-    if (value_49) {
+    bool value_48 = ResolveProgramModule(program, &(source_module[0])) == 0;
+    if (value_48 || ResolveProgramModule(program, &(provider_module[0])) == 0) {
         return 0;
     }
     {
@@ -9252,50 +9271,50 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_25 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_25;
         if (m <= range_last_25) for (;;) {
-            ZirProgram* value_51 = program;
-            ZirModule* value_52 = (void *)0;
+            ZirProgram* value_49 = program;
+            ZirModule* value_50 = (void *)0;
             {
-                ZirProgram* value_54 = value_51;
-                int32_t value_55 = m;
-                value_52 = &(value_54->modules[value_55]);
+                ZirProgram* value_52 = value_49;
+                int32_t value_53 = m;
+                value_50 = &(value_52->modules[value_53]);
             }
-            ZirModule* module = value_52;
+            ZirModule* module = value_50;
             if (compiler_zx_link_Same(&(module->name[0]), &(source_module[0]))) {
                 {
                     int32_t range_first_28 = 0;
                     int32_t range_last_28 = (int32_t)((uint32_t)(module->import_count) - 1u);
                     int32_t i = range_first_28;
                     if (i <= range_last_28) for (;;) {
-                        ZirModule* value_56 = module;
-                        ZirImport* value_57 = (void *)0;
+                        ZirModule* value_54 = module;
+                        ZirImport* value_55 = (void *)0;
                         {
-                            ZirModule* value_59 = value_56;
-                            int32_t value_60 = i;
-                            value_57 = &(value_59->imports[value_60]);
+                            ZirModule* value_57 = value_54;
+                            int32_t value_58 = i;
+                            value_55 = &(value_57->imports[value_58]);
                         }
-                        ZirImport* imported = value_57;
-                        ZirImport* value_61 = imported;
-                        bool value_62 = false;
+                        ZirImport* imported = value_55;
+                        ZirImport* value_59 = imported;
+                        bool value_60 = false;
                         {
-                            ZirImport* value_64 = value_61;
-                            value_62 = ((ZirImportKind)(value_64->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_64->extern_kind)) == ((ZirExternKind)(1));
+                            ZirImport* value_62 = value_59;
+                            value_60 = ((ZirImportKind)(value_62->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_62->extern_kind)) == ((ZirExternKind)(1));
                         }
-                        if (value_62 && compiler_zx_link_Same(&(imported->name[0]), &(source_function[0]))) {
+                        if (value_60 && compiler_zx_link_Same(&(imported->name[0]), &(source_function[0]))) {
                             if (matched != ((void *)0)) {
-                                ZirSourceSpan value_65 = imported->span;
-                                String value_66 = StringLiteral("host.bind");
-                                uint8_t* value_67 = (void *)0;
+                                ZirSourceSpan value_63 = imported->span;
+                                String value_64 = StringLiteral("host.bind");
+                                uint8_t* value_65 = (void *)0;
                                 {
-                                    String value_69 = value_66;
-                                    value_67 = ((StaticText*)(&(value_69)))->data;
+                                    String value_67 = value_64;
+                                    value_65 = ((StaticText*)(&(value_67)))->data;
                                 }
-                                String value_70 = StringLiteral("ambiguous host capability: %s");
-                                uint8_t* value_71 = (void *)0;
+                                String value_68 = StringLiteral("ambiguous host capability: %s");
+                                uint8_t* value_69 = (void *)0;
                                 {
-                                    String value_73 = value_70;
-                                    value_71 = ((StaticText*)(&(value_73)))->data;
+                                    String value_71 = value_68;
+                                    value_69 = ((StaticText*)(&(value_71)))->data;
                                 }
-                                zir_foreign_compiler_zx_link__Diagnostic(value_65, value_67, value_71, &(source[0]));
+                                zir_foreign_compiler_zx_link__Diagnostic(value_63, value_65, value_69, &(source[0]));
                                 return 0;
                             }
                             matched = imported;
@@ -9314,31 +9333,31 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
                     int32_t range_last_41 = (int32_t)((uint32_t)(module->function_count) - 1u);
                     int32_t i = range_first_41;
                     if (i <= range_last_41) for (;;) {
-                        ZirModule* value_74 = module;
-                        ZirFunction* value_75 = (void *)0;
+                        ZirModule* value_72 = module;
+                        ZirFunction* value_73 = (void *)0;
                         {
-                            ZirModule* value_77 = value_74;
-                            int32_t value_78 = i;
-                            value_75 = &(value_77->functions[value_78]);
+                            ZirModule* value_75 = value_72;
+                            int32_t value_76 = i;
+                            value_73 = &(value_75->functions[value_76]);
                         }
-                        ZirFunction* function = value_75;
-                        bool value_79 = compiler_zx_link_Same(&(function->name[0]), &(provider_function[0]));
-                        if (value_79 && compiler_ir_HostProviderVisible(function)) {
+                        ZirFunction* function = value_73;
+                        bool value_77 = compiler_zx_link_Same(&(function->name[0]), &(provider_function[0]));
+                        if (value_77 && compiler_ir_HostProviderVisible(function)) {
                             if (implementation != ((void *)0)) {
-                                ZirSourceSpan value_80 = function->span;
-                                String value_81 = StringLiteral("host.bind");
-                                uint8_t* value_82 = (void *)0;
+                                ZirSourceSpan value_78 = function->span;
+                                String value_79 = StringLiteral("host.bind");
+                                uint8_t* value_80 = (void *)0;
                                 {
-                                    String value_84 = value_81;
-                                    value_82 = ((StaticText*)(&(value_84)))->data;
+                                    String value_82 = value_79;
+                                    value_80 = ((StaticText*)(&(value_82)))->data;
                                 }
-                                String value_85 = StringLiteral("ambiguous Ziran provider: %s");
-                                uint8_t* value_86 = (void *)0;
+                                String value_83 = StringLiteral("ambiguous Ziran provider: %s");
+                                uint8_t* value_84 = (void *)0;
                                 {
-                                    String value_88 = value_85;
-                                    value_86 = ((StaticText*)(&(value_88)))->data;
+                                    String value_86 = value_83;
+                                    value_84 = ((StaticText*)(&(value_86)))->data;
                                 }
-                                zir_foreign_compiler_zx_link__Diagnostic(value_80, value_82, value_86, &(provider[0]));
+                                zir_foreign_compiler_zx_link__Diagnostic(value_78, value_80, value_84, &(provider[0]));
                                 return 0;
                             }
                             implementation = function;
@@ -9358,45 +9377,45 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         }
     }
     if (matched == ((void *)0)) {
-        ZirSourceSpan value_89 = compiler_zx_link_CommandSpan();
-        String value_90 = StringLiteral("host.bind");
-        uint8_t* value_91 = (void *)0;
+        ZirSourceSpan value_87 = compiler_zx_link_CommandSpan();
+        String value_88 = StringLiteral("host.bind");
+        uint8_t* value_89 = (void *)0;
         {
-            String value_93 = value_90;
-            value_91 = ((StaticText*)(&(value_93)))->data;
+            String value_91 = value_88;
+            value_89 = ((StaticText*)(&(value_91)))->data;
         }
-        String value_94 = StringLiteral("host capability is missing: %s; module %s declares no host capability %s");
-        uint8_t* value_95 = (void *)0;
+        String value_92 = StringLiteral("host capability is missing: %s; module %s declares no host capability %s");
+        uint8_t* value_93 = (void *)0;
         {
-            String value_97 = value_94;
-            value_95 = ((StaticText*)(&(value_97)))->data;
+            String value_95 = value_92;
+            value_93 = ((StaticText*)(&(value_95)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_89, value_91, value_95, spec, &(source_module[0]), &(source_function[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_87, value_89, value_93, spec, &(source_module[0]), &(source_function[0]));
         return 0;
     }
     if (implementation == ((void *)0)) {
-        ZirSourceSpan value_98 = compiler_zx_link_CommandSpan();
-        String value_99 = StringLiteral("host.bind");
-        uint8_t* value_100 = (void *)0;
+        ZirSourceSpan value_96 = compiler_zx_link_CommandSpan();
+        String value_97 = StringLiteral("host.bind");
+        uint8_t* value_98 = (void *)0;
         {
-            String value_102 = value_99;
-            value_100 = ((StaticText*)(&(value_102)))->data;
+            String value_100 = value_97;
+            value_98 = ((StaticText*)(&(value_100)))->data;
         }
-        String value_103 = StringLiteral("exported Ziran provider is missing: %s; no module %s exports %s");
-        uint8_t* value_104 = (void *)0;
+        String value_101 = StringLiteral("exported Ziran provider is missing: %s; no module %s exports %s");
+        uint8_t* value_102 = (void *)0;
         {
-            String value_106 = value_103;
-            value_104 = ((StaticText*)(&(value_106)))->data;
+            String value_104 = value_101;
+            value_102 = ((StaticText*)(&(value_104)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_98, value_100, value_104, spec, &(provider_module[0]), &(provider_function[0]));
+        zir_foreign_compiler_zx_link__Diagnostic(value_96, value_98, value_102, spec, &(provider_module[0]), &(provider_function[0]));
         return 0;
     }
     if (compiler_zx_link_BoundToZiran(&(matched->target[0]))) {
         compiler_zx_link_BoundTwice(program, matched, &(source[0]), &(provider_module[0]), &(provider_function[0]));
         return 0;
     }
-    bool value_107 = compiler_zx_link_HostProviderMatches(capability_owner, matched, implementation_owner, implementation);
-    if (!value_107) {
+    bool value_105 = compiler_zx_link_HostProviderMatches(capability_owner, matched, implementation_owner, implementation);
+    if (!value_105) {
         return 0;
     }
     {
@@ -9404,34 +9423,34 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_69 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_69;
         if (m <= range_last_69) for (;;) {
-            ZirProgram* value_108 = program;
-            ZirModule* value_109 = (void *)0;
+            ZirProgram* value_106 = program;
+            ZirModule* value_107 = (void *)0;
             {
-                ZirProgram* value_111 = value_108;
-                int32_t value_112 = m;
-                value_109 = &(value_111->modules[value_112]);
+                ZirProgram* value_109 = value_106;
+                int32_t value_110 = m;
+                value_107 = &(value_109->modules[value_110]);
             }
-            ZirModule* module = value_109;
+            ZirModule* module = value_107;
             {
                 int32_t range_first_71 = 0;
                 int32_t range_last_71 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_71;
                 if (i <= range_last_71) for (;;) {
-                    ZirModule* value_113 = module;
-                    ZirImport* value_114 = (void *)0;
+                    ZirModule* value_111 = module;
+                    ZirImport* value_112 = (void *)0;
                     {
-                        ZirModule* value_116 = value_113;
-                        int32_t value_117 = i;
-                        value_114 = &(value_116->imports[value_117]);
+                        ZirModule* value_114 = value_111;
+                        int32_t value_115 = i;
+                        value_112 = &(value_114->imports[value_115]);
                     }
-                    ZirImport* imported = value_114;
-                    bool value_118 = compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched);
-                    bool value_119 = value_118;
-                    if (value_119) {
-                        bool value_120 = compiler_zx_link_HostProviderMatches(module, imported, implementation_owner, implementation);
-                        value_119 = !value_120;
+                    ZirImport* imported = value_112;
+                    bool value_116 = compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched);
+                    bool value_117 = value_116;
+                    if (value_117) {
+                        bool value_118 = compiler_zx_link_HostProviderMatches(module, imported, implementation_owner, implementation);
+                        value_117 = !value_118;
                     }
-                    if (value_119) {
+                    if (value_117) {
                         return 0;
                     }
                     if (i == range_last_71) {
@@ -9451,27 +9470,27 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
         int32_t range_last_78 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_78;
         if (m <= range_last_78) for (;;) {
-            ZirProgram* value_121 = program;
-            ZirModule* value_122 = (void *)0;
+            ZirProgram* value_119 = program;
+            ZirModule* value_120 = (void *)0;
             {
-                ZirProgram* value_124 = value_121;
-                int32_t value_125 = m;
-                value_122 = &(value_124->modules[value_125]);
+                ZirProgram* value_122 = value_119;
+                int32_t value_123 = m;
+                value_120 = &(value_122->modules[value_123]);
             }
-            ZirModule* module = value_122;
+            ZirModule* module = value_120;
             {
                 int32_t range_first_80 = 0;
                 int32_t range_last_80 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_80;
                 if (i <= range_last_80) for (;;) {
-                    ZirModule* value_126 = module;
-                    ZirImport* value_127 = (void *)0;
+                    ZirModule* value_124 = module;
+                    ZirImport* value_125 = (void *)0;
                     {
-                        ZirModule* value_129 = value_126;
-                        int32_t value_130 = i;
-                        value_127 = &(value_129->imports[value_130]);
+                        ZirModule* value_127 = value_124;
+                        int32_t value_128 = i;
+                        value_125 = &(value_127->imports[value_128]);
                     }
-                    ZirImport* imported = value_127;
+                    ZirImport* imported = value_125;
                     if (compiler_zx_link_SameHostDeclaration(module, imported, capability_owner, matched)) {
                         compiler_zx_link_BindImport(imported, &(provider_module[0]), &(provider_function[0]));
                     }
@@ -9581,8 +9600,7 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         return 0;
     }
     zir_encoded_foreign_a880a0694b9f00fc____ziran_foreign_61(&(provider_module[0]), spec);
-    bool value_10 = compiler_zx_link_ResolveBindingModule(program, &(provider_module[0]));
-    if (!value_10) {
+    if (ResolveProgramModule(program, &(provider_module[0])) == 0) {
         return 0;
     }
     {
@@ -9590,14 +9608,14 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         int32_t range_last_10 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_10;
         if (m <= range_last_10) for (;;) {
-            ZirProgram* value_11 = program;
-            ZirModule* value_12 = (void *)0;
+            ZirProgram* value_10 = program;
+            ZirModule* value_11 = (void *)0;
             {
-                ZirProgram* value_14 = value_11;
-                int32_t value_15 = m;
-                value_12 = &(value_14->modules[value_15]);
+                ZirProgram* value_13 = value_10;
+                int32_t value_14 = m;
+                value_11 = &(value_13->modules[value_14]);
             }
-            ZirModule* candidate = value_12;
+            ZirModule* candidate = value_11;
             if (compiler_zx_link_Same(&(candidate->name[0]), &(provider_module[0]))) {
                 provider = candidate;
             }
@@ -9608,20 +9626,20 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         }
     }
     if (provider == ((void *)0)) {
-        ZirSourceSpan value_16 = compiler_zx_link_CommandSpan();
-        String value_17 = StringLiteral("host.bind");
-        uint8_t* value_18 = (void *)0;
+        ZirSourceSpan value_15 = compiler_zx_link_CommandSpan();
+        String value_16 = StringLiteral("host.bind");
+        uint8_t* value_17 = (void *)0;
         {
-            String value_20 = value_17;
-            value_18 = ((StaticText*)(&(value_20)))->data;
+            String value_19 = value_16;
+            value_17 = ((StaticText*)(&(value_19)))->data;
         }
-        String value_21 = StringLiteral("host provider module %s is not in the program");
-        uint8_t* value_22 = (void *)0;
+        String value_20 = StringLiteral("host provider module %s is not in the program");
+        uint8_t* value_21 = (void *)0;
         {
-            String value_24 = value_21;
-            value_22 = ((StaticText*)(&(value_24)))->data;
+            String value_23 = value_20;
+            value_21 = ((StaticText*)(&(value_23)))->data;
         }
-        zir_foreign_compiler_zx_link__Diagnostic(value_16, value_18, value_22, spec);
+        zir_foreign_compiler_zx_link__Diagnostic(value_15, value_17, value_21, spec);
         return 0;
     }
     {
@@ -9629,63 +9647,63 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
         int32_t range_last_20 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t m = range_first_20;
         if (m <= range_last_20) for (;;) {
-            ZirProgram* value_25 = program;
-            ZirModule* value_26 = (void *)0;
+            ZirProgram* value_24 = program;
+            ZirModule* value_25 = (void *)0;
             {
-                ZirProgram* value_28 = value_25;
-                int32_t value_29 = m;
-                value_26 = &(value_28->modules[value_29]);
+                ZirProgram* value_27 = value_24;
+                int32_t value_28 = m;
+                value_25 = &(value_27->modules[value_28]);
             }
-            ZirModule* module = value_26;
+            ZirModule* module = value_25;
             {
                 int32_t range_first_22 = 0;
                 int32_t range_last_22 = (int32_t)((uint32_t)(module->import_count) - 1u);
                 int32_t i = range_first_22;
                 if (i <= range_last_22) for (;;) {
-                    ZirModule* value_30 = module;
-                    ZirImport* value_31 = (void *)0;
+                    ZirModule* value_29 = module;
+                    ZirImport* value_30 = (void *)0;
                     {
-                        ZirModule* value_33 = value_30;
-                        int32_t value_34 = i;
-                        value_31 = &(value_33->imports[value_34]);
+                        ZirModule* value_32 = value_29;
+                        int32_t value_33 = i;
+                        value_30 = &(value_32->imports[value_33]);
                     }
-                    ZirImport* imported = value_31;
-                    ZirImport* value_35 = imported;
-                    bool value_36 = false;
+                    ZirImport* imported = value_30;
+                    ZirImport* value_34 = imported;
+                    bool value_35 = false;
                     {
-                        ZirImport* value_38 = value_35;
-                        value_36 = ((ZirImportKind)(value_38->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_38->extern_kind)) == ((ZirExternKind)(1));
+                        ZirImport* value_37 = value_34;
+                        value_35 = ((ZirImportKind)(value_37->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_37->extern_kind)) == ((ZirExternKind)(1));
                     }
-                    if (!value_36 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
+                    if (!value_35 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
                         if (i == range_last_22) {
                             break;
                         }
                         i = (int32_t)((uint32_t)i + 1u);
                         continue;
                     }
-                    uint8_t* value_39 = (void *)0;
+                    uint8_t* value_38 = (void *)0;
                     if ((imported->extern_symbol)[0] != 0) {
-                        value_39 = &(imported->extern_symbol[0]);
+                        value_38 = &(imported->extern_symbol[0]);
                     } else {
-                        value_39 = &(imported->name[0]);
+                        value_38 = &(imported->name[0]);
                     }
-                    uint8_t* symbol = value_39;
+                    uint8_t* symbol = value_38;
                     {
                         int32_t range_first_28 = 0;
                         int32_t range_last_28 = (int32_t)((uint32_t)(provider->function_count) - 1u);
                         int32_t f = range_first_28;
                         if (f <= range_last_28) for (;;) {
-                            ZirFunction* value_40 = (void *)0;
+                            ZirFunction* value_39 = (void *)0;
                             {
-                                ZirModule* value_42 = provider;
-                                int32_t value_43 = f;
-                                value_40 = &(value_42->functions[value_43]);
+                                ZirModule* value_41 = provider;
+                                int32_t value_42 = f;
+                                value_39 = &(value_41->functions[value_42]);
                             }
-                            ZirFunction* function = value_40;
-                            bool value_44 = compiler_ir_HostProviderVisible(function);
-                            if (value_44 && compiler_zx_link_Same(&(function->name[0]), symbol)) {
-                                bool value_45 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
-                                if (!value_45) {
+                            ZirFunction* function = value_39;
+                            bool value_43 = compiler_ir_HostProviderVisible(function);
+                            if (value_43 && compiler_zx_link_Same(&(function->name[0]), symbol)) {
+                                bool value_44 = compiler_zx_link_HostProviderMatches(module, imported, provider, function);
+                                if (!value_44) {
                                     return 0;
                                 }
                                 compiler_zx_link_BindImport(imported, &(provider_module[0]), &(function->name[0]));

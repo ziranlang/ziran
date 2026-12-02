@@ -328,6 +328,11 @@ PackageRemapSaved :: (map: *ZirPackageMap, path: *u8, module: *IR.ZirModule) -> 
                !RemapSavedName(map, owner, *imported.target[6], IR.ZIR_PATH_MAX - 6) { return false }
         }
     }
+    for index: cast(s32)0..module.function_count - 1 {
+        function := *module.functions[index]
+        if function.template_module[0] != 0 &&
+            !RemapSavedName(map, owner, *function.template_module[0], IR.ZIR_NAME_MAX) { return false }
+    }
     return true
 }
 

@@ -206,6 +206,11 @@ ZirFunction :: struct {
     is_specialization: s32  // checked instance generated from a template
     is_global_initializer: s32  // private startup body generated from a global
     template_param: [ZIR_NAME_MAX]u8 #c "char"
+    template_contract: *u8 #c "const char *"  // canonical checked symbolic body; immutable kept text
+    template_module: [ZIR_NAME_MAX]u8 #c "char"  // checked specialization's generic declaration owner
+    template_name: [ZIR_NAME_MAX]u8 #c "char"  // original generic declaration name; span disambiguates private names
+    template_original_name: [ZIR_NAME_MAX]u8 #c "char"  // declaration identity before private-name rewriting
+    template_original_module: [ZIR_NAME_MAX]u8 #c "char"  // specialization symbol's owner before package rebinding
     specialization_type: [ZIR_NAME_MAX]u8 #c "char"
     modify_predicate: *u8 #c "const char *"
     overload_name: [ZIR_NAME_MAX]u8 #c "char"  // source name shared by overloads; name is unique
@@ -400,7 +405,7 @@ ZirModule :: struct {
     source_root: [ZIR_PATH_MAX]u8 #c "char"  // source-only path for call-site defaults
     lookup_path: [ZIR_PATH_MAX]u8 #c "char"  // checker context; never serialized
     // NAME when this module is the standard library's std/NAME, under any
-    // identity (NAME, std_NAME or a scoped package's); never serialized.
+    // identity (NAME, std_NAME or a scoped package's); retained in saved IR.
     standard_name: [ZIR_NAME_MAX]u8 #c "char"
     // Package owner identity from the loaded package map ("root", "std",
     // a dependency name, or empty outside a package); derived at load.

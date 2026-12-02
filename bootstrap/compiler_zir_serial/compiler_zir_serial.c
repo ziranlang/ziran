@@ -1895,7 +1895,66 @@ compiler_zir_serial_describe_function_fields(void* input, Field* output)
         value_314 = (Field){.offset = (size_t)(value_317) - (size_t)(value_316), .size = value_318, .kind = value_319};
     }
     (*value_311) = value_314;
-    return 36;
+    Field* value_320 = &(output[36]);
+    void* value_321 = (void*)(&(record->template_contract));
+    Field value_322 = {0};
+    {
+        void* value_324 = input;
+        void* value_325 = value_321;
+        size_t value_326 = 0;
+        FieldKind value_327 = (FieldKind)(FieldKind_Text);
+        value_322 = (Field){.offset = (size_t)(value_325) - (size_t)(value_324), .size = value_326, .kind = value_327};
+    }
+    (*value_320) = value_322;
+    Field* value_328 = &(output[37]);
+    void* value_329 = (void*)(&(record->template_module));
+    size_t value_330 = (128) * (sizeof(uint8_t));
+    Field value_331 = {0};
+    {
+        void* value_333 = input;
+        void* value_334 = value_329;
+        size_t value_335 = value_330;
+        FieldKind value_336 = (FieldKind)(FieldKind_String);
+        value_331 = (Field){.offset = (size_t)(value_334) - (size_t)(value_333), .size = value_335, .kind = value_336};
+    }
+    (*value_328) = value_331;
+    Field* value_337 = &(output[38]);
+    void* value_338 = (void*)(&(record->template_name));
+    size_t value_339 = (128) * (sizeof(uint8_t));
+    Field value_340 = {0};
+    {
+        void* value_342 = input;
+        void* value_343 = value_338;
+        size_t value_344 = value_339;
+        FieldKind value_345 = (FieldKind)(FieldKind_String);
+        value_340 = (Field){.offset = (size_t)(value_343) - (size_t)(value_342), .size = value_344, .kind = value_345};
+    }
+    (*value_337) = value_340;
+    Field* value_346 = &(output[39]);
+    void* value_347 = (void*)(&(record->template_original_name));
+    size_t value_348 = (128) * (sizeof(uint8_t));
+    Field value_349 = {0};
+    {
+        void* value_351 = input;
+        void* value_352 = value_347;
+        size_t value_353 = value_348;
+        FieldKind value_354 = (FieldKind)(FieldKind_String);
+        value_349 = (Field){.offset = (size_t)(value_352) - (size_t)(value_351), .size = value_353, .kind = value_354};
+    }
+    (*value_346) = value_349;
+    Field* value_355 = &(output[40]);
+    void* value_356 = (void*)(&(record->template_original_module));
+    size_t value_357 = (128) * (sizeof(uint8_t));
+    Field value_358 = {0};
+    {
+        void* value_360 = input;
+        void* value_361 = value_356;
+        size_t value_362 = value_357;
+        FieldKind value_363 = (FieldKind)(FieldKind_String);
+        value_358 = (Field){.offset = (size_t)(value_361) - (size_t)(value_360), .size = value_362, .kind = value_363};
+    }
+    (*value_355) = value_358;
+    return 41;
 }
 
 static size_t
@@ -3258,7 +3317,19 @@ compiler_zir_serial_describe_module_fields(void* input, Field* output)
         value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
     }
     (*value_36) = value_39;
-    return 5;
+    Field* value_45 = &(output[5]);
+    void* value_46 = (void*)(&(record->standard_name));
+    size_t value_47 = (128) * (sizeof(uint8_t));
+    Field value_48 = {0};
+    {
+        void* value_50 = input;
+        void* value_51 = value_46;
+        size_t value_52 = value_47;
+        FieldKind value_53 = (FieldKind)(FieldKind_String);
+        value_48 = (Field){.offset = (size_t)(value_51) - (size_t)(value_50), .size = value_52, .kind = value_53};
+    }
+    (*value_45) = value_48;
+    return 6;
 }
 
 static int32_t
@@ -7775,7 +7846,7 @@ compiler_zir_serial_write_program(ZirProgram* program, Writer* out, int32_t vali
     bool value_4 = compiler_zir_serial_write_bytes(out, (void*)((uint8_t*)(&(magic.items))), (size_t)(sizeof(compiler_zir_serial_ParserArray4_u8))) != 0;
     bool value_5 = !value_4;
     if (!value_5) {
-        bool value_6 = compiler_zir_serial_write_version(out, 78) != 0;
+        bool value_6 = compiler_zir_serial_write_version(out, 79) != 0;
         value_5 = !value_6;
     }
     bool value_7 = value_5 || program->module_count < 0;
@@ -7884,7 +7955,7 @@ compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out)
 int32_t
 compiler_zir_serial_ZirFormatVersion(void)
 {
-    return 78;
+    return 79;
 }
 
 static ZirProgram*
@@ -7936,7 +8007,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             if (!value_12) {
                 goto zir_loop_break_1;
             }
-            if (version != 78) {
+            if (version != 79) {
                 compiler_zir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_13 = zir_foreign_compiler_zir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(compiler_zir_serial_ParserArray1024_u8))) != 0;
                 if (!value_13) {
@@ -7962,7 +8033,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                     uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_21 = value_22;
                 }
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 78, value_20, value_21);
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 79, value_20, value_21);
                 uint8_t** value_23 = &(reader.problem);
                 (*value_23) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

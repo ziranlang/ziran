@@ -202,7 +202,13 @@ Declared :: (module: *IR.ZirModule, kind: Kind, index: s32) -> Entry {
 }
 
 SetName :: (module: *IR.ZirModule, kind: Kind, index: s32, name: string) {
-    if kind == .Function { IR.CopyText(module.functions[index].name[:], name) }
+    if kind == .Function {
+        function := *module.functions[index]
+        if function.is_template != 0 && function.template_original_name[0] == 0 {
+            IR.CopyText(function.template_original_name[:], IR.BufferText(function.name[:]))
+        }
+        IR.CopyText(function.name[:], name)
+    }
     else if kind == .Constant { IR.CopyText(module.defines[index].name[:], name) }
     else if kind == .Global { IR.CopyText(module.globals[index].name[:], name) }
     else { IR.CopyText(module.types[index].name[:], name) }

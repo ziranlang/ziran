@@ -46,6 +46,10 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
+- Checked-module cache: first prove that serializing after checking and
+  reloading before emission preserves C and Go output. Then specify keys for
+  source, imported interfaces, compiler, target and defines, with exact
+  dependency invalidation, before implementing the cache.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,
@@ -118,9 +122,11 @@ runs natively.
   operation, such as dynamic `eval` when arbitrary source execution is
   required.
 - **zi2ts and pair completion.** The pair covers scalars, native-width integers,
-  value records, fixed arrays and native pointer storage. Checked generic
-  procedure bodies still need symbolic binder, type and call identities in
-  saved IR before source export can preserve them. The general `zi2ts` runtime
+  value records, fixed arrays, native pointer storage, and checked generic
+  callbacks and mutable field constraints. Source export for generic scalar
+  arithmetic and scalar overload dispatch remains open. Preserve authored build
+  conditions and their branches through source export and re-import; a single
+  configured checked graph cannot recover its discarded branches. The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete
   TypeScript semantics. Publish compiler and website status at the coverage
   the gates verify.

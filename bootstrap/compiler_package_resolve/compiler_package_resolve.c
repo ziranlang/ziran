@@ -673,6 +673,27 @@ compiler_package_resolve_PackageRemapSaved(ZirPackageMap* map, uint8_t* path, Zi
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
+    {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t index = range_first_20;
+        if (index <= range_last_20) for (;;) {
+            ZirFunction* function = &(module->functions[index]);
+            bool value_8 = (function->template_module)[0] != 0;
+            bool value_9 = value_8;
+            if (value_9) {
+                bool value_10 = compiler_package_resolve_RemapSavedName(map, owner, &(function->template_module[0]), 128);
+                value_9 = !value_10;
+            }
+            if (value_9) {
+                return false;
+            }
+            if (index == range_last_20) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
     return true;
 }
 

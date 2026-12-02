@@ -581,17 +581,24 @@ static void
 compiler_link_SetName(ZirModule* module, Kind kind, int32_t index, String name)
 {
     if (kind == Kind_Function) {
-        Slice value_0 = {(module->functions[index]).name, 128};
-        compiler_ir_CopyText(value_0, name);
-    } else if (kind == Kind_Constant) {
-        Slice value_1 = {(module->defines[index]).name, 128};
-        compiler_ir_CopyText(value_1, name);
-    } else if (kind == Kind_Global) {
-        Slice value_2 = {(module->globals[index]).name, 128};
-        compiler_ir_CopyText(value_2, name);
-    } else {
-        Slice value_3 = {(module->types[index]).name, 128};
+        ZirFunction* function = &(module->functions[index]);
+        if (function->is_template != 0 && (function->template_original_name)[0] == 0) {
+            Slice value_0 = {function->template_original_name, 128};
+            Slice value_1 = value_0;
+            Slice value_2 = {function->name, 128};
+            compiler_ir_CopyText(value_1, compiler_ir_BufferText(value_2));
+        }
+        Slice value_3 = {function->name, 128};
         compiler_ir_CopyText(value_3, name);
+    } else if (kind == Kind_Constant) {
+        Slice value_4 = {(module->defines[index]).name, 128};
+        compiler_ir_CopyText(value_4, name);
+    } else if (kind == Kind_Global) {
+        Slice value_5 = {(module->globals[index]).name, 128};
+        compiler_ir_CopyText(value_5, name);
+    } else {
+        Slice value_6 = {(module->types[index]).name, 128};
+        compiler_ir_CopyText(value_6, name);
     }
 }
 
@@ -918,17 +925,24 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
             int32_t value_50 = value_44;
             String value_51 = value_46;
             if (value_49 == Kind_Function) {
-                Slice value_52 = {(value_48->functions[value_50]).name, 128};
-                compiler_ir_CopyText(value_52, value_51);
+                ZirFunction* value_52 = &(value_48->functions[value_50]);
+                if (value_52->is_template != 0 && (value_52->template_original_name)[0] == 0) {
+                    Slice value_53 = {value_52->template_original_name, 128};
+                    Slice value_54 = value_53;
+                    Slice value_55 = {value_52->name, 128};
+                    compiler_ir_CopyText(value_54, compiler_ir_BufferText(value_55));
+                }
+                Slice value_56 = {value_52->name, 128};
+                compiler_ir_CopyText(value_56, value_51);
             } else if (value_49 == Kind_Constant) {
-                Slice value_53 = {(value_48->defines[value_50]).name, 128};
-                compiler_ir_CopyText(value_53, value_51);
+                Slice value_57 = {(value_48->defines[value_50]).name, 128};
+                compiler_ir_CopyText(value_57, value_51);
             } else if (value_49 == Kind_Global) {
-                Slice value_54 = {(value_48->globals[value_50]).name, 128};
-                compiler_ir_CopyText(value_54, value_51);
+                Slice value_58 = {(value_48->globals[value_50]).name, 128};
+                compiler_ir_CopyText(value_58, value_51);
             } else {
-                Slice value_55 = {(value_48->types[value_50]).name, 128};
-                compiler_ir_CopyText(value_55, value_51);
+                Slice value_59 = {(value_48->types[value_50]).name, 128};
+                compiler_ir_CopyText(value_59, value_51);
             }
         }
     }
@@ -938,8 +952,8 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
             int32_t range_last_54 = (int32_t)((uint32_t)(module->function_count) - 1u);
             int32_t f = range_first_54;
             if (f <= range_last_54) for (;;) {
-                int32_t* value_56 = &((module->functions[f]).from_ir);
-                (*value_56) = 1;
+                int32_t* value_60 = &((module->functions[f]).from_ir);
+                (*value_60) = 1;
                 if (f == range_last_54) {
                     break;
                 }
@@ -948,12 +962,12 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
         }
     }
     compiler_services_LookupsChanged();
-    bool value_57 = true;
+    bool value_61 = true;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_57;
+    return value_61;
 }
 
 static void

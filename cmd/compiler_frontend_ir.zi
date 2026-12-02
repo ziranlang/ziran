@@ -3291,6 +3291,29 @@ ScalarByteWidth :: (type: *u8) -> usize {
 }
 
 
+#scope_file
+UnionStorageField :: (module: *IR.ZirModule, type: *u8, depth: s32) -> bool {
+    if depth > 16 || type == null { return false }
+    named := FindType(module, type, null)
+    backing := ifx named != null && named.is_enum != 0 then cast(*u8)(*named.enum_backing) else type
+    if backing[0] == #char "*" || ScalarByteWidth(backing) != cast(usize)(0) { return true }
+    if named != null && named.is_procedure_type != 0 && named.is_c_call != 0 { return true }
+    if backing[0] == #char "[" && backing[1] != #char "]" {
+        element := strchr(backing, cast(s32)(#char "]"))
+        return element != null && UnionStorageField(module, cast(*u8)(cast(usize)element + 1), depth + 1)
+    }
+    if named == null || strcmp(backing, ParserCString("string")) == 0 || named.is_union != 0 || named.is_enum != 0 ||
+        named.is_procedure_type != 0 || named.is_extern != 0 || named.is_owned_vec != 0 || named.is_record_template != 0 { return false }
+    cursor: usize = 0
+    field: IR.ZirTypeField
+    status := TypeNextField(named, *cursor, *field)
+    while status == 1 {
+        if !UnionStorageField(module, cast(*u8)(*field.type), depth + 1) { return false }
+        status = TypeNextField(named, *cursor, *field)
+    }
+    return status == 0
+}
+
 #scope_export
 #program_export "UnionFieldsSupported"
 UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 {
@@ -3307,6 +3330,7 @@ UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32
             enumeration != null && enumeration.is_procedure_type != 0 && enumeration.is_c_call != 0) {
             continue
         }
+        if native == 2 && UnionStorageField(module, cast(*u8)(*field.type), 0) { continue }
         if (ScalarByteWidth(backing) == cast(usize)(0)) {
             return 0
         }

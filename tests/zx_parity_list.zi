@@ -36,6 +36,7 @@ ParityCases :: (repo: string) -> Vec(ParityCase) {
         "native_large_global_fields:main"]
     spec_root := CheckPath(repo, "tests/spec")
     ParityAdd(*cases, spec_root, "zx_lowered_features:main", CheckPath(spec_root, "zx_lowered_features.zi"))
+    ParityAdd(*cases, spec_root, "zx_union_arrays:main", CheckPath(spec_root, "zx_union_arrays.zi"))
     ParityAdd(*cases, spec_root, "zx_lowered_vec:main", CheckPath(spec_root, "zx_lowered_vec.zi"))
     ParityAdd(*cases, spec_root, "zx_short_circuit_binding:main", CheckPath(spec_root, "zx_short_circuit_binding.zi"))
     ParityAdd(*cases, spec_root, "zx_lowered_owned:main", CheckPath(spec_root, "zx_lowered_owned.zi"))

@@ -859,6 +859,45 @@ TypeIn :: (program: *AssemblyProgram, module: *IR.ZirModule, name: *u8,
         }
     }
     if record != null && record.is_union != 0 {
+        storage_bytes: s64 = 0
+        storage_align: s64 = 1
+        aggregate := false
+        probe_cursor: usize = 0
+        probe: IR.ZirTypeField
+        probe_status := SVC.NextField(record, *probe_cursor, *probe)
+        while probe_status == 1 {
+            probed := TypeIn(program, owner, *probe.type[0], span, depth + 1)
+            if program.failed != 0 { return -1 }
+            probed_kind := TypeAt(program, probed).kind
+            if probed_kind != LirTypeKind.Integer && probed_kind != LirTypeKind.Float { aggregate = true }
+            probed_align: s64 = 1
+            probed_size := LayoutSize(program, probed, *probed_align, 0)
+            if probed_size > storage_bytes { storage_bytes = probed_size }
+            if probed_align > storage_align { storage_align = probed_align }
+            probe_status = SVC.NextField(record, *probe_cursor, *probe)
+        }
+        if aggregate {
+            if UnionFieldsSupported(owner, record, 2) == 0 {
+                return Fail(program, span, "portable unions support scalar, pointer, fixed-array and record fields only")
+            }
+            if probe_status < 0 || storage_bytes <= 0 || storage_align > 8 { return Fail(program, span, "invalid checked union members") }
+            unit := UnsignedOf(cast(s32)(storage_align * 8))
+            units := (storage_bytes + storage_align - 1) / storage_align
+            storage := ArrayTypeFind(program, unit, units, span)
+            if program.failed != 0 { return -1 }
+            if storage < 0 {
+                storage = program.types.count
+                if PushLirType(program, *program.types, LIR.LirType.{kind = LirTypeKind.Array, element = unit, count = units}) == false { return -1 }
+            }
+            storage_fields := cast(*s32)Allocate(program, 1, size_of(s32))
+            if storage_fields == null { return -1 }
+            storage_fields[0] = storage
+            union_identity := program.types.count
+            if PushLirType(program, *program.types, LIR.LirType.{kind = LirTypeKind.Record, fields = S32Items(storage_fields, 1)}) == false { return -1 }
+            union_binding := AssemblyType.{module = module, name = Text(program, name), record = record, identity = union_identity}
+            if PushAssemblyType(program, *program.type_names, union_binding) == false { return -1 }
+            return union_identity
+        }
         // A union of integers and floats is one unsigned integer as wide as
         // its widest member. A member is read and written by reinterpreting
         // its low bytes, which is what overlapping storage means on a
@@ -1638,10 +1677,24 @@ LayoutSize :: (program: *AssemblyProgram, identity: s32, alignment: *s64, depth:
 // stays a value, which the optimizer can take apart.
 ASSEMBLY_VALUE_BYTES :: 4096
 
+HoldsUnionStorage :: (program: *AssemblyProgram, identity: s32, depth: s32) -> bool {
+    if depth > 64 || identity <= 0 { return false }
+    ty := TypeAt(program, identity)
+    if ty.kind == LirTypeKind.Array { return HoldsUnionStorage(program, ty.element, depth + 1) }
+    if ty.kind != LirTypeKind.Record { return false }
+    names := program.type_names.data
+    for index: 0..program.type_names.count - 1 {
+        if names[index].identity == identity && names[index].record != null && names[index].record.is_union != 0 { return true }
+    }
+    for field: ty.fields { if HoldsUnionStorage(program, field, depth + 1) { return true } }
+    return false
+}
+
 KeptInStorage :: (program: *AssemblyProgram, identity: s32) -> s32 {
     if program.failed != 0 || identity <= 0 || OwnsStorage(program, identity, 0) != 0 { return 0 }
     kind := TypeAt(program, identity).kind
     if kind != LirTypeKind.Array && kind != LirTypeKind.Record { return 0 }
+    if HoldsUnionStorage(program, identity, 0) { return 1 }
     alignment: s64 = 1
     return ifx LayoutSize(program, identity, *alignment, 0) > ASSEMBLY_VALUE_BYTES then 1 else 0
 }
@@ -1829,6 +1882,16 @@ FieldPath :: (program: *AssemblyProgram, identity: s32, name: *u8, span: IR.ZirS
         dot := strchr(hop, cast(s32)46)
         if dot != null { <<dot = 0 }
         if count == ASSEMBLY_FIELD_PATH_MAX { return Fail(program, span, "record member path is too long") }
+        view := UnionView(program, identity, hop, span)
+        if program.failed != 0 { return -1 }
+        if view >= 0 {
+            fields[count] = -1
+            types[count] = view
+            identity = view
+            count += 1
+            if dot != null { hop = cast(*u8)(cast(usize)dot + 1) } else { hop = null }
+            continue
+        }
         fields[count] = Field(program, identity, hop, span)
         if program.failed != 0 { return -1 }
         types[count] = MemberType(program, identity, fields[count])
@@ -1854,12 +1917,37 @@ FieldAddress :: (program: *AssemblyProgram, function: *AssemblyFunction, address
     count := FieldPath(program, pointer.element, name, span, fields, types)
     hop: s32 = 0
     while hop < count && program.failed == 0 {
-        address = Indexed(program, function, LirOp.FieldAddress,
-            PointerType(program, types[hop], span), *address, 1, cast(u64)(fields[hop]), span)
+        if fields[hop] < 0 {
+            holder := TypeAt(program, TypeAt(program, function.values.data[address]).element)
+            storage := Indexed(program, function, LirOp.FieldAddress,
+                PointerType(program, holder.fields[0], span), *address, 1, 0, span)
+            address = Emit(program, function, LirOp.Bitcast, PointerType(program, types[hop], span), *storage, 1, -1, span)
+        } else {
+            address = Indexed(program, function, LirOp.FieldAddress,
+                PointerType(program, types[hop], span), *address, 1, cast(u64)(fields[hop]), span)
+        }
         hop += 1
     }
     if program.failed != 0 { return -1 }
     return address
+}
+
+UnionView :: (program: *AssemblyProgram, identity: s32, name: *u8, span: IR.ZirSourceSpan) -> s32 {
+    if TypeAt(program, identity).kind != LirTypeKind.Record { return -1 }
+    names := program.type_names.data
+    for index: 0..program.type_names.count - 1 {
+        known := names[index]
+        if known.identity != identity || known.record == null || known.record.is_union == 0 { continue }
+        cursor: usize = 0
+        field: IR.ZirTypeField
+        status := SVC.NextField(known.record, *cursor, *field)
+        while status == 1 {
+            if IR.CText(*field.name[0]) == IR.CText(name) { return TypeIn(program, known.module, *field.type[0], span, 0) }
+            status = SVC.NextField(known.record, *cursor, *field)
+        }
+        return Fail(program, span, "union has no such member")
+    }
+    return -1
 }
 
 NamedValue :: (program: *AssemblyProgram, function: *AssemblyFunction,
@@ -2366,6 +2454,14 @@ Member :: (program: *AssemblyProgram, function: *AssemblyFunction, expression: *
         types := cast(*s32)Allocate(program, ASSEMBLY_FIELD_PATH_MAX, size_of(s32))
         if fields == null || types == null { return -1 }
         count := FieldPath(program, identity, expression.name, expression.span, fields, types)
+        viewed := false
+        for at: 0..count - 1 { if fields[at] < 0 { viewed = true } }
+        if viewed && program.failed == 0 {
+            spill := Emit(program, function, LirOp.Allocate, PointerType(program, identity, expression.span), *value, 1, -1, expression.span)
+            place := FieldAddress(program, function, spill, expression.name, expression.span)
+            if program.failed != 0 { return -1 }
+            return Emit(program, function, LirOp.Load, types[count - 1], *place, 1, -1, expression.span)
+        }
         hop: s32 = 0
         while hop < count && program.failed == 0 {
             value = Indexed(program, function, LirOp.Extract, types[hop], *value, 1, cast(u64)(fields[hop]), expression.span)
@@ -6150,6 +6246,7 @@ UnionMember :: (program: *AssemblyProgram, function: *AssemblyFunction,
         record = SVC.FindType(function.module, IR.CText(type), *owner)
     }
     if record == null || record.is_union == 0 { return -1 }
+    if TypeAt(program, TypeIn(program, owner, type, span, 0)).kind == LirTypeKind.Record { return -1 }
     cursor: usize = 0
     field: IR.ZirTypeField
     status := SVC.NextField(record, *cursor, *field)
@@ -6219,6 +6316,7 @@ ExpressionFor :: (program: *AssemblyProgram, function: *AssemblyFunction,
 }
 
 
+UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 #foreign compiler "UnionFieldsSupported";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
                       callee: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, path: *u8,

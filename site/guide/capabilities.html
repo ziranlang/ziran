@@ -71,7 +71,7 @@ C, Go, and the portable engine are checked from source and saved IR by
 Native pointers retain their native lifetime rules; this flag does not promise
 automatic ownership or runtime checking of arbitrary pointer aliases.</p>
 <p><code>target_preflight</code> reports the common foreign identity/import, native callback
-ABI, and Go/portable scalar-union checks available through
+ABI, and Go/portable union-field checks available through
 <code>ziran check --target=...</code> and builds. The <code>.zx</code> target rejects <code>#c_call</code>
 procedure types with a <code>procedures.c-call</code> capability diagnostic before
 native output is emitted. The target's lowerer and verifier still enforce

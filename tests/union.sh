@@ -161,7 +161,7 @@ if "$ziran" bundle --root "$work" --entry badunion:Bad \
     echo 'portable bundle accepted a non-scalar union field' >&2
     exit 1
 fi
-grep -Fq 'portable unions support scalar fields only' \
+grep -Fq 'portable unions support scalar, pointer, fixed-array and record fields only' \
     "$work/badunion.err"
 
 # Native C keeps unions with pointer fields, also when an entry selects the

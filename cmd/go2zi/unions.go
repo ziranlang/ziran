@@ -16,6 +16,7 @@ type unionField struct {
 
 type unionRecord struct {
 	size   int64
+	unit   int64
 	fields []unionField
 }
 
@@ -63,10 +64,10 @@ func (c *converter) indexUnions() {
 				}
 				element, ok := data.Elem().(*types.Basic)
 				width := widths[unit.Kind()]
-				if !ok || element.Kind() != types.Uint8 || width == 0 || data.Len() != width {
+				if !ok || element.Kind() != types.Uint8 || width == 0 || data.Len() < width || data.Len()%width != 0 {
 					continue
 				}
-				c.unions[obj] = &unionRecord{size: width}
+				c.unions[obj] = &unionRecord{size: data.Len(), unit: width}
 			}
 		}
 	}
@@ -95,6 +96,7 @@ func (c *converter) indexUnions() {
 	}
 	for obj, record := range c.unions {
 		widest := int64(0)
+		aligned := int64(1)
 		for _, field := range record.fields {
 			size := c.sizes.Sizeof(field.typ)
 			if size > record.size {
@@ -102,13 +104,18 @@ func (c *converter) indexUnions() {
 				break
 			}
 			widest = max(widest, size)
+			aligned = max(aligned, c.sizes.Alignof(field.typ))
 		}
 		if c.unions[obj] == nil {
 			continue
 		}
-		if widest < record.size {
-			unit := map[int64]types.Type{1: types.Typ[types.Uint8], 2: types.Typ[types.Uint16], 4: types.Typ[types.Uint32], 8: types.Typ[types.Uint64]}[record.size]
-			record.fields = append(record.fields, unionField{typ: unit})
+		if widest < record.size || aligned < record.unit {
+			unit := map[int64]types.Type{1: types.Typ[types.Uint8], 2: types.Typ[types.Uint16], 4: types.Typ[types.Uint32], 8: types.Typ[types.Uint64]}[record.unit]
+			if record.size == record.unit {
+				record.fields = append(record.fields, unionField{typ: unit})
+			} else {
+				record.fields = append(record.fields, unionField{typ: types.NewArray(unit, record.size/record.unit)})
+			}
 		}
 		taken := make(map[string]bool)
 		for i := range record.fields {
@@ -139,6 +146,8 @@ func unionTypeName(t types.Type) string {
 		return strings.ToLower(t.Obj().Name())
 	case *types.Alias:
 		return strings.ToLower(t.Obj().Name())
+	case *types.Array:
+		return "array" + strconv.FormatInt(t.Len(), 10) + "_" + unionTypeName(t.Elem())
 	}
 	return "value"
 }

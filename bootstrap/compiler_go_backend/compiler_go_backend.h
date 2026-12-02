@@ -143,6 +143,10 @@ typedef struct GoLowerState GoLowerState;
 typedef struct GoGlobalCallbackOutput GoGlobalCallbackOutput;
 #endif
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_Results__usize__usize
+#define ZIRAN_TYPE_FORWARD_Results__usize__usize
+typedef struct Results__usize__usize Results__usize__usize;
+#endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_GlobalRewrite
 #define ZIRAN_TYPE_FORWARD_GlobalRewrite
@@ -441,6 +445,11 @@ struct GoGlobalCallbackOutput {
     int32_t stage;
 };
 #endif
+
+struct Results__usize__usize {
+    size_t value_0;
+    size_t value_1;
+};
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE
 
 struct GlobalRewrite {

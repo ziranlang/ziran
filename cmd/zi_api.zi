@@ -317,9 +317,9 @@ ModuleSelected :: (name: *u8) -> s32 {
 // Options may follow the input files: move every option, with its value, in
 // front of them so `ziran api app.zi --module NAME` reads as written.
 OptionsFirst :: (argc: s32, argv: **u8) {
-    valued: [14]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
+    valued: [15]*u8 = .{CStr("--target"), CStr("--target-os"), CStr("--target-cpu"),
         CStr("--module"), CStr("--symbol"), CStr("--max-symbols"), CStr("--max-bytes"),
-        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out"), CStr("--typescript-views"), CStr("--typescript-sources"), CStr("--typescript-type-request")}
+        CStr("--root"), CStr("--module-path"), CStr("--define"), CStr("--out"), CStr("--typescript-project-root"), CStr("--typescript-views"), CStr("--typescript-sources"), CStr("--typescript-type-request")}
     ordered := cast(**u8)calloc(cast(usize)argc + 1, size_of(*u8))
     if ordered == null { return }
     defer free(cast(*void)ordered)
@@ -1314,6 +1314,7 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     typescript: s32 = 0
     typescript_inputs: s32 = 0
     typescript_check_inputs: s32 = 0
+    typescript_project_root: *u8 = null
     typescript_views: *u8 = null
     typescript_sources: *u8 = null
     typescript_type_request: *u8 = null
@@ -1329,11 +1330,12 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     module_path_count: s32 = 0
     api_output = StandardOutput()
     SetFormatArguments(argc, argv)
-    options: [21]CLI.CommandOption = .{
+    options: [22]CLI.CommandOption = .{
         .{name = CStr("--json"), flag = *(json)},
         .{name = CStr("--typescript"), flag = *(typescript)},
         .{name = CStr("--typescript-inputs"), flag = *typescript_inputs},
         .{name = CStr("--typescript-check-inputs"), flag = *typescript_check_inputs},
+        .{name = CStr("--typescript-project-root"), value = *typescript_project_root},
         .{name = CStr("--typescript-views"), value = *typescript_views},
         .{name = CStr("--typescript-sources"), value = *typescript_sources},
         .{name = CStr("--typescript-type-request"), value = *typescript_type_request},
@@ -1365,7 +1367,8 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     }
     if (typescript != 0 && (output_directory == null || output_directory[0] == 0 || json != 0 ||
         filter_module != null || filter_symbol != null || imports_only != 0 || max_symbols != null || max_bytes != null)) ||
-        (typescript == 0 && (output_directory != null || typescript_views != null)) ||
+        (typescript == 0 && (output_directory != null || typescript_views != null || typescript_project_root != null)) ||
+        (typescript_project_root != null && typescript_views != null) ||
         ((typescript_sources != null || typescript_type_request != null) && typescript_views == null) {
         Usage()
         return 2
@@ -1423,7 +1426,7 @@ RunApi :: (argc: s32, argv: **u8) -> s32 {
     if modules == null { DiagnosticOutOfMemory(); return result }
     defer free(cast(*void)modules)
     i: s32 = 0
-    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, root, module_paths, module_path_count, typescript_views) }
+    if typescript != 0 { return TypeScript.Emit(*(set), modules, module_count, output_directory, root, module_paths, module_path_count, typescript_views, typescript_project_root) }
     // A name that selects nothing is a mistake, not an empty API.
     selected: s32 = 0
     i = 0

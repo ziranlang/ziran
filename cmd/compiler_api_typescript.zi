@@ -7,6 +7,8 @@ Services :: #import "compiler_services"
 Scan :: #import "compiler_scan"
 Rules :: #import "compiler_text"
 #import "std/file"
+Trees :: #import "std/file_tree_linux"
+Paths :: #import "std/path"
 #import "std/json_document"
 #import "std/text_tools"
 using Vectors :: #import "std/vec"
@@ -1089,6 +1091,13 @@ Manifest :: (state: *State, document: *JsonDocument, views_path: *u8) -> s32 {
     unused JsonSet(document, root, "schema_version", JsonNewInteger(document, 1))
     globals := JsonNewArray(document); unused JsonAppend(document, globals, JsonNewString(document, "native.d.ts"))
     unused JsonSet(document, root, "globals", globals); resolutions := JsonNewArray(document)
+    for index: 0..state.programs.count - 1 {
+        path := IR.CText(state.programs.paths[index])
+        if !TypeScriptSource(path) { continue }
+        path = AuthoredPath(state, path)
+        if state.failed { break }
+        unused ResolutionImports(document, resolutions, path)
+    }
     index: s32 = 0
     while index < state.module_count && !state.failed {
         module := state.modules[index]; edge: s32 = 0
@@ -1124,6 +1133,99 @@ Directories :: (path: string) -> bool {
     separator := TextFindLast(path, "/")
     if separator > 0 && !Directories(path[:separator]) { return false }; return CreateDirectory(path)
 }
+CheckerConfigName :: "tsconfig.ziran.json"
+CheckerRelativeDirectory :: "typescript-relative"
+
+CheckerRelativePath :: (source: string, spelling: string) -> string {
+    buffer: [4096]u8
+    path := Paths.CleanAbsolute(Join(Trees.PathParent(source), "/", spelling), buffer[:])
+    if path.count == 0 { return "" }
+    suffix := TextFindLast(Trees.PathName(path), ".")
+    if suffix <= 0 { return Join(path, ".d.ts") }
+    at := path.count - Trees.PathName(path).count + suffix
+    return Join(Join(path[:at], ".d", path[at:]), ".ts")
+}
+
+CheckerRelative :: (state: *State, document: *JsonDocument, aliases: s32, output: string, path: string, file: string) -> bool {
+    if path.count == 0 { unused Fail(state, "invalid relative TypeScript declaration path:", file); return false }
+    existing := JsonMember(document, aliases, path)
+    if existing >= 0 {
+        if JsonIs(document, existing, file) { return true }
+        unused Fail(state, "relative import has conflicting TypeScript declarations:", path)
+        return false
+    }
+    unused JsonSet(document, aliases, path, JsonNewString(document, file))
+    declaration := Join(Join(output, "/", CheckerRelativeDirectory), path)
+    target := file[:file.count - 5]
+    for byte: path { if byte == #char "/" { target = Join("../", target) } }
+    if Directories(Trees.PathParent(declaration)) && WriteEntireFile(declaration, Join("export * from \"", target, "\";\n")) { return true }
+    unused Fail(state, "cannot write relative TypeScript declaration:", declaration)
+    return false
+}
+
+CheckerConfig :: (state: *State, document: *JsonDocument, manifest: s32, output: string, project: string, targets: s32) -> bool {
+    root := JsonNewObject(document)
+    files := JsonNewArray(document)
+    unused JsonSet(document, root, "files", files)
+    unused JsonAppend(document, files, JsonNewString(document, "./native.d.ts"))
+    options := JsonNewObject(document)
+    unused JsonSet(document, root, "compilerOptions", options)
+    flags := string.["strict", "noEmit", "allowImportingTsExtensions", "allowArbitraryExtensions"]
+    for flag: flags {
+        unused JsonSet(document, options, flag, JsonNewBool(document, true))
+    }
+    unused JsonSet(document, options, "target", JsonNewString(document, "ES2022"))
+    unused JsonSet(document, options, "module", JsonNewString(document, "ESNext"))
+    unused JsonSet(document, options, "moduleResolution", JsonNewString(document, "Bundler"))
+    unused JsonSet(document, options, "jsx", JsonNewString(document, "preserve"))
+    roots := JsonNewArray(document)
+    unused JsonSet(document, options, "rootDirs", roots)
+    unused JsonAppend(document, roots, JsonNewString(document, "/"))
+    unused JsonAppend(document, roots, JsonNewString(document, Join("./", CheckerRelativeDirectory)))
+    paths := JsonNewObject(document)
+    unused JsonSet(document, options, "paths", paths)
+    aliases := JsonNewObject(document)
+    rows := JsonMember(document, manifest, "resolutions")
+    row := JsonFirst(document, rows)
+    while row >= 0 {
+        source_text := JsonString(document, JsonMember(document, row, "source"))
+        source := TextView(source_text)
+        entries := JsonMember(document, row, "imports")
+        row = JsonNext(document, row)
+        if !Paths.WithinDirectory(source, project) { continue }
+        unused JsonAppend(document, files, JsonNewString(document, source))
+        edge := JsonFirst(document, entries)
+        while edge >= 0 {
+            name_text := JsonKey(document, edge)
+            file_text := JsonString(document, edge)
+            spelling := TextView(name_text)
+            file := TextView(file_text)
+            edge = JsonNext(document, edge)
+            path_text := JsonString(document, JsonMember(document, targets, file))
+            path := TextView(path_text)
+            authored := TypeScriptSource(path) && Paths.WithinDirectory(path, project)
+            if TextHasPrefix(spelling, "./") || TextHasPrefix(spelling, "../") {
+                if !authored && !CheckerRelative(state, document, aliases, output, CheckerRelativePath(source, spelling), file) { return false }
+                continue
+            }
+            target := ifx authored then path else Join("./", file)
+            existing := JsonMember(document, paths, spelling)
+            if existing >= 0 {
+                if JsonIs(document, JsonFirst(document, existing), target) { continue }
+                unused Fail(state, "import has conflicting TypeScript paths:", spelling)
+                return false
+            }
+            choices := JsonNewArray(document)
+            unused JsonAppend(document, choices, JsonNewString(document, target))
+            unused JsonSet(document, paths, spelling, choices)
+        }
+    }
+    config := Join(output, "/", CheckerConfigName)
+    if Trees.ReplaceFile(config, Join(JsonWrite(document, root, JsonCompactStyle(false)), "\n")) { return true }
+    unused Fail(state, "cannot write TypeScript checker configuration:", config)
+    return false
+}
+
 GeneratedFile :: (name: string) -> bool {
     if !TextHasPrefix(name, "module-") || !TextHasSuffix(name, ".d.ts") { return false }
     return TextIsDecimal(name[7:name.count - 5])
@@ -1144,9 +1246,10 @@ Clean :: (directory: string) -> bool {
 #scope_export
 Invalidate :: (directory: *u8) -> s32 {
     manifest := Join(IR.CText(directory), "/manifest.json")
-    if !PathExists(manifest) || RemoveFile(manifest) { return 1 }
+    config := Join(IR.CText(directory), "/", CheckerConfigName)
+    if (!PathExists(manifest) || RemoveFile(manifest)) && (!PathExists(config) || RemoveFile(config)) { return 1 }
     state: State
-    unused Fail(*state, "cannot invalidate manifest:", IR.CText(directory))
+    unused Fail(*state, "cannot invalidate declaration output:", IR.CText(directory))
     return 0
 }
 
@@ -1189,7 +1292,7 @@ EmitGlobals :: (path: *u8) -> s32 {
     return 0
 }
 
-Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8) -> s32 {
+Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8, project_root: *u8) -> s32 {
     state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = Procedures(), source_root = root, module_paths = module_paths, module_path_count = module_path_count, checker_views = views_path != null}; output := IR.CText(directory)
     manifest_path := Join(output, "/manifest.json")
     if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
@@ -1227,16 +1330,29 @@ Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, d
         if !WriteEntireFile(Join(output, "/", ModuleFile(cast(s32)position)), projection.text) { unused Fail(*state, "cannot write module declarations:", output); return 1 }
     }
     declarations := JsonNewArray(*document)
+    targets := JsonNewObject(*document)
     for projection, number: state.projections {
         row := JsonNewObject(*document)
         unused JsonSet(*document, row, "module", JsonNewString(*document, IR.CText(*projection.module.name[0])))
-        unused JsonSet(*document, row, "source", JsonNewString(*document, ProjectionPath(*state, projection.module)))
-        unused JsonSet(*document, row, "declaration", JsonNewString(*document, ModuleFile(cast(s32)number)))
+        source := ProjectionPath(*state, projection.module)
+        file := ModuleFile(cast(s32)number)
+        unused JsonSet(*document, row, "source", JsonNewString(*document, source))
+        unused JsonSet(*document, row, "declaration", JsonNewString(*document, file))
+        if project_root != null { unused JsonSet(*document, targets, file, JsonNewString(*document, source)) }
         unused JsonAppend(*document, declarations, row)
     }
     unused JsonSet(*document, manifest_root, "declarations", declarations)
+    if project_root != null {
+        mirror := Join(output, "/", CheckerRelativeDirectory)
+        if !Trees.RemoveTree(mirror) { unused Fail(*state, "cannot prepare relative TypeScript declarations:", mirror); return 1 }
+        if !CheckerConfig(*state, *document, manifest_root, output, IR.CText(project_root), targets) { return 1 }
+    }
     manifest := JsonWrite(*document, manifest_root, JsonCompactStyle(false))
     temporary := Join(manifest_path, ".tmp")
-    if !WriteEntireFile(temporary, Join(manifest, "\n")) || !RenamePath(temporary, manifest_path) { unused Fail(*state, "cannot publish declaration manifest:", output); return 1 }
+    if !WriteEntireFile(temporary, Join(manifest, "\n")) || !RenamePath(temporary, manifest_path) {
+        if project_root != null { unused RemoveFile(Join(output, "/", CheckerConfigName)) }
+        unused Fail(*state, "cannot publish declaration manifest:", output)
+        return 1
+    }
     return 0
 }

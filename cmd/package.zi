@@ -398,10 +398,20 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             environment += 1
         }
     }
+    typescript_project := project && command == "api" && PkgHasArgument(arguments, "--typescript")
+    typescript_sources: Vec(string)
+    defer VecFree(typescript_sources)
+    if typescript_project {
+        generated := PkgJoin(root, "/build")
+        for folder: current.roots[:current.root_count] {
+            if !PkgProjectTypeScript(PkgCanonical(PkgJoin3(root, "/", folder)), generated, *typescript_sources) { return 2 }
+        }
+    }
     extra: s64 = 0
     if current != null { extra = current.export_count }
-    child := PkgStrings(arguments.count + extra + 12)
-    if child.count != arguments.count + extra + 12 { return PkgFail("cannot allocate arguments") }
+    extra += typescript_sources.count
+    child := PkgStrings(arguments.count + extra + 14)
+    if child.count != arguments.count + extra + 14 { return PkgFail("cannot allocate arguments") }
     count: s32 = 0
     child[count] = binary
     count += 1
@@ -454,6 +464,11 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             }
         }
     }
+    if typescript_project {
+        child[count] = "--typescript-project-root"
+        child[count + 1] = root
+        count += 2
+    }
     has_source: bool = false
     index: s32 = 0
     while index < cast(s32)arguments.count {
@@ -503,6 +518,15 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             // app entry here would put a second error in front of that one.
             child[count] = entry
             count += 1
+        }
+    }
+    if typescript_project {
+        for source: typescript_sources {
+            seen := false
+            for argument: child[1:count] {
+                if PkgTypeScriptSource(argument) && PkgCanonical(argument) == source { seen = true; break }
+            }
+            if !seen { child[count] = source; count += 1 }
         }
     }
     converted := ""

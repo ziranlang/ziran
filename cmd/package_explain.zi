@@ -151,6 +151,7 @@ ts2zi.conversion_required
 ts2zi.input.path
 ts2zi.native.api
 ts2zi.output
+ts2zi.project.sources
 ts2zi.request
 ts2zi.tool
 type.identity
@@ -344,6 +345,7 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="ts2zi.input.", summary="The TypeScript input list or a source path is invalid.", action="Check the project roots, source paths and imports. Source paths must fit on one line."},
         .{prefix="ts2zi.native.api", summary="The TypeScript checker cannot load the native API declaration inputs.", action="Check that the toolchain's standard library is present and that its configured path is readable."},
         .{prefix="ts2zi.output", summary="The TypeScript converter cannot write its intermediate files.", action="Check that the compiler cache directory is writable."},
+        .{prefix="ts2zi.project.sources", summary="The TypeScript API command cannot enumerate a project module root or include one of its sources.", action="Check that the package module roots and TypeScript source files exist and are readable, then run ziran api --typescript --project again."},
         .{prefix="ts2zi.request", summary="A compiler asked ziran to convert TypeScript that a native module imports, and that exchange failed.", action="Run the command through ziran, which converts those imports and runs the compiler again; an import that still names TypeScript after conversion must be reachable by the converter."},
         .{prefix="ts2zi.tool", summary="The pinned TypeScript converter is missing.", action="Use the matching ts2zi executable beside the rest of the Ziran toolchain."},
         .{prefix="wasm.gap.", summary="The zx2wasm lowering of portable ZX has no code for a form in this program.", action="Run the .zx with zi2zx run or keep it to the forms the message names as supported; another engine is not selected automatically."},

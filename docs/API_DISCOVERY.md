@@ -8,6 +8,12 @@ module roots, defines and target selection use the same loader and checker as
 schemas. `--typescript` requires `--out` and cannot combine with JSON filters
 or retrieval budgets.
 
+With `--project`, declaration generation includes every TypeScript implementation
+in the package module roots, including files the entry does not import. It also
+writes `tsconfig.ziran.json` beside the declarations. Run the stock TypeScript
+checker with `tsc --project build/.ziran/types/tsconfig.ziran.json`; the config
+includes typed `ziran:contracts` declarations and resolves checked native imports.
+
 The output includes `native.d.ts`, checked module declarations and a schema-1
 `manifest.json`. Its `globals` array names relative declaration files, and
 `resolutions` contains `{source: absoluteAuthoredPath, imports: {specifier:

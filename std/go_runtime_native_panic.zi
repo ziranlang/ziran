@@ -1,0 +1,19 @@
+#if TARGET == .GO {
+    #import "go_types"
+    #scope_file
+    os :: #system_library "go:os";
+    NativeFile :: #type #foreign os "File";
+    NativeWriteResult :: struct { count: isize; error: Error }
+    NativeStderr :: () -> *NativeFile #go_field #foreign os "Stderr";
+    NativeWrite :: (file: *NativeFile, message: string) -> NativeWriteResult #go_results #foreign os "(*File).WriteString";
+    NativeExit :: (status: isize) #foreign os "Exit";
+    #scope_export
+    GoPanicExit :: (message: string) {
+        unused NativeWrite(NativeStderr(),message)
+        unused NativeWrite(NativeStderr(),"\n")
+        status: isize = 2
+        NativeExit(status)
+    }
+} else {
+    using Platform :: #import "go_runtime_platform"
+}

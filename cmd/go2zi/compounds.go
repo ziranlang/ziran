@@ -80,8 +80,18 @@ func (c *converter) compoundTemporary(stmts []ast.Stmt) (string, int) {
 		return "", 0
 	}
 	operation, ok := ast.Unparen(store.Rhs[0]).(*ast.BinaryExpr)
-	if !ok || !sameExpr(c, operation.X, left) || !sameExpr(c, operation.Y, right) {
+	if !ok || !sameExpr(c, operation.X, left) {
 		return "", 0
+	}
+	rightType := c.object(right).Type()
+	indirect := false
+	if !sameExpr(c, operation.Y, right) {
+		read, ok := ast.Unparen(operation.Y).(*ast.StarExpr)
+		pointer, pointerOK := rightType.Underlying().(*types.Pointer)
+		if !ok || !pointerOK || !sameExpr(c, read.X, right) {
+			return "", 0
+		}
+		rightType, indirect = pointer.Elem(), true
 	}
 	switch operation.Op {
 	case token.ADD, token.SUB, token.MUL, token.QUO, token.REM:
@@ -104,10 +114,14 @@ func (c *converter) compoundTemporary(stmts []ast.Stmt) (string, int) {
 		}
 	}
 	typ := c.info.TypeOf(target)
-	if !types.Identical(typ, c.object(left).Type()) || !types.Identical(typ, c.object(right).Type()) {
+	if !types.Identical(typ, c.object(left).Type()) || !types.Identical(typ, rightType) {
 		return "", 0
 	}
-	return c.expr(target) + " " + operation.Op.String() + "= " + c.exprAs(rhs, typ), start + 3
+	value := c.exprAs(rhs, c.object(right).Type())
+	if indirect {
+		value = "(" + value + ").*"
+	}
+	return c.expr(target) + " " + operation.Op.String() + "= " + value, start + 3
 }
 
 // Keep a captured destination and its complete aggregate construction together.

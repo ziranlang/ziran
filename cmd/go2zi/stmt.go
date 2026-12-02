@@ -1125,6 +1125,9 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 	if c.managedMapAssignment(s, out, depth) {
 		return
 	}
+	if c.nativeScalarAssignment(s, out, depth) {
+		return
+	}
 	if c.managedResultsBinding(s.Lhs, s.Rhs, out, depth) {
 		return
 	}

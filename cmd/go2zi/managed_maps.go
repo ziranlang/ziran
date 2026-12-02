@@ -247,9 +247,9 @@ func (c *converter) managedMapShift(t, countType types.Type, value, count string
 	name := c.fresh("GoManagedMapShift_")
 	typ := c.typename(t, s)
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s :: (execution: *GoManagedExecution,value: %s,count: %s) -> %s {\n", name, typ, c.typename(countType, s), typ)
+	fmt.Fprintf(&b, "%s :: (%svalue: %s,count: %s) -> %s {\n", name, c.nativePanicParameters(), typ, c.typename(countType, s), typ)
 	if countType.Underlying().(*types.Basic).Info()&types.IsUnsigned == 0 {
-		b.WriteString(" if count < 0 {GoPanicRuntime(*execution.gc,\"runtime error: negative shift amount\")}\n")
+		b.WriteString(" if count < 0 {" + c.nativeRuntimePanic("runtime error: negative shift amount", "runtime.errorString", "gc") + "}\n")
 	}
 	fmt.Fprintf(&b, " if cast(u64)count >= cast(u64)size_of(%s)*8 {\n", typ)
 	if s.Tok == token.SHR_ASSIGN && t.Underlying().(*types.Basic).Info()&types.IsUnsigned == 0 {
@@ -262,7 +262,7 @@ func (c *converter) managedMapShift(t, countType types.Type, value, count string
 	}
 	fmt.Fprintf(&b, " return value %s cast(%s)count\n}\n", op, typ)
 	c.active.externs = append(c.active.externs, b.String())
-	return name + "(__go_execution," + value + "," + count + ")"
+	return name + "(" + c.nativePanicArguments() + value + "," + count + ")"
 }
 
 func (c *converter) managedMapIncDec(s *ast.IncDecStmt, out io.Writer, depth int) bool {

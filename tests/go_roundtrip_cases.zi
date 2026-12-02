@@ -180,7 +180,7 @@ RoundtripCaseRun :: (test: *NativeTest, root: string, input: []string, name: str
     if test.failed || input.count == 0 || TextHasSuffix(input[0], ".zir") { return }
     saved_root := CheckPath(CheckPath(test.work, name), "saved-ir")
     args: Vec(string)
-    base := string.[test.ziran, "ir", "--root", root, "--module-path", CheckPath(test.repo, "std"), "-o", saved_root]
+    base := string.[test.ziran, "ir", "--target=go", "--root", root, "--module-path", CheckPath(test.repo, "std"), "-o", saved_root]
     for word: base { VecPush(args, word) }
     for source: input { VecPush(args, source) }
     unused NativeRun(test, args[:])
@@ -1943,6 +1943,102 @@ GO
     print("Native sort.Search, defined function types, UTF-8 tuples and strings.Builder methods passed Go, C, engine, native ZX, Wasm and exported Go\n")
 }
 
+RoundtripGoNilChecks :: (test: *NativeTest) {
+    work:=CheckPath(test.work,"native-nil-checks")
+    original:=CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+type Inner struct{Value int}
+type Outer struct{*Inner;Other int}
+type Record struct{Inner Inner;Array [2]int}
+func(i Inner)Read()int{return i.Value}
+func(i *Inner)Pointer()int{if i==nil{return 7};return i.Value}
+func source()*int{return nil}
+func rhs()int{panic("rhs")}
+func idx()int{panic("index")}
+func Main()int32{
+ value:=1;p:=&value;if &*p!=p{return 1}
+ var a *[2]int;if len(*a)!=2 || cap(*a)!=2{return 2}
+ n:=0;for i:=range *a{n+=i};if n!=1{return 3}
+ var i *Inner;if i.Pointer()!=7{return 4};f:=i.Pointer;if f()!=7{return 5}
+ values:=[2]int{3,4};ptr:=&values;ptr[1]+=2;if ptr[1]!=6{return 6}
+ j:=0;get:=func()*int{j++;return &values[0]};*get()+=2;if j!=1||values[0]!=5{return 7}
+ var out Outer;out.Inner=&Inner{8};out.Value=9;if out.Value!=9{return 8}
+ copy:=*ptr;if copy[0]!=5{return 9}
+ return 0
+}
+func AddressNil()int32{var p *int;_= &*p;return 1}
+func RecordOrder()int32{var p *Record;p.Inner.Value=rhs();return 1}
+func ArrayFieldOrder()int32{var p *Record;p.Array[0]=rhs();return 1}
+func DoublePointerOrder()int32{var p **int;**p=rhs();return 1}
+func Read()int32{var p *int;return int32(*p)}
+func Write()int32{var p *int;*p=3;return 1}
+func Compound()int32{var p *int;*p+=3;return 1}
+func Increment()int32{var p *int;(*p)++;return 1}
+func FieldRead()int32{var p *Inner;return int32(p.Value)}
+func FieldWrite()int32{var p *Inner;p.Value=1;return 1}
+func EmbeddedRead()int32{var p *Outer;return int32(p.Value)}
+func EmbeddedWrite()int32{var p *Outer;p.Value=1;return 1}
+func EmbeddedNil()int32{var p Outer;return int32(p.Value)}
+func PointerIndex()int32{var p *[2]int;i:=1;return int32(p[i])}
+func IndexWrite()int32{var p *[2]int;i:=1;p[i]=3;return 1}
+func ArrayDerefIndex()int32{var p *[2]int;i:=1;return int32((*p)[i])}
+func ArrayDerefWrite()int32{var p *[2]int;i:=1;(*p)[i]=3;return 1}
+func IndexAddress()int32{var p *[2]int;i:=1;q:=&p[i];return int32(*q)}
+func NilOutOfBounds()int32{var p *[2]int;i:=3;return int32(p[i])}
+func ArrayBounds()int32{p:=[2]int{};i:=3;return int32(p[i])}
+func ArrayNegative()int32{p:=[2]int{};i:=-1;return int32(p[i])}
+func WriteOrder()int32{var p *int;*p=rhs();return 1}
+func CompoundOrder()int32{var p *int;*p+=rhs();return 1}
+func FieldOrder()int32{var p *Inner;p.Value=rhs();return 1}
+func EmbeddedOrder()int32{var p *Outer;p.Value=rhs();return 1}
+func NestedOrder()int32{var p *Outer;p.Inner.Value=rhs();return 1}
+func IndexOrder()int32{var p *[2]int;return int32(p[idx()])}
+func ArrayDerefOrder()int32{var p *[2]int;return int32((*p)[idx()])}
+func IndexWriteOrder()int32{var p *[2]int;p[0]=rhs();return 1}
+func ArrayDerefWriteOrder()int32{var p *[2]int;(*p)[0]=rhs();return 1}
+func ValueMethod()int32{var p *Inner;return int32(p.Read())}
+func BoundValueMethod()int32{var p *Inner;f:=p.Read;return int32(f())}
+func MethodExpression()int32{var p *Inner;return int32((*Inner).Read(p))}
+var nilReader interface{Read()int}=(*Inner)(nil)
+func InterfaceValueMethod()int32{return int32(nilReader.Read())}
+func PromotedMethod()int32{var p *Outer;return int32(p.Pointer())}
+func ZeroSize()int32{var p *struct{};v:=*p;_=v;return 1}
+func ZeroArray()int32{var p *[0]int;i:=0;return int32(p[i])}
+type Failure int
+func(Failure)Error()string{var p *int;if *p==0{return "zero"};return "one"}
+func PanicPrinting()int32{panic(Failure(0))}
+GO
+    )
+    value_method_message:=CheckConcat("panic: value method _",CheckConcat(CheckPath(work,"reference/app"),".Inner.Read called using nil *Inner pointer\n"))
+    names:=string.["Main","RecordOrder","ArrayFieldOrder","DoublePointerOrder","AddressNil","Read","Write","Compound","Increment","FieldRead","FieldWrite","EmbeddedRead","EmbeddedWrite","EmbeddedNil","PointerIndex","IndexWrite","ArrayDerefIndex","ArrayDerefWrite","IndexAddress","NilOutOfBounds","ArrayBounds","ArrayNegative","WriteOrder","CompoundOrder","FieldOrder","EmbeddedOrder","NestedOrder","IndexOrder","ArrayDerefOrder","IndexWriteOrder","ArrayDerefWriteOrder","ValueMethod","BoundValueMethod","MethodExpression","InterfaceValueMethod","PromotedMethod","ZeroSize","ZeroArray","PanicPrinting"]
+    messages:=string.["","panic: rhs\n","panic: rhs\n","panic: rhs\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: index out of range [3] with length 2\n","panic: runtime error: index out of range [-1]\n","panic: rhs\n","panic: rhs\n","panic: rhs\n","panic: rhs\n","panic: rhs\n","panic: index\n","panic: index\n","panic: rhs\n","panic: rhs\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n",value_method_message,value_method_message,"panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","panic: runtime error: invalid memory address or nil pointer dereference\n","fatal error: panic while printing panic value: type runtime.errorString\n"]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],1)
+    if test.failed {return}
+    scalar_work:=CheckPath(test.work,"native-nil-only")
+    scalar_original:=CheckPath(scalar_work,"reference/app/input.go")
+    unused NativeWrite(test,scalar_original,"package app\nfunc Main()int32{var p *int;return int32(*p)}\n")
+    scalar_names:=string.["Main"]
+    scalar_messages:=string.["panic: runtime error: invalid memory address or nil pointer dereference\n"]
+    RoundtripNativeGoEntries(test,scalar_work,scalar_original,scalar_names[:],scalar_messages[:],0)
+    if test.failed {return}
+    borrowed:=CheckPath(test.work,"native-pointer-export")
+    borrowed_input:=CheckPath(borrowed,"app/input.go")
+    unused NativeWrite(test,borrowed_input,"package app\nfunc Identity(p *int)*int{return p}\nfunc Length(p *[2]int)int{return len(p)}\nfunc Nil()*int{return (*int)(nil)}\n")
+    recovered:=CheckPath(borrowed,"source")
+    tool:=CheckPath(PathParent(test.ziran),"go2zi")
+    convert:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-o",recovered,borrowed_input]
+    unused NativeRun(test,convert[:])
+    if test.failed {return}
+    source:=CheckPath(recovered,"input.zi")
+    unused NativeAssert(test,!TextContains(NativeRead(test,source),"GoManagedExecution"),"pointer-only exports unexpectedly require an execution session")
+    sources:=string.[source]
+    exported:=CheckPath(borrowed,"go")
+    RoundtripExport(test,recovered,exported,"borrowed","",sources[:])
+    build:=string.["go","build","."]
+    unused NativeRun(test,build[:],exported)
+}
+
 RoundtripGoPanicPrinting :: (test: *NativeTest) {
     NativeSet(test,"GOEXPERIMENT","jsonv2")
     defer NativeSet(test,"GOEXPERIMENT","")
@@ -2357,6 +2453,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoArrays(*test)
     if test.failed { return 1 }
     RoundtripGoSliceLiterals(*test)
+    if test.failed { return 1 }
+    RoundtripGoNilChecks(*test)
     if test.failed { return 1 }
     RoundtripGoPanicPrinting(*test)
     if test.failed {return 1}

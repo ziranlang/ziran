@@ -184,7 +184,33 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 	case *ast.Ident:
 		return c.object(e) == obj
 	case *ast.UnaryExpr:
-		return e.Op != token.AND && c.firstRead(obj, e.X)
+		if e.Op == token.AND {
+			addressed := ast.Unparen(e.X)
+			for {
+				switch place := addressed.(type) {
+				case *ast.StarExpr:
+					return c.firstRead(obj, place.X)
+				case *ast.SelectorExpr:
+					typ := c.info.TypeOf(place.X)
+					if typ == nil {
+						return false
+					}
+					if _, pointer := typ.Underlying().(*types.Pointer); pointer {
+						return c.firstRead(obj, place.X)
+					}
+					addressed = ast.Unparen(place.X)
+				case *ast.IndexExpr:
+					switch c.info.TypeOf(place.X).Underlying().(type) {
+					case *types.Pointer, *types.Slice:
+						return c.firstRead(obj, place.X)
+					}
+					addressed = ast.Unparen(place.X)
+				default:
+					return false
+				}
+			}
+		}
+		return c.firstRead(obj, e.X)
 	case *ast.StarExpr:
 		if pointer, _ := c.pointerOffset(e); pointer != nil {
 			return c.firstRead(obj, pointer)

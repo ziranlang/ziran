@@ -99,7 +99,7 @@ func (c *converter) managedFillMethods(b *strings.Builder, d managedType, node a
 			fmt.Fprintf(&body, " GoManagedCopy(cast(*void)*receiver,data,cast(s64)size_of(%s))\n", c.typename(d.typ, node))
 		}
 		c.managedReceiverChecks(&body, selection, "receiver", node)
-		args = append(args, c.selectedReceiver("receiver", selection, node))
+		args = append(args, strings.ReplaceAll(c.selectedReceiver("receiver", selection, node), "__go_execution", "execution"))
 		for j := 0; j < sig.Params().Len(); j++ {
 			arg := fmt.Sprintf("arg_%d", j)
 			if slice := nativeSliceType(sig.Params().At(j).Type()); !c.active.generated && slice != nil {
@@ -150,7 +150,11 @@ func (c *converter) managedReceiverChecks(b *strings.Builder, selection *types.S
 	}
 	expected := selection.Obj().Type().(*types.Signature).Recv().Type()
 	if pointer, ok := actual.Underlying().(*types.Pointer); ok && types.Identical(pointer.Elem(), expected) {
-		fmt.Fprintf(b, " if %s == null {GoPanicNil(gc)}\n", value)
+		if len(path) == 1 {
+			fmt.Fprintf(b, " if %s == null {%s}\n", value, c.nativeValueMethodPanic(selection, node, "gc"))
+		} else {
+			fmt.Fprintf(b, " if %s == null {GoPanicNil(gc)}\n", value)
+		}
 	}
 }
 

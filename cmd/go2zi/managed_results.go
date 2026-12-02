@@ -175,36 +175,55 @@ func (c *converter) managedSaveOperand(exp ast.Expr, out io.Writer, depth int) s
 // Array and record variables retain their addresses; slice headers and pointer
 // operands retain the original storage even if another target rebinds them.
 func (c *converter) managedAssignmentTarget(exp ast.Expr, out io.Writer, depth int) string {
+	return c.nativeAssignmentTarget(exp, out, depth, false)
+}
+
+func (c *converter) nativeAssignmentTarget(exp ast.Expr, out io.Writer, depth int, deferred bool) string {
 	switch e := ast.Unparen(exp).(type) {
 	case *ast.Ident:
 		return c.expr(e)
 	case *ast.StarExpr:
-		return "(" + c.managedSaveOperand(e.X, out, depth) + ").*"
+		return "(" + c.nativeCheckedPointer(c.nativeAssignmentOperand(e.X, out, depth, deferred), c.info.TypeOf(e.X), e) + ").*"
 	case *ast.IndexExpr:
 		var base string
 		switch t := c.info.TypeOf(e.X).Underlying().(type) {
 		case *types.Slice:
-			base = c.managedSaveOperand(e.X, out, depth)
+			base = c.nativeAssignmentOperand(e.X, out, depth, deferred)
 		case *types.Array:
-			target := c.managedAssignmentTarget(e.X, out, depth)
+			if star, ok := ast.Unparen(e.X).(*ast.StarExpr); ok {
+				base = c.managedSaveOperand(star.X, out, depth)
+				index := c.managedSaveOperand(e.Index, out, depth)
+				return c.nativeArrayIndex(base, index, c.info.TypeOf(star.X), c.info.TypeOf(e.Index), e)
+			}
+			target := c.nativeAssignmentTarget(e.X, out, depth, deferred)
 			base = c.fresh("go_assignment_array_")
 			pointer := types.NewPointer(c.info.TypeOf(e.X))
-			writeLine(out, depth, base+" := "+c.managedRoot("*("+target+")", pointer))
+			if deferred {
+				base = "*(" + target + ")"
+			} else {
+				writeLine(out, depth, base+" := "+c.managedRoot("*("+target+")", pointer))
+			}
 			base = "(" + base + ").*"
 		case *types.Pointer:
 			if _, ok := t.Elem().Underlying().(*types.Array); !ok {
 				return c.fail(e, "multiple assignment requires checked array indexing")
 			}
-			base = c.managedSaveOperand(e.X, out, depth)
-			base = "(" + base + ").*"
+			base = c.nativeAssignmentOperand(e.X, out, depth, deferred)
+
 		default:
 			return c.fail(e, "multiple assignment map targets require a checked map store contract")
 		}
 		index := c.managedSaveOperand(e.Index, out, depth)
 		if nativeSliceType(c.info.TypeOf(e.X)) != nil {
+			if c.managed == nil {
+				return "(" + base + ")[" + index + "]"
+			}
 			return c.nativeSliceIndexValue(base, index, c.info.TypeOf(e.X), c.info.TypeOf(e.Index), e)
 		}
-		return "(" + base + ")[" + index + "]"
+		if _, pointer := c.info.TypeOf(e.X).Underlying().(*types.Pointer); pointer {
+			return c.nativeArrayIndex(base, index, c.info.TypeOf(e.X), c.info.TypeOf(e.Index), e)
+		}
+		return c.nativeArrayIndex("*("+base+")", index, types.NewPointer(c.info.TypeOf(e.X)), c.info.TypeOf(e.Index), e)
 	case *ast.SelectorExpr:
 		sel := c.info.Selections[e]
 		if sel == nil {
@@ -216,17 +235,24 @@ func (c *converter) managedAssignmentTarget(exp ast.Expr, out io.Writer, depth i
 		t := c.info.TypeOf(e.X)
 		var base string
 		if _, ok := t.Underlying().(*types.Pointer); ok {
-			base = c.managedSaveOperand(e.X, out, depth)
+			if _, selection := ast.Unparen(e.X).(*ast.SelectorExpr); deferred && selection {
+				base = c.nativeAssignmentTarget(e.X, out, depth, deferred)
+			} else {
+				base = c.nativeAssignmentOperand(e.X, out, depth, deferred)
+			}
 		} else {
-			target := c.managedAssignmentTarget(e.X, out, depth)
+			target := c.nativeAssignmentTarget(e.X, out, depth, deferred)
 			base = c.fresh("go_assignment_record_")
 			t = types.NewPointer(t)
-			writeLine(out, depth, base+" := "+c.managedRoot("*("+target+")", t))
+			if deferred {
+				base = "*(" + target + ")"
+			} else {
+				writeLine(out, depth, base+" := "+c.managedRoot("*("+target+")", t))
+			}
 		}
-		path := sel.Index()
-		for i, index := range path {
+		for i, index := range sel.Index() {
 			base, t = c.selectedPath(base, t, []int{index}, e)
-			if i < len(path)-1 {
+			if !deferred && i < len(sel.Index())-1 {
 				if _, pointer := t.Underlying().(*types.Pointer); pointer {
 					saved := c.fresh("go_assignment_embedded_")
 					writeLine(out, depth, saved+": "+c.typename(t, e)+" = "+c.managedRoot(base, t))

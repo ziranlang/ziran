@@ -55,6 +55,14 @@ See [ZX](ZX.md), [ZIR](ZIR.md) and [architecture](ARCHITECTURE.md).
 
 ## Go source conversion
 
+Native Go source conversion supports `//go:embed` for string and byte-slice
+variables. Go selects and validates the assets; converted programs contain
+their bytes and initialize them before ordinary package startup. Byte slices
+retain independent mutable storage and empty-slice nilness. `embed.FS` remains
+an explicit unsupported boundary pending checked filesystem APIs. Directory
+input follows Go's assembly selection rules before rejecting selected native
+assembly/object code.
+
 `go2zi` converts a supported Go package into checked Ziran source. The retained
 `go_roundtrip` check covers every current `examples/` source and selected Go
 fixtures, from both source and saved IR. It compares
@@ -158,6 +166,18 @@ storage initialized with a shallow copy of that checked value. Untyped
 constants use their default types; pointer-bearing operands stay rooted
 through allocation and copied graphs remain traced. Existing unsupported type representations stay
 unsupported.
+
+Native Go pointer dereferences, pointer field selections and implicit value-receiver
+adjustments emit Go runtime nil checks. Array and pointer-to-array indexing emit
+Go nil and bounds panics, including addresses used by stores. Single assignments
+stage operands and right-hand values before the final store check; nil pointer
+receiver methods remain callable. Constant array `len`/`cap` and index-only range
+retain Go's non-evaluation rules. Method-expression and interface value-method
+wrappers preserve their checked receiver type and package path in the panic.
+Go compiler devirtualization can change panic text; converted wrappers follow
+the dynamic wrapper semantics. Ordinary borrowed exports retain their ABI;
+checks use the shared panic context when the program already requires one.
+These checks belong to converted Go; ordinary Ziran keeps its manual-safety default.
 
 Native Go procedures and concrete methods support named result variables,
 including zero initialization, bare/explicit returns, tuple forwarding,

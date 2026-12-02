@@ -702,7 +702,7 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
     e.indent = 0
     e.locals = cast(*Local)calloc(cast(usize)fn.stmt_count + 65, size_of(Local))
     if e.locals == null { return }
-    defer { free(cast(*void)e.locals); CBindingReadsFree(e) }
+    defer { free(cast(*void)e.locals); LocalBindingsFree(e); CBindingReadsFree(e) }
     e.minify = Val.zir_minify_output
     fprintf(out, CStr("#include \"ziran_parallel.h\"\n\n"))
     ordinal: s32 = 0
@@ -1226,6 +1226,7 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     Fresh(e, *label[0])
     memcpy(cast(*void)inner, cast(*void)e, size_of(Emitter))
     inner.fn = fn
+    inner.binding_heads = null
     inner.read_names = null
     inner.locals = locals
     inner.local_count = 0
@@ -1258,6 +1259,7 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     }
     EmitSequence(inner, 0, fn.stmt_count)
     RangeFactsMod.RangeFactsFree(inner.ranges)
+    LocalBindingsFree(inner)
     CBindingReadsFree(inner)
     e.serial = inner.serial
     if inner.inline_jumps != 0 {
@@ -1945,7 +1947,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
         Diagnostic(fn.span, CStr("emit.expression"), CStr("out of memory during scalar emission"))
         exit(1)
     }
-    defer { free(cast(*void)e.locals); CBindingReadsFree(e) }
+    defer { free(cast(*void)e.locals); LocalBindingsFree(e); CBindingReadsFree(e) }
     args := FunctionArgs(fn)
     count := ifx skip_ws(args)[0] != 0 then split_top_level(args, params, 64, IR.ZIR_TEXT_MAX) else cast(s32)0
     for i: cast(s32)0..count - 1 {

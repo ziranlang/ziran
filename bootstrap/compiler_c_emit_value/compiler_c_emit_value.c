@@ -2350,6 +2350,66 @@ zir_emit_clear_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule*
     }
 }
 
+uint32_t
+compiler_c_emit_value_LocalBindingHash(uint8_t* text)
+{
+    uint32_t hash = 2166136261;
+    int64_t i = 0LL;
+    while (text[i] != 0) {
+        hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(text[i])) * 16777619u);
+        i = (int64_t)((uint64_t)i + UINT64_C(1));
+    }
+    return hash;
+}
+
+void
+compiler_c_emit_value_LocalBindingsSync(Emitter* e)
+{
+    if (e->binding_heads == ((void *)0)) {
+        int64_t capacity = 64LL;
+        while (true) {
+            int64_t value_0 = (int64_t)(((uint64_t)(e->fn->stmt_count) + UINT64_C(65)) * UINT64_C(2));
+            if (!(capacity < value_0)) { break; }
+            capacity = (int64_t)((uint64_t)capacity * UINT64_C(2));
+        }
+        int32_t** value_1 = &(e->binding_heads);
+        void* value_2 = zir_foreign_compiler_c_emit_value__AllocateOrExit((size_t)(capacity) * sizeof(int32_t));
+        (*value_1) = (int32_t*)(value_2);
+        zir_foreign_compiler_c_emit_value__memset((void*)(e->binding_heads), 255, (size_t)(capacity) * sizeof(int32_t));
+        uint32_t* value_3 = &(e->binding_mask);
+        (*value_3) = (uint32_t)(((int64_t)((uint64_t)capacity - UINT64_C(1))));
+        int32_t* value_4 = &(e->binding_indexed);
+        (*value_4) = 0;
+    }
+    while (e->binding_indexed > e->local_count) {
+        int32_t* value_5 = &(e->binding_indexed);
+        (*value_5) = (int32_t)((uint32_t)((*value_5)) - 1u);
+        Local* local = &(e->locals[e->binding_indexed]);
+        uint32_t value_6 = compiler_c_emit_value_LocalBindingHash(&(local->binding[0]));
+        int32_t* value_7 = &(e->binding_heads[((uint32_t)((uint32_t)value_6 & (uint32_t)(e->binding_mask)))]);
+        (*value_7) = local->binding_previous;
+    }
+    while (e->binding_indexed < e->local_count) {
+        Local* local = &(e->locals[e->binding_indexed]);
+        uint32_t value_8 = compiler_c_emit_value_LocalBindingHash(&(local->binding[0]));
+        uint32_t bucket = (uint32_t)((uint32_t)value_8 & (uint32_t)(e->binding_mask));
+        int32_t* value_9 = &(local->binding_previous);
+        (*value_9) = e->binding_heads[bucket];
+        int32_t* value_10 = &(e->binding_heads[bucket]);
+        (*value_10) = e->binding_indexed;
+        int32_t* value_11 = &(e->binding_indexed);
+        (*value_11) = (int32_t)((uint32_t)((*value_11)) + 1u);
+    }
+}
+
+void
+compiler_c_emit_value_LocalBindingsFree(Emitter* e)
+{
+    zir_foreign_compiler_c_emit_value__free((void*)(e->binding_heads));
+    int32_t** value_0 = &(e->binding_heads);
+    (*value_0) = (void *)0;
+}
+
 void
 zir_emit_local_binding(Emitter* e, uint8_t* name, uint8_t* out)
 {
@@ -2359,19 +2419,16 @@ zir_emit_local_binding(Emitter* e, uint8_t* name, uint8_t* out)
         return;
     }
     bool collision = e->inline_depth != 0;
-    {
-        int32_t range_first_5 = 0;
-        int32_t range_last_5 = (int32_t)((uint32_t)(e->local_count) - 1u);
-        int32_t i = range_first_5;
-        if (i <= range_last_5) for (;;) {
-            if (zir_foreign_compiler_c_emit_value__strcmp(&(((e->locals[i]).binding)[0]), out) == 0) {
+    if (!collision) {
+        compiler_c_emit_value_LocalBindingsSync(e);
+        uint32_t value_0 = compiler_c_emit_value_LocalBindingHash(out);
+        int32_t j = e->binding_heads[((uint32_t)((uint32_t)value_0 & (uint32_t)(e->binding_mask)))];
+        while (j >= 0) {
+            if (zir_foreign_compiler_c_emit_value__strcmp(&(((e->locals[j]).binding)[0]), out) == 0) {
                 collision = true;
                 break;
             }
-            if (i == range_last_5) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
+            j = (e->locals[j]).binding_previous;
         }
     }
     if (collision) {
@@ -2383,6 +2440,9 @@ void
 zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* binding)
 {
     (void)sizeof("ziran.c.export-root");
+    if (e->binding_heads != ((void *)0)) {
+        compiler_c_emit_value_LocalBindingsSync(e);
+    }
     Local* local = &(e->locals[e->local_count]);
     int32_t* value_0 = &(e->local_count);
     (*value_0) = (int32_t)((uint32_t)((*value_0)) + 1u);
@@ -2468,15 +2528,17 @@ void
 zir_emit_leave_block_locals(Emitter* e, int32_t saved)
 {
     (void)sizeof("ziran.c.export-root");
-    int32_t i = 0;
-    while (i < saved && i < e->local_count) {
-        if ((e->locals[i]).shadow_depth == e->depth) {
-            uint8_t* value_0 = &(((e->locals[i]).drop_alias)[0]);
-            (*value_0) = 0;
-            int32_t* value_1 = &((e->locals[i]).shadow_depth);
-            (*value_1) = 0;
+    if (((ZirTarget)(e->target)) != ((ZirTarget)(0)) || e->depth == 0) {
+        int32_t i = 0;
+        while (i < saved && i < e->local_count) {
+            if ((e->locals[i]).shadow_depth == e->depth) {
+                uint8_t* value_0 = &(((e->locals[i]).drop_alias)[0]);
+                (*value_0) = 0;
+                int32_t* value_1 = &((e->locals[i]).shadow_depth);
+                (*value_1) = 0;
+            }
+            i = (int32_t)((uint32_t)i + 1u);
         }
-        i = (int32_t)((uint32_t)i + 1u);
     }
     int32_t* value_2 = &(e->local_count);
     (*value_2) = saved;

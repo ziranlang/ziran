@@ -25,6 +25,8 @@ type moduleOutput struct {
 	injected bool         `json:"-"`
 	text     string
 	imports  []importPosition
+	bootLine int
+	bootByte int
 }
 
 type importPosition struct {
@@ -212,12 +214,13 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		// staging it there would fail the shared module check.
 		files = userFiles
 	}
+	plan := planModules(ctx, program, files, paths)
 	var bridges map[*ast.Node]bool
 	var importedBindings map[*ast.Node]*ast.Node
 	var closureFiles map[tspath.RootedFilePath]bool
 	if !nativeText {
 		var err error
-		closureFiles, importedBindings, bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName)
+		closureFiles, importedBindings, bridges, err = discoverClosureBridges(ctx, program, files, rewrites, globals, managed, entryModule, entryName, plan.cycleReachable)
 		if err != nil {
 			return nil, err
 		}
@@ -227,8 +230,9 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
 	projectRecords := make(map[*ast.Node]string)
-	plan := moduleRuns(ctx, program, files, paths, closureFiles, nativeText)
+	plan.closures = closureFiles
 	plan.bindings = importedBindings
+	plan.orderModules(files, nativeText)
 	if len(entries) == 1 {
 		for node := range exceptionsFor(program).entries {
 			file := ast.GetSourceFileOfNode(node)
@@ -273,6 +277,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		}
 		outputs = append(outputs, converted[file.FileName()])
 	}
+	plan.addDiagnostics(outputs, exceptionsFor(program), rewrites)
 	return outputs, nil
 }
 
@@ -286,6 +291,12 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
 		globals: globals, nativeText: nativeText, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration), stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
 		entryModule: entryModule, entryName: entryName, core: coreState{plan: plan},
+	}
+	if nativeText && plan.cycleReachable[file.FileName()] {
+		l.checkNativeCycle()
+		if l.err != nil {
+			return moduleOutput{}, l.err
+		}
 	}
 	if !nativeText {
 		l.closureValues = plan.closures[file.FileName()]
@@ -394,6 +405,10 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		}
 		for index := range output.imports {
 			output.imports[index].generatedLine += len(lines)
+		}
+		if output.bootLine != 0 {
+			output.bootLine += len(lines)
+			output.bootByte += prefix.Len()
 		}
 		output.Lines = append(lines, output.Lines...)
 		output.text = prefix.String() + l.text.String()

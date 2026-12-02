@@ -36,8 +36,15 @@ export function Answer(): number { return 42; }
 TS
 map=$work/profile.tsv
 std=${ZIRAN_STD:-$repo/std}
-printf 'P\troot\t%s\nP\tstd\t%s\nP\tkit\t%s\nM\tstd\toption\t%s\nD\troot\tkit/tsx/button\tkit\tbutton_view\nM\tkit\tbutton_view\t%s\n' \
-    "$work/app" "$std" "$work/dependency" "$std/option.zi" "$work/dependency/button_view.tsx" > "$map"
+{
+    printf "P\troot\t%s\nP\tstd\t%s\nP\tkit\t%s\n" "$work/app" "$std" "$work/dependency"
+    for module in "$std"/*.zi; do
+        name=${module##*/}
+        name=${name%.zi}
+        printf "M\tstd\t%s\t%s\n" "$name" "$module"
+    done
+    printf "D\troot\tkit/tsx/button\tkit\tbutton_view\nM\tkit\tbutton_view\t%s\n" "$work/dependency/button_view.tsx"
+} > "$map"
 relative=${map#"$repo/"}
 "$ziran" bundle --package-map "$relative" --root "$work/app" --entry main:main \
     -o "$work/mapped.zx" "$work/app/main.zi"

@@ -55,6 +55,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.unsupported(node, "meta_property")
 	case ast.KindIdentifier:
+		if emitted, ok := l.lowerPreludeRead(node); ok {
+			return emitted
+		}
 		switch l.contractName(node) {
 		case "nativeDefined", "nativeTarget", "nativeOS":
 			return l.fail(node, "contract.condition", "use the compile-time contract in an if condition")
@@ -137,6 +140,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.unsupported(node, "type_assertion")
 	case ast.KindPropertyAccessExpression:
+		if emitted, ok := l.lowerPreludeRead(node); ok {
+			return emitted
+		}
 		if l.classMember(node) {
 			value := l.classMemberReference(node).callee
 			if keepTag {
@@ -497,6 +503,9 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	if l.arrayMember(call.Expression) && call.Expression.Kind == ast.KindPropertyAccessExpression {
 		return l.arrayBuiltinCall(node, keepTag)
 	}
+	if text, ok := l.stringCharCodeAtCall(node); ok {
+		return text
+	}
 	if call.Expression.Kind == ast.KindSuperKeyword {
 		return l.classSuperCall(node)
 	}
@@ -513,7 +522,7 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	castType := ""
 	if l.isNative(call.Expression) && nativeScalar(call.Expression.Text()) {
 		castType = call.Expression.Text()
-	} else if call.Expression.Kind == ast.KindIdentifier && call.Expression.Text() == "Number" && l.synthetic(call.Expression) {
+	} else if call.Expression.Kind == ast.KindIdentifier && call.Expression.Text() == "Number" && (l.synthetic(call.Expression) || preludeBundled(l.check, l.check.GetSymbolAtLocation(call.Expression))) {
 		castType = "float64"
 	}
 	if castType != "" {
@@ -538,6 +547,9 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 		if l.functionValueType(l.check.GetTypeAtLocation(call.Expression)) || l.closureCalleeIsClosure(call.Expression) {
 			return l.closureCall(node, l.closureDispatchReference(call.Expression), keepTag)
 		}
+	}
+	if emitted, ok := l.lowerPreludeCall(node); ok {
+		return emitted
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {
 		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
@@ -579,6 +591,19 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	if l.managed != nil && decl != nil && decl.Kind == ast.KindFunctionDeclaration &&
 		!ast.GetSourceFileOfNode(decl).IsDeclarationFile {
 		return l.managedCall(node, call.Expression, decl, args)
+	}
+	if !l.nativeText && call.Expression.Kind == ast.KindIdentifier && (l.closureValues || l.managed != nil || l.plainContext) {
+		switch call.Expression.Text() {
+		case "BuilderFinish", "TextView":
+			context := "__ts_execution"
+			makeString := "__ts_closures.MakeString"
+			if l.closureValues {
+				makeString = l.closuresOperation("MakeString")
+			} else if l.managed == nil {
+				context = "EnsureRealm()"
+			}
+			return l.scalarOperation("StringRef") + "(" + makeString + "(" + context + ", " + call.Expression.Text() + "(" + strings.Join(args, ", ") + ")))"
+		}
 	}
 	if l.isNative(call.Expression) {
 		switch call.Expression.Text() {

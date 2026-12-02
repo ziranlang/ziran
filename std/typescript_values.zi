@@ -146,6 +146,16 @@ StringLengthValue :: (value: Value) -> Value {
     return Undefined()
 }
 
+StringCharCodeAt :: (receiver: Value, index: Value) -> Value {
+    if receiver.tag != .String { return Undefined() }
+    if index.tag != .Number { return Undefined() }
+    data := StringRef(receiver)
+    if !(index.number >= 0.0 && index.number < cast(float64)data.length) { return Number(Math.NotANumber()) }
+    at := cast(s64)index.number
+    if cast(float64)at != index.number { return Number(Math.NotANumber()) }
+    return Number(cast(float64)data.units[at])
+}
+
 StringIndex :: (receiver: Value, key: Value, characters: *StringData, count: s64) -> Value {
     if receiver.tag != .String { return Undefined() }
     text := StringRef(receiver)

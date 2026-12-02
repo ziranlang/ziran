@@ -9,15 +9,27 @@ import (
 )
 
 type stringAccess struct {
-	receiver *ast.Node
-	key      *ast.Node
-	optional bool
-	managed  managedAccess
+	receiver    *ast.Node
+	key         *ast.Node
+	optional    bool
+	nativeCount bool
+	managed     managedAccess
 }
 
 func (l *lowerer) stringAccess(node *ast.Node) stringAccess {
 	if l.nativeText {
-		return stringAccess{}
+		if node.Kind != ast.KindPropertyAccessExpression {
+			return stringAccess{}
+		}
+		property := node.AsPropertyAccessExpression()
+		if property.Name().Text() != "length" {
+			return stringAccess{}
+		}
+		kinds := scalarKinds(l.check.GetTypeAtLocation(property.Expression))
+		if kinds&scalarString == 0 || kinds & ^(scalarString|scalarNull|scalarUndefined) != 0 {
+			return stringAccess{}
+		}
+		return stringAccess{receiver: property.Expression, nativeCount: true}
 	}
 	var access stringAccess
 	switch node.Kind {
@@ -77,6 +89,9 @@ func (l *lowerer) stringIndexKey(node *ast.Node) bool {
 }
 
 func (l *lowerer) lowerStringAccess(node *ast.Node, access stringAccess, keepTag bool) string {
+	if access.nativeCount {
+		return "cast(float64)(" + l.expression(access.receiver) + ".count)"
+	}
 	var value string
 	switch {
 	case access.optional:
@@ -105,6 +120,35 @@ func (l *lowerer) stringAccessProjection(node *ast.Node, access stringAccess, va
 		return l.fail(node, "optional.string_index_value", "retain the string index result as a string-or-undefined value or handle its missing case")
 	}
 	return l.scalarProjection(node, value)
+}
+
+func (l *lowerer) stringCharCodeAtCall(node *ast.Node) (string, bool) {
+	call := node.AsCallExpression()
+	if call.Expression.Kind != ast.KindPropertyAccessExpression {
+		return "", false
+	}
+	property := call.Expression.AsPropertyAccessExpression()
+	if property.Name().Text() != "charCodeAt" {
+		return "", false
+	}
+	receiver := property.Expression
+	kinds := scalarKinds(l.check.GetTypeAtLocation(receiver))
+	if kinds&scalarString == 0 || kinds & ^(scalarString|scalarNull|scalarUndefined) != 0 {
+		return "", false
+	}
+	arguments := call.Arguments.Nodes
+	if len(arguments) != 1 {
+		return l.fail(node, "string.char_code_at_arity", "charCodeAt requires one index argument"), true
+	}
+	if l.nativeText {
+		index := l.expression(arguments[0])
+		if scalarKinds(l.check.GetTypeAtLocation(arguments[0])) == scalarNumber {
+			index = "cast(s64)(" + index + ")"
+		}
+		return "cast(float64)(" + l.expression(receiver) + "[" + index + "])", true
+	}
+	value := l.scalarOperation("StringCharCodeAt") + "(" + l.scalarValue(receiver) + ", " + l.scalarValue(arguments[0]) + ")"
+	return l.scalarProjection(node, value), true
 }
 
 func (l *lowerer) stringMemberValue(node *ast.Node, receiver string, key *ast.Node) string {

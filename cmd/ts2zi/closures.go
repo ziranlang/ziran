@@ -1343,6 +1343,46 @@ func (l *lowerer) emitClosureModulePrelude() {
 	l.closureLine("}")
 }
 
+func (l *lowerer) emitPlainContextPrelude() {
+	l.closureLine("#scope_module")
+	l.closureLine("__ts_session: __ts_closures.RealmSession;")
+	l.closureLine("__ts_realm_ready: bool = false;")
+	l.closureLine("")
+	l.closureLine("#scope_file")
+	l.closureLine("EnsureRealm :: () -> *__ts_values.Context {")
+	l.closureLine("    if __ts_realm_ready { return *__ts_session.context }")
+	l.closureLine("    if !__ts_closures.BeginRealm(*__ts_session) {")
+	l.closureLine("        print(\"execution init failed\\n\")")
+	l.closureLine("        return *__ts_session.context")
+	l.closureLine("    }")
+	l.closureLine("    __ts_realm_ready = true")
+	l.closureLine("    return *__ts_session.context")
+	l.closureLine("}")
+}
+
+func fileNeedsPlainContext(file *ast.SourceFile) bool {
+	found := false
+	var scan func(*ast.Node) bool
+	scan = func(node *ast.Node) bool {
+		if found {
+			return true
+		}
+		if node.Kind == ast.KindCallExpression {
+			callee := node.AsCallExpression().Expression
+			if callee != nil && callee.Kind == ast.KindIdentifier {
+				switch callee.Text() {
+				case "BuilderFinish", "TextView":
+					found = true
+					return true
+				}
+			}
+		}
+		return node.ForEachChild(scan)
+	}
+	scan(file.AsNode())
+	return found
+}
+
 func (l *lowerer) emitClosureDeclarations() {
 	span := l.span(l.file.AsNode())
 	for _, plan := range l.closureEnvPlans {

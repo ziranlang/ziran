@@ -535,9 +535,9 @@ Types :: (gc: *GoContext) -> *GoStrconvTypes {
     types.stringType.equal = GoEqualString
     types.stringType.hash = GoHashString
     GoTypeRegister(gc, *types.stringType)
-    types.numFields[0] = .{name = "Func", type = *types.stringType, offset = functionOffset}
-    types.numFields[1] = .{name = "Num", type = *types.stringType, offset = numberOffset}
-    types.numFields[2] = .{name = "Err", type = GoErrorType(gc), offset = errOffset}
+    types.numFields[0] = .{name = "Func", type = *types.stringType, offset = functionOffset, exported = true}
+    types.numFields[1] = .{name = "Num", type = *types.stringType, offset = numberOffset, exported = true}
+    types.numFields[2] = .{name = "Err", type = GoErrorType(gc), offset = errOffset, exported = true}
     types.numError.key = "strconv.NumError"
     types.numError.name = "strconv.NumError"
     types.numError.kind = .Struct

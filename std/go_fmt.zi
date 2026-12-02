@@ -1185,8 +1185,8 @@ FmtTypes :: (gc: *GoContext) -> *GoFmtTypes {
     types.errorSlice.elem = GoErrorType(gc)
 
 
-    types.wrapErrorFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapProbe.msg, wrapBase)}
-    types.wrapErrorFields[1] = .{name = "err", type = GoErrorType(gc), offset = OffsetOf(cast(*void)*wrapProbe.err, wrapBase)}
+    types.wrapErrorFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapProbe.msg, wrapBase), packagePath = "fmt"}
+    types.wrapErrorFields[1] = .{name = "err", type = GoErrorType(gc), offset = OffsetOf(cast(*void)*wrapProbe.err, wrapBase), packagePath = "fmt"}
     Describe(*types.wrapError, "fmt.wrapError", .Struct, cast(s64)size_of(WrapError), types.wrapLayout)
     types.wrapError.equal = WrapErrorEqual
     types.wrapError.hash = WrapErrorHash
@@ -1197,8 +1197,8 @@ FmtTypes :: (gc: *GoContext) -> *GoFmtTypes {
     (cast(*UnwrapThunk)*types.wrapErrorMethods[1].code).* = WrapErrorUnwrap
     PointerTo(*types.wrapErrorPointer, "*fmt.wrapError", *types.wrapError, types.wrapErrorMethods[:])
 
-    types.wrapErrorsFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapsProbe.msg, wrapsBase)}
-    types.wrapErrorsFields[1] = .{name = "errs", type = *types.errorSlice, offset = OffsetOf(cast(*void)*wrapsProbe.errs, wrapsBase)}
+    types.wrapErrorsFields[0] = .{name = "msg", type = *types.stringType, offset = OffsetOf(cast(*void)*wrapsProbe.msg, wrapsBase), packagePath = "fmt"}
+    types.wrapErrorsFields[1] = .{name = "errs", type = *types.errorSlice, offset = OffsetOf(cast(*void)*wrapsProbe.errs, wrapsBase), packagePath = "fmt"}
     Describe(*types.wrapErrors, "fmt.wrapErrors", .Struct, cast(s64)size_of(WrapErrors), types.wrapsLayout)
     types.wrapErrors.fields = types.wrapErrorsFields[:]
     types.wrapErrorsMethods[0] = .{name = "Error", signature = "func() string"}

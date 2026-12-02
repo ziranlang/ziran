@@ -107,6 +107,10 @@ GoField :: struct {
     name: string
     type: *GoType
     offset: s64
+    exported: bool
+    embedded: bool
+    packagePath: string
+    tag: string
 }
 
 GoType :: struct {

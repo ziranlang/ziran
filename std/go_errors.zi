@@ -96,7 +96,7 @@ Types :: (gc: *GoContext) -> *GoErrorTypes {
     types.stringType.equal = GoEqualString
     types.stringType.hash = GoHashString
     GoTypeRegister(gc, *types.stringType)
-    types.errorStringFields[0] = .{name = "s", type = *types.stringType, offset = 0}
+    types.errorStringFields[0] = .{name = "s", type = *types.stringType, offset = 0, packagePath = "errors"}
     types.errorString.key = "errors.errorString"
     types.errorString.name = "errors.errorString"
     types.errorString.kind = .Struct
@@ -128,7 +128,7 @@ Types :: (gc: *GoContext) -> *GoErrorTypes {
     types.errorSlice.elem = GoErrorType(gc)
     GoTypeRegister(gc, *types.errorSlice)
 
-    types.joinFields[0] = .{name = "errs", type = *types.errorSlice, offset = 0}
+    types.joinFields[0] = .{name = "errs", type = *types.errorSlice, offset = 0, packagePath = "errors"}
     types.joinError.key = "errors.joinError"
     types.joinError.name = "errors.joinError"
     types.joinError.kind = .Struct

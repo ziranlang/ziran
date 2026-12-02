@@ -126,7 +126,11 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 	if u, ok := t.Underlying().(*types.Struct); ok && u.NumFields() > 0 {
 		for i, child := range d.fields {
 			f := u.Field(i)
-			fmt.Fprintf(&b, " execution.%s_fields[%d]=.{name=%s,type=%s,offset=cast(s64)(cast(usize)*probe.%s-cast(usize)*probe)}\n", d.name, i, quote(f.Name()), c.managedDescriptor(child, "execution"), c.field(f))
+			packagePath := ""
+			if !f.Exported() && f.Pkg() != nil {
+				packagePath = f.Pkg().Path()
+			}
+			fmt.Fprintf(&b, " execution.%s_fields[%d]=.{name=%s,type=%s,offset=cast(s64)(cast(usize)*probe.%s-cast(usize)*probe),exported=%t,embedded=%t,packagePath=%s,tag=%s}\n", d.name, i, quote(f.Name()), c.managedDescriptor(child, "execution"), c.field(f), f.Exported(), f.Embedded(), quote(packagePath), quote(u.Tag(i)))
 		}
 		fmt.Fprintf(&b, " descriptor.fields=execution.%s_fields[:]\n", d.name)
 	}

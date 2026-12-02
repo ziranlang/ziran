@@ -443,16 +443,16 @@ DirectoryMetadata :: struct {
         // directly on older API levels, retaining atomic no-replace semantics.
         RenameSystemCall :: (number: isize, old_directory: isize, source: *u8,
             new_directory: isize, destination: *u8, flags: usize) -> isize #foreign libc "syscall";
-        #if #defined(__aarch64__) {
+        #if CPU == .ARM64 || #defined(__aarch64__) {
             RenameAt2Number :: 276;
         }
-        #if #defined(__arm__) {
+        #if CPU == .ARMV7 || #defined(__arm__) {
             RenameAt2Number :: 382;
         }
         #if #defined(__i386__) {
             RenameAt2Number :: 353;
         }
-        #if #defined(__x86_64__) {
+        #if CPU == .X64 || #defined(__x86_64__) {
             RenameAt2Number :: 316;
         }
     }

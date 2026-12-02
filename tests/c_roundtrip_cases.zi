@@ -842,6 +842,34 @@ int main(void) {
 }
 C
         },
+        .{name = "record_loops", code = 42, cgo = true, pipeline = true, handwritten = #string C
+typedef int ii;
+typedef struct { int x; int y; } point;
+typedef struct { unsigned char *at; } cursor;
+typedef struct { union { ii s[25]; unsigned char x[100]; } u; unsigned count; } digest;
+const point table[] = { { .y = 4, .x = 5 }, { 3, 1 } };
+const point *table_at(int index) { return &(table[index]); }
+int main(void) {
+    unsigned char text[] = "abcdef";
+    cursor c;
+    cursor *pc = &c;
+    pc->at = &text[1];
+    pc->at += 2;
+    digest d;
+    d.count = 15;
+    for (int i = 0; i < 25; i++) d.u.s[0] = 0;
+    if (d.u.s[0] != 0 || d.u.x[0] != 0) return 1;
+    for (int i = 0; i < 6; i++) {
+        d.u.s[i] = 4;
+        d.u.s[i] = 1 + d.u.s[i];
+    }
+    const point *first = table_at(0);
+    const point *second = table_at(1);
+    int letters = *pc->at - 'a';
+    return d.u.s[5] + first->x + first->y + second->x + second->y + letters + 21;
+}
+C
+        },
         .{name = "file_stream", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", handwritten = #string C
 #include <stdio.h>
 int main(void) {

@@ -88,7 +88,7 @@ CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_
     }
     if global && CReadOnlyType(spelling) {
         if CConstantArray(c, node, type_name) { return }
-        if storage != "static" || c.generated {
+        if c.generated {
             CFail(c, node, "c2zi.variable.read-only-linkage", name)
             return
         }
@@ -516,7 +516,7 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             integral := CIsInteger(left_type) && CIsInteger(computed)
             floating := (left_type == "float32" || left_type == "float64") && (computed == "float32" || computed == "float64")
             if TextHasPrefix(left_type, "*") {
-                if CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr" && (op == "+=" || op == "-=") {
+                if !CEffect(c, left) && (op == "+=" || op == "-=") {
                     amount, amount_ok := CPointerConstant(c, right)
                     if amount_ok {
                         CIndent(c)

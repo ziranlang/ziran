@@ -12,6 +12,11 @@ import (
 )
 
 func (c *converter) expr(exp ast.Expr) string {
+	if exp != nil {
+		if text, ok := c.managedJSONValue(exp); ok {
+			return text
+		}
+	}
 	if exp == nil {
 		return ""
 	}
@@ -437,6 +442,12 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.managedJSONBytesConversion(e); ok {
+		return text
+	}
+	if text, ok := c.managedJSONCall(e); ok {
+		return text
+	}
 	if text, ok := c.managedOnceCall(e); ok {
 		return text
 	}
@@ -897,6 +908,9 @@ func (c *converter) exprAs(exp ast.Expr, expected types.Type) string {
 }
 
 func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected types.Type) string {
+	if text, ok := c.managedJSONCall(e); ok {
+		return text
+	}
 	if text, ok := c.nativeSlicesCall(e, pkg, symbol); ok {
 		return text
 	}
@@ -936,6 +950,12 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 }
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	if text, ok := c.managedJSONCall(e); ok {
+		if attrs != "" {
+			return c.fail(e, "native JSON v2: deferred coder calls require checked defer lowering")
+		}
+		return "unused " + text
+	}
 	if text, ok := c.managedOnceCall(e); ok {
 		if attrs != "" {
 			return c.fail(e, "deferred Go Once call requires checked defer lowering")

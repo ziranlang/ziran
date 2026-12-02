@@ -11,6 +11,21 @@ func (c *converter) managedConvert(exp ast.Expr, expected types.Type) (string, b
 	if c.managed == nil || expected == nil {
 		return "", false
 	}
+	if managedJSONType(expected) == "*GoJsonOptions" {
+		actual := c.info.TypeOf(exp)
+		if actual == types.Typ[types.UntypedNil] {
+			return "null", true
+		}
+		if types.Identical(actual, expected) {
+			return c.managedRoot(c.expr(exp), expected), true
+		}
+		return c.fail(exp, "native JSON v2: Options construction requires checked native option constructors"), true
+	}
+	if managedJSONType(c.info.TypeOf(exp)) == "*GoJsonOptions" {
+		if _, ok := expected.Underlying().(*types.Interface); ok {
+			return c.fail(exp, "native JSON v2: boxing opaque Options into another interface requires checked concrete option identity"), true
+		}
+	}
 	if !c.active.generated && nativeSliceType(expected) != nil {
 		actual := c.info.TypeOf(exp)
 		if actual == types.Typ[types.UntypedNil] {
@@ -103,6 +118,14 @@ func (c *converter) managedEquality(e *ast.BinaryExpr) (string, bool) {
 		if _, ok := expected.Underlying().(*types.Interface); !ok {
 			return "", false
 		}
+	}
+	if managedJSONType(expected) == "*GoJsonOptions" {
+		leftNil := c.info.TypeOf(e.X) == types.Typ[types.UntypedNil]
+		rightNil := c.info.TypeOf(e.Y) == types.Typ[types.UntypedNil]
+		if !leftNil && !rightNil {
+			return c.fail(e, "native JSON v2: comparing non-nil Options requires checked concrete option identity"), true
+		}
+		return "(" + c.exprAs(e.X, expected) + " " + e.Op.String() + " " + c.exprAs(e.Y, expected) + ")", true
 	}
 	inter := expected.Underlying().(*types.Interface)
 	left, right := c.exprAs(e.X, expected), c.exprAs(e.Y, expected)

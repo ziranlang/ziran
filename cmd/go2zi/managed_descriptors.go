@@ -89,6 +89,9 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 		d.hash = c.fresh("GoManagedHash_")
 	}
 	d.methods = managedMethodSet(t)
+	if managedJSONRawValue(t) {
+		d.methods = nil
+	}
 	c.managed.types = append(c.managed.types, d)
 	switch u := t.Underlying().(type) {
 	case *types.Struct:
@@ -100,6 +103,9 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 		d.length = u.Len()
 	case *types.Slice:
 		d.elem = c.managedType(u.Elem(), node)
+	}
+	if c.managed.json && managedJSONNeedsPointer(t) {
+		d.jsonPointer = c.managedType(types.NewPointer(t), node)
 	}
 	c.managed.types[index] = d
 	if c.err != nil {
@@ -136,6 +142,9 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 	}
 	if d.equal != "" {
 		fmt.Fprintf(&b, " descriptor.equal=%s\n descriptor.hash=%s\n", d.equal, d.hash)
+	}
+	if d.jsonPointer != "" {
+		fmt.Fprintf(&b, " descriptor.jsonPointer=%s\n", c.managedDescriptor(d.jsonPointer, "execution"))
 	}
 	c.managedFillMethods(&b, d, node)
 	fmt.Fprintf(&b, " GoTypeRegister(gc,descriptor)\n execution.%s_state=2\n return descriptor\n}\n", d.name)

@@ -9,6 +9,7 @@ import (
 )
 
 type managedConversion struct {
+	json      bool
 	cells     map[types.Object]bool
 	functions []managedFunctionType
 	results   []managedResultType
@@ -19,6 +20,7 @@ type managedConversion struct {
 	panics    map[*module]string
 }
 type managedType struct {
+	jsonPointer                   string
 	typ                           types.Type
 	name, base, kind, equal, hash string
 	elem                          string
@@ -68,7 +70,7 @@ func (c *converter) discoverManaged() {
 			}
 			if exp, ok := n.(ast.Expr); ok {
 				if t := c.info.TypeOf(exp); t != nil {
-					if managedBuilderType(t) || managedOnceType(t) || nativeMapType(t) != nil {
+					if managedJSONType(t) != "" || managedBuilderType(t) || managedOnceType(t) || nativeMapType(t) != nil {
 						c.managed = &managedConversion{}
 					}
 					if _, ok := t.Underlying().(*types.Interface); ok {
@@ -89,7 +91,7 @@ func (c *converter) discoverManaged() {
 				c.managed = &managedConversion{}
 			}
 			pkg, name := c.foreignSymbol(call.Fun)
-			if managedSortSymbol(pkg, name) || managedUTF8Symbol(pkg, name) || pkg == "sync" && name == "OnceValue" {
+			if jsonPackage(pkg) || managedSortSymbol(pkg, name) || managedUTF8Symbol(pkg, name) || pkg == "sync" && name == "OnceValue" {
 				c.managed = &managedConversion{}
 			}
 			if pkg == "fmt" && (name == "Sprintf" || name == "Sprint" || name == "Sprintln" || name == "Errorf") || pkg == "errors" && name == "New" {
@@ -100,6 +102,16 @@ func (c *converter) discoverManaged() {
 	}
 	if c.nativeSlicesNeedManaged() || c.nativeNeedsStartup() {
 		c.managed = &managedConversion{}
+	}
+
+	if c.managed != nil {
+		for _, file := range c.files {
+			for _, imp := range file.Imports {
+				if jsonPackage(strings.Trim(imp.Path.Value, "\"")) {
+					c.managed.json = true
+				}
+			}
+		}
 	}
 	if c.managed != nil && c.entry != nil {
 		b := c.bindings[c.entry]
@@ -120,6 +132,9 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 		if types.Identical(d.typ, t) {
 			return d.name
 		}
+	}
+	if managedJSONType(t) != "" {
+		return c.managedJSONDescriptor(t, node)
 	}
 	switch u := t.Underlying().(type) {
 	case *types.Map:
@@ -193,10 +208,22 @@ func (c *converter) managedType(t types.Type, node ast.Node) string {
 		d.owner = c.active
 		d.init = c.fresh("GoManagedDescribe_")
 	}
+	index := len(c.managed.types)
 	c.managed.types = append(c.managed.types, d)
+	if c.managed.json && managedJSONNeedsPointer(t) {
+		if d.init == "" {
+			d.owner = c.active
+			d.init = c.fresh("GoManagedDescribe_")
+		}
+		d.jsonPointer = c.managedType(types.NewPointer(t), node)
+		c.managed.types[index] = d
+	}
 	if d.init != "" {
 		var b strings.Builder
 		fmt.Fprintf(&b, "%s :: (execution: *GoManagedExecution) -> *GoType {\n if execution.%s_state != 0 {return *execution.%s}\n execution.%s_state=1\n", d.init, d.name, d.name, d.name)
+		if d.jsonPointer != "" {
+			fmt.Fprintf(&b, " execution.%s.jsonPointer=%s\n", d.name, c.managedDescriptor(d.jsonPointer, "execution"))
+		}
 		c.managedFillMethods(&b, d, node)
 		fmt.Fprintf(&b, " execution.%s_state=2\n return *execution.%s\n}\n", d.name, d.name)
 		c.active.externs = append(c.active.externs, b.String())

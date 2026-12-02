@@ -988,6 +988,14 @@ func nativeZeroStruct(t types.Type) bool {
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
 	if c.managed != nil && !c.active.generated {
+		if n, ok := types.Unalias(c.info.TypeOf(e)).(*types.Named); ok && n.Obj().Pkg() != nil && jsonPackage(n.Obj().Pkg().Path()) {
+			return c.typename(c.info.TypeOf(e), e)
+		}
+	}
+	if c.managed != nil && !c.active.generated && managedJSONType(c.info.TypeOf(e)) != "" {
+		return c.typename(c.info.TypeOf(e), e)
+	}
+	if c.managed != nil && !c.active.generated {
 		if slice := nativeSliceType(c.info.TypeOf(e)); slice != nil {
 			return "GoNativeSlice(" + c.typename(slice.Elem(), e) + ")"
 		}
@@ -1077,6 +1085,21 @@ func intValue(c *converter, exp ast.Expr) (int64, bool) {
 }
 
 func (c *converter) typename(t types.Type, node ast.Node) string {
+	if c.managed != nil && !c.active.generated {
+		if n, ok := types.Unalias(t).(*types.Named); ok && n.Obj().Pkg() != nil && jsonPackage(n.Obj().Pkg().Path()) && managedJSONType(t) == "" {
+			supported := n.Obj().Pkg().Path() == "encoding/json/jsontext" && (n.Obj().Name() == "Value" || n.Obj().Name() == "Kind")
+			supported = supported || n.Obj().Pkg().Path() == "encoding/json/v2" && (n.Obj().Name() == "MarshalerTo" || n.Obj().Name() == "UnmarshalerFrom")
+			if !supported {
+				return c.fail(node, "native JSON v2: %s.%s has no checked native representation (typed JSON errors and custom marshaler registries are unsupported)", n.Obj().Pkg().Path(), n.Obj().Name())
+			}
+		}
+	}
+	if c.managed != nil && !c.active.generated {
+		if base := managedJSONType(t); base != "" {
+			c.active.stdlib["go_json_text"] = true
+			return base
+		}
+	}
 	if !c.active.generated && nativeZeroStruct(t) {
 		return "[0]u8"
 	}

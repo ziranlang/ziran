@@ -93,8 +93,95 @@ make no comparator calls.</p>
 converted payload offset, type, exported/embedded flags, unexported declaring
 package path and raw tag bytes in declaration order. Exported fields have an
 empty package path. The metadata preserves struct payload layout and existing
-field consumers; it does not flatten embedding or resolve JSON field names.
-JSONv2 codecs and field resolution remain separate work.</p>
+field consumers. Native JSONv2 field resolution consumes this metadata without
+flattening the physical record layout.</p>
+<p>Native Go <code>encoding/json/v2</code> and <code>encoding/json/jsontext</code> calls use checked
+native adapters and <code>std/go_json_fields</code>, <code>std/go_json_text</code> and
+<code>std/go_json_codec</code>. Enable these experimental Go packages when loading input:
+<code>GOEXPERIMENT=jsonv2 build/bin/go2zi -entry Main -std std -o OUTPUT INPUT</code>.
+The converted program runs through the native runtime on C, instruction-engine
+ZX, native ZX, Wasm and exported Go targets. It does not require a Go JSON
+codec at execution time. A caller-owned managed execution remains required;
+ordinary library exports keep the <code>go2zi.managed_export</code> boundary.</p>
+<p>The supported surface includes <code>Marshal</code>, <code>MarshalWrite</code>, <code>MarshalEncode</code>,
+<code>Unmarshal</code>, <code>UnmarshalRead</code>, <code>UnmarshalDecode</code>, <code>JoinOptions</code>, <code>Deterministic</code>,
+<code>AllowInvalidUTF8</code>, <code>AllowDuplicateNames</code>, <code>WithIndent</code> and <code>WithIndentPrefix</code>.
+Options compose left to right, including nil and expanded option slices.
+<code>jsontext.NewEncoder</code>/<code>NewDecoder</code>, <code>WriteToken</code>/<code>WriteValue</code>,
+<code>ReadToken</code>/<code>ReadValue</code>/<code>SkipValue</code>/<code>PeekKind</code>, <code>Value.Kind</code>, token constants,
+<code>String</code>/<code>Bool</code> token constructors, token <code>Kind</code>/<code>String</code>/<code>Bool</code>/<code>Clone</code> and
+<code>Kind.String</code> use native values. Borrowed string/number tokens are invalidated
+by the next decoder operation; <code>Clone</code> preserves their contents. Reader and
+writer dispatch requires a converted implementation of the exact
+<code>Read</code>/<code>Write([]byte) (int, error)</code> method signature. Readers consume input
+incrementally, preserving split UTF-8, escapes and numbers. Writers release
+successfully flushed buffers; flush boundaries are not a Go API guarantee.</p>
+<p>Codecs cover booleans, strings, checked integer/float values, pointers, arrays,
+slices, empty interfaces and maps with checked string keys. Byte slices and
+byte arrays use base64; <code>jsontext.Value</code> carries raw JSON. Default dynamic
+values use bool, string, float64, <code>[]any</code> and <code>map[string]any</code>. Struct field
+resolution consumes checked physical metadata without changing payload
+layout: export visibility, declaration order, promoted struct fields,
+recursive embedding, shallow-field and explicit-name dominance, ambiguous
+field omission, <code>-</code>, ordinary names, <code>omitzero</code>, <code>omitempty</code>, numeric <code>string</code>,
+<code>embed</code> and <code>case:strict</code>. Unknown members are skipped under the default
+policy. Exact-signature <code>MarshalJSONTo</code>, <code>UnmarshalJSONFrom</code> and <code>IsZero</code>
+methods use checked native dispatch, including pointer method sets; a custom
+codec must produce or consume exactly one complete value. Byte results,
+options, tokens, coders, errors and decoded graphs remain in their managed
+execution's traced storage.</p>
+<p>Remaining JSON boundaries are explicit:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Current result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Other options, registries, generic callbacks, coder/token/value methods, JSON function or method values, promoted coder methods and method expressions</td>
+<td>Conversion diagnostic.</td>
+</tr>
+<tr>
+<td>Typed JSON errors and coder internals as JSON values</td>
+<td>Unsupported native representation or codec error; semantic/syntax errors currently use ordinary native errors, without Go's typed wrapping, exact text, offsets or error-chain identity.</td>
+</tr>
+<tr>
+<td>Legacy <code>MarshalJSON</code>/<code>UnmarshalJSON</code>, text marshaler methods and <code>errors.ErrUnsupported</code> custom-codec fallback</td>
+<td>Conversion diagnostic; only the checked <code>To</code>/<code>From</code> custom codec contract above is admitted.</td>
+</tr>
+<tr>
+<td>Options boxed into another interface, compared against a non-nil option or used as map keys</td>
+<td>Conversion diagnostic; concrete Go option identity is not represented.</td>
+</tr>
+<tr>
+<td>Quoted/control-character tag names, other tag options (<code>case:ignore</code>, <code>format</code>, <code>unknown</code>), duplicate tag options, embedded map/raw expansion and embedded structs with custom codecs</td>
+<td>Named native field-resolution error.</td>
+</tr>
+<tr>
+<td>Named private fields, invalid private tags and allocation through nil private embedded pointers</td>
+<td>Named native field-resolution error.</td>
+</tr>
+<tr>
+<td>Non-string map keys, unsupported Go value kinds, or decoding into a nonempty interface without a concrete custom unmarshaler</td>
+<td>Named native codec error.</td>
+</tr>
+<tr>
+<td>Cycles and codec recursion exceeding 1000 levels</td>
+<td>Named native codec error; the depth boundary differs from Go.</td>
+</tr>
+<tr>
+<td>Continuing after reader/writer or codec errors, exact partial-write state, retry and reset behavior</td>
+<td>Unqualified; native coder errors are sticky and invalid I/O byte counts or nil-error short writes fail explicitly.</td>
+</tr>
+</tbody>
+</table></div>
+<p>General Go conversion boundaries still apply. Full Go standard-library and
+tsgo conversion remain unfinished. The retained roundtrip harness compares
+supported value/streaming behavior, errors-as-failure, exact token panics,
+forced collection, tsgo's JSON wrapper and conversion rejections; it does not
+claim parity for the remaining boundaries above.</p>
 <p>Native Go dependency records retain private embedded type identity when declarations are renamed. Value, pointer and alias embeddings preserve promoted fields and methods, interface dispatch, recursive type identity and declaring-package metadata across source packages.</p>
 <p>Native Go <code>new(T)</code> allocates zero-initialized, traced storage using the
 checked type layout, including imported private types, aliases, arrays,

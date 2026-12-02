@@ -9,6 +9,9 @@ import (
 )
 
 func (c *converter) managedRootWords(t types.Type) int {
+	if paths, ok := managedJSONRootPaths(t); ok {
+		return len(paths)
+	}
 	if managedOnceType(t) {
 		return 0
 	}
@@ -65,6 +68,19 @@ func (c *converter) managedRootWords(t types.Type) int {
 }
 
 func (c *converter) managedRootFields(out io.Writer, t types.Type, value, slot, execution, frame string) {
+	if paths, ok := managedJSONRootPaths(t); ok {
+		for i, path := range paths {
+			word := "cast(*void)(" + value + ")"
+			if path != "" {
+				word = "GoStringData((" + value + ")" + path + ")"
+				if !strings.HasSuffix(path, "raw") && !strings.HasSuffix(path, "indent") && !strings.HasSuffix(path, "prefix") && path != ".source" {
+					word = "cast(*void)((" + value + ")" + path + ")"
+				}
+			}
+			fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s+%d)*cast(s64)size_of(usize),%s)\n", execution, frame, slot, i, word)
+		}
+		return
+	}
 	if managedOnceType(t) {
 		return
 	}

@@ -303,6 +303,17 @@ func (l *lowerer) moduleVariables(node *ast.Node) bool {
 		case value != nil && constant && decl.Type() == nil && staticInitializer(value):
 			l.line(decl, scoped)
 			l.line(decl, l.declaredName(decl.Name())+" :: "+l.expression(value)+";")
+		case l.nativeZeroCall(value) && decl.Type() != nil:
+			l.line(decl, scoped)
+			l.uninitializedBinding(decl, true)
+		case value != nil && decl.Type() != nil && l.globals != "" && literalInitializer(value):
+			l.line(decl, scoped)
+			typ := l.typeNode(decl.Type())
+			if strings.HasPrefix(typ, "[") {
+				l.declaredArray = value
+			}
+			l.line(decl, l.declaredName(decl.Name())+": "+typ+" = "+l.valueFor(value, l.declaredType(l.check.GetSymbolOfDeclaration(decl)))+";")
+			l.declaredArray = nil
 		default:
 			l.line(decl, scoped)
 			l.uninitializedBinding(decl, true)
@@ -760,4 +771,31 @@ func (l *lowerer) callableRecord(node *ast.Node) bool {
 	}
 	l.line(node, l.declaredName(node.Name())+" :: "+l.procedureType(signature)+";")
 	return true
+}
+
+func literalInitializer(value *ast.Node) bool {
+	switch value.Kind {
+	case ast.KindParenthesizedExpression:
+		return literalInitializer(value.Expression())
+	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral,
+		ast.KindTrueKeyword, ast.KindFalseKeyword:
+		return true
+	case ast.KindPrefixUnaryExpression:
+		return value.AsPrefixUnaryExpression().Operator == ast.KindMinusToken && literalInitializer(value.AsPrefixUnaryExpression().Operand)
+	case ast.KindArrayLiteralExpression:
+		for _, element := range value.Elements() {
+			if !literalInitializer(element) {
+				return false
+			}
+		}
+		return true
+	case ast.KindObjectLiteralExpression:
+		for _, property := range value.AsObjectLiteralExpression().Properties.Nodes {
+			if property.Kind != ast.KindPropertyAssignment || !literalInitializer(property.Initializer()) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }

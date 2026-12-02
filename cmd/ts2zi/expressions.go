@@ -40,6 +40,12 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		return l.arrayLowering(node)
 	}
 	switch node.Kind {
+	case ast.KindNonNullExpression:
+		operand := node.Expression()
+		if !l.nullableStorage(l.declaredOperandType(operand)) {
+			return l.fail(node, "native.non_null", "a non-null assertion requires NativePtr, NativeNullableRef or NativeNullableProcedure storage")
+		}
+		return l.expression(operand)
 	case ast.KindClassExpression:
 		return l.classEvaluation(node)
 	case ast.KindNewExpression:
@@ -140,6 +146,10 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.unsupported(node, "type_assertion")
 	case ast.KindPropertyAccessExpression:
+		if base := node.Expression(); node.Name().Text() == "size" && base.Kind == ast.KindCallExpression &&
+			l.contractName(base.Expression()) == "typeInfo" && len(base.Arguments()) == 0 && len(base.TypeArguments()) == 1 {
+			return "size_of(" + l.typeNode(base.TypeArguments()[0]) + ")"
+		}
 		if emitted, ok := l.lowerPreludeRead(node); ok {
 			return emitted
 		}
@@ -246,7 +256,9 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 			values = append(values, l.expression(element))
 		}
 		prefix := ""
-		if element := l.nativeArrayLiteralElement(node, typ); element != nil {
+		if node == l.declaredArray && l.nativeArrayType(typ) {
+			prefix = ""
+		} else if element := l.nativeArrayLiteralElement(node, typ); element != nil {
 			prefix = l.typeNode(element)
 		} else if l.synthetic(node) {
 			if typ != nil && typ.IsTupleType() {
@@ -558,8 +570,11 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
 			return l.fail(node, "native.init_type", "nativeInit requires an explicit native record type")
 		}
+		if len(call.Arguments.Nodes) == 1 && l.inputParameter(call.Arguments.Nodes[0], call.TypeArguments.Nodes[0]) {
+			return l.expression(call.Arguments.Nodes[0])
+		}
 		if len(call.Arguments.Nodes) != 1 || call.Arguments.Nodes[0].Kind != ast.KindObjectLiteralExpression {
-			return l.fail(node, "native.init_record", "nativeInit requires one record initializer")
+			return l.fail(node, "native.init_record", "nativeInit requires one record initializer or its NativeInput parameter")
 		}
 		if l.synthetic(call.Expression) {
 			return l.recordValue(call.Arguments.Nodes[0])
@@ -572,7 +587,7 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 		}
 		return "(<<" + l.expression(node.Arguments()[0]) + ")"
 	}
-	if call.TypeArguments != nil {
+	if call.TypeArguments != nil && !(l.isNative(call.Expression) && call.Expression.Text() == "nativeRef" && len(call.TypeArguments.Nodes) == 1) {
 		return l.unsupported(node, "call_type_arguments")
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeCallerLocation" {
@@ -703,12 +718,16 @@ func (l *lowerer) recordValue(node *ast.Node) string {
 			}
 		}
 	}
+	zeroed := typ != nil && l.zeroInitializedRecord(typ)
 	for _, field := range node.AsObjectLiteralExpression().Properties.Nodes {
 		if field.Kind != ast.KindPropertyAssignment {
 			return l.unsupported(field, "record_initializer")
 		}
 		name := l.name(field.Name())
 		initializer := field.Initializer()
+		if zeroed && l.nativeZeroCall(initializer) && optional[name] == nil {
+			continue
+		}
 		var value string
 		if property := optional[name]; property != nil {
 			if l.nativeText {
@@ -740,7 +759,15 @@ func (l *lowerer) recordValue(node *ast.Node) string {
 }
 
 func authoredOptionalField(symbol *ast.Symbol) bool {
-	return symbol != nil && symbol.Flags()&ast.SymbolFlagsOptional != 0 && authoredRecordField(symbol)
+	if symbol == nil || symbol.Flags()&ast.SymbolFlagsOptional == 0 || !authoredRecordField(symbol) {
+		return false
+	}
+	for _, declaration := range symbol.Declarations() {
+		if declaration.Kind == ast.KindPropertySignature && ast.HasQuestionToken(declaration) {
+			return true
+		}
+	}
+	return false
 }
 
 func authoredRecordField(symbol *ast.Symbol) bool {
@@ -777,4 +804,44 @@ func stableRecordPlace(node *ast.Node) bool {
 		node = node.Expression()
 	}
 	return node.Kind == ast.KindIdentifier
+}
+
+func (l *lowerer) inputParameter(value *ast.Node, record *ast.Node) bool {
+	if value.Kind != ast.KindIdentifier {
+		return false
+	}
+	decl := l.declarationForName(value)
+	if decl == nil || decl.Kind != ast.KindParameter || decl.Type() == nil || decl.Type().Kind != ast.KindTypeReference {
+		return false
+	}
+	reference := decl.Type().AsTypeReferenceNode()
+	args := decl.Type().TypeArguments()
+	return l.isNative(reference.TypeName) && reference.TypeName.Text() == "NativeInput" && len(args) == 1 &&
+		l.check.GetTypeAtLocation(args[0]) == l.check.GetTypeAtLocation(record)
+}
+
+func (l *lowerer) declaredOperandType(operand *ast.Node) *checker.Type {
+	operand = ast.SkipParentheses(operand)
+	name := operand
+	if operand.Kind == ast.KindPropertyAccessExpression {
+		name = operand.Name()
+	}
+	if name.Kind == ast.KindIdentifier {
+		if symbol := l.check.GetSymbolAtLocation(name); symbol != nil {
+			if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+				symbol = l.check.GetAliasedSymbol(symbol)
+			}
+			return l.check.GetTypeOfSymbol(symbol)
+		}
+	}
+	return l.check.GetTypeAtLocation(operand)
+}
+
+func (l *lowerer) zeroInitializedRecord(typ *checker.Type) bool {
+	for _, property := range l.check.GetPropertiesOfType(l.check.RemoveMissingOrUndefinedType(typ)) {
+		if l.nativeStorageBrand(property) == "nativeInitialization" {
+			return true
+		}
+	}
+	return false
 }

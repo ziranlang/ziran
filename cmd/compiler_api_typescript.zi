@@ -6,6 +6,7 @@ Parse :: #import "compiler_parse_types"
 Services :: #import "compiler_services"
 Scan :: #import "compiler_scan"
 Rules :: #import "compiler_text"
+Null :: #import "compiler_ts_null"
 #import "std/file"
 Trees :: #import "std/file_tree_linux"
 Paths :: #import "std/path"
@@ -233,7 +234,7 @@ ParameterName :: (parameters: *Check.ZirParameters, index: s32, source: string) 
     }
 }
 Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
-    templates: string, skip: s32 = 0, depth: s32 = 0, construction: bool = false) -> string {
+    templates: string, skip: s32 = 0, depth: s32 = 0, construction: bool = false, abi: bool = false, fn: *IR.ZirFunction = null) -> string {
     parameters := ParametersOf(text)
     default_parameters := ParametersOf(defaults)
     out: Vec(u8); index := skip
@@ -267,7 +268,12 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
             if element != "any" { projected = Type(state, module, element, templates, depth + 1) }
             projected = Join(projected, "[]")
         } else {
-            projected = Type(state, module, source_type, templates, depth + 1)
+            projected = ifx abi then StorageType(state, module, source_type, templates, depth + 1) else Type(state, module, source_type, templates, depth + 1)
+            if !abi && fn != null && NullableReference(source_type) && Null.MutableSlot(fn, name) {
+                projected = StorageType(state, module, source_type, templates, depth + 1)
+            } else if !abi && fn != null && NullableReference(source_type) && Null.ParameterAcceptsNull(fn, name) {
+                projected = Join("NativeNullableRef<", StorageType(state, module, TextTrim(source_type)[1:], templates, depth + 1), ">")
+            }
             record := FindType(module, parameter.value_type, null)
             if construction && templates.count == 0 && record != null && record.is_procedure_type == 0 &&
                 record.is_owned_callable == 0 && record.is_scoped_callable == 0 && record.is_results == 0 && !TextHasPrefix(source_type, "*") {
@@ -285,6 +291,17 @@ Procedure :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType,
     result := Type(state, module, IR.CText(*record.procedure_return_type[0]), templates, depth + 1)
     return Join(Join("(", args, ") => "), result)
 }
+NullableReference :: (type: string) -> bool {
+    text := TextTrim(type)
+    return TextHasPrefix(text, "*") && TextTrim(text[1:]) != "void"
+}
+StorageType :: (state: *State, module: *IR.ZirModule, source: string, templates: string = "", depth: s32 = 0) -> string {
+    text := TextTrim(source)
+    if TextHasPrefix(text, "*") { return Join("NativePtr<", StorageType(state, module, text[1:], templates, depth + 1), ">") }
+    record := ifx text.count > 0 && !TextHasPrefix(text, "[") then FindType(module, Services.KeepName(text), null) else null
+    if record != null && record.is_procedure_type != 0 { return Join("NativeNullableProcedure<", Type(state, module, text, templates, depth), ">") }
+    return Type(state, module, text, templates, depth)
+}
 Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string = "", depth: s32 = 0) -> string {
     if state.failed { return "" }
     if depth > 64 { return Fail(state, "type expansion exceeds 64 levels:", source) }
@@ -292,8 +309,11 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
     if text.count == 0 || text == "void" { return "void" }
     if TextHasPrefix(text, "$") { text = text[1:] }
     if TemplateName(templates, text) { return text }
-    if TextHasPrefix(text, "*") { return Join("NativeRef<", Type(state, module, text[1:], templates, depth + 1), ">") }
-    if TextHasPrefix(text, "[]") { return Join("NativeSlice<", Type(state, module, text[2:], templates, depth + 1), ">") }
+    if TextHasPrefix(text, "*") {
+        if TextTrim(text[1:]) == "void" { return "NativePtr<void>" }
+        return Join("NativeRef<", StorageType(state, module, text[1:], templates, depth + 1), ">")
+    }
+    if TextHasPrefix(text, "[]") { return Join("NativeSlice<", StorageType(state, module, text[2:], templates, depth + 1), ">") }
     if BuiltinType(Services.KeepName(text)) != null { return text }
     if TextHasPrefix(text, "[") {
         close := TextFind(text, "]")
@@ -303,7 +323,7 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
             return Fail(state, "array extent cannot be represented:", text)
         }
         element_type := TextTrim(text[close + 1:])
-        element := Type(state, module, element_type, templates, depth + 1)
+        element := StorageType(state, module, element_type, templates, depth + 1)
         scalar := IR.CText(ScalarType(Services.KeepName(element_type)))
         if element == "bigint" || scalar == "float32" { element = scalar }
         return Join(Join("NativeArray<", element, ", "), Number(cast(s64)capacity), "n>")
@@ -339,7 +359,7 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
             out: Vec(u8); Append(*out, "["); offset: usize = 0; field: IR.ZirTypeField
             while TypeNextField(record, *offset, *field) == 1 {
                 if out.count > 1 { Append(*out, ", ") }
-                Append(*out, Type(state, owner, IR.CText(*field.type[0]), templates, depth + 1))
+                Append(*out, StorageType(state, owner, IR.CText(*field.type[0]), templates, depth + 1))
             }
             Append(*out, "]"); return BuilderFinish(out)
         }
@@ -423,7 +443,7 @@ Record :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string 
         while TypeNextField(record, *offset, *field) == 1 && !state.failed {
             if field.is_using != 0 { return Fail(state, "promoted record fields are not yet representable:", name) }
             Append(*out, Join("  ", JsonQuote(IR.CText(*field.name[0])), ": "))
-            Append(*out, Type(state, module, IR.CText(*field.type[0]), templates)); Append(*out, ";\n")
+            Append(*out, StorageType(state, module, IR.CText(*field.type[0]), templates)); Append(*out, ";\n")
         }
     }
     Append(*out, "}\n"); return BuilderFinish(out)
@@ -461,8 +481,11 @@ FunctionSignature :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction)
     state.span = fn.span
     templates := ParameterNames(IR.CText(*fn.template_param[0])); signature := ""
     if templates.count > 0 { signature = Join("<", templates, ">") }
-    args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true)
-    result := Type(state, module, IR.CText(*fn.return_type[0]), templates)
+    abi := fn.is_extern != 0
+    args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true, abi, fn)
+    returned := IR.CText(*fn.return_type[0])
+    result := ifx abi then StorageType(state, module, returned, templates) else Type(state, module, returned, templates)
+    if !abi && NullableReference(returned) && !Null.ResultNonNull(fn) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
     return Join(Join(signature, Join("(", args, "): ")), result)
 }
 FunctionName :: (fn: *IR.ZirFunction) -> string {
@@ -800,7 +823,7 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         if item.is_static == 0 && item.is_file_private == 0 {
             state.span = item.span; name := IR.CText(*item.name[0])
             if !Identifier(name) { return Fail(state, "global has no TypeScript identifier:", name) }
-            Append(*out, Join(Join("export declare let ", name, ": "), Type(state, module, IR.CText(*item.type[0])), ";\n"))
+            Append(*out, Join(Join("export declare let ", name, ": "), StorageType(state, module, IR.CText(*item.type[0])), ";\n"))
         }
         index += 1
     }
@@ -837,6 +860,8 @@ declare const nativeCallable: unique symbol;
 interface NativeZeroInitialized { readonly [nativeInitialization]?: true; }
 type NativeRef<T> = { readonly [nativeReference]: (value: T) => T } & (T extends object ? T : {});
 type NativePtr<T> = { readonly [nativePointer]: (value: T) => T } | null;
+type NativeNullableProcedure<F extends (...args: never[]) => unknown> = F | null;
+type NativeNullableRef<T> = NativeRef<T> | null;
 interface NativeSlice<T> {
     readonly [nativeEmptyStorage]?: true;
     readonly count: bigint;
@@ -923,6 +948,12 @@ declare module "ziran:contracts" {
     export function modify(predicate: boolean): void;
     export function nativeDefined(name: string): boolean;
     export function nativeZero<T = never>(): T;
+    type NativePointerSource = { readonly [nativeReference]: (value: never) => unknown } |
+        { readonly [nativePointer]: (value: never) => unknown } | null;
+    export function nativePtrCast<T>(pointer: NativePointerSource): NativePtr<T>;
+    export function nativePtrFromInteger<T>(address: bigint): NativePtr<T>;
+    export function nativePtrAt<T>(pointer: NonNullable<NativePtr<T>>, index: number | bigint): T;
+    export function nativePtrSetAt<T>(pointer: NonNullable<NativePtr<T>>, index: number | bigint, value: NoInfer<T>): void;
     export const nativeTarget: TARGET;
     export const nativeOS: OS;
     export type TypeInfo<T> = {

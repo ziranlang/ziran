@@ -19,7 +19,6 @@ SetFormatArguments :: (argc: s32, argv: **u8) #foreign compiler "SetDiagnosticFo
 CompilerContextOpen :: () -> *void #foreign compiler "CompilerContextOpen";
 CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerContextSelect";
 CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";
-CompilerConfigureTarget :: (target: s32, os: s32, cpu: s32) #foreign compiler "CompilerConfigureTarget";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
                             defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
@@ -39,7 +38,7 @@ TARGET_ZX :: 3
 
 Usage :: () -> s32 {
     span: IR.ZirSourceSpan
-    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--roundtrip] [--bind module:function=module:function] [--bind-host module] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ... | --module NAME) -o FILE file.zi|file.zir ..."))
+    Diagnostic(span, CString("command.arguments"), CString("usage: zi2ts [--module-path DIR] [--define NAME[=VALUE]] [--checks] [--roundtrip] [--bind module:function=module:function] [--bind-host module] [--target-os NAME] [--target-cpu NAME] [--diagnostics=text|json] --root DIR (--entry module:function | --export module:function ... | --module NAME) -o FILE file.zi|file.zir ..."))
     return 1
 }
 
@@ -64,15 +63,25 @@ ExportRoot :: (program: *IR.ZirProgram, spec: *u8) -> Lowering.AssemblyExportRoo
     return found
 }
 
-SourceModule :: (set: *IR.ProgramSet, name: string) -> *IR.ZirModule {
+SourceModule :: (set: *IR.ProgramSet, selector: string, ambiguous: *bool) -> *IR.ZirModule {
+    by_path := false
+    for byte: selector { if byte == #char "/" { by_path = true } }
+    found: *IR.ZirModule = null
     for program_index: 0..set.count - 1 {
         program := set.programs[program_index]
         for index: 0..program.module_count - 1 {
             module := *program.modules[index]
-            if IR.CText(*module.name[0]) == name { return module }
+            key := ifx by_path then IR.CText(*module.source_path[0]) else IR.CText(*module.name[0])
+            if key != selector { continue }
+            if found != null && (IR.CText(*found.name[0]) != IR.CText(*module.name[0]) ||
+                IR.CText(*found.source_path[0]) != IR.CText(*module.source_path[0])) {
+                ambiguous.* = true
+                return null
+            }
+            found = module
         }
     }
-    return null
+    return found
 }
 
 OutputUnwritable :: (path: *u8) -> s32 {
@@ -114,6 +123,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     output: *u8 = null
     entry: *u8 = null
     source_module: *u8 = null
+    target_os_name: *u8 = null
+    target_cpu_name: *u8 = null
     checks: s32
     roundtrip: s32
     define_count: s32
@@ -135,7 +146,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     bindings := *option_storage[argc]
     host_modules := *option_storage[argc * 2]
     exports := *option_storage[argc * 3]
-    options: [11]CLI.CommandOption = .{
+    options: [13]CLI.CommandOption = .{
         .{name = CString("--root"), value = *root},
         .{name = CString("--module-path"), value = module_paths, count = *module_count, capacity = argc},
         .{name = CString("--define"), value = defines, count = *define_count, capacity = argc, valid = CLI.ValidDefine},
@@ -147,6 +158,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
         .{name = CString("--bind"), value = bindings, count = *binding_count, capacity = argc},
         .{name = CString("--bind-host"), value = host_modules, count = *host_module_count, capacity = argc},
         .{name = CString("--module"), value = *source_module},
+        .{name = CString("--target-os"), value = *target_os_name},
+        .{name = CString("--target-cpu"), value = *target_cpu_name},
     }
     first := CLI.ReadCommandOptions(argc, argv, *options[0], cast(usize)options.count)
     modes: s32 = 0
@@ -162,14 +175,21 @@ main :: (argc: s32, argv: **u8) -> s32 {
         unused CompilerContextSelect(previous)
         unused CompilerContextClose(context)
     }
-    CompilerConfigureTarget(TARGET_ZX, 0, 0)
+    target_os: s32 = 0
+    if CLI.CommandConfigureTarget(TARGET_ZX, target_os_name, target_cpu_name, *target_os) == 0 { return Usage() }
     set: IR.ProgramSet
     defer ProgramsFree(*set)
     if ProgramsLoadWithDefines(*set, root, module_paths, module_count, defines, define_count, *argv[first], argc - first) == 0 { return 1 }
     if checks != 0 { CLI.CommandEnableChecks(*set) }
     if CheckCanonical(set.programs, set.count, set.paths) == 0 { return 1 }
     if source_module != null {
-        module := SourceModule(*set, IR.CText(source_module))
+        ambiguous := false
+        module := SourceModule(*set, IR.CText(source_module), *ambiguous)
+        if ambiguous {
+            span: IR.ZirSourceSpan
+            Diagnostic(span, CString("zir_ts.module"), CString("%s names more than one checked module"), source_module)
+            return 1
+        }
         if module == null {
             span: IR.ZirSourceSpan
             Diagnostic(span, CString("zir_ts.module"), CString("no checked module named %s"), source_module)

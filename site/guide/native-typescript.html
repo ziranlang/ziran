@@ -79,6 +79,41 @@ arrow functions and procedure type signatures are currently rejected.</p>
   lifetime rules and cannot be captured by an owned callback. These are native
   intrinsics with TypeScript syntax; no runtime wrapper or second representation
   is allocated. Ziran modules retain their ordinary pointer syntax.</li>
+<li><code>NativePtr&lt;T&gt;</code> is raw pointer storage whose zero is <code>null</code>: record fields,
+  module globals, locals that start empty, array, slice and result-tuple
+  elements, mutable pointer parameter slots, and the parameters and results
+  of <code>#foreign</code> C procedures. An indirect reference points to this storage.
+  Narrow it with
+  <code>=== null</code>, then read and write through <code>nativePtrDeref(pointer)</code> and
+  <code>nativePtrSet(pointer, value)</code>. <code>NativePtr&lt;void&gt;</code> is an opaque address and is
+  never dereferenced.</li>
+<li><code>NativeNullableRef&lt;T&gt;</code> is a by-reference parameter or result that may be
+  <code>null</code>; after <code>=== null</code> narrows it, it is an ordinary <code>NativeRef&lt;T&gt;</code>.
+  Checked Ziran declarations project a pointer parameter this way when the
+  procedure compares it with <code>null</code> or declares a default. A pointer result
+  is nullable unless every return proves the address of a local or parameter
+  slot, or returns an unchanged non-null reference parameter whose slot
+  address does not escape. Indexed and member addresses remain conservative.</li>
+<li><code>NativeNullableProcedure&lt;F&gt;</code> is a procedure-typed field or global whose zero
+  is <code>null</code>. Call it after narrowing.</li>
+<li>A non-null assertion <code>pointer!</code> on <code>NativePtr</code>, <code>NativeNullableRef</code> or
+  <code>NativeNullableProcedure</code> storage states that the value is set, as Ziran's
+  unchecked pointer access does. It adds no runtime check, and it stops with
+  <code>ts2zi.native.non_null</code> on any other value.</li>
+<li>A parameter typed <code>NativeInput&lt;Record&gt;</code> accepts a partial record literal
+  whose missing fields are zero. The function copies it once with
+  <code>let record = nativeInit&lt;Record&gt;(parameter)</code> and uses that copy.</li>
+<li>A module-level <code>const</code> initialized with a number, <code>bigint</code> or string literal
+  is a Ziran compile-time constant; a multi-line string ending in a newline
+  becomes a <code>#string</code> block.</li>
+<li><code>export const Mode = { OFF: 0n, ON: 1n } as const;</code> together with
+  <code>export type Mode = (typeof Mode)[keyof typeof Mode];</code> declares a Ziran
+  <code>enum s64</code>, the shape TypeScript declarations give 64-bit Ziran enums.</li>
+<li>A module-level <code>let value: T = nativeZero&lt;T&gt;()</code> is zero-initialized storage.</li>
+<li><code>void value;</code> is Ziran's <code>unused value</code>, and <code>%=</code>, <code>|=</code>, <code>&amp;=</code>, <code>^=</code>, <code>&lt;&lt;=</code>
+  and <code>&gt;&gt;=</code> update native integers.</li>
+<li><code>nativeRef&lt;T&gt;(place)</code> takes one explicit type argument when the place's type
+  has been narrowed.</li>
 <li><code>NativeSlice&lt;T&gt;</code> names a checked native borrowed slice, including slices
   returned by Ziran actions and <code>nativeSlice(array)</code>. It supports native
   indexing with explicit native integers and <code>.count</code>, with the same borrowing
@@ -121,6 +156,8 @@ arrow functions and procedure type signatures are currently rejected.</p>
 <li>Native generic records use <code>Vec&lt;number&gt;</code> or <code>Domain.Box&lt;number&gt;</code> at type
   positions and retain the actual checked Ziran declaration and specialization.
   An <code>interface Holder&lt;T&gt; { value: T; }</code> declares a native generic record.
+  <code>interface Window extends NativeZeroInitialized { … }</code> lets record literals
+  omit fields, which start at zero as in a Ziran record.
   Nested type arguments are supported. Generic procedures infer type parameters
   from typed arguments. Native constraints accept a procedure signature such as
   <code>Equal extends (left: T, right: T) =&gt; boolean</code>, or required mutable fields such
@@ -176,7 +213,8 @@ intermediate owned string. Keep the finished result as a native <code>Text</code
 bounded owned lifetime, and use <code>TextView</code> to borrow its UTF-8 bytes. Finishing
 into <code>string</code> instead detaches the bytes for the rest of the program, following
 the native builder contract.</p>
-<p><code>NativeRef</code>, <code>NativeSlice</code>, <code>nativeInit</code>, <code>nativeRef</code>, <code>nativeDeref</code>, <code>nativeSlice</code>, <code>nativeAt</code>, <code>nativeSet</code>
+<p><code>NativeRef</code>, <code>NativePtr</code>, <code>NativeNullableRef</code>, <code>NativeNullableProcedure</code>, <code>NativeInput</code>, <code>NativeSlice</code>,
+<code>nativeInit</code>, <code>nativeRef</code>, <code>nativeDeref</code>, <code>nativePtrDeref</code>, <code>nativePtrSet</code>, <code>nativeSlice</code>, <code>nativeAt</code>, <code>nativeSet</code>
 and <code>nativeCallerLocation</code> are reserved intrinsic names. <code>nativeCallerLocation()</code> is supported only as a
 named function parameter default. The old <code>*Type</code>, <code>&amp;place</code>, <code>*pointer</code>, colon
 slice and <code>#caller_location</code> source extensions are not TypeScript syntax and
@@ -298,6 +336,13 @@ import {checks, modify, run, typeInfo} from &quot;ziran:contracts&quot;;
 <li><code>modify(predicate)</code> is the first statement of a generic procedure, with
   parameters inferred from typed arguments.</li>
 <li><code>checks(expression)</code> lowers to Ziran's <code>#checks</code> for that expression.</li>
+<li><code>nativeZero&lt;T&gt;()</code> is the zero value of native storage.
+  <code>nativePtrCast&lt;T&gt;(pointer)</code> converts a reference or pointer to
+  <code>NativePtr&lt;T&gt;</code>. <code>nativePtrAt(pointer, index)</code> names the element <code>index</code>
+  places past a non-null pointer, whose fields can be assigned, and
+  <code>nativePtrSetAt(pointer, index, value)</code> writes it. Neither indexes
+  <code>NativePtr&lt;void&gt;</code>. <code>nativePtrFromInteger&lt;T&gt;(address)</code> makes a pointer from
+  an integer address, as <code>cast(*T)</code> does.</li>
 <li><code>CCall&lt;(value: s32) =&gt; void&gt;</code> and
   <code>Foreign&lt;(value: s32) =&gt; s32, "host_api", "Read"&gt;</code> lower to native ABI
   declarations.</li>

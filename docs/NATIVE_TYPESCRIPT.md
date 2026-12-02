@@ -89,6 +89,41 @@ arrow functions and procedure type signatures are currently rejected.
   lifetime rules and cannot be captured by an owned callback. These are native
   intrinsics with TypeScript syntax; no runtime wrapper or second representation
   is allocated. Ziran modules retain their ordinary pointer syntax.
+- `NativePtr<T>` is raw pointer storage whose zero is `null`: record fields,
+  module globals, locals that start empty, array, slice and result-tuple
+  elements, mutable pointer parameter slots, and the parameters and results
+  of `#foreign` C procedures. An indirect reference points to this storage.
+  Narrow it with
+  `=== null`, then read and write through `nativePtrDeref(pointer)` and
+  `nativePtrSet(pointer, value)`. `NativePtr<void>` is an opaque address and is
+  never dereferenced.
+- `NativeNullableRef<T>` is a by-reference parameter or result that may be
+  `null`; after `=== null` narrows it, it is an ordinary `NativeRef<T>`.
+  Checked Ziran declarations project a pointer parameter this way when the
+  procedure compares it with `null` or declares a default. A pointer result
+  is nullable unless every return proves the address of a local or parameter
+  slot, or returns an unchanged non-null reference parameter whose slot
+  address does not escape. Indexed and member addresses remain conservative.
+- `NativeNullableProcedure<F>` is a procedure-typed field or global whose zero
+  is `null`. Call it after narrowing.
+- A non-null assertion `pointer!` on `NativePtr`, `NativeNullableRef` or
+  `NativeNullableProcedure` storage states that the value is set, as Ziran's
+  unchecked pointer access does. It adds no runtime check, and it stops with
+  `ts2zi.native.non_null` on any other value.
+- A parameter typed `NativeInput<Record>` accepts a partial record literal
+  whose missing fields are zero. The function copies it once with
+  `let record = nativeInit<Record>(parameter)` and uses that copy.
+- A module-level `const` initialized with a number, `bigint` or string literal
+  is a Ziran compile-time constant; a multi-line string ending in a newline
+  becomes a `#string` block.
+- `export const Mode = { OFF: 0n, ON: 1n } as const;` together with
+  `export type Mode = (typeof Mode)[keyof typeof Mode];` declares a Ziran
+  `enum s64`, the shape TypeScript declarations give 64-bit Ziran enums.
+- A module-level `let value: T = nativeZero<T>()` is zero-initialized storage.
+- `void value;` is Ziran's `unused value`, and `%=`, `|=`, `&=`, `^=`, `<<=`
+  and `>>=` update native integers.
+- `nativeRef<T>(place)` takes one explicit type argument when the place's type
+  has been narrowed.
 - `NativeSlice<T>` names a checked native borrowed slice, including slices
   returned by Ziran actions and `nativeSlice(array)`. It supports native
   indexing with explicit native integers and `.count`, with the same borrowing
@@ -131,6 +166,8 @@ arrow functions and procedure type signatures are currently rejected.
 - Native generic records use `Vec<number>` or `Domain.Box<number>` at type
   positions and retain the actual checked Ziran declaration and specialization.
   An `interface Holder<T> { value: T; }` declares a native generic record.
+  `interface Window extends NativeZeroInitialized { … }` lets record literals
+  omit fields, which start at zero as in a Ziran record.
   Nested type arguments are supported. Generic procedures infer type parameters
   from typed arguments. Native constraints accept a procedure signature such as
   `Equal extends (left: T, right: T) => boolean`, or required mutable fields such
@@ -195,7 +232,8 @@ bounded owned lifetime, and use `TextView` to borrow its UTF-8 bytes. Finishing
 into `string` instead detaches the bytes for the rest of the program, following
 the native builder contract.
 
-`NativeRef`, `NativeSlice`, `nativeInit`, `nativeRef`, `nativeDeref`, `nativeSlice`, `nativeAt`, `nativeSet`
+`NativeRef`, `NativePtr`, `NativeNullableRef`, `NativeNullableProcedure`, `NativeInput`, `NativeSlice`,
+`nativeInit`, `nativeRef`, `nativeDeref`, `nativePtrDeref`, `nativePtrSet`, `nativeSlice`, `nativeAt`, `nativeSet`
 and `nativeCallerLocation` are reserved intrinsic names. `nativeCallerLocation()` is supported only as a
 named function parameter default. The old `*Type`, `&place`, `*pointer`, colon
 slice and `#caller_location` source extensions are not TypeScript syntax and
@@ -339,6 +377,13 @@ import {checks, modify, run, typeInfo} from "ziran:contracts";
 - `modify(predicate)` is the first statement of a generic procedure, with
   parameters inferred from typed arguments.
 - `checks(expression)` lowers to Ziran's `#checks` for that expression.
+- `nativeZero<T>()` is the zero value of native storage.
+  `nativePtrCast<T>(pointer)` converts a reference or pointer to
+  `NativePtr<T>`. `nativePtrAt(pointer, index)` names the element `index`
+  places past a non-null pointer, whose fields can be assigned, and
+  `nativePtrSetAt(pointer, index, value)` writes it. Neither indexes
+  `NativePtr<void>`. `nativePtrFromInteger<T>(address)` makes a pointer from
+  an integer address, as `cast(*T)` does.
 - `CCall<(value: s32) => void>` and
   `Foreign<(value: s32) => s32, "host_api", "Read">` lower to native ABI
   declarations.

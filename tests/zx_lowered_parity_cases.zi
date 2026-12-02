@@ -385,9 +385,15 @@ JS
 
 TypeScriptSourceModule :: #string ZIRAN
 HOURS :: 24
+LABEL :: "hours"
 Activity :: struct {
     counts: [HOURS]s32
     total: s32
+}
+Step :: #type (value: s32) -> s32;
+Cursor :: struct {
+    activity: *Activity
+    step: Step
 }
 AddHour :: (activity: *Activity, minute: s32) {
     if minute < 1 || minute > 1440 {
@@ -404,18 +410,105 @@ Busiest :: (activity: Activity) -> s32 {
             best = hour
         }
     }
+    for hour: cast(s32)0..HOURS - 1 {
+        if activity.counts[hour] == activity.counts[best] && hour > best {
+            return -1
+        }
+    }
     return best
+}
+Total :: (activity: *Activity) -> s32 {
+    if activity == null {
+        return -1
+    }
+    return activity.total
+}
+Pick :: (cursor: Cursor, wanted: s32) -> *Activity {
+    if wanted < 0 {
+        return null
+    }
+    return cursor.activity
+}
+Advance :: (cursor: *Cursor, hour: s32) -> s32 {
+    if cursor.activity == null || cursor.step == null {
+        return 0
+    } else if hour < 0 {
+        return -1
+    }
+    counts := cast(*s32)*cursor.activity.counts[0]
+    counts[hour] += 1
+    cursor.activity.total += 1
+    return cursor.step(counts[hour])
+}
+Peek :: (cursor: *Cursor) -> s32 {
+    value := cursor.activity.total
+    if cursor.activity == null {
+        return -1
+    }
+    return value + cursor.activity.total
+}
+Latest :: (cursor: Cursor) -> *Activity {
+    found: *Activity = null
+    if cursor.step != null {
+        found = cursor.activity
+    }
+    return found
+}
+Forward :: (cursor: Cursor) -> *Activity {
+    return Pick(cursor, 0)
+}
+Mode :: enum {
+    MODE_OFF :: 0
+    MODE_ON :: 1
+}
+GREETING :: #string TEXT
+hello
+hours
+TEXT
+Flags :: (activity: Activity, mode: Mode) -> s32 {
+    bits: s32 = 0
+    unused mode
+    for hour: cast(s32)0..7 {
+        if activity.counts[hour] > 0 {
+            bits |= cast(s32)1 << hour
+        }
+    }
+    return bits
+}
+Spread :: (value: s32) -> s32, s32 {
+    return value / 10, value % 10
+}
+Sum :: (value: s32) -> s32 {
+    high, low := Spread(value)
+    return high + low
+}
+Peak :: (activity: Activity) -> s32 {
+    peak: s32 = 0
+    for count: activity.counts {
+        if count > peak {
+            peak = count
+        }
+    }
+    return peak
 }
 ZIRAN
 
 TypeScriptSourceDriver :: #string ZIRAN
 H :: #import "hours"
+Double :: (value: s32) -> s32 { return value * 2 }
 main :: () -> s32 {
     activity: H.Activity
     H.AddHour(*activity, 61)
     H.AddHour(*activity, 125)
     H.AddHour(*activity, 70)
-    print("% % %\n", activity.total, activity.counts[1], H.Busiest(activity))
+    cursor: H.Cursor
+    first := H.Advance(*cursor, 3)
+    cursor.activity = *activity
+    cursor.step = Double
+    stepped := H.Advance(*cursor, 1)
+    print("% % % % % % % %\n", H.LABEL, activity.total, activity.counts[1], H.Busiest(activity), H.Total(*activity), H.Total(null), first, stepped)
+    print("% % % % %\n", H.Pick(cursor, -1) == null, H.Pick(cursor, 0) == *activity, H.Peek(*cursor), H.Latest(cursor) == *activity, H.Forward(cursor) == *activity)
+    print("% % % %\n", H.Flags(activity, .MODE_ON), H.GREETING.count, H.Sum(42), H.Peak(activity))
     return 0
 }
 ZIRAN
@@ -451,7 +544,7 @@ TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32
     expected := TypeScriptPairBehavior(test, original, TypeScriptSourceDriver)
     recovered := TypeScriptPairBehavior(test, first, TypeScriptSourceDriver)
     if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == recovered.output &&
-        expected.output == "3 2 1\n", "zi2ts native source changed the module behavior") { return 1 }
+        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n", "zi2ts native source changed the module behavior") { return 1 }
     exported[2] = first
     exported[8] = CheckPath(again, "hours.ts")
     exported[9] = CheckPath(first, "hours.zi")

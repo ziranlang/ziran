@@ -1847,9 +1847,12 @@ resolve outside it, such as a folder of links to another checkout, stops with
 of the runtime the other modes emit. It works from checked ZIR, so the module
 keeps its names, records, constants and control flow: records become
 interfaces, untyped constants <code>const</code> values, fixed arrays <code>NativeArray&lt;T, N&gt;</code>,
-pointer parameters <code>NativeRef&lt;T&gt;</code>, enums numeric <code>enum</code> declarations, counting
+pointer storage <code>NativePtr&lt;T&gt;</code>, pointer parameters <code>NativeRef&lt;T&gt;</code> or, when the
+procedure checks them for <code>null</code>, <code>NativeNullableRef&lt;T&gt;</code>, exported record
+parameters <code>NativeInput&lt;T&gt;</code>, enums numeric <code>enum</code> declarations, counting
 and collection loops <code>for</code> loops, and storage without an initializer
-<code>nativeZero&lt;T&gt;()</code>. <code>ts2zi</code> turns the output back into the same Ziran, and
+<code>nativeZero&lt;T&gt;()</code>. <code>--target-os NAME</code> and <code>--target-cpu NAME</code> check the module
+for another platform, for a module that only builds there. <code>ts2zi</code> turns the output back into the same Ziran, and
 exporting that again reproduces the TypeScript. A construct the dialect cannot
 spell yet stops with <code>zir_ts.native_source</code> naming it. In a project,
 <code>ziran build --target=ts --module NAME -o FILE.ts FILE.zi</code> runs it with the

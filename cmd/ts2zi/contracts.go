@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
 const contractModule = "ziran:contracts"
@@ -288,6 +289,23 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 		return l.fail(node, "contract.condition", "nativeDefined must appear in a compile-time if condition")
 	case "nativeZero":
 		return l.nativeZero(node)
+	case "nativePtrCast":
+		if len(args) == 1 && len(types) == 1 {
+			return "cast(*" + l.typeNode(types[0]) + ")(" + l.expression(args[0]) + ")"
+		}
+	case "nativePtrFromInteger":
+		if len(args) == 1 && len(types) == 1 {
+			return "cast(*" + l.typeNode(types[0]) + ")(" + l.expression(args[0]) + ")"
+		}
+	case "nativePtrAt":
+		if len(args) == 2 && len(types) <= 1 {
+			if l.check.GetTypeAtLocation(node).Flags()&checker.TypeFlagsVoid != 0 {
+				return l.fail(node, "contract.pointer_index", "indexing requires a non-null pointer to concrete native storage")
+			}
+			return "(" + l.expression(args[0]) + ")[" + l.expression(args[1]) + "]"
+		}
+	case "nativePtrSetAt":
+		return l.fail(node, "contract.pointer_set", "nativePtrSetAt requires a standalone write statement")
 	}
 	return l.fail(node, "contract.call", "invalid arguments to checked native contract "+name)
 }

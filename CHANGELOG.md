@@ -2,12 +2,40 @@
 
 ## [Unreleased]
 
+- `zi2ts --module` exports pointer code: `NativePtr<T>` storage and casts,
+  `NativeRef<T>` or `NativeNullableRef<T>` parameters and results from the
+  procedure's null checks, `NativeNullableProcedure<F>` fields,
+  `NativeInput<T>` record parameters, generic instances such as `Vec<u8>`,
+  overloaded calls, multiple results, default arguments, package import
+  spellings and computed constants, keeping named constants by name.
+  `--target-os` and `--target-cpu` export a module for another platform, such
+  as a web-only host. `--module` selects an exact checked module key or canonical source path,
+  rejecting ambiguous matches. It no longer writes
+  corrupted import names.
+- Native TypeScript adds `NativeNullableRef<T>`,
+  `NativeNullableProcedure<F>`, `NativeInput<T>` parameters, non-null
+  assertions on native pointer storage, the `nativePtrCast`,
+  `nativePtrFromInteger`, `nativePtrAt` and `nativePtrSetAt` contracts,
+  `interface … extends NativeZeroInitialized`, module-level string constants
+  (multi-line ones as `#string`), 64-bit const-object enums, zero-initialized
+  `nativeZero` globals, `void value;`, integer compound assignments and
+  `nativeRef<T>(place)`. ts2zi wraps generated lines longer than 3000 bytes,
+  lowers `for…of` over stored fixed arrays to Ziran's collection loop, keeps
+  literal-only module initializers static and leaves `nativeZero` fields out of
+  zero-initialized record literals.
+- TypeScript declarations of Ziran modules project pointer fields, globals and
+  elements as `NativePtr<T>`, `*void` as `NativePtr<void>`, `#foreign`
+  signatures as storage, null-checked pointer parameters and possibly-null
+  pointer results as `NativeNullableRef<T>`, and procedure fields as
+  `NativeNullableProcedure<F>`.
 - Resource-only ZX readers expose verified assets and container identities
   without decoding or executing the instruction payload. They require the
   current container format; executable readers still require current LIR.
 - Bootstrap updates reuse the candidate that passed the full checks, removing
   one complete generation pass. A changed candidate is refused before the
-  stage-two proof and publication.
+  stage-two proof and publication. Publishing leaves identical regular seed
+  files untouched, preserving their timestamps and avoiding unnecessary tool
+  rebuilds, and closes directory synchronization handles.
 - Generic record fields resolve qualified type applications such as
   `Vectors.Vec(T)` through their module imports.
 - Native TypeScript generic procedures accept checked callback constraints and

@@ -750,7 +750,7 @@ $(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi std/file
 # ziran api's driver is Ziran too (cmd/zi_api.zi); its generated copy links the
 # frontend objects it reads through.
 ZI_API_C := $(BUILD_DIR)/zi-api-c
-$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler_api_typescript.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
+$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler_api_typescript.zi cmd/compiler_ts_null.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
     std/file.zi std/file_linux.zi std/json_document.zi std/text_tools.zi \
     $(BIN_DIR)/zi2c
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/zi2c --entry zi_api:main $(ZIRAN_DEFINES) \

@@ -159,7 +159,7 @@ func (c *converter) managedBuilderCall(call *ast.CallExpr) (string, bool) {
 		argument := "value"
 		if method == "Write" {
 			// Write consumes only the checked byte view, never its capacity.
-			body.WriteString(" bytes: GoSlice = .{data=(cast(**void)*value).*,count=cast(s64)value.count}\n")
+			body.WriteString(" bytes: GoSlice = .{data=cast(*void)value.data,count=cast(s64)value.count,capacity=cast(s64)value.capacity}\n")
 			argument = "bytes"
 		}
 		fmt.Fprintf(&body, " count:=GoBuilder%s(*execution.gc,builder,%s)\n result: %s\n result.value_0=cast(isize)count\n return result\n", method, argument, resultType)

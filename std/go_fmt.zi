@@ -460,7 +460,8 @@ Offset :: (at: *void, bytes: s64) -> *void {
     return cast(*void)(cast(u64)at + cast(u64)bytes)
 }
 
-SliceCount :: (at: *void) -> s64 {
+SliceCount :: (type: *GoType, at: *void) -> s64 {
+    if type.nativeSlice { return cast(s64)(cast(*isize)Offset(at, cast(s64)size_of(*void))).* }
     view := cast(*[]u8)at
     return (<<view).count
 }
@@ -818,7 +819,7 @@ PrintValue :: (p: *Printer, type: *GoType, at: *void, verb: s64, depth: s64, rea
         PrintElements(p, type, type.name, at, type.length, verb, depth, readOnly, false)
     } else if kind == .Slice {
         data := Word(at)
-        PrintElements(p, type, type.name, data, SliceCount(at), verb, depth, readOnly, data == null)
+        PrintElements(p, type, type.name, data, SliceCount(type, at), verb, depth, readOnly, data == null)
     } else if kind == .Pointer {
         pointee := Word(at)
         if depth == 0 && pointee != null && type.elem != null {
@@ -861,7 +862,7 @@ PrintArg :: (p: *Printer, arg: *GoAny, verb: s64) {
     }
     if arg.type.key == "[]uint8" {
         data := Word(at)
-        PrintElements(p, arg.type, "[]byte", data, SliceCount(at), verb, 0, false, data == null)
+        PrintElements(p, arg.type, "[]byte", data, SliceCount(arg.type, at), verb, 0, false, data == null)
         return
     }
     if !HandleMethods(p, arg.type, at, verb) { PrintValue(p, arg.type, at, verb, 0, false) }
@@ -1179,7 +1180,8 @@ FmtTypes :: (gc: *GoContext) -> *GoFmtTypes {
     Describe(*types.stringType, "string", .String, cast(s64)size_of(string), stringLayout)
     types.stringType.equal = GoEqualString
     types.stringType.hash = GoHashString
-    Describe(*types.errorSlice, "[]error", .Slice, cast(s64)size_of(GoSlice), types.sliceLayout)
+    Describe(*types.errorSlice, "@runtime:[]error", .Slice, cast(s64)size_of(GoSlice), types.sliceLayout)
+    types.errorSlice.name = "[]error"
     types.errorSlice.elem = GoErrorType(gc)
 
 

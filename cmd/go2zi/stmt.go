@@ -340,7 +340,9 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 			start += " -> " + c.typeExpr(d.Type.Results.List[0].Type)
 		}
 	}
-	if sig.Variadic() && (d.Name.IsExported() || d.Recv != nil) || adapter.variadic {
+	// Managed native calls pack a capacity-carrying descriptor explicitly.
+	// #go_variadic applies only to a Ziran view and generated recovery.
+	if sig.Variadic() && (d.Name.IsExported() || d.Recv != nil) && (c.managed == nil || c.active.generated) || adapter.variadic {
 		start += " #go_variadic"
 	}
 	if adapter.method != "" {

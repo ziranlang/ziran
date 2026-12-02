@@ -98,7 +98,7 @@ func (c *converter) discoverManaged() {
 			return true
 		})
 	}
-	if c.nativeNeedsStartup() {
+	if c.nativeSlicesNeedManaged() || c.nativeNeedsStartup() {
 		c.managed = &managedConversion{}
 	}
 	if c.managed != nil && c.entry != nil {
@@ -250,7 +250,7 @@ func (c *converter) managedFormat(call *ast.CallExpr) (string, bool) {
 			if !ok || !inter.Empty() {
 				return c.fail(arg, "format spread requires an empty-interface slice"), true
 			}
-			args = append(args, c.managedRoot(c.expr(arg), c.info.TypeOf(arg)))
+			args = append(args, c.nativeSliceView(c.managedRoot(c.expr(arg), c.info.TypeOf(arg)), c.info.TypeOf(arg), arg))
 		}
 		return runtime + "(" + strings.Join(args, ", ") + ")", true
 	}
@@ -440,11 +440,15 @@ func (c *converter) managedPack(call *ast.CallExpr, slice types.Type, values []a
 		args = append(args, c.exprAs(v, element))
 	}
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s :: (%s) -> []%s {\n data := cast(*%s)GoNewElements(*__go_execution.gc, %s, %d)\n GoFrameSet(*__go_execution.gc, frame, slot * cast(s64)size_of(usize), cast(*void)data)\n", helper, strings.Join(params, ", "), typ, typ, layout, len(values))
+	fmt.Fprintf(&body, "%s :: (%s) -> %s {\n data := cast(*%s)GoNewElements(*__go_execution.gc, %s, %d)\n GoFrameSet(*__go_execution.gc, frame, slot * cast(s64)size_of(usize), cast(*void)data)\n", helper, strings.Join(params, ", "), c.typename(slice, call), typ, layout, len(values))
 	for i := range values {
 		fmt.Fprintf(&body, " GoManagedCopy(cast(*void)*data[%d], cast(*void)*arg_%d, cast(s64)size_of(%s))\n", i, i, typ)
 	}
-	fmt.Fprintf(&body, " return data[:%d]\n}", len(values))
+	if c.active.generated {
+		fmt.Fprintf(&body, " return data[:%d]\n}", len(values))
+	} else {
+		fmt.Fprintf(&body, " return .{data=data,count=%d,capacity=%d}\n}", len(values), len(values))
+	}
 	c.active.externs = append(c.active.externs, body.String())
 	return helper + "(" + strings.Join(args, ", ") + ")"
 }

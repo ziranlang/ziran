@@ -329,7 +329,7 @@ GoLayoutWord32 :: (gc: *GoContext) -> s32 {
 GoRoundUpSize :: (size: s64, noscan: bool) -> s64 {
     if size <= 32760 {
         request := size
-        if !noscan && request > 512 { request += 8 }
+        if !noscan && request > cast(s64)(size_of(usize) * size_of(usize) * 8) { request += 8 }
         for index: cast(s64)0..67 {
             if SizeClasses[index] >= request { return SizeClasses[index] - (request - size) }
         }
@@ -337,27 +337,105 @@ GoRoundUpSize :: (size: s64, noscan: bool) -> s64 {
     return (size + 8191) / 8192 * 8192
 }
 
+// The native descriptor uses Go's target-sized int fields. Runtime adapters
+// cross this boundary explicitly rather than treating it as a Ziran []T view.
+GoNativeSlice :: struct($T: Type) { data: *T; count: isize; capacity: isize; }
+
+// Go 1.27 Linux targets use a 48-bit heap on 64-bit and full uintptr on 32-bit.
+GoSliceMaxAllocation :: () -> s64 {
+    if size_of(usize) == 4 { return 4294967295 }
+    return 281474976710656
+}
+
 GoGrowCapacity :: (newLen: s64, oldCap: s64, elemSize: s64, noscan: bool) -> s64 {
+    limit := cast(s64)((~cast(usize)0) >> 1)
+    if newLen < 0 || oldCap < 0 || elemSize < 0 || newLen > limit || oldCap > limit {
+        GoPanicExit("panic: runtime error: growslice: len out of range")
+        return 0
+    }
     if elemSize == 0 { return newLen }
     capacity := oldCap
-    doubled := capacity + capacity
-    if newLen > doubled {
+    if oldCap > limit / 2 || newLen > oldCap + oldCap {
         capacity = newLen
     } else if oldCap < 256 {
-        capacity = doubled
+        capacity = oldCap + oldCap
     } else {
-        while capacity < newLen { capacity += (capacity + 768) >> 2 }
+        while capacity < newLen {
+            // Algebraically identical to (capacity + 768) >> 2, without
+            // signed overflow before the unsigned Go overflow check.
+            increase := capacity / 4 + 192
+            if capacity > limit - increase { capacity = newLen; break }
+            capacity += increase
+        }
     }
-    return GoRoundUpSize(capacity * elemSize, noscan) / elemSize
+    allocationLimit := GoSliceMaxAllocation()
+    if capacity > allocationLimit / elemSize {
+        GoPanicExit("panic: runtime error: growslice: len out of range")
+        return 0
+    }
+    bytes := capacity * elemSize
+    if bytes > allocationLimit {
+        GoPanicExit("panic: runtime error: growslice: len out of range")
+        return 0
+    }
+    rounded := GoRoundUpSize(bytes, noscan)
+    if rounded > allocationLimit {
+        GoPanicExit("panic: runtime error: growslice: len out of range")
+        return 0
+    }
+    capacity = rounded / elemSize
+    if capacity > limit {
+        GoPanicExit("panic: runtime error: growslice: len out of range")
+        return 0
+    }
+    return capacity
+}
+
+GoSliceMake :: (gc: *GoContext, layout: s32, length: s64, capacity: s64, elemSize: s64) -> GoSlice {
+    limit := cast(s64)((~cast(usize)0) >> 1)
+    allocationLimit := GoSliceMaxAllocation()
+    if length < 0 || length > limit || elemSize < 0 || elemSize > 0 && length > allocationLimit / elemSize {
+        GoPanicString(gc, "runtime error: makeslice: len out of range")
+        return .{}
+    }
+    if capacity < length || capacity > limit || elemSize > 0 && capacity > allocationLimit / elemSize {
+        GoPanicString(gc, "runtime error: makeslice: cap out of range")
+        return .{}
+    }
+    return .{data=GoNewElements(gc,layout,capacity),count=length,capacity=capacity}
 }
 
 GoSliceGrow :: (gc: *GoContext, x: GoSlice, newLen: s64, layout: s32, elemSize: s64) -> GoSlice {
+    return GoSliceGrowSized(gc,x,newLen,layout,elemSize,elemSize)
+}
+
+GoSliceGrowSized :: (gc: *GoContext, x: GoSlice, newLen: s64, layout: s32, elemSize: s64, growthSize: s64) -> GoSlice {
+    if newLen < 0 || newLen > cast(s64)((~cast(usize)0) >> 1) {
+        GoPanicString(gc, "runtime error: growslice: len out of range")
+        return .{}
+    }
     if newLen <= x.capacity { return .{data = x.data, count = newLen, capacity = x.capacity} }
     noscan := GoLayoutSlotCount(*gc.registry, layout) == 0
-    capacity := GoGrowCapacity(newLen, x.capacity, elemSize, noscan)
+    capacity := GoGrowCapacity(newLen, x.capacity, growthSize, noscan)
     data := GoNewElements(gc, layout, capacity)
     CopyMemory(data, x.data, x.count * elemSize)
     return .{data = data, count = newLen, capacity = capacity}
+}
+
+// memmove order is observable for overlapping append/copy, even without GC.
+GoSliceCopy :: (target: GoSlice, source: GoSlice, elemSize: s64) -> s64 {
+    count := target.count
+    if source.count < count { count = source.count }
+    bytes := count * elemSize
+    to := cast(*u8)target.data
+    from := cast(*u8)source.data
+    if cast(usize)to > cast(usize)from && cast(usize)to - cast(usize)from < cast(usize)bytes {
+        at := bytes
+        while at > 0 { at -= 1; to[at] = from[at] }
+    } else {
+        for at: cast(s64)0..bytes - 1 { to[at] = from[at] }
+    }
+    return count
 }
 
 GoLayoutString :: (gc: *GoContext) -> s32 {
@@ -655,4 +733,36 @@ GoEqualIface :: (gc: *GoContext, left: *void, right: *void) -> bool {
 
 GoHashIface :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
     return GoAnyHash(gc, GoAnyOf((cast(*GoIface)value).*), seed)
+}
+
+// Go 1.27 bounds error formats. Preserve unsigned index bits on 32-bit too.
+GoPanicBounds :: (gc: *GoContext, code: s32, x: u64, signed: bool, y: s64) {
+    formats := string.["index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y", "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]", "slice bounds out of range [::%x] with length %y", "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]", "slice bounds out of range [%x:%y:]"]
+    negativeFormats := string.["index out of range [%x]", "slice bounds out of range [:%x]", "slice bounds out of range [:%x]", "slice bounds out of range [%x:]", "slice bounds out of range [::%x]", "slice bounds out of range [::%x]", "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]"]
+    negative := signed && cast(s64)x < 0
+    format := formats[code]
+    if negative { format = negativeFormats[code] }
+    out: Vec(u8)
+    BuilderAppend(out, "runtime error: ")
+    at: s64 = 0
+    while at < format.count {
+        if format[at] != 37 { VecPush(out,format[at]); at += 1; continue }
+        at += 1
+        value := cast(u64)y
+        if format[at] == 120 {
+            value = x
+            if negative { VecPush(out,cast(u8)45); value = cast(u64)0-value }
+        }
+        digits: [20]u8
+        end: s64 = 20
+        while true {
+            end -= 1
+            digits[end] = cast(u8)(48+value%10)
+            value /= 10
+            if value == 0 { break }
+        }
+        for index: end..19 { VecPush(out,digits[index]) }
+        at += 1
+    }
+    GoPanicString(gc,BuilderFinish(out))
 }

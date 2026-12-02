@@ -74,8 +74,15 @@ Authored Go array ranges preserve their initial value snapshot when the body
 mutates the original array directly or through an alias. Native array
 `len`/`cap`, slice length and byte-string length avoid Go-only builtin imports;
 array operands preserve constant non-evaluation and once-only call evaluation.
-Go slice capacity and channel state still require a representable checked
-binding. Builtin `print`/`println` reject with `go2zi.builtin_print`: Go runtime
+Length-only, nonescaping slice graphs retain the checked borrowed-view library
+ABI. Capacity observations or managed storage select one capacity representation
+throughout the native graph; unsupported library exports diagnose
+`go2zi.managed_export`. Native slices preserve capacity through managed values, checked reslicing,
+append/copy/clear and Clip/Grow, with Go 1.27 allocator growth capacities and
+portable bounds panics. Zero-size elements and unchecked foreign or mixed
+native/generated slice/interface boundaries reject before publication.
+Channel state still requires a representable checked binding.
+Builtin `print`/`println` reject with `go2zi.builtin_print`: Go runtime
 stderr formatting, spacing and runtime-specific value formats do not yet have
 an exact native Ziran implementation.
 

@@ -258,6 +258,12 @@ func importComments(f *ast.File) []string {
 }
 
 func (c *converter) ref(obj types.Object) string {
+	if b := c.bindings[obj]; c.managed != nil && c.active != nil && b.module != nil && b.module.generated != c.active.generated && containsNativeSlice(obj.Type()) {
+		if c.err == nil {
+			c.err = located("go2zi.unsupported", c.position, "mixed native/generated Go slice boundary requires a checked capacity-preserving adapter")
+		}
+		return ""
+	}
 	if c.nativeStartup != nil {
 		if global := c.nativeStartup.globals[obj]; global != nil {
 			return "(" + c.nativeModuleRef(global.module, global.project) + "(__go_execution)).*"
@@ -980,6 +986,11 @@ func nativeZeroStruct(t types.Type) bool {
 // go/types can erase the alias written in a signature. Prefer the source type
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
+	if c.managed != nil && !c.active.generated {
+		if slice := nativeSliceType(c.info.TypeOf(e)); slice != nil {
+			return "GoNativeSlice(" + c.typename(slice.Elem(), e) + ")"
+		}
+	}
 	if !c.active.generated && nativeZeroStruct(c.info.TypeOf(e)) {
 		return "[0]u8"
 	}
@@ -1011,6 +1022,9 @@ func (c *converter) typeExpr(e ast.Expr) string {
 			return c.ref(obj)
 		}
 	case *ast.Ellipsis:
+		if c.managed != nil && !c.active.generated {
+			return "GoNativeSlice(" + c.typeExpr(t.Elt) + ")"
+		}
 		return "[]" + c.typeExpr(t.Elt)
 	case *ast.StarExpr:
 		// The exporter spells erased *void as *byte and concrete *u8 as
@@ -1114,6 +1128,9 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 	case *types.Array:
 		return "[" + strconv.FormatInt(t.Len(), 10) + "]" + c.typename(t.Elem(), node)
 	case *types.Slice:
+		if c.managed != nil && !c.active.generated {
+			return "GoNativeSlice(" + c.typename(t.Elem(), node) + ")"
+		}
 		return "[]" + c.typename(t.Elem(), node)
 	case *types.Tuple:
 		if c.managed != nil && !c.active.generated {
@@ -1158,6 +1175,10 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 				}
 			case *types.Interface:
 				return c.typename(underlying, node)
+			case *types.Slice:
+				if c.managed != nil {
+					return c.typename(underlying, node)
+				}
 			case *types.Signature:
 				if c.managed != nil {
 					return c.managedFunctionType(underlying, node)

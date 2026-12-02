@@ -17,8 +17,8 @@ func (c *converter) managedSliceLiteral(literal *ast.CompositeLit, typ types.Typ
 	if c.managed == nil || c.managed.frame == nil {
 		return c.fail(literal, "slice literals require an owned execution context")
 	}
-	if _, nested := slice.Elem().Underlying().(*types.Slice); nested {
-		return c.fail(literal, "nested Go slice literals need a checked nested slice element representation")
+	if c.sizes.Sizeof(slice.Elem()) == 0 {
+		return c.fail(literal, "zero-size Go slice elements require checked target layouts")
 	}
 	var indexes []int64
 	var values []ast.Expr
@@ -51,7 +51,7 @@ func (c *converter) managedSliceLiteral(literal *ast.CompositeLit, typ types.Typ
 	begin := c.fresh("GoManagedSliceLiteral_")
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s :: (execution: *GoManagedExecution, frame: s64, slot: s64) -> %s {\n", begin, sliceType)
-	fmt.Fprintf(&body, " data := cast(*%s)GoNewElements(*execution.gc,(%s).layout,%d)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),cast(*void)data)\n return data[:%d]\n}\n", elementType, c.managedDescriptor(desc, "execution"), length, length)
+	fmt.Fprintf(&body, " data := cast(*%s)GoNewElements(*execution.gc,(%s).layout,%d)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),cast(*void)data)\n return .{data=data,count=%d,capacity=%d}\n}\n", elementType, c.managedDescriptor(desc, "execution"), length, length, length)
 	c.active.externs = append(c.active.externs, body.String())
 	text := fmt.Sprintf("%s(__go_execution,__go_frame,%d)", begin, c.managedSlot())
 	if len(values) == 0 {
@@ -62,7 +62,7 @@ func (c *converter) managedSliceLiteral(literal *ast.CompositeLit, typ types.Typ
 	fmt.Fprintf(&body, "%s :: (values: %s, index: isize, value: %s) -> %s {\n data:=cast(*%s)(cast(**void)*values).*\n GoManagedCopy(cast(*void)*data[index],cast(*void)*value,cast(s64)size_of(%s))\n return values\n}\n", store, sliceType, elementType, sliceType, elementType, elementType)
 	c.active.externs = append(c.active.externs, body.String())
 	for i, element := range values {
-		text = fmt.Sprintf("%s(%s,%d,%s)", store, text, indexes[i], c.exprAs(element, slice.Elem()))
+		text = fmt.Sprintf("%s(\n%s,%d,%s)", store, text, indexes[i], c.exprAs(element, slice.Elem()))
 	}
 	return text
 }

@@ -120,6 +120,7 @@ GoType :: struct {
     elem: *GoType
     mapKey: *GoType
     length: s64
+    nativeSlice: bool
     fields: []GoField
     methods: []GoMethod
     canonical: *GoType

@@ -117,6 +117,9 @@ func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
 	if d.elem != "" {
 		fmt.Fprintf(&b, " descriptor.elem=%s\n", c.managedDescriptor(d.elem, "execution"))
 	}
+	if d.kind == "Slice" {
+		fmt.Fprintln(&b, " descriptor.nativeSlice=true")
+	}
 	if d.kind == "Array" {
 		fmt.Fprintf(&b, " descriptor.length=%d\n", d.length)
 	}

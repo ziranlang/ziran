@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- Native Go UTF-8 calls also support backward string decoding, rune counts,
+  rune-start byte checks and string/byte-slice validation through the portable
+  runtime.
+- ts2zi converts an embedded TypeScript prelude with every program: `Number`,
+  `JSON`, `Math` and `String` helpers land as plain `ts_prelude_*` Ziran
+  modules, managed programs get the closures realm and string builder wraps
+  automatically, plain native-string modules keep plain call signatures, and
+  authored sources may not use the reserved `ts_prelude_*` module names.
+- Plain and browser `ts2zi` conversions embed the prelude standard modules
+  beside an adjacent `zi-api`, package-map discovery resolves those prelude
+  standard modules, and `zi2zx run` keeps `--module-path` usable next to the
+  run subcommand's own options.
 - Go output passes C callbacks such as `qsort`'s comparator to C library calls
   as `void *`, so its cgo code compiles under GCC 15's default C23, where
   `int (*)()` declares a function with no parameters.

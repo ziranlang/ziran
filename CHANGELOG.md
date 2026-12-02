@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Unions with fixed-array and record members, such as C's `float a[2]` or
+  `int s[25]` over `unsigned char x[100]`, build for `.zx` (engine, native,
+  Wasm) and Go as byte storage sized and aligned to the largest member;
+  scalar-only unions keep their previous output, and go2zi recovers the wider
+  Go unions.
+- c2zi proves more C locals initialized without zero-filling: scalars used only
+  through their address, arrays filled by a complete counted `for` loop, record
+  locals across loops that never name them, and union reads after writes
+  through nested struct members.
 - Native Go UTF-8 calls also support backward string decoding, rune counts,
   rune-start byte checks and string/byte-slice validation through the portable
   runtime.

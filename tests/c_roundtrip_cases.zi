@@ -50,7 +50,7 @@ CGoCompile :: (test: *NativeTest, source: string, output: string, cgo: bool = fa
         unused VecPush(command, "env")
         unused VecPush(command, "CGO_ENABLED=1")
     }
-    words := string.["go", "build", "-p", CGoParallel(), "-o", output, "."]
+    words := string.["go", "build", "-ldflags=-s -w", "-p", CGoParallel(), "-o", output, "."]
     for word: words { unused VecPush(command, word) }
     unused NativeRun(test, command[:], source)
 }
@@ -133,7 +133,7 @@ CGoBuildGroup :: (test: *NativeTest, batch: *CGoBatch, cgo: bool, built: []bool)
     if !CreateDirectories(output) { return }
     command: Vec(string)
     if cgo { unused VecPush(command, "env"); unused VecPush(command, "CGO_ENABLED=1") }
-    words := string.["go", "build", "-p", CGoParallel(), "-o", CheckConcat(output, "/")]
+    words := string.["go", "build", "-ldflags=-s -w", "-p", CGoParallel(), "-o", CheckConcat(output, "/")]
     for word: words { unused VecPush(command, word) }
     members: Vec(s64)
     for job, index: batch.jobs {
@@ -154,7 +154,7 @@ CGoBuildGroup :: (test: *NativeTest, batch: *CGoBatch, cgo: bool, built: []bool)
         job := batch.jobs[index]
         single: Vec(string)
         if cgo { unused VecPush(single, "env"); unused VecPush(single, "CGO_ENABLED=1") }
-        alone := string.["go", "build", "-p", CGoParallel(), "-o", job.binary, "."]
+        alone := string.["go", "build", "-ldflags=-s -w", "-p", CGoParallel(), "-o", job.binary, "."]
         for word: alone { unused VecPush(single, word) }
         attempt := NativeInvoke(test, single[:], job.source)
         built[index] = attempt.code == 0

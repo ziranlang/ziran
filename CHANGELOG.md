@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The checker structures each function body once per build instead of twice;
+  the type-application rewrite no longer parses bodies that nothing reads before
+  check_function structures them.
 - ts2zi converts the Array.prototype surface: join, concat, slice, sort,
   reverse, splice, flat and reduce. Concatenation, splice and flatten preserve
   holes, sort and reverse mutate in place and return the receiver, splice

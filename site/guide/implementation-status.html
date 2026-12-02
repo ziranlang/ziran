@@ -75,8 +75,14 @@ throughout the native graph; unsupported library exports diagnose
 <code>go2zi.managed_export</code>. Native slices preserve capacity through managed values, checked reslicing,
 append/copy/clear and Clip/Grow, with Go 1.27 allocator growth capacities and
 portable bounds panics. Zero-size elements and unchecked foreign or mixed
-native/generated slice/interface boundaries reject before publication.
-Channel state still requires a representable checked binding.
+native/generated slice/interface boundaries reject before publication.</p>
+<p>Single-threaded <code>sync.Once.Do</code> and <code>sync.OnceValue</code> preserve one-time execution,
+zero-state copies and traced cached identities through the portable runtime.
+Initializer panics retain Go 1.27's <code>[recovered, repanicked]</code> annotation
+through the same portable panic printer on every target.
+Native goroutines, threaded shared executions and observable panic recovery
+remain unsupported.</p>
+<p>Channel state still requires a representable checked binding.
 Builtin <code>print</code>/<code>println</code> reject with <code>go2zi.builtin_print</code>: Go runtime
 stderr formatting, spacing and runtime-specific value formats do not yet have
 an exact native Ziran implementation.</p>

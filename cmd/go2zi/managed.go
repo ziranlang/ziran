@@ -68,7 +68,7 @@ func (c *converter) discoverManaged() {
 			}
 			if exp, ok := n.(ast.Expr); ok {
 				if t := c.info.TypeOf(exp); t != nil {
-					if managedBuilderType(t) || nativeMapType(t) != nil {
+					if managedBuilderType(t) || managedOnceType(t) || nativeMapType(t) != nil {
 						c.managed = &managedConversion{}
 					}
 					if _, ok := t.Underlying().(*types.Interface); ok {
@@ -89,7 +89,7 @@ func (c *converter) discoverManaged() {
 				c.managed = &managedConversion{}
 			}
 			pkg, name := c.foreignSymbol(call.Fun)
-			if managedSortSymbol(pkg, name) || managedUTF8Symbol(pkg, name) {
+			if managedSortSymbol(pkg, name) || managedUTF8Symbol(pkg, name) || pkg == "sync" && name == "OnceValue" {
 				c.managed = &managedConversion{}
 			}
 			if pkg == "fmt" && (name == "Sprintf" || name == "Sprint" || name == "Sprintln" || name == "Errorf") || pkg == "errors" && name == "New" {
@@ -110,6 +110,9 @@ func (c *converter) discoverManaged() {
 }
 func (c *converter) managedType(t types.Type, node ast.Node) string {
 	t = types.Default(types.Unalias(t))
+	if managedOnceType(t) {
+		return c.fail(node, "Go Once interface boxing requires checked runtime field and method descriptors")
+	}
 	if managedBuilderType(t) {
 		return c.fail(node, "Go Builder interface boxing requires checked runtime field and method descriptors")
 	}

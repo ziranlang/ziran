@@ -111,7 +111,7 @@ Reserve :: (gc: *GoContext, b: *GoBuilder, capacity: s64) {
 Append :: (gc: *GoContext, b: *GoBuilder, extra: s64) -> *u8 {
     needed := b.buf.count + extra
     if needed > b.buf.capacity {
-        Reserve(gc, b, GoGrowCapacity(needed, b.buf.capacity, 1, true))
+        Reserve(gc, b, GoGrowCapacity(gc, needed, b.buf.capacity, 1, true))
     }
     at := cast(*u8)b.buf.data
     return cast(*u8)(cast(u64)at + cast(u64)b.buf.count)

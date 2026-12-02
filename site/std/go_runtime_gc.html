@@ -24,7 +24,7 @@
 <div id="GoRoot"><code>GoRoot :: struct { layout: s32; address: *void; count: s64; }</code></div>
 <div id="GoLargeInfo"><code>GoLargeInfo :: struct { address: u64; }</code></div>
 <div id="GoHeap"><code>GoHeap :: struct { epoch: u64; chunks: Vec(*void); sorted: Vec(u64); sortedDirty: bool; freeLists: [17]Vec(u64); worklist: Vec(u64); roots: Vec(GoRoot); handleValues: Vec(*void); handleLive: Vec(bool); largeBlocks: Vec(Vec(u8)); largeInfos: Vec(GoLargeInfo); allocatedBytes: s64; pressureBytes: s64; error: s32; ready: bool; dead: bool; zeroSlot: *void; }</code></div>
-<div id="GoContext"><code>GoContext :: struct { registry: GoLayoutRegistry; heap: GoHeap; stack: GoStack; values: GoValues; }</code></div>
+<div id="GoContext"><code>GoContext :: struct { registry: GoLayoutRegistry; heap: GoHeap; stack: GoStack; values: GoValues; panicRepanicked: s64; }</code></div>
 <div id="GoKind"><code>GoKind :: enum { Invalid = 0; Bool = 1; Int = 2; Int8 = 3; Int16 = 4; Int32 = 5; Int64 = 6; Uint = 7; Uint8 = 8; Uint16 = 9; Uint32 = 10; Uint64 = 11; Uintptr = 12; Float32 = 13; Float64 = 14; Complex64 = 15; Complex128 = 16; Array = 17; Chan = 18; Func = 19; Interface = 20; Map = 21; Pointer = 22; Slice = 23; String = 24; Struct = 25; UnsafePointer = 26; }</code></div>
 <div id="GoEqual"><code>GoEqual :: #type (gc: *GoContext, left: *void, right: *void) -&gt; bool</code></div>
 <div id="GoHash"><code>GoHash :: #type (gc: *GoContext, value: *void, seed: u64) -&gt; u64</code></div>

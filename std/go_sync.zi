@@ -1,0 +1,22 @@
+#import "go_runtime_types"
+#import "go_runtime_gc"
+#import "go_runtime_values"
+#import "go_runtime_platform"
+
+// Single-threaded execution only. Inline zero state preserves independent
+// copies made before first use; Go forbids copying a used Once.
+GoOnce :: struct {state: u8}
+
+GoOnceBegin :: (gc: *GoContext, once: *GoOnce) -> bool {
+    if once == null { GoPanicNil(gc) }
+    if once.state == 2 { return false }
+    if once.state == 1 {
+        GoPanicExit("fatal error: all goroutines are asleep - deadlock!")
+    }
+    once.state = 1
+    return true
+}
+
+GoOnceComplete :: (once: *GoOnce) {
+    once.state = 2
+}

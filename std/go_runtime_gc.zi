@@ -84,6 +84,7 @@ GoContext :: struct {
     heap: GoHeap
     stack: GoStack
     values: GoValues
+    panicRepanicked: s64
 }
 
 GoKind :: enum u8 {

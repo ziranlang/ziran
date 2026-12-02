@@ -432,6 +432,9 @@ func (c *converter) argsAs(args []ast.Expr, expected types.Type) []string {
 }
 
 func (c *converter) call(e *ast.CallExpr) string {
+	if text, ok := c.managedOnceCall(e); ok {
+		return text
+	}
 	if text, ok := c.managedBuilderCall(e); ok {
 		return text
 	}
@@ -925,6 +928,15 @@ func (c *converter) foreignCallAs(e *ast.CallExpr, pkg, symbol string, expected 
 }
 
 func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string) string {
+	if text, ok := c.managedOnceCall(e); ok {
+		if attrs != "" {
+			return c.fail(e, "deferred Go Once call requires checked defer lowering")
+		}
+		if sig, ok := c.info.TypeOf(e.Fun).(*types.Signature); ok && sig.Results().Len() != 0 {
+			return "unused " + text
+		}
+		return text
+	}
 	if text, ok := c.nativeSlicesCall(e, pkg, symbol); ok {
 		if attrs != "" {
 			return c.fail(e, "deferred Go slice call requires checked defer lowering")

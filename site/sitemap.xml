@@ -115,6 +115,7 @@
   <url><loc>https://ziran-lang.org/std/go_sort</loc></url>
   <url><loc>https://ziran-lang.org/std/go_strconv</loc></url>
   <url><loc>https://ziran-lang.org/std/go_strings</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_sync</loc></url>
   <url><loc>https://ziran-lang.org/std/go_types</loc></url>
   <url><loc>https://ziran-lang.org/std/go_unicode</loc></url>
   <url><loc>https://ziran-lang.org/std/go_unicode_data</loc></url>

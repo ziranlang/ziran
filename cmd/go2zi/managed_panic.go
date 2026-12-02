@@ -49,7 +49,7 @@ func (c *converter) nativePanic(call *ast.CallExpr) string {
  BuilderAppend(out,"panic: ")
  if value.type == null {
  BuilderAppend(out,"runtime error: panic called with nil argument")
- GoPanicExit(BuilderFinish(out))
+ GoPanicContextExit(gc,BuilderFinish(out))
  return
  }
 `, helper, indent)
@@ -63,7 +63,7 @@ func (c *converter) nativePanic(call *ast.CallExpr) string {
  message:=code(gc,value.data)
  execution.native_panic_printing=false
  %s(*out,message)
- GoPanicExit(BuilderFinish(out))
+ GoPanicContextExit(gc,BuilderFinish(out))
  return
  }
 `, thunk, indent)
@@ -106,7 +106,7 @@ func (c *converter) nativePanic(call *ast.CallExpr) string {
  BuilderAppend(out,GoStrconvFormatUint(gc,cast(u64)value.data,16))
  }
  if scalar && named {BuilderAppend(out,")")}
- GoPanicExit(BuilderFinish(out))
+ GoPanicContextExit(gc,BuilderFinish(out))
 }
 `)
 	c.active.externs = append(c.active.externs, b.String())

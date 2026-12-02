@@ -84,7 +84,7 @@ GoUtf16Decode :: (gc: *GoContext, s: GoSlice) -> GoSlice {
         index += 1
     }
     capacity: s64 = 64
-    while capacity < count { capacity = GoGrowCapacity(capacity + 1, capacity, 4, true) }
+    while capacity < count { capacity = GoGrowCapacity(gc, capacity + 1, capacity, 4, true) }
     runes := cast(*s32)GoNewElements(gc, GoLayoutWord32(gc), capacity)
     at: s64 = 0
     index = 0

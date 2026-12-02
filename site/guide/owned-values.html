@@ -58,8 +58,11 @@ sibling fields available.
 A direct or
 record-held <code>TextView</code> rejects mutation of its local backing place until the
 view leaves scope, including views returned by checked calls and views nested
-in their result records. The check is field-sensitive: sibling record fields
-remain writable, while the borrowed field, its array storage, and whole
+in their result records. An ordinary fixed-array slice keeps its backing
+storage alive while allowing element and field updates, including elements
+containing strings. Converting a byte slice to <code>TextView</code> protects its bytes
+from mutation for that text view's lifetime. The check is field-sensitive:
+sibling record fields remain writable, while the borrowed field, its array storage, and whole
 aggregate replacement are rejected. A view-bearing global retains its tracked
 global backing aliases until a checked path proves they have ended. Before
 mutating that backing, every relevant path must replace the whole owner, or a
@@ -91,8 +94,10 @@ memory contracts. A raw foreign declaration has no checked read/write summary;
 the caller remains responsible for its pointer arguments. An explicit native
 pointer range borrows the pointee, rather than the record or array storing that
 pointer. Raw pointer fields and opaque pointer results retain that manual memory
-contract. Checked address aliases and borrowed-view returns still protect their
-actual backing storage; an unknown native address does not borrow every global.
+contract; copying such an address into a local pointer slot does not make
+that slot the owner of the pointee's storage. Checked address aliases and
+borrowed-view returns still protect their actual backing storage; an unknown
+native address does not borrow every global.
 Origin summaries track every global in the program. See the operations below for
 the supported ownership rules.</p>
 <p>A fresh <code>Vec</code> call result used as a whole expression statement is dropped

@@ -213,6 +213,7 @@ BorrowReturnedBacking :: struct {
     parameter: s32
     global: s32
     path: *BorrowPath
+    mutable_storage: bool
     next: *BorrowReturnedBacking
 }
 
@@ -235,6 +236,7 @@ BorrowPath :: struct {
 
 BorrowSource :: struct {
     place: BorrowPlace
+    mutable_storage: bool  // borrowed slice storage; its elements remain mutable
     next: *BorrowSource
     next_allocation: *BorrowSource
 }

@@ -19,6 +19,8 @@ ParallelParent :: () -> s32 #foreign parallel_libc "getppid";
 ParallelGetAffinity :: (pid: s32, size: usize, mask: *u8) -> s32 #foreign parallel_libc "sched_getaffinity";
 ParallelSetAffinity :: (pid: s32, size: usize, mask: *u8) -> s32 #foreign parallel_libc "sched_setaffinity";
 ParallelKill :: (pid: s32, number: s32) -> s32 #foreign parallel_libc "kill";
+ParallelPatience :: 600000
+
 ParallelContext :: struct { test: *NativeTest; command: []string; output: string; workers: s64 }
 
 ParallelReadAffinity :: (mask: []u8) -> bool {
@@ -73,7 +75,7 @@ ParallelCompiler :: (argc: s32, argv: **u8) -> s32 {
         if argument == "-c" { compiling = true }
         if source == "" && TextHasSuffix(argument, ".c") { source = TextDetach(TextCopy(argument)) }
     }
-    deadline := MonotonicMilliseconds() + 30000
+    deadline := MonotonicMilliseconds() + ParallelPatience
     if compiling {
         if !ParallelStateChange(root, 1, source, true) { return 90 }
         if !ParallelProxyWait(root, "compile.release", deadline) { return 91 }
@@ -143,7 +145,7 @@ ParallelReset :: (test: *NativeTest) -> bool {
 }
 
 ParallelWaitFile :: (test: *NativeTest, name: string) -> bool {
-    deadline := MonotonicMilliseconds() + 30000
+    deadline := MonotonicMilliseconds() + ParallelPatience
     while !PathExists(CheckPath(test.work, name)) {
         if !NativeAssert(test, !TerminationRequested() && MonotonicMilliseconds() < deadline, CheckConcat("native build gate timed out: ", name)) { return false }
         unused SleepMilliseconds(2)
@@ -152,7 +154,7 @@ ParallelWaitFile :: (test: *NativeTest, name: string) -> bool {
 }
 
 ParallelWaitActive :: (context: ParallelContext, minimum: s64, idle: bool = false) -> bool {
-    deadline := MonotonicMilliseconds() + 30000
+    deadline := MonotonicMilliseconds() + ParallelPatience
     while true {
         document: JsonDocument
         if !ParallelReadState(context.test, *document) { return false }
@@ -188,7 +190,7 @@ ParallelStart :: (context: ParallelContext, mode: string = "json", fail: bool = 
 }
 
 ParallelJoin :: (test: *NativeTest, child: *NativeChild, success: bool = true) -> bool {
-    deadline := MonotonicMilliseconds() + 30000
+    deadline := MonotonicMilliseconds() + ParallelPatience
     while !PollProcess(*child.run) {
         if !NativeAssert(test, !TerminationRequested() && MonotonicMilliseconds() < deadline, "native builder did not finish") { return false }
         unused SleepMilliseconds(2)

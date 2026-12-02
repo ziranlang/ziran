@@ -78,7 +78,8 @@ BOOTSTRAP ?= 0
 # The checked-in generated module root; the fixed-point proof points a stage
 # build at its own generated directory.
 BOOTSTRAP_ROOT ?= bootstrap
-LTO ?= $(if $(filter 0,$(BOOTSTRAP)),$(if $(filter $(TARGET_MACHINE),$(shell $(HOST_CC) -dumpmachine 2>/dev/null)),$(if $(findstring linux-gnu,$(TARGET_MACHINE)),$(if $(shell $(CC) -v 2>&1 | grep '^gcc version'),-flto=auto))))
+LTO ?= $(if $(filter 0,$(BOOTSTRAP)),$(if $(filter $(TARGET_MACHINE),$(shell $(HOST_CC) -dumpmachine 2>/dev/null)),$(if $(findstring linux-gnu,$(TARGET_MACHINE)),$(if $(shell $(CC) -v 2>&1 | grep '^gcc version'),-flto=auto -ffat-lto-objects))))
+TEST_LINK_FLAGS := $(if $(LTO),-fno-lto)
 ifneq ($(LTO),)
 override CFLAGS += $(LTO)
 AR := gcc-ar
@@ -1304,32 +1305,32 @@ $(BIN_DIR)/bundle-link-test: $(call obj,tests/bundle_link_test.c) $(FRONTEND_OBJ
 	$(CC) $(CFLAGS) -o $@ $^ $(RUNTIME_LIBS)
 
 $(BIN_DIR)/host-capability-test: tests/host_capability_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -o $@ tests/host_capability_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -o $@ tests/host_capability_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/record-host-test: tests/record_host_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/record-fields-by-name-test: tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/array-host-test: tests/host_array_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_array_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_array_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/startup-graph-test: tests/startup_graph_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -I$(IR_C) -I$(NATIVE_NAMES_C) -o $@ \
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -I$(IR_C) -I$(NATIVE_NAMES_C) -o $@ \
 		tests/startup_graph_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/process-host-test: tests/process_host_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/process_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/process_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/slice-host-test: tests/host_slice_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_slice_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_slice_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/native-wx-test: tests/native_wx_test.c bootstrap/runtime/zir_native_memory.h $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Ibootstrap/runtime -o $@ tests/native_wx_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Ibootstrap/runtime -o $@ tests/native_wx_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 $(BIN_DIR)/native-load-test: tests/native_load_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/native_load_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/native_load_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
 
 CHECK_RUNNER_SOURCES := tests/run_check.zi tests/check_support.zi tests/check_plan.zi \
     tests/check_go.zi tests/check_cache.zi tests/check_runner_test.zi
@@ -1343,7 +1344,7 @@ $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)
 
 check: all $(BIN_DIR)/tsgo $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test
-	env VM_CFLAGS="$(VM_CFLAGS) -I$(abspath $(IR_C))" \
+	env VM_CFLAGS="$(VM_CFLAGS) $(TEST_LINK_FLAGS) -I$(abspath $(IR_C))" \
 	    $(BIN_DIR)/check-runner --bin-dir $(BIN_DIR) $(if $(CHECK_JOBS),--jobs $(CHECK_JOBS)) \
 	    $(if $(CHECK_FILTER),--filter $(call check_quote,$(CHECK_FILTER)))
 

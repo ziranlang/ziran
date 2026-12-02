@@ -5535,7 +5535,7 @@ compiler_backend_cache_StoreSweep(BuildCache* cache)
         }
         return;
     }
-    int32_t descriptor = zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(&(name[0]), 524354, 384);
+    int32_t descriptor = zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(&(name[0]), 16777730, 384);
     if (descriptor < 0) {
         {
             compiler_backend_cache_Release(marker);

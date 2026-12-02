@@ -88,6 +88,7 @@ extern "C" {
 #define StoreDefaultBytes 2147483648
 #define StoreEntryMaximum 268435456
 #define StoreSweepSeconds 300
+#define StoreLockFlags 524354
 #define StoreStaleSeconds 3600
 #define OutputToken "\001output\001"
 

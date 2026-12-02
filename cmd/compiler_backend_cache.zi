@@ -19,6 +19,11 @@ StoreSuffix :: ".zo"
 StoreDefaultBytes :: 2147483648
 StoreEntryMaximum :: 268435456
 StoreSweepSeconds :: 300
+#if #defined(__APPLE__) {
+    StoreLockFlags :: 16777730
+} else {
+    StoreLockFlags :: 524354
+}
 StoreStaleSeconds :: 3600
 OutputToken :: "\x01output\x01"
 
@@ -1283,7 +1288,7 @@ StoreSweep :: (cache: *BuildCache) {
     if swept.kind == .File && swept.modified <= now && swept.modified > now - StoreSweepSeconds { return }
     name: [4096]u8
     if !CStrings.CopyCString(lock, name[:]) { return }
-    descriptor := OpenLockRaw(*name[0], 2 | 64 | 524288, 384)
+    descriptor := OpenLockRaw(*name[0], StoreLockFlags, 384)
     if descriptor < 0 { return }
     defer { unused CloseRaw(descriptor) }
     if LockRaw(descriptor, 2 | 4) != 0 { return }

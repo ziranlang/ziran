@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Native Go slices preserve length, capacity and aliases through nested managed
+  values, checked reslicing, append expansion, overlap-safe copy, clear, Clip and
+  Grow, with Go 1.27 allocator capacities on 32-bit and 64-bit targets.
 - c2zi converts external-linkage `const` globals such as `const Point2 p2[]`,
   pointer `+=`/`-=` by a constant on any side-effect-free place, and proves
   record fields initialized by byte range, including union fields written

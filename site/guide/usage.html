@@ -1998,8 +1998,16 @@ unchanged counter runs its body at least once for these proofs. Record fields
 track the bytes written from their start, through constant-index elements and
 such loops, and inside a loop body <code>a[i]</code> reads after an earlier <code>a[i]</code> write
 in the same body. A <code>const</code> global definition with external linkage converts
-like a <code>static const</code> one, and pointer <code>+=</code> or <code>-=</code> by a constant works on any
-side-effect-free place such as <code>p-&gt;at</code>.
+like a <code>static const</code> one, and pointer <code>++</code>, <code>--</code>, or <code>+=</code> and <code>-=</code> by a
+constant work on any side-effect-free place such as <code>p-&gt;at</code> or <code>*p</code>.
+Assignment chains such as <code>a[0] = a[1] = -13</code>, <code>p.x = p.y = 9</code>, <code>*b = *a = 42</code>,
+<code>n = m = ++k</code>, <code>x &lt;&lt;= y &lt;&lt;= 1</code> and <code>pp = *p++ = 'z'</code> convert when the outer
+target is a variable, field, constant-index element or a dereferenced pointer
+variable and no inner assignment writes a place overlapping it. A later
+declarator's initializer such as <code>int a, d = a = 42;</code>, an <code>if</code> condition such
+as <code>if ((p = f()) == NULL)</code> and a <code>switch</code> selector may initialize or assign.
+Nested constant pointer offsets fold, so <code>a + 2 - 1 - b</code> and
+<code>&amp;(*(&amp;s[1] + 1))</code> convert.
 <code>sizeof</code> on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep <code>c2zi.sizeof.type</code>. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as <code>f32</code>,

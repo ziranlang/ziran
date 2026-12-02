@@ -1180,6 +1180,9 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 	var value string
 	if c.managed != nil && s.Tok == token.ASSIGN {
 		value = c.exprAs(rhs, c.info.TypeOf(lhs))
+	} else if s.Tok == token.SHL_ASSIGN || s.Tok == token.SHR_ASSIGN {
+		op := map[token.Token]token.Token{token.SHL_ASSIGN: token.SHL, token.SHR_ASSIGN: token.SHR}[s.Tok]
+		value = c.binaryOperand(c.checkedShift(&ast.BinaryExpr{X: lhs, Op: op, Y: rhs}), op)
 	} else {
 		value = c.expr(rhs)
 	}

@@ -870,6 +870,53 @@ int main(void) {
 }
 C
         },
+        .{name = "operator_chains", code = 42, cgo = true, pipeline = true, handwritten = #string C
+typedef struct { int a; unsigned b; } pair;
+struct holder { char *text; };
+static int same(double actual, double expected, int bits) { return actual == expected && bits > 0; }
+static double *none(void) { return 0; }
+int main(void) {
+    int score = 0;
+    int a[3];
+    a[0] = 5; a[1] = 9; a[2] = -13;
+    int at = 0;
+    if (same(a[at++], 5, sizeof(a[at++]) != sizeof(5) ? 32 : 64)) score += 1;
+    int x, y, z, w = x = y = z = 1;
+    x <<= y <<= z <<= 1;
+    score += x == 16 && y == 4 && z == 2 && w == 1;
+    double v[3];
+    v[0] = v[1] = v[2] = -13;
+    score += v[0] + v[2] == -26;
+    pair p;
+    p.a = p.b = 9;
+    pair *pp = &p;
+    pp->a = pp->b = 9;
+    p.a += p.b -= 2;
+    score += p.a == 16 && p.b == 7;
+    int n, m, k = 0;
+    n = m = ++k;
+    score += n == 1 && m == 1;
+    switch (p.a = p.b = 42) { case 42: score += 1; break; default: break; }
+    double *missing;
+    if ((missing = none()) == 0) score += 1;
+    unsigned char text[] = "abcdef";
+    unsigned char *at_text = text;
+    unsigned char *first = &text[0];
+    long span = at_text + 2 - 1 - first;
+    unsigned stored;
+    stored = *at_text++ = 'z';
+    score += stored == 'z' && text[0] == 'z' && span == 1;
+    struct holder h;
+    h.text = "Hello";
+    ++h.text;
+    char *word = "World";
+    char **ref = &word;
+    ++*ref;
+    score += h.text[0] == 'e' && word[0] == 'o';
+    return score + 33;
+}
+C
+        },
         .{name = "file_stream", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", handwritten = #string C
 #include <stdio.h>
 int main(void) {

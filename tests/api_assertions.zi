@@ -166,6 +166,7 @@ TSX
         "--api-tool", api, "--check-tool", checker, "--native-target", "c", source]
     unused NativeRun(test, convert[:]); if test.failed { return false }
     NativeSet(test, "ZIRAN_CONVERTED_SOURCES", CheckPath(converted, "sources.map"))
+    NativeSet(test, "ZIRAN_PACKAGE_MAP", CheckPath(converted, "package-map.tsv"))
     args := string.[api, "--typescript", "--out", output, "--target", "c", "--root", client, source]
     unused NativeRun(test, args[:]); if test.failed { return false }
     internal_file := ApiImportFile(test, output, wrapper, "domain")

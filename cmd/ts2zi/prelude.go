@@ -931,24 +931,23 @@ func preludeAdjacentAPITool() string {
 
 // declarePreludeStdPackage appends package-map ownership rows for the
 // standard-library directory the prelude seeds resolved to. Discovery,
-// projection and checker subprocesses read the same map and reject sources
+// projection and checker subprocesses read the scoped copy and reject sources
 // without a package owner, so a standalone std directory needs rows whenever
 // a package map is active. Directories an existing package root already
 // covers are left untouched.
-func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
-	mapPath := os.Getenv("ZIRAN_PACKAGE_MAP")
+func declarePreludeStdPackage(fs vfs.FS, modulePaths []string, mapPath string) error {
 	if mapPath == "" {
-		return
+		return nil
 	}
 	data, err := os.ReadFile(mapPath)
 	if err != nil {
-		return
+		return err
 	}
 	original := string(data)
 	for _, line := range strings.Split(original, "\n") {
 		fields := strings.Split(line, "\t")
 		if len(fields) == 3 && fields[0] == "P" && fields[1] == "std" {
-			return
+			return nil
 		}
 	}
 	native := preludeNativePaths(preludeModuleNames(), modulePaths, fs)
@@ -966,7 +965,7 @@ func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
 		directories[directory] = append(directories[directory], relative)
 	}
 	if len(directories) == 0 {
-		return
+		return nil
 	}
 	block := ""
 	found := make([]string, 0, len(directories))
@@ -983,7 +982,7 @@ func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
 		// ones prelude imports reach only transitively.
 		entries, err := os.ReadDir(directory)
 		if err != nil {
-			continue
+			return err
 		}
 		names := make([]string, 0, len(entries))
 		for _, entry := range entries {
@@ -998,21 +997,9 @@ func declarePreludeStdPackage(fs vfs.FS, modulePaths []string) {
 		}
 	}
 	if block == "" {
-		return
+		return nil
 	}
-	missing := missingRows(original, block)
-	if missing == "" {
-		return
-	}
-	file, err := os.OpenFile(mapPath, os.O_APPEND|os.O_WRONLY, 0644)
-	if err != nil {
-		return
-	}
-	defer file.Close()
-	if len(original) > 0 && original[len(original)-1] != 10 {
-		file.WriteString("\n")
-	}
-	file.WriteString(missing)
+	return os.WriteFile(mapPath, []byte(appendMapRows(original, block)), 0600)
 }
 
 // packageMapCovers reports whether text already declares a package root at

@@ -171,7 +171,7 @@ assembler, C compiler, or system linker to produce this executable.
   Native always reads the verified, optimized ZX image, even for source input;
   the current required ZX payload strips source origins, so native map origins
   are empty. Source LIR inspection retains origins. Debug attachments and full
-  source-to-native mapping remains partial. LIR schema 7 and ZX revision 30
+  source-to-native mapping remains partial. LIR schema 8 and ZX revision 30
   require rebuilding older executable payloads. Textual names are quoted and escaped rather
   than allowed to inject extra lines into the instruction listing. Metadata
   names and paths must be nonempty, NUL-free valid UTF-8; malformed wire metadata

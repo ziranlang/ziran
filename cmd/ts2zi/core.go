@@ -626,8 +626,51 @@ func (l *lowerer) uninitializedBinding(decl *ast.Node, global bool) {
 	l.line(decl, name+": "+typ+end)
 }
 
-func (l *lowerer) startGeneric(node *ast.Node) {
-	l.startModification(node)
+func (l *lowerer) startGeneric(node *ast.Node, hasModification bool) {
+	l.genericTypes = make(map[*ast.Symbol]bool)
+	for _, parameter := range node.TypeParameters() {
+		typ := parameter.AsTypeParameterDeclaration()
+		if typ.DefaultType != nil || typ.Constraint != nil && (hasModification || !l.nativeText) {
+			l.fail(parameter, "contract.modify_parameter", "use the modify predicate to constrain this generic parameter")
+			return
+		}
+		if typ.Constraint != nil && !l.nativeGenericConstraint(typ.Constraint) {
+			l.fail(typ.Constraint, "native.generic_constraint", "native generic constraints require a procedure signature or named required record fields")
+			return
+		}
+		l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] = false
+	}
+}
+
+func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
+	switch node.Kind {
+	case ast.KindFunctionType:
+		if len(node.TypeParameters()) != 0 {
+			return false
+		}
+		for _, parameter := range node.Parameters() {
+			decl := parameter.AsParameterDeclaration()
+			if parameter.Name().Kind != ast.KindIdentifier || decl.DotDotDotToken != nil || decl.QuestionToken != nil || decl.Type == nil || parameter.Name().Text() == "this" {
+				return false
+			}
+			l.typeNode(decl.Type)
+		}
+		l.typeNode(node.Type())
+		return true
+	case ast.KindTypeLiteral:
+		members := node.AsTypeLiteralNode().Members.Nodes
+		if len(members) == 0 {
+			return false
+		}
+		for _, member := range members {
+			if member.Kind != ast.KindPropertySignature || member.Name().Kind != ast.KindIdentifier || member.QuestionToken() != nil || member.ModifierFlags() != 0 || member.Type() == nil {
+				return false
+			}
+			l.typeNode(member.Type())
+		}
+		return true
+	}
+	return false
 }
 
 func (l *lowerer) recordMember(member *ast.Node) bool {

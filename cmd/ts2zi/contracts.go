@@ -406,18 +406,6 @@ func (l *lowerer) modification(node *ast.Node) *ast.Node {
 	return args[0]
 }
 
-func (l *lowerer) startModification(node *ast.Node) {
-	l.genericTypes = make(map[*ast.Symbol]bool)
-	for _, parameter := range node.TypeParameters() {
-		typ := parameter.AsTypeParameterDeclaration()
-		if typ.Constraint != nil || typ.DefaultType != nil {
-			l.fail(parameter, "contract.modify_parameter", "use the modify predicate to constrain this generic parameter")
-			return
-		}
-		l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] = false
-	}
-}
-
 func (l *lowerer) checkModificationBindings(node *ast.Node) {
 	for _, parameter := range node.TypeParameters() {
 		if !l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] {

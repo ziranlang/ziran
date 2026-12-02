@@ -13,6 +13,7 @@ typedef struct BundleInstance BundleInstance;
 typedef struct BundleState BundleState;
 typedef struct BundleComponent BundleComponent;
 typedef struct BundleComponentHandle BundleComponentHandle;
+typedef struct ResourceBundle ResourceBundle;
 
 typedef enum HostValueKind {
     HOST_VOID,
@@ -201,6 +202,40 @@ size_t BundleAssetCount(const Bundle *bundle);
 const char *BundleAssetName(const Bundle *bundle, size_t index);
 const unsigned char *BundleAssetData(const Bundle *bundle, size_t index);
 size_t BundleAssetSize(const Bundle *bundle, size_t index);
+
+/* A resource-only reader for the same revision-30 containers. It validates
+ * the whole outer format (bounds, features, flags, manifest, entry,
+ * declared capability bound, assembly variants) and verifies the program,
+ * asset and content identities exactly like BundleOpenBytes, but never
+ * decodes, plans or runs the instruction payload, so a container stays
+ * openable as resources whatever payload schema it carries. The payload LIR
+ * itself is not decoded or verified, and the declared capability count is
+ * not cross-checked against the payload; those execution-time checks stay
+ * in the executable reader. There is no way to instantiate or run a
+ * ResourceBundle. Input bytes are borrowed only during
+ * ResourceBundleOpenBytes; asset names and data are copied and borrowed
+ * until ResourceBundleClose. A null bundle or an invalid index returns
+ * NULL/zero, and identity outputs are zeroed when the bundle is null. */
+ResourceBundle *ResourceBundleOpenBytes(const unsigned char *data, size_t size);
+void ResourceBundleClose(ResourceBundle *bundle);
+/* The container's declared reachable host capability count. Bundles meant
+ * to carry only data declare zero; execution-time cross-checks against the
+ * payload stay in the executable reader. */
+size_t ResourceBundleCapabilityCount(const ResourceBundle *bundle);
+size_t ResourceBundleAssetCount(const ResourceBundle *bundle);
+const char *ResourceBundleAssetName(const ResourceBundle *bundle, size_t index);
+const unsigned char *ResourceBundleAssetData(const ResourceBundle *bundle, size_t index);
+size_t ResourceBundleAssetSize(const ResourceBundle *bundle, size_t index);
+/* The three SHA-256 identities stored in the manifest and reverified from
+ * the bytes: the stripped program payload, the asset table, and the content
+ * identity that binds entry, features, program, assets, module linkage and
+ * host interface. */
+void ResourceBundleGetProgramIdentity(const ResourceBundle *bundle,
+                                   unsigned char identity[32]);
+void ResourceBundleGetAssetIdentity(const ResourceBundle *bundle,
+                                 unsigned char identity[32]);
+void ResourceBundleGetContentIdentity(const ResourceBundle *bundle,
+                                   unsigned char identity[32]);
 
 /* Every required capability must have exactly one binding before execution.
  * Integer/bool entry results are returned in result; void sets has_result=0.

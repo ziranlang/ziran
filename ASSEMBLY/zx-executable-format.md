@@ -2,7 +2,7 @@
 
 This document specifies the `.zx` executable format. The format owner is `cmd/compiler_bundle.zi`;
 `cmd/compiler_exec_link.zi` binds it to the deterministic LIR codec and
-verifier (current payload LIR schema 7). `zi2zx` writes it. `ziran run`, `zi2zx run`,
+verifier (current payload LIR schema 8). `zi2zx` writes it. `ziran run`, `zi2zx run`,
 the embedding API (`include/ziran_host.h`), `zx2wasm`, and `zx2native` read it.
 Checked packages use the [ZX library format](zx-library-format.md).
 
@@ -38,7 +38,7 @@ truncation, and trailing bytes. There is no recovery scan or legacy fallback.
 | 60 | 4 | reserved; zero |
 
 Required feature bit 0 retains the manifest contract name `portable-lir-schema-3`.
-The internal payload independently carries and verifies current LIR schema 7.
+The internal payload independently carries and verifies current LIR schema 8.
 Required feature bit 1 advertises module linkage. A reader requires bit 0 and
 rejects unknown required bits. Optional bits are non-executable hints and may be ignored.
 Any other revision is unsupported, and the reader never sends a payload to the
@@ -256,6 +256,21 @@ writes the module form when linkage is nonempty. Empty linkage produces the app
 form. `ZxExecReadModuleLinkage(owner)` returns bytes owned by a successful read
 and valid until that owner is reused or freed. It returns an empty string for
 an app bundle or an invalid owner.
+
+`ZxExecReadResources` verifies the same container and asset identities as
+`ZxExecRead` without decoding the payload LIR: both `ExecutableDecode` passes,
+the budget and digest helpers and all three identity comparisons are shared,
+and the entry, declared capability count, assembly variants and assets are
+copied into an owned `ZxResourceOwner`. Payload decoding, payload verification
+and the capability-count cross-check stay execution-only. The embedding API exposes this through
+`ResourceBundleOpenBytes` and `ResourceBundleClose`
+(`include/ziran_host.h`; `OpenResourceBundleBytes` and the typed
+`ResourceBundle` handle in `std/bundle_host`), with asset and identity
+accessors and the declared capability count. A resource reader never holds a
+decoded program, never instantiates and never runs code, so a current
+container stays openable as resources whatever payload LIR schema it carries.
+`BundleOpenBytes` keeps requiring the current payload LIR schema; neither
+reader accepts legacy or unknown revisions.
 
 The format-specific tools keep generated-output replacement semantics: they write a sibling
 temporary and replaces the requested path only after a complete successful

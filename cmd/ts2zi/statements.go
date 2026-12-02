@@ -29,19 +29,17 @@ func (l *lowerer) function(node *ast.Node) {
 			l.fail(predicate, "contract.modify", "modify requires a generic procedure")
 			return
 		}
-		l.startModification(node)
-		defer func() { l.genericTypes = nil }()
 		statements = statements[1:]
-	} else if len(node.TypeParameters()) != 0 {
-		l.startGeneric(node)
+	}
+	if len(node.TypeParameters()) != 0 {
+		l.startGeneric(node, predicate != nil)
 		defer func() { l.genericTypes = nil }()
 	}
 	signature := l.procedureSignature(node, true)
-	if predicate == nil && len(node.TypeParameters()) != 0 {
+	if len(node.TypeParameters()) != 0 {
 		l.checkModificationBindings(node)
 	}
 	if predicate != nil {
-		l.checkModificationBindings(node)
 		modification = " #modify (" + l.expression(predicate) + ")"
 	}
 	name := l.declaredName(node.Name())

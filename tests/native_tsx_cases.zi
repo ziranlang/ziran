@@ -351,6 +351,28 @@ function StartsAtZero(): boolean {
         cells.length === 2 && cells[0] === 0n && initialized.cells[1] === 0n && initialized.buffer.count === 0n &&
         initialized.state === EmptyState.Ready;
 }
+interface WireGroup<T> { rows: NativeSlice<T>; }
+interface RowPool { groups: Vec<WireGroup<s32>>; }
+type Compare32 = (left: s32, right: s32) => boolean;
+function Equal32(left: s32, right: s32): boolean { return left === right; }
+function CheckRows<T, Equal extends (left: T, right: T) => boolean>(rows: NativeSlice<T>, same: Equal, valid: NativeRef<boolean>): boolean {
+    const first = nativeAt(rows, 0n);
+    nativeSet(valid, same(first, nativeAt(rows, 1n)));
+    return nativeDeref(valid);
+}
+function SaveRows<T, Pool extends { groups: Vec<WireGroup<T>> }>(rows: NativeSlice<T>, pool: NativeRef<Pool>): NativeSlice<T> {
+    const group: WireGroup<T> = { rows: rows };
+    if (!VecPush(nativeDeref(pool).groups, group)) { return rows; }
+    return rows;
+}
+function ConstrainedRows(): boolean {
+    const values: NativeArray<s32, 2n> = [21n, 21n];
+    let pool: RowPool = nativeZero<RowPool>();
+    let valid: boolean = false;
+    const compare: Compare32 = Equal32;
+    const rows: NativeSlice<s32> = SaveRows(nativeSlice(values), nativeRef(pool));
+    return pool.groups.count === 1n && CheckRows(rows, compare, nativeRef(valid)) && valid;
+}
 let cleanupCount: s32 = 0n;
 function CleanupReturn(): s32 {
     let result: s32 = 40n;
@@ -372,6 +394,7 @@ export function main(): s32 {
     const projected: NativeArray<s32, typeof Domain.FixedCapacity> = fixed;
     const empty: NativeArray<s32, 0n> = [];
     if (!StartsAtZero() || CleanupReturn() !== 40n || cleanupCount !== 2n || CleanupJumps() !== 2n) { return 61n; }
+    if (!ConstrainedRows()) { return 62n; }
     { const Domain: s32 = 60n; if (Domain !== 60n) { return 60n; } }
     if (Domain.SumFixed(projected) !== 42n || fixed[0] !== 20n || fixed.length !== 2 ||
         Domain.SumFixed([19n, 23n]) !== 42n || FixedCells()[1] !== 22n || empty.length !== 0 ||
@@ -1843,6 +1866,10 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !TsxReject(*test, root, "vec_record_identity", "import * as State from \"global_state\"; interface Model { value: number; id: u64; } export function main(): s32 { const values: NativeSlice<Model> = nativeSlice(State.model_values); return s32(0); }", "type mismatch") ||
         !TsxReject(*test, root, "generic_nested_identity", "import * as Domain from \"domain\"; interface Box<T> { value: T; } interface Holder<T> { value: T; } export function main(): s32 { const native: Holder<Domain.Box<number>> = {value: Domain.Wrapped()}; const local: Holder<Box<number>> = native; return s32(0); }", "type") ||
         !TsxReject(*test, root, "generic_type", "interface Box<T> { value: T; } export function main(): s32 { const box: Box<number> = {value: true}; return s32(box.value); }", "TS2322") ||
+        !TsxReject(*test, root, "generic_callback_constraint", "function Check<T, Equal extends (value: T) => boolean>(values: NativeSlice<T>, same: Equal): boolean { return same(nativeAt(values, 0n)); } export function Value(values: NativeSlice<s32>): boolean { return Check(values, (value: string): boolean => true); }", "TS2345") ||
+        !TsxReject(*test, root, "generic_record_constraint", "function Read<T, Pool extends { groups: NativeSlice<T> }>(values: NativeSlice<T>, pool: NativeRef<Pool>): NativeSlice<T> { return nativeDeref(pool).groups; } export function Value(values: NativeSlice<s32>, pool: NativeRef<{ groups: NativeSlice<string> }>): NativeSlice<s32> { return Read(values, pool); }", "TS2345") ||
+        !TsxReject(*test, root, "generic_optional_constraint", "export function Read<Pool extends { groups?: s32 }>(pool: NativeRef<Pool>): s32 { return 0n; }", "ts2zi.native.generic_constraint") ||
+        !TsxReject(*test, root, "generic_any_constraint", "export function Check<F extends (value: any) => boolean>(callback: F, value: s32): boolean { return callback(value); }", "ts2zi.native.dynamic_type") ||
         !TsxReject(*test, root, "action", "import * as Domain from \"domain\"; export function main(): s32 { Domain.Increment(true); return s32(0); }", "TS2345") ||
         !TsxReject(*test, root, "integer_float_mixing", "export function main(): s32 { return s32(7) / 2; }", "TS2365") ||
         !TsxReject(*test, root, "integer_comparison_mixing", "export function main(): s32 { if (s32(7) < 2) { return 1n; } return 0n; }", "ts2zi.native.mixed_numeric") ||

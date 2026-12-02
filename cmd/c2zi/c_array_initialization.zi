@@ -583,14 +583,18 @@ CArrayStatement :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -
     if kind == "BinaryOperator" && CField(c, value, "opcode") == "=" {
         left := CChild(c, value)
         right := CChild(c, value, 1)
+        chained := CAssignedChain(c, right)
+        chain := chained >= 0
+        if chain && !CArrayStatement(c, state, chained) { return false }
         offset, alias := CArrayAddress(c, state, right)
         if alias {
+            if chain { return false }
             call := CTransparent(c, right)
             while CNodeKind(c, call) == "CStyleCastExpr" || CNodeKind(c, call) == "ImplicitCastExpr" { call = CTransparent(c, CChild(c, call)) }
             if CNodeKind(c, call) == "CallExpr" && !CArrayCall(c, state, call) { return false }
             return CArrayAlias(c, state, CReferenceId(c, left), offset)
         }
-        if !CArrayValue(c, state, right) { return false }
+        if !chain && !CArrayValue(c, state, right) { return false }
         destination, own := CArrayAddress(c, state, left)
         if own {
             count, bytes := CArrayShape(c, CType(c, CTypeName(c, left)))
@@ -599,7 +603,8 @@ CArrayStatement :: (c: *CTranslation, state: *CArrayInitialization, node: s32) -
             state.cells[destination] = .{initialized = true, zero = constant && number == 0}
             return true
         }
-        return !CArrayRelevant(c, state, left)
+        return !CArrayRelevant(c, state, left) &&
+            !(chain && TextHasPrefix(CType(c, CTypeName(c, chained)), "*") && CArrayRelevant(c, state, chained))
     }
     if kind == "CallExpr" && CArrayRelevant(c, state, value) { return CArrayCall(c, state, value) }
     if kind == "ForStmt" && CArrayFillLoop(c, state, value) { return true }

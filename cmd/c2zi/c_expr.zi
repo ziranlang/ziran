@@ -698,9 +698,17 @@ CPointerUpdate :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32)
     if kind == "GotoStmt" || kind == "IndirectGotoStmt" || kind == "LabelStmt" { CPointerClear(table) }
 }
 
+CPointerForget :: (c: *CTranslation, table: *Vec(CPointerTrack), node: s32) {
+    for index: 0..table.count - 1 {
+        id := (<<table)[index].id
+        if !CPointerLocalSafe(c, id) || CChangesVariable(c, node, id) { (<<table)[index].known = false }
+    }
+}
+
 CPointerScan :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32, target: s32) -> bool {
     if !CPointerContains(c, statement, target) {
         CPointerUpdate(c, table, statement)
+        CPointerNested(c, table, statement)
         return false
     }
     kind := CNodeKind(c, statement)
@@ -714,8 +722,11 @@ CPointerScan :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32, t
     }
     if kind == "IfStmt" {
         condition := CChild(c, statement)
-        if CPointerContains(c, condition, target) { return true }
-        if CEffect(c, condition) { CPointerClear(table) }
+        if CPointerContains(c, condition, target) {
+            CPointerForget(c, table, condition)
+            return true
+        }
+        if CEffect(c, condition) { CPointerForget(c, table, condition) }
         else_branch := CChild(c, statement, 2)
         if else_branch >= 0 && CPointerContains(c, else_branch, target) { return CPointerScan(c, table, else_branch, target) }
         return CPointerScan(c, table, CChild(c, statement, 1), target)
@@ -744,7 +755,28 @@ CPointerScan :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32, t
         CPointerClear(table)
         return false
     }
+    CPointerForget(c, table, statement)
     return true
+}
+
+CPointerNested :: (c: *CTranslation, table: *Vec(CPointerTrack), statement: s32) {
+    kind := CNodeKind(c, statement)
+    op := CField(c, statement, "opcode")
+    if kind == "DeclStmt" {
+        child := CChild(c, statement)
+        while child >= 0 {
+            if CChild(c, child) >= 0 { CPointerForget(c, table, CChild(c, child)) }
+            child = CNext(c, child)
+        }
+        return
+    }
+    direct := CNodeKind(c, CTransparent(c, CChild(c, statement))) == "DeclRefExpr"
+    if direct && (kind == "CompoundAssignOperator" || (kind == "BinaryOperator" && op == "=")) {
+        CPointerForget(c, table, CChild(c, statement, 1))
+        return
+    }
+    if direct && kind == "UnaryOperator" && (op == "++" || op == "--") { return }
+    CPointerForget(c, table, statement)
 }
 
 CPointerOrder :: (c: *CTranslation, node: s32, left: s32, right: s32, op: string, boolean: bool) -> bool {
@@ -786,10 +818,22 @@ CPointerShift :: (c: *CTranslation, node: s32) -> (base: s32, offset: s64, ok: b
     right := CChild(c, node, 1)
     lk, lok := CPointerConstant(c, left)
     rk, rok := CPointerConstant(c, right)
-    if op == "+" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return left, rk, true }
-    if op == "+" && lok && !rok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, right))), "*") { return right, lk, true }
-    if op == "-" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return left, -rk, true }
+    if op == "+" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return CPointerFold(c, left, rk) }
+    if op == "+" && lok && !rok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, right))), "*") { return CPointerFold(c, right, lk) }
+    if op == "-" && rok && !lok && TextHasPrefix(CType(c, CTypeName(c, CTransparent(c, left))), "*") { return CPointerFold(c, left, -rk) }
     return -1, 0, false
+}
+
+CPointerFold :: (c: *CTranslation, base: s32, offset: s64) -> (base: s32, offset: s64, ok: bool) {
+    value := CTransparent(c, base)
+    inner, shift, nested := CPointerShift(c, value)
+    if nested { return inner, shift + offset, true }
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "&" {
+        element := CTransparent(c, CChild(c, value))
+        index, constant := CIntegerValue(c, CChild(c, element, 1))
+        if CNodeKind(c, element) == "ArraySubscriptExpr" && constant { return CChild(c, element), index + offset, true }
+    }
+    return base, offset, true
 }
 
 CPointerIndex :: (c: *CTranslation, offset: s64) {
@@ -801,6 +845,7 @@ CPointerIndex :: (c: *CTranslation, offset: s64) {
 CPointerValue :: (c: *CTranslation, node: s32) -> bool {
     base, offset, ok := CPointerShift(c, node)
     if !ok { return false }
+    if CField(c, base, "castKind") == "ArrayToPointerDecay" { base = CChild(c, base) }
     CPut(c, "(*(")
     CExpr(c, base)
     CPut(c, ")[")

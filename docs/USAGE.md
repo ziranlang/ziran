@@ -2237,8 +2237,16 @@ unchanged counter runs its body at least once for these proofs. Record fields
 track the bytes written from their start, through constant-index elements and
 such loops, and inside a loop body `a[i]` reads after an earlier `a[i]` write
 in the same body. A `const` global definition with external linkage converts
-like a `static const` one, and pointer `+=` or `-=` by a constant works on any
-side-effect-free place such as `p->at`.
+like a `static const` one, and pointer `++`, `--`, or `+=` and `-=` by a
+constant work on any side-effect-free place such as `p->at` or `*p`.
+Assignment chains such as `a[0] = a[1] = -13`, `p.x = p.y = 9`, `*b = *a = 42`,
+`n = m = ++k`, `x <<= y <<= 1` and `pp = *p++ = 'z'` convert when the outer
+target is a variable, field, constant-index element or a dereferenced pointer
+variable and no inner assignment writes a place overlapping it. A later
+declarator's initializer such as `int a, d = a = 42;`, an `if` condition such
+as `if ((p = f()) == NULL)` and a `switch` selector may initialize or assign.
+Nested constant pointer offsets fold, so `a + 2 - 1 - b` and
+`&(*(&s[1] + 1))` convert.
 `sizeof` on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,

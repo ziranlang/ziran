@@ -397,7 +397,12 @@ void
 private_check_select_lookup_file(ZirModule* module, ZirSourceSpan span)
 {
     (void)sizeof("ziran.c.export-root");
-    zir_foreign_compiler_check__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)((uint64_t)(sizeof(CheckArray1024_u8))), zir_foreign_compiler_check__SpanPath(span));
+    CheckArray1024_u8 selected = {0};
+    zir_foreign_compiler_check__copy_text((uint8_t*)(&(selected)), (size_t)((uint64_t)(sizeof(CheckArray1024_u8))), zir_foreign_compiler_check__SpanPath(span));
+    if (zir_foreign_compiler_check__strcmp((uint8_t*)(&(module->lookup_path)), (uint8_t*)(&(selected))) == 0) {
+        return;
+    }
+    zir_foreign_compiler_check__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)((uint64_t)(sizeof(CheckArray1024_u8))), (uint8_t*)(&(selected)));
     zir_foreign_compiler_check__SymbolLookupsChanged();
 }
 

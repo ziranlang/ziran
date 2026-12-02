@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lifetime checks distinguish mutable fixed-array slices from immutable
+  string-byte views, including slices held in records. Native pointer slots
+  retain their pointee's manual storage contract when forwarding views;
+  checked stack aliases still cannot escape.
 - Converted native TypeScript preserves explicitly authored `NativePtr`
   parameter and result storage views through checked source maps and ZIR
   format 80, including later API declarations and source re-export.

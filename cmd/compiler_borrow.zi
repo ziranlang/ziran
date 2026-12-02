@@ -520,20 +520,21 @@ global_state_differs :: (before: *BorrowBinding, after: *BorrowBinding) -> s32 {
 }
 
 #scope_file
-add_source :: (check: *BorrowCheck, sources: *BorrowSource, place: BorrowPlace) -> *BorrowSource {
+add_source :: (check: *BorrowCheck, sources: *BorrowSource, place: BorrowPlace, mutable_storage: bool = false) -> *BorrowSource {
     if ((place).root == cast(*BorrowBinding)((null))) {
         return sources
     }
     {
         source: *BorrowSource = sources
         while check_loop_207 := (source != cast(*BorrowSource)((null))) {
-            if (same_place((source).place, place) != 0) {
+            if source.mutable_storage == mutable_storage && (same_place((source).place, place) != 0) {
                 return sources
             }
             source = (source).next
         }
     }
     hash := pointer_hash(cast(*void)place.root, cast(*void)place.path) ^ (pointer_hash(cast(*void)sources, null) * 31)
+    if mutable_storage { hash ^= 11400714819323198485 }
     table := *check.source_table
     if !intern_reserve(table) {
         reject(check, (((check).current).fn).span, CheckCString("out of memory checking text borrow sources"))
@@ -544,7 +545,7 @@ add_source :: (check: *BorrowCheck, sources: *BorrowSource, place: BorrowPlace) 
     while table.slots[slot] != null {
         candidate := cast(*BorrowSource)table.slots[slot]
         if table.hashes[slot] == hash && candidate.next == sources && candidate.place.root == place.root &&
-           candidate.place.path == place.path { return candidate }
+           candidate.place.path == place.path && candidate.mutable_storage == mutable_storage { return candidate }
         slot = (slot + 1) & mask
     }
     source: *BorrowSource = cast(*BorrowSource)(CompilerCalloc(cast(usize)(1), cast(usize)(cast(u64)size_of(BorrowSource))))
@@ -556,6 +557,7 @@ add_source :: (check: *BorrowCheck, sources: *BorrowSource, place: BorrowPlace) 
     table.hashes[slot] = hash
     table.count += 1
     (source).place = place
+    source.mutable_storage = mutable_storage
     (source).next = sources
     (source).next_allocation = (check).sources
     (check).sources = source
@@ -567,7 +569,7 @@ merge_sources :: (check: *BorrowCheck, destination: *BorrowSource, sources: *Bor
     {
         source: *BorrowSource = sources
         while check_loop_208 := (source != cast(*BorrowSource)((null))) {
-            destination = add_source(check, destination, (source).place)
+            destination = add_source(check, destination, (source).place, source.mutable_storage)
             source = (source).next
         }
     }
@@ -1249,6 +1251,7 @@ add_active_text_borrows :: (check: *BorrowCheck, sources: *BorrowSource, depth: 
     {
         source: *BorrowSource = sources
         while check_loop_213 := (source != cast(*BorrowSource)((null))) {
+            if source.mutable_storage { source = source.next; continue check_loop_213 }
             if ((check).active_count == (check).active_capacity) {
                 capacity: s32 = ((check).active_capacity * 2)
                 active: *ActiveTextBorrow = cast(*ActiveTextBorrow)(CompilerRealloc(cast(*void)((check).active), cast(usize)((cast(u64)(cast(usize)(capacity)) * cast(u64)size_of(ActiveTextBorrow)))))
@@ -1643,7 +1646,7 @@ tracked_addresses :: (check: *BorrowCheck, index: s32, follow_address: s32) -> B
             indexed := cast(s32)(expression.kind == .INDEX)
             field := ifx indexed != 0 then null else expression.name
             while item != null {
-                base.places = add_source(check, base.places, append_place(check, item.place, field, indexed))
+                base.places = add_source(check, base.places, append_place(check, item.place, field, indexed), item.mutable_storage)
                 item = item.next
             }
             return base
@@ -1724,7 +1727,7 @@ assign_global_addresses :: (check: *BorrowCheck, destination: *BorrowBinding, ad
         !inline_address_type(place.root.module, *place.root.type.items[0], place.path, *type[0]) {
             destination.addresses.opaque = true
         } else {
-            destination.addresses.places = add_source(check, destination.addresses.places, place)
+            destination.addresses.places = add_source(check, destination.addresses.places, place, item.mutable_storage)
         }
         item = item.next
     }
@@ -2243,6 +2246,17 @@ direct_pointer_parameter :: (source: *BorrowBinding) -> s32 {
 }
 
 #scope_file
+manual_pointer_storage :: (source: *BorrowBinding) -> bool {
+    if source == null || source.type.items[0] != #char "*" || source.captured != 0 || source.address_known != 0 { return false }
+    origin := source.origin
+    // A local native pointer slot does not own its pointee. Explicit addresses
+    // and checked pointer loans still retain their actual backing origins.
+    return origin.depth == 0 && origin.invalid == 0 && origin.unknown == 0 &&
+        origin.parameters == 0 && origin.pointees == 0 && origin.lent == 0 &&
+        origin.lent_vec == 0 && origin.borrowed_pointers == 0
+}
+
+#scope_file
 pointee_binding :: (check: *BorrowCheck, index: s32) -> *BorrowBinding {
     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((((check).current).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     if ((cast(s32)((expression).kind) == 7) && (!(strcmp(cast(*u8)(*((expression).op)), CheckCString("&")) != 0) || !(strcmp(cast(*u8)(*((expression).op)), CheckCString("*")) != 0))) {
@@ -2302,6 +2316,35 @@ pointee_view_origin :: (check: *BorrowCheck, index: s32) -> Origin {
         return (ifx ((source).local >= 0) then (((check).current).locals)[(source).local] else (source).origin)
     }
     return expression_origin(check, index)
+}
+
+// Follow storage addressed by an expression without treating a raw pointer
+// field's containing record as the owner of the memory behind that pointer.
+#scope_file
+pointer_address_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
+    if index < 0 { return null }
+    fn := check.current.fn
+    expression := fn.exprs[index]
+    if expression.kind == .MEMBER || expression.kind == .POINTER_MEMBER || expression.kind == .INDEX {
+        base := fn.exprs[expression.left]
+        if expression.kind == .INDEX &&
+        (SliceElementType(base.type, null, 0) != 0 || text_is(base.type, CheckCString("string"))) {
+            return text_view_backings(check, expression.left)
+        }
+        sources := ifx base.type[0] == #char "*" then text_view_backings(check, expression.left) else pointer_address_backings(check, expression.left)
+        result: *BorrowSource
+        while sources != null {
+            result = add_source(check, result, append_place(check, sources.place,
+                ifx expression.kind == .INDEX then null else expression.name,
+                cast(s32)(expression.kind == .INDEX)), sources.mutable_storage)
+            sources = sources.next
+        }
+        return result
+    }
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("*")) {
+        return text_view_backings(check, expression.right)
+    }
+    return add_source(check, null, storage_place(check, index, 0))
 }
 
 #scope_file
@@ -2371,7 +2414,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
         {
             source: *BorrowSource = sources
             while check_loop_237 := (source != cast(*BorrowSource)((null))) {
-                result = add_source(check, result, append_place(check, (source).place, (ifx (cast(s32)((expression).kind) == 10) then null else (expression).name), cast(s32)(cast(s32)((expression).kind) == 10)))
+                result = add_source(check, result, append_place(check, (source).place, (ifx (cast(s32)((expression).kind) == 10) then null else (expression).name), cast(s32)(cast(s32)((expression).kind) == 10)), source.mutable_storage)
                 source = (source).next
             }
         }
@@ -2398,7 +2441,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
             return sources
         }
         base: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)((expression).left) * size_of(IR.ZirExpr))
-        return (ifx (ArrayElementType((base).type, null, cast(usize)(0), null) != 0) then add_source(check, null, storage_place(check, (expression).left, 1)) else null)
+        return (ifx (ArrayElementType((base).type, null, cast(usize)(0), null) != 0) then add_source(check, null, storage_place(check, (expression).left, 1), true) else null)
     }
     if (cast(s32)((expression).kind) == 14) {
         return merge_sources(check, text_view_backings(check, (expression).right), text_view_backings(check, (expression).third))
@@ -2431,7 +2474,14 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
         }
         sources: *BorrowSource = text_view_backings(check, (expression).first_child)
         if (sources != cast(*BorrowSource)((null))) {
-            return sources
+            // TextView borrows immutable bytes, even when its input is an
+            // ordinary mutable slice. Keep both roles if another view exists.
+            result: *BorrowSource
+            while sources != null {
+                result = add_source(check, result, sources.place)
+                sources = sources.next
+            }
+            return result
         }
         argument: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)((expression).first_child) * size_of(IR.ZirExpr))
         return (ifx !(view_type(check, (argument).type) != 0) then storage_addresses(check, expression.first_child, 1).places else null)
@@ -2461,16 +2511,17 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
                 if fn.exprs[argument].argument_index == returned.parameter {
                     if fn.exprs[argument].type[0] == #char "*" {
                         actual := fn.exprs[argument]
+                        sources: *BorrowSource
                         if actual.kind == .UNARY && text_is(*actual.op[0], CheckCString("&")) {
-                            place = storage_place(check, actual.right, 1)
+                            sources = pointer_address_backings(check, actual.right)
                         } else {
-                            sources := text_view_backings(check, argument)
-                            while sources != null {
-                                borrowed := sources.place
-                                borrowed.path = join_path(check, borrowed.path, returned.path)
-                                result = add_source(check, result, borrowed)
-                                sources = sources.next
-                            }
+                            sources = text_view_backings(check, argument)
+                        }
+                        while sources != null {
+                            borrowed := sources.place
+                            borrowed.path = join_path(check, borrowed.path, returned.path)
+                            result = add_source(check, result, borrowed, returned.mutable_storage)
+                            sources = sources.next
                         }
                     } else {
                         place = storage_place(check, argument, 1)
@@ -2481,7 +2532,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
             }
         }
         place.path = join_path(check, place.path, returned.path)
-        result = add_source(check, result, place)
+        result = add_source(check, result, place, returned.mutable_storage)
         returned = returned.next
     }
     {
@@ -2526,7 +2577,7 @@ text_view_backings :: (check: *BorrowCheck, index: s32) -> *BorrowSource {
 // Function summaries cannot retain pointers to temporary local bindings.
 // Store canonical globals/parameter numbers and owned path nodes instead.
 #scope_file
-record_returned_backing :: (check: *BorrowCheck, parameter: s32, global: s32, path: *BorrowPath) {
+record_returned_backing :: (check: *BorrowCheck, parameter: s32, global: s32, path: *BorrowPath, mutable_storage: bool = false) {
     if parameter < 0 && global < 0 { return }
     // Recursive forwarding can extend paths indefinitely. Widen to the root
     // rather than losing the loan, as mutation summaries already do.
@@ -2534,12 +2585,12 @@ record_returned_backing :: (check: *BorrowCheck, parameter: s32, global: s32, pa
     function := check.current
     known := function.returned_backings
     while known != null {
-        if known.parameter == parameter && known.global == global &&
+        if known.parameter == parameter && known.global == global && known.mutable_storage == mutable_storage &&
         (known.path == null || same_path(known.path, path) != 0) { return }
         known = known.next
     }
     item := cast(*BorrowReturnedBacking)AllocateOrExit(size_of(BorrowReturnedBacking))
-    item[0] = BorrowReturnedBacking.{parameter, global, path, function.returned_backings}
+    item[0] = BorrowReturnedBacking.{parameter, global, path, mutable_storage, function.returned_backings}
     function.returned_backings = item
     check.changed = 1
     summary_changed(check)
@@ -2555,7 +2606,7 @@ record_returned_backings :: (check: *BorrowCheck, index: s32, origin: Origin) {
             parameter := place.root.parameter
             global := place.root.global_index
             if parameter >= 0 && parameter < 64 { covered |= 1 << cast(u64)parameter }
-            record_returned_backing(check, parameter, global, place.path)
+            record_returned_backing(check, parameter, global, place.path, sources.mutable_storage)
         }
         sources = sources.next
     }
@@ -3492,7 +3543,7 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
                             backing := text_view_backings(check, statement.expr_root)
                             while backing != null {
                                 root := backing.place.root
-                                if root != null && root.global_index < 0 && direct_pointer_parameter(root) == 0 &&
+                                if root != null && root.global_index < 0 && direct_pointer_parameter(root) == 0 && !manual_pointer_storage(root) &&
                                 (root.parameter < 0 || view_type(check, *root.type.items[0]) == 0) {
                                     local_escape = true
                                 }

@@ -459,6 +459,7 @@ struct BorrowReturnedBacking {
     int32_t parameter;
     int32_t global;
     BorrowPath* path;
+    bool mutable_storage;
     struct BorrowReturnedBacking* next;
 };
 
@@ -481,6 +482,7 @@ struct BorrowPath {
 
 struct BorrowSource {
     BorrowPlace place;
+    bool mutable_storage;
     struct BorrowSource* next;
     struct BorrowSource* next_allocation;
 };

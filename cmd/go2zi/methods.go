@@ -10,7 +10,7 @@ import (
 
 func (c *converter) selectedPath(value string, typ types.Type, path []int, node ast.Node) (string, types.Type) {
 	for _, index := range path {
-		if pointer, ok := typ.(*types.Pointer); ok {
+		if pointer, ok := types.Unalias(typ).(*types.Pointer); ok {
 			typ = pointer.Elem()
 		}
 		record, ok := typ.Underlying().(*types.Struct)
@@ -35,7 +35,7 @@ func (c *converter) selectedReceiver(value string, sel *types.Selection, node as
 	methodSet := types.NewMethodSet(sel.Recv())
 	method := methodSet.Lookup(fn.Pkg(), fn.Name())
 	if method == nil {
-		if _, pointer := sel.Recv().(*types.Pointer); !pointer {
+		if _, pointer := types.Unalias(sel.Recv()).(*types.Pointer); !pointer {
 			method = types.NewMethodSet(types.NewPointer(sel.Recv())).Lookup(fn.Pkg(), fn.Name())
 		}
 	}
@@ -48,10 +48,10 @@ func (c *converter) selectedReceiver(value string, sel *types.Selection, node as
 	if types.Identical(actual, expected) {
 		return value
 	}
-	if pointer, ok := actual.(*types.Pointer); ok && types.Identical(pointer.Elem(), expected) {
+	if pointer, ok := types.Unalias(actual).(*types.Pointer); ok && types.Identical(pointer.Elem(), expected) {
 		return "(" + value + ").*"
 	}
-	if pointer, ok := expected.(*types.Pointer); ok && types.Identical(actual, pointer.Elem()) {
+	if pointer, ok := types.Unalias(expected).(*types.Pointer); ok && types.Identical(actual, pointer.Elem()) {
 		return "*(" + value + ")"
 	}
 	return c.fail(node, "checked method receiver adjustment from %s to %s is unavailable", actual, expected)

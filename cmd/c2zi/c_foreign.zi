@@ -89,6 +89,9 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     if name == "sprintf" { return "libc", "s32(*s8,*s8,...)" }
     if name == "__assert_fail" { return "libc", "void(*s8,*s8,u32,*s8)" }
     if name == "__ctype_b_loc" { return "libc", "**u16()" }
+    if name == "__errno_location" { return "libc", "*s32()" }
+    if name == "strerror" { return "libc", "*s8(s32)" }
+    if name == "tmpnam" { return "libc", "*s8(*s8)" }
     if name == "__ctype_tolower_loc" { return "libc", "**s32()" }
     if name == "__ctype_toupper_loc" { return "libc", "**s32()" }
     if name == "ldexp" { return "m", "float64(float64,s32)" }
@@ -158,6 +161,9 @@ CForeignSymbol :: (c: *CTranslation, procedure: s32) -> string {
 CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
     name := CForeignSymbol(c, procedure)
     library, expected := CForeignSpec(c, name)
+    if library == "" && TextHasPrefix(name, "__isoc23_") {
+        library, expected = CForeignSpec(c, name[9:])
+    }
     if library == "" { return "" }
     if c.unsigned_char { expected = TextDetach(TextReplace(expected, "*s8", "*u8")) }
     spelling := CTypeName(c, procedure)

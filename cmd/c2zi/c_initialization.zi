@@ -509,6 +509,8 @@ CInitializationReject :: (c: *CTranslation, local: s32) {
         detail: Vec(u8)
         if function == "scanf" || function == "sscanf" || function == "fscanf" {
             BuilderPrint(*detail, "%; % can fail without writing its output; definite initialization before use is unproved", name, function)
+        } else if function == "fgets" {
+            BuilderPrint(*detail, "%; fgets writes only a string prefix and nothing when it fails; only string reads through its non-NULL result are proved", name)
         } else {
             BuilderPrint(*detail, "%; use by % occurs before a proved initialization; this call's output-write contract is unsupported", name, function)
         }

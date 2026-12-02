@@ -1,10 +1,33 @@
 /* Atomic operations on the scalar storage of the Ziran compiler. */
 #include "ziran_bootstrap_runtime.h"
+#include <limits.h>
 #include <stddef.h>
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 32))
+#include <sys/single_threaded.h>
+#define S15_SINGLE_THREADED (__libc_single_threaded != 0)
+#else
+#define S15_SINGLE_THREADED 0
+#endif
 
-int S15FlagTake(void *flag) { return __atomic_test_and_set(flag, __ATOMIC_ACQUIRE); }
+int S15FlagTake(void *flag)
+{
+    if (S15_SINGLE_THREADED) {
+        int taken = __atomic_load_n((unsigned char *)flag, __ATOMIC_RELAXED) == __GCC_ATOMIC_TEST_AND_SET_TRUEVAL;
+        __atomic_store_n((unsigned char *)flag, __GCC_ATOMIC_TEST_AND_SET_TRUEVAL, __ATOMIC_RELAXED);
+        return taken;
+    }
+    return __atomic_test_and_set(flag, __ATOMIC_ACQUIRE);
+}
 void S15FlagClear(void *flag) { __atomic_clear(flag, __ATOMIC_RELEASE); }
-int S15IntExchange(void *slot, int value) { return __atomic_exchange_n((int *)slot, value, __ATOMIC_ACQUIRE); }
+int S15IntExchange(void *slot, int value)
+{
+    if (S15_SINGLE_THREADED) {
+        int previous = __atomic_load_n((int *)slot, __ATOMIC_RELAXED);
+        __atomic_store_n((int *)slot, value, __ATOMIC_RELAXED);
+        return previous;
+    }
+    return __atomic_exchange_n((int *)slot, value, __ATOMIC_ACQUIRE);
+}
 void S15IntStore(void *slot, int value) { __atomic_store_n((int *)slot, value, __ATOMIC_RELEASE); }
 int S15IntLoad(void *slot) { return __atomic_load_n((int *)slot, __ATOMIC_SEQ_CST); }
 int S15IntAdd(void *slot, int value) { return __atomic_fetch_add((int *)slot, value, __ATOMIC_SEQ_CST); }

@@ -898,8 +898,8 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 			case "NativeSlice":
 				return "[]" + l.typeNode(args[0])
 			case "NativeNullableRef":
-				if node.Parent == nil || (node.Parent.Kind != ast.KindParameter && !ast.IsFunctionLike(node.Parent)) || node.Parent.Type() != node {
-					return l.fail(node, "native.nullable_reference", "NativeNullableRef is a parameter or result type")
+				if !nullableReferenceAnnotation(node) {
+					return l.fail(node, "native.nullable_reference", "NativeNullableRef is a parameter, result or local binding type")
 				}
 				return "*" + l.typeNode(args[0])
 			case "NativeNullableProcedure":
@@ -950,6 +950,32 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 	default:
 		return l.unsupported(node, "type")
 	}
+}
+
+func nullableReferenceAnnotation(node *ast.Node) bool {
+	annotation := node
+	for annotation.Parent != nil && annotation.Parent.Kind == ast.KindParenthesizedType {
+		annotation = annotation.Parent
+	}
+	declaration := annotation.Parent
+	if declaration == nil || declaration.Type() != annotation {
+		return false
+	}
+	if declaration.Kind == ast.KindParameter || ast.IsFunctionLike(declaration) {
+		return true
+	}
+	if declaration.Kind != ast.KindVariableDeclaration {
+		return false
+	}
+	for scope := declaration.Parent; scope != nil; scope = scope.Parent {
+		if ast.IsFunctionLike(scope) {
+			return true
+		}
+		if scope.Kind == ast.KindSourceFile {
+			return false
+		}
+	}
+	return false
 }
 
 func publicSignature(node *ast.Node) bool {

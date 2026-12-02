@@ -2315,7 +2315,13 @@ pointee_view_origin :: (check: *BorrowCheck, index: s32) -> Origin {
     if (((source != cast(*BorrowBinding)((null))) && (cast(s32)(cast(s8)(((source).type).items[0])) != 42)) && (view_type(check, cast(*u8)(*(((source).type).items))) != 0)) {
         return (ifx ((source).local >= 0) then (((check).current).locals)[(source).local] else (source).origin)
     }
-    return expression_origin(check, index)
+    expression := check.current.fn.exprs[index]
+    // Copying a descriptor through an address preserves the descriptor's
+    // backing, rather than borrowing the address expression or pointer slot.
+    if expression.kind == .UNARY && text_is(*expression.op[0], CheckCString("&")) {
+        return expression_origin(check, expression.right)
+    }
+    return pointer_view_origin(check, index)
 }
 
 // Follow storage addressed by an expression without treating a raw pointer
@@ -3038,6 +3044,17 @@ borrowed_capture_place :: (fn: *IR.ZirFunction, index: s32, depth: s32 = 0) -> b
     if expression.kind == .MEMBER || expression.kind == .POINTER_MEMBER ||
     expression.kind == .INDEX || expression.kind == .SLICE {
         return borrowed_capture_place(fn, expression.left, depth + 1)
+    }
+    if expression.kind == .CONDITIONAL && expression.right >= 0 && expression.third >= 0 {
+        yes := fn.exprs[expression.right]
+        no := fn.exprs[expression.third]
+        yes_borrowed := borrowed_capture_place(fn, expression.right, depth + 1)
+        no_borrowed := borrowed_capture_place(fn, expression.third, depth + 1)
+        yes_null := yes.kind == .IDENT && text_is(yes.name, CheckCString("null"))
+        no_null := no.kind == .IDENT && text_is(no.name, CheckCString("null"))
+        // Every non-null alternative must retain the explicit borrowed capture.
+        return (yes_borrowed || no_borrowed) &&
+        (yes_borrowed || yes_null) && (no_borrowed || no_null)
     }
     return false
 }

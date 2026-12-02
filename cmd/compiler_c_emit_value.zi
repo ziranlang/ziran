@@ -20,6 +20,7 @@ Local :: struct {
     alias: [IR.ZIR_NAME_MAX * 2]u8
     depth: s32
     shadow_depth: s32
+    binding_previous: s32
 }
 
 Emitter :: struct {
@@ -66,6 +67,9 @@ Emitter :: struct {
     value_names_function_counts: [4]s32
     value_names_function_mentions: [2]bool
     value_names_function_next: s32
+    binding_heads: *s32
+    binding_mask: u32
+    binding_indexed: s32
     read_names: **u8
     read_name_mask: u32
 }
@@ -817,19 +821,63 @@ ClearOwnedValue :: (e: *Emitter, value: *u8, type: *u8, module: *IR.ZirModule, d
     }
 }
 
+LocalBindingHash :: (text: *u8) -> u32 {
+    hash: u32 = 2166136261
+    i: s64 = 0
+    while text[i] != 0 {
+        hash = (hash ^ cast(u32)text[i]) * 16777619
+        i += 1
+    }
+    return hash
+}
+
+LocalBindingsSync :: (e: *Emitter) {
+    if e.binding_heads == null {
+        capacity: s64 = 64
+        while capacity < (cast(s64)e.fn.stmt_count + 65) * 2 { capacity *= 2 }
+        e.binding_heads = cast(*s32)AllocateOrExit(cast(usize)capacity * size_of(s32))
+        memset(cast(*void)e.binding_heads, 255, cast(usize)capacity * size_of(s32))
+        e.binding_mask = cast(u32)(capacity - 1)
+        e.binding_indexed = 0
+    }
+    while e.binding_indexed > e.local_count {
+        e.binding_indexed -= 1
+        local := *e.locals[e.binding_indexed]
+        e.binding_heads[LocalBindingHash(*local.binding[0]) & e.binding_mask] = local.binding_previous
+    }
+    while e.binding_indexed < e.local_count {
+        local := *e.locals[e.binding_indexed]
+        bucket := LocalBindingHash(*local.binding[0]) & e.binding_mask
+        local.binding_previous = e.binding_heads[bucket]
+        e.binding_heads[bucket] = e.binding_indexed
+        e.binding_indexed += 1
+    }
+}
+
+LocalBindingsFree :: (e: *Emitter) {
+    free(cast(*void)e.binding_heads)
+    e.binding_heads = null
+}
+
 #program_export "zir_emit_local_binding"
 LocalBinding :: (e: *Emitter, name: *u8, out: *u8) {
     CTargetBindingName(e.fn, e.target, name, out, IR.ZIR_NAME_MAX)
     if e.target != .ZIR_C { return }
     collision := e.inline_depth != 0
-    for i: cast(s32)0..e.local_count - 1 {
-        if strcmp(*e.locals[i].binding[0], out) == 0 { collision = true; break }
+    if !collision {
+        LocalBindingsSync(e)
+        j := e.binding_heads[LocalBindingHash(out) & e.binding_mask]
+        while j >= 0 {
+            if strcmp(*e.locals[j].binding[0], out) == 0 { collision = true; break }
+            j = e.locals[j].binding_previous
+        }
     }
     if collision { Fresh(e, out) }
 }
 
 #program_export "zir_emit_track_local"
 TrackLocal :: (e: *Emitter, name: *u8, type: *u8, binding: *u8) {
+    if e.binding_heads != null { LocalBindingsSync(e) }
     local := *e.locals[e.local_count]
     e.local_count += 1
     memset(cast(*void)local, 0, size_of(Local))
@@ -876,13 +924,15 @@ AliasShadowedLocal :: (e: *Emitter, name: *u8) {
 
 #program_export "zir_emit_leave_block_locals"
 LeaveBlockLocals :: (e: *Emitter, saved: s32) {
-    i: s32 = 0
-    while i < saved && i < e.local_count {
-        if e.locals[i].shadow_depth == e.depth {
-            e.locals[i].drop_alias[0] = 0
-            e.locals[i].shadow_depth = 0
+    if e.target != .ZIR_C || e.depth == 0 {
+        i: s32 = 0
+        while i < saved && i < e.local_count {
+            if e.locals[i].shadow_depth == e.depth {
+                e.locals[i].drop_alias[0] = 0
+                e.locals[i].shadow_depth = 0
+            }
+            i += 1
         }
-        i += 1
     }
     e.local_count = saved
     e.depth -= 1

@@ -50,6 +50,7 @@ struct Local {
     uint8_t alias[256];
     int32_t depth;
     int32_t shadow_depth;
+    int32_t binding_previous;
 };
 
 struct Emitter {
@@ -96,6 +97,9 @@ struct Emitter {
     int32_t value_names_function_counts[4];
     bool value_names_function_mentions[2];
     int32_t value_names_function_next;
+    int32_t* binding_heads;
+    uint32_t binding_mask;
+    int32_t binding_indexed;
     uint8_t** read_names;
     uint32_t read_name_mask;
 };
@@ -119,6 +123,9 @@ void zir_emit_declare(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* value);
 void zir_emit_resolve(Emitter* e, uint8_t* name, uint8_t* out, size_t size);
 void zir_emit_drop_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth);
 void zir_emit_clear_owned_value(Emitter* e, uint8_t* value, uint8_t* type, ZirModule* module, int32_t depth);
+uint32_t compiler_c_emit_value_LocalBindingHash(uint8_t* text);
+void compiler_c_emit_value_LocalBindingsSync(Emitter* e);
+void compiler_c_emit_value_LocalBindingsFree(Emitter* e);
 void zir_emit_local_binding(Emitter* e, uint8_t* name, uint8_t* out);
 void zir_emit_track_local(Emitter* e, uint8_t* name, uint8_t* type, uint8_t* binding);
 void zir_emit_alias_shadowed_local(Emitter* e, uint8_t* name);
@@ -148,8 +155,22 @@ int32_t ScalarLiteral(uint8_t* type_in, uint8_t* text, ZirTarget target, ZirSour
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+static inline uint32_t compiler_c_emit_value_LocalBindingHash_ziran_inline(uint8_t* text);
+#define compiler_c_emit_value_LocalBindingHash(...) compiler_c_emit_value_LocalBindingHash_ziran_inline(__VA_ARGS__)
 static inline bool compiler_c_emit_value_GoIndexMayNegate_ziran_inline(uint8_t* index_type, uint8_t* index);
 #define compiler_c_emit_value_GoIndexMayNegate(...) compiler_c_emit_value_GoIndexMayNegate_ziran_inline(__VA_ARGS__)
+
+static inline uint32_t
+compiler_c_emit_value_LocalBindingHash_ziran_inline(uint8_t* text)
+{
+    uint32_t hash = 2166136261;
+    int64_t i = 0LL;
+    while (text[i] != 0) {
+        hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(text[i])) * 16777619u);
+        i = (int64_t)((uint64_t)i + UINT64_C(1));
+    }
+    return hash;
+}
 
 static inline bool
 compiler_c_emit_value_GoIndexMayNegate_ziran_inline(uint8_t* index_type, uint8_t* index)

@@ -1019,7 +1019,7 @@ func (c *converter) typeExpr(e ast.Expr) string {
 	}
 	switch t := ast.Unparen(e).(type) {
 	case *ast.Ident:
-		if obj := c.object(t); obj != nil && c.localPackage(obj.Pkg()) {
+		if obj := c.info.Uses[t]; obj != nil && c.localPackage(obj.Pkg()) {
 			return c.ref(obj)
 		}
 	case *ast.Ellipsis:

@@ -89,6 +89,8 @@ empty package path. The metadata preserves struct payload layout and existing
 field consumers; it does not flatten embedding or resolve JSON field names.
 JSONv2 codecs and field resolution remain separate work.
 
+Native Go dependency records retain private embedded type identity when declarations are renamed. Value, pointer and alias embeddings preserve promoted fields and methods, interface dispatch, recursive type identity and declaring-package metadata across source packages.
+
 Native Go procedures and concrete methods support named result variables,
 including zero initialization, bare/explicit returns, tuple forwarding,
 blank results and traced captured/addressed result cells. Single-result

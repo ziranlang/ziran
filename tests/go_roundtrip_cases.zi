@@ -375,7 +375,7 @@ NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32, me
     else { unused NativeRun(test, command) }
 }
 
-RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, names: []string, messages: []string, first_failure: s64, zi_probe: string = "") {
+RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, names: []string, messages: []string, first_failure: s64, zi_probe: string = "", module_path: string = "") {
     tool := CheckPath(PathParent(test.ziran), "go2zi")
     zi2c := CheckPath(PathParent(test.ziran), "zi2c")
     runner := CheckPath(PathParent(test.ziran), "zi2zx")
@@ -388,9 +388,11 @@ RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, 
         stage := CheckPath(work, name)
         reference := CheckPath(stage, "reference-bin")
         launcher := CheckPath(work, "reference/main.go")
-        unused NativeWrite(test, launcher, CheckConcat("package main\nimport (p \"./app\";\"os\")\nfunc main(){os.Exit(int(p.", CheckConcat(name, "()))}\n")))
+        reference_import := ifx module_path == "" then "./app" else CheckConcat(module_path, "/app")
+        reference_root := ifx module_path == "" then "" else CheckPath(work, "reference")
+        unused NativeWrite(test, launcher, CheckConcat("package main\nimport (p \"", CheckConcat(reference_import, CheckConcat("\";\"os\")\nfunc main(){os.Exit(int(p.", CheckConcat(name, "()))}\n")))))
         reference_build := string.["go", "build", "-o", reference, launcher]
-        unused NativeRun(test, reference_build[:])
+        unused NativeRun(test, reference_build[:], reference_root)
         if test.failed { return }
         // GOPATH builds otherwise select legacy panicnil behavior.
         reference_run := string.["env", "GODEBUG=panicnil=0", reference]
@@ -686,6 +688,102 @@ main :: () -> s32 {
 }
 ZI
     )
+}
+
+RoundtripGoImportedEmbedding :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-imported-embedding")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, CheckPath(work, "reference/go.mod"), "module example.com/embedding\n\ngo 1.27\n")
+    unused NativeWrite(test, CheckPath(work, "reference/a/types.go"), #string GO
+package a
+type hidden struct { X int; Next *hidden }
+func (h hidden) Get()int{return h.X}
+func (h *hidden) Add(v int){h.X+=v}
+type Getter interface{Get()int}
+type Public struct {hidden `json:"embedded"`; Name string}
+type Pointer struct {*hidden `json:"pointer"`}
+type Alias = hidden
+type Aliased struct {Alias `json:"alias"`}
+type PointerAlias = *hidden
+type PointerAliased struct {PointerAlias `json:"pointerAlias"`}
+func New()Public{return Public{hidden:hidden{X:3},Name:"a"}}
+func NewPointer()Pointer{return Pointer{hidden:&hidden{X:4,Next:&hidden{X:8}}}}
+func NewAlias()Aliased{return Aliased{Alias: hidden{X:5}}}
+func NewPointerAlias()PointerAliased{return PointerAliased{PointerAlias:&hidden{X:6}}}
+func Cycle()Public {h:=&hidden{X:7};h.Next=h;return Public{hidden:*h,Name:"cycle"}}
+func Next(p Public)int{return p.Next.X}
+GO
+)
+    unused NativeWrite(test, CheckPath(work, "reference/b/types.go"), #string GO
+package b
+type hidden struct { X int }
+func (h hidden)Get()int{return h.X}
+type Public struct {hidden `json:"other"`}
+func New()Public{return Public{hidden:hidden{X:11}}}
+GO
+)
+    unused NativeWrite(test, original, #string GO
+package app
+import ("example.com/embedding/a";"example.com/embedding/b")
+func Value()any{return a.New()}
+func Other()any{return b.New()}
+func Pointer()any{return a.NewPointer()}
+func Alias()any{return a.NewAlias()}
+func PointerAlias()any{return a.NewPointerAlias()}
+func Main()int32{
+ p:=a.New();q:=b.New();ptr:=a.NewPointer();alias:=a.NewAlias();pa:=a.NewPointerAlias()
+ if p.X!=3||q.X!=11||ptr.X!=4||alias.X!=5||pa.X!=6{return 1}
+ p.X=9;p.Add(1);ptr.Add(2);pa.Add(3)
+ if p.Get()!=10||ptr.Get()!=6||pa.Get()!=9{return 2}
+ var g a.Getter=p;if g.Get()!=10{return 3}
+ g=ptr;if g.Get()!=6{return 4}
+ f:=ptr.Get;if f()!=6{return 5}
+ if a.Next(a.Cycle())!=7{return 6}
+ if ptr.Next.X!=8{return 7}
+ return 0
+}
+GO
+)
+    NativeSet(test, "GO111MODULE", "auto")
+    defer NativeSet(test, "GO111MODULE", "off")
+    names := string.["Main"]
+    messages := string.[""]
+    RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 1, #string ZI
+using Runtime :: #import "go_runtime"
+App :: #import "input"
+Context :: #import "go_managed_context"
+
+Field :: (field: Runtime.GoField, name: string, exported: bool, path: string, tag: string) -> bool {
+    return field.name == name && field.exported == exported && field.embedded && field.packagePath == path && field.tag == tag
+}
+main :: () -> s32 {
+    execution: Context.GoManagedExecution
+    Context.GoManagedBegin(*execution)
+    defer Context.GoManagedEnd(*execution)
+    value := App.Value(*execution)
+    other := App.Other(*execution)
+    pointer := App.Pointer(*execution)
+    alias := App.Alias(*execution)
+    pointer_alias := App.PointerAlias(*execution)
+    type := value.type
+    if type == null || type.fields.count != 2 { return 1 }
+    if !Field(type.fields[0], "hidden", false, "example.com/embedding/a", "json:\"embedded\"") { return 2 }
+    hidden := type.fields[0].type
+    if hidden == null || hidden.fields.count != 2 { return 3 }
+    if hidden.fields[1].type.elem != hidden { return 4 }
+    if !Field(other.type.fields[0], "hidden", false, "example.com/embedding/b", "json:\"other\"") { return 5 }
+    if other.type.fields[0].type == hidden { return 6 }
+    if !Field(pointer.type.fields[0], "hidden", false, "example.com/embedding/a", "json:\"pointer\"") { return 7 }
+    if pointer.type.fields[0].type.kind != .Pointer || pointer.type.fields[0].type.elem != hidden { return 8 }
+    if !Field(alias.type.fields[0], "Alias", true, "", "json:\"alias\"") || alias.type.fields[0].type != hidden { return 9 }
+    if !Field(pointer_alias.type.fields[0], "PointerAlias", true, "", "json:\"pointerAlias\"") { return 10 }
+    if pointer_alias.type.fields[0].type != pointer.type.fields[0].type { return 11 }
+    unused Runtime.GoCollectNow(*execution.gc)
+    if hidden.fields[1].type.elem != hidden || other.type.fields[0].type == hidden { return 12 }
+    return App.main()
+}
+ZI
+    , "example.com/embedding")
 }
 
 RoundtripGoSearch :: (test: *NativeTest) {
@@ -1505,6 +1603,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoNamedResults(*test)
     if test.failed { return 1 }
     RoundtripGoFieldMetadata(*test)
+    if test.failed { return 1 }
+    RoundtripGoImportedEmbedding(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

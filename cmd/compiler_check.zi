@@ -1665,6 +1665,22 @@ evaluate_global_startup_literal :: (module: *IR.ZirModule, before: s32, source: 
     if (count > 0) {
         memcpy(cast(*void)(values), cast(*void)((module).defines), cast(usize)((cast(u64)(cast(usize)(count)) * cast(u64)size_of(IR.ZirDefine))))
     }
+    capacity: u64 = 16
+    while capacity < 2 * (cast(u64)count + cast(u64)before + 1) { capacity *= 2 }
+    slots: *s32 = cast(*s32)(CompilerCalloc(cast(usize)capacity, size_of(s32)))
+    if (slots == cast(*s32)((null))) {
+        CompilerFree(cast(*void)(values))
+        return 0
+    }
+    mask := capacity - 1
+    {
+        d: s32 = 0
+        while d < count {
+            at := startup_name_slot(values, slots, mask, cast(*u8)(*(((values)[d]).name)))
+            if at >= 0 { slots[at] = d + 1 }
+            d += 1
+        }
+    }
     {
         g: s32 = 0
         while check_loop_52 := (g < before) {
@@ -1673,23 +1689,15 @@ evaluate_global_startup_literal :: (module: *IR.ZirModule, before: s32, source: 
                 CheckPost0(*(g))
                 continue check_loop_52
             }
-            collision: s32 = 0
-            {
-                d: s32 = 0
-                while check_loop_53 := (d < count) {
-                    if (strcmp(cast(*u8)(*(((values)[d]).name)), cast(*u8)(*((global).name))) == 0) {
-                        collision = 1
-                        break check_loop_53
-                    }
-                    CheckPost0(*(d))
-                }
-            }
-            if (collision != 0) {
+            if (startup_name_slot(values, slots, mask, cast(*u8)(*((global).name))) < 0) {
                 CheckPost0(*(g))
                 continue check_loop_52
             }
+            stored := count
             value: *IR.ZirDefine = cast(*IR.ZirDefine)(cast(usize)(values) + cast(usize)(CheckPost0(*(count))) * size_of(IR.ZirDefine))
             copy_text(cast(*u8)(*((value).name)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((global).name)))
+            at := startup_name_slot(values, slots, mask, cast(*u8)(*((value).name)))
+            if at >= 0 { slots[at] = stored + 1 }
             (value).value = KeepText((global).init)
             (value).is_public = cast(s32)(!((global).is_static != 0))
             (value).is_file_private = (global).is_file_private
@@ -1707,8 +1715,24 @@ evaluate_global_startup_literal :: (module: *IR.ZirModule, before: s32, source: 
         CheckSet10(type_owner, (ifx (evaluated_owner == *(view)) then module else evaluated_owner))
     }
     SymbolLookupsChanged()
+    CompilerFree(cast(*void)(slots))
     CompilerFree(cast(*void)(values))
     return ok
+}
+
+startup_name_slot :: (values: *IR.ZirDefine, slots: *s32, mask: u64, name: *u8) -> s64 {
+    hash: u64 = 14695981039346656037
+    at: s64 = 0
+    while name[at] != 0 {
+        hash = (hash ^ cast(u64)name[at]) * 1099511628211
+        at += 1
+    }
+    slot := hash & mask
+    while slots[slot] != 0 {
+        if strcmp(cast(*u8)(*(((values)[slots[slot] - 1]).name)), name) == 0 { return -1 }
+        slot = (slot + 1) & mask
+    }
+    return cast(s64)slot
 }
 
 #scope_export

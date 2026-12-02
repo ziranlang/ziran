@@ -104,17 +104,17 @@ ReadLinkRaw :: (path: *u8, output: *u8, capacity: usize) -> isize #foreign libc 
     ErrnoRaw :: () -> *s32 #foreign libc "__errno";
     StatxRecord :: struct { words: [32]u64 }
     AndroidStatRecord :: struct { bytes: [160]u8 }
-    #if #defined(__aarch64__) {
+    #if CPU == .ARM64 || #defined(__aarch64__) {
         STAT_INODE :: 8; STAT_MODE :: 16; STAT_LINKS :: 20; STAT_OWNER :: 24; STAT_GROUP :: 28;
         STAT_SIZE :: 48; STAT_BLOCKS :: 64; STAT_ACCESSED :: 72; STAT_MODIFIED :: 88; STAT_CHANGED :: 104;
         STAT_TIME_WIDTH :: 8;
     }
-    #if #defined(__x86_64__) {
+    #if CPU == .X64 || #defined(__x86_64__) {
         STAT_INODE :: 8; STAT_MODE :: 24; STAT_LINKS :: 16; STAT_OWNER :: 28; STAT_GROUP :: 32;
         STAT_SIZE :: 48; STAT_BLOCKS :: 64; STAT_ACCESSED :: 72; STAT_MODIFIED :: 88; STAT_CHANGED :: 104;
         STAT_TIME_WIDTH :: 8;
     }
-    #if #defined(__arm__) {
+    #if CPU == .ARMV7 || #defined(__arm__) {
         STAT_INODE :: 96; STAT_MODE :: 16; STAT_LINKS :: 20; STAT_OWNER :: 24; STAT_GROUP :: 28;
         STAT_SIZE :: 48; STAT_BLOCKS :: 64; STAT_ACCESSED :: 72; STAT_MODIFIED :: 80; STAT_CHANGED :: 88;
         STAT_TIME_WIDTH :: 4;

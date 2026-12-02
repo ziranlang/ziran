@@ -490,6 +490,59 @@ func MapNegativeShift()int32{m:=map[string]int32{"x":3};n:=int64(-1);m["x"]<<=n;
 func MapNilWrite()int32 {var m map[string]int32;m[fmt.Sprintf("%s","key")]=7;return 1}
 func MapUnhashable()int32 {var m map[any]int32;_,ok:=m[[]int32{1}];if ok{return 1};return 0}
 
+type IntegerCount uint16
+type IntegerAlias = int8
+var integerCalls int32
+func IntegerBound()uint8{integerCalls++;return 5}
+func IntegerExactInt(int){};func IntegerExactInt8(int8){};func IntegerExactInt16(int16){};func IntegerExactInt32(int32){};func IntegerExactInt64(int64){}
+func IntegerExactUint(uint){};func IntegerExactUint8(uint8){};func IntegerExactUint16(uint16){};func IntegerExactUint32(uint32){};func IntegerExactUint64(uint64){};func IntegerExactUintptr(uintptr){};func IntegerExactCount(IntegerCount){}
+func IntegerRangeCheck()int32 {
+ total:=int32(0)
+ for i:=range int(2){IntegerExactInt(i);total++};for i:=range int8(2){IntegerExactInt8(i);total++};for i:=range int16(2){IntegerExactInt16(i);total++};for i:=range int32(2){IntegerExactInt32(i);total++};for i:=range int64(2){IntegerExactInt64(i);total++}
+ for i:=range uint(2){IntegerExactUint(i);total++};for i:=range uint8(2){IntegerExactUint8(i);total++};for i:=range uint16(2){IntegerExactUint16(i);total++};for i:=range uint32(2){IntegerExactUint32(i);total++};for i:=range uint64(2){IntegerExactUint64(i);total++};for i:=range uintptr(2){IntegerExactUintptr(i);total++};for i:=range IntegerCount(2){IntegerExactCount(i);total++}
+ for i:=range IntegerAlias(2){IntegerExactInt8(i);total++};for i:=range 2{IntegerExactInt(i);total++}
+ if total!=28{return 1}
+ total=0;for range int64(-3){total++};for range uint64(0){total++};if total!=0{return 2}
+ limit:=uint8(255);last:=uint8(0);for i:=range limit {last=i;total++};if total!=255 || last!=254{return 3}
+ total=0;for i:=range IntegerBound(){i=99;total++;if i!=99{return 4}};if total!=5 || integerCalls!=1{return 5}
+ n:=int16(3);total=0;for range n {n=0;total++};if total!=3{return 6}
+ var f0,f1,f2 func()int32;var p0,p1 *int32
+ for i:=range int32(3){if i==0{f0=func()int32{return i};p0=&i};if i==1{f1=func()int32{return i};p1=&i};if i==2{f2=func()int32{return i}};_ = fmt.Sprintf("%d",i)}
+ if f0()!=0 || f1()!=1 || f2()!=2 || p0==p1 || *p0!=0 || *p1!=1{return 7}
+ var shared func()int32;var existing int32=9;for existing=range int32(3){shared=func()int32{return existing}};if existing!=2 || shared()!=2{return 8};for existing=range int32(0){};if existing!=2{return 9}
+ total=0
+ Outer: for i:=range int16(4){for range 2{if i==1{continue Outer};if i==3{break Outer};total++}}
+ if total!=4{return 10}
+ total=0;for i:=range uint64(18446744073709551615){if i==3{break};if i==1{continue};total++};if total!=2{return 11}
+ total=0;Loop:for range IntegerBound(){for range 1{total++;if total==3{break Loop};continue Loop}};if total!=3 || integerCalls!=2{return 12}
+ return 0
+}
+
+type Empty struct{}
+type Other struct{}
+type Alias = Empty
+func(e Empty)Value()int32{return 7}
+type HasValue interface{Value()int32}
+var globalSet=map[string]struct{}{"first":{},"second":{}}
+var namedSet=map[Empty]string{Empty{}:"value"}
+var emptyCalls int32
+func MakeEmpty()Empty {emptyCalls++;_ = fmt.Sprintf("%d",emptyCalls);return Empty{}}
+func ZeroStructCheck()int32 {
+ var emptyGlobal Empty
+ if len(globalSet)!=2{return 1};v,ok:=globalSet["first"];if !ok || v!=(struct{}{}){return 2};v,ok=globalSet["missing"];if ok || v!=(struct{}{}){return 3}
+ s:=make(map[string]struct{},1);s[fmt.Sprintf("%s","new")]=struct{}{};for i:=int32(0);i<48;i++{s[fmt.Sprintf("%d",i)]=struct{}{}};if len(s)!=49{return 4}
+ count:=int32(0);for k,value:=range s{_ = fmt.Sprintf("%s",k);if value!=(struct{}{}){return 5};count++};if count!=49{return 6};delete(s,"new");if len(s)!=48{return 7};clear(s);if len(s)!=0{return 8}
+ converted:=Other(MakeEmpty());if converted!=(Other{}) || emptyCalls!=1{return 18};emptyCalls=0
+ if namedSet[Empty{}]!="value"{return 9};namedSet[emptyGlobal]="next";if len(namedSet)!=1 || namedSet[Empty{}]!="next"{return 10}
+ var a any=Empty{};var b any=Empty{};var c any=Other{};var anon any=struct{}{};var zeroArray any=[0]byte{};if a!=b || a==c || a==anon || a==zeroArray || a==nil{return 11};_,ok=a.(Empty);if !ok{return 12};_,ok=a.(Other);if ok{return 13}
+ var alias Alias;var same any=alias;if a!=same{return 14};var iface HasValue=Empty{};if iface.Value()!=7{return 15}
+ keys:=map[any]int32{a:3,c:5,anon:7};if len(keys)!=3 || keys[Empty{}]!=3 || keys[Other{}]!=5 || keys[struct{}{}]!=7{return 16}
+ _=fmt.Sprintf("%v",a);if MakeEmpty()!=MakeEmpty() || emptyCalls!=2{return 17}
+ arr:=[2]Empty{{},{}};if arr[0]!=arr[1]{return 19}
+ var nilmap map[string]Empty;zero,ok:=nilmap["missing"];if ok || zero!=emptyGlobal{return 21}
+ return 0
+}
+
 func Main()int32 {
  if value:=s.Search(Count(),Factory());value!=3 || trace!=12 || visits!=354 {return 1}
  trace=0;if value:=s.Search(ZeroCount(),NilFactory());value!=0 || trace!=12 {return 2}
@@ -513,6 +566,8 @@ func Main()int32 {
  utf8.DecodeRuneInString(UTF8Argument());if decodedArguments!=2 {return 22}
  if status:=BuilderCheck();status!=0 {return status+30}
  if status:=MapCheck();status!=0 {return status+70}
+ if status:=IntegerRangeCheck();status!=0 {return status+110}
+ if status:=ZeroStructCheck();status!=0 {return status+130}
  return 0
 }
 // MaxInt64 on 64-bit targets; MaxInt32 on Wasm. No backing allocation.

@@ -60,6 +60,28 @@ func (l *lowerer) optionalPlace(node *ast.Node) *ast.Node {
 		if node.Flags&ast.NodeFlagsOptionalChain == 0 && authoredOptionalField(l.check.GetSymbolAtLocation(node.Name())) {
 			return node
 		}
+	case ast.KindCallExpression:
+		if !l.nativeText {
+			return nil
+		}
+		call := node.AsCallExpression()
+		if call.Expression.Kind != ast.KindPropertyAccessExpression {
+			return nil
+		}
+		property := call.Expression.AsPropertyAccessExpression()
+		name := property.Name().Text()
+		if name != "at" && name != "codePointAt" {
+			return nil
+		}
+		receiver := property.Expression
+		kinds := scalarKinds(l.check.GetTypeAtLocation(receiver))
+		if kinds&scalarString == 0 || kinds&^(scalarString|scalarNull|scalarUndefined) != 0 {
+			return nil
+		}
+		if !l.standardArraySignature(node) {
+			return nil
+		}
+		return node
 	}
 	return nil
 }
@@ -67,6 +89,9 @@ func (l *lowerer) optionalPlace(node *ast.Node) *ast.Node {
 func (l *lowerer) optionPlaceText(node *ast.Node) string {
 	if node.Kind == ast.KindIdentifier {
 		return l.reference(node)
+	}
+	if node.Kind == ast.KindCallExpression {
+		return l.expression(node)
 	}
 	return l.expression(node.Expression()) + "." + l.name(node.Name())
 }

@@ -96,6 +96,8 @@ struct Emitter {
     int32_t value_names_function_counts[4];
     bool value_names_function_mentions[2];
     int32_t value_names_function_next;
+    uint8_t** read_names;
+    uint32_t read_name_mask;
 };
 #ifdef ZIRAN_COMPILER_C_EMIT_VALUE_H_PRIVATE
 

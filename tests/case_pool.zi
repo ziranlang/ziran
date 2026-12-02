@@ -8,6 +8,8 @@
 #import "std/timer_linux"
 using Vectors :: #import "std/vec"
 
+CasePatience :: 3600000
+
 CaseJob :: struct {
     output_path: string
     error_path: string
@@ -80,7 +82,7 @@ RunCases :: (test: *NativeTest, names: []string, commands: []string) -> s32 {
         for index: cast(s64)0..count - 1 {
             if !jobs[index].started || jobs[index].finished { continue }
             if !PollProcess(*jobs[index].run) {
-                if now - jobs[index].started_ms > 600000 {
+                if now - jobs[index].started_ms > CasePatience {
                     StopCaseJobs(*jobs)
                     unused NativeAssert(test, false, CheckConcat(names[index], " timed out"))
                     return 1

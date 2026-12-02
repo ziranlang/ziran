@@ -75,6 +75,9 @@ func (c *converter) managedLiteral(e *ast.FuncLit) string {
 	if c.err != nil {
 		return ""
 	}
+	if !c.managedNamedResultsCheck(sig, e.Body) {
+		return ""
+	}
 	captures := c.managedCaptures(e)
 	name := c.fresh("GoManagedLiteral_")
 	envType := c.fresh("GoManagedEnvironment_")
@@ -90,20 +93,20 @@ func (c *converter) managedLiteral(e *ast.FuncLit) string {
 	}
 	result := ""
 	previousResult, previousFrame, previousPosition := c.resultType, c.managed.frame, c.position
+	previousNamed := c.namedResults
 	saved := make(map[types.Object]binding)
 	defer func() {
 		c.position = previousPosition
 		c.resultType = previousResult
+		c.namedResults = previousNamed
 		c.managed.frame = previousFrame
 		for obj, b := range saved {
 			c.bindings[obj] = b
 		}
 	}()
 	c.resultType = nil
+	c.namedResults = nil
 	if sig.Results().Len() == 1 {
-		if sig.Results().At(0).Name() != "" {
-			return c.fail(e, "named literal results need checked return storage")
-		}
 		c.resultType = sig.Results().At(0).Type()
 		result = " -> " + c.typename(c.resultType, e)
 	}
@@ -139,6 +142,7 @@ func (c *converter) managedLiteral(e *ast.FuncLit) string {
 		obj := sig.Params().At(i)
 		c.managedHeapBind(obj, c.ref(obj), &body, 1)
 	}
+	c.managedNamedResultsBegin(sig, e, &body)
 	c.block(e.Body.List, &body, 1, nil)
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s :: (%s)%s {\n if __go_execution.%s < 0 {\n layout := GoLayoutBegin(*__go_execution.gc.registry, %d * cast(s64)size_of(usize), cast(s64)size_of(usize))\n", name, strings.Join(params, ", "), result, frame.name, frame.slots)

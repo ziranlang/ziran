@@ -145,7 +145,7 @@ jobs:
       - name: Build the toolchain
         run: gitea-native-build run make
       - name: Run the language, backend, and portable runtime checks
-        run: gitea-native-build run env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check </dev/null
+        run: gitea-native-build run env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 WINESERVER=/usr/lib/x86_64-linux-gnu/wine/wineserver ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check </dev/null
       - name: Keep complete check logs
         if: failure()
         uses: actions/upload-artifact@v4

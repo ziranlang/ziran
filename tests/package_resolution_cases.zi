@@ -109,7 +109,7 @@ ResolutionRoots :: (fixture: ResolutionFixture) -> bool {
     wide_manifest := TextDetach(TextReplace(previous, "module_roots = [\"src\"]", CheckConcat("module_roots = ", TextDetach(BuilderFinish(dep_list)))))
     dep_file := CheckConcat(dep_roots[dep_roots.count - 1], "/WideDep.zi")
     wide_manifest = TextDetach(TextReplace(wide_manifest, "[exports]", CheckConcat("[exports]\nWideDep = ", FixtureQuote(dep_file))))
-    override_aliases := string.["ziran", "A"]; override_paths := string.[test.repo, provider]
+    override_aliases := string.["ziran", "A"]; override_paths := string.[ResolutionToolchain(test), provider]
     if !NativeWrite(test, provider_path, wide_manifest) || !NativeWrite(test, CheckPath(provider, dep_file), "Value :: () -> s32 { return 42 }\n") ||
         !FixtureOverrides(test, app, override_aliases[:], override_paths[:]) ||
         !NativeWrite(test, CheckPath(app, "src/DependencyRoots.zi"), "#import \"A/WideDep\"\nResult :: () -> s32 { return Value() }\n") { return false }
@@ -303,14 +303,14 @@ ResolutionSources :: (fixture: ResolutionFixture, aliased: string) -> bool {
         !NativeWrite(test, manifest_path, TextReplace(sourced, "source = true", "source = yes")) { return false }
     if !NativeAssert(test, TextContains(PackageCommand(test, app, lock[:], false), "cannot resolve"), "invalid source boolean was accepted") || !NativeWrite(test, manifest_path, sourced) { return false }
     saved_lock = NativeRead(test, lock_path)
-    nested_aliases := string.["ziran", "native"]; nested_paths := string.[test.repo, CheckPath(fixture.library, "src")]
+    nested_aliases := string.["ziran", "native"]; nested_paths := string.[ResolutionToolchain(test), CheckPath(fixture.library, "src")]
     if !FixtureOverrides(test, app, nested_aliases[:], nested_paths[:]) { return false }
     update_native := string.["update", "native"]; nested := PackageCommand(test, app, update_native[:], false)
     if !NativeAssert(test, TextContains(nested, "override is not the top of a Git checkout") && NativeRead(test, lock_path) == saved_lock,
         "nested override pinned enclosing checkout or changed lock") || !ResolutionOverrides(test, app) ||
         !NativeWrite(test, manifest_path, CheckConcat(sourced, ResolutionDependency("pinned_library", fixture.library, "v2"))) { return false }
     unused PackageCommand(test, app, lock[:])
-    pinned_aliases := string.["ziran", "pinned_library"]; pinned_paths := string.[test.repo, fixture.library]
+    pinned_aliases := string.["ziran", "pinned_library"]; pinned_paths := string.[ResolutionToolchain(test), fixture.library]
     if !FixtureOverrides(test, app, pinned_aliases[:], pinned_paths[:]) { return false }
     pinned_path := string.["pkg", "path", "pinned_library"]
     if !NativeAssert(test, TextTrim(PackageCommand(test, app, pinned_path[:])) == fixture.library, "alias override did not select source checkout") ||
@@ -337,7 +337,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     unused PackageCommand(*test, app, lock[:]); saved_lock := NativeRead(*test, lock_path)
     unused PackageCommand(*test, app, lock[:])
     if !NativeAssert(*test, NativeRead(*test, lock_path) == saved_lock, "repeated lock changed bytes") { return 1 }
-    aliases := string.["ziran", "A"]; paths := string.[test.repo, fixture.b]
+    aliases := string.["ziran", "A"]; paths := string.[ResolutionToolchain(*test), fixture.b]
     if !FixtureOverrides(*test, app, aliases[:], paths[:]) { return 1 }
     tool_update := string.["update", "ziran"]; unused PackageCommand(*test, app, tool_update[:])
     if !NativeAssert(*test, NativeRead(*test, lock_path) == saved_lock, "toolchain-only update consumed unrelated invalid override") || !ResolutionOverrides(*test, app) { return 1 }

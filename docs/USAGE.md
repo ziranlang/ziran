@@ -2047,14 +2047,14 @@ nil predicate; a nil predicate with a positive bound uses the runtime panic
 contract. Target-sized integer bounds, including the maximum value, use an
 overflow-safe midpoint.
 
-Native executable conversion binds direct `unicode/utf8.DecodeRuneInString`
-calls to `std/go_utf8`, returning the checked `(rune, int)` pair. Empty input
-returns `(RuneError, 0)`; malformed input returns `(RuneError, 1)`. Valid input
-returns its first scalar and byte width, including a width of three for an
-encoded `RuneError`. Arguments are evaluated once and managed string bytes
-remain rooted. Assignments, forwarding returns, tuple arguments and discarded
-results use the existing multiple-result lowering. Deferred calls and taking
-this multiple-result procedure as a function value remain unsupported.
+Native executable conversion binds direct `unicode/utf8.DecodeRuneInString`,
+`DecodeLastRuneInString`, `RuneCountInString`, `RuneStart`, `Valid` and
+`ValidString` calls through `std/go_utf8`. Decoding returns checked `(rune, int)`
+results; byte widths and rune counts use the target's `int` width. Empty,
+malformed, truncated and embedded-NUL input follows Go UTF-8 behavior.
+Arguments are evaluated once, and byte-slice validation uses only the view's
+length. Deferred calls, function values and other UTF-8 functions remain
+unsupported.
 
 Native executable conversion maps checked direct `strings.Builder` calls to
 `std/go_strings`: `Grow`, `WriteString`, `WriteByte`, `WriteRune`, `Write`,

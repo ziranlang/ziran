@@ -91,6 +91,14 @@ JSONv2 codecs and field resolution remain separate work.
 
 Native Go dependency records retain private embedded type identity when declarations are renamed. Value, pointer and alias embeddings preserve promoted fields and methods, interface dispatch, recursive type identity and declaring-package metadata across source packages.
 
+Native Go `new(T)` allocates zero-initialized, traced storage using the
+checked type layout, including imported private types, aliases, arrays,
+slices, maps, interfaces, function values and zero-size values. Pointer-to-array
+indexing preserves Go's implicit dereference. Allocations and their layouts
+belong to the current managed execution. The Go 1.27 `new(value)` form remains
+an explicit unsupported input. Existing unsupported type representations stay
+unsupported.
+
 Native Go procedures and concrete methods support named result variables,
 including zero initialization, bare/explicit returns, tuple forwarding,
 blank results and traced captured/addressed result cells. Single-result

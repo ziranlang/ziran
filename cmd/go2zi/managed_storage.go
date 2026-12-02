@@ -170,3 +170,21 @@ func (c *converter) managedRead(exp ast.Expr, value string) string {
 	c.active.externs = append(c.active.externs, helper+" :: (source: *void) -> "+typ+" { value: "+typ+"; GoManagedCopy(cast(*void)*value,source,cast(s64)size_of("+typ+")); return value }")
 	return helper + "(cast(*void)*(" + value + "))"
 }
+
+func (c *converter) managedNew(call *ast.CallExpr) string {
+	if len(call.Args) != 1 || !c.info.Types[call.Args[0]].IsType() {
+		return c.fail(call, "native new requires a checked type argument")
+	}
+	allocated := c.info.TypeOf(call.Args[0])
+	typ := c.typename(allocated, call)
+	pointer := c.typename(c.info.TypeOf(call), call)
+	helper := c.fresh("GoManagedNew_")
+	layoutField := c.fresh("new_layout_")
+	c.managed.frames = append(c.managed.frames, layoutField)
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s :: (execution: *GoManagedExecution, frame: s64, slot: s64) -> %s {\n if execution.%s < 0 {\n probe: %s\n base:=cast(*void)*probe\n layout:=GoLayoutBegin(*execution.gc.registry,cast(s64)size_of(%s),cast(s64)size_of(usize))\n", helper, pointer, layoutField, typ, typ)
+	c.managedLayoutFields(&b, allocated, "probe", "base")
+	fmt.Fprintf(&b, " unused GoLayoutEnd(*execution.gc.registry,layout)\n execution.%s=layout\n }\n data:=GoNew(*execution.gc,execution.%s)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),data)\n return cast(%s)data\n}\n", layoutField, layoutField, pointer)
+	c.active.externs = append(c.active.externs, b.String())
+	return fmt.Sprintf("%s(__go_execution,__go_frame,%d)", helper, c.managedSlot())
+}

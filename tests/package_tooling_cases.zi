@@ -40,7 +40,15 @@ Tooling :: (test: *NativeTest) -> bool {
     template := NativeRead(test, CheckPath(test.repo, "tests/fixtures/package_tooling/tooled.toml.in"))
     manifest := TextDetach(TextReplace(TextDetach(TextReplace(template, "@TOOLCHAIN@", FixtureUri(test.repo))), "@TOOLING@", FixtureUri(tooling)))
     manifest_path := CheckPath(app, "ziran.toml")
-    if !NativeWrite(test, manifest_path, manifest) || !ResolutionOverrides(test, app) || !NativeWrite(test, CheckPath(app, "src/app.zi"), "Main :: () -> s32 { return 0 }\n") { return false }
+    pinned := CheckPath(test.work, "pinned-toolchain")
+    if !FixtureInit(test, pinned) || !NativeAssert(test, CreateDirectories(CheckPath(pinned, "build")), "create pinned toolchain build directory") { return false }
+    bin_link := string.["ln", "-s", PathParent(test.ziran), CheckPath(pinned, "build/bin")]
+    std_copy := string.["cp", "-R", CheckPath(test.repo, "std"), CheckPath(pinned, "std")]
+    include_copy := string.["cp", "-R", CheckPath(test.repo, "include"), CheckPath(pinned, "include")]
+    unused NativeRun(test, bin_link[:]); unused NativeRun(test, std_copy[:]); unused NativeRun(test, include_copy[:])
+    toolchain_alias := string.["ziran"]; toolchain_root := string.[pinned]
+    if test.failed || !NativeWrite(test, manifest_path, manifest) || !FixtureOverrides(test, app, toolchain_alias[:], toolchain_root[:]) ||
+        !NativeWrite(test, CheckPath(app, "src/app.zi"), "Main :: () -> s32 { return 0 }\n") { return false }
     lock := string.["lock"]; unused PackageCommand(test, app, lock[:])
     tool := string.["tool", "Tooling", "build", "--fast"]
     output := PackageCommand(test, app, tool[:])

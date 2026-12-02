@@ -1325,6 +1325,103 @@ GO
     }
 }
 
+RoundtripGoNewExpressions :: (test: *NativeTest) {
+    work := CheckPath(test.work,"native-new-expressions")
+    original := CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import "fmt"
+type Number int
+type Alias = Record
+type Getter interface{Get()int}
+type Record struct{N int;Name string;Next *Record;Slice []*Record;Map map[string]*Record;Function func()int;Interface Getter}
+func(r *Record)Get()int{return r.N}
+var count int
+var global=new(Number(23))
+func Next()int{count++;return count}
+func Broken()int{panic("operand panic")}
+func OperandPanic()int32{_ = new(Broken());return 1}
+func Value()any{
+ child:=new(Record{N:41})
+ return new(Alias{N:37,Name:fmt.Sprintf("value%d",37),Next:child,Slice:[]*Record{child},Map:map[string]*Record{"child":child},Function:func()int{return child.N},Interface:child})
+}
+func Duplicate(value any)any{return new(*value.(*Record))}
+func Valid(value any)bool{
+ r:=value.(*Record)
+ return r.N==37&&r.Name=="value37"&&r.Next.N==41&&r.Slice[0]==r.Next&&r.Map["child"]==r.Next&&r.Function()==41&&r.Interface.Get()==41
+}
+func Main()int32{
+ if *new(37)!=37||!*new(true)||*new('λ')!='λ'||*new(1.25)!=1.25||*new("text")!="text"{return 1}
+ var integer *int=new(1);var character *rune=new('λ');var flag *bool=new(1==1)
+ if *integer!=1||*character!='λ'||!*flag||*new(uint8(3))!=3||*new(Number(9))!=9{return 2}
+ first:=new(Next());second:=new(Next())
+ if count!=2||*first!=1||*second!=2||first==second{return 3}
+ value:=Record{N:7,Next:new(Record{N:11})};copy:=new(value);copy.N=13;copy.Next.N=17
+ if value.N!=7||copy.N!=13||value.Next.N!=17||copy.Next!=value.Next{return 4}
+ slice:=[]*Record{copy};mapping:=map[string]*Record{"copy":copy};array:=[1]*Record{copy}
+ sp:=new(slice);mp:=new(mapping);ap:=new(array);fn:=new(func()int{return copy.N});var iface Getter=copy;ip:=new(iface);var boxed any=copy;bp:=new(boxed)
+ (*sp)[0].N=19;(*mp)["copy"].N=21
+ if (*ap)[0]!=copy||(*fn)()!=21||(*ip).Get()!=21||(*bp).(*Record)!=copy{return 5}
+ var ns []*Record;var nm map[string]*Record;var nf func()int;var ni Getter;var na any;var np *Record
+ if *new(ns)!=nil||*new(nm)!=nil||*new(nf)!=nil||*new(ni)!=nil||*new(na)!=nil||*new(np)!=nil{return 6}
+ pointer:=new(new(29));if **pointer!=29||*global!=23{return 7}
+ empty:=new(struct{}{});zero:=new([0]*Record{});if empty==nil||zero==nil||len(*zero)!=0{return 8}
+ if !Valid(Value()){return 9}
+ return 0
+}
+GO
+    )
+    names := string.["Main","OperandPanic"]
+    messages := string.["","panic: operand panic\n"]
+    RoundtripNativeGoEntries(test, work, original, names[:1], messages[:1], 1, #string ZI
+using Runtime :: #import "go_runtime"
+App :: #import "input"
+Context :: #import "go_managed_context"
+main :: () -> s32 {
+    execution: Context.GoManagedExecution
+    Context.GoManagedBegin(*execution)
+    defer Context.GoManagedEnd(*execution)
+    gc := *execution.gc
+    layout := Runtime.GoLayoutBegin(*gc.registry,cast(s64)size_of(*void),cast(s64)size_of(*void))
+    Runtime.GoLayoutPointer(*gc.registry,layout,0)
+    if !Runtime.GoLayoutEnd(*gc.registry,layout) { return 1 }
+    frame := Runtime.GoFrameOpen(gc,layout)
+    defer Runtime.GoFrameClose(gc,frame)
+    value := App.Value(*execution)
+    Runtime.GoFrameSet(gc,frame,0,value.data)
+    unused Runtime.GoCollectNow(gc)
+    if !App.Valid(*execution,value) { return 2 }
+    gc.heap.pressureBytes = 0
+    copy := App.Duplicate(*execution,value)
+    Runtime.GoFrameSet(gc,frame,0,copy.data)
+    unused Runtime.GoCollectNow(gc)
+    if !App.Valid(*execution,copy) { return 3 }
+    return App.main()
+}
+ZI
+    )
+    RoundtripNativeGoEntries(test, work, original, names[1:], messages[1:], 0)
+    tool:=CheckPath(PathParent(test.ziran),"go2zi")
+    if RoundtripMine() {
+        invalid:=CheckPath(work,"nil.go")
+        unused NativeWrite(test,invalid,"package app;func Main()int32{_=new(nil);return 0}")
+        output:=CheckPath(work,"nil-source")
+        arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,invalid]
+        unused NativeReject(test,arguments[:],"nil")
+        unused NativeAssert(test,!PathExists(output),"new(nil) published output")
+        if test.failed {return}
+    }
+    if RoundtripMine() {
+        invalid:=CheckPath(work,"tuple.go")
+        unused NativeWrite(test,invalid,"package app;func Pair()(int,int){return 1,2};func Main()int32{_=new(Pair());return 0}")
+        output:=CheckPath(work,"tuple-source")
+        arguments:=string.[tool,"-ziran",test.ziran,"-std",CheckPath(test.repo,"std"),"-entry","Main","-o",output,invalid]
+        unused NativeReject(test,arguments[:],"multiple-value")
+        unused NativeAssert(test,!PathExists(output),"new(tuple) published output")
+        if test.failed {return}
+    }
+}
+
 RoundtripGoNew :: (test: *NativeTest) {
     work := CheckPath(test.work, "native-new")
     original := CheckPath(work, "reference/app/input.go")
@@ -2215,6 +2312,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoFieldMetadata(*test)
     if test.failed { return 1 }
     RoundtripGoImportedEmbedding(*test)
+    if test.failed { return 1 }
+    RoundtripGoNewExpressions(*test)
     if test.failed { return 1 }
     RoundtripGoNew(*test)
     if test.failed { return 1 }

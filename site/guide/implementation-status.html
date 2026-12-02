@@ -174,8 +174,10 @@ claim parity for the remaining boundaries above.</p>
 checked type layout, including imported private types, aliases, arrays,
 slices, maps, interfaces, function values and zero-size values. Pointer-to-array
 indexing preserves Go's implicit dereference. Allocations and their layouts
-belong to the current managed execution. The Go 1.27 <code>new(value)</code> form remains
-an explicit unsupported input. Existing unsupported type representations stay
+belong to the current managed execution. Go 1.26 <code>new(value)</code> evaluates its operand once, then allocates traced
+storage initialized with a shallow copy of that checked value. Untyped
+constants use their default types; pointer-bearing operands stay rooted
+through allocation and copied graphs remain traced. Existing unsupported type representations stay
 unsupported.</p>
 <p>Native Go procedures and concrete methods support named result variables,
 including zero initialization, bare/explicit returns, tuple forwarding,

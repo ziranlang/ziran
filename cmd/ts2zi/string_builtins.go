@@ -404,7 +404,7 @@ func (l *lowerer) managedStringBuiltin(node *ast.Node, keepTag bool, name string
 func (l *lowerer) stringThrowRangeError(node *ast.Node, condition, message string) {
 	l.closurePending = append(l.closurePending,
 		emittedLine{l.span(node), "if " + condition + " {"},
-		emittedLine{l.span(node), "__ts_classes.ThrowError(__ts_execution, " + classIntrinsics + ".rangeErrorPrototype, " + l.site(node) + ", " + quoteZiran(message) + ", " + l.closureCompletionPtr() + ")"},
+		emittedLine{l.span(node), "__ts_classes.ThrowError(__ts_execution, __ts_class_realm.intrinsics.rangeErrorPrototype, " + l.site(node) + ", " + quoteZiran(message) + ", " + l.closureCompletionPtr() + ")"},
 		emittedLine{l.span(node), l.closureGuardText(node)},
 		emittedLine{l.span(node), "}"})
 }

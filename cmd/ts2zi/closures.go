@@ -1051,10 +1051,23 @@ func (l *lowerer) closureArrayElements(typ *checker.Type) *checker.Type {
 		return nil
 	}
 	element := l.check.GetElementTypeOfArrayType(typ)
-	if element == nil || !(l.numericArrayType(typ) || l.functionValueType(element)) {
+	if element == nil {
+		return nil
+	}
+	if !(l.numericArrayType(typ) || l.functionValueType(element) || !l.nativeText && l.managedArrayElement(element)) {
 		return nil
 	}
 	return element
+}
+
+func (l *lowerer) managedArrayElement(element *checker.Type) bool {
+	if element == nil {
+		return false
+	}
+	if scalarKinds(element) != 0 {
+		return true
+	}
+	return l.valueTagged(element) || l.closureObjectType(element)
 }
 
 func (l *lowerer) closureObjectType(typ *checker.Type) bool {

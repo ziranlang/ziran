@@ -367,10 +367,13 @@ func (l *lowerer) instanceOf(node, value, constructor *ast.Node) string {
 		if l.standardValue(constructor, "RangeError") {
 			return "__ts_objects.HasPrototype(" + l.scalarValue(value) + ", __ts_class_realm.intrinsics.rangeErrorPrototype)"
 		}
+		if l.standardValue(constructor, "TypeError") {
+			return "__ts_objects.HasPrototype(" + l.scalarValue(value) + ", __ts_class_realm.intrinsics.typeErrorPrototype)"
+		}
 		if l.standardValue(constructor, "Array") {
 			return l.closuresOperation("ArrayInstanceOf") + "(__ts_execution, " + l.scalarValue(value) + ")"
 		}
-		if l.numericArrayType(l.check.GetTypeAtLocation(value)) && l.standardValue(constructor, "Object") {
+		if l.closureArrayElements(l.check.GetTypeAtLocation(value)) != nil && l.standardValue(constructor, "Object") {
 			return "__ts_objects.IsObjectInstance(__ts_execution, " + l.scalarValue(value) + ")"
 		}
 	}

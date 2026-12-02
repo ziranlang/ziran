@@ -36,7 +36,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		}
 		return l.closureProject(node, value)
 	}
-	if typ := l.check.GetTypeAtLocation(node); l.javaScriptArray(typ) && !(l.closureValues && l.closureArrayElements(typ) != nil) {
+	if typ := l.check.GetTypeAtLocation(node); l.javaScriptArray(typ) && !(l.closureValues && (l.closureArrayElements(typ) != nil || l.closureArrayElements(l.check.GetContextualType(node, 0)) != nil)) {
 		return l.arrayLowering(node)
 	}
 	switch node.Kind {
@@ -497,7 +497,7 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	if method := l.arrayStaticMethod(node); method != "" {
 		return l.arrayStaticCall(node, method)
 	}
-	if l.numericArrayType(l.check.GetTypeAtLocation(node)) && l.standardValue(call.Expression, "Array") {
+	if !l.nativeText && managedArrayType(l.check, l.check.GetTypeAtLocation(node)) && l.standardValue(call.Expression, "Array") {
 		return l.constructArray(node)
 	}
 	if l.arrayMember(call.Expression) && call.Expression.Kind == ast.KindPropertyAccessExpression {

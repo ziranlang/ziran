@@ -187,7 +187,7 @@ ParseFloat64 :: (text: string) -> (value: float64, ok: bool) {
     return result, true
 }
 
-#scope_file
+#scope_export
 // Produce shortest significant digits from the exact binary value and its
 // two rounding boundaries. Inclusive boundaries belong to even significands.
 Shortest :: (value: float64, digits: []u8) -> (count: s32, order: s32) {

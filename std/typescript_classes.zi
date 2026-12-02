@@ -36,6 +36,7 @@ FindPrivateField :: (object: *Values.ObjectHeader, owner: *ClassState, name: u32
     return null
 }
 
+#scope_export
 ThrowError :: (context: *Values.Context, prototype: *Values.ObjectHeader,
                    site: Values.Site, message: string, output: *Values.Completion) {
     frame := Objects.OpenProcedureFrame(context, 2)
@@ -50,7 +51,6 @@ ThrowError :: (context: *Values.Context, prototype: *Values.ObjectHeader,
     output.site = site
 }
 
-#scope_export
 ClassIntrinsics :: struct {
     functionPrototype: *Values.ObjectHeader;
     objectPrototype: *Values.ObjectHeader;

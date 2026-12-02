@@ -14,6 +14,10 @@
 - Native Go conversion lowers managed maps through the portable runtime,
   including global literals, comma-ok reads, mutation, nil behavior and traced
   key/value range iteration with the same deterministic order across targets.
+- Native Go conversion supports integer range loops with typed bounds evaluated
+  once, fresh captured variables per iteration and labeled break/continue.
+- Native Go maps accept zero-field struct keys and values, including set maps,
+  with zero-byte native storage and checked named identity in interfaces.
 
 ## [0.10.7] - 2026-12-01
 

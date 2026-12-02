@@ -2038,20 +2038,28 @@ compiler_zx_link_CopyFunction_ziran_inline(ZirFunction* target, ZirFunction* sou
     (*value_1) = (void *)0;
     ZirExpr** value_2 = &(target->exprs);
     (*value_2) = (void *)0;
-    int32_t* value_3 = &(target->stmt_cap);
-    (*value_3) = source->stmt_count;
-    int32_t* value_4 = &(target->expr_cap);
-    (*value_4) = source->expr_count;
+    ZirStmt** value_3 = &(target->authored_stmts);
+    (*value_3) = (void *)0;
+    int32_t* value_4 = &(target->stmt_cap);
+    (*value_4) = source->stmt_count;
+    int32_t* value_5 = &(target->expr_cap);
+    (*value_5) = source->expr_count;
     bool failed = false;
-    ZirStmt** value_5 = &(target->stmts);
-    uint8_t* value_6 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
-    (*value_5) = (ZirStmt*)(value_6);
+    ZirStmt** value_6 = &(target->stmts);
+    uint8_t* value_7 = compiler_zx_link_CopyRecords((uint8_t*)(source->stmts), source->stmt_count, sizeof(ZirStmt), &(failed));
+    (*value_6) = (ZirStmt*)(value_7);
     if (failed) {
         return false;
     }
-    ZirExpr** value_7 = &(target->exprs);
-    uint8_t* value_8 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
-    (*value_7) = (ZirExpr*)(value_8);
+    ZirStmt** value_8 = &(target->authored_stmts);
+    uint8_t* value_9 = compiler_zx_link_CopyRecords((uint8_t*)(source->authored_stmts), source->authored_count, sizeof(ZirStmt), &(failed));
+    (*value_8) = (ZirStmt*)(value_9);
+    if (failed) {
+        return false;
+    }
+    ZirExpr** value_10 = &(target->exprs);
+    uint8_t* value_11 = compiler_zx_link_CopyRecords((uint8_t*)(source->exprs), source->expr_count, sizeof(ZirExpr), &(failed));
+    (*value_10) = (ZirExpr*)(value_11);
     return !failed;
 }
 

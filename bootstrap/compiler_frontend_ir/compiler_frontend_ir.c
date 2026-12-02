@@ -5428,6 +5428,7 @@ ProgramFree(ZirProgram* program)
                 if (j <= range_last_11) for (;;) {
                     ZirFunction* function = &(module->functions[j]);
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(function->stmts));
+                    zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(function->authored_stmts));
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(function->exprs));
                     if (j == range_last_11) {
                         break;
@@ -5443,13 +5444,13 @@ ProgramFree(ZirProgram* program)
             zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(module->asserts));
             zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(module->usings));
             {
-                int32_t range_first_23 = 0;
-                int32_t range_last_23 = (int32_t)((uint32_t)(module->law_count) - 1u);
-                int32_t l = range_first_23;
-                if (l <= range_last_23) for (;;) {
+                int32_t range_first_24 = 0;
+                int32_t range_last_24 = (int32_t)((uint32_t)(module->law_count) - 1u);
+                int32_t l = range_first_24;
+                if (l <= range_last_24) for (;;) {
                     ZirFunction* claim = (module->laws[l]).claim;
                     if (claim == ((void *)0)) {
-                        if (l == range_last_23) {
+                        if (l == range_last_24) {
                             break;
                         }
                         l = (int32_t)((uint32_t)l + 1u);
@@ -5457,23 +5458,25 @@ ProgramFree(ZirProgram* program)
                     }
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(claim->exprs));
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(claim->stmts));
+                    zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(claim->authored_stmts));
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(claim));
-                    if (l == range_last_23) {
+                    if (l == range_last_24) {
                         break;
                     }
                     l = (int32_t)((uint32_t)l + 1u);
                 }
             }
             {
-                int32_t range_first_32 = 0;
-                int32_t range_last_32 = (int32_t)((uint32_t)(module->proof_count) - 1u);
-                int32_t p = range_first_32;
-                if (p <= range_last_32) for (;;) {
+                int32_t range_first_34 = 0;
+                int32_t range_last_34 = (int32_t)((uint32_t)(module->proof_count) - 1u);
+                int32_t p = range_first_34;
+                if (p <= range_last_34) for (;;) {
                     ZirProof* proof = &(module->proofs[p]);
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(proof->steps));
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(proof->terms.exprs));
                     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(proof->terms.stmts));
-                    if (p == range_last_32) {
+                    zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(proof->terms.authored_stmts));
+                    if (p == range_last_34) {
                         break;
                     }
                     p = (int32_t)((uint32_t)p + 1u);
@@ -5492,12 +5495,12 @@ ProgramFree(ZirProgram* program)
     zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_52((void*)(program->modules));
     uint8_t** contexts = (uint8_t**)((void*)(((uint8_t**)program->retained_contexts)));
     {
-        int32_t range_first_45 = 0;
-        int32_t range_last_45 = (int32_t)((uint32_t)(program->retained_context_count) - 1u);
-        int32_t i = range_first_45;
-        if (i <= range_last_45) for (;;) {
+        int32_t range_first_48 = 0;
+        int32_t range_last_48 = (int32_t)((uint32_t)(program->retained_context_count) - 1u);
+        int32_t i = range_first_48;
+        if (i <= range_last_48) for (;;) {
             zir_foreign_compiler_frontend_ir__CompilerContextRelease(contexts[i]);
-            if (i == range_last_45) {
+            if (i == range_last_48) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);

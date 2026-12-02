@@ -2123,6 +2123,7 @@ ProgramFree :: (program: *IR.ZirProgram) {
         for j: 0..owned_functions - 1 {
             function := *module.functions[j]
             CompilerFree(cast(*void)function.stmts)
+            CompilerFree(cast(*void)function.authored_stmts)
             CompilerFree(cast(*void)function.exprs)
         }
         CompilerFree(cast(*void)module.globals)
@@ -2137,6 +2138,7 @@ ProgramFree :: (program: *IR.ZirProgram) {
             if claim == null { continue }
             CompilerFree(cast(*void)claim.exprs)
             CompilerFree(cast(*void)claim.stmts)
+            CompilerFree(cast(*void)claim.authored_stmts)
             CompilerFree(cast(*void)claim)
         }
         for p: 0..module.proof_count - 1 {
@@ -2144,6 +2146,7 @@ ProgramFree :: (program: *IR.ZirProgram) {
             CompilerFree(cast(*void)proof.steps)
             CompilerFree(cast(*void)proof.terms.exprs)
             CompilerFree(cast(*void)proof.terms.stmts)
+            CompilerFree(cast(*void)proof.terms.authored_stmts)
         }
         CompilerFree(cast(*void)module.proofs)
         CompilerFree(cast(*void)module.laws)

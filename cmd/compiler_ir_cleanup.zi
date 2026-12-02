@@ -427,6 +427,43 @@ falls_through :: (fn: *IR.ZirFunction, start: s32, end: s32) -> s32 {
     return 1
 }
 
+// Save registration points before exit-path cleanup expansion. Statements carry
+// stable identities, so source export uses checked roots rather than matching text.
+#scope_file
+retain_authored_body :: (fn: *IR.ZirFunction) -> s32 {
+    if fn.authored_count != 0 { return 1 }
+    authored := cast(*IR.ZirStmt)CompilerCalloc(cast(usize)fn.stmt_count, size_of(IR.ZirStmt))
+    if authored == null { return 0 }
+    fn.authored_stmts = authored
+    fn.authored_count = fn.stmt_count
+    for index: cast(s32)0..fn.stmt_count - 1 {
+        statement := *fn.stmts[index]
+        statement.authored_id = index + 1
+        statement.authored_part = 0
+        authored[index] = statement[0]
+        authored[index].expr_root = -1
+        authored[index].lhs_root = -1
+        authored[index].declared_type_root = -1
+        if statement.kind == .UNKNOWN && (statement_text(statement.text) == "#through" ||
+            statement_text(statement.text) == "#through;") {
+            authored[index].kind = .CASE_THROUGH
+        }
+        if statement.kind == .DEFER && defer_block(statement) == 0 {
+            body := skip_ws(cast(*u8)(cast(usize)statement.text + 5))
+            if body[0] == #char "{" {
+                authored[index].cleanup_kind = .UNUSED // empty defer block
+                continue
+            }
+            action := statement[0]
+            if action_kind(body, *action) == 0 {
+                return fail(statement, ParserCString("defer requires one expression or assignment"))
+            }
+            authored[index].cleanup_kind = action.kind
+        }
+    }
+    return 1
+}
+
 #scope_file
 LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers) -> s32 {
     has_cleanup: s32
@@ -455,6 +492,7 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
         if !(has_cleanup != 0) {
             return 1
         }
+        if retain_authored_body(fn) == 0 { return 0 }
         entries = cast(*Cleanup)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(1)), cast(usize)size_of(Cleanup)))
         scopes = cast(*IR.ZirStmtKind)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(1)), cast(usize)size_of(IR.ZirStmtKind)))
         scope_loop_id = cast(*s32)(CompilerCalloc((cast(usize)((fn).stmt_count) + cast(usize)(1)), cast(usize)size_of(s32)))
@@ -620,6 +658,10 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                             break goto_done
                         }
                         (result).kind = cast(IR.ZirStmtKind)(10)
+                        // The authored return refers to the checked initializer,
+                        // never the generated return of cleanup_return_N.
+                        (result).authored_id = 0
+                        (result).authored_part = 0
                         (result).expr_root = (-1)
                         snprintf(cast(*u8)(*(((buffers).text).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("return %s"), cast(*u8)(*((name_storage_0[0]).items)))
                         (result).text = KeepText(cast(*u8)(*(((buffers).text).items)))
@@ -947,11 +989,25 @@ range_name_used :: (fn: *IR.ZirFunction, module: *IR.ZirModule, name: *u8) -> s3
 
 #scope_file
 range_line :: (out: *IR.ZirFunction, kind: IR.ZirStmtKind, line: *u8, span: IR.ZirSourceSpan) -> s32 {
-    return cast(s32)(FunctionAddStmt(out, kind, line, span) != cast(*IR.ZirStmt)((null)))
+    statement := FunctionAddStmt(out, kind, line, span)
+    if statement == null { return 0 }
+    if out.authored_origin != 0 {
+        out.authored_next_part += 1
+        statement.authored_id = out.authored_origin
+        statement.authored_part = out.authored_next_part
+    }
+    return 1
+}
+
+#scope_file
+mark_loop_advance :: (out: *IR.ZirFunction, begin: s32) {
+    if out.authored_origin == 0 { return }
+    for index: begin..out.stmt_count - 1 { out.stmts[index].authored_step = out.authored_origin }
 }
 
 #scope_file
 range_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32, span: IR.ZirSourceSpan, target_id: s32, step_of: s32) -> s32 {
+    begin := out.stmt_count
     line_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
     defer CompilerFree(cast(*void)line_storage_0)
     memset(cast(*void)line_storage_0, 0, size_of(ParserArray4096_u8))
@@ -965,11 +1021,13 @@ range_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32
         return 0
     }
     (((out).stmts)[((out).stmt_count - 1)]).for_step = step_of
+    mark_loop_advance(out, begin)
     return 1
 }
 
 #scope_file
 loop_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32, is_range: s32, span: IR.ZirSourceSpan, target_id: s32, step_of: s32) -> s32 {
+    begin := out.stmt_count
     line_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
     defer CompilerFree(cast(*void)line_storage_0)
     memset(cast(*void)line_storage_0, 0, size_of(ParserArray4096_u8))
@@ -980,6 +1038,7 @@ loop_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32,
         return 0
     }
     (((out).stmts)[((out).stmt_count - 1)]).for_step = step_of
+    mark_loop_advance(out, begin)
     return 1
 }
 
@@ -1254,6 +1313,7 @@ lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, ind
             type = cast(*u8)(*(((buffers).type).items))
         }
         memset(cast(*void)(*((buffers).out)), 0, cast(usize)size_of(IR.ZirFunction))
+        ((buffers).out).authored_origin = header.authored_id
         span = (header).span
         ok = 0
         {
@@ -1474,6 +1534,7 @@ lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule
             snprintf(cast(*u8)(*((item_index_storage_6[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((index_name_storage_1[0]).items)))
         }
         memset(cast(*void)(*((buffers).out)), 0, cast(usize)size_of(IR.ZirFunction))
+        ((buffers).out).authored_origin = header.authored_id
         span = (header).span
         ok = 0
         {
@@ -1567,6 +1628,23 @@ lower_one_collection :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32)
 #scope_export
 #program_export "LowerJaiFor"
 LowerJaiFor :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 {
+    if fn.authored_count > 0 {
+        authored := fn[0]
+        authored.stmts = fn.authored_stmts
+        authored.stmt_count = fn.authored_count
+        authored.stmt_cap = fn.authored_count
+        authored.authored_stmts = null
+        authored.authored_count = 0
+        ok := lower_for_body(*authored, module)
+        fn.authored_stmts = authored.stmts
+        fn.authored_count = authored.stmt_count
+        if ok == 0 { return 0 }
+    }
+    return lower_for_body(fn, module)
+}
+
+#scope_file
+lower_for_body :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 {
     {
         i: s32 = ((fn).stmt_count - 1)
         while loop_181 := (i >= 0) {

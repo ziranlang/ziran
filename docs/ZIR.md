@@ -60,6 +60,12 @@ parameters and results. The reader validates their positions and pointer types.
 API and source export preserve authored `NativePtr` signatures after conversion
 and saved-module relocation; unmarked references keep their checked inference.
 
+Format 81 retains normalized authored cleanup scopes separately from the
+executable body. Stable statement identities link authored nodes to checked
+expressions, including the initializer that evaluates a return before cleanup.
+TypeScript source export restores lexical `try/finally` registration and LIFO
+cleanup without replaying source text or recognizing duplicated cleanup code.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).

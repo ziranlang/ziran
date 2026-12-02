@@ -1,0 +1,17 @@
+Pair :: union { a: [2]float32; b: [2]float32 }
+Words :: union { s: [25]s32; x: [100]u8 }
+Point :: struct { x: s32; y: s32 }
+Mixed :: union { point: Point; raw: [2]s32 }
+main :: () -> s32 {
+    arr: Pair
+    arr.a[0] = 12
+    arr.b[1] = 14
+    words: Words
+    words.s[0] = 0x01020304
+    words.s[24] = 7
+    mixed: Mixed
+    mixed.raw[0] = 3
+    mixed.raw[1] = 5
+    total := cast(s32)(arr.a[0] + arr.a[1] + arr.b[0] + arr.b[1]) - 10
+    return total + cast(s32)words.x[0] - 4 + cast(s32)words.x[96] - 7 + mixed.point.y - mixed.point.x - 2
+}

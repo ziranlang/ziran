@@ -93,7 +93,7 @@ occurrences, rewritten source without a raw mapping, and saved IR receive no
 speculative edits. Replacements and preimages are never clipped to fit a budget.
 
 `check --target=c|go|zx` checks target-specific foreign
-identities/imports and Go/portable scalar-union restrictions before writing
+identities/imports and Go/portable union-field restrictions before writing
 output. Builds use the same preflight policy. Its failures include `target`
 and a capability such as `ffi.go`, `types.go`, or `unions.scalar`; individual
 lowerers and the portable verifier still check their remaining target limits.

@@ -232,6 +232,11 @@ int32_t zir_foreign_compiler_zir_lower__CTypeNextField(ZirType* record, size_t* 
 int32_t zir_foreign_compiler_zir_lower__CTypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_zir_lower__UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native) __asm__("_UnionFieldsSupported");
+#else
+int32_t zir_foreign_compiler_zir_lower__UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native) __asm__("UnionFieldsSupported");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_zir_lower__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** callee) __asm__("_ResolveFunctionAt");
 #else
 int32_t zir_foreign_compiler_zir_lower__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** callee) __asm__("ResolveFunctionAt");
@@ -242,64 +247,64 @@ int32_t zir_foreign_compiler_zir_lower__ResolveForeignImportAt(ZirModule* module
 int32_t zir_foreign_compiler_zir_lower__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirImport** declaration) __asm__("ResolveForeignImportAt");
 #endif
 #ifdef __APPLE__
-size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
 #else
-size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* ziran_keyword___s_0) __asm__("strlen");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* s, int32_t c) __asm__("_strrchr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* s, int32_t c) __asm__("_strrchr");
 #else
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(uint8_t* s, int32_t c) __asm__("strrchr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* s, int32_t c) __asm__("strrchr");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* type) __asm__("_ArrayValueType");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* type) __asm__("_ArrayValueType");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(uint8_t* type) __asm__("ArrayValueType");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* type) __asm__("ArrayValueType");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("_ZirSignedIntegerLiteral");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("_ZirSignedIntegerLiteral");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("ZirSignedIntegerLiteral");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("ZirSignedIntegerLiteral");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
 #else
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("_DecodeStringLiteral");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("_DecodeStringLiteral");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("DecodeStringLiteral");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("DecodeStringLiteral");
 #endif
 #ifdef __APPLE__
-double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* text, uint8_t** end) __asm__("_ParseDecimal");
+double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* text, uint8_t** end) __asm__("_ParseDecimal");
 #else
-double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47(uint8_t* text, uint8_t** end) __asm__("ParseDecimal");
+double zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* text, uint8_t** end) __asm__("ParseDecimal");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
 #else
-uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
+uint8_t* zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(int32_t character, void* stream) __asm__("_fputc");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(int32_t character, void* stream) __asm__("_fputc");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(int32_t character, void* stream) __asm__("fputc");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(int32_t character, void* stream) __asm__("fputc");
 #endif
 #ifdef __APPLE__
-size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(void* data, size_t size, size_t count, void* stream) __asm__("_fwrite");
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* data, size_t size, size_t count, void* stream) __asm__("_fwrite");
 #else
-size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(void* data, size_t size, size_t count, void* stream) __asm__("fwrite");
+size_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* data, size_t size, size_t count, void* stream) __asm__("fwrite");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* stream) __asm__("_ferror");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_52(void* stream) __asm__("_ferror");
 #else
-int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(void* stream) __asm__("ferror");
+int32_t zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_52(void* stream) __asm__("ferror");
 #endif
 #include "ziran_compiler.h"
 static void compiler_zir_lower_Say__overload_1(ZirSourceSpan span, String code, String message) ZIRAN_MAYBE_UNUSED;
@@ -369,6 +374,7 @@ static int32_t compiler_zir_lower_WalkFirst(ZirExprWalk* walk, int32_t root) ZIR
 static int32_t compiler_zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_PromoteBinding(AssemblyProgram* program, AssemblyFunction* function, int32_t binding_index, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_zir_lower_LayoutSize(AssemblyProgram* program, int32_t identity, int64_t* alignment, int32_t depth) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_lower_HoldsUnionStorage(AssemblyProgram* program, int32_t identity, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_KeptInStorage(AssemblyProgram* program, int32_t identity) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_EntrySlot(AssemblyProgram* program, AssemblyFunction* function, int32_t identity, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_ZeroSlot(AssemblyProgram* program, AssemblyFunction* function, int32_t identity, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
@@ -380,6 +386,7 @@ static int32_t compiler_zir_lower_Field(AssemblyProgram* program, int32_t identi
 static int32_t compiler_zir_lower_MemberType(AssemblyProgram* program, int32_t identity, int32_t member) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t* name, ZirSourceSpan span, int32_t* fields, int32_t* types) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_FieldAddress(AssemblyProgram* program, AssemblyFunction* function, int32_t address, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_lower_UnionView(AssemblyProgram* program, int32_t identity, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_NamedValue(AssemblyProgram* program, AssemblyFunction* function, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_lower_Type(AssemblyProgram* program, AssemblyFunction* function, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_zir_lower_DecimalName(AssemblyProgram* program, uint8_t* prefix, int32_t number) ZIRAN_MAYBE_UNUSED;
@@ -550,7 +557,7 @@ compiler_zir_lower_Owned(uint8_t* bytes)
     uint8_t** value_0 = &(parts->data);
     (*value_0) = bytes;
     size_t* value_1 = &(parts->length);
-    size_t value_2 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(bytes);
+    size_t value_2 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(bytes);
     (*value_1) = value_2;
     return result;
 }
@@ -663,7 +670,7 @@ compiler_zir_lower_Fail(AssemblyProgram* program, ZirSourceSpan span, String mes
 static void
 compiler_zir_lower_ForeignCall(AssemblyProgram* program, uint8_t* name)
 {
-    uint8_t* bare = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name, 46);
+    uint8_t* bare = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(name, 46);
     String spelled = compiler_ir_CText(name);
     if (bare != ((void *)0)) {
         String value_0 = compiler_ir_CText(bare);
@@ -911,7 +918,7 @@ compiler_zir_lower_Text(AssemblyProgram* program, uint8_t* text)
     if (text == ((void *)0)) {
         text = compiler_services_Keep(StringLiteral(""));
     }
-    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(text);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(text);
     void* value_0 = compiler_zir_lower_Allocate(program, length + (size_t)(1LL), (size_t)(1LL));
     uint8_t* copy = (uint8_t*)(value_0);
     if (copy != ((void *)0)) {
@@ -929,7 +936,7 @@ compiler_zir_lower_Name(AssemblyProgram* program, __type_781c45d78de52aa8* names
     while (index < names->count) {
         TextParts* held = (TextParts*)(&(values[index]));
         size_t value_0 = held->length;
-        bool value_1 = value_0 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
+        bool value_1 = value_0 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name);
         bool value_2 = value_1;
         if (value_2 && zir_foreign_compiler_zir_lower__memcmp((void*)(name), (void*)(held->data), held->length) == 0) {
             return index;
@@ -1539,13 +1546,14 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         }
     }
     if (record != ((void *)0) && record->is_union != 0) {
-        size_t cursor = 0;
-        ZirTypeField field = {0};
-        int32_t status = 0;
-        int32_t widest = 0;
-        status = compiler_services_NextField(record, &(cursor), &(field));
-        while (status == 1) {
-            int32_t member = compiler_zir_lower_TypeIn(program, owner, &(field.type[0]), span, (int32_t)((uint32_t)depth + 1u));
+        int64_t storage_bytes = 0LL;
+        int64_t storage_align = 1LL;
+        bool aggregate = false;
+        size_t probe_cursor = 0;
+        ZirTypeField probe = {0};
+        int32_t probe_status = compiler_services_NextField(record, &(probe_cursor), &(probe));
+        while (probe_status == 1) {
+            int32_t probed = compiler_zir_lower_TypeIn(program, owner, &(probe.type[0]), span, (int32_t)((uint32_t)depth + 1u));
             if (program->failed != 0) {
                 return -1;
             }
@@ -1553,14 +1561,28 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
             LirType* value_57 = (void *)0;
             {
                 AssemblyProgram* value_59 = value_56;
-                int32_t value_60 = member;
+                int32_t value_60 = probed;
                 value_57 = &(value_59->types.data[value_60]);
             }
-            LirType* shape = value_57;
-            if (((LirTypeKind)(shape->kind)) != ((LirTypeKind)(3)) && ((LirTypeKind)(shape->kind)) != ((LirTypeKind)(4))) {
+            LirTypeKind probed_kind = (LirTypeKind)(value_57->kind);
+            if (probed_kind != ((LirTypeKind)(3)) && probed_kind != ((LirTypeKind)(4))) {
+                aggregate = true;
+            }
+            int64_t probed_align = 1LL;
+            int64_t probed_size = compiler_zir_lower_LayoutSize(program, probed, &(probed_align), 0);
+            if (probed_size > storage_bytes) {
+                storage_bytes = probed_size;
+            }
+            if (probed_align > storage_align) {
+                storage_align = probed_align;
+            }
+            probe_status = compiler_services_NextField(record, &(probe_cursor), &(probe));
+        }
+        if (aggregate) {
+            if (zir_foreign_compiler_zir_lower__UnionFieldsSupported(owner, record, 2) == 0) {
                 AssemblyProgram* value_61 = program;
                 ZirSourceSpan value_62 = span;
-                String value_63 = StringLiteral("portable unions support scalar fields only");
+                String value_63 = StringLiteral("portable unions support scalar, pointer, fixed-array and record fields only");
                 int32_t value_64 = 0;
                 {
                     AssemblyProgram* value_66 = value_61;
@@ -1575,65 +1597,194 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
                 }
                 return value_64;
             }
+            if (probe_status < 0 || storage_bytes <= 0LL || storage_align > 8LL) {
+                AssemblyProgram* value_70 = program;
+                ZirSourceSpan value_71 = span;
+                String value_72 = StringLiteral("invalid checked union members");
+                int32_t value_73 = 0;
+                {
+                    AssemblyProgram* value_75 = value_70;
+                    ZirSourceSpan value_76 = value_71;
+                    String value_77 = value_72;
+                    if (value_75->failed == 0) {
+                        compiler_zir_lower_SayTarget(value_76, StringLiteral("assembly.lower"), value_77);
+                    }
+                    int32_t* value_78 = &(value_75->failed);
+                    (*value_78) = 1;
+                    value_73 = -1;
+                }
+                return value_73;
+            }
+            int32_t value_79 = (int32_t)(((int64_t)((uint64_t)storage_align * UINT64_C(8))));
+            int32_t value_80 = 0;
+            {
+                int32_t value_82 = value_79;
+                int32_t value_83 = 0;
+                if (value_82 == 8) {
+                    value_83 = 3;
+                } else {
+                    int32_t value_84 = 0;
+                    if (value_82 == 16) {
+                        value_84 = 5;
+                    } else {
+                        int32_t value_85 = 0;
+                        if (value_82 == 32) {
+                            value_85 = 7;
+                        } else {
+                            value_85 = 9;
+                        }
+                        value_84 = value_85;
+                    }
+                    value_83 = value_84;
+                }
+                value_80 = value_83;
+            }
+            int32_t unit = value_80;
+            int64_t units = ZiDivS64(((int64_t)(((uint64_t)storage_bytes + (uint64_t)storage_align) - UINT64_C(1))), storage_align, INT64_MIN);
+            int32_t storage = compiler_zir_lower_ArrayTypeFind(program, unit, units, span);
+            if (program->failed != 0) {
+                return -1;
+            }
+            if (storage < 0) {
+                storage = program->types.count;
+                bool value_86 = compiler_zir_lower_PushLirType(program, &(program->types), (LirType){.kind = (LirTypeKind)(6), .element = unit, .count = units});
+                if (value_86 == false) {
+                    return -1;
+                }
+            }
+            void* value_87 = compiler_zir_lower_Allocate(program, 1, sizeof(int32_t));
+            int32_t* storage_fields = (int32_t*)(value_87);
+            if (storage_fields == ((void *)0)) {
+                return -1;
+            }
+            int32_t* value_88 = &(storage_fields[0]);
+            (*value_88) = storage;
+            int32_t union_identity = program->types.count;
+            AssemblyProgram* value_89 = program;
+            LirType value_90 = {0};
+            value_90.kind = (LirTypeKind)(7);
+            Slice value_91 = compiler_zir_lower_S32Items(storage_fields, 1LL);
+            value_90.fields = value_91;
+            bool value_92 = compiler_zir_lower_PushLirType(value_89, &(program->types), value_90);
+            if (value_92 == false) {
+                return -1;
+            }
+            AssemblyType value_93 = {0};
+            value_93.module = module;
+            uint8_t* value_94 = compiler_zir_lower_Text(program, name);
+            value_93.name = value_94;
+            value_93.record = record;
+            value_93.identity = union_identity;
+            AssemblyType union_binding = value_93;
+            AssemblyProgram* value_95 = program;
+            __type_d77643bc17475164* value_96 = &(program->type_names);
+            bool value_97 = false;
+            {
+                AssemblyProgram* value_99 = value_95;
+                __type_d77643bc17475164* value_100 = value_96;
+                AssemblyType value_101 = union_binding;
+                value_97 = compiler_zir_lower_Push(value_99, (RawVector*)(value_100), sizeof(AssemblyType), (void*)(&(value_101)));
+            }
+            if (value_97 == false) {
+                return -1;
+            }
+            return union_identity;
+        }
+        size_t cursor = 0;
+        ZirTypeField field = {0};
+        int32_t status = 0;
+        int32_t widest = 0;
+        status = compiler_services_NextField(record, &(cursor), &(field));
+        while (status == 1) {
+            int32_t member = compiler_zir_lower_TypeIn(program, owner, &(field.type[0]), span, (int32_t)((uint32_t)depth + 1u));
+            if (program->failed != 0) {
+                return -1;
+            }
+            AssemblyProgram* value_102 = program;
+            LirType* value_103 = (void *)0;
+            {
+                AssemblyProgram* value_105 = value_102;
+                int32_t value_106 = member;
+                value_103 = &(value_105->types.data[value_106]);
+            }
+            LirType* shape = value_103;
+            if (((LirTypeKind)(shape->kind)) != ((LirTypeKind)(3)) && ((LirTypeKind)(shape->kind)) != ((LirTypeKind)(4))) {
+                AssemblyProgram* value_107 = program;
+                ZirSourceSpan value_108 = span;
+                String value_109 = StringLiteral("portable unions support scalar fields only");
+                int32_t value_110 = 0;
+                {
+                    AssemblyProgram* value_112 = value_107;
+                    ZirSourceSpan value_113 = value_108;
+                    String value_114 = value_109;
+                    if (value_112->failed == 0) {
+                        compiler_zir_lower_SayTarget(value_113, StringLiteral("assembly.lower"), value_114);
+                    }
+                    int32_t* value_115 = &(value_112->failed);
+                    (*value_115) = 1;
+                    value_110 = -1;
+                }
+                return value_110;
+            }
             if (shape->bits > widest) {
                 widest = shape->bits;
             }
             status = compiler_services_NextField(record, &(cursor), &(field));
         }
         if (status < 0 || widest == 0) {
-            AssemblyProgram* value_70 = program;
-            ZirSourceSpan value_71 = span;
-            String value_72 = StringLiteral("invalid checked union members");
-            int32_t value_73 = 0;
+            AssemblyProgram* value_116 = program;
+            ZirSourceSpan value_117 = span;
+            String value_118 = StringLiteral("invalid checked union members");
+            int32_t value_119 = 0;
             {
-                AssemblyProgram* value_75 = value_70;
-                ZirSourceSpan value_76 = value_71;
-                String value_77 = value_72;
-                if (value_75->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_76, StringLiteral("assembly.lower"), value_77);
+                AssemblyProgram* value_121 = value_116;
+                ZirSourceSpan value_122 = value_117;
+                String value_123 = value_118;
+                if (value_121->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_122, StringLiteral("assembly.lower"), value_123);
                 }
-                int32_t* value_78 = &(value_75->failed);
-                (*value_78) = 1;
-                value_73 = -1;
+                int32_t* value_124 = &(value_121->failed);
+                (*value_124) = 1;
+                value_119 = -1;
             }
-            return value_73;
+            return value_119;
         }
-        int32_t value_79 = 0;
+        int32_t value_125 = 0;
         if (widest == 8) {
-            value_79 = 3;
+            value_125 = 3;
         } else {
-            int32_t value_80 = 0;
+            int32_t value_126 = 0;
             if (widest == 16) {
-                value_80 = 5;
+                value_126 = 5;
             } else {
-                int32_t value_81 = 0;
+                int32_t value_127 = 0;
                 if (widest == 32) {
-                    value_81 = 7;
+                    value_127 = 7;
                 } else {
-                    value_81 = 9;
+                    value_127 = 9;
                 }
-                value_80 = value_81;
+                value_126 = value_127;
             }
-            value_79 = value_80;
+            value_125 = value_126;
         }
-        int32_t identity = value_79;
-        AssemblyType value_82 = {0};
-        value_82.module = module;
-        uint8_t* value_83 = compiler_zir_lower_Text(program, name);
-        value_82.name = value_83;
-        value_82.record = (void *)0;
-        value_82.identity = identity;
-        AssemblyType binding = value_82;
-        AssemblyProgram* value_84 = program;
-        __type_d77643bc17475164* value_85 = &(program->type_names);
-        bool value_86 = false;
+        int32_t identity = value_125;
+        AssemblyType value_128 = {0};
+        value_128.module = module;
+        uint8_t* value_129 = compiler_zir_lower_Text(program, name);
+        value_128.name = value_129;
+        value_128.record = (void *)0;
+        value_128.identity = identity;
+        AssemblyType binding = value_128;
+        AssemblyProgram* value_130 = program;
+        __type_d77643bc17475164* value_131 = &(program->type_names);
+        bool value_132 = false;
         {
-            AssemblyProgram* value_88 = value_84;
-            __type_d77643bc17475164* value_89 = value_85;
-            AssemblyType value_90 = binding;
-            value_86 = compiler_zir_lower_Push(value_88, (RawVector*)(value_89), sizeof(AssemblyType), (void*)(&(value_90)));
+            AssemblyProgram* value_134 = value_130;
+            __type_d77643bc17475164* value_135 = value_131;
+            AssemblyType value_136 = binding;
+            value_132 = compiler_zir_lower_Push(value_134, (RawVector*)(value_135), sizeof(AssemblyType), (void*)(&(value_136)));
         }
-        if (value_86) {
+        if (value_132) {
             return identity;
         }
         return -1;
@@ -1644,23 +1795,23 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         if (program->failed != 0) {
             return -1;
         }
-        AssemblyType value_91 = {0};
-        value_91.module = module;
-        uint8_t* value_92 = compiler_zir_lower_Text(program, name);
-        value_91.name = value_92;
-        value_91.record = (void *)0;
-        value_91.identity = identity;
-        AssemblyType binding = value_91;
-        AssemblyProgram* value_93 = program;
-        __type_d77643bc17475164* value_94 = &(program->type_names);
-        bool value_95 = false;
+        AssemblyType value_137 = {0};
+        value_137.module = module;
+        uint8_t* value_138 = compiler_zir_lower_Text(program, name);
+        value_137.name = value_138;
+        value_137.record = (void *)0;
+        value_137.identity = identity;
+        AssemblyType binding = value_137;
+        AssemblyProgram* value_139 = program;
+        __type_d77643bc17475164* value_140 = &(program->type_names);
+        bool value_141 = false;
         {
-            AssemblyProgram* value_97 = value_93;
-            __type_d77643bc17475164* value_98 = value_94;
-            AssemblyType value_99 = binding;
-            value_95 = compiler_zir_lower_Push(value_97, (RawVector*)(value_98), sizeof(AssemblyType), (void*)(&(value_99)));
+            AssemblyProgram* value_143 = value_139;
+            __type_d77643bc17475164* value_144 = value_140;
+            AssemblyType value_145 = binding;
+            value_141 = compiler_zir_lower_Push(value_143, (RawVector*)(value_144), sizeof(AssemblyType), (void*)(&(value_145)));
         }
-        if (value_95) {
+        if (value_141) {
             return identity;
         }
         return -1;
@@ -1682,80 +1833,80 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            AssemblyProgram* value_100 = program;
-            int32_t value_101 = (names[index]).identity;
-            LirType* value_102 = (void *)0;
+            AssemblyProgram* value_146 = program;
+            int32_t value_147 = (names[index]).identity;
+            LirType* value_148 = (void *)0;
             {
-                AssemblyProgram* value_104 = value_100;
-                int32_t value_105 = value_101;
-                value_102 = &(value_104->types.data[value_105]);
+                AssemblyProgram* value_150 = value_146;
+                int32_t value_151 = value_147;
+                value_148 = &(value_150->types.data[value_151]);
             }
-            LirType* known = value_102;
-            bool value_106 = ((LirTypeKind)(known->kind)) == ((LirTypeKind)(7));
-            if (value_106) {
-                int64_t value_107 = (int64_t)(known->fields).length;
-                value_106 = (value_107 == 2LL);
+            LirType* known = value_148;
+            bool value_152 = ((LirTypeKind)(known->kind)) == ((LirTypeKind)(7));
+            if (value_152) {
+                int64_t value_153 = (int64_t)(known->fields).length;
+                value_152 = (value_153 == 2LL);
             }
-            if (value_106 && ((int32_t *)(known->fields).data)[0] == pointer) {
-                AssemblyType value_108 = {0};
-                value_108.module = module;
-                uint8_t* value_109 = compiler_zir_lower_Text(program, name);
-                value_108.name = value_109;
-                value_108.record = (void *)0;
-                value_108.identity = (names[index]).identity;
-                AssemblyType alias = value_108;
-                AssemblyProgram* value_110 = program;
-                __type_d77643bc17475164* value_111 = &(program->type_names);
-                bool value_112 = false;
+            if (value_152 && ((int32_t *)(known->fields).data)[0] == pointer) {
+                AssemblyType value_154 = {0};
+                value_154.module = module;
+                uint8_t* value_155 = compiler_zir_lower_Text(program, name);
+                value_154.name = value_155;
+                value_154.record = (void *)0;
+                value_154.identity = (names[index]).identity;
+                AssemblyType alias = value_154;
+                AssemblyProgram* value_156 = program;
+                __type_d77643bc17475164* value_157 = &(program->type_names);
+                bool value_158 = false;
                 {
-                    AssemblyProgram* value_114 = value_110;
-                    __type_d77643bc17475164* value_115 = value_111;
-                    AssemblyType value_116 = alias;
-                    value_112 = compiler_zir_lower_Push(value_114, (RawVector*)(value_115), sizeof(AssemblyType), (void*)(&(value_116)));
+                    AssemblyProgram* value_160 = value_156;
+                    __type_d77643bc17475164* value_161 = value_157;
+                    AssemblyType value_162 = alias;
+                    value_158 = compiler_zir_lower_Push(value_160, (RawVector*)(value_161), sizeof(AssemblyType), (void*)(&(value_162)));
                 }
-                if (value_112) {
+                if (value_158) {
                     return alias.identity;
                 }
                 return -1;
             }
             index = (int32_t)((uint32_t)index + 1u);
         }
-        void* value_117 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
-        int32_t* fields = (int32_t*)(value_117);
+        void* value_163 = compiler_zir_lower_Allocate(program, 2, sizeof(int32_t));
+        int32_t* fields = (int32_t*)(value_163);
         if (program->failed != 0 || fields == ((void *)0)) {
             return -1;
         }
-        int32_t* value_118 = &(fields[0]);
-        (*value_118) = pointer;
-        int32_t* value_119 = &(fields[1]);
-        (*value_119) = 8;
-        LirType value_120 = {0};
-        value_120.kind = (LirTypeKind)(7);
-        Slice value_121 = compiler_zir_lower_S32Items(fields, 2LL);
-        value_120.fields = value_121;
-        LirType view = value_120;
+        int32_t* value_164 = &(fields[0]);
+        (*value_164) = pointer;
+        int32_t* value_165 = &(fields[1]);
+        (*value_165) = 8;
+        LirType value_166 = {0};
+        value_166.kind = (LirTypeKind)(7);
+        Slice value_167 = compiler_zir_lower_S32Items(fields, 2LL);
+        value_166.fields = value_167;
+        LirType view = value_166;
         int32_t identity = program->types.count;
-        AssemblyType value_122 = {0};
-        value_122.module = module;
-        uint8_t* value_123 = compiler_zir_lower_Text(program, name);
-        value_122.name = value_123;
-        value_122.record = (void *)0;
-        value_122.identity = identity;
-        AssemblyType binding = value_122;
-        bool value_124 = compiler_zir_lower_PushLirType(program, &(program->types), view);
-        if (value_124 == false) {
+        AssemblyType value_168 = {0};
+        value_168.module = module;
+        uint8_t* value_169 = compiler_zir_lower_Text(program, name);
+        value_168.name = value_169;
+        value_168.record = (void *)0;
+        value_168.identity = identity;
+        AssemblyType binding = value_168;
+        bool value_170 = compiler_zir_lower_PushLirType(program, &(program->types), view);
+        if (value_170 == false) {
             return -1;
         }
-        AssemblyProgram* value_125 = program;
-        __type_d77643bc17475164* value_126 = &(program->type_names);
-        bool value_127 = false;
+        AssemblyProgram* value_171 = program;
+        __type_d77643bc17475164* value_172 = &(program->type_names);
+        bool value_173 = false;
         {
-            AssemblyProgram* value_129 = value_125;
-            __type_d77643bc17475164* value_130 = value_126;
-            AssemblyType value_131 = binding;
-            value_127 = compiler_zir_lower_Push(value_129, (RawVector*)(value_130), sizeof(AssemblyType), (void*)(&(value_131)));
+            AssemblyProgram* value_175 = value_171;
+            __type_d77643bc17475164* value_176 = value_172;
+            AssemblyType value_177 = binding;
+            value_173 = compiler_zir_lower_Push(value_175, (RawVector*)(value_176), sizeof(AssemblyType), (void*)(&(value_177)));
         }
-        if (value_127 == false) {
+        if (value_173 == false) {
             return -1;
         }
         return identity;
@@ -1773,81 +1924,81 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         if (identity < 0) {
             LirType lanes = {.kind = (LirTypeKind)(6), .element = lane, .count = (int64_t)(vector.lanes)};
             identity = program->types.count;
-            bool value_132 = compiler_zir_lower_PushLirType(program, &(program->types), lanes);
-            if (value_132 == false) {
+            bool value_178 = compiler_zir_lower_PushLirType(program, &(program->types), lanes);
+            if (value_178 == false) {
                 return -1;
             }
         }
-        AssemblyType value_133 = {0};
-        value_133.module = module;
-        uint8_t* value_134 = compiler_zir_lower_Text(program, name);
-        value_133.name = value_134;
-        value_133.record = (void *)0;
-        value_133.identity = identity;
-        AssemblyType binding = value_133;
-        AssemblyProgram* value_135 = program;
-        __type_d77643bc17475164* value_136 = &(program->type_names);
-        bool value_137 = false;
+        AssemblyType value_179 = {0};
+        value_179.module = module;
+        uint8_t* value_180 = compiler_zir_lower_Text(program, name);
+        value_179.name = value_180;
+        value_179.record = (void *)0;
+        value_179.identity = identity;
+        AssemblyType binding = value_179;
+        AssemblyProgram* value_181 = program;
+        __type_d77643bc17475164* value_182 = &(program->type_names);
+        bool value_183 = false;
         {
-            AssemblyProgram* value_139 = value_135;
-            __type_d77643bc17475164* value_140 = value_136;
-            AssemblyType value_141 = binding;
-            value_137 = compiler_zir_lower_Push(value_139, (RawVector*)(value_140), sizeof(AssemblyType), (void*)(&(value_141)));
+            AssemblyProgram* value_185 = value_181;
+            __type_d77643bc17475164* value_186 = value_182;
+            AssemblyType value_187 = binding;
+            value_183 = compiler_zir_lower_Push(value_185, (RawVector*)(value_186), sizeof(AssemblyType), (void*)(&(value_187)));
         }
-        if (value_137) {
+        if (value_183) {
             return identity;
         }
         return -1;
     }
     LirType held = {0};
     if (StringEqual(spelled, StringLiteral("float32")) || StringEqual(spelled, StringLiteral("float64")) || StringEqual(spelled, StringLiteral("real"))) {
-        int32_t value_142 = 0;
+        int32_t value_188 = 0;
         if (StringEqual(spelled, StringLiteral("float32"))) {
-            value_142 = 32;
+            value_188 = 32;
         } else {
-            value_142 = 64;
+            value_188 = 64;
         }
-        int32_t bits = value_142;
+        int32_t bits = value_188;
         index = 0;
         while (index < program->types.count) {
-            AssemblyProgram* value_143 = program;
-            LirType* value_144 = (void *)0;
+            AssemblyProgram* value_189 = program;
+            LirType* value_190 = (void *)0;
             {
-                AssemblyProgram* value_146 = value_143;
-                int32_t value_147 = index;
-                value_144 = &(value_146->types.data[value_147]);
+                AssemblyProgram* value_192 = value_189;
+                int32_t value_193 = index;
+                value_190 = &(value_192->types.data[value_193]);
             }
-            LirType* known = value_144;
+            LirType* known = value_190;
             if (((LirTypeKind)(known->kind)) == ((LirTypeKind)(4)) && known->bits == bits) {
                 return index;
             }
             index = (int32_t)((uint32_t)index + 1u);
         }
-        LirTypeKind* value_148 = &(held.kind);
-        (*value_148) = (LirTypeKind)(4);
-        int32_t* value_149 = &(held.bits);
-        (*value_149) = bits;
-    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(name) != 0) {
+        LirTypeKind* value_194 = &(held.kind);
+        (*value_194) = (LirTypeKind)(4);
+        int32_t* value_195 = &(held.bits);
+        (*value_195) = bits;
+    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(name) != 0) {
         uint8_t element[128] = {0};
         int32_t count = 0;
-        bool value_150 = zir_foreign_compiler_zir_lower__CArrayElementType(name, &(element[0]), 128, &(count)) == 0;
-        if (value_150 || count < 0) {
-            AssemblyProgram* value_151 = program;
-            ZirSourceSpan value_152 = span;
-            String value_153 = StringLiteral("invalid checked fixed-array type");
-            int32_t value_154 = 0;
+        bool value_196 = zir_foreign_compiler_zir_lower__CArrayElementType(name, &(element[0]), 128, &(count)) == 0;
+        if (value_196 || count < 0) {
+            AssemblyProgram* value_197 = program;
+            ZirSourceSpan value_198 = span;
+            String value_199 = StringLiteral("invalid checked fixed-array type");
+            int32_t value_200 = 0;
             {
-                AssemblyProgram* value_156 = value_151;
-                ZirSourceSpan value_157 = value_152;
-                String value_158 = value_153;
-                if (value_156->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_157, StringLiteral("assembly.lower"), value_158);
+                AssemblyProgram* value_202 = value_197;
+                ZirSourceSpan value_203 = value_198;
+                String value_204 = value_199;
+                if (value_202->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_203, StringLiteral("assembly.lower"), value_204);
                 }
-                int32_t* value_159 = &(value_156->failed);
-                (*value_159) = 1;
-                value_154 = -1;
+                int32_t* value_205 = &(value_202->failed);
+                (*value_205) = 1;
+                value_200 = -1;
             }
-            return value_154;
+            return value_200;
         }
         int32_t element_type = compiler_zir_lower_TypeIn(program, module, &(element[0]), span, (int32_t)((uint32_t)depth + 1u));
         if (program->failed != 0) {
@@ -1858,92 +2009,92 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
             return -1;
         }
         if (identity < 0) {
-            LirTypeKind* value_160 = &(held.kind);
-            (*value_160) = (LirTypeKind)(6);
-            int32_t* value_161 = &(held.element);
-            (*value_161) = element_type;
-            int64_t* value_162 = &(held.count);
-            (*value_162) = (int64_t)(count);
+            LirTypeKind* value_206 = &(held.kind);
+            (*value_206) = (LirTypeKind)(6);
+            int32_t* value_207 = &(held.element);
+            (*value_207) = element_type;
+            int64_t* value_208 = &(held.count);
+            (*value_208) = (int64_t)(count);
             identity = program->types.count;
-            bool value_163 = compiler_zir_lower_PushLirType(program, &(program->types), held);
-            if (value_163 == false) {
+            bool value_209 = compiler_zir_lower_PushLirType(program, &(program->types), held);
+            if (value_209 == false) {
                 return -1;
             }
         }
-        AssemblyType value_164 = {0};
-        value_164.module = module;
-        uint8_t* value_165 = compiler_zir_lower_Text(program, name);
-        value_164.name = value_165;
-        value_164.record = record;
-        value_164.identity = identity;
-        AssemblyType binding = value_164;
-        AssemblyProgram* value_166 = program;
-        __type_d77643bc17475164* value_167 = &(program->type_names);
-        bool value_168 = false;
+        AssemblyType value_210 = {0};
+        value_210.module = module;
+        uint8_t* value_211 = compiler_zir_lower_Text(program, name);
+        value_210.name = value_211;
+        value_210.record = record;
+        value_210.identity = identity;
+        AssemblyType binding = value_210;
+        AssemblyProgram* value_212 = program;
+        __type_d77643bc17475164* value_213 = &(program->type_names);
+        bool value_214 = false;
         {
-            AssemblyProgram* value_170 = value_166;
-            __type_d77643bc17475164* value_171 = value_167;
-            AssemblyType value_172 = binding;
-            value_168 = compiler_zir_lower_Push(value_170, (RawVector*)(value_171), sizeof(AssemblyType), (void*)(&(value_172)));
+            AssemblyProgram* value_216 = value_212;
+            __type_d77643bc17475164* value_217 = value_213;
+            AssemblyType value_218 = binding;
+            value_214 = compiler_zir_lower_Push(value_216, (RawVector*)(value_217), sizeof(AssemblyType), (void*)(&(value_218)));
         }
-        if (value_168) {
+        if (value_214) {
             return identity;
         }
         return -1;
     } else if (record != ((void *)0) && record->is_procedure_type != 0) {
-        LirTypeKind* value_173 = &(held.kind);
-        (*value_173) = (LirTypeKind)(9);
+        LirTypeKind* value_219 = &(held.kind);
+        (*value_219) = (LirTypeKind)(9);
         if (record->is_c_call != 0) {
-            LirCalling* value_174 = &(held.calling);
-            (*value_174) = (LirCalling)(1);
+            LirCalling* value_220 = &(held.calling);
+            (*value_220) = (LirCalling)(1);
         }
     } else {
-        bool value_175 = record != ((void *)0) && record->is_procedure_type == 0 && record->is_union == 0 && record->is_record_template == 0;
-        if (value_175 && record->is_map == 0 && record->is_extern == 0 && (record->foreign_target)[0] == 0) {
-            LirTypeKind* value_176 = &(held.kind);
-            (*value_176) = (LirTypeKind)(7);
+        bool value_221 = record != ((void *)0) && record->is_procedure_type == 0 && record->is_union == 0 && record->is_record_template == 0;
+        if (value_221 && record->is_map == 0 && record->is_extern == 0 && (record->foreign_target)[0] == 0) {
+            LirTypeKind* value_222 = &(held.kind);
+            (*value_222) = (LirTypeKind)(7);
         } else {
             uint8_t message[512] = {0};
-            uint8_t* value_177 = compiler_services_Keep(StringLiteral("type %s has no portable lowered representation yet"));
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(message[0]), 512, value_177, name);
-            AssemblyProgram* value_178 = program;
-            ZirSourceSpan value_179 = span;
-            String value_180 = compiler_ir_CText(&(message[0]));
-            int32_t value_181 = 0;
+            uint8_t* value_223 = compiler_services_Keep(StringLiteral("type %s has no portable lowered representation yet"));
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(&(message[0]), 512, value_223, name);
+            AssemblyProgram* value_224 = program;
+            ZirSourceSpan value_225 = span;
+            String value_226 = compiler_ir_CText(&(message[0]));
+            int32_t value_227 = 0;
             {
-                AssemblyProgram* value_183 = value_178;
-                ZirSourceSpan value_184 = value_179;
-                String value_185 = value_180;
-                if (value_183->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_184, StringLiteral("assembly.lower"), value_185);
+                AssemblyProgram* value_229 = value_224;
+                ZirSourceSpan value_230 = value_225;
+                String value_231 = value_226;
+                if (value_229->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_230, StringLiteral("assembly.lower"), value_231);
                 }
-                int32_t* value_186 = &(value_183->failed);
-                (*value_186) = 1;
-                value_181 = -1;
+                int32_t* value_232 = &(value_229->failed);
+                (*value_232) = 1;
+                value_227 = -1;
             }
-            return value_181;
+            return value_227;
         }
     }
     if (record != ((void *)0) && record->is_owned_vec != 0) {
         size_t cursor = 0;
         ZirTypeField data_field = {0};
         if (compiler_services_NextField(record, &(cursor), &(data_field)) != 1) {
-            AssemblyProgram* value_187 = program;
-            ZirSourceSpan value_188 = span;
-            String value_189 = StringLiteral("owned vector has an unexpected record shape");
-            int32_t value_190 = 0;
+            AssemblyProgram* value_233 = program;
+            ZirSourceSpan value_234 = span;
+            String value_235 = StringLiteral("owned vector has an unexpected record shape");
+            int32_t value_236 = 0;
             {
-                AssemblyProgram* value_192 = value_187;
-                ZirSourceSpan value_193 = value_188;
-                String value_194 = value_189;
-                if (value_192->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_193, StringLiteral("assembly.lower"), value_194);
+                AssemblyProgram* value_238 = value_233;
+                ZirSourceSpan value_239 = value_234;
+                String value_240 = value_235;
+                if (value_238->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_239, StringLiteral("assembly.lower"), value_240);
                 }
-                int32_t* value_195 = &(value_192->failed);
-                (*value_195) = 1;
-                value_190 = -1;
+                int32_t* value_241 = &(value_238->failed);
+                (*value_241) = 1;
+                value_236 = -1;
             }
-            return value_190;
+            return value_236;
         }
         int32_t data = compiler_zir_lower_TypeIn(program, owner, &(data_field.type[0]), span, (int32_t)((uint32_t)depth + 1u));
         if (program->failed != 0) {
@@ -1956,38 +2107,38 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            AssemblyProgram* value_196 = program;
-            int32_t value_197 = (names[index]).identity;
-            LirType* value_198 = (void *)0;
+            AssemblyProgram* value_242 = program;
+            int32_t value_243 = (names[index]).identity;
+            LirType* value_244 = (void *)0;
             {
-                AssemblyProgram* value_200 = value_196;
-                int32_t value_201 = value_197;
-                value_198 = &(value_200->types.data[value_201]);
+                AssemblyProgram* value_246 = value_242;
+                int32_t value_247 = value_243;
+                value_244 = &(value_246->types.data[value_247]);
             }
-            LirType* known = value_198;
-            bool value_202 = ((LirTypeKind)(known->kind)) == ((LirTypeKind)(7));
-            if (value_202) {
-                int64_t value_203 = (int64_t)(known->fields).length;
-                value_202 = (value_203 == 3LL);
+            LirType* known = value_244;
+            bool value_248 = ((LirTypeKind)(known->kind)) == ((LirTypeKind)(7));
+            if (value_248) {
+                int64_t value_249 = (int64_t)(known->fields).length;
+                value_248 = (value_249 == 3LL);
             }
-            if (value_202 && ((int32_t *)(known->fields).data)[0] == data) {
-                AssemblyType value_204 = {0};
-                value_204.module = module;
-                uint8_t* value_205 = compiler_zir_lower_Text(program, name);
-                value_204.name = value_205;
-                value_204.record = record;
-                value_204.identity = (names[index]).identity;
-                AssemblyType alias = value_204;
-                AssemblyProgram* value_206 = program;
-                __type_d77643bc17475164* value_207 = &(program->type_names);
-                bool value_208 = false;
+            if (value_248 && ((int32_t *)(known->fields).data)[0] == data) {
+                AssemblyType value_250 = {0};
+                value_250.module = module;
+                uint8_t* value_251 = compiler_zir_lower_Text(program, name);
+                value_250.name = value_251;
+                value_250.record = record;
+                value_250.identity = (names[index]).identity;
+                AssemblyType alias = value_250;
+                AssemblyProgram* value_252 = program;
+                __type_d77643bc17475164* value_253 = &(program->type_names);
+                bool value_254 = false;
                 {
-                    AssemblyProgram* value_210 = value_206;
-                    __type_d77643bc17475164* value_211 = value_207;
-                    AssemblyType value_212 = alias;
-                    value_208 = compiler_zir_lower_Push(value_210, (RawVector*)(value_211), sizeof(AssemblyType), (void*)(&(value_212)));
+                    AssemblyProgram* value_256 = value_252;
+                    __type_d77643bc17475164* value_257 = value_253;
+                    AssemblyType value_258 = alias;
+                    value_254 = compiler_zir_lower_Push(value_256, (RawVector*)(value_257), sizeof(AssemblyType), (void*)(&(value_258)));
                 }
-                if (value_208) {
+                if (value_254) {
                     return alias.identity;
                 }
                 return -1;
@@ -1996,67 +2147,67 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         }
     }
     int32_t identity = program->types.count;
-    AssemblyType value_213 = {0};
-    value_213.module = module;
-    uint8_t* value_214 = compiler_zir_lower_Text(program, name);
-    value_213.name = value_214;
-    value_213.record = record;
-    value_213.identity = identity;
-    AssemblyType binding = value_213;
-    bool value_215 = compiler_zir_lower_PushLirType(program, &(program->types), held);
-    if (value_215 == false) {
+    AssemblyType value_259 = {0};
+    value_259.module = module;
+    uint8_t* value_260 = compiler_zir_lower_Text(program, name);
+    value_259.name = value_260;
+    value_259.record = record;
+    value_259.identity = identity;
+    AssemblyType binding = value_259;
+    bool value_261 = compiler_zir_lower_PushLirType(program, &(program->types), held);
+    if (value_261 == false) {
         return -1;
     }
-    AssemblyProgram* value_216 = program;
-    __type_d77643bc17475164* value_217 = &(program->type_names);
-    bool value_218 = false;
+    AssemblyProgram* value_262 = program;
+    __type_d77643bc17475164* value_263 = &(program->type_names);
+    bool value_264 = false;
     {
-        AssemblyProgram* value_220 = value_216;
-        __type_d77643bc17475164* value_221 = value_217;
-        AssemblyType value_222 = binding;
-        value_218 = compiler_zir_lower_Push(value_220, (RawVector*)(value_221), sizeof(AssemblyType), (void*)(&(value_222)));
+        AssemblyProgram* value_266 = value_262;
+        __type_d77643bc17475164* value_267 = value_263;
+        AssemblyType value_268 = binding;
+        value_264 = compiler_zir_lower_Push(value_266, (RawVector*)(value_267), sizeof(AssemblyType), (void*)(&(value_268)));
     }
-    if (value_218 == false) {
+    if (value_264 == false) {
         return -1;
     }
     if (((LirTypeKind)(held.kind)) == ((LirTypeKind)(9))) {
         ZirParameters* parameters = zir_foreign_compiler_zir_lower__CParametersOf(&(record->body[0]));
-        void* value_223 = compiler_zir_lower_Allocate(program, (size_t)(parameters->count), sizeof(int32_t));
-        int32_t* types = (int32_t*)(value_223);
+        void* value_269 = compiler_zir_lower_Allocate(program, (size_t)(parameters->count), sizeof(int32_t));
+        int32_t* types = (int32_t*)(value_269);
         if (parameters->count > 0 && types == ((void *)0)) {
             return -1;
         }
         int32_t at = 0;
         while (at < parameters->count && program->failed == 0) {
-            ZirParameters* value_224 = parameters;
-            ZirParameter* value_225 = (void *)0;
+            ZirParameters* value_270 = parameters;
+            ZirParameter* value_271 = (void *)0;
             {
-                ZirParameters* value_227 = value_224;
-                int32_t value_228 = at;
-                ZirParameter* value_229 = (ZirParameter*)(((size_t)(value_227) + 8));
-                value_225 = &(value_229[value_228]);
+                ZirParameters* value_273 = value_270;
+                int32_t value_274 = at;
+                ZirParameter* value_275 = (ZirParameter*)(((size_t)(value_273) + 8));
+                value_271 = &(value_275[value_274]);
             }
-            ZirParameter* parameter = value_225;
-            int32_t* value_230 = &(types[at]);
-            int32_t value_231 = compiler_zir_lower_TypeIn(program, owner, parameter->value_type, span, (int32_t)((uint32_t)depth + 1u));
-            (*value_230) = value_231;
+            ZirParameter* parameter = value_271;
+            int32_t* value_276 = &(types[at]);
+            int32_t value_277 = compiler_zir_lower_TypeIn(program, owner, parameter->value_type, span, (int32_t)((uint32_t)depth + 1u));
+            (*value_276) = value_277;
             at = (int32_t)((uint32_t)at + 1u);
         }
         int32_t returns = compiler_zir_lower_TypeIn(program, owner, &(record->procedure_return_type[0]), span, (int32_t)((uint32_t)depth + 1u));
-        AssemblyProgram* value_232 = program;
-        int32_t value_233 = identity;
-        LirType* value_234 = (void *)0;
+        AssemblyProgram* value_278 = program;
+        int32_t value_279 = identity;
+        LirType* value_280 = (void *)0;
         {
-            AssemblyProgram* value_236 = value_232;
-            int32_t value_237 = value_233;
-            value_234 = &(value_236->types.data[value_237]);
+            AssemblyProgram* value_282 = value_278;
+            int32_t value_283 = value_279;
+            value_280 = &(value_282->types.data[value_283]);
         }
-        LirType* saved = value_234;
-        Slice* value_238 = &(saved->parameters);
-        Slice value_239 = compiler_zir_lower_S32Items(types, (int64_t)(parameters->count));
-        (*value_238) = value_239;
-        int32_t* value_240 = &(saved->result);
-        (*value_240) = returns;
+        LirType* saved = value_280;
+        Slice* value_284 = &(saved->parameters);
+        Slice value_285 = compiler_zir_lower_S32Items(types, (int64_t)(parameters->count));
+        (*value_284) = value_285;
+        int32_t* value_286 = &(saved->result);
+        (*value_286) = returns;
     } else if (((LirTypeKind)(held.kind)) == ((LirTypeKind)(7))) {
         __type_a268808db406c613 fields = {0};
         size_t cursor = 0;
@@ -2064,80 +2215,80 @@ compiler_zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* 
         int32_t status = compiler_services_NextField(record, &(cursor), &(field));
         while (status == 1 && program->failed == 0) {
             int32_t field_type = compiler_zir_lower_TypeIn(program, owner, &(field.type[0]), span, (int32_t)((uint32_t)depth + 1u));
-            AssemblyProgram* value_241 = program;
-            __type_a268808db406c613* value_242 = &(fields);
-            bool value_243 = false;
+            AssemblyProgram* value_287 = program;
+            __type_a268808db406c613* value_288 = &(fields);
+            bool value_289 = false;
             {
-                AssemblyProgram* value_245 = value_241;
-                __type_a268808db406c613* value_246 = value_242;
-                int32_t value_247 = field_type;
-                value_243 = compiler_zir_lower_Push(value_245, (RawVector*)(value_246), sizeof(int32_t), (void*)(&(value_247)));
+                AssemblyProgram* value_291 = value_287;
+                __type_a268808db406c613* value_292 = value_288;
+                int32_t value_293 = field_type;
+                value_289 = compiler_zir_lower_Push(value_291, (RawVector*)(value_292), sizeof(int32_t), (void*)(&(value_293)));
             }
-            (void)value_243;
+            (void)value_289;
             status = compiler_services_NextField(record, &(cursor), &(field));
         }
         if (status < 0) {
-            AssemblyProgram* value_248 = program;
-            ZirSourceSpan value_249 = span;
-            String value_250 = StringLiteral("invalid checked record fields");
-            int32_t value_251 = 0;
+            AssemblyProgram* value_294 = program;
+            ZirSourceSpan value_295 = span;
+            String value_296 = StringLiteral("invalid checked record fields");
+            int32_t value_297 = 0;
             {
-                AssemblyProgram* value_253 = value_248;
-                ZirSourceSpan value_254 = value_249;
-                String value_255 = value_250;
-                if (value_253->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_254, StringLiteral("assembly.lower"), value_255);
+                AssemblyProgram* value_299 = value_294;
+                ZirSourceSpan value_300 = value_295;
+                String value_301 = value_296;
+                if (value_299->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_300, StringLiteral("assembly.lower"), value_301);
                 }
-                int32_t* value_256 = &(value_253->failed);
-                (*value_256) = 1;
-                value_251 = -1;
+                int32_t* value_302 = &(value_299->failed);
+                (*value_302) = 1;
+                value_297 = -1;
             }
-            return value_251;
+            return value_297;
         }
-        AssemblyProgram* value_257 = program;
-        int32_t value_258 = identity;
-        LirType* value_259 = (void *)0;
+        AssemblyProgram* value_303 = program;
+        int32_t value_304 = identity;
+        LirType* value_305 = (void *)0;
         {
-            AssemblyProgram* value_261 = value_257;
-            int32_t value_262 = value_258;
-            value_259 = &(value_261->types.data[value_262]);
+            AssemblyProgram* value_307 = value_303;
+            int32_t value_308 = value_304;
+            value_305 = &(value_307->types.data[value_308]);
         }
-        LirType* saved = value_259;
-        Slice* value_263 = &(saved->fields);
-        Slice value_264 = compiler_zir_lower_S32Items(fields.data, (int64_t)(fields.count));
-        (*value_263) = value_264;
+        LirType* saved = value_305;
+        Slice* value_309 = &(saved->fields);
+        Slice value_310 = compiler_zir_lower_S32Items(fields.data, (int64_t)(fields.count));
+        (*value_309) = value_310;
         if (record->is_owned_vec != 0) {
             int32_t* members = fields.data;
-            bool value_265 = fields.count != 3;
-            bool value_266 = value_265;
-            if (!value_266) {
-                AssemblyProgram* value_267 = program;
-                int32_t value_268 = members[0];
-                LirType* value_269 = (void *)0;
+            bool value_311 = fields.count != 3;
+            bool value_312 = value_311;
+            if (!value_312) {
+                AssemblyProgram* value_313 = program;
+                int32_t value_314 = members[0];
+                LirType* value_315 = (void *)0;
                 {
-                    AssemblyProgram* value_271 = value_267;
-                    int32_t value_272 = value_268;
-                    value_269 = &(value_271->types.data[value_272]);
+                    AssemblyProgram* value_317 = value_313;
+                    int32_t value_318 = value_314;
+                    value_315 = &(value_317->types.data[value_318]);
                 }
-                value_266 = (((LirTypeKind)(value_269->kind)) != ((LirTypeKind)(5)));
+                value_312 = (((LirTypeKind)(value_315->kind)) != ((LirTypeKind)(5)));
             }
-            if (value_266 || members[1] != 8 || members[2] != 8) {
-                AssemblyProgram* value_273 = program;
-                ZirSourceSpan value_274 = span;
-                String value_275 = StringLiteral("owned vector has an unexpected record shape");
-                int32_t value_276 = 0;
+            if (value_312 || members[1] != 8 || members[2] != 8) {
+                AssemblyProgram* value_319 = program;
+                ZirSourceSpan value_320 = span;
+                String value_321 = StringLiteral("owned vector has an unexpected record shape");
+                int32_t value_322 = 0;
                 {
-                    AssemblyProgram* value_278 = value_273;
-                    ZirSourceSpan value_279 = value_274;
-                    String value_280 = value_275;
-                    if (value_278->failed == 0) {
-                        compiler_zir_lower_SayTarget(value_279, StringLiteral("assembly.lower"), value_280);
+                    AssemblyProgram* value_324 = value_319;
+                    ZirSourceSpan value_325 = value_320;
+                    String value_326 = value_321;
+                    if (value_324->failed == 0) {
+                        compiler_zir_lower_SayTarget(value_325, StringLiteral("assembly.lower"), value_326);
                     }
-                    int32_t* value_281 = &(value_278->failed);
-                    (*value_281) = 1;
-                    value_276 = -1;
+                    int32_t* value_327 = &(value_324->failed);
+                    (*value_327) = 1;
+                    value_322 = -1;
                 }
-                return value_276;
+                return value_322;
             }
         }
     }
@@ -2613,7 +2764,7 @@ compiler_zir_lower_ConstantInitializer(AssemblyProgram* program, ZirModule* owne
     uint8_t tail[13] = {0};
     Slice value_26 = {tail, 13};
     compiler_ir_CopyText(value_26, StringLiteral(".initializer"));
-    size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(source->name[0]));
+    size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(&(source->name[0]));
     void* value_27 = compiler_zir_lower_Allocate(program, name_length + 13, 1);
     uint8_t* buffer = (uint8_t*)(value_27);
     if (buffer == ((void *)0)) {
@@ -2820,7 +2971,7 @@ compiler_zir_lower_GlobalSymbol(AssemblyProgram* program, ZirModule* owner, ZirG
             uint64_t bits = 0ULL;
             int32_t folded = 0;
             if (((LirTypeKind)(value_type->kind)) == ((LirTypeKind)(3)) || ((LirTypeKind)(value_type->kind)) == ((LirTypeKind)(2))) {
-                if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44((uint8_t*)source->init, &(literal), &(negative)) != 0) {
+                if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45((uint8_t*)source->init, &(literal), &(negative)) != 0) {
                     bits = literal;
                     folded = 1;
                 } else if (zir_foreign_compiler_zir_lower__EvaluateCompileExpression(owner, (uint8_t*)source->init, source->span, 0, &(evaluated)) != 0) {
@@ -3532,13 +3683,13 @@ compiler_zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* fun
             target = expression->right;
         } else {
             bool value_159 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(16)) && expression->left >= 0;
-            if (value_159 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+            if (value_159 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                 target = expression->left;
             } else {
                 bool value_160 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) && expression->left >= 0;
                 bool value_161 = value_160 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
                 bool value_162 = value_161;
-                if (value_162 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+                if (value_162 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                     target = expression->left;
                 }
             }
@@ -3680,6 +3831,59 @@ compiler_zir_lower_LayoutSize(AssemblyProgram* program, int32_t identity, int64_
     return size;
 }
 
+static bool
+compiler_zir_lower_HoldsUnionStorage(AssemblyProgram* program, int32_t identity, int32_t depth)
+{
+    if (depth > 64 || identity <= 0) {
+        return false;
+    }
+    AssemblyProgram* value_0 = program;
+    int32_t value_1 = identity;
+    LirType* value_2 = (void *)0;
+    {
+        AssemblyProgram* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = &(value_4->types.data[value_5]);
+    }
+    LirType* ty = value_2;
+    if (((LirTypeKind)(ty->kind)) == ((LirTypeKind)(6))) {
+        return compiler_zir_lower_HoldsUnionStorage(program, ty->element, (int32_t)((uint32_t)depth + 1u));
+    }
+    if (((LirTypeKind)(ty->kind)) != ((LirTypeKind)(7))) {
+        return false;
+    }
+    AssemblyType* names = program->type_names.data;
+    {
+        int32_t range_first_11 = 0;
+        int32_t range_last_11 = (int32_t)((uint32_t)(program->type_names.count) - 1u);
+        int32_t index = range_first_11;
+        if (index <= range_last_11) for (;;) {
+            if ((names[index]).identity == identity && (names[index]).record != ((void *)0) && ((names[index]).record)->is_union != 0) {
+                return true;
+            }
+            if (index == range_last_11) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        Slice value_6 = ty->fields;
+        Slice loop_view_16 = value_6;
+        int64_t loop_count_16 = (int64_t)(loop_view_16).length;
+        int64_t loop_cursor_16 = 0LL;
+        while (loop_cursor_16 < loop_count_16) {
+            int64_t loop_index_16 = loop_cursor_16;
+            int32_t field = ((int32_t *)(loop_view_16).data)[loop_index_16];
+            if (compiler_zir_lower_HoldsUnionStorage(program, field, (int32_t)((uint32_t)depth + 1u))) {
+                return true;
+            }
+            loop_cursor_16 = (int64_t)((uint64_t)loop_cursor_16 + UINT64_C(1));
+        }
+    }
+    return false;
+}
+
 static int32_t
 compiler_zir_lower_KeptInStorage(AssemblyProgram* program, int32_t identity)
 {
@@ -3698,6 +3902,9 @@ compiler_zir_lower_KeptInStorage(AssemblyProgram* program, int32_t identity)
     LirTypeKind kind = (LirTypeKind)(value_3->kind);
     if (kind != ((LirTypeKind)(6)) && kind != ((LirTypeKind)(7))) {
         return 0;
+    }
+    if (compiler_zir_lower_HoldsUnionStorage(program, identity, 0)) {
+        return 1;
     }
     int64_t alignment = 1LL;
     int64_t value_7 = compiler_zir_lower_LayoutSize(program, identity, &(alignment), 0);
@@ -4154,7 +4361,7 @@ compiler_zir_lower_MemberType(AssemblyProgram* program, int32_t identity, int32_
 static int32_t
 compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t* name, ZirSourceSpan span, int32_t* fields, int32_t* types)
 {
-    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name);
     if (length >= (size_t)(128LL)) {
         AssemblyProgram* value_0 = program;
         ZirSourceSpan value_1 = span;
@@ -4182,7 +4389,7 @@ compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t
     int32_t count = 0;
     uint8_t* hop = path;
     while (hop != ((void *)0)) {
-        uint8_t* dot = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(hop, 46);
+        uint8_t* dot = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(hop, 46);
         if (dot != ((void *)0)) {
             uint8_t* value_10 = &((*(dot)));
             (*value_10) = 0;
@@ -4205,69 +4412,87 @@ compiler_zir_lower_FieldPath(AssemblyProgram* program, int32_t identity, uint8_t
             }
             return value_14;
         }
-        int32_t* value_20 = &(fields[count]);
-        int32_t value_21 = compiler_zir_lower_Field(program, identity, hop, span);
-        (*value_20) = value_21;
+        int32_t view = compiler_zir_lower_UnionView(program, identity, hop, span);
         if (program->failed != 0) {
             return -1;
         }
-        int32_t* value_22 = &(types[count]);
-        AssemblyProgram* value_23 = program;
-        int32_t value_24 = identity;
-        int32_t value_25 = fields[count];
-        int32_t value_26 = 0;
-        {
-            AssemblyProgram* value_28 = value_23;
-            int32_t value_29 = value_24;
-            int32_t value_30 = value_25;
-            LirType* value_31 = (void *)0;
-            {
-                AssemblyProgram* value_33 = value_28;
-                int32_t value_34 = value_29;
-                value_31 = &(value_33->types.data[value_34]);
+        if (view >= 0) {
+            int32_t* value_20 = &(fields[count]);
+            (*value_20) = -1;
+            int32_t* value_21 = &(types[count]);
+            (*value_21) = view;
+            identity = view;
+            count = (int32_t)((uint32_t)count + 1u);
+            if (dot != ((void *)0)) {
+                hop = (uint8_t*)(((size_t)(dot) + 1));
+            } else {
+                hop = (void *)0;
             }
-            LirType* value_35 = value_31;
-            bool value_36 = ((LirTypeKind)(value_35->kind)) == ((LirTypeKind)(7)) && value_30 >= 0;
-            if (value_36) {
-                int64_t value_37 = (int64_t)(value_30);
-                int64_t value_38 = (int64_t)(value_35->fields).length;
-                value_36 = (value_37 < value_38);
-            }
-            if (value_36) {
-                value_26 = ((int32_t *)(value_35->fields).data)[value_30];
-                goto value_27;
-            }
-            bool value_39 = ((LirTypeKind)(value_35->kind)) == ((LirTypeKind)(6)) && value_30 >= 0;
-            if (value_39) {
-                int64_t value_40 = (int64_t)(value_30);
-                int64_t value_41 = value_35->count;
-                value_39 = (value_40 < value_41);
-            }
-            if (value_39) {
-                value_26 = value_35->element;
-                goto value_27;
-            }
-            value_26 = -1;
-        value_27: ;
+            continue;
         }
-        (*value_22) = value_26;
-        if (types[count] < 0) {
-            AssemblyProgram* value_42 = program;
-            ZirSourceSpan value_43 = span;
-            String value_44 = StringLiteral("invalid lowered aggregate member");
-            int32_t value_45 = 0;
+        int32_t* value_22 = &(fields[count]);
+        int32_t value_23 = compiler_zir_lower_Field(program, identity, hop, span);
+        (*value_22) = value_23;
+        if (program->failed != 0) {
+            return -1;
+        }
+        int32_t* value_24 = &(types[count]);
+        AssemblyProgram* value_25 = program;
+        int32_t value_26 = identity;
+        int32_t value_27 = fields[count];
+        int32_t value_28 = 0;
+        {
+            AssemblyProgram* value_30 = value_25;
+            int32_t value_31 = value_26;
+            int32_t value_32 = value_27;
+            LirType* value_33 = (void *)0;
             {
-                AssemblyProgram* value_47 = value_42;
-                ZirSourceSpan value_48 = value_43;
-                String value_49 = value_44;
-                if (value_47->failed == 0) {
-                    compiler_zir_lower_SayTarget(value_48, StringLiteral("assembly.lower"), value_49);
-                }
-                int32_t* value_50 = &(value_47->failed);
-                (*value_50) = 1;
-                value_45 = -1;
+                AssemblyProgram* value_35 = value_30;
+                int32_t value_36 = value_31;
+                value_33 = &(value_35->types.data[value_36]);
             }
-            return value_45;
+            LirType* value_37 = value_33;
+            bool value_38 = ((LirTypeKind)(value_37->kind)) == ((LirTypeKind)(7)) && value_32 >= 0;
+            if (value_38) {
+                int64_t value_39 = (int64_t)(value_32);
+                int64_t value_40 = (int64_t)(value_37->fields).length;
+                value_38 = (value_39 < value_40);
+            }
+            if (value_38) {
+                value_28 = ((int32_t *)(value_37->fields).data)[value_32];
+                goto value_29;
+            }
+            bool value_41 = ((LirTypeKind)(value_37->kind)) == ((LirTypeKind)(6)) && value_32 >= 0;
+            if (value_41) {
+                int64_t value_42 = (int64_t)(value_32);
+                int64_t value_43 = value_37->count;
+                value_41 = (value_42 < value_43);
+            }
+            if (value_41) {
+                value_28 = value_37->element;
+                goto value_29;
+            }
+            value_28 = -1;
+        value_29: ;
+        }
+        (*value_24) = value_28;
+        if (types[count] < 0) {
+            AssemblyProgram* value_44 = program;
+            ZirSourceSpan value_45 = span;
+            String value_46 = StringLiteral("invalid lowered aggregate member");
+            int32_t value_47 = 0;
+            {
+                AssemblyProgram* value_49 = value_44;
+                ZirSourceSpan value_50 = value_45;
+                String value_51 = value_46;
+                if (value_49->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_50, StringLiteral("assembly.lower"), value_51);
+                }
+                int32_t* value_52 = &(value_49->failed);
+                (*value_52) = 1;
+                value_47 = -1;
+            }
+            return value_47;
         }
         identity = types[count];
         count = (int32_t)((uint32_t)count + 1u);
@@ -4321,40 +4546,94 @@ compiler_zir_lower_FieldAddress(AssemblyProgram* program, AssemblyFunction* func
     int32_t count = compiler_zir_lower_FieldPath(program, pointer->element, name, span, fields, types);
     int32_t hop = 0;
     while (hop < count && program->failed == 0) {
-        AssemblyProgram* value_17 = program;
-        AssemblyFunction* value_18 = function;
-        LirOp value_19 = (LirOp)((LirOp)(33));
-        int32_t value_20 = compiler_zir_lower_PointerType(program, types[hop], span);
-        int32_t* value_21 = &(address);
-        uint64_t value_22 = (uint64_t)(fields[hop]);
-        ZirSourceSpan value_23 = span;
-        int32_t value_24 = 0;
-        {
-            AssemblyProgram* value_26 = value_17;
-            AssemblyFunction* value_27 = value_18;
-            LirOp value_28 = (LirOp)(value_19);
-            int32_t value_29 = value_20;
-            int32_t* value_30 = value_21;
-            int32_t value_31 = 1;
-            uint64_t value_32 = value_22;
-            ZirSourceSpan value_33 = value_23;
-            int32_t value_34 = compiler_zir_lower_Emit(value_26, value_27, value_28, value_29, value_30, value_31, -1, value_33);
-            if (value_26->failed == 0 && value_27->current >= 0) {
-                int32_t value_35 = value_27->current;
-                AssemblyBlock* value_36 = (void *)0;
-                {
-                    AssemblyFunction* value_38 = value_27;
-                    int32_t value_39 = value_35;
-                    value_36 = &(value_38->blocks.data[value_39]);
-                }
-                AssemblyBlock* value_40 = value_36;
-                LirInstruction* value_41 = value_40->instructions.data;
-                uint64_t* value_42 = &((value_41[((int32_t)((uint32_t)(value_40->instructions.count) - 1u))]).immediate);
-                (*value_42) = value_32;
+        if (fields[hop] < 0) {
+            AssemblyProgram* value_17 = program;
+            AssemblyProgram* value_18 = program;
+            int32_t value_19 = function->values.data[address];
+            LirType* value_20 = (void *)0;
+            {
+                AssemblyProgram* value_22 = value_18;
+                int32_t value_23 = value_19;
+                value_20 = &(value_22->types.data[value_23]);
             }
-            value_24 = value_34;
+            int32_t value_24 = value_20->element;
+            LirType* value_25 = (void *)0;
+            {
+                AssemblyProgram* value_27 = value_17;
+                int32_t value_28 = value_24;
+                value_25 = &(value_27->types.data[value_28]);
+            }
+            LirType* holder = value_25;
+            AssemblyProgram* value_29 = program;
+            AssemblyFunction* value_30 = function;
+            LirOp value_31 = (LirOp)((LirOp)(33));
+            int32_t value_32 = compiler_zir_lower_PointerType(program, ((int32_t *)(holder->fields).data)[0], span);
+            int32_t* value_33 = &(address);
+            ZirSourceSpan value_34 = span;
+            int32_t value_35 = 0;
+            {
+                AssemblyProgram* value_37 = value_29;
+                AssemblyFunction* value_38 = value_30;
+                LirOp value_39 = (LirOp)(value_31);
+                int32_t value_40 = value_32;
+                int32_t* value_41 = value_33;
+                int32_t value_42 = 1;
+                uint64_t value_43 = 0ULL;
+                ZirSourceSpan value_44 = value_34;
+                int32_t value_45 = compiler_zir_lower_Emit(value_37, value_38, value_39, value_40, value_41, value_42, -1, value_44);
+                if (value_37->failed == 0 && value_38->current >= 0) {
+                    int32_t value_46 = value_38->current;
+                    AssemblyBlock* value_47 = (void *)0;
+                    {
+                        AssemblyFunction* value_49 = value_38;
+                        int32_t value_50 = value_46;
+                        value_47 = &(value_49->blocks.data[value_50]);
+                    }
+                    AssemblyBlock* value_51 = value_47;
+                    LirInstruction* value_52 = value_51->instructions.data;
+                    uint64_t* value_53 = &((value_52[((int32_t)((uint32_t)(value_51->instructions.count) - 1u))]).immediate);
+                    (*value_53) = value_43;
+                }
+                value_35 = value_45;
+            }
+            int32_t storage = value_35;
+            address = compiler_zir_lower_Emit(program, function, (LirOp)(24), compiler_zir_lower_PointerType(program, types[hop], span), &(storage), 1, -1, span);
+        } else {
+            AssemblyProgram* value_54 = program;
+            AssemblyFunction* value_55 = function;
+            LirOp value_56 = (LirOp)((LirOp)(33));
+            int32_t value_57 = compiler_zir_lower_PointerType(program, types[hop], span);
+            int32_t* value_58 = &(address);
+            uint64_t value_59 = (uint64_t)(fields[hop]);
+            ZirSourceSpan value_60 = span;
+            int32_t value_61 = 0;
+            {
+                AssemblyProgram* value_63 = value_54;
+                AssemblyFunction* value_64 = value_55;
+                LirOp value_65 = (LirOp)(value_56);
+                int32_t value_66 = value_57;
+                int32_t* value_67 = value_58;
+                int32_t value_68 = 1;
+                uint64_t value_69 = value_59;
+                ZirSourceSpan value_70 = value_60;
+                int32_t value_71 = compiler_zir_lower_Emit(value_63, value_64, value_65, value_66, value_67, value_68, -1, value_70);
+                if (value_63->failed == 0 && value_64->current >= 0) {
+                    int32_t value_72 = value_64->current;
+                    AssemblyBlock* value_73 = (void *)0;
+                    {
+                        AssemblyFunction* value_75 = value_64;
+                        int32_t value_76 = value_72;
+                        value_73 = &(value_75->blocks.data[value_76]);
+                    }
+                    AssemblyBlock* value_77 = value_73;
+                    LirInstruction* value_78 = value_77->instructions.data;
+                    uint64_t* value_79 = &((value_78[((int32_t)((uint32_t)(value_77->instructions.count) - 1u))]).immediate);
+                    (*value_79) = value_69;
+                }
+                value_61 = value_71;
+            }
+            address = value_61;
         }
-        address = value_24;
         hop = (int32_t)((uint32_t)hop + 1u);
     }
     if (program->failed != 0) {
@@ -4364,16 +4643,75 @@ compiler_zir_lower_FieldAddress(AssemblyProgram* program, AssemblyFunction* func
 }
 
 static int32_t
+compiler_zir_lower_UnionView(AssemblyProgram* program, int32_t identity, uint8_t* name, ZirSourceSpan span)
+{
+    AssemblyProgram* value_0 = program;
+    int32_t value_1 = identity;
+    LirType* value_2 = (void *)0;
+    {
+        AssemblyProgram* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = &(value_4->types.data[value_5]);
+    }
+    if (((LirTypeKind)(value_2->kind)) != ((LirTypeKind)(7))) {
+        return -1;
+    }
+    AssemblyType* names = program->type_names.data;
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(program->type_names.count) - 1u);
+        int32_t index = range_first_4;
+        if (index <= range_last_4) for (;;) {
+            AssemblyType known = names[index];
+            if (known.identity != identity || known.record == ((void *)0) || known.record->is_union == 0) {
+                if (index == range_last_4) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            size_t cursor = 0;
+            ZirTypeField field = {0};
+            int32_t status = compiler_services_NextField(known.record, &(cursor), &(field));
+            while (status == 1) {
+                String value_6 = compiler_ir_CText(&(field.name[0]));
+                if (StringEqual(value_6, compiler_ir_CText(name))) {
+                    return compiler_zir_lower_TypeIn(program, known.module, &(field.type[0]), span, 0);
+                }
+                status = compiler_services_NextField(known.record, &(cursor), &(field));
+            }
+            AssemblyProgram* value_7 = program;
+            ZirSourceSpan value_8 = span;
+            String value_9 = StringLiteral("union has no such member");
+            int32_t value_10 = 0;
+            {
+                AssemblyProgram* value_12 = value_7;
+                ZirSourceSpan value_13 = value_8;
+                String value_14 = value_9;
+                if (value_12->failed == 0) {
+                    compiler_zir_lower_SayTarget(value_13, StringLiteral("assembly.lower"), value_14);
+                }
+                int32_t* value_15 = &(value_12->failed);
+                (*value_15) = 1;
+                value_10 = -1;
+            }
+            return value_10;
+        }
+    }
+    return -1;
+}
+
+static int32_t
 compiler_zir_lower_NamedValue(AssemblyProgram* program, AssemblyFunction* function, uint8_t* name, ZirSourceSpan span)
 {
-    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name);
     void* value_0 = compiler_zir_lower_Allocate(program, length + 1, 1);
     uint8_t* path = (uint8_t*)(value_0);
     if (path == ((void *)0)) {
         return -1;
     }
     zir_foreign_compiler_zir_lower__memcpy((void*)(path), (void*)(name), length + 1);
-    uint8_t* member = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(path, 46);
+    uint8_t* member = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(path, 46);
     if (member != ((void *)0)) {
         uint8_t* value_1 = &((*(member)));
         (*value_1) = 0;
@@ -4494,7 +4832,7 @@ compiler_zir_lower_NamedValue(AssemblyProgram* program, AssemblyFunction* functi
         if (value_29 == 0) {
             return -1;
         }
-        uint8_t* next = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_45(member, 46);
+        uint8_t* next = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46(member, 46);
         uint8_t* follower = (void *)0;
         if (next != ((void *)0)) {
             uint8_t* value_42 = &((*(next)));
@@ -4625,7 +4963,7 @@ compiler_zir_lower_DecimalName(AssemblyProgram* program, uint8_t* prefix, int32_
     if (buffer == ((void *)0)) {
         return (void *)0;
     }
-    size_t value_1 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(prefix);
+    size_t value_1 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(prefix);
     int32_t length = (int32_t)(value_1);
     int32_t index = 0;
     while (index < length) {
@@ -5060,12 +5398,12 @@ compiler_zir_lower_StringGlobal(AssemblyProgram* program, ZirModule* module, uin
 static int32_t
 compiler_zir_lower_String(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* expression)
 {
-    size_t capacity = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40((uint8_t*)expression->text) + (size_t)(1LL);
+    size_t capacity = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41((uint8_t*)expression->text) + (size_t)(1LL);
     void* value_0 = compiler_zir_lower_Allocate(program, capacity, (size_t)(1LL));
     uint8_t* bytes = (uint8_t*)(value_0);
     size_t length = 0;
     bool value_1 = bytes == ((void *)0);
-    if (value_1 || zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_46((uint8_t*)expression->text, bytes, capacity, &(length)) == 0) {
+    if (value_1 || zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47((uint8_t*)expression->text, bytes, capacity, &(length)) == 0) {
         AssemblyProgram* value_2 = program;
         ZirSourceSpan value_3 = expression->span;
         String value_4 = StringLiteral("invalid checked string literal");
@@ -5235,8 +5573,8 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
             }
             return compiler_zir_lower_Constant(value_5, value_6, value_10, (uint64_t)(member_bits), expression->span);
         }
-        size_t left_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(left);
-        size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40((uint8_t*)expression->name);
+        size_t left_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(left);
+        size_t name_length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41((uint8_t*)expression->name);
         size_t total = (left_length + name_length) + 1;
         int32_t constant = -2;
         if (total > 0 && total < (size_t)(128LL)) {
@@ -5307,7 +5645,7 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
     bool value_46 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8));
     bool value_47 = value_46 && StringEqual(compiler_ir_CText((uint8_t*)expression->name), StringLiteral("data"));
     bool value_48 = value_47 && expression->left >= 0;
-    if (value_48 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)(function->source->exprs[expression->left]).type) != 0) {
+    if (value_48 && zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43((uint8_t*)(function->source->exprs[expression->left]).type) != 0) {
         AssemblyProgram* value_49 = program;
         AssemblyFunction* value_50 = function;
         int32_t value_51 = expression->left;
@@ -5884,42 +6222,68 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
                 return -1;
             }
             int32_t count = compiler_zir_lower_FieldPath(program, identity, (uint8_t*)expression->name, expression->span, fields, types);
-            int32_t hop = 0;
-            while (hop < count && program->failed == 0) {
+            bool viewed = false;
+            {
+                int32_t range_first_150 = 0;
+                int32_t range_last_150 = (int32_t)((uint32_t)count - 1u);
+                int32_t at = range_first_150;
+                if (at <= range_last_150) for (;;) {
+                    if (fields[at] < 0) {
+                        viewed = true;
+                    }
+                    if (at == range_last_150) {
+                        break;
+                    }
+                    at = (int32_t)((uint32_t)at + 1u);
+                }
+            }
+            if (viewed && program->failed == 0) {
                 AssemblyProgram* value_353 = program;
                 AssemblyFunction* value_354 = function;
-                LirOp value_355 = (LirOp)((LirOp)(26));
-                int32_t value_356 = types[hop];
-                int32_t* value_357 = &(value);
-                uint64_t value_358 = (uint64_t)(fields[hop]);
-                ZirSourceSpan value_359 = expression->span;
-                int32_t value_360 = 0;
-                {
-                    AssemblyProgram* value_362 = value_353;
-                    AssemblyFunction* value_363 = value_354;
-                    LirOp value_364 = (LirOp)(value_355);
-                    int32_t value_365 = value_356;
-                    int32_t* value_366 = value_357;
-                    int32_t value_367 = 1;
-                    uint64_t value_368 = value_358;
-                    ZirSourceSpan value_369 = value_359;
-                    int32_t value_370 = compiler_zir_lower_Emit(value_362, value_363, value_364, value_365, value_366, value_367, -1, value_369);
-                    if (value_362->failed == 0 && value_363->current >= 0) {
-                        int32_t value_371 = value_363->current;
-                        AssemblyBlock* value_372 = (void *)0;
-                        {
-                            AssemblyFunction* value_374 = value_363;
-                            int32_t value_375 = value_371;
-                            value_372 = &(value_374->blocks.data[value_375]);
-                        }
-                        AssemblyBlock* value_376 = value_372;
-                        LirInstruction* value_377 = value_376->instructions.data;
-                        uint64_t* value_378 = &((value_377[((int32_t)((uint32_t)(value_376->instructions.count) - 1u))]).immediate);
-                        (*value_378) = value_368;
-                    }
-                    value_360 = value_370;
+                int32_t value_355 = compiler_zir_lower_PointerType(program, identity, expression->span);
+                int32_t spill = compiler_zir_lower_Emit(value_353, value_354, (LirOp)(28), value_355, &(value), 1, -1, expression->span);
+                int32_t place = compiler_zir_lower_FieldAddress(program, function, spill, (uint8_t*)expression->name, expression->span);
+                if (program->failed != 0) {
+                    return -1;
                 }
-                value = value_360;
+                return compiler_zir_lower_Emit(program, function, (LirOp)(29), types[((int32_t)((uint32_t)count - 1u))], &(place), 1, -1, expression->span);
+            }
+            int32_t hop = 0;
+            while (hop < count && program->failed == 0) {
+                AssemblyProgram* value_356 = program;
+                AssemblyFunction* value_357 = function;
+                LirOp value_358 = (LirOp)((LirOp)(26));
+                int32_t value_359 = types[hop];
+                int32_t* value_360 = &(value);
+                uint64_t value_361 = (uint64_t)(fields[hop]);
+                ZirSourceSpan value_362 = expression->span;
+                int32_t value_363 = 0;
+                {
+                    AssemblyProgram* value_365 = value_356;
+                    AssemblyFunction* value_366 = value_357;
+                    LirOp value_367 = (LirOp)(value_358);
+                    int32_t value_368 = value_359;
+                    int32_t* value_369 = value_360;
+                    int32_t value_370 = 1;
+                    uint64_t value_371 = value_361;
+                    ZirSourceSpan value_372 = value_362;
+                    int32_t value_373 = compiler_zir_lower_Emit(value_365, value_366, value_367, value_368, value_369, value_370, -1, value_372);
+                    if (value_365->failed == 0 && value_366->current >= 0) {
+                        int32_t value_374 = value_366->current;
+                        AssemblyBlock* value_375 = (void *)0;
+                        {
+                            AssemblyFunction* value_377 = value_366;
+                            int32_t value_378 = value_374;
+                            value_375 = &(value_377->blocks.data[value_378]);
+                        }
+                        AssemblyBlock* value_379 = value_375;
+                        LirInstruction* value_380 = value_379->instructions.data;
+                        uint64_t* value_381 = &((value_380[((int32_t)((uint32_t)(value_379->instructions.count) - 1u))]).immediate);
+                        (*value_381) = value_371;
+                    }
+                    value_363 = value_373;
+                }
+                value = value_363;
                 hop = (int32_t)((uint32_t)hop + 1u);
             }
             if (program->failed != 0) {
@@ -5931,96 +6295,96 @@ compiler_zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, 
     if (program->failed != 0) {
         return -1;
     }
-    AssemblyProgram* value_379 = program;
-    int32_t value_380 = identity;
-    int32_t value_381 = member;
-    int32_t value_382 = 0;
+    AssemblyProgram* value_382 = program;
+    int32_t value_383 = identity;
+    int32_t value_384 = member;
+    int32_t value_385 = 0;
     {
-        AssemblyProgram* value_384 = value_379;
-        int32_t value_385 = value_380;
-        int32_t value_386 = value_381;
-        LirType* value_387 = (void *)0;
+        AssemblyProgram* value_387 = value_382;
+        int32_t value_388 = value_383;
+        int32_t value_389 = value_384;
+        LirType* value_390 = (void *)0;
         {
-            AssemblyProgram* value_389 = value_384;
-            int32_t value_390 = value_385;
-            value_387 = &(value_389->types.data[value_390]);
+            AssemblyProgram* value_392 = value_387;
+            int32_t value_393 = value_388;
+            value_390 = &(value_392->types.data[value_393]);
         }
-        LirType* value_391 = value_387;
-        bool value_392 = ((LirTypeKind)(value_391->kind)) == ((LirTypeKind)(7)) && value_386 >= 0;
-        if (value_392) {
-            int64_t value_393 = (int64_t)(value_386);
-            int64_t value_394 = (int64_t)(value_391->fields).length;
-            value_392 = (value_393 < value_394);
-        }
-        if (value_392) {
-            value_382 = ((int32_t *)(value_391->fields).data)[value_386];
-            goto value_383;
-        }
-        bool value_395 = ((LirTypeKind)(value_391->kind)) == ((LirTypeKind)(6)) && value_386 >= 0;
+        LirType* value_394 = value_390;
+        bool value_395 = ((LirTypeKind)(value_394->kind)) == ((LirTypeKind)(7)) && value_389 >= 0;
         if (value_395) {
-            int64_t value_396 = (int64_t)(value_386);
-            int64_t value_397 = value_391->count;
+            int64_t value_396 = (int64_t)(value_389);
+            int64_t value_397 = (int64_t)(value_394->fields).length;
             value_395 = (value_396 < value_397);
         }
         if (value_395) {
-            value_382 = value_391->element;
-            goto value_383;
+            value_385 = ((int32_t *)(value_394->fields).data)[value_389];
+            goto value_386;
         }
-        value_382 = -1;
-    value_383: ;
+        bool value_398 = ((LirTypeKind)(value_394->kind)) == ((LirTypeKind)(6)) && value_389 >= 0;
+        if (value_398) {
+            int64_t value_399 = (int64_t)(value_389);
+            int64_t value_400 = value_394->count;
+            value_398 = (value_399 < value_400);
+        }
+        if (value_398) {
+            value_385 = value_394->element;
+            goto value_386;
+        }
+        value_385 = -1;
+    value_386: ;
     }
-    int32_t result_type = value_382;
+    int32_t result_type = value_385;
     if (result_type < 0) {
-        AssemblyProgram* value_398 = program;
-        ZirSourceSpan value_399 = expression->span;
-        String value_400 = StringLiteral("invalid lowered aggregate member");
-        int32_t value_401 = 0;
+        AssemblyProgram* value_401 = program;
+        ZirSourceSpan value_402 = expression->span;
+        String value_403 = StringLiteral("invalid lowered aggregate member");
+        int32_t value_404 = 0;
         {
-            AssemblyProgram* value_403 = value_398;
-            ZirSourceSpan value_404 = value_399;
-            String value_405 = value_400;
-            if (value_403->failed == 0) {
-                compiler_zir_lower_SayTarget(value_404, StringLiteral("assembly.lower"), value_405);
+            AssemblyProgram* value_406 = value_401;
+            ZirSourceSpan value_407 = value_402;
+            String value_408 = value_403;
+            if (value_406->failed == 0) {
+                compiler_zir_lower_SayTarget(value_407, StringLiteral("assembly.lower"), value_408);
             }
-            int32_t* value_406 = &(value_403->failed);
-            (*value_406) = 1;
-            value_401 = -1;
+            int32_t* value_409 = &(value_406->failed);
+            (*value_409) = 1;
+            value_404 = -1;
         }
-        return value_401;
+        return value_404;
     }
-    AssemblyProgram* value_407 = program;
-    AssemblyFunction* value_408 = function;
-    LirOp value_409 = (LirOp)((LirOp)(26));
-    int32_t* value_410 = &(value);
-    uint64_t value_411 = (uint64_t)(member);
-    ZirSourceSpan value_412 = expression->span;
-    int32_t value_413 = 0;
+    AssemblyProgram* value_410 = program;
+    AssemblyFunction* value_411 = function;
+    LirOp value_412 = (LirOp)((LirOp)(26));
+    int32_t* value_413 = &(value);
+    uint64_t value_414 = (uint64_t)(member);
+    ZirSourceSpan value_415 = expression->span;
+    int32_t value_416 = 0;
     {
-        AssemblyProgram* value_415 = value_407;
-        AssemblyFunction* value_416 = value_408;
-        LirOp value_417 = (LirOp)(value_409);
-        int32_t value_418 = result_type;
-        int32_t* value_419 = value_410;
-        int32_t value_420 = 1;
-        uint64_t value_421 = value_411;
-        ZirSourceSpan value_422 = value_412;
-        int32_t value_423 = compiler_zir_lower_Emit(value_415, value_416, value_417, value_418, value_419, value_420, -1, value_422);
-        if (value_415->failed == 0 && value_416->current >= 0) {
-            int32_t value_424 = value_416->current;
-            AssemblyBlock* value_425 = (void *)0;
+        AssemblyProgram* value_418 = value_410;
+        AssemblyFunction* value_419 = value_411;
+        LirOp value_420 = (LirOp)(value_412);
+        int32_t value_421 = result_type;
+        int32_t* value_422 = value_413;
+        int32_t value_423 = 1;
+        uint64_t value_424 = value_414;
+        ZirSourceSpan value_425 = value_415;
+        int32_t value_426 = compiler_zir_lower_Emit(value_418, value_419, value_420, value_421, value_422, value_423, -1, value_425);
+        if (value_418->failed == 0 && value_419->current >= 0) {
+            int32_t value_427 = value_419->current;
+            AssemblyBlock* value_428 = (void *)0;
             {
-                AssemblyFunction* value_427 = value_416;
-                int32_t value_428 = value_424;
-                value_425 = &(value_427->blocks.data[value_428]);
+                AssemblyFunction* value_430 = value_419;
+                int32_t value_431 = value_427;
+                value_428 = &(value_430->blocks.data[value_431]);
             }
-            AssemblyBlock* value_429 = value_425;
-            LirInstruction* value_430 = value_429->instructions.data;
-            uint64_t* value_431 = &((value_430[((int32_t)((uint32_t)(value_429->instructions.count) - 1u))]).immediate);
-            (*value_431) = value_421;
+            AssemblyBlock* value_432 = value_428;
+            LirInstruction* value_433 = value_432->instructions.data;
+            uint64_t* value_434 = &((value_433[((int32_t)((uint32_t)(value_432->instructions.count) - 1u))]).immediate);
+            (*value_434) = value_424;
         }
-        value_413 = value_423;
+        value_416 = value_426;
     }
-    return value_413;
+    return value_416;
 }
 
 static int32_t
@@ -6147,7 +6511,7 @@ compiler_zir_lower_Addressable(AssemblyProgram* program, AssemblyFunction* funct
         if (value_30) {
             return 1;
         }
-        bool value_43 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42(base) != 0;
+        bool value_43 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(base) != 0;
         int32_t value_44 = 0;
         if (value_43) {
             int32_t value_45 = compiler_zir_lower_Addressable(program, function, expression->left, (int32_t)((uint32_t)depth + 1u));
@@ -7148,7 +7512,7 @@ compiler_zir_lower_LiteralBits(AssemblyProgram* program, ZirExpr* expression, in
     }
     if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(3))) {
         uint8_t* end = (void *)0;
-        double value = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_47((uint8_t*)expression->text, &(end));
+        double value = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48((uint8_t*)expression->text, &(end));
         if (end == ((uint8_t*)expression->text) || end[0] != 0 || ((LirTypeKind)(shape->kind)) != ((LirTypeKind)(4))) {
             AssemblyProgram* value_18 = program;
             ZirSourceSpan value_19 = expression->span;
@@ -9182,7 +9546,7 @@ compiler_zir_lower_LowerSlice(AssemblyProgram* program, AssemblyFunction* functi
             return value_33;
         }
         element = pointer->element;
-    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_42((uint8_t*)source->type) != 0) {
+    } else if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43((uint8_t*)source->type) != 0) {
         AssemblyProgram* value_39 = program;
         AssemblyFunction* value_40 = function;
         int32_t value_41 = expression->left;
@@ -9662,7 +10026,7 @@ compiler_zir_lower_PlatformFunction(AssemblyProgram* program, ZirModule* module,
         bool value_5 = value_4;
         if (value_5) {
             size_t value_6 = name_parts->length;
-            bool value_7 = value_6 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name);
+            bool value_7 = value_6 == zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name);
             value_5 = value_7;
         }
         bool value_8 = value_5;
@@ -31748,32 +32112,43 @@ compiler_zir_lower_UnionMember(AssemblyProgram* program, AssemblyFunction* funct
     if (record == ((void *)0) || record->is_union == 0) {
         return -1;
     }
+    AssemblyProgram* value_5 = program;
+    int32_t value_6 = compiler_zir_lower_TypeIn(program, owner, type, span, 0);
+    LirType* value_7 = (void *)0;
+    {
+        AssemblyProgram* value_9 = value_5;
+        int32_t value_10 = value_6;
+        value_7 = &(value_9->types.data[value_10]);
+    }
+    if (((LirTypeKind)(value_7->kind)) == ((LirTypeKind)(7))) {
+        return -1;
+    }
     size_t cursor = 0;
     ZirTypeField field = {0};
     int32_t status = compiler_services_NextField(record, &(cursor), &(field));
     while (status == 1) {
-        String value_5 = compiler_ir_CText(&(field.name[0]));
-        if (StringEqual(value_5, compiler_ir_CText(name))) {
+        String value_11 = compiler_ir_CText(&(field.name[0]));
+        if (StringEqual(value_11, compiler_ir_CText(name))) {
             return compiler_zir_lower_TypeIn(program, owner, &(field.type[0]), span, 0);
         }
         status = compiler_services_NextField(record, &(cursor), &(field));
     }
-    AssemblyProgram* value_6 = program;
-    ZirSourceSpan value_7 = span;
-    String value_8 = StringLiteral("union has no such member");
-    int32_t value_9 = 0;
+    AssemblyProgram* value_12 = program;
+    ZirSourceSpan value_13 = span;
+    String value_14 = StringLiteral("union has no such member");
+    int32_t value_15 = 0;
     {
-        AssemblyProgram* value_11 = value_6;
-        ZirSourceSpan value_12 = value_7;
-        String value_13 = value_8;
-        if (value_11->failed == 0) {
-            compiler_zir_lower_SayTarget(value_12, StringLiteral("assembly.lower"), value_13);
+        AssemblyProgram* value_17 = value_12;
+        ZirSourceSpan value_18 = value_13;
+        String value_19 = value_14;
+        if (value_17->failed == 0) {
+            compiler_zir_lower_SayTarget(value_18, StringLiteral("assembly.lower"), value_19);
         }
-        int32_t* value_14 = &(value_11->failed);
-        (*value_14) = 1;
-        value_9 = -1;
+        int32_t* value_20 = &(value_17->failed);
+        (*value_20) = 1;
+        value_15 = -1;
     }
-    return value_9;
+    return value_15;
 }
 
 static int32_t
@@ -34861,6 +35236,10 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
                         value_46 = 0;
                         goto value_47;
                     }
+                    if (compiler_zir_lower_HoldsUnionStorage(value_48, value_49, 0)) {
+                        value_46 = 1;
+                        goto value_47;
+                    }
                     int64_t value_56 = 1LL;
                     int64_t value_57 = compiler_zir_lower_LayoutSize(value_48, value_49, &(value_56), 0);
                     int32_t value_58 = 0;
@@ -35163,7 +35542,7 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
                 if (!StringEqual(compiler_ir_CText(&(statement->assignment_op[0])), StringLiteral("="))) {
                     uint8_t operator_text[4] = {0};
                     zir_foreign_compiler_zir_lower__memcpy((void*)(&(operator_text)), (void*)(&(statement->assignment_op[0])), (4) * (sizeof(uint8_t)));
-                    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(operator_text[0]));
+                    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(&(operator_text[0]));
                     if (length != 0) {
                         uint8_t* value_175 = &(operator_text[(length - 1)]);
                         (*value_175) = 0;
@@ -35250,7 +35629,7 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
             if (value_210 && !StringEqual(compiler_ir_CText(&(statement->assignment_op[0])), StringLiteral("="))) {
                 uint8_t operator_text[4] = {0};
                 zir_foreign_compiler_zir_lower__memcpy((void*)(&(operator_text)), (void*)(&(statement->assignment_op[0])), (4) * (sizeof(uint8_t)));
-                size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(&(operator_text[0]));
+                size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(&(operator_text[0]));
                 if (length != 0) {
                     uint8_t* value_211 = &(operator_text[(length - 1)]);
                     (*value_211) = 0;
@@ -36045,7 +36424,7 @@ compiler_zir_lower_LocalAssembly(AssemblyProgram* program, AssemblyFunction* fun
     int32_t symbol = program->functions.count;
     uint8_t name[32] = {0};
     uint8_t* value_47 = compiler_services_Keep(StringLiteral("$asm.%d"));
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (32) * (sizeof(uint8_t)), value_47, symbol);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(&(name[0]), (32) * (sizeof(uint8_t)), value_47, symbol);
     int32_t* value_48 = &(gate->result.module);
     (*value_48) = function->result.module;
     String* value_49 = &(gate->result.name);
@@ -36585,7 +36964,7 @@ compiler_zir_lower_Function(AssemblyProgram* program, ZirModule* module, ZirFunc
         }
         ZirParameter* last = value_43;
         uint8_t* value_48 = last->text;
-        uint8_t* value_49 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_48(value_48, compiler_services_Keep(StringLiteral("..any")));
+        uint8_t* value_49 = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_48, compiler_services_Keep(StringLiteral("..any")));
         if (value_49 != ((void *)0)) {
             bool* value_50 = &(function->result.variadic);
             (*value_50) = true;
@@ -36874,7 +37253,7 @@ compiler_zir_lower_HostFunction(AssemblyProgram* program, ZirModule* module, uin
         chosen = &(import->extern_symbol[0]);
     }
     void* value_67 = (void*)(chosen);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(signature->extern_symbol)), value_67, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(chosen) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(signature->extern_symbol)), value_67, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(chosen) + (size_t)(1LL));
     const char ** value_68 = &(signature->args_text);
     uint8_t* value_69 = compiler_services_KeepParameters(compiler_zir_lower_Owned(&(import->args[0])));
     (*value_68) = (const char *)(value_69);
@@ -37206,9 +37585,9 @@ compiler_zir_lower_CommandHost(AssemblyProgram* program, ZirModule* module, ZirS
         return -1;
     }
     void* value_42 = (void*)(name);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->name)), value_42, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(name) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->name)), value_42, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(name) + (size_t)(1LL));
     void* value_43 = (void*)(spelling);
-    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->return_type)), value_43, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling) + (size_t)(1LL));
+    zir_foreign_compiler_zir_lower__memcpy((void*)(&(source->return_type)), value_43, zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(spelling) + (size_t)(1LL));
     const char ** value_44 = &(source->args_text);
     uint8_t* value_45 = compiler_services_KeepParameters(compiler_zir_lower_Owned(compiler_zir_lower_Text(program, args)));
     (*value_44) = (const char *)(value_45);
@@ -37850,7 +38229,7 @@ compiler_zir_lower_ExportProcedureValue(AssemblyProgram* program, ZirSourceSpan 
 {
     uint8_t message[512] = {0};
     String value_0 = StringLiteral("exported procedure %s cannot cross the host boundary: its %s %s holds a procedure value, which a host can neither receive nor pass in");
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(message[0]), 512, compiler_services_Keep(value_0), export, place, spelling);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(&(message[0]), 512, compiler_services_Keep(value_0), export, place, spelling);
     AssemblyProgram* value_1 = program;
     ZirSourceSpan value_2 = span;
     String value_3 = compiler_ir_CText(&(message[0]));
@@ -38031,7 +38410,7 @@ compiler_zir_lower_BuildDispatch(AssemblyProgram* program, AssemblyExportRoot* r
             }
             ZirParameter* parameter = value_62;
             uint8_t* value_67 = compiler_services_Keep(StringLiteral("arg_%d_%d"));
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (48) * (sizeof(uint8_t)), value_67, ordinal, index);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_67, ordinal, index);
             int32_t type = ((int32_t *)(signature.parameters).data)[index];
             if (compiler_zir_lower_HoldsProcedure(program, type, 0)) {
                 AssemblyProgram* value_68 = program;
@@ -38114,7 +38493,7 @@ compiler_zir_lower_BuildDispatch(AssemblyProgram* program, AssemblyExportRoot* r
         }
         int32_t value = compiler_zir_lower_Emit(program, entry, (LirOp)(36), signature.result, arguments, parameters->count, called, export_span);
         uint8_t* value_108 = compiler_services_Keep(StringLiteral("result_%d"));
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_43(&(name[0]), (48) * (sizeof(uint8_t)), value_108, ordinal);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_108, ordinal);
         uint8_t* value_109 = (void *)0;
         if (signature.result != 0) {
             value_109 = &(root.function->return_type[0]);
@@ -38264,6 +38643,10 @@ compiler_zir_lower_LowerBody(AssemblyProgram* program, AssemblyFunction* builder
                 LirTypeKind value_14 = (LirTypeKind)(value_10->kind);
                 if (value_14 != ((LirTypeKind)(6)) && value_14 != ((LirTypeKind)(7))) {
                     value_5 = 0;
+                    goto value_6;
+                }
+                if (compiler_zir_lower_HoldsUnionStorage(value_7, value_8, 0)) {
+                    value_5 = 1;
                     goto value_6;
                 }
                 int64_t value_15 = 1LL;
@@ -38803,7 +39186,7 @@ compiler_zir_lower_PutNewline(InterfaceText* text)
 static void
 compiler_zir_lower_InterfacePut(InterfaceText* text, uint8_t* part)
 {
-    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(part);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(part);
     if (text->failed != 0) {
         return;
     }
@@ -38865,7 +39248,7 @@ compiler_zir_lower_InterfaceReject(InterfaceText* text, uint8_t* spelling)
     }
     int32_t* value_0 = &(text->failed);
     (*value_0) = 1;
-    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling);
+    size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(spelling);
     if (length > (size_t)(127LL)) {
         length = (size_t)(127LL);
     }
@@ -38924,7 +39307,7 @@ compiler_zir_lower_InterfaceTypeName(AssemblyProgram* program, ZirModule* module
         (*value_2) = 0;
     } else if ((int64_t)(spelled).length > 0LL && (uint8_t)spelled.data[0] == 42) {
         prefix = compiler_services_Keep(StringLiteral("*"));
-        size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(spelling);
+        size_t length = zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(spelling);
         if (length >= (size_t)(128LL)) {
             return spelling;
         }
@@ -39637,16 +40020,16 @@ compiler_zir_lower_PrintString(void* output, String value)
     TextParts* parts = (TextParts*)(&(value));
     uint8_t* bytes = parts->data;
     size_t count = parts->length;
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(34, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(34, output);
     size_t index = 0;
     while (index < count) {
         uint8_t byte = bytes[index];
         if (byte == 34 || byte == 92) {
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(92, output);
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49((int32_t)(byte), output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(92, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((int32_t)(byte), output);
         } else if (byte < 32 || byte >= 127) {
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(92, output);
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(120, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(92, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(120, output);
             int32_t wide = (int32_t)(byte);
             int32_t value_0 = wide / 16;
             int32_t value_1 = 0;
@@ -39659,7 +40042,7 @@ compiler_zir_lower_PrintString(void* output, String value)
                 value_1 = (int32_t)(87u + (uint32_t)value_3);
             value_2: ;
             }
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(value_1, output);
             int32_t value_4 = wide % 16;
             int32_t value_5 = 0;
             {
@@ -39671,13 +40054,13 @@ compiler_zir_lower_PrintString(void* output, String value)
                 value_5 = (int32_t)(87u + (uint32_t)value_7);
             value_6: ;
             }
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_5, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(value_5, output);
         } else {
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49((int32_t)(byte), output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((int32_t)(byte), output);
         }
         index = index + 1;
     }
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(34, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(34, output);
 }
 
 static int32_t
@@ -39704,7 +40087,7 @@ compiler_zir_lower_PrintHexByte(void* output, uint8_t value)
         value_1 = (int32_t)(87u + (uint32_t)value_3);
     value_2: ;
     }
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(value_1, output);
     int32_t value_4 = wide % 16;
     int32_t value_5 = 0;
     {
@@ -39716,13 +40099,13 @@ compiler_zir_lower_PrintHexByte(void* output, uint8_t value)
         value_5 = (int32_t)(87u + (uint32_t)value_7);
     value_6: ;
     }
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_5, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(value_5, output);
 }
 
 static void
 compiler_zir_lower_PrintText(void* output, uint8_t* text)
 {
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(text), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(text), output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51((void*)(text), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(text), output);
 }
 
 static void
@@ -39730,7 +40113,7 @@ compiler_zir_lower_PrintSigned(void* output, int64_t value)
 {
     uint8_t buffer[24] = {0};
     uint8_t* digits = compiler_zir_lower_NumberBytes(&(buffer[0]), value);
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(digits), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_40(digits), output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51((void*)(digits), (size_t)(1LL), zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_41(digits), output);
 }
 
 static void
@@ -39750,7 +40133,7 @@ compiler_zir_lower_PrintHex64(void* output, uint64_t value)
             value_1 = (int32_t)(87u + (uint32_t)value_3);
         value_2: ;
         }
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(value_1, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(value_1, output);
         shift = (int32_t)((uint32_t)shift - 4u);
     }
 }
@@ -39769,7 +40152,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_2 = output;
         compiler_zir_lower_PrintText(value_2, compiler_services_Keep(StringLiteral(" checks")));
     }
-    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
     int64_t index = 0LL;
     while (true) {
         int64_t value_3 = (int64_t)(view->modules).length;
@@ -39777,9 +40160,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_4 = output;
         compiler_zir_lower_PrintText(value_4, compiler_services_Keep(StringLiteral("module m")));
         compiler_zir_lower_PrintSigned(output, index);
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(32, output);
         compiler_zir_lower_PrintString(output, ((String *)(view->modules).data)[index]);
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39789,9 +40172,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_6 = output;
         compiler_zir_lower_PrintText(value_6, compiler_services_Keep(StringLiteral("source s")));
         compiler_zir_lower_PrintSigned(output, index);
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(32, output);
         compiler_zir_lower_PrintString(output, ((String *)(view->sources).data)[index]);
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39843,9 +40226,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_18 = (int64_t)(ty->fields).length;
             if (!(field < value_18)) { break; }
             if (field > 0LL) {
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
             }
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(ty->fields).data)[field]));
             field = (int64_t)((uint64_t)field + UINT64_C(1));
         }
@@ -39856,9 +40239,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_20 = (int64_t)(ty->parameters).length;
             if (!(parameter < value_20)) { break; }
             if (parameter > 0LL) {
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
             }
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(ty->parameters).data)[parameter]));
             parameter = (int64_t)((uint64_t)parameter + UINT64_C(1));
         }
@@ -39889,7 +40272,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
             compiler_zir_lower_PrintHexByte(output, ((uint8_t *)(constant->bytes).data)[offset]);
             offset = (int64_t)((uint64_t)offset + UINT64_C(1));
         }
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39919,7 +40302,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_34 = output;
         compiler_zir_lower_PrintText(value_34, compiler_services_Keep(StringLiteral(" name=")));
         compiler_zir_lower_PrintString(output, global->name);
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     index = 0LL;
@@ -39954,7 +40337,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
         void* value_44 = output;
         compiler_zir_lower_PrintText(value_44, compiler_services_Keep(StringLiteral(" parent=o")));
         compiler_zir_lower_PrintSigned(output, (int64_t)(origin->parent));
-        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
         index = (int64_t)((uint64_t)index + UINT64_C(1));
     }
     int64_t function = 0LL;
@@ -40012,9 +40395,9 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_58 = (int64_t)(body->parameters).length;
             if (!(parameter < value_58)) { break; }
             if (parameter > 0LL) {
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
             }
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(116, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(116, output);
             compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(body->parameters).data)[parameter]));
             parameter = (int64_t)((uint64_t)parameter + UINT64_C(1));
         }
@@ -40025,7 +40408,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
             int64_t value_60 = (int64_t)(body->values).length;
             if (!(value < value_60)) { break; }
             if (value > 0LL) {
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
             }
             void* value_61 = output;
             compiler_zir_lower_PrintText(value_61, compiler_services_Keep(StringLiteral("v")));
@@ -40091,10 +40474,10 @@ AssemblyPrintLir(LirProgram* view, void* output)
                         LirAssemblyOperand operand = ((LirAssemblyOperand *)(loop_view_227).data)[loop_index_227];
                         int64_t value_77 = loop_index_227;
                         if (value_77 != 0LL) {
-                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
                         }
                         compiler_zir_lower_PrintString(output, operand.alias);
-                        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(58, output);
+                        zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(58, output);
                         compiler_zir_lower_PrintString(output, operand.constraint);
                         loop_cursor_227 = (int64_t)((uint64_t)loop_cursor_227 + UINT64_C(1));
                     }
@@ -40102,7 +40485,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 void* value_78 = output;
                 compiler_zir_lower_PrintText(value_78, compiler_services_Keep(StringLiteral(") template=")));
                 compiler_zir_lower_PrintString(output, variant.template);
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
                 loop_cursor_202 = (int64_t)((uint64_t)loop_cursor_202 + UINT64_C(1));
             }
         }
@@ -40114,14 +40497,14 @@ AssemblyPrintLir(LirProgram* view, void* output)
             void* value_80 = output;
             compiler_zir_lower_PrintText(value_80, compiler_services_Keep(StringLiteral("  b")));
             compiler_zir_lower_PrintSigned(output, block);
-            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(40, output);
+            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(40, output);
             int64_t block_parameter = 0LL;
             while (true) {
                 int64_t value_81 = (int64_t)(bp->parameters).length;
                 if (!(block_parameter < value_81)) { break; }
                 if (block_parameter > 0LL) {
-                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
-                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(32, output);
                 }
                 int32_t held_parameter = ((int32_t *)(bp->parameters).data)[block_parameter];
                 void* value_82 = output;
@@ -40142,7 +40525,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 void* value_86 = output;
                 compiler_zir_lower_PrintText(value_86, compiler_services_Keep(StringLiteral("    i")));
                 compiler_zir_lower_PrintSigned(output, instruction);
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(32, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(32, output);
                 if (ip->result >= 0) {
                     void* value_87 = output;
                     compiler_zir_lower_PrintText(value_87, compiler_services_Keep(StringLiteral("v")));
@@ -40155,7 +40538,7 @@ AssemblyPrintLir(LirProgram* view, void* output)
                 }
                 String opname = compiler_lowered_ir_LirOpName((LirOp)(ip->op));
                 TextParts* op_parts = (TextParts*)(&(opname));
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50((void*)(op_parts->data), (size_t)(1LL), (size_t)(op_parts->length), output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51((void*)(op_parts->data), (size_t)(1LL), (size_t)(op_parts->length), output);
                 int64_t operand = 0LL;
                 while (true) {
                     int64_t value_90 = (int64_t)(ip->operands).length;
@@ -40184,20 +40567,20 @@ AssemblyPrintLir(LirProgram* view, void* output)
                     void* value_96 = output;
                     compiler_zir_lower_PrintText(value_96, compiler_services_Keep(StringLiteral(" -> b")));
                     compiler_zir_lower_PrintSigned(output, (int64_t)(held_edge->block));
-                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(40, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(40, output);
                     int64_t argument = 0LL;
                     while (true) {
                         int64_t value_97 = (int64_t)(held_edge->arguments).length;
                         if (!(argument < value_97)) { break; }
                         if (argument > 0LL) {
-                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(44, output);
+                            zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(44, output);
                         }
                         void* value_98 = output;
                         compiler_zir_lower_PrintText(value_98, compiler_services_Keep(StringLiteral("v")));
                         compiler_zir_lower_PrintSigned(output, (int64_t)(((int32_t *)(held_edge->arguments).data)[argument]));
                         argument = (int64_t)((uint64_t)argument + UINT64_C(1));
                     }
-                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(41, output);
+                    zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(41, output);
                     edge = (int64_t)((uint64_t)edge + UINT64_C(1));
                 }
                 void* value_99 = output;
@@ -40210,14 +40593,14 @@ AssemblyPrintLir(LirProgram* view, void* output)
                     void* value_101 = output;
                     compiler_zir_lower_PrintText(value_101, compiler_services_Keep(StringLiteral(" checked")));
                 }
-                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_49(10, output);
+                zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_50(10, output);
                 instruction = (int64_t)((uint64_t)instruction + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
         }
         function = (int64_t)((uint64_t)function + UINT64_C(1));
     }
-    if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_51(output) == 0) {
+    if (zir_encoded_foreign_0fe5ce4064831140____ziran_foreign_52(output) == 0) {
         return 1;
     }
     return 0;

@@ -113,24 +113,52 @@ CReadsState :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
+CStateEffect :: (c: *CTranslation, node: s32) -> bool {
+    if CNumericHelperCall(c, node, c.float_to_int_helper) || CNumericHelperCall(c, node, c.signed_bits_helper) {
+        argument := CNext(c, CChild(c, node))
+        while argument >= 0 {
+            if CStateEffect(c, argument) { return true }
+            argument = CNext(c, argument)
+        }
+        return false
+    }
+    kind := CNodeKind(c, node)
+    if kind == "UnaryExprOrTypeTraitExpr" { return false }
+    if kind == "CallExpr" { return CEffect(c, node) }
+    op := CField(c, node, "opcode")
+    if kind == "CompoundAssignOperator" || op == "++" || op == "--" || op == "=" { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CStateEffect(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
 CUnsequenced :: (c: *CTranslation, left: s32, right: s32) -> bool {
     left_effect := CEffect(c, left)
     right_effect := CEffect(c, right)
+    left_state := left_effect && CStateEffect(c, left)
+    right_state := right_effect && CStateEffect(c, right)
+    if !left_state && !right_state { return false }
     return (left_effect && (right_effect || CReadsState(c, right))) || (right_effect && CReadsState(c, left))
 }
 
 CArgumentsOrdered :: (c: *CTranslation, first: s32, name: string, code: string = "c2zi.call.evaluation-order") -> bool {
     effect := false
+    state := false
     reads := false
     argument := first
     while argument >= 0 {
         next_effect := CEffect(c, argument)
+        next_state := next_effect && CStateEffect(c, argument)
         next_reads := CReadsState(c, argument)
-        if (effect && (next_effect || next_reads)) || (reads && next_effect) {
+        if (state || next_state) && ((effect && (next_effect || next_reads)) || (reads && next_effect)) {
             CFail(c, argument, code, name)
             return false
         }
         effect = effect || next_effect
+        state = state || next_state
         reads = reads || next_reads
         argument = CNext(c, argument)
     }

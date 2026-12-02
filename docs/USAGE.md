@@ -2198,9 +2198,17 @@ A complete `struct` from a system header that the unit names, such as
 A `memcpy`, `memmove` or `memset` whose constant length covers a whole local,
 or a whole field of a record local, initializes it. Record locals are tracked
 per field: element writes to array fields, reads of a union through another
-member of equal size, and writes and reads through a pointer to the record or
-one of its array fields held in a local or in another local's field count
-when that pointer is never reassigned, copied or passed on.
+member of equal size or through constant-index elements of an array member
+inside the bytes already written, and writes and reads through a pointer to the
+record or one of its array fields held in a local or in another local's field
+count when that pointer is never reassigned, copied or passed on.
+Union reads and writes also count through nested record members and
+constant-index array elements, by byte range. A scalar local used only as `&x`
+needs no initialization when the function never dereferences a pointer to its
+type and no pointer that can reach it is cast, passed to a call, returned or
+stored outside locals. A `for (int i = 0; i < N; i++)` loop that assigns `a[i]`
+without reading `a` initializes an `N`-element array local, and a loop that
+never names a record local leaves its tracked fields as they were.
 `sizeof` on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,
@@ -2465,10 +2473,15 @@ a C foreign symbol or host capability implemented by a matching Ziran
 `#program_export` in the input graph binds directly to that implementation in Go. Its checked
 parameter and result types must match; no cgo adapter is needed for that call.
 
-Go unions support scalars, pointers and `#c_call` procedure fields, preserving
-native overlap, alignment and value copies. Pointer union storage is unscanned:
-keep Go allocations alive separately for the entire use of a stored pointer,
-and follow cgo's ownership rules when passing the union to native code.
+Go unions support scalars, pointers, `#c_call` procedures, fixed arrays and
+records of these as fields, preserving native overlap, alignment and value
+copies. Pointer union storage is unscanned: keep Go allocations alive
+separately for the entire use of a stored pointer, and follow cgo's ownership
+rules when passing the union to native code.
+
+Portable `.zx` unions accept the same fields except `#c_call` procedures. A
+union of scalar fields keeps its single-integer layout; any other union is
+byte storage with the size and alignment of its largest member.
 
 Go supports native `#c_call` procedure values through cgo trampolines. A
 noncapturing Ziran procedure can be assigned to a callback, stored in a

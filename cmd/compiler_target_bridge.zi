@@ -107,13 +107,13 @@ CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 {
                 return 0
             }
             if record.is_union != 0 && record.is_record_template == 0 &&
-               (selected == "zx" || selected == "go") && UnionFieldsSupported(module, record, cast(s32)(selected == "go")) == 0 {
+               (selected == "zx" || selected == "go") && UnionFieldsSupported(module, record, 2) == 0 {
                 if selected == "zx" {
                     DiagnosticTarget(record.span, ParserCString("zx.union"), target, ParserCString("unions.scalar"),
-                                     ParserCString("portable unions support scalar fields only: %s"), name)
+                                     ParserCString("portable unions support scalar, pointer, fixed-array and record fields only: %s"), name)
                 } else {
                     DiagnosticTarget(record.span, ParserCString("zir_go.union"), target, ParserCString("unions.scalar"),
-                                     ParserCString("Go unions support scalar, pointer and C procedure fields only: %s"), name)
+                                     ParserCString("Go unions support scalar, pointer, C procedure, fixed-array and record fields only: %s"), name)
                 }
                 return 0
             }

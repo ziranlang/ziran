@@ -418,6 +418,7 @@ static RecordFields* compiler_frontend_ir_fields_of(CompilerThread* thread, ZirT
 static ZirTypeField* compiler_frontend_ir_next_field_persistent(CompilerThread* thread, ZirType* record, size_t* cursor, int32_t* status) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_TypeFindField_persistent(CompilerThread* thread, ZirType* record, uint8_t* name, ZirTypeField* field) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_frontend_ir_TypeHasOnlyPrimitiveFields_persistent(CompilerThread* thread, ZirType* record) ZIRAN_MAYBE_UNUSED;
+static bool compiler_frontend_ir_UnionStorageField(ZirModule* module, uint8_t* type, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static String compiler_frontend_ir_type_info_kind(ZirType* record, String spelling) ZIRAN_MAYBE_UNUSED;
 static ZirExprKind compiler_frontend_ir_type_info_text(String text, uint8_t* output, size_t capacity) ZIRAN_MAYBE_UNUSED;
 static EnumSnapshots* compiler_frontend_ir_context_enums(void) ZIRAN_MAYBE_UNUSED;
@@ -7506,6 +7507,56 @@ ScalarByteWidth(uint8_t* type)
     return (size_t)(value_3);
 }
 
+static bool
+compiler_frontend_ir_UnionStorageField(ZirModule* module, uint8_t* type, int32_t depth)
+{
+    if (depth > 16 || type == ((void *)0)) {
+        return false;
+    }
+    ZirType* named = FindType(module, type, (void *)0);
+    uint8_t* value_0 = (void *)0;
+    if (named != ((void *)0) && named->is_enum != 0) {
+        value_0 = (uint8_t*)(&(named->enum_backing));
+    } else {
+        value_0 = type;
+    }
+    uint8_t* backing = value_0;
+    bool value_1 = backing[0] == 42;
+    if (value_1 || ScalarByteWidth(backing) != (size_t)(0LL)) {
+        return true;
+    }
+    if (named != ((void *)0) && named->is_procedure_type != 0 && named->is_c_call != 0) {
+        return true;
+    }
+    if (backing[0] == 91 && backing[1] != 93) {
+        uint8_t* element = zir_encoded_foreign_c9f352eed87788d1____ziran_foreign_53(backing, 93);
+        bool value_2 = element != ((void *)0);
+        return value_2 && compiler_frontend_ir_UnionStorageField(module, (uint8_t*)(((size_t)(element) + 1)), (int32_t)((uint32_t)depth + 1u));
+    }
+    bool value_3 = named == ((void *)0);
+    bool value_4 = value_3;
+    if (!value_4) {
+        uint8_t* value_5 = backing;
+        bool value_6 = zir_foreign_compiler_frontend_ir__strcmp(value_5, compiler_parse_types_ParserCString(StringLiteral("string"))) == 0;
+        value_4 = value_6;
+    }
+    bool value_7 = value_4 || named->is_union != 0 || named->is_enum != 0 || named->is_procedure_type != 0 || named->is_extern != 0;
+    if (value_7 || named->is_owned_vec != 0 || named->is_record_template != 0) {
+        return false;
+    }
+    size_t cursor = 0;
+    ZirTypeField field = {0};
+    int32_t status = TypeNextField(named, &(cursor), &(field));
+    while (status == 1) {
+        bool value_8 = compiler_frontend_ir_UnionStorageField(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u));
+        if (!value_8) {
+            return false;
+        }
+        status = TypeNextField(named, &(cursor), &(field));
+    }
+    return status == 0;
+}
+
 int32_t
 UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native)
 {
@@ -7542,15 +7593,19 @@ UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native)
         if (native != 0 && (backing[0] == 42 || (enumeration != ((void *)0) && enumeration->is_procedure_type != 0 && enumeration->is_c_call != 0))) {
             continue;
         }
+        bool value_8 = native == 2;
+        if (value_8 && compiler_frontend_ir_UnionStorageField(module, (uint8_t*)(&(field.type)), 0)) {
+            continue;
+        }
         if (ScalarByteWidth(backing) == (size_t)(0LL)) {
             return 0;
         }
     }
-    int32_t value_8 = 0;
+    int32_t value_9 = 0;
     if (status == 0) {
-        value_8 = 1;
+        value_9 = 1;
     }
-    return value_8;
+    return value_9;
 }
 
 int32_t

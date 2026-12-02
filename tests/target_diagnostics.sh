@@ -26,10 +26,9 @@ cat > "$work/c_callback.zi" <<'ZI'
 Callback :: #type (value: s32) -> s32 #c_call;
 ZI
 cat > "$work/aggregate_union.zi" <<'ZI'
-Item :: struct { value: s64 }
-Payload :: union { item: Item; value: s64 }
+Payload :: union { text: string; value: s64 }
 #program_export
-Answer :: () -> s32 { payload: Payload; return cast(s32)payload.item.value }
+Answer :: () -> s32 { payload: Payload; return cast(s32)payload.value }
 ZI
 "$ziran" ir --root "$work" -o "$work/ir" "$work/plain.zi" \
     "$work/go_api.zi" "$work/go_type.zi" "$work/c_api.zi" \

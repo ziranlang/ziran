@@ -3145,6 +3145,45 @@ emit_go_c_preamble :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) {
     fputs(CStr("*/\nimport \"C\"\n\n"), out)
 }
 
+go_union_member_layout :: (ctx: *GoLowerState, m: *IR.ZirModule, type: *u8, depth: s32) -> (size: usize, alignment: usize) {
+    if depth > 16 { return 0, 0 }
+    enumeration := CFindType(m, type, null)
+    backing := ifx enumeration != null && enumeration.is_enum != 0 then *enumeration.enum_backing[0] else type
+    if backing[0] == #char "*" || enumeration != null && enumeration.is_procedure_type != 0 && enumeration.is_c_call != 0 {
+        return size_of(*void), size_of(*void)
+    }
+    width := scalar_byte_width(ctx, backing)
+    if width != 0 { return width, width }
+    if backing[0] == #char "[" {
+        close := strchr(backing, cast(s32)(#char "]"))
+        if close == null { return 0, 0 }
+        count: usize = 0
+        digit := cast(*u8)(cast(usize)backing + 1)
+        while digit[0] >= #char "0" && digit[0] <= #char "9" {
+            count = count * 10 + cast(usize)(digit[0] - #char "0")
+            digit = cast(*u8)(cast(usize)digit + 1)
+        }
+        if digit != close { return 0, 0 }
+        element, element_alignment := go_union_member_layout(ctx, m, cast(*u8)(cast(usize)close + 1), depth + 1)
+        if count == 0 || element == 0 { return 0, 0 }
+        return count * element, element_alignment
+    }
+    if enumeration == null || enumeration.is_union != 0 || enumeration.is_enum != 0 || enumeration.is_procedure_type != 0 ||
+        enumeration.is_extern != 0 || enumeration.is_owned_vec != 0 || enumeration.is_record_template != 0 { return 0, 0 }
+    offset: usize = 0
+    alignment: usize = 1
+    cursor: usize = 0
+    field: IR.ZirTypeField
+    while TypeNextField(enumeration, *cursor, *field) == 1 {
+        member, member_alignment := go_union_member_layout(ctx, m, *field.type[0], depth + 1)
+        if member == 0 { return 0, 0 }
+        offset = (offset + member_alignment - 1) / member_alignment * member_alignment + member
+        if member_alignment > alignment { alignment = member_alignment }
+    }
+    if offset == 0 { return 0, 0 }
+    return (offset + alignment - 1) / alignment * alignment, alignment
+}
+
 go_c_borrowed_pointer :: (ctx: *GoLowerState, source: *u8) -> bool {
     if source[0] != #char "*" || IR.CText(source) == "*void" { return false }
     pointee := cast(*u8)(cast(usize)source + 1)
@@ -4406,27 +4445,19 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                 alignment: usize = cast(usize)(1)
                                 while true {
                                     if !((TypeNextField(t, *(offset), *(field)) == 1)) { break }
-                                    backing: *u8 = *((field).type)[0]
-                                    enumeration: *IR.ZirType = CFindType(m, *((field).type)[0], cast(**IR.ZirModule)(null))
-                                    if ((enumeration != cast(*IR.ZirType)(null)) && ((enumeration).is_enum != 0)) {
-                                        backing = *((enumeration).enum_backing)[0]
-                                    }
-                                    width: usize = scalar_byte_width(ctx, backing)
-                                    if backing[0] == #char "*" ||
-                                        enumeration != null && enumeration.is_procedure_type != 0 && enumeration.is_c_call != 0 {
-                                        width = size_of(*void)
-                                    }
+                                    width, member_alignment := go_union_member_layout(ctx, m, *field.type[0], 0)
                                     if (width == cast(usize)(0)) {
-                                        Diagnostic((t).span, CStr("zir_go.union"), CStr("Go unions support scalar, pointer and C procedure fields only: %s"), *((field).name)[0])
+                                        Diagnostic((t).span, CStr("zir_go.union"), CStr("Go unions support scalar, pointer, C procedure, fixed-array and record fields only: %s"), *((field).name)[0])
                                         exit(1)
                                     }
                                     if (width > size) {
                                         size = width
                                     }
-                                    if (width > alignment) {
-                                        alignment = width
+                                    if (member_alignment > alignment) {
+                                        alignment = member_alignment
                                     }
                                 }
+                                size = (size + alignment - 1) / alignment * alignment
                                 if (size == cast(usize)(0)) {
                                     size = cast(usize)(1)
                                 }

@@ -215,61 +215,52 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                     }
                     bool value_9 = record->is_union != 0 && record->is_record_template == 0 && (StringEqual(selected, StringLiteral("zx")) || StringEqual(selected, StringLiteral("go")));
                     bool value_10 = value_9;
-                    bool value_11 = value_10;
-                    if (value_11) {
-                        int32_t value_12 = 0;
-                        if (StringEqual(selected, StringLiteral("go"))) {
-                            value_12 = 1;
-                        }
-                        bool value_13 = zir_foreign_compiler_target_bridge__UnionFieldsSupported(module, record, value_12) == 0;
-                        value_11 = value_13;
-                    }
-                    if (value_11) {
+                    if (value_10 && zir_foreign_compiler_target_bridge__UnionFieldsSupported(module, record, 2) == 0) {
                         if (StringEqual(selected, StringLiteral("zx"))) {
-                            ZirSourceSpan value_14 = record->span;
-                            uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("zx.union"));
-                            uint8_t* value_16 = target;
-                            uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("unions.scalar"));
-                            uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral("portable unions support scalar fields only: %s"));
-                            zir_foreign_compiler_target_bridge__DiagnosticTarget(value_14, value_15, value_16, value_17, value_18, name);
+                            ZirSourceSpan value_11 = record->span;
+                            uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral("zx.union"));
+                            uint8_t* value_13 = target;
+                            uint8_t* value_14 = compiler_parse_types_ParserCString(StringLiteral("unions.scalar"));
+                            uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("portable unions support scalar, pointer, fixed-array and record fields only: %s"));
+                            zir_foreign_compiler_target_bridge__DiagnosticTarget(value_11, value_12, value_13, value_14, value_15, name);
                         } else {
-                            ZirSourceSpan value_19 = record->span;
-                            uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("zir_go.union"));
-                            uint8_t* value_21 = target;
-                            uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral("unions.scalar"));
-                            uint8_t* value_23 = compiler_parse_types_ParserCString(StringLiteral("Go unions support scalar, pointer and C procedure fields only: %s"));
-                            zir_foreign_compiler_target_bridge__DiagnosticTarget(value_19, value_20, value_21, value_22, value_23, name);
+                            ZirSourceSpan value_16 = record->span;
+                            uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("zir_go.union"));
+                            uint8_t* value_18 = target;
+                            uint8_t* value_19 = compiler_parse_types_ParserCString(StringLiteral("unions.scalar"));
+                            uint8_t* value_20 = compiler_parse_types_ParserCString(StringLiteral("Go unions support scalar, pointer, C procedure, fixed-array and record fields only: %s"));
+                            zir_foreign_compiler_target_bridge__DiagnosticTarget(value_16, value_17, value_18, value_19, value_20, name);
                         }
                         return 0;
                     }
                     bool is_map = record->is_map != 0;
-                    String value_24 = compiler_ir_CText(&(record->foreign_target[0]));
-                    String required = compiler_type_ForeignTypeTarget(value_24, is_map);
+                    String value_21 = compiler_ir_CText(&(record->foreign_target[0]));
+                    String required = compiler_type_ForeignTypeTarget(value_21, is_map);
                     if ((int64_t)(required).length != 0LL && !StringEqual(required, selected)) {
-                        String value_25 = StringView(NULL, 0);
+                        String value_22 = StringView(NULL, 0);
                         if (is_map) {
-                            value_25 = StringLiteral("maps.go");
+                            value_22 = StringLiteral("maps.go");
                         } else {
-                            value_25 = StringLiteral("types.go");
+                            value_22 = StringLiteral("types.go");
                         }
-                        String capability = value_25;
-                        String value_26 = StringView(NULL, 0);
+                        String capability = value_22;
+                        String value_23 = StringView(NULL, 0);
                         if (is_map) {
-                            value_26 = StringLiteral("maps");
+                            value_23 = StringLiteral("maps");
                         } else {
-                            value_26 = StringLiteral("foreign Go types");
+                            value_23 = StringLiteral("foreign Go types");
                         }
-                        String feature = value_26;
-                        DiagnosticDetails value_27 = {0};
-                        value_27.target = target;
-                        uint8_t* value_28 = compiler_parse_types_ParserCString(capability);
-                        value_27.capability = value_28;
-                        DiagnosticDetails details = value_27;
-                        ZirSourceSpan value_29 = record->span;
-                        uint8_t* value_30 = compiler_parse_types_ParserCString(StringLiteral("check.record"));
-                        uint8_t* value_31 = compiler_parse_types_ParserCString(StringLiteral("%s require the Go target: %s"));
-                        uint8_t* value_32 = compiler_parse_types_ParserCString(feature);
-                        zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_29, value_30, &(details), value_31, value_32, name);
+                        String feature = value_23;
+                        DiagnosticDetails value_24 = {0};
+                        value_24.target = target;
+                        uint8_t* value_25 = compiler_parse_types_ParserCString(capability);
+                        value_24.capability = value_25;
+                        DiagnosticDetails details = value_24;
+                        ZirSourceSpan value_26 = record->span;
+                        uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("check.record"));
+                        uint8_t* value_28 = compiler_parse_types_ParserCString(StringLiteral("%s require the Go target: %s"));
+                        uint8_t* value_29 = compiler_parse_types_ParserCString(feature);
+                        zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_26, value_27, &(details), value_28, value_29, name);
                         return 0;
                     }
                     if (t == range_last_6) {
@@ -291,19 +282,19 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                         i = (int32_t)((uint32_t)i + 1u);
                         continue;
                     }
-                    String value_33 = StringView(NULL, 0);
+                    String value_30 = StringView(NULL, 0);
                     if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(2))) {
-                        value_33 = StringLiteral("go");
+                        value_30 = StringLiteral("go");
                     } else {
-                        String value_34 = StringView(NULL, 0);
+                        String value_31 = StringView(NULL, 0);
                         if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(1))) {
-                            value_34 = StringLiteral("host");
+                            value_31 = StringLiteral("host");
                         } else {
-                            value_34 = StringLiteral("c");
+                            value_31 = StringLiteral("c");
                         }
-                        value_33 = value_34;
+                        value_30 = value_31;
                     }
-                    String kind = value_33;
+                    String kind = value_30;
                     if (compiler_type_ForeignImportSupported(selected, kind)) {
                         if (i == range_last_32) {
                             break;
@@ -311,25 +302,25 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                         i = (int32_t)((uint32_t)i + 1u);
                         continue;
                     }
-                    String value_35 = StringView(NULL, 0);
+                    String value_32 = StringView(NULL, 0);
                     if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(2))) {
-                        value_35 = StringLiteral("ffi.go");
+                        value_32 = StringLiteral("ffi.go");
                     } else {
-                        value_35 = StringLiteral("ffi.c");
+                        value_32 = StringLiteral("ffi.c");
                     }
-                    String capability = value_35;
+                    String capability = value_32;
                     String message = StringLiteral("Go foreign imports require the Go target: %s");
                     if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(3))) {
                         message = StringLiteral("C foreign imports require a native target or a checked host binding: %s");
                     }
-                    DiagnosticDetails value_36 = {0};
-                    value_36.target = target;
-                    uint8_t* value_37 = compiler_parse_types_ParserCString(capability);
-                    value_36.capability = value_37;
-                    DiagnosticDetails details = value_36;
-                    ZirSourceSpan value_38 = binding->span;
-                    uint8_t* value_39 = compiler_parse_types_ParserCString(StringLiteral("check.foreign"));
-                    zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_38, value_39, &(details), compiler_parse_types_ParserCString(message), &(binding->name[0]));
+                    DiagnosticDetails value_33 = {0};
+                    value_33.target = target;
+                    uint8_t* value_34 = compiler_parse_types_ParserCString(capability);
+                    value_33.capability = value_34;
+                    DiagnosticDetails details = value_33;
+                    ZirSourceSpan value_35 = binding->span;
+                    uint8_t* value_36 = compiler_parse_types_ParserCString(StringLiteral("check.foreign"));
+                    zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_35, value_36, &(details), compiler_parse_types_ParserCString(message), &(binding->name[0]));
                     return 0;
                 }
             }
@@ -364,14 +355,14 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                                 i = (int32_t)((uint32_t)i + 1u);
                                 continue;
                             }
-                            DiagnosticDetails value_40 = {0};
-                            value_40.target = target;
-                            uint8_t* value_41 = compiler_parse_types_ParserCString(StringLiteral("gpu.device"));
-                            value_40.capability = value_41;
-                            DiagnosticDetails details = value_40;
-                            ZirSourceSpan value_42 = statement->span;
-                            uint8_t* value_43 = compiler_parse_types_ParserCString(StringLiteral("gpu.device"));
-                            zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_42, value_43, &(details), compiler_parse_types_ParserCString(StringLiteral("GPU regions have no device backend; CPU fallback is disabled")));
+                            DiagnosticDetails value_37 = {0};
+                            value_37.target = target;
+                            uint8_t* value_38 = compiler_parse_types_ParserCString(StringLiteral("gpu.device"));
+                            value_37.capability = value_38;
+                            DiagnosticDetails details = value_37;
+                            ZirSourceSpan value_39 = statement->span;
+                            uint8_t* value_40 = compiler_parse_types_ParserCString(StringLiteral("gpu.device"));
+                            zir_foreign_compiler_target_bridge__DiagnosticDetailed(value_39, value_40, &(details), compiler_parse_types_ParserCString(StringLiteral("GPU regions have no device backend; CPU fallback is disabled")));
                             return 0;
                         }
                     }

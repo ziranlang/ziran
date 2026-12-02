@@ -84,6 +84,7 @@ type lowerer struct {
 	closureValues        bool
 	preludeAliases       map[string]string
 	moduleLexicalCells   bool
+	declaredArray        *ast.Node
 	plainContext         bool
 	numericArrays        bool
 	asyncValues          bool
@@ -451,8 +452,13 @@ func (l *lowerer) writeLine(line emittedLine) {
 	for {
 		open := strings.IndexByte(line.text, 0)
 		if open < 0 {
-			l.text.WriteString(line.text)
-			l.text.WriteByte('\n')
+			for index, chunk := range wrapLongLine(line.text) {
+				if index > 0 {
+					l.output.Lines = append(l.output.Lines, line.span)
+				}
+				l.text.WriteString(chunk)
+				l.text.WriteByte('\n')
+			}
 			return
 		}
 		l.text.WriteString(line.text[:open])
@@ -606,7 +612,7 @@ func (l *lowerer) declaredName(node *ast.Node) string {
 	name := l.name(node)
 	if l.globals != "" {
 		switch name {
-		case "NativeRef", "NativePtr", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
+		case "NativeRef", "NativePtr", "NativeNullableRef", "NativeNullableProcedure", "NativeInput", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
 			return l.fail(node, "native.reserved_binding", "this identifier is reserved for a native TypeScript intrinsic")
 		}
 	}
@@ -711,6 +717,24 @@ func (l *lowerer) arrayLiteralAnnotation(node *ast.Node) *ast.Node {
 			node = parent
 		case ast.KindVariableDeclaration, ast.KindParameter, ast.KindArrowFunction:
 			return parent.Type()
+		case ast.KindPropertyAssignment:
+			if parent.Initializer() != node || parent.Parent == nil {
+				return nil
+			}
+			record := l.check.GetContextualType(parent.Parent, 0)
+			if record == nil || parent.Name().Kind != ast.KindIdentifier {
+				return nil
+			}
+			property := l.check.GetPropertyOfType(record, parent.Name().Text())
+			if property == nil {
+				return nil
+			}
+			for _, decl := range property.Declarations() {
+				if decl.Kind == ast.KindPropertySignature && decl.Type() != nil {
+					return decl.Type()
+				}
+			}
+			return nil
 		case ast.KindReturnStatement:
 			for scope := parent.Parent; scope != nil; scope = scope.Parent {
 				if ast.IsFunctionLike(scope) {
@@ -867,6 +891,21 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 				return "*" + l.typeNode(args[0])
 			case "NativeSlice":
 				return "[]" + l.typeNode(args[0])
+			case "NativeNullableRef":
+				if node.Parent == nil || (node.Parent.Kind != ast.KindParameter && !ast.IsFunctionLike(node.Parent)) || node.Parent.Type() != node {
+					return l.fail(node, "native.nullable_reference", "NativeNullableRef is a parameter or result type")
+				}
+				return "*" + l.typeNode(args[0])
+			case "NativeNullableProcedure":
+				if len(l.check.GetSignaturesOfType(l.check.GetTypeAtLocation(args[0]), checker.SignatureKindCall)) == 0 {
+					return l.fail(node, "native.nullable_procedure", "NativeNullableProcedure requires a procedure type")
+				}
+				return l.typeNode(args[0])
+			case "NativeInput":
+				if node.Parent == nil || node.Parent.Kind != ast.KindParameter || node.Parent.Type() != node {
+					return l.fail(node, "native.input_parameter", "NativeInput is only a parameter type")
+				}
+				return l.typeNode(args[0])
 			}
 		}
 		types := make([]string, len(args))
@@ -920,6 +959,9 @@ func publicSignature(node *ast.Node) bool {
 }
 
 func (l *lowerer) declaration(node *ast.Node) {
+	if l.wideEnumeration(node) {
+		return
+	}
 	if l.lowerContractDeclaration(node) {
 		return
 	}
@@ -1045,7 +1087,7 @@ func (l *lowerer) recordField(member *ast.Node) string {
 
 func (l *lowerer) record(node *ast.Node) {
 	decl := node.AsInterfaceDeclaration()
-	if decl.HeritageClauses != nil {
+	if decl.HeritageClauses != nil && !l.zeroInitializedHeritage(decl.HeritageClauses.Nodes) {
 		l.unsupported(node, "interface_heritage")
 		return
 	}
@@ -1089,4 +1131,168 @@ func (l *lowerer) flushClosurePending() {
 		}
 		l.writeLine(line)
 	}
+}
+
+func (l *lowerer) zeroInitializedHeritage(clauses []*ast.Node) bool {
+	if len(clauses) != 1 || clauses[0].AsHeritageClause().Token != ast.KindExtendsKeyword {
+		return false
+	}
+	types := clauses[0].AsHeritageClause().Types.Nodes
+	if len(types) != 1 || len(types[0].TypeArguments()) != 0 {
+		return false
+	}
+	var name *ast.Node
+	switch types[0].Kind {
+	case ast.KindTypeReference:
+		name = types[0].AsTypeReferenceNode().TypeName
+	case ast.KindExpressionWithTypeArguments:
+		name = types[0].AsExpressionWithTypeArguments().Expression
+	}
+	return name != nil && name.Kind == ast.KindIdentifier && name.Text() == "NativeZeroInitialized" && l.isNative(name)
+}
+
+const wrapLineBytes = 3000
+
+func wrapLongLine(text string) []string {
+	if strings.ContainsRune(text, '\n') {
+		return strings.Split(text, "\n")
+	}
+	if len(text) <= wrapLineBytes {
+		return []string{text}
+	}
+	var chunks []string
+	depth, start := 0, 0
+	quoted, escaped := false, false
+	for index := 0; index < len(text); index++ {
+		switch character := text[index]; {
+		case quoted && escaped:
+			escaped = false
+		case quoted && character == '\\':
+			escaped = true
+		case character == '"':
+			quoted = !quoted
+		case quoted:
+		case character == '(' || character == '[' || character == '{':
+			depth++
+		case character == ')' || character == ']' || character == '}':
+			depth--
+		case character == ',' && depth > 0 && index-start >= wrapLineBytes/2:
+			chunks = append(chunks, text[start:index+1])
+			start = index + 1
+			for start < len(text) && text[start] == ' ' {
+				start++
+			}
+		}
+	}
+	return append(chunks, text[start:])
+}
+
+func (l *lowerer) wideEnumeration(node *ast.Node) bool {
+	if l.globals == "" {
+		return false
+	}
+	if node.Kind == ast.KindTypeAliasDeclaration {
+		return l.wideEnumerationValue(node.Name().Text()) != nil && l.checkedWideEnumerationAlias(node)
+	}
+	if node.Kind != ast.KindVariableStatement {
+		return false
+	}
+	list := node.AsVariableStatement().DeclarationList
+	declarations := list.AsVariableDeclarationList().Declarations.Nodes
+	if list.Flags&ast.NodeFlagsConst == 0 || len(declarations) != 1 || declarations[0].Name().Kind != ast.KindIdentifier {
+		return false
+	}
+	members := wideEnumerationMembers(declarations[0])
+	if members == nil || l.wideEnumerationAlias(declarations[0].Name().Text()) == nil {
+		return false
+	}
+	l.line(node, l.declaredName(declarations[0].Name())+" :: enum s64 {")
+	for _, member := range members {
+		value := member.Initializer()
+		negative := ""
+		if value.Kind == ast.KindPrefixUnaryExpression {
+			negative = "-"
+			value = value.AsPrefixUnaryExpression().Operand
+		}
+		l.line(member, member.Name().Text()+" :: "+negative+jsnum.ParsePseudoBigInt(value.Text())+";")
+	}
+	l.line(node, "}")
+	return true
+}
+
+func wideEnumerationMembers(decl *ast.Node) []*ast.Node {
+	value := decl.Initializer()
+	if decl.Type() != nil || value == nil || value.Kind != ast.KindAsExpression {
+		return nil
+	}
+	cast := value.AsAsExpression()
+	if !ast.IsConstTypeReference(cast.Type) || cast.Expression.Kind != ast.KindObjectLiteralExpression {
+		return nil
+	}
+	members := cast.Expression.AsObjectLiteralExpression().Properties.Nodes
+	if len(members) == 0 {
+		return nil
+	}
+	for _, member := range members {
+		if member.Kind != ast.KindPropertyAssignment || member.Name().Kind != ast.KindIdentifier {
+			return nil
+		}
+		value := member.Initializer()
+		if value.Kind == ast.KindPrefixUnaryExpression && value.AsPrefixUnaryExpression().Operator == ast.KindMinusToken {
+			value = value.AsPrefixUnaryExpression().Operand
+		}
+		if value.Kind != ast.KindBigIntLiteral {
+			return nil
+		}
+	}
+	return members
+}
+
+func (l *lowerer) wideEnumerationValue(name string) *ast.Node {
+	for _, statement := range l.file.Statements.Nodes {
+		if statement.Kind != ast.KindVariableStatement {
+			continue
+		}
+		for _, decl := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
+			if decl.Name().Kind == ast.KindIdentifier && decl.Name().Text() == name && wideEnumerationMembers(decl) != nil {
+				return decl
+			}
+		}
+	}
+	return nil
+}
+
+func (l *lowerer) wideEnumerationAlias(name string) *ast.Node {
+	for _, statement := range l.file.Statements.Nodes {
+		if statement.Kind == ast.KindTypeAliasDeclaration && statement.Name().Text() == name && l.checkedWideEnumerationAlias(statement) {
+			return statement
+		}
+	}
+	return nil
+}
+
+func (l *lowerer) checkedWideEnumerationAlias(node *ast.Node) bool {
+	typ := node.Type()
+	if typ == nil || typ.Kind != ast.KindIndexedAccessType || len(node.TypeParameters()) != 0 {
+		return false
+	}
+	access := typ.AsIndexedAccessTypeNode()
+	object, index := access.ObjectType, access.IndexType
+	for object.Kind == ast.KindParenthesizedType {
+		object = object.Type()
+	}
+	if object.Kind != ast.KindTypeQuery || index.Kind != ast.KindTypeOperator {
+		return false
+	}
+	keyed := index.AsTypeOperatorNode()
+	if keyed.Operator != ast.KindKeyOfKeyword || keyed.Type.Kind != ast.KindTypeQuery {
+		return false
+	}
+	value := l.wideEnumerationValue(node.Name().Text())
+	if value == nil {
+		return false
+	}
+	expected := l.check.GetSymbolAtLocation(value.Name())
+	return expected != nil && l.check.GetSymbolAtLocation(object.AsTypeQueryNode().ExprName) == expected &&
+		l.check.GetSymbolAtLocation(keyed.Type.AsTypeQueryNode().ExprName) == expected
 }

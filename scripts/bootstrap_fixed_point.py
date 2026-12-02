@@ -277,6 +277,7 @@ def atomic_update(entries, stage_root, seed_root):
     pending = os.path.abspath(seed_root) + ".next"
     shutil.rmtree(pending, ignore_errors=True)
     os.makedirs(pending)
+    changed = set()
     try:
         for entry in entries:
             target = entry.directory(pending)
@@ -288,28 +289,36 @@ def atomic_update(entries, stage_root, seed_root):
                     raise FixedPointError(f"update stage is missing {entry.name}/{file}")
                 with open(origin, "rb") as handle:
                     data = handle.read()
+                published = os.path.join(entry.directory(seed_root), file)
+                if os.path.isfile(published) and not os.path.islink(published):
+                    with open(published, "rb") as handle:
+                        if handle.read() == data:
+                            continue
                 destination = os.path.join(target, file)
                 with open(destination, "wb") as handle:
                     handle.write(data)
                     handle.flush()
                     os.fsync(handle.fileno())
+                changed.add(destination)
         for directory in _seed_directories(entries, seed_root):
             os.makedirs(directory, exist_ok=True)
-            os.fsync(_open_directory(directory))
+            _fsync_directory(directory)
         seed_root_absolute = os.path.abspath(seed_root)
         for entry in entries:
             source = entry.directory(pending)
             target = entry.directory(seed_root)
             os.makedirs(target, exist_ok=True)
             for file in entry.files:
-                os.replace(os.path.join(source, file), os.path.join(target, file))
+                origin = os.path.join(source, file)
+                if origin in changed:
+                    os.replace(origin, os.path.join(target, file))
             for file in sorted(os.listdir(target)):
                 if file in entry.files or file in IGNORED_SEED_FILES:
                     continue
                 if file.endswith((".c", ".h")):
                     os.unlink(os.path.join(target, file))
-            os.fsync(_open_directory(target))
-        os.fsync(_open_directory(seed_root_absolute))
+            _fsync_directory(target)
+        _fsync_directory(seed_root_absolute)
     finally:
         shutil.rmtree(pending, ignore_errors=True)
     return pending
@@ -324,8 +333,12 @@ def _seed_directories(entries, seed_root):
     return directories
 
 
-def _open_directory(path):
-    return os.open(path, os.O_RDONLY)
+def _fsync_directory(path):
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _environment():

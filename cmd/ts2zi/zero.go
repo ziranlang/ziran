@@ -59,7 +59,7 @@ func (l *lowerer) hasNativeZero(t *checker.Type, visiting map[*checker.Type]bool
 	if t.Flags()&(checker.TypeFlagsNumber|checker.TypeFlagsBigInt|checker.TypeFlagsBoolean|checker.TypeFlagsString) != 0 {
 		return true
 	}
-	if t.IsUnion() && l.nativePointerType(t) {
+	if t.IsUnion() && (l.nullableStorage(t) || zeroLiteralUnion(t)) {
 		return true
 	}
 	visiting[t] = true
@@ -119,4 +119,24 @@ func (l *lowerer) nativeStorageBrand(property *ast.Symbol) string {
 		}
 	}
 	return ""
+}
+
+func zeroLiteralUnion(t *checker.Type) bool {
+	zero := false
+	for _, member := range t.Types() {
+		switch {
+		case member.IsNumberLiteral():
+			zero = zero || member.AsLiteralType().Value() == jsnum.Number(0)
+		case member.IsBigIntLiteral():
+			zero = zero || member.AsLiteralType().Value().(jsnum.PseudoBigInt).String() == "0"
+		default:
+			return false
+		}
+	}
+	return zero
+}
+
+func (l *lowerer) nativeZeroCall(value *ast.Node) bool {
+	return value != nil && value.Kind == ast.KindCallExpression && l.contractName(value.Expression()) == "nativeZero" &&
+		len(value.Arguments()) == 0
 }

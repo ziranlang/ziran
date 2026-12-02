@@ -270,7 +270,7 @@ import { Option as Maybe } from "std/option";
 import * as OptionNamespace from "std/option";
 import { Owned, Scoped } from "std/callable";
 import { Text, TextCopy } from "std/vec";
-import {nativeZero} from "ziran:contracts";
+import {nativePtrCast, nativeZero} from "ziran:contracts";
 interface Props { value: number; other?: number; }
 interface PartsProps { children: [string, string, string, string, string]; }
 interface EmptyProps {}
@@ -426,7 +426,7 @@ export function main(): s32 {
     if (Domain.CompositionValue() !== snapshot.value || Domain.Starts() !== s32(1)) { return s32(44); }
     nativeSet(nativeRef(GlobalState.model), snapshot);
     GlobalState.models[s32(0)] = GlobalState.model;
-    nativeSet(nativeRef(GlobalState.model_ptr), nativeRef(GlobalState.model));
+    nativeSet(nativeRef(GlobalState.model_ptr), nativePtrCast<Domain.Model>(nativeRef(GlobalState.model)));
     nativeSet(nativeRef(GlobalState.box), nativeInit<Domain.Box<Domain.Model>>({value: snapshot}));
     GlobalState.SeedValues();
     {
@@ -439,8 +439,8 @@ export function main(): s32 {
     GlobalState.FreeValues();
     const globalModel: OtherAlias.Model = GlobalState.models[s32(0)];
     if (globalModel.value !== snapshot.value || GlobalState.model.value !== snapshot.value ||
-        GlobalState.model_ptr.id !== snapshot.id || GlobalState.box.value.id !== snapshot.id ||
-        GlobalState.action(4) !== 5 || GlobalState.callbacks.action(5) !== 6) { return s32(38); }
+        nativePtrDeref(GlobalState.model_ptr!).id !== snapshot.id || GlobalState.box.value.id !== snapshot.id ||
+        GlobalState.action!(4) !== 5 || GlobalState.callbacks.action!(5) !== 6) { return s32(38); }
     if (Loop19() !== s32(1)) { return s32(39); }
     let callbackLoops: s32 = s32(0);
     for (let outer: s32 = s32(0); outer < s32(2); outer += s32(1)) {
@@ -458,7 +458,7 @@ export function main(): s32 {
     Domain.BorrowModel(modelPointer);
     if (nativeDeref(modelPointer).value !== snapshot.value + 1 || borrowedModel.value !== snapshot.value + 1) { return s32(32); }
     const handler: Domain.HandlerHolder = Domain.Handlers();
-    if (handler.action(modelPointer) !== borrowedModel.value) { return s32(42); }
+    if (handler.action!(modelPointer) !== borrowedModel.value) { return s32(42); }
     Scope({
         children: (): void => {
             modelPointer.value = modelPointer.value + 1;
@@ -715,7 +715,7 @@ TsxReject :: (test: *NativeTest, root: string, name: string, body: string, diagn
     result := NativeInvoke(test, command[:])
     return NativeAssert(test, result.code > 0 && result.code < 124 &&
         TextContains(result.error, diagnostic) && TextContains(result.error, CheckConcat(name, ".tsx:")),
-        CheckConcat("missing authored TSX diagnostic: ", result.error))
+        CheckConcat(CheckConcat("missing authored TSX diagnostic for ", name), CheckConcat(": ", result.error)))
 }
 
 TsxContracts :: (test: *NativeTest, root: string) -> bool {
@@ -809,6 +809,87 @@ TS
     unused NativeRun(test, build[:])
     run := string.[test.ziran, "run", image]
     return !test.failed && NativeExpect(test, run[:], "42\n")
+}
+
+TsxNativeNullableStorage :: (test: *NativeTest, root: string) -> bool {
+    source := CheckPath(root, "native_storage.ts")
+    shim := CheckPath(root, "storage_host.zi")
+    image := CheckPath(root, "native_storage.zx")
+    if !NativeWrite(test, shim, #string ZI
+Counter :: struct {
+    target: s32
+}
+Hook :: #type (value: s32) -> s32;
+Slots :: struct {
+    first: *Counter
+    hook: Hook
+}
+counters: [3]Counter;
+Target :: (counter: *Counter) -> s32 {
+    if counter == null { return -1 }
+    return counter.target
+}
+Find :: (index: s32) -> *Counter {
+    if index < 0 { return null }
+    return *counters[index]
+}
+Double :: (value: s32) -> s32 { return value * 2 }
+ZI
+        ) { return false }
+    if !NativeWrite(test, source, #string TS
+import { nativePtrAt, nativePtrCast, nativePtrSetAt, nativeZero } from "ziran:contracts";
+import { Counter, Double, Find, Slots, Target } from "storage_host";
+
+export const LABEL = "storage";
+
+export interface Window extends NativeZeroInitialized {
+    width: s32;
+    height: s32;
+}
+
+export function Area(window_input: NativeInput<Window>): s32 {
+    let window = nativeInit<Window>(window_input);
+    return window.width * window.height;
+}
+
+function Enabled(counter: NativeNullableRef<Counter>): boolean {
+    if (counter === null) {
+        return false;
+    }
+    return counter.target > 0n;
+}
+
+export function Entry(): void {
+    let slots: Slots = nativeZero<Slots>();
+    if (slots.first !== null || slots.hook !== null) {
+        nativePrint("zero storage is not null\n");
+        return;
+    }
+    slots.first = nativePtrCast<Counter>(Find(0n));
+    slots.hook = Double;
+    nativePtrSetAt(slots.first!, 1n, { target: 4n });
+    nativePtrAt(slots.first!, 2n).target = 5n;
+    nativePtrDeref(slots.first!).target = 3n;
+    const second = nativeRef(nativePtrAt(slots.first!, 1n));
+    const total = Target(nativeRef(nativePtrDeref(slots.first!))) + Target(second) + nativePtrAt(slots.first!, 2n).target +
+        Target(null) + Target(Find(-1n));
+    const small = Area({ width: 3n });
+    const large = Area({ width: 2n, height: 4n });
+    const enabled = Enabled(second) && !Enabled(null);
+    const doubled = slots.hook!(total);
+    nativePrint("% % % % %\n", LABEL, small, large, enabled, doubled);
+}
+TS
+        ) { return false }
+    build := string.[test.ziran, "bundle", "--root", root, "--entry", "native_storage:Entry", "-o", image, source, shim]
+    unused NativeRun(test, build[:])
+    run := string.[test.ziran, "run", image]
+    return !test.failed && NativeExpect(test, run[:], "storage 0 8 true 20\n") &&
+        TsxReject(test, root, "native_non_null_value", "export function Value(value: NativeRef<s32>): s32 { return nativeDeref(value!); }", "ts2zi.native.non_null") &&
+        TsxReject(test, root, "native_pointer_index_void", "import { nativePtrAt } from \"ziran:contracts\"; export function Read(pointer: NativePtr<void>): void { if (pointer !== null) { nativePtrAt(pointer, 0n); } }", "ts2zi.contract.pointer_index") &&
+        TsxReject(test, root, "native_nullable_reference_field", "export interface Holder extends NativeZeroInitialized { item: NativeNullableRef<s32>; }", "ts2zi.native.nullable_reference") &&
+        TsxReject(test, root, "native_plain_nullable_call", "export function Value(plain: (() => s32) | null): s32 { return plain!(); }", "ts2zi.lower.type") &&
+        TsxReject(test, root, "native_input_local", "export function Value(): s32 { const value: NativeInput<s32> = 1n; return value; }", "ts2zi.native.input_parameter")
 }
 
 TsxNodeVerify :: (test: *NativeTest, source: string) -> bool {
@@ -1934,7 +2015,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
        !TsxReject(*test, root, "builder_print_arguments", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%\", s64(1), s64(2)); return s32(0); }", "BuilderPrint has more arguments than % in its format") ||
        !TsxReject(*test, root, "builder_print_conversion", "import { Vec } from \"std/vec\"; export function main(): s32 { let line = nativeInit<Vec<u8>>({}); BuilderPrint(nativeRef(line), \"%d\", s64(1)); return s32(0); }", "BuilderPrint format uses a C or Go conversion") ||
        !TsxReject(*test, root, "native_print_conversion", "export function main(): void { nativePrint(\"%d\", 1n); }", "print format uses a C or Go conversion") ||
-       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) ||
+       !TsxNestedBorrows(*test, root) || !TsxContracts(*test, root) || !TsxNativePointers(*test, root) || !TsxNativeNullableStorage(*test, root) ||
        !TsxManagedRecords(*test) || !TsxTermClosures(*test) || !TsxClosureImports(*test) || !TsxClosureAbi(*test) ||
        !TsxManagedClasses(*test) || !TsxManagedNumericArrays(*test) ||
        !TsxAwaitConditions(*test) || !TsxWorkshopPasses(*test) || !TsxModuleInitialization(*test) || !TsxModuleLiveBindings(*test) ||

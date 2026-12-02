@@ -117,12 +117,13 @@ runs natively.
   incompatible compiled meaning receive narrow named errors tied to the actual
   operation, such as dynamic `eval` when arbitrary source execution is
   required.
-- **zi2ts and pair completion.** The pair covers scalars, value records and
-  fixed arrays. Next: native-width integers, which need exact width and
-  overflow on re-import, then the general `zi2ts` runtime (`Map`, byte views,
-  exceptions, Node APIs), which re-imports only with complete TypeScript
-  semantics. Publish compiler and website status at the coverage the gates
-  verify.
+- **zi2ts and pair completion.** The pair covers scalars, native-width integers,
+  value records, fixed arrays and native pointer storage. Checked generic
+  procedure bodies still need symbolic binder, type and call identities in
+  saved IR before source export can preserve them. The general `zi2ts` runtime
+  (`Map`, byte views, exceptions, Node APIs) must re-import with complete
+  TypeScript semantics. Publish compiler and website status at the coverage
+  the gates verify.
 - `go2zi` for complete Go, with tsgo pinned privately as the target and the
   `zi2go` inverse parity sweep (151 programs: 92 exact Go, 119 recovered on
   2026-11-30) as a separate mandatory gate. Milestones, with effort estimates

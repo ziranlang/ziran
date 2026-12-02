@@ -2120,11 +2120,17 @@ replace_template_type :: (target: *u8, capacity: usize, source: *u8, parameter: 
 #scope_export
 #program_export "private_check_specialization_hash"
 specialization_hash :: (owner: *IR.ZirModule, instance_owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8) -> u64 {
+    return SpecializationHashForModule(owner, instance_owner, fn, type, *owner.name[0])
+}
+
+#program_export "private_check_specialization_hash_for_module"
+SpecializationHashForModule :: (owner: *IR.ZirModule, instance_owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8, module_name: *u8) -> u64 {
     hash: u64 = 14695981039346656037
     pieces_storage_0 := cast(*CheckArray7__u8)AllocateOrExit(size_of(CheckArray7__u8))
     defer CompilerFree(cast(*void)pieces_storage_0)
     memset(cast(*void)pieces_storage_0, 0, size_of(CheckArray7__u8))
-    pieces_storage_0[0] = .{items = .{cast(*u8)(*((owner).name)), cast(*u8)(*((owner).source_path)), SpanPath((fn).span), cast(*u8)(*((fn).name)), type, cast(*u8)(*((instance_owner).source_path)), null}}
+    identity := ifx fn.template_original_name[0] != 0 then *fn.template_original_name[0] else *fn.name[0]
+    pieces_storage_0[0] = .{items = .{module_name, cast(*u8)(*((owner).source_path)), SpanPath((fn).span), identity, type, cast(*u8)(*((instance_owner).source_path)), null}}
     {
         i: s32 = 0
         while check_loop_68 := ((pieces_storage_0[0]).items[i] != null) {
@@ -2165,10 +2171,17 @@ specialization_hash :: (owner: *IR.ZirModule, instance_owner: *IR.ZirModule, fn:
 // Keep the structural identity in checked IR, with an origin and type a
 // reader can recognize. Native output may omit the identity suffix when its
 // readable name is unambiguous in the caller's module.
+#program_export "private_check_specialization_name"
 SpecializationName :: (owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8, hash: u64, out: *u8, size: usize) -> bool {
+    return SpecializationNameForModule(fn, type, hash, out, size, *owner.name[0])
+}
+
+#program_export "private_check_specialization_name_for_module"
+SpecializationNameForModule :: (fn: *IR.ZirFunction, type: *u8, hash: u64, out: *u8, size: usize, module_name: *u8) -> bool {
     if size < 25 { return false }
     used: usize = 0
-    parts: [5]*u8 = .{*owner.name[0], CheckCString("_"), *fn.name[0], CheckCString("_for_"), type}
+    identity := ifx fn.template_original_name[0] != 0 then *fn.template_original_name[0] else *fn.name[0]
+    parts: [5]*u8 = .{module_name, CheckCString("_"), identity, CheckCString("_for_"), type}
     for part: parts {
         p := part
         while p[0] != 0 && used + 24 < size {

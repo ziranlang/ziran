@@ -2,6 +2,8 @@ IR :: #import "compiler_ir"
 Packages :: #import "compiler_package_resolve"
 Parse :: #import "compiler_parse_types"
 Null :: #import "compiler_ts_null"
+Generic :: #import "compiler_check_generic"
+GenericTS :: #import "compiler_ts_generic"
 using Vectors :: #import "vec"
 
 #scope_file
@@ -47,6 +49,7 @@ Emitter :: struct {
     file: *void
     module: *IR.ZirModule
     fn: *IR.ZirFunction
+    generic: *Generic.Graph
     depth: s64
     failed: bool
     imports: Vec(ImportUse)
@@ -298,6 +301,7 @@ TypeHome :: (module: *IR.ZirModule, name: string) -> *IR.ZirModule {
 }
 
 TypeIn :: (module: *IR.ZirModule, name: string) -> *IR.ZirType {
+    name = DeclarationName(name)
     home := TypeHome(module, name)
     if home == null { return null }
     return DeclaredType(home, name)
@@ -349,6 +353,7 @@ ImportedTypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *I
 }
 
 TypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    name = DeclarationName(name)
     for byte, index: name {
         if byte != #char "." { continue }
         alias := name[:index]
@@ -366,7 +371,13 @@ TypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirMod
 }
 
 LocalName :: (name: string) -> string {
+    name = DeclarationName(name)
     for byte, index: name { if byte == #char "." { return name[index + 1:] } }
+    return name
+}
+
+DeclarationName :: (name: string) -> string {
+    for byte, index: name { if byte == #char "(" { return Trim(name[:index]) } }
     return name
 }
 
@@ -407,7 +418,13 @@ Type :: (out: *Emitter, text: string, span: IR.ZirSourceSpan) { TypeFrom(out, ou
 
 TypeFrom :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSourceSpan) {
     type := Trim(text)
+    if type.count > 0 && type[0] == #char "$" { type = type[1:] }
     if type.count == 0 { Put(out, "void"); return }
+    if out.generic != null {
+        for binder: out.generic.binders[:] {
+            if binder.name == type { Put(out, binder.name); return }
+        }
+    }
     if type.count > 2 && type[0] == #char "[" && type[1] == #char "]" {
         Put(out, "NativeSlice<")
         StorageFrom(out, context, type[2:], span)
@@ -556,7 +573,7 @@ LocalFlavor :: (out: *Emitter, name: string, depth: s32) -> s32 {
     for index: 0..out.fn.stmt_count - 1 {
         statement := Statement(out, index)
         if statement.kind == .DECL && Text(statement.names.name) == name {
-            pointee := Pointee(Text(statement.type))
+            pointee := Pointee(StatementType(out, index))
             if pointee == "" { continue }
             found = true
             if pointee == "void" || statement.expr_root < 0 || ValueFlavor(out, statement.expr_root, depth + 1) != FLAVOR_REF { return FLAVOR_PTR }
@@ -572,7 +589,7 @@ ValueFlavor :: (out: *Emitter, index: s32, depth: s32 = 0) -> s32 {
     if index < 0 { return FLAVOR_NONE }
     expr := Expr(out, index)
     if expr.kind == .IDENT && Text(expr.name) == "null" { return FLAVOR_NULL }
-    pointee := Pointee(Text(expr.type))
+    pointee := Pointee(ExprType(out, index))
     if pointee == "" { return FLAVOR_NONE }
     if pointee == "void" || depth > 8 { return FLAVOR_PTR }
     op := Text(cast(*u8)*expr.op[0])
@@ -599,7 +616,7 @@ ValueFlavor :: (out: *Emitter, index: s32, depth: s32 = 0) -> s32 {
     return FLAVOR_PTR
 }
 
-EmitAs :: (out: *Emitter, index: s32, want: s32, expected: string, minimum: s32) {
+EmitAs :: (out: *Emitter, index: s32, want: s32, expected: string, minimum: s32, context: *IR.ZirModule = null) {
     have := ValueFlavor(out, index)
     pointee := Pointee(expected)
     if pointee == "" && want != FLAVOR_NONE { pointee = Pointee(ExprType(out, index)) }
@@ -611,9 +628,9 @@ EmitAs :: (out: *Emitter, index: s32, want: s32, expected: string, minimum: s32)
         if wrap { Put(out, "(") }
         Emit(out, conditional.left, "bool", PREC_OR)
         Put(out, " ? ")
-        EmitAs(out, conditional.right, want, expected, PREC_CONDITIONAL + 1)
+        EmitAs(out, conditional.right, want, expected, PREC_CONDITIONAL + 1, context)
         Put(out, " : ")
-        EmitAs(out, conditional.third, want, expected, PREC_CONDITIONAL + 1)
+        EmitAs(out, conditional.third, want, expected, PREC_CONDITIONAL + 1, context)
         if wrap { Put(out, ")") }
         return
     }
@@ -626,7 +643,7 @@ EmitAs :: (out: *Emitter, index: s32, want: s32, expected: string, minimum: s32)
     if want == FLAVOR_PTR {
         out.contracts |= CONTRACT_CAST
         Put(out, "nativePtrCast<")
-        StorageFrom(out, out.module, pointee, Expr(out, index).span)
+        StorageFrom(out, ifx context != null then context else out.module, pointee, Expr(out, index).span)
         Put(out, ">(")
         Emit(out, index, "", PREC_CONDITIONAL)
         Put(out, ")")
@@ -714,7 +731,12 @@ ImportAlias :: (module: *IR.ZirModule, alias: string) -> bool {
 ForeignName :: (out: *Emitter, context: *IR.ZirModule, name: string) -> string {
     prefix := ""
     for byte, index: name { if byte == #char "." { prefix = name[:index]; break } }
-    if context == out.module && (prefix == "" || Converted(name) || ImportAlias(out.module, prefix)) { return Reference(out, name) }
+    if context == out.module && prefix == "" {
+        home := TypeOwner(out, context, name)
+        if home != null { return OutName(out, home, name) }
+        return Reference(out, name)
+    }
+    if context == out.module && (Converted(name) || ImportAlias(out.module, prefix)) { return Reference(out, name) }
     home := TypeOwner(out, context, name)
     local := LocalName(name)
     if home == null {
@@ -766,7 +788,7 @@ ZeroIn :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSour
     }
     if record != null && record.is_procedure_type != 0 { Put(out, "null"); return }
     if record != null && record.is_union != 0 { Gap(out, span, CString("zero value of a union")); return }
-    if record != null && record.is_owned_vec == 0 {
+    if record != null && record.is_owned_vec == 0 && record.is_record_template == 0 {
         leaves: s32 = 0
         if LiteralZero(out, owner, record, *leaves) {
             ZeroFrom(out, owner, record, span)
@@ -946,8 +968,72 @@ BinaryPrecedence :: (op: string) -> s32 {
     return 0
 }
 
+GenericName :: (context: *void, owner: *IR.ZirModule, name: string) -> string {
+    out := cast(*Emitter)context
+    if owner != null { return OutName(out, owner, name) }
+    if name == "bool" { return "boolean" }
+    if name == "float64" { return "number" }
+    return name
+}
+
+// Native spelling adapts checked symbolic identities to value/storage rules.
+SymbolicNative :: (out: *Emitter, type: s32, depth: s32 = 0) -> string {
+    graph := out.generic
+    if graph == null || !graph.complete || depth > 128 { Gap(out, out.fn.span, CString("incomplete generic type")); return "" }
+    at := Generic.Root(graph, type)
+    if at < 0 { Gap(out, out.fn.span, CString("missing generic type identity")); return "" }
+    node := graph.types[at]
+    if node.kind == .Binder { return node.symbol }
+    if node.kind == .Named {
+        if node.owner == null || node.owner == out.module { return node.symbol }
+        return GenericTS.Join(GenericTS.Join(Text(*node.owner.name[0]), "."), node.symbol)
+    }
+    if node.kind == .IntegerLiteral { return "s64" }
+    if node.kind == .RealLiteral { return "float64" }
+    if node.kind == .Null { return "" }
+    if node.kind == .Pointer || node.kind == .Slice || node.kind == .Array {
+        child := SymbolicNative(out, Generic.Child(graph, at, 0), depth + 1)
+        if node.kind == .Pointer { return GenericTS.Join("*", child) }
+        if node.kind == .Slice { return GenericTS.Join("[]", child) }
+        return GenericTS.Join(GenericTS.Join("[", GenericTS.Number(node.capacity), "]"), child)
+    }
+    if node.kind == .Application {
+        bytes: Vec(u8)
+        if node.owner != null && node.owner != out.module {
+            BuilderAppend(bytes, Text(*node.owner.name[0])); BuilderAppend(bytes, ".")
+        }
+        BuilderAppend(bytes, node.symbol); BuilderAppend(bytes, "(")
+        for position: 0..node.count - 1 {
+            if position > 0 { BuilderAppend(bytes, ", ") }
+            BuilderAppend(bytes, SymbolicNative(out, Generic.Child(graph, at, position), depth + 1))
+        }
+        BuilderAppend(bytes, ")")
+        return BuilderFinish(bytes)
+    }
+    if node.kind == .Procedure && node.owner != null && node.symbol.count > 0 {
+        return GenericTS.Join(GenericTS.Join(Text(*node.owner.name[0]), "."), node.symbol)
+    }
+    Gap(out, out.fn.span, CString("generic type without a native storage representation"))
+    return ""
+}
+
+StatementType :: (out: *Emitter, index: s32) -> string {
+    if out.generic != null {
+        for binding: out.generic.bindings[:] {
+            if binding.statement == index { return SymbolicNative(out, binding.type) }
+        }
+        Gap(out, Statement(out, index).span, CString("generic declaration without a checked binding"))
+        return ""
+    }
+    return Text(Statement(out, index).type)
+}
+
 ExprType :: (out: *Emitter, index: s32) -> string {
     if index < 0 { return "" }
+    if out.generic != null {
+        if index >= out.generic.expressions.count { Gap(out, out.fn.span, CString("missing generic expression identity")); return "" }
+        return SymbolicNative(out, out.generic.expressions[index].type)
+    }
     type := Text(Expr(out, index).type)
     if Untyped(type) { return "" }
     return type
@@ -1025,6 +1111,16 @@ ZeroFactory :: (name: string) -> bool {
     return local.count > prefix.count && local[:prefix.count] == prefix && Digits(local[prefix.count:])
 }
 
+GenericZeroStorage :: (record: *IR.ZirType) -> bool {
+    if record == null || record.is_record_template == 0 || record.is_file_private == 0 ||
+        !ZeroFactory(Text(*record.name[0])) || Text(*record.template_params[0]) != "T" { return false }
+    offset: usize = 0
+    field: IR.ZirTypeField
+    if TypeNextField(record, *offset, *field) != 1 || Text(*field.name[0]) != "value" ||
+        Text(*field.type[0]) != "T" || field.is_using != 0 { return false }
+    return TypeNextField(record, *offset, *field) == 0
+}
+
 ZeroText :: (text: string) -> bool {
     value := Trim(text)
     if value.count > 2 && value[value.count - 2:] == "()" && ZeroFactory(value[:value.count - 2]) { return true }
@@ -1067,7 +1163,7 @@ DefaultArgument :: (out: *Emitter, index: s32, call: IR.ZirSourceSpan, callee: *
     return false
 }
 
-Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction, call: IR.ZirSourceSpan, foreign: bool = false) {
+Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction, call: IR.ZirSourceSpan, foreign: bool = false, owner: *IR.ZirModule = null) {
     last: s32 = -1
     child := first
     count: s32 = 0
@@ -1082,20 +1178,21 @@ Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction, call: IR.ZirSo
         argument := Expr(out, child)
         if DefaultArgument(out, child, call, callee, position) { Gap(out, argument.span, CString("default argument before a supplied one")); return }
         if position > 0 { Put(out, ", ") }
-        slot := ifx argument.argument_index >= 0 then argument.argument_index else position
-        if argument.argument_name != null && argument.argument_name[0] != 0 && argument.argument_index != position {
+        slot := ifx out.generic != null && out.generic.expressions[child].argument >= 0 then out.generic.expressions[child].argument else ifx argument.argument_index >= 0 then argument.argument_index else position
+        if argument.argument_name != null && argument.argument_name[0] != 0 && slot != position {
             Gap(out, argument.span, CString("named argument out of order"))
         }
-        parameter := ifx foreign then ExprType(out, child) else ParameterType(callee, slot)
+        parameter := ifx foreign || out.generic != null then ExprType(out, child) else ParameterType(callee, slot)
         want := ifx callee != null then ParameterFlavor(callee, parameter, ParameterNamed(callee, slot)) else ifx foreign && Pointee(parameter) != "" then FLAVOR_PTR else FLAVOR_NONE
-        EmitAs(out, child, want, parameter, PREC_CONDITIONAL)
+        context := ifx foreign || out.generic != null then out.module else owner
+        EmitAs(out, child, want, parameter, PREC_CONDITIONAL, context)
         position += 1
         child = argument.next_sibling
     }
 }
 
-Compound :: (out: *Emitter, expr: *IR.ZirExpr) {
-    type := Trim(Text(expr.type))
+Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
+    type := Trim(ExprType(out, index))
     if type.count > 0 && type[0] == #char "[" {
         close := TypeTail(type)
         element := ifx close > 0 then type[close + 1:] else ""
@@ -1162,8 +1259,21 @@ Compound :: (out: *Emitter, expr: *IR.ZirExpr) {
             if item.kind == .FIELD_INIT && Text(item.name) == name { value = item.right; break }
             child = item.next_sibling
         }
-        if value >= 0 { EmitAs(out, value, FLAVOR_PTR, Text(*field.type[0]), PREC_CONDITIONAL) }
-        else { ZeroIn(out, owner, Text(*field.type[0]), expr.span) }
+        field_type := Text(*field.type[0])
+        if out.generic != null {
+            graph := out.generic
+            receiver := graph.expressions[index].type
+            substitutions: Vec(Generic.Substitution)
+            defer VecFree(substitutions)
+            if !Generic.RecordSubstitutions(graph, receiver, record, *substitutions) { Gap(out, expr.span, CString(graph.detail)); return }
+            lookup := Generic.EnterLookup(owner, record.span)
+            checked := Generic.ParseType(graph, owner, field_type, substitutions[:])
+            Generic.LeaveLookup(*lookup)
+            if checked < 0 { Gap(out, expr.span, CString(graph.detail)); return }
+            field_type = SymbolicNative(out, checked)
+        }
+        if value >= 0 { EmitAs(out, value, FLAVOR_PTR, field_type, PREC_CONDITIONAL) }
+        else { ZeroIn(out, owner, field_type, expr.span) }
     }
     Put(out, " }")
 }
@@ -1191,7 +1301,8 @@ Reference :: (out: *Emitter, name: string) -> string {
             unused Remember(use, imported)
             return rest
         }
-        Gap(out, out.module.span, CString("converted import"))
+        span := ifx out.fn != null then out.fn.span else out.module.span
+        Gap(out, span, CString(GenericTS.Join("converted import ", name)))
         return rest
     }
     return name
@@ -1200,6 +1311,26 @@ Reference :: (out: *Emitter, name: string) -> string {
 Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
     expr := Expr(out, index)
+    if out.generic != null {
+        checked := out.generic.expressions[index]
+        if checked.kind == .Overload { Gap(out, expr.span, CString("generic scalar overload dispatch")); return }
+        at := Generic.Root(out.generic, checked.type)
+        op := Text(cast(*u8)*expr.op[0])
+        arithmetic := expr.kind == .BINARY || expr.kind == .UNARY && (op == "+" || op == "-" || op == "~")
+        if at >= 0 && out.generic.types[at].kind == .Binder && arithmetic {
+            Gap(out, expr.span, CString("generic scalar arithmetic preserving the type parameter"))
+            return
+        }
+    }
+    if out.generic != null && out.generic.expressions[index].kind == .Enum {
+        at := Generic.Root(out.generic, out.generic.expressions[index].type)
+        if at < 0 { Gap(out, expr.span, CString("generic enum without a checked declaration")); return }
+        type := out.generic.types[at]
+        Put(out, OutName(out, type.owner, type.symbol))
+        Put(out, ".")
+        Put(out, LocalName(Text(expr.name)))
+        return
+    }
     if expr.kind == .IDENT {
         name := Text(expr.name)
         dot := -1
@@ -1265,6 +1396,17 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         }
     } else if expr.kind == .MEMBER {
         field := Text(expr.name)
+        if field == "value" && expr.left >= 0 {
+            value := Expr(out, expr.left)
+            if value.kind == .COMPOUND && value.first_child < 0 {
+                name := Text(value.name)
+                owner := TypeOwner(out, out.module, name)
+                if GenericZeroStorage(TypeIn(owner, DeclarationName(name))) {
+                    Zero(out, ExprType(out, index), expr.span)
+                    return
+                }
+            }
+        }
         binding := ResultLocal(out, expr.left, field)
         if binding != "" { Put(out, binding); return }
         Receiver(out, expr.left)
@@ -1346,6 +1488,25 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         name := Text(expr.name)
         if name.count == 0 {
             if expr.left < 0 { Gap(out, expr.span, CString("call without a callee")); return }
+            if out.generic != null {
+                checked := out.generic.expressions[index]
+                if checked.kind == .Function && checked.owner != null && checked.declaration >= 0 {
+                    callee := *checked.owner.functions[checked.declaration]
+                    name = OutName(out, checked.owner, Text(*callee.name[0]))
+                    Put(out, Reference(out, SourceName(out, name, callee, checked.owner)))
+                    Put(out, "(")
+                    Arguments(out, expr.first_child, callee, expr.span, false, checked.owner)
+                    Put(out, ")")
+                    return
+                }
+                if checked.kind == .Foreign && checked.owner != null && checked.declaration >= 0 {
+                    name = OutName(out, checked.owner, Text(*checked.owner.imports[checked.declaration].name[0]))
+                    Put(out, Reference(out, name)); Put(out, "(")
+                    Arguments(out, expr.first_child, null, expr.span, true, checked.owner)
+                    Put(out, ")")
+                    return
+                }
+            }
             if ProcedureStorage(out, expr.left) { Stored(out, expr.left) } else { Emit(out, expr.left, "", PREC_POSTFIX) }
             Put(out, "(")
             Arguments(out, expr.first_child, null, expr.span)
@@ -1355,21 +1516,22 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         foreign := ForeignCallee(out, name)
         if foreign != "" { name = foreign }
         native := foreign != "" || OwnForeign(out, name)
-        callee := ifx native then null else FindFunction(out, name)
+        owner: *IR.ZirModule = null
+        callee := ifx native then null else FindFunction(out, name, *owner)
         if callee != null && ZeroFactory(name) && expr.first_child < 0 {
             out.contracts |= CONTRACT_ZERO
             Put(out, "nativeZero<")
-            Storage(out, Text(*callee.return_type[0]), expr.span)
+            StorageFrom(out, owner, Text(*callee.return_type[0]), expr.span)
             Put(out, ">()")
             return
         }
         if name == "print" && callee == null && !native {
             Put(out, "nativePrint")
         } else {
-            Put(out, Reference(out, SourceName(name, callee)))
+            Put(out, Reference(out, SourceName(out, name, callee, owner)))
         }
         Put(out, "(")
-        Arguments(out, expr.first_child, callee, expr.span, native)
+        Arguments(out, expr.first_child, callee, expr.span, native, owner)
         Put(out, ")")
     } else if expr.kind == .CONDITIONAL {
         wrap := minimum > PREC_CONDITIONAL
@@ -1381,7 +1543,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         Arm(out, expr.third, expected, expr.left, "==")
         if wrap { Put(out, ")") }
     } else if expr.kind == .COMPOUND {
-        Compound(out, expr)
+        Compound(out, index, expr)
     } else if expr.kind == .SIZE_OF || expr.kind == .TYPE_INFO {
         out.contracts |= CONTRACT_TYPE_INFO
         Put(out, "typeInfo<")
@@ -1481,6 +1643,13 @@ Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
         return
     }
     lhs := statement.lhs_root
+    if out.generic != null && op != "=" {
+        at := Generic.Root(out.generic, out.generic.expressions[lhs].type)
+        if at >= 0 && out.generic.types[at].kind == .Binder {
+            Gap(out, statement.span, CString("generic scalar arithmetic preserving the type parameter"))
+            return
+        }
+    }
     target := Expr(out, lhs)
     expected := LhsType(out, statement)
     Indent(out)
@@ -1590,7 +1759,7 @@ Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
 ResultsGroup :: (out: *Emitter, index: s32) -> s32 {
     statement := Statement(out, index)
     if statement.expr_root < 0 || Expr(out, statement.expr_root).kind != .CALL { return 0 }
-    type := Trim(Text(statement.type))
+    type := Trim(StatementType(out, index))
     record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
     if record == null || record.is_results == 0 { return 0 }
     name := Text(statement.names.name)
@@ -1627,9 +1796,10 @@ ResultNameUsed :: (out: *Emitter, name: string) -> bool {
     return false
 }
 
-ResultsDeclaration :: (out: *Emitter, statement: *IR.ZirStmt) -> bool {
+ResultsDeclaration :: (out: *Emitter, index: s32) -> bool {
+    statement := Statement(out, index)
     if statement.expr_root < 0 || Expr(out, statement.expr_root).kind != .CALL { return false }
-    type := Trim(Text(statement.type))
+    type := Trim(StatementType(out, index))
     record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
     if record == null || record.is_results == 0 { return false }
     // A native result record is represented by separate local bindings. A
@@ -1676,7 +1846,7 @@ Receiver :: (out: *Emitter, index: s32) {
 ProcedureStorage :: (out: *Emitter, index: s32) -> bool {
     expr := Expr(out, index)
     if expr.kind != .MEMBER && expr.kind != .POINTER_MEMBER && !(expr.kind == .IDENT && ParameterOf(out.fn, Text(expr.name)) == "") { return false }
-    type := Trim(Text(expr.type))
+    type := Trim(ExprType(out, index))
     if type.count == 0 || type[0] == #char "*" || type[0] == #char "[" { return false }
     record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
     return record != null && record.is_procedure_type != 0
@@ -1883,7 +2053,7 @@ Compared :: (out: *Emitter, index: s32, other: s32, equality: bool, expected: st
         Emit(out, index, expected, minimum)
         return
     }
-    Put(out, Trim(Text(Expr(out, index).type)))
+    Put(out, Trim(ExprType(out, index)))
     Put(out, "(")
     Emit(out, index, expected, PREC_CONDITIONAL)
     Put(out, ")")
@@ -1891,7 +2061,7 @@ Compared :: (out: *Emitter, index: s32, other: s32, equality: bool, expected: st
 
 Narrowable :: (out: *Emitter, index: s32, other: s32) -> bool {
     expr := Expr(out, index)
-    if other < 0 || Expr(out, other).kind != .INT || !IntegerType(Trim(Text(expr.type))) { return false }
+    if other < 0 || Expr(out, other).kind != .INT || !IntegerType(Trim(ExprType(out, index))) { return false }
     if expr.kind != .MEMBER && expr.kind != .IDENT { return false }
     path := PathString(out, index)
     base := Base(out, index)
@@ -2093,7 +2263,7 @@ StepText :: (out: *Emitter, step: s32) {
 ForLoop :: (out: *Emitter, loop: Loop) {
     variable := Statement(out, loop.variable)
     name := Mapped(out, Text(variable.names.name))
-    type := Text(variable.type)
+    type := StatementType(out, loop.variable)
     unused VecPush(out.loops, -1)
     if loop.form == LOOP_WALK {
         Indent(out)
@@ -2206,8 +2376,8 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
             Emit(out, statement.expr_root, "", PREC_CONDITIONAL)
             Put(out, ";\n")
         } else if statement.kind == .DECL {
-            if ResultsDeclaration(out, statement) { index += 1; continue }
-            type := Text(statement.type)
+            if ResultsDeclaration(out, index) { index += 1; continue }
+            type := StatementType(out, index)
             original := Text(statement.names.name)
             name := Mapped(out, original)
             flavor := ifx Pointee(type) != "" then LocalFlavor(out, original, 0) else FLAVOR_NONE
@@ -2445,8 +2615,14 @@ DefaultValue :: (function: *IR.ZirFunction, name: string) -> string {
     return ""
 }
 
-SourceName :: (name: string, callee: *IR.ZirFunction) -> string {
+SourceName :: (out: *Emitter, name: string, callee: *IR.ZirFunction, owner: *IR.ZirModule) -> string {
     if callee == null { return name }
+    if callee.is_specialization != 0 {
+        home: *IR.ZirModule = null
+        declaration := Generic.TemplateDeclaration(owner, callee, *home)
+        if declaration == null { Gap(out, callee.span, CString("specialization without its checked generic declaration")); return "" }
+        return OutName(out, home, Text(*declaration.name[0]))
+    }
     spelling := Text(*callee.overload_name[0])
     if spelling.count == 0 { return name }
     local := LocalName(name)
@@ -2488,9 +2664,25 @@ InputCopy :: (function: *IR.ZirFunction, name: string) -> s32 {
 }
 
 Function :: (out: *Emitter, function: *IR.ZirFunction) {
-    if function.is_template != 0 { Gap(out, function.span, CString("generic procedure")); return }
     if Text(*function.overload_name[0]).count > 0 { Gap(out, function.span, CString("overloaded procedure")); return }
     if function.is_extern != 0 { Gap(out, function.span, CString("foreign procedure")); return }
+    graph: Generic.Graph
+    defer Generic.Dispose(*graph)
+    previous := out.generic
+    defer out.generic = previous
+    generic_parameters := ""
+    if function.is_template != 0 {
+        if !Generic.Build(*graph, out.module, function) {
+            span := function.span
+            if graph.error_expression >= 0 && graph.error_expression < function.expr_count { span = function.exprs[graph.error_expression].span }
+            Gap(out, span, CString(graph.detail)); return
+        }
+        if !Generic.MatchesContract(*graph, function.template_contract) { Gap(out, function.span, CString("generic contract does not match checked IR")); return }
+        renderer := GenericTS.Renderer.{graph = *graph, context = cast(*void)out, name = GenericName}
+        generic_parameters = GenericTS.Constraints(*renderer)
+        if renderer.failed { Gap(out, function.span, CString(renderer.detail)); return }
+        out.generic = *graph
+    }
     program_export := function.export_symbol[0] != 0 || function.exported != 0
     out.fn = function
     unused VecResize(out.skipped, 0)
@@ -2500,6 +2692,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     if function.is_file_private == 0 { Put(out, "export ") }
     Put(out, "function ")
     Put(out, Text(*function.name[0]))
+    if function.is_template != 0 { Put(out, "<"); Put(out, generic_parameters); Put(out, ">") }
     Put(out, "(")
     inputs: Vec(s32)
     defer VecFree(inputs)
@@ -2961,6 +3154,7 @@ TypeParameters :: (out: *Emitter, text: string) -> bool {
 }
 
 Record :: (out: *Emitter, type: *IR.ZirType) {
+    if GenericZeroStorage(type) { return }
     if type.is_enum != 0 { Enum(out, type); return }
     if type.is_union != 0 { Gap(out, type.span, CString("union declaration")); return }
     if type.is_procedure_type != 0 { ProcedureType(out, type); return }

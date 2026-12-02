@@ -660,8 +660,14 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         }
     }
     if ((program).module_count == 1) {
-        standard_module_name(context_local, canonical, cast(*u8)(*((((program).modules)[0]).standard_name)), cast(usize)size_of(ParserArray128_u8))
         loaded: *IR.ZirModule = *((program).modules)[0]
+        standard: [IR.ZIR_NAME_MAX]u8
+        standard_module_name(context_local, canonical, *standard[0], size_of(type_of(standard)))
+        // Relocating checked standard modules does not change their declaration
+        // identity. A source path still derives that identity from the roots.
+        if standard[0] != 0 || Serial.PathIsIR(canonical) == 0 {
+            copy_text(*loaded.standard_name[0], cast(usize)IR.ZIR_NAME_MAX, *standard[0])
+        }
         // Authoritative package identity: the package map decides which
         // modules share `#scope_package` visibility, for source and saved
         // IR alike. A mapped owner overrides the serialized name; without

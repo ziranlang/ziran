@@ -6,6 +6,7 @@
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
 #include "compiler_check_s12_types.h"
+#include "compiler_check_generic.h"
 #include "compiler_foreign.h"
 
 #ifdef __cplusplus

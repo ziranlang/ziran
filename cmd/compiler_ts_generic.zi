@@ -1,0 +1,137 @@
+IR :: #import "compiler_ir"
+Generic :: #import "compiler_check_generic"
+Rules :: #import "compiler_text"
+using Vectors :: #import "std/vec"
+
+// Both TypeScript views render the same checked symbolic types. Only nominal
+// spelling differs between a declaration projection and a source module.
+Name :: #type (context: *void, owner: *IR.ZirModule, name: string) -> string #c_call;
+Renderer :: struct {
+    graph: *Generic.Graph
+    context: *void
+    name: Name
+    failed: bool
+    detail: string
+}
+
+Fail :: (out: *Renderer, detail: string) -> string {
+    if !out.failed { out.detail = detail }
+    out.failed = true
+    return ""
+}
+
+Append :: (bytes: *Vec(u8), text: string) { unused BuilderAppend(bytes.*, text) }
+Join :: (a: string, b: string, c: string = "") -> string {
+    bytes: Vec(u8)
+    Append(*bytes, a); Append(*bytes, b); Append(*bytes, c)
+    return BuilderFinish(bytes)
+}
+Number :: (value: s64) -> string {
+    digits: [20]u8
+    remaining := cast(u64)value
+    bytes: Vec(u8)
+    if value < 0 { Append(*bytes, "-"); remaining = cast(u64)0 - remaining }
+    count: s64 = 0
+    while true {
+        digits[count] = cast(u8)(remaining % 10) + #char "0"
+        count += 1
+        remaining /= 10
+        if remaining == 0 { break }
+    }
+    while count > 0 { count -= 1; unused VecPush(bytes, digits[count]) }
+    return BuilderFinish(bytes)
+}
+
+Type :: (out: *Renderer, type: s32, storage: bool = false, depth: s32 = 0) -> string {
+    if out.failed { return "" }
+    if out.graph == null || !out.graph.complete || depth > 128 { return Fail(out, "incomplete symbolic type") }
+    at := Generic.Root(out.graph, type)
+    if at < 0 { return Fail(out, "missing symbolic type identity") }
+    node := out.graph.types[at]
+    if node.kind == .Binder { return node.symbol }
+    if node.kind == .Named { return out.name(out.context, node.owner, node.symbol) }
+    if node.kind == .IntegerLiteral { return out.name(out.context, null, "s64") }
+    if node.kind == .RealLiteral { return out.name(out.context, null, "float64") }
+    if node.kind == .Null { return "null" }
+    if node.kind == .Alternatives {
+        bytes: Vec(u8); Append(*bytes, "(")
+        for index: 0..node.count - 1 {
+            if index > 0 { Append(*bytes, " | ") }
+            Append(*bytes, Type(out, Generic.Child(out.graph, at, index), storage, depth + 1))
+        }
+        Append(*bytes, ")"); return BuilderFinish(bytes)
+    }
+    if node.kind == .Pointer || node.kind == .Slice || node.kind == .Array {
+        child := Generic.Child(out.graph, at, 0)
+        element := Type(out, child, true, depth + 1)
+        if node.kind == .Pointer {
+            prefix := ifx storage || element == "void" then "NativePtr<" else "NativeRef<"
+            return Join(prefix, element, ">")
+        }
+        if node.kind == .Slice { return Join("NativeSlice<", element, ">") }
+        return Join(Join("NativeArray<", element, ", "), Number(node.capacity), "n>")
+    }
+    if node.kind == .Application {
+        bytes: Vec(u8)
+        Append(*bytes, out.name(out.context, node.owner, node.symbol)); Append(*bytes, "<")
+        for index: 0..node.count - 1 {
+            if index > 0 { Append(*bytes, ", ") }
+            Append(*bytes, Type(out, Generic.Child(out.graph, at, index), false, depth + 1))
+        }
+        Append(*bytes, ">"); return BuilderFinish(bytes)
+    }
+    if node.kind == .Procedure {
+        if node.count == 0 { return Fail(out, "symbolic procedure has no result") }
+        bytes: Vec(u8); Append(*bytes, "(")
+        for index: 0..node.count - 2 {
+            if index > 0 { Append(*bytes, ", ") }
+            Append(*bytes, Join("argument", Number(index), ": "))
+            Append(*bytes, Type(out, Generic.Child(out.graph, at, index), false, depth + 1))
+        }
+        Append(*bytes, ") => ")
+        Append(*bytes, Type(out, Generic.Child(out.graph, at, node.count - 1), false, depth + 1))
+        return BuilderFinish(bytes)
+    }
+    return Fail(out, "symbolic type cannot be represented in TypeScript")
+}
+
+Constraints :: (out: *Renderer) -> string {
+    graph := out.graph
+    if graph == null || !graph.complete { return Fail(out, "generic declaration has no complete checked contract") }
+    bytes: Vec(u8)
+    for binder, position: graph.binders[:] {
+        if position > 0 { Append(*bytes, ", ") }
+        Append(*bytes, binder.name)
+        first := true
+        receiver := Generic.Root(graph, binder.type)
+        integral := false
+        for requirement: graph.requirements[:] {
+            if !requirement.resolved && Generic.Root(graph, requirement.receiver) == receiver && requirement.kind == .Integral { integral = true }
+        }
+        for requirement: graph.requirements[:] {
+            if requirement.resolved || Generic.Root(graph, requirement.receiver) != receiver { continue }
+            if requirement.kind == .Numeric && integral { continue }
+            if first { Append(*bytes, " extends ") } else { Append(*bytes, " & ") }
+            first = false
+            if requirement.kind == .Callable {
+                Append(*bytes, Join("(", Type(out, requirement.type), ")"))
+            } else if requirement.kind == .Field {
+                if requirement.name.count == 0 { return Fail(out, "symbolic field has no name") }
+                for byte: requirement.name {
+                    if !Rules.IdentifierByte(byte) { return Fail(out, "symbolic field name is not a TypeScript identifier") }
+                }
+                Append(*bytes, Join("{ ", requirement.name, ": "))
+                Append(*bytes, Type(out, requirement.type, true)); Append(*bytes, " }")
+            } else if requirement.kind == .OneOf {
+                Append(*bytes, Type(out, requirement.type))
+            } else if requirement.kind == .Numeric || requirement.kind == .Integral {
+                Append(*bytes, "(s8 | u8 | s16 | u16 | s32 | u32 | s64 | u64 | isize | usize")
+                if requirement.kind == .Numeric { Append(*bytes, " | float32 | float64") }
+                Append(*bytes, ")")
+            } else {
+                return Fail(out, "symbolic indexing requires a representable native collection constraint")
+            }
+        }
+    }
+    return BuilderFinish(bytes)
+}

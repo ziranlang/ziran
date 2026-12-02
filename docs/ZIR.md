@@ -37,6 +37,24 @@ unevaluated expression root. Checking uses its expression graph to resolve
 the declared type. Expression rewriting and linking preserve the root;
 runtime lowering does not evaluate it.
 
+Format 79 retains a canonical symbolic contract for each generic procedure:
+binders, lexical bindings, nominal type and callee identities, inferred
+expression types, argument positions, and required callback or record-field
+constraints. Unsupported symbolic operations retain an explicit incomplete
+contract; native TypeScript export reports the operation instead of inventing
+a type. Consumers rebuild and compare the contract during checking. Missing
+or changed contracts are rejected. Declaration owners use routes through the
+module's import graph, so package aliases can rebind module names without
+changing the contract. Module records also retain their standard
+library identity, so relocating saved modules preserves canonical generic
+`Vec` and `Option` declarations.
+Concrete generic instances retain their declaration module and name, checked
+against their specialization identity. The original module spelling used to
+generate that identity survives package rebinding. Declarations keep their
+original name when colliding file-private names are rewritten. TypeScript source export uses
+the checked declaration for calls. Entry linking drops these source references
+when it discards the generic declarations and keeps only concrete code.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).

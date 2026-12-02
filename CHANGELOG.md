@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+- Checked generic procedures retain symbolic binder, lexical binding, type,
+  call and structural constraint identities in ZIR format 79. API declarations
+  and native TypeScript source export use that shared contract; saved modules
+  recheck it against their bodies before export. Standard module identities
+  survive saved-IR relocation, including canonical `Vec` and `Option` types.
+  Concrete calls retain the original generic declaration for source export.
+- Native TypeScript API declarations retain generic numeric operand constraints
+  and the accepted argument types of scalar overloads with a common result.
+- TypeScript projects with a package map retain the injected prelude's checked
+  standard-library import resolutions when using an authored tsconfig.
+- Project host bindings resolve authored TypeScript provider module names
+  through the same checked source origins as entry points.
+- Native TypeScript source export handles generic callbacks, mutable field
+  constraints, generic record construction and contextual enum members.
+  Parenthesized and intersected native constraints re-import through ts2zi.
+- Native TypeScript pointer adaptations resolve formal types in the called
+  module, including private aliases introduced by converted TypeScript imports.
+- Taking the address of a pointer's member preserves the pointer's reference
+  type. Explicit and implicit dereferences share lifetime checks; retaining
+  local backing storage through a pointer parameter is rejected.
+- Generic `nativeZero<T>()` keeps its type binder in generic zero storage,
+  including scalar and record specializations.
 - Go emission indexes local declarations and their last reads once per
   function, avoiding repeated walks of later expression trees.
 - Native TypeScript projection requests constants and enum declarations used

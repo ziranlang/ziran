@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+Generic :: #import "compiler_check_generic"
 #import "compiler_foreign"
 
 #scope_file
@@ -1064,7 +1065,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
             S12Post2(*(p))
         }
     }
-    if declarations { return 1 }
+    if declarations { return CheckGenericContracts(programs, count, *((buffers).c), true) }
     {
         p: s32 = 0
         while check_loop_106 := (p < count) {
@@ -1238,6 +1239,60 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
     }
     if !(CheckLawGates(programs, count) != 0) {
         return 0
+    }
+    return CheckGenericContracts(programs, count, *((buffers).c), false)
+}
+
+// Generic bodies keep symbolic declaration and binding identities. A valid
+// native template may use an operation the symbolic view cannot yet express;
+// its explicit incomplete contract is still checked when saved IR is read.
+CheckGenericContracts :: (programs: **IR.ZirProgram, count: s32, checker: *State.Checker, declarations: bool) -> s32 {
+    for p: 0..count - 1 {
+        for m: 0..programs[p].module_count - 1 {
+            module := *programs[p].modules[m]
+            for f: 0..module.function_count - 1 {
+                function := *module.functions[f]
+                if function.template_module[0] != 0 || function.template_name[0] != 0 || function.template_original_module[0] != 0 {
+                    owner: *IR.ZirModule = null
+                    if Generic.TemplateDeclaration(module, function, *owner) == null {
+                        Diagnostic(function.span, CheckCString("check.template_origin"),
+                            CheckCString("specialization has no matching generic declaration identity: %s.%s (from %s.%s for %s)"),
+                            *module.name[0], *function.name[0], *function.template_module[0], *function.template_name[0], *function.specialization_type[0])
+                        return 0
+                    }
+                }
+                if function.is_template == 0 {
+                    if function.template_contract != null && function.template_contract[0] != 0 {
+                        Diagnostic(function.span, CheckCString("check.template_contract"), CheckCString("symbolic contract requires a generic declaration"))
+                        return 0
+                    }
+                    continue
+                }
+                if declarations {
+                    checker.module = module
+                    if check_template_declaration(checker, function) == 0 { return 0 }
+                }
+                graph: Generic.Graph
+                defer Generic.Dispose(*graph)
+                unused Generic.Build(*graph, module, function)
+                // Naming checked file-private declarations also sets from_ir
+                // to preserve their rewritten graphs. Source modules retain
+                // their document; deserialized modules do not.
+                if function.from_ir != 0 && module.document == null {
+                    if !Generic.MatchesContract(*graph, function.template_contract) {
+                        Diagnostic(function.span, CheckCString("check.template_contract"), CheckCString("saved generic contract does not match its checked declaration and body"))
+                        return 0
+                    }
+                } else {
+                    contract := Generic.Contract(*graph)
+                    if contract == null {
+                        Diagnostic(function.span, CheckCString("check.template_contract"), CheckCString("cannot retain checked generic contract"))
+                        return 0
+                    }
+                    function.template_contract = contract
+                }
+            }
+        }
     }
     return 1
 }

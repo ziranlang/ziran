@@ -4185,23 +4185,37 @@ uint64_t
 private_check_specialization_hash(ZirModule* owner, ZirModule* instance_owner, ZirFunction* fn, uint8_t* type)
 {
     (void)sizeof("ziran.c.export-root");
+    return private_check_specialization_hash_for_module(owner, instance_owner, fn, type, &(owner->name[0]));
+}
+
+uint64_t
+private_check_specialization_hash_for_module(ZirModule* owner, ZirModule* instance_owner, ZirFunction* fn, uint8_t* type, uint8_t* module_name)
+{
+    (void)sizeof("ziran.c.export-root");
     uint64_t hash = 14695981039346656037ULL;
     void* value_0 = zir_foreign_compiler_check__AllocateOrExit(sizeof(CheckArray7__u8));
     CheckArray7__u8* pieces_storage_0 = (CheckArray7__u8*)(value_0);
     zir_foreign_compiler_check__memset((void*)(pieces_storage_0), 0, sizeof(CheckArray7__u8));
-    CheckArray7__u8* value_1 = &(pieces_storage_0[0]);
-    CheckArray7__u8 value_2 = {0};
-    uint8_t* value_3[7] = {0};
-    value_3[0] = (uint8_t*)(&(owner->name));
-    value_3[1] = (uint8_t*)(&(owner->source_path));
-    uint8_t* value_4 = zir_foreign_compiler_check__SpanPath(fn->span);
-    value_3[2] = value_4;
-    value_3[3] = (uint8_t*)(&(fn->name));
-    value_3[4] = type;
-    value_3[5] = (uint8_t*)(&(instance_owner->source_path));
-    value_3[6] = (void *)0;
-    memmove(value_2.items, value_3, sizeof(value_2.items));
-    (*value_1) = value_2;
+    uint8_t* value_1 = (void *)0;
+    if ((fn->template_original_name)[0] != 0) {
+        value_1 = &(fn->template_original_name[0]);
+    } else {
+        value_1 = &(fn->name[0]);
+    }
+    uint8_t* identity = value_1;
+    CheckArray7__u8* value_2 = &(pieces_storage_0[0]);
+    CheckArray7__u8 value_3 = {0};
+    uint8_t* value_4[7] = {0};
+    value_4[0] = module_name;
+    value_4[1] = (uint8_t*)(&(owner->source_path));
+    uint8_t* value_5 = zir_foreign_compiler_check__SpanPath(fn->span);
+    value_4[2] = value_5;
+    value_4[3] = identity;
+    value_4[4] = type;
+    value_4[5] = (uint8_t*)(&(instance_owner->source_path));
+    value_4[6] = (void *)0;
+    memmove(value_3.items, value_4, sizeof(value_3.items));
+    (*value_2) = value_3;
     {
         int32_t i = 0;
         while (true) {
@@ -4226,16 +4240,16 @@ private_check_specialization_hash(ZirModule* owner, ZirModule* instance_owner, Z
             compiler_check_types_CheckPost0(&(i));
         }
     }
-    void* value_5 = zir_foreign_compiler_check__AllocateOrExit(sizeof(CheckArray2_u32));
-    CheckArray2_u32* position_storage_1 = (CheckArray2_u32*)(value_5);
+    void* value_6 = zir_foreign_compiler_check__AllocateOrExit(sizeof(CheckArray2_u32));
+    CheckArray2_u32* position_storage_1 = (CheckArray2_u32*)(value_6);
     zir_foreign_compiler_check__memset((void*)(position_storage_1), 0, sizeof(CheckArray2_u32));
-    CheckArray2_u32* value_6 = &(position_storage_1[0]);
-    CheckArray2_u32 value_7 = {0};
-    uint32_t value_8[2] = {0};
-    value_8[0] = (uint32_t)(fn->span.line);
-    value_8[1] = (uint32_t)(fn->span.column);
-    memmove(value_7.items, value_8, sizeof(value_7.items));
-    (*value_6) = value_7;
+    CheckArray2_u32* value_7 = &(position_storage_1[0]);
+    CheckArray2_u32 value_8 = {0};
+    uint32_t value_9[2] = {0};
+    value_9[0] = (uint32_t)(fn->span.line);
+    value_9[1] = (uint32_t)(fn->span.column);
+    memmove(value_8.items, value_9, sizeof(value_8.items));
+    (*value_7) = value_8;
     {
         int32_t i = 0;
         while (true) {
@@ -4250,8 +4264,8 @@ private_check_specialization_hash(ZirModule* owner, ZirModule* instance_owner, Z
                     if (!check_loop_71) {
                         break;
                     }
-                    uint32_t value_9 = (uint32_t)((uint32_t)((ZiShrU32(((position_storage_1[0]).items)[i], (uint64_t)((uint32_t)(shift)), 32))) & 255u);
-                    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(value_9));
+                    uint32_t value_10 = (uint32_t)((uint32_t)((ZiShrU32(((position_storage_1[0]).items)[i], (uint64_t)((uint32_t)(shift)), 32))) & 255u);
+                    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(value_10));
                     hash = (uint64_t)((uint64_t)hash * UINT64_C(1099511628211));
                     shift = (int32_t)((uint32_t)shift + 8u);
                 }
@@ -4266,44 +4280,59 @@ private_check_specialization_hash(ZirModule* owner, ZirModule* instance_owner, Z
 }
 
 bool
-compiler_check_SpecializationName(ZirModule* owner, ZirFunction* fn, uint8_t* type, uint64_t hash, uint8_t* out, size_t size)
+private_check_specialization_name(ZirModule* owner, ZirFunction* fn, uint8_t* type, uint64_t hash, uint8_t* out, size_t size)
 {
+    (void)sizeof("ziran.c.export-root");
+    return private_check_specialization_name_for_module(fn, type, hash, out, size, &(owner->name[0]));
+}
+
+bool
+private_check_specialization_name_for_module(ZirFunction* fn, uint8_t* type, uint64_t hash, uint8_t* out, size_t size, uint8_t* module_name)
+{
+    (void)sizeof("ziran.c.export-root");
     if (size < 25) {
         return false;
     }
     size_t used = 0;
-    uint8_t* value_0[5] = {0};
-    value_0[0] = &(owner->name[0]);
-    uint8_t* value_1 = compiler_check_types_CheckCString(StringLiteral("_"));
-    value_0[1] = value_1;
-    value_0[2] = &(fn->name[0]);
-    uint8_t* value_2 = compiler_check_types_CheckCString(StringLiteral("_for_"));
-    value_0[3] = value_2;
-    value_0[4] = type;
+    uint8_t* value_0 = (void *)0;
+    if ((fn->template_original_name)[0] != 0) {
+        value_0 = &(fn->template_original_name[0]);
+    } else {
+        value_0 = &(fn->name[0]);
+    }
+    uint8_t* identity = value_0;
+    uint8_t* value_1[5] = {0};
+    value_1[0] = module_name;
+    uint8_t* value_2 = compiler_check_types_CheckCString(StringLiteral("_"));
+    value_1[1] = value_2;
+    value_1[2] = identity;
+    uint8_t* value_3 = compiler_check_types_CheckCString(StringLiteral("_for_"));
+    value_1[3] = value_3;
+    value_1[4] = type;
     uint8_t* parts[5] = {0};
-    memmove(parts, value_0, sizeof(parts));
+    memmove(parts, value_1, sizeof(parts));
     for (int64_t it_index = 0LL; it_index < 5; it_index++) {
         uint8_t* part = (parts)[it_index];
         uint8_t* p = part;
         while (p[0] != 0 && used + 24 < size) {
             uint8_t c = p[0];
             bool identifier = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95;
-            uint8_t* value_3 = &(out[used]);
-            uint8_t value_4 = 0;
+            uint8_t* value_4 = &(out[used]);
+            uint8_t value_5 = 0;
             if (identifier) {
-                value_4 = c;
+                value_5 = c;
             } else {
-                value_4 = 95;
+                value_5 = 95;
             }
-            (*value_3) = value_4;
+            (*value_4) = value_5;
             used = used + 1;
             p = (uint8_t*)(((size_t)(p) + 1));
         }
     }
-    uint8_t* value_5 = (uint8_t*)(((size_t)(out) + used));
-    size_t value_6 = size - used;
-    uint8_t* value_7 = compiler_check_types_CheckCString(StringLiteral("__spec_%016llx"));
-    int32_t length = zir_encoded_foreign_db75f2f733e13c03____ziran_foreign_58(value_5, value_6, value_7, hash);
+    uint8_t* value_6 = (uint8_t*)(((size_t)(out) + used));
+    size_t value_7 = size - used;
+    uint8_t* value_8 = compiler_check_types_CheckCString(StringLiteral("__spec_%016llx"));
+    int32_t length = zir_encoded_foreign_db75f2f733e13c03____ziran_foreign_58(value_6, value_7, value_8, hash);
     return length == 23;
 }
 
@@ -4315,7 +4344,7 @@ private_check_queue_specialization(Checker* c, ZirModule* owner, ZirModule* inst
     ZirFunction* value_1 = fn;
     uint8_t* value_2 = type;
     uint64_t value_3 = private_check_specialization_hash(owner, instance_owner, fn, type);
-    bool value_4 = compiler_check_SpecializationName(value_0, value_1, value_2, value_3, name, name_size);
+    bool value_4 = private_check_specialization_name(value_0, value_1, value_2, value_3, name, name_size);
     if (!value_4) {
         return 0;
     }

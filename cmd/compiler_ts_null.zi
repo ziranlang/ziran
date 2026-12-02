@@ -108,7 +108,7 @@ AddressTaken :: (fn: *IR.ZirFunction, name: string) -> bool {
     for index: 0..fn.expr_count - 1 {
         expr := *fn.exprs[index]
         if expr.kind == .UNARY && IR.CText(cast(*u8)*expr.op[0]) == "&" &&
-            (Mentions(fn, expr.left, name) || Mentions(fn, expr.right, name)) { return true }
+            (TargetBinds(fn, expr.left, name) || TargetBinds(fn, expr.right, name)) { return true }
         if expr.kind == .OWNED_CLOSURE || expr.kind == .OWNED_LAMBDA || expr.kind == .SCOPED_CLOSURE { return true }
     }
     return false

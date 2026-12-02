@@ -316,7 +316,7 @@ BindHostProvider :: (program: *IR.ZirProgram, spec: *u8) -> s32 {
         Diagnostic(CommandSpan(), CStr("host.bind"), CStr("invalid host binding: %s"), spec)
         return 0
     }
-    if !ResolveBindingModule(program, *source_module[0]) || !ResolveBindingModule(program, *provider_module[0]) { return 0 }
+    if ResolveProgramModule(program, *source_module[0]) == 0 || ResolveProgramModule(program, *provider_module[0]) == 0 { return 0 }
     for m: 0..program.module_count - 1 {
         module := ModuleAt(program, m)
         if Same(*module.name[0], *source_module[0]) {
@@ -413,7 +413,7 @@ BindHostModule :: (program: *IR.ZirProgram, spec: *u8) -> s32 {
         return 0
     }
     strcpy(*provider_module[0], spec)
-    if !ResolveBindingModule(program, *provider_module[0]) { return 0 }
+    if ResolveProgramModule(program, *provider_module[0]) == 0 { return 0 }
     for m: 0..program.module_count - 1 {
         candidate := ModuleAt(program, m)
         if Same(*candidate.name[0], *provider_module[0]) { provider = candidate }

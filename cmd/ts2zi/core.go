@@ -646,7 +646,7 @@ func (l *lowerer) startGeneric(node *ast.Node, hasModification bool) {
 			return
 		}
 		if typ.Constraint != nil && !l.nativeGenericConstraint(typ.Constraint) {
-			l.fail(typ.Constraint, "native.generic_constraint", "native generic constraints require a procedure signature or named required record fields")
+			l.fail(typ.Constraint, "native.generic_constraint", "native generic constraints require native scalar types, a procedure signature or named required record fields")
 			return
 		}
 		l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] = false
@@ -655,6 +655,32 @@ func (l *lowerer) startGeneric(node *ast.Node, hasModification bool) {
 
 func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
 	switch node.Kind {
+	case ast.KindParenthesizedType:
+		return l.nativeGenericConstraint(node.Type())
+	case ast.KindUnionType:
+		parts := node.AsUnionTypeNode().Types.Nodes
+		if len(parts) == 0 {
+			return false
+		}
+		for _, part := range parts {
+			if !l.nativeScalarConstraint(part) {
+				return false
+			}
+		}
+		return true
+	case ast.KindTypeReference, ast.KindStringKeyword, ast.KindBooleanKeyword, ast.KindBigIntKeyword, ast.KindNumberKeyword:
+		return l.nativeScalarConstraint(node)
+	case ast.KindIntersectionType:
+		parts := node.AsIntersectionTypeNode().Types.Nodes
+		if len(parts) == 0 {
+			return false
+		}
+		for _, part := range parts {
+			if !l.nativeGenericConstraint(part) {
+				return false
+			}
+		}
+		return true
 	case ast.KindFunctionType:
 		if len(node.TypeParameters()) != 0 {
 			return false
@@ -680,6 +706,20 @@ func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
 			l.typeNode(member.Type())
 		}
 		return true
+	}
+	return false
+}
+
+func (l *lowerer) nativeScalarConstraint(node *ast.Node) bool {
+	switch node.Kind {
+	case ast.KindParenthesizedType:
+		return l.nativeScalarConstraint(node.Type())
+	case ast.KindStringKeyword, ast.KindBooleanKeyword, ast.KindBigIntKeyword, ast.KindNumberKeyword:
+		return true
+	case ast.KindTypeReference:
+		reference := node.AsTypeReferenceNode()
+		return (reference.TypeArguments == nil || len(reference.TypeArguments.Nodes) == 0) && reference.TypeName.Kind == ast.KindIdentifier &&
+			l.isNative(reference.TypeName) && nativeScalar(reference.TypeName.Text())
 	}
 	return false
 }

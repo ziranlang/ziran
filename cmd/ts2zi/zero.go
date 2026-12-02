@@ -14,6 +14,26 @@ func (l *lowerer) nativeZero(node *ast.Node) string {
 		return l.fail(node, "native.zero_type", "nativeZero requires one explicit native storage type and no arguments")
 	}
 	t := l.check.GetTypeAtLocation(args[0])
+	if t != nil && t.Flags()&checker.TypeFlagsTypeParameter != 0 && l.genericTypes != nil {
+		if _, bound := l.genericTypes[t.Symbol()]; bound {
+			// A generic record owns the binder and provides zero storage for
+			// scalar and record instances alike. A non-generic factory cannot
+			// refer to this procedure's type parameter.
+			const key = "$generic"
+			name := l.zeroFactories[key]
+			if name == "" {
+				name = fmt.Sprintf("__ts_zero_%d", len(l.aliases))
+				l.aliases = append(l.aliases, emittedAlias{lines: []emittedLine{
+					{l.span(node), name + " :: struct($T: Type) { value: T; }"},
+				}})
+				if l.zeroFactories == nil {
+					l.zeroFactories = make(map[string]string)
+				}
+				l.zeroFactories[key] = name
+			}
+			return name + "(" + l.typeNode(args[0]) + ").{}.value"
+		}
+	}
 	if !l.hasNativeZero(t, make(map[*checker.Type]bool)) {
 		return l.fail(args[0], "native.zero_type", "no native zero value for "+l.check.TypeToString(t))
 	}

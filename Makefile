@@ -298,7 +298,7 @@ override CFLAGS += -I$(SCALAR_C) -I$(C_EMIT_C) -I$(C_EMIT_VALUE_C) -I$(C_EMIT_ST
 GO_PORT_MODULES := go_backend go_asm go_asm_x64
 CHECK_CORE_MODULES := check check_value check_statement check_expr check_text
 CHECK_PROGRAM_MODULES := check_function check_program check_link check_simd borrow
-CHECK_PORT_MODULES := check_types $(CHECK_CORE_MODULES) check_s12_types $(CHECK_PROGRAM_MODULES)
+CHECK_PORT_MODULES := check_types $(CHECK_CORE_MODULES) check_s12_types check_generic $(CHECK_PROGRAM_MODULES)
 S14_PARSE_MODULES := parse_declaration parse_eval parse_typed ir_cleanup
 PARSE_PORT_MODULES := modify parse_types parse_condition parse_discover parse_source \
     frontend_parse parse_s14_types $(S14_PARSE_MODULES)
@@ -750,7 +750,7 @@ $(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi std/file
 # ziran api's driver is Ziran too (cmd/zi_api.zi); its generated copy links the
 # frontend objects it reads through.
 ZI_API_C := $(BUILD_DIR)/zi-api-c
-$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler_api_typescript.zi cmd/compiler_ts_null.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
+$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler_api_typescript.zi cmd/compiler_ts_null.zi cmd/compiler_ts_generic.zi cmd/compiler_check_generic.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
     std/file.zi std/file_linux.zi std/json_document.zi std/text_tools.zi \
     $(BIN_DIR)/zi2c
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/zi2c --entry zi_api:main $(ZIRAN_DEFINES) \
@@ -763,7 +763,7 @@ $(BIN_DIR)/zi-api: $(ZI_API_C)/.generated $(ZI_API_C)/zi_api.c $(FRONTEND_OBJECT
 	# Expand the generated sources in the shell after .generated is ready.
 	set --; for source in $(ZI_API_C)/*.c; do \
 	    case "$$source" in \
-	        $(ZI_API_C)/compiler_cli.c|$(ZI_API_C)/compiler_ir.c|$(ZI_API_C)/compiler_services.c|$(ZI_API_C)/compiler_scan.c|$(ZI_API_C)/compiler_text.c) ;; \
+	        $(ZI_API_C)/compiler_cli.c|$(ZI_API_C)/compiler_ir.c|$(ZI_API_C)/compiler_services.c|$(ZI_API_C)/compiler_scan.c|$(ZI_API_C)/compiler_text.c|$(ZI_API_C)/compiler_type.c|$(ZI_API_C)/compiler_check_types.c|$(ZI_API_C)/compiler_parse_types.c|$(ZI_API_C)/compiler_check_generic.c) ;; \
 	        *) set -- "$$@" "$$source" ;; \
 	    esac; \
 	done; \
@@ -1038,8 +1038,13 @@ ifneq ($(BOOTSTRAP),1)
 $(call compiler-port-dir,check_value)/.generated: cmd/compiler_text.zi cmd/compiler_type.zi
 endif
 $(eval $(call compiler-port-rules,check_s12_types,$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS)))
+$(eval $(call compiler-port-rules,check_generic,$(CHECK_PORT_HEADERS) $(TEXT_READY) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,parse_types),$(CHECK_PORT_IMPORTS) cmd/compiler_text.zi cmd/compiler_type.zi cmd/compiler_services.zi cmd/compiler_parse_types.zi std/vec.zi))
 $(foreach module,$(CHECK_PROGRAM_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_s12_types),$(CHECK_PORT_IMPORTS) cmd/compiler_check_s12_types.zi)))
+$(call compiler-port-object,check_program): $(call compiler-port-ready,check_generic)
+ifneq ($(BOOTSTRAP),1)
+$(call compiler-port-dir,check_program)/.generated: cmd/compiler_check_generic.zi
+endif
 PARSE_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_parse_types.zi
 PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
 $(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler_ir.zi))

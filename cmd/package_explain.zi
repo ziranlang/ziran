@@ -66,6 +66,8 @@ check.slot_signature
 check.specialize
 check.storage
 check.template
+check.template_contract
+check.template_origin
 check.type
 check.type_application
 check.type_order
@@ -322,6 +324,8 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="check.vec_copy", summary="An owned vector or aggregate containing a vector is being copied.", action="Move it, pass a pointer, or redesign the aggregate so ownership is not duplicated."},
         .{prefix="check.reserved_name", summary="A declaration uses the compiler's reserved generated-name prefix zi_.", action="Rename it; the compiler spells its own generated names with zi_, such as zi_default_ followed by generated hexadecimal digits, zi_new, zi_free and the zi_ SIMD helpers."},
         .{prefix="check.integer_literal_range", summary="An integer literal is outside the range of its required native type.", action="Use a value within the type's bounds or choose a native type that can hold the value."},
+        .{prefix="check.template_contract", summary="A saved generic procedure's symbolic contract does not match its checked declaration and body.", action="Rebuild the saved module from its current source with this toolchain; keep a reproducer if a freshly saved module fails."},
+        .{prefix="check.template_origin", summary="A generic specialization does not identify its retained declaration.", action="Rebuild the complete saved module graph with this toolchain, keeping the generic declarations and their imports."},
         .{prefix="check.", summary="The type checker rejected a declaration, expression, signature, or effect.", action="Inspect the span and inferred types, query ziran api for visible declarations, and make source and saved-IR semantics agree."},
         .{prefix="proof.", summary="A scalar theorem certificate has invalid structure or identity.", action="Check typed theorem bindings, import qualification, proof steps, and duplicate certificates in docs/LAWS.md."},
         .{prefix="law.", summary="A compile-time law gate rejected the program.", action="Inspect the named law and payload; fix the checked behavior or add a narrowly scoped valid waiver."},

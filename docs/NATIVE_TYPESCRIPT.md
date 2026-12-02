@@ -179,7 +179,15 @@ arrow functions and procedure type signatures are currently rejected.
   from typed arguments. Native constraints accept a procedure signature such as
   `Equal extends (left: T, right: T) => boolean`, or required mutable fields such
   as `Pool extends { groups: Vec<T> }`; tsgo checks calls before native
-  specialization. Generic defaults, optional or readonly constraint fields,
+  specialization. Parentheses and intersections can combine these constraints.
+  Native `zi2ts --module` source export and API declarations share the checked
+  generic contract, including lexical bindings, nominal record applications,
+  callback calls, field requirements and contextual enum members. Saved ZIR
+  rechecks that contract before export. A body whose symbolic operations cannot
+  be represented reports an error at the operation. Native API declarations
+  also retain numeric operand constraints and scalar overload argument sets.
+  Source export of generic scalar arithmetic and scalar overload dispatch,
+  generic defaults, optional or readonly constraint fields,
   and generic callback signatures remain unsupported.
 - Native value slots require checked types. `any`, `unknown`, `never` and
   `null` are rejected. Use `?` to declare an optional record field or

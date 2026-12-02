@@ -45,7 +45,11 @@ labels receive deterministic collision-free labels; their checked types stay
 unchanged.</p>
 <p>This is an editor projection. Records, procedure signatures, generic record
 applications, enum members, argument defaults and callable parameter/result
-types come from checked declarations. Native integers of every width,
+types come from checked declarations. Generic callback and mutable field
+constraints, numeric operand constraints and scalar overload argument sets
+come from the same symbolic contract as native TypeScript source
+export. Saved ZIR must reproduce that contract during checking.
+Native integers of every width,
 including pointer-size integers, project to <code>bigint</code>; floating-point scalars
 project to <code>number</code>. Integer width/sign, native record identity and ownership lifetimes
 remain native compiler checks. Scalar brands would introduce false errors when

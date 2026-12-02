@@ -161,7 +161,22 @@ func projectConfig(fs vfs.FS, configPath, root string, sources []string) (*tsopt
 	if config == nil {
 		return nil, frontendError{code: "ts2zi.project.config", message: "cannot load " + configPath}
 	}
-	if len(sources) > 0 {
+	injected := preludeInjectedSources(sources)
+	if len(injected) > 0 {
+		authored := make([]string, 0, len(sources))
+		for _, source := range sources {
+			if !injected[source] {
+				authored = append(authored, source)
+			}
+		}
+		if len(authored) > 0 {
+			files, err := sourceFiles(authored)
+			if err != nil {
+				return nil, err
+			}
+			config = config.WithFileNames(files)
+		}
+	} else if len(sources) > 0 {
 		files, err := sourceFiles(sources)
 		if err != nil {
 			return nil, err
@@ -188,8 +203,8 @@ func sourceFiles(sources []string) ([]tspath.RootedFilePath, error) {
 	return files, nil
 }
 
-func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
-	program, rewrites, err := prepareProject(ctx, baseFS, configPath, root, sources, globals, imports)
+func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath) (*compiler.Program, sourceRewrites, error) {
+	program, rewrites, err := prepareProject(ctx, baseFS, configPath, root, sources, globals, imports, preludeRoots)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -203,7 +218,7 @@ func projectDiagnostics(ctx context.Context, program *compiler.Program) []*ast.D
 	return compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics)
 }
 
-func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable) (*compiler.Program, sourceRewrites, error) {
+func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath) (*compiler.Program, sourceRewrites, error) {
 	fs := bundled.WrapFS(baseFS)
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	config, err := projectConfig(fs, configPath, root, sources)
@@ -217,6 +232,19 @@ func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string,
 		path := tspath.ToRootedFilePath(globals, "")
 		if files := config.FileNames(); !slices.Contains(files, path) {
 			config = config.WithFileNames(append(slices.Clone(files), path))
+		}
+	}
+	if len(preludeRoots) > 0 {
+		additions := make([]tspath.RootedFilePath, 0, len(preludeRoots))
+		files := config.FileNames()
+		for _, root := range preludeRoots {
+			path := tspath.ToRootedFilePath(filepath.ToSlash(root.AsString()), "")
+			if !slices.Contains(files, path) {
+				additions = append(additions, path)
+			}
+		}
+		if len(additions) > 0 {
+			config = config.WithFileNames(append(slices.Clone(files), additions...))
 		}
 	}
 	options := compiler.ProgramOptions{

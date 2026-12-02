@@ -19,11 +19,12 @@ import (
 )
 
 type moduleOutput struct {
-	Source  string       `json:"source"`
-	Path    string       `json:"path"`
-	Lines   []sourceSpan `json:"lines"`
-	text    string
-	imports []importPosition
+	Source   string       `json:"source"`
+	Path     string       `json:"path"`
+	Lines    []sourceSpan `json:"lines"`
+	injected bool         `json:"-"`
+	text     string
+	imports  []importPosition
 }
 
 type importPosition struct {
@@ -79,7 +80,9 @@ type lowerer struct {
 	closurePlansCount    int
 	closureRootCount     int
 	closureValues        bool
+	preludeAliases       map[string]string
 	moduleLexicalCells   bool
+	plainContext         bool
 	numericArrays        bool
 	asyncValues          bool
 	async                *asyncActivation
@@ -111,13 +114,25 @@ type emittedAlias struct {
 	public bool
 }
 
-func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites, entries []string) ([]moduleOutput, error) {
+func lowerProject(ctx context.Context, program *compiler.Program, globals string, nativeModules map[string]string, rewrites sourceRewrites, entries []string, preludeRoots []tspath.RootedFilePath) ([]moduleOutput, error) {
 	var files []*ast.SourceFile
 	paths := make(map[tspath.RootedFilePath]string)
 	used := make(map[string]tspath.RootedFilePath)
+	// Prelude modules are implementation details injected for every program;
+	// they must not turn a managed-text program into a native-text program,
+	// and authored files are never mistaken for them (exact identity only).
+	// They also stay outside the shared source root and stage under their own
+	// flat output names so plain imports resolve from every module directory.
+	injected := make(map[tspath.RootedFilePath]bool, len(preludeRoots))
+	for _, preludeRoot := range preludeRoots {
+		injected[preludeRoot] = true
+	}
 	root := program.GetCurrentDirectory().AsString()
 	for _, file := range program.GetSourceFiles() {
 		if file.IsDeclarationFile {
+			continue
+		}
+		if injected[file.FileName()] {
 			continue
 		}
 		for {
@@ -140,8 +155,11 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 			continue
 		}
 		path, err := filepath.Rel(root, file.FileName().AsString())
-		if err != nil || !filepath.IsLocal(path) {
+		if err != nil || (!filepath.IsLocal(path) && !injected[file.FileName()]) {
 			return nil, frontendError{nodeSpan(file, file.AsNode()), "ts2zi.module.root", "module is outside the tsconfig directory"}
+		}
+		if injected[file.FileName()] {
+			path = filepath.Base(file.FileName().AsString())
 		}
 		ext := filepath.Ext(path)
 		if ext != ".ts" && ext != ".tsx" && ext != ".mts" && ext != ".cts" {
@@ -156,7 +174,15 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		files = append(files, file)
 	}
 	slices.SortFunc(files, func(a, b *ast.SourceFile) int { return a.FileName().Compare(b.FileName()) })
-	nativeText := usesNativeText(ctx, program, files, globals, nativeModules)
+	userFiles := make([]*ast.SourceFile, 0, len(files))
+	for _, file := range files {
+		if injected[file.FileName()] {
+			continue
+		}
+		userFiles = append(userFiles, file)
+	}
+	fullFiles := files
+	nativeText := usesNativeText(ctx, program, userFiles, globals, nativeModules)
 	entryModule, entryName := tspath.RootedFilePath(""), ""
 	for _, entry := range entries {
 		module, name, ok := strings.Cut(entry, ":")
@@ -178,7 +204,13 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	var managed *managedProject
 	if !nativeText {
 		stringUnits = projectStringUnits(files)
-		managed = discoverManaged(ctx, program, files, paths, entries)
+		managed = discoverManaged(ctx, program, userFiles, paths, entries)
+	}
+	if managed != nil {
+		// Managed programs keep the native-world prelude out of the module
+		// set: its authored forms only exist for the native lowering, so
+		// staging it there would fail the shared module check.
+		files = userFiles
 	}
 	var bridges map[*ast.Node]bool
 	var importedBindings map[*ast.Node]*ast.Node
@@ -190,7 +222,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 			return nil, err
 		}
 	}
-	registerExceptions(program, analyzeExceptions(ctx, program, files, paths, entries, bridges))
+	registerExceptions(program, analyzeExceptions(ctx, program, fullFiles, paths, entries, bridges))
 	defer releaseExceptions(program)
 	converted := make(map[tspath.RootedFilePath]moduleOutput, len(files))
 	inProgress := make(map[tspath.RootedFilePath]bool)
@@ -230,6 +262,7 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		if err != nil {
 			return err
 		}
+		output.injected = injected[path]
 		converted[path] = output
 		return nil
 	}
@@ -268,6 +301,10 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.prepareClosureModuleBindings()
 		l.emitClosureModulePrelude()
 		l.emitClosureDeclarations()
+	}
+	if !l.closureValues && !nativeText && l.managed == nil && fileNeedsPlainContext(file) {
+		l.plainContext = true
+		l.emitPlainContextPrelude()
 	}
 	l.collectProgramExports()
 	l.emitClassEntries()
@@ -325,7 +362,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if l.closureValues {
+		if l.closureValues || l.plainContext {
 			prefix.WriteString("#scope_module\n__ts_closures :: #import \"std/typescript_closures\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)

@@ -329,6 +329,23 @@ ScriptRun :: (arguments: []string, binary: string, project_root: string,
         if converted.count > 0 {
             values[3] = PkgJoin(converted, "/source/sources.map")
             count = 4
+            ordered: Vec(string)
+            failed: bool = false
+            if !VecPush(ordered, build[0]) { failed = true }
+            if !failed && !VecPush(ordered, "--module-path") { failed = true }
+            if !failed && !VecPush(ordered, PkgJoin(converted, "/source")) { failed = true }
+            if !failed {
+                for at: 1..build.count - 1 {
+                    if !VecPush(ordered, build[at]) { failed = true; break }
+                }
+            }
+            if failed {
+                VecFree(ordered)
+                VecFree(build)
+                return PkgFail("cannot allocate arguments")
+            }
+            VecFree(build)
+            build = ordered
         }
         result := PkgRunCompiler(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
             names[:count], values[:count], *converted)

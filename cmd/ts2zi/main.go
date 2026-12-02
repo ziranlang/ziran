@@ -62,6 +62,11 @@ func main() {
 }
 
 func cliMain() {
+	defer func() {
+		if path, err := preludeDirectoryPath(); err == nil && path != "" {
+			os.RemoveAll(path)
+		}
+	}()
 	fix := flag.Bool("fix", false, "plan checked edits to authored native TypeScript")
 	write := flag.Bool("write", false, "write edits planned by --fix")
 	editRoot := flag.String("edit-root", "", "directory whose authored files may be edited by --fix")
@@ -124,6 +129,7 @@ func cliMain() {
 func convert(ctx context.Context, project, root string, sources, checker []string, output, globals, nativeAPI, apiTool string, nativeModules map[string]string, native nativeOptions, fixes fixOptions) error {
 	fs := osvfs.FS()
 	var imports nativeImportTable
+	var preludeRoots []tspath.RootedFilePath
 	if apiTool != "" && (nativeAPI != "" || len(nativeModules) != 0) {
 		return frontendError{code: "ts2zi.native.api", message: "use API discovery or supply native declarations"}
 	}
@@ -135,14 +141,41 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		}
 		globals = filepath.ToSlash(globals)
 	}
+	if apiTool != "" || nativeAPI != "" || globals != "" {
+		base, err := preludeBase(project, root)
+		if err != nil {
+			return err
+		}
+		fs, sources, preludeRoots, err = withPreludeRoots(base, fs, sources)
+		if err != nil {
+			return err
+		}
+	}
+	if apiTool == "" && nativeAPI == "" && len(nativeModules) == 0 && len(preludeRoots) > 0 {
+		// Plain conversions still type-check the prelude, whose Ziran imports
+		// need projected declarations. Use the zi-api tool installed beside
+		// ts2zi, the same pinned-tool convention the TypeScript drivers use.
+		if adjacent := preludeAdjacentAPITool(); adjacent != "" {
+			apiTool = adjacent
+		}
+	}
+	if len(preludeRoots) > 0 && os.Getenv("ZIRAN_PACKAGE_MAP") == "" {
+		if stdPath := preludeStandaloneStdPath(fs, native.modulePaths); stdPath != "" {
+			native.modulePaths = append(native.modulePaths, stdPath)
+		}
+	}
 	if apiTool != "" {
+		if len(preludeRoots) > 0 {
+			declarePreludeDirectory(filepath.Dir(preludeRoots[0].AsString()))
+			declarePreludeStdPackage(fs, native.modulePaths)
+		}
 		directory, err := os.MkdirTemp("", "ts2zi-api-")
 		if err != nil {
 			return err
 		}
 		defer os.RemoveAll(directory)
 		var projected string
-		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, cliNativeDiscovery(ctx, apiTool, native))
+		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, cliNativeDiscovery(ctx, apiTool, native), preludeSeeds(preludeRoots, fs, native.modulePaths))
 		if err != nil {
 			return err
 		}
@@ -163,7 +196,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	if fixes.enabled {
 		return fixProject(ctx, fs, project, root, sources, globals, imports, nativeModules, fixes)
 	}
-	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules, native.entry)
+	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules, preludeRoots, native.entry)
 	if err != nil {
 		return err
 	}
@@ -189,13 +222,20 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 			return err
 		}
 	}
+	published := make([]moduleOutput, 0, len(modules))
+	for _, module := range modules {
+		if module.injected {
+			continue
+		}
+		published = append(published, module)
+	}
 	receipt := struct {
 		Version   int            `json:"schema_version"`
 		Converter string         `json:"converter"`
 		Sources   []string       `json:"sources"`
 		Modules   []moduleOutput `json:"modules"`
-	}{Version: 1, Converter: "ts2zi", Modules: modules}
-	for _, module := range modules {
+	}{Version: 1, Converter: "ts2zi", Modules: published}
+	for _, module := range published {
 		receipt.Sources = append(receipt.Sources, module.Path)
 	}
 	data, err := json.MarshalIndent(receipt, "", "  ")
@@ -211,9 +251,32 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	return checkModules(ctx, checker, stage, output, modules, native)
 }
 
-func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, entries ...string) ([]moduleOutput, error) {
-	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports)
+func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, preludeRoots []tspath.RootedFilePath, entries ...string) ([]moduleOutput, error) {
+	if preludeRoots == nil && globals != "" {
+		base, err := preludeBase(project, root)
+		if err != nil {
+			return nil, err
+		}
+		fs, sources, preludeRoots, err = withPreludeRoots(base, fs, sources)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if preludeRoots != nil {
+		if imports == nil {
+			imports = make(nativeImportTable)
+		}
+		for source, prelude := range preludeImports(preludeRoots, nativeModules) {
+			if imports[source] == nil {
+				imports[source] = prelude
+			}
+		}
+	}
+	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports, preludeRoots)
 	if err != nil {
+		return nil, err
+	}
+	if err := preludeValidate(ctx, program, preludeRoots); err != nil {
 		return nil, err
 	}
 	if globals != "" {
@@ -222,7 +285,7 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 			return nil, frontendError{code: "ts2zi.native.globals", message: "include the native declaration file in the tsconfig project: " + globals}
 		}
 	}
-	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites, entries)
+	modules, err := lowerProject(ctx, program, globals, nativeModules, rewrites, entries, preludeRoots)
 	if err != nil {
 		return nil, err
 	}
@@ -236,6 +299,9 @@ func encodeSourceMap(modules []moduleOutput) string {
 	var sourceMap strings.Builder
 	sourceMap.WriteString("ziran-sources-v3\n")
 	for _, module := range modules {
+		if module.injected {
+			continue
+		}
 		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Source)))
 		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Path)))
 		sources := map[string]int{module.Source: 0}
@@ -274,13 +340,143 @@ func encodeSourceMap(modules []moduleOutput) string {
 	return sourceMap.String()
 }
 
+// declarePreludeStage publishes the injected prelude modules in the package
+// map. The stage folder becomes the conversion output folder when the checker
+// publishes, so consumers need rows for that folder and its module paths; the
+// checker itself runs before the rename, so it receives a copy of the map whose
+// rows point at the staged files. Returns the checker map copy path, or an
+// empty string when no package map is active.
+func declarePreludeStage(stage string, publish string, modules []moduleOutput) string {
+	mapPath := os.Getenv("ZIRAN_PACKAGE_MAP")
+	if mapPath == "" {
+		return ""
+	}
+	parent, err := filepath.Abs(filepath.Dir(stage))
+	if err != nil {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(parent); err == nil {
+		parent = resolved
+	}
+	stage, err = filepath.Abs(stage)
+	if err != nil {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(stage); err == nil {
+		stage = resolved
+	}
+	publish, err = filepath.Abs(publish)
+	if err != nil {
+		return ""
+	}
+	publish = filepath.Join(parent, filepath.Base(publish))
+	parent = filepath.ToSlash(parent)
+	stage = filepath.ToSlash(stage)
+	publish = filepath.ToSlash(publish)
+	consumerRows := "P\troot\t" + parent + "\n"
+	stageRows := "P\troot\t" + stage + "\n"
+	for _, module := range modules {
+		if !module.injected {
+			continue
+		}
+		name := strings.TrimSuffix(module.Path, ".zi")
+		consumerRows += "M\troot\t" + name + "\t" + publish + "/" + module.Path + "\n"
+		stageRows += "M\troot\t" + name + "\t" + stage + "/" + module.Path + "\n"
+	}
+	data, err := os.ReadFile(mapPath)
+	if err != nil {
+		return ""
+	}
+	original := string(data)
+	stageAdditions := missingRows(original, stageRows)
+	consumerAdditions := missingRows(original, consumerRows)
+	if consumerAdditions != "" {
+		file, err := os.OpenFile(mapPath, os.O_APPEND|os.O_WRONLY, 0644)
+		if err == nil {
+			if len(original) > 0 && original[len(original)-1] != 10 {
+				file.WriteString("\n")
+			}
+			file.WriteString(consumerAdditions)
+			file.Close()
+		}
+	}
+	original += stageAdditions
+	copy, err := os.CreateTemp("", "ts2zi-map-")
+	if err != nil {
+		return ""
+	}
+	path := copy.Name()
+	_, writeErr := copy.WriteString(original)
+	closeErr := copy.Close()
+	if writeErr != nil || closeErr != nil {
+		os.Remove(path)
+		return ""
+	}
+	return path
+}
+
+// missingRows returns the newline-terminated rows of block that are not
+// already present in text.
+func missingRows(text string, block string) string {
+	var missing string
+	at := 0
+	for at < len(block) {
+		stop := at + strings.Index(block[at:], "\n") + 1
+		line := block[at:stop]
+		if !strings.Contains(text, line) {
+			missing += line
+		}
+		at = stop
+	}
+	return missing
+}
+
+// declarePreludeDirectory adds the materialized prelude source folder to the
+// package map as a root-owned generated folder. Discovery and storage
+// projection subprocesses read the same map and require every declaration
+// requester to live inside the package graph.
+func declarePreludeDirectory(directory string) {
+	mapPath := os.Getenv("ZIRAN_PACKAGE_MAP")
+	if mapPath == "" {
+		return
+	}
+	resolved, err := filepath.Abs(directory)
+	if err != nil {
+		return
+	}
+	if link, err := filepath.EvalSymlinks(resolved); err == nil {
+		resolved = link
+	}
+	row := "P\troot\t" + filepath.ToSlash(resolved) + "\n"
+	data, err := os.ReadFile(mapPath)
+	if err != nil || strings.Contains(string(data), row) {
+		return
+	}
+	file, err := os.OpenFile(mapPath, os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	if len(data) > 0 && data[len(data)-1] != 10 {
+		file.WriteString("\n")
+	}
+	file.WriteString(row)
+}
+
 func checkModules(ctx context.Context, checker []string, root, publish string, modules []moduleOutput, native nativeOptions) error {
 	arguments := native.arguments(append(checker[1:], "--checks", "--diagnostics=json", "--publish-to", publish, "--root", root), true)
 	for _, module := range modules {
 		arguments = append(arguments, filepath.Join(root, module.Path))
 	}
+	mapCopy := declarePreludeStage(root, publish, modules)
+	if mapCopy != "" {
+		defer os.Remove(mapCopy)
+	}
 	command := exec.CommandContext(ctx, checker[0], arguments...)
 	command.Env = append(os.Environ(), "ZIRAN_CONVERTED_SOURCES="+filepath.Join(root, "sources.map"))
+	if mapCopy != "" {
+		command.Env = append(command.Env, "ZIRAN_PACKAGE_MAP="+mapCopy)
+	}
 	output, err := command.CombinedOutput()
 	if err == nil {
 		return nil

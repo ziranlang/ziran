@@ -50,6 +50,16 @@ func releaseExceptions(program *compiler.Program) {
 
 var externalCallDispatch func(*lowerer, *ast.Node) bool
 
+// externalThrowingCall reports a prelude dispatch that lowers to a throwing
+// authored procedure during exception analysis; it returns the callee
+// declaration so caller edges propagate to the enclosing function.
+var externalThrowingCall func(program *compiler.Program, check *checker.Checker, call *ast.Node) *ast.Node
+
+// externalThrowingCallee is the lowering counterpart of externalThrowingCall:
+// it reports a dispatched call that the statement planner must stage like an
+// authored throwing call.
+var externalThrowingCallee func(*lowerer, *ast.Node) *ast.Node
+
 type pendingKind int
 
 const (
@@ -145,6 +155,11 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 				}
 				for _, callee := range conditionalCallees(check, node) {
 					callers[callee] = append(callers[callee], owner)
+				}
+				if externalThrowingCall != nil {
+					if callee := externalThrowingCall(program, check, node); callee != nil {
+						callers[callee] = append(callers[callee], owner)
+					}
 				}
 			case node.Kind == ast.KindTryStatement:
 				statement := node.AsTryStatement()
@@ -259,6 +274,11 @@ func (l *lowerer) bindingTagged(symbol *ast.Symbol) bool {
 }
 
 func (l *lowerer) throwingCallee(call *ast.Node) *ast.Node {
+	if externalThrowingCallee != nil {
+		if callee := externalThrowingCallee(l, call); callee != nil {
+			return callee
+		}
+	}
 	if externalCallDispatch != nil && externalCallDispatch(l, call) {
 		return nil
 	}

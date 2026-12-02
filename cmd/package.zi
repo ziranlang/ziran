@@ -528,12 +528,31 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             environment += 1
             // Injected prelude modules only exist in the staged source
             // folder. Expose it as a repeatable module search folder so
-            // their imports resolve for the consuming compiler.
-            insertion: s32 = count
-            scan: s32 = 0
-            while scan < count {
-                if PkgCompilerInput(child[scan]) { insertion = scan; break }
-                scan += 1
+            // their imports resolve for the consuming compiler. `zi2zx run`
+            // consumes run-only options before the build parser takes over,
+            // so the search folder joins the build options after them.
+            insertion: s32 = 1
+            if command == "run" {
+                insertion = 2
+                while insertion < count {
+                    token := child[insertion]
+                    if token == "--backend" || token == "--module-root" ||
+                       token == "--module-image" || token == "--work" ||
+                       token == "--fuel" || token == "--frames" ||
+                       token == "--addresses" {
+                        insertion += 2
+                        continue
+                    }
+                    if token == "--host-dispatch" || token == "--heap-report" {
+                        insertion += 1
+                        continue
+                    }
+                    if token.count >= 14 && token[:14] == "--diagnostics=" {
+                        insertion += 1
+                        continue
+                    }
+                    break
+                }
             }
             cursor: s32 = count
             while cursor > insertion {

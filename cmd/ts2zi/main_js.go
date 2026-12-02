@@ -66,14 +66,39 @@ func browserConvert(this js.Value, args []js.Value) any {
 		},
 	}
 	nativeModules := make(map[string]string)
-	globals, imports, sources, err := discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host)
+	var preludeRoots []tspath.RootedFilePath
+	sources := request.Sources
+	var (
+		globals string
+		imports nativeImportTable
+		err     error
+	)
+	if request.Globals != "" {
+		base, err := preludeBase(request.Project, request.Root)
+		if err != nil {
+			return map[string]any{"error": err.Error()}
+		}
+		fs, preludeSources, roots, err := withPreludeRoots(base, filesystem, request.Sources)
+		if err != nil {
+			return map[string]any{"error": err.Error()}
+		}
+		sources, preludeRoots = preludeSources, roots
+		if path, err := preludeDirectoryPath(); err == nil && path != "" {
+			defer os.RemoveAll(path)
+		}
+		// The same seeded discovery the CLI path runs: it projects the
+		// prelude's Ziran imports so the checker sees their declarations.
+		globals, imports, sources, err = discoverNativeAPI(ctx, fs, request.Project, request.Root, sources, request.Output, request.Globals, nativeModules, host, preludeSeeds(preludeRoots, fs, nil))
+	} else {
+		globals, imports, sources, err = discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host, nil)
+	}
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}
 	if globals == "" {
 		globals = request.Globals
 	}
-	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, request.Entries...)
+	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, preludeRoots, request.Entries...)
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}

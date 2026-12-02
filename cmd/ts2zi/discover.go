@@ -48,6 +48,7 @@ type nativeProjectionSession struct {
 	next    int
 	active  map[string]bool
 	modules map[string]moduleOutput
+	seeded  map[discoveredImport]tspath.RootedFilePath
 }
 
 type nativeDiscovery struct {
@@ -55,6 +56,7 @@ type nativeDiscovery struct {
 	root    string
 	mu      sync.Mutex
 	targets map[discoveredImport]tspath.RootedFilePath
+	seeded  map[discoveredImport]tspath.RootedFilePath
 }
 
 type discoveryResolver struct {
@@ -82,6 +84,9 @@ func (discovery discoveryResolver) ResolveModuleName(name string, source tspath.
 func (discovery *nativeDiscovery) findTarget(key discoveredImport) (tspath.RootedFilePath, error) {
 	discovery.mu.Lock()
 	defer discovery.mu.Unlock()
+	if target, found := discovery.seeded[key]; found {
+		return target, nil
+	}
 	if target, found := discovery.targets[key]; found {
 		return target, nil
 	}
@@ -109,9 +114,9 @@ func nativeSource(path string) bool {
 	return false
 }
 
-func discoverNativeAPI(ctx context.Context, fs vfs.FS, config, root string, sources []string, output, globals string, modules map[string]string, host nativeDiscoveryHost) (string, nativeImportTable, []string, error) {
+func discoverNativeAPI(ctx context.Context, fs vfs.FS, config, root string, sources []string, output, globals string, modules map[string]string, host nativeDiscoveryHost, seeded map[discoveredImport]tspath.RootedFilePath) (string, nativeImportTable, []string, error) {
 	session := &nativeProjectionSession{
-		fs: fs, host: host, config: config, globals: globals, output: output,
+		fs: fs, host: host, config: config, globals: globals, output: output, seeded: seeded,
 		active: make(map[string]bool), modules: make(map[string]moduleOutput),
 	}
 	return session.discover(ctx, root, sources, modules)
@@ -124,7 +129,7 @@ func (session *nativeProjectionSession) discover(ctx context.Context, root strin
 		return "", nil, nil, err
 	}
 	root = parsed.BaseDirectory().AsString()
-	discovery := &nativeDiscovery{host: session.host, root: root, targets: make(map[discoveredImport]tspath.RootedFilePath)}
+	discovery := &nativeDiscovery{host: session.host, root: root, targets: make(map[discoveredImport]tspath.RootedFilePath), seeded: session.seeded}
 	for {
 		probe, err := discovery.probe(ctx, fs, parsed)
 		if err != nil {
@@ -179,6 +184,11 @@ func (discovery *nativeDiscovery) probe(ctx context.Context, fs vfs.FS, parsed *
 
 func (session *nativeProjectionSession) project(ctx context.Context, discovery *nativeDiscovery, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
 	var native []string
+	for _, target := range discovery.seeded {
+		if nativeSource(target.AsString()) {
+			native = append(native, target.AsString())
+		}
+	}
 	for _, target := range discovery.targets {
 		if nativeSource(target.AsString()) {
 			native = append(native, target.AsString())
@@ -190,6 +200,17 @@ func (session *nativeProjectionSession) project(ctx context.Context, discovery *
 		return "", discovery.imports(), nil, nil
 	}
 	views := make(map[string]map[string]string)
+	for key, target := range discovery.seeded {
+		if !nativeSource(target.AsString()) {
+			continue
+		}
+		entries := views[key.source.AsString()]
+		if entries == nil {
+			entries = make(map[string]string)
+			views[key.source.AsString()] = entries
+		}
+		entries[key.name] = target.AsString()
+	}
 	for key, target := range discovery.targets {
 		if !nativeSource(target.AsString()) {
 			continue
@@ -295,7 +316,7 @@ func (session *nativeProjectionSession) convertStorageDependency(ctx context.Con
 	if globals == "" {
 		globals = session.globals
 	}
-	modules, err := convertModules(ctx, session.fs, session.config, root, sources, globals, imports, nativeModules)
+	modules, err := convertModules(ctx, session.fs, session.config, root, sources, globals, imports, nativeModules, []tspath.RootedFilePath{})
 	if err != nil {
 		return err
 	}
@@ -319,6 +340,17 @@ func (session *nativeProjectionSession) convertStorageDependency(ctx context.Con
 
 func (discovery *nativeDiscovery) imports() nativeImportTable {
 	imports := make(nativeImportTable)
+	for key, target := range discovery.seeded {
+		if target == "" || nativeSource(target.AsString()) {
+			continue
+		}
+		entries := imports[key.source]
+		if entries == nil {
+			entries = make(map[string]tspath.RootedFilePath)
+			imports[key.source] = entries
+		}
+		entries[key.name] = target
+	}
 	for key, target := range discovery.targets {
 		if target == "" || nativeSource(target.AsString()) {
 			continue

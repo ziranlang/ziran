@@ -1,5 +1,7 @@
 #import "native_test"
 #import "check_support"
+#import "case_pool"
+#import "std/environment_linux"
 #import "std/byte_text_linux"
 #import "std/file_tree_linux"
 #import "std/text_tools"
@@ -13,6 +15,15 @@ using Bundle :: #import "compiler_bundle"
 native_execution: bool;
 // The trap cases build with --checks: index traps exist only there.
 checked_builds: bool;
+assembly_group: s64 = 0;
+assembly_groups: s64 = 1;
+assembly_units: s64 = 0;
+
+AssemblyMine :: () -> bool {
+    unit := assembly_units
+    assembly_units += 1
+    return unit % assembly_groups == assembly_group
+}
 
 #scope_export
 ElfWord :: (binary: string, at: s64, width: s64) -> u64 {
@@ -1073,146 +1084,177 @@ main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "assembly-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
+    grouped := argc >= 6 && TextFromCString(argv[3]) == "--group"
+    if grouped {
+        index, index_valid := TextInteger(TextFromCString(argv[4]))
+        count, count_valid := TextInteger(TextFromCString(argv[5]))
+        if !NativeAssert(*test, index_valid && count_valid && count > 0 && index >= 0 && index < count,
+            "--group needs an index below a positive group count") { return 1 }
+        assembly_group = index
+        assembly_groups = count
+    }
     NativeSet(*test, "GO111MODULE", "off")
     NativeSet(*test, "GOTOOLCHAIN", "local")
     NativeSet(*test, "GOPROXY", "off")
     NativeSet(*test, "GOSUMDB", "off")
     NativeSet(*test, "GOWORK", "off")
-    NativeSet(*test, "GOMAXPROCS", "2")
-    NativeSet(*test, "GOFLAGS", "-p=2")
+    go_jobs := ifx EnvironmentNumber("BUILD_QUEUE_JOBS", 2) == 1 then "1" else "2"
+    NativeSet(*test, "GOMAXPROCS", go_jobs)
+    NativeSet(*test, "GOFLAGS", CheckConcat("-p=", go_jobs))
+    if !grouped {
+        workers := CaseWorkerCount(8)
+        if workers > 1 {
+            self := TextDetach(ResolvePath("/proc/self/exe"))
+            NativeSet(*test, "BUILD_QUEUE_JOBS", "1")
+            NativeSet(*test, "ZIRAN_JOBS", "1")
+            NativeSet(*test, "GOMAXPROCS", "1")
+            names: Vec(string)
+            commands: Vec(string)
+            for index: cast(s64)0..workers - 1 {
+                name := CheckConcat("group-", CheckNumber(index))
+                VecPush(names, name)
+                command := string.[self, test.ziran, CheckPath(test.work, name), "--group", CheckNumber(index), CheckNumber(workers)]
+                VecPush(commands, CaseCommand(command[:]))
+            }
+            return RunCases(*test, names[:], commands[:])
+        }
+    }
     host_command := string.["uname", "-s", "-m"]
     host := NativeRun(*test, host_command[:])
     native_execution = TextContains(host.output, "Linux") && TextContains(host.output, "x86_64")
     if !native_execution { print("direct ELF encoding/maps only: execution requires Linux x86-64\n") }
     compiler := CheckPath(PathParent(test.ziran), "zi2zx")
-    if !EngineForeignDiagnostics(*test, compiler) { return 1 }
+    if AssemblyMine() && !EngineForeignDiagnostics(*test, compiler) { return 1 }
     scalar := NativeRead(*test, CheckPath(test.repo, "tests/spec/assembly_scalar.zi"))
-    if !Exercise(*test, compiler, "scalar", scalar, 42) { return 1 }
-    if !WireReject(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
-    if !WireInspect(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
-    if !MapSelect(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
-    scalar_wire := CheckPath(test.work, "scalar.zi.zx")
-    if !RunLimits(*test, compiler, scalar_wire, "--fuel", "0", "fuel-limit") ||
-        !RunLimits(*test, compiler, scalar_wire, "--work", "0", "work-limit") ||
-        !RunLimits(*test, compiler, scalar_wire, "--frames", "1", "frame-limit") { return 1 }
+    if AssemblyMine() {
+        if !Exercise(*test, compiler, "scalar", scalar, 42) { return 1 }
+        if !WireReject(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
+        if !WireInspect(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
+        if !MapSelect(*test, compiler, CheckPath(test.work, "scalar.zi.zx")) { return 1 }
+        scalar_wire := CheckPath(test.work, "scalar.zi.zx")
+        if !RunLimits(*test, compiler, scalar_wire, "--fuel", "0", "fuel-limit") ||
+            !RunLimits(*test, compiler, scalar_wire, "--work", "0", "work-limit") ||
+            !RunLimits(*test, compiler, scalar_wire, "--frames", "1", "frame-limit") { return 1 }
+    }
     local_pointer := "Answer :: () -> s32 { value: s32 = 7; pointer := *value; <<pointer = 9; return value }\n"
-    if !Exercise(*test, compiler, "local_pointer", local_pointer, 9) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "local_pointer", local_pointer, 9) { return 1 }
     branches := "Answer :: () -> s32 { value: s32 = 8; if value == 7 { return 1 } else if value == 8 { value = 40 } else { value = 2 }; return value + 2 }\n"
-    if !Exercise(*test, compiler, "branches", branches, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "branches", branches, 42) { return 1 }
     swap := "Answer :: () -> s32 { left: s32 = 3; right: s32 = 7; count: s32 = 0; while count < 5 { saved := left; left = right; right = saved; count += 1 }; return left * right * 2 }\n"
-    if !Exercise(*test, compiler, "swap", swap, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "swap", swap, 42) { return 1 }
     recursive := "Sum :: (value: s32) -> s32 { if value == 0 { return 0 }; return value + Sum(value - 1) }; Answer :: () -> s32 { return Sum(8) + 6 }\n"
-    if !Exercise(*test, compiler, "recursive", recursive, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "recursive", recursive, 42) { return 1 }
     narrow := "Answer :: () -> s32 { value: u8 = 255; value += 1; signed: s8 = -8; if value != cast(u8)0 || signed >> 2 != -2 { return 1 }; return 42 }\n"
-    if !Exercise(*test, compiler, "narrow", narrow, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "narrow", narrow, 42) { return 1 }
     boolean := "Answer :: () -> s32 { value: s32 = 2; truth := cast(bool)value; if truth { return cast(s32)truth + 41 }; return 1 }\n"
-    if !Exercise(*test, compiler, "boolean", boolean, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "boolean", boolean, 42) { return 1 }
     returning := "Answer :: () -> s32 { while true { return 42 } }\n"
-    if !Exercise(*test, compiler, "returning", returning, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "returning", returning, 42) { return 1 }
     constant_break := "Answer :: () -> s32 { total: s32 = 0; while outer := true { while true { total += 1; if total == 3 { break outer }; break } }; return total + 39 }\n"
-    if !Exercise(*test, compiler, "constant_break", constant_break, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "constant_break", constant_break, 42) { return 1 }
     constant_false := "Answer :: () -> s32 { while false { return 1 }; return 42 }\n"
-    if !Exercise(*test, compiler, "constant_false", constant_false, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "constant_false", constant_false, 42) { return 1 }
     shifted := "Answer :: () -> s32 { value: u8 = 8; amount: s64 = 2; value = cast(u8)(value >> amount); return cast(s32)value + 40 }\n"
-    if !Exercise(*test, compiler, "shifted", shifted, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "shifted", shifted, 42) { return 1 }
     shift_bound := "Answer :: () -> s32 { value: u8 = 1; amount: s64 = 256; return cast(s32)(value << amount) }\n"
-    if !Exercise(*test, compiler, "shift_bound", shift_bound, 125, 134) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "shift_bound", shift_bound, 125, 134) { return 1 }
     shift_negative := "Answer :: () -> s32 { value: u8 = 1; amount: s64 = -256; return cast(s32)(value << amount) }\n"
-    if !Exercise(*test, compiler, "shift_negative", shift_negative, 125, 134) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "shift_negative", shift_negative, 125, 134) { return 1 }
     shift_assignment := "Answer :: () -> s32 { value: u8 = 1; amount: u8 = 8; value <<= amount; return cast(s32)value }\n"
-    if !Exercise(*test, compiler, "shift_assignment", shift_assignment, 125, 134) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "shift_assignment", shift_assignment, 125, 134) { return 1 }
     counting := "Answer :: () -> s32 { total: s32 = 0; for value: 0..9 { if value == 3 { continue }; if value == 9 { break }; total += cast(s32)value }; return total + 9 }\n"
-    if !Exercise(*test, compiler, "counting", counting, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "counting", counting, 42) { return 1 }
     floating := "Answer :: () -> s32 { left: float32 = 1.25; right: float32 = 2.5; total := left * right; return cast(s32)(total * 8.0) + 17 }\n"
-    if !Exercise(*test, compiler, "floating", floating, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "floating", floating, 42) { return 1 }
     float_calls := "Mix :: (first: float64, second: s32, third: float32, fourth: u64) -> float64 { return first + cast(float64)second + cast(float64)third + cast(float64)fourth }; Answer :: () -> s32 { return cast(s32)Mix(10.0, 20, cast(float32)8.0, cast(u64)4) }\n"
-    if !Exercise(*test, compiler, "float_calls", float_calls, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_calls", float_calls, 42) { return 1 }
     float_registers := "Mix :: (integer_first: s32, float_first: float64, integer_second: s32, float_second: float32, integer_third: s32, float_third: float64, integer_fourth: s32, float_fourth: float32, integer_fifth: s32, float_fifth: float64, integer_sixth: s32, float_sixth: float32, float_seventh: float64, float_eighth: float32) -> s32 { return integer_first + integer_second + integer_third + integer_fourth + integer_fifth + integer_sixth + cast(s32)(float_first + cast(float64)float_second + float_third + cast(float64)float_fourth + float_fifth + cast(float64)float_sixth + float_seventh + cast(float64)float_eighth) }; Answer :: () -> s32 { return Mix(1, 2.0, 3, cast(float32)4.0, 5, 6.0, 7, cast(float32)8.0, 9, 10.0, 11, cast(float32)12.0, 13.0, cast(float32)14.0) - 63 }\n"
-    if !Exercise(*test, compiler, "float_registers", float_registers, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_registers", float_registers, 42) { return 1 }
     float_rounding := "Answer :: () -> s32 { unit: float32 = 16777216.0; next := unit + cast(float32)1.0; difference := next - unit; if difference != cast(float32)0.0 { return 1 }; return 42 }\n"
-    if !Exercise(*test, compiler, "float_rounding", float_rounding, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_rounding", float_rounding, 42) { return 1 }
     float_zero := "Answer :: () -> s32 { positive: float64 = 0.0; negative := -positive; if positive != negative || 1.0 / negative >= positive { return 1 }; return 42 }\n"
-    if !Exercise(*test, compiler, "float_zero", float_zero, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_zero", float_zero, 42) { return 1 }
     float_limits := "Answer :: () -> s32 { low: float64 = -128.0; high: float64 = 127.75; positive: float64 = 255.75; if cast(s8)low != cast(s8)-128 || cast(s8)high != cast(s8)127 || cast(u8)positive != cast(u8)255 { return 1 }; minimum: s64 = -9223372036854775808; if cast(s64)cast(float64)minimum != minimum { return 2 }; return 42 }\n"
-    if !Exercise(*test, compiler, "float_limits", float_limits, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_limits", float_limits, 42) { return 1 }
     float_recursion := "Count :: (remaining: s32, total: float64) -> float64 { if remaining == 0 { return total }; return Count(remaining - 1, total + 2.0) }; Answer :: () -> s32 { return cast(s32)Count(20, 2.0) }\n"
-    if !Exercise(*test, compiler, "float_recursion", float_recursion, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_recursion", float_recursion, 42) { return 1 }
     float_unsigned := "Answer :: () -> s32 { high: u64 = 18446744073709549568; converted := cast(float64)high; restored := cast(u64)converted; if high != restored { return 1 }; single := cast(float32)high; if single <= cast(float32)0 { return 2 }; return 42 }\n"
-    if !Exercise(*test, compiler, "float_unsigned", float_unsigned, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_unsigned", float_unsigned, 42) { return 1 }
     float_nan := "Answer :: () -> s32 { zero: float64 = 0.0; nan := zero / zero; inf := 1.0 / zero; if nan == nan || nan < zero || nan <= zero || nan > zero || nan >= zero || !(nan != nan) || inf <= zero { return 1 }; return 42 }\n"
-    if !Exercise(*test, compiler, "float_nan", float_nan, 42) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_nan", float_nan, 42) { return 1 }
     float_invalid := "Answer :: () -> s32 { zero: float64 = 0.0; return cast(s32)(1.0 / zero) }\n"
-    if !Exercise(*test, compiler, "float_invalid", float_invalid, 125, 134) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_invalid", float_invalid, 125, 134) { return 1 }
     float_overflow := "Answer :: () -> s32 { value: float64 = 9223372036854775808.0; return cast(s32)cast(s64)value }\n"
-    if !Exercise(*test, compiler, "float_overflow", float_overflow, 125, 134) { return 1 }
+    if AssemblyMine() && !Exercise(*test, compiler, "float_overflow", float_overflow, 125, 134) { return 1 }
     records := "Pair :: struct { left: s32; right: s32 }; Make :: () -> Pair { return .{left = 20, right = 21} }; Answer :: () -> s32 { pair := Make(); pair.right += 1; return pair.left + pair.right }\n"
-    if !LowerExercise(*test, compiler, "records", records, 42, "insert", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "records", records, 42, "insert", true) { return 1 }
     arrays := "Answer :: () -> s32 { values: [3]s32 = .[20, 20, 1]; values[1] += 1; return values[0] + values[1] + values[2] }\n"
-    if !LowerExercise(*test, compiler, "arrays", arrays, 42, "extract", true) { return 1 }
-    if !ArrayCountExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "arrays", arrays, 42, "extract", true) { return 1 }
+    if AssemblyMine() && !ArrayCountExercise(*test, compiler) { return 1 }
     dynamic_arrays := "Read :: (values: [3]s32, index: s64) -> s32 { return values[index] }; Answer :: () -> s32 { values: [3]s32 = .[19, 20, 0]; for index: 0..2 { values[index] += cast(s32)index }; total: s32; for index: 0..2 { total += Read(values, index) }; return total }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_arrays", dynamic_arrays, "insert") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_arrays", dynamic_arrays, "insert") { return 1 }
     dynamic_nested := "Box :: struct { values: [2]s32 }; Answer :: () -> s32 { boxes: [2]Box; outer: s32 = 1; inner: s64; boxes[outer].values[inner] = 20; boxes[outer].values[inner + 1] = 22; return boxes[outer].values[inner] + boxes[outer].values[inner + 1] }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_nested", dynamic_nested, "insert") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_nested", dynamic_nested, "insert") { return 1 }
     dynamic_order := "selected: s32; calls: s32; Pick :: () -> s32 { calls += 1; return selected }; Right :: (value: s32) -> s32 { if calls != 1 { return 99 }; selected = 1; return value }; Answer :: () -> s32 { values: [2]s32; values[Pick()] = Right(42); if values[0] != 42 || values[1] != 0 || calls != 1 { return 1 }; selected = 0; calls = 0; values[0] = 40; values[Pick()] += Right(2); if values[1] != 0 || calls != 1 { return 2 }; return values[0] }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_order", dynamic_order, "extract") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_order", dynamic_order, "extract") { return 1 }
     dynamic_empty_values := "Answer :: () -> s32 { values: [2][0]s32; item: [0]s32; index: s64 = 1; values[index] = item; unused values[index]; return 42 }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_empty_values", dynamic_empty_values, "extract") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_empty_values", dynamic_empty_values, "extract") { return 1 }
     dynamic_float := "Answer :: () -> s32 { values: [2]float64; index: u8 = 1; zero: float64; values[index] = -zero; if 1.0 / values[index] >= 0.0 { return 1 }; values[index] = 42.0; return cast(s32)values[index] }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_float", dynamic_float, "insert") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_float", dynamic_float, "insert") { return 1 }
     dynamic_unsigned := "Answer :: () -> s32 { values: [300]s32; index: u8 = 255; values[index] = 42; return values[index] }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_unsigned", dynamic_unsigned, "extract") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_unsigned", dynamic_unsigned, "extract") { return 1 }
     dynamic_procedure := "Operation :: #type (value: s32) -> s32; Twice :: (value: s32) -> s32 { return value * 2 }; Triple :: (value: s32) -> s32 { return value * 3 }; Answer :: () -> s32 { operations: [2]Operation = .[Triple, Twice]; index: u8 = 1; return operations[index](21) }\n"
-    if !GlobalExercise(*test, compiler, "dynamic_procedure", dynamic_procedure, "call.indirect") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "dynamic_procedure", dynamic_procedure, "call.indirect") { return 1 }
     nested := "Pair :: struct { left: s32; right: s32 }; Box :: struct { pair: Pair; values: [2]s32 }; Answer :: () -> s32 { item: Box = .{pair = Pair.{left = 10, right = 20}, values = s32.[5, 7]}; item.pair.left += item.values[0]; return item.pair.left + item.pair.right + item.values[1] }\n"
-    if !LowerExercise(*test, compiler, "nested", nested, 42, "insert", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "nested", nested, 42, "insert", true) { return 1 }
     aggregate_edges := "Pair :: struct { left: s32; right: s32 }; Select :: (flag: bool) -> Pair { pair: Pair = .{left = 1, right = 2}; if flag { pair = .{left = 20, right = 22} } else { pair.right = 3 }; return pair }; Answer :: () -> s32 { pair := Select(true); return pair.left + pair.right }\n"
-    if !LowerExercise(*test, compiler, "aggregate_edges", aggregate_edges, 42, "jump", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "aggregate_edges", aggregate_edges, 42, "jump", true) { return 1 }
     procedure_arguments := "Operation :: #type (value: s32) -> s32; Twice :: (value: s32) -> s32 { return value * 2 }; Apply :: (operation: Operation, value: s32) -> s32 { return operation(value) }; Answer :: () -> s32 { operation: Operation = Twice; return Apply(operation, 21) }\n"
-    if !LowerExercise(*test, compiler, "procedure_arguments", procedure_arguments, 42, "call.indirect", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_arguments", procedure_arguments, 42, "call.indirect", true) { return 1 }
     procedure_results := "Operation :: #type (value: s32) -> s32; Twice :: (value: s32) -> s32 { return value * 2 }; Triple :: (value: s32) -> s32 { return value * 3 }; Choose :: (flag: bool) -> Operation { return ifx flag then Twice else Triple }; Answer :: () -> s32 { operation := Choose(true); return operation(value = 21) }\n"
-    if !LowerExercise(*test, compiler, "procedure_results", procedure_results, 42, "function.address", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_results", procedure_results, 42, "function.address", true) { return 1 }
     procedure_fields := "Operation :: #type (value: s32) -> s32; Holder :: struct { operation: Operation }; Box :: struct { holder: Holder }; Twice :: (value: s32) -> s32 { return value * 2 }; Answer :: () -> s32 { box: Box = .{holder = Holder.{operation = Twice}}; return box.holder.operation(21) }\n"
-    if !LowerExercise(*test, compiler, "procedure_fields", procedure_fields, 42, "call.indirect", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_fields", procedure_fields, 42, "call.indirect", true) { return 1 }
     procedure_arrays := "Operation :: #type (value: s32) -> s32; Twice :: (value: s32) -> s32 { return value * 2 }; Triple :: (value: s32) -> s32 { return value * 3 }; Answer :: () -> s32 { operations: [2]Operation = .[Triple, Twice]; return operations[1](21) }\n"
-    if !LowerExercise(*test, compiler, "procedure_arrays", procedure_arrays, 42, "extract", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_arrays", procedure_arrays, 42, "extract", true) { return 1 }
     procedure_recursion := "Operation :: #type (value: s32) -> s32; Twice :: (value: s32) -> s32 { return value * 2 }; Sum :: (operation: Operation, value: s32) -> s32 { if value == 0 { return 0 }; return operation(value) + Sum(operation, value - 1) }; Answer :: () -> s32 { return Sum(Twice, 6) }\n"
-    if !LowerExercise(*test, compiler, "procedure_recursion", procedure_recursion, 42, "call.indirect", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_recursion", procedure_recursion, 42, "call.indirect", true) { return 1 }
     procedure_void := "Action :: #type () -> void; Noop :: () { }; Apply :: (action: Action) { action() }; Answer :: () -> s32 { Apply(Noop); return 42 }\n"
-    if !LowerExercise(*test, compiler, "procedure_void", procedure_void, 42, "call.indirect", true) { return 1 }
+    if AssemblyMine() && !LowerExercise(*test, compiler, "procedure_void", procedure_void, 42, "call.indirect", true) { return 1 }
     global_scalar := "counter: s32 = 40; Advance :: () -> s32 { counter += 1; return counter }; Answer :: () -> s32 { unused Advance(); return Advance() }\n"
-    if !GlobalExercise(*test, compiler, "global_scalar", global_scalar, "global.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_scalar", global_scalar, "global.address") { return 1 }
     global_aggregate := "Pair :: struct { left: s32; right: s32 }; Box :: struct { pair: Pair; values: [2]s32 }; state: Box; Answer :: () -> s32 { state.pair.left = 20; state.values[1] = 21; state.pair.right += 1; return state.pair.left + state.pair.right + state.values[1] }\n"
-    if !GlobalExercise(*test, compiler, "global_aggregate", global_aggregate, "store") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_aggregate", global_aggregate, "store") { return 1 }
     global_literals := "wide: u64 = 18446744073709551615; narrow: s8 = -2; enabled: bool = true; base: s32 = 6 * 7; Answer :: () -> s32 { if wide != cast(u64)18446744073709551615 || narrow != cast(s8)-2 || !enabled { return 1 }; return base }\n"
-    if !GlobalExercise(*test, compiler, "global_literals", global_literals, "load") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_literals", global_literals, "load") { return 1 }
     unsigned_array_index := "values: [300]s32; Answer :: () -> s32 { index: u8 = 255; values[index] = 42; return values[index] }\n"
-    if !GlobalExercise(*test, compiler, "unsigned_array_index", unsigned_array_index, "element.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "unsigned_array_index", unsigned_array_index, "element.address") { return 1 }
     global_shadow := "counter: s32 = 41; Read :: () -> s32 { return counter }; Answer :: () -> s32 { counter: s32 = 1; return Read() + counter }\n"
-    if !GlobalExercise(*test, compiler, "global_shadow", global_shadow, "global.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_shadow", global_shadow, "global.address") { return 1 }
     global_pointer := "counter: s32 = 41; Choose :: () -> *s32 { return *counter }; Bump :: (pointer: *s32) -> s32 { <<pointer += 1; return <<pointer }; Answer :: () -> s32 { initial := counter; selected := Choose(); if initial != 41 { return 1 }; return Bump(selected) }\n"
-    if !GlobalExercise(*test, compiler, "global_pointer", global_pointer, "load") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_pointer", global_pointer, "load") { return 1 }
     global_field_pointer := "Pair :: struct { left: s32; right: s32 }; Box :: struct { pair: Pair }; state: Box; picks: s32; Pick :: () -> *s32 { picks += 1; return *state.pair.right }; Next :: () -> s32 { state.pair.left = 21; state.pair.right = 99; if picks != 1 { return 8 }; return 1 }; Answer :: () -> s32 { state.pair.right = 20; <<Pick() += Next(); if picks != 1 { return 1 }; return state.pair.left + state.pair.right }\n"
-    if !GlobalExercise(*test, compiler, "global_field_pointer", global_field_pointer, "field.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_field_pointer", global_field_pointer, "field.address") { return 1 }
     global_pointer_alias := "left: s32; right: s32; selected: *s32; Swap :: () -> s32 { selected = *right; return 42 }; Answer :: () -> s32 { selected = *left; <<selected = Swap(); if left != 42 || right != 0 { return 1 }; return left }\n"
-    if !GlobalExercise(*test, compiler, "global_pointer_alias", global_pointer_alias, "store") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_pointer_alias", global_pointer_alias, "store") { return 1 }
     global_elements := "values: [3]s32; Set :: (pointer: *s32, value: s32) { <<pointer = value }; At :: (index: s32) -> *s32 { return *values[index] }; #program_export\nAnswer :: () -> s32 { index: s32 = 0; while index < 3 { Set(At(index), 20 + index); index += 1 }; if At(1) != *values[1] { return 1 }; return values[0] + values[2] }\n"
-    if !GlobalExercise(*test, compiler, "global_elements", global_elements, "element.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_elements", global_elements, "element.address") { return 1 }
     nested_elements := "Row :: struct { values: [2]s32 }; grid: [2]Row; Select :: (row: s32, column: u64) -> *s32 { return *grid[row].values[column] }; #program_export\nAnswer :: () -> s32 { <<Select(0, 1) = 20; <<Select(1, 0) = 22; if Select(0, 1) != *grid[0].values[1] { return 1 }; return grid[0].values[1] + grid[1].values[0] }\n"
-    if !GlobalExercise(*test, compiler, "nested_elements", nested_elements, "element.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "nested_elements", nested_elements, "element.address") { return 1 }
     element_alias := "Cell :: struct { value: s32 }; Row :: struct { cells: [3]Cell }; data: Row; other: Row; selected: *Row; calls: s32; Index :: () -> s32 { calls += 1; return 1 }; Rebind :: () -> s32 { selected = *other; data.cells[1].value = 100; other.cells[1].value = 99; return 2 }; #program_export\nAnswer :: () -> s32 { data.cells[1].value = 20; selected = *data; (<<selected).cells[Index()].value += Rebind(); if data.cells[1].value != 22 || other.cells[1].value != 99 || calls != 1 { return 1 }; pointer := *data.cells[1].value; return <<pointer + 20 }\n"
-    if !GlobalExercise(*test, compiler, "element_alias", element_alias, "element.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "element_alias", element_alias, "element.address") { return 1 }
     global_library := CheckPath(test.work, "global_library.zi")
     if !NativeWrite(*test, global_library, "#scope_file\nsecret: s32 = 2;\n#scope_export\ncounter: s32 = 39; Advance :: () -> s32 { counter += secret; return counter }; ReadPointer :: () -> *s32 { return *counter }\n") { return 1 }
     global_imports := "Library :: #import \"global_library\"; counter: s32 = 1; Answer :: () -> s32 { unused Library.Advance(); Library.counter += counter; return Library.counter }\n"
-    if !GlobalExercise(*test, compiler, "global_imports", global_imports, "global.address") { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_imports", global_imports, "global.address") { return 1 }
     global_pointer_imports := "Library :: #import \"global_library\"; Bump :: (pointer: *s32) { <<pointer += 1 }; Answer :: () -> s32 { initial := Library.counter; pointer := Library.ReadPointer(); if initial != 39 { return 1 }; Bump(pointer); <<pointer += 1; return Library.counter + 1 }\n"
-    if !GlobalExercise(*test, compiler, "global_pointer_imports", global_pointer_imports, "store") { return 1 }
-    if !OptimizeExercise(*test, compiler) { return 1 }
-    if !SpecializeExercise(*test, compiler) { return 1 }
-    if !HoistExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "global_pointer_imports", global_pointer_imports, "store") { return 1 }
+    if AssemblyMine() && !OptimizeExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !SpecializeExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !HoistExercise(*test, compiler) { return 1 }
     runtime_initializer := "counter: s32; Advance :: () -> s32 { counter += 1; return counter }; unused_value: s32 = Advance(); Answer :: () -> s32 { if unused_value != 1 || counter != 1 { return 1 }; return 42 }\n"
-    if !GlobalExercise(*test, compiler, "runtime_initializer", runtime_initializer, "global.address") { return 1 }
-    if !HostExercise(*test, compiler) || !StringExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !GlobalExercise(*test, compiler, "runtime_initializer", runtime_initializer, "global.address") { return 1 }
+    if AssemblyMine() && !HostExercise(*test, compiler) { return 1 }
+    if AssemblyMine() && !StringExercise(*test, compiler) { return 1 }
     return ifx test.failed then 1 else 0
 }

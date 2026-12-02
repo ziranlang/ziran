@@ -69,7 +69,10 @@ ScratchKey_lower_file_record_using: u8;
 #scope_export
 #program_export "private_check_select_lookup_file"
 select_lookup_file :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) {
-    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), SpanPath(span))
+    selected: CheckArray1024_u8
+    copy_text(cast(*u8)(*(selected)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), SpanPath(span))
+    if strcmp(cast(*u8)(*((module).lookup_path)), cast(*u8)(*(selected))) == 0 { return }
+    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), cast(*u8)(*(selected)))
     SymbolLookupsChanged()
 }
 

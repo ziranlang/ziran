@@ -43,6 +43,14 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
         return "libc", BuilderFinish(signature)
     }
     if name == "llabs" { return "libc", "s64(s64)" }
+    if name == "div" || name == "ldiv" || name == "lldiv" {
+        record := CType(c, ifx name == "div" then "div_t" else ifx name == "ldiv" then "ldiv_t" else "lldiv_t")
+        operand := ifx name == "div" then "s32" else ifx name == "lldiv" then "s64" else long
+        if record == "" { return "", "" }
+        signature: Vec(u8)
+        BuilderPrint(*signature, "%(%,%)", record, operand, operand)
+        return "libc", BuilderFinish(signature)
+    }
     if name == "atol" || name == "strtol" || name == "strtoul" {
         unsigned_long := ifx c.long_size == 8 then "u64" else "u32"
         signature: Vec(u8)
@@ -92,6 +100,9 @@ CForeignSpec :: (c: *CTranslation, name: string) -> (library: string, signature:
     if name == "__errno_location" { return "libc", "*s32()" }
     if name == "strerror" { return "libc", "*s8(s32)" }
     if name == "tmpnam" { return "libc", "*s8(*s8)" }
+    if name == "getenv" { return "libc", "*s8(*s8)" }
+    if name == "rand" { return "libc", "s32()" }
+    if name == "srand" { return "libc", "void(u32)" }
     if name == "__ctype_tolower_loc" { return "libc", "**s32()" }
     if name == "__ctype_toupper_loc" { return "libc", "**s32()" }
     if name == "ldexp" { return "m", "float64(float64,s32)" }
@@ -158,13 +169,33 @@ CForeignSymbol :: (c: *CTranslation, procedure: s32) -> string {
     return ""
 }
 
+CDivResultSpec :: (c: *CTranslation, name: string, result: string) -> (library: string, signature: string) {
+    long := ifx c.long_size == 8 then "s64" else "s32"
+    operand := ifx name == "div" then "s32" else ifx name == "lldiv" then "s64" else long
+    record := CRecordNode(c, result)
+    if record < 0 { return "", "" }
+    count: s64 = 0
+    field := CChild(c, record)
+    while field >= 0 {
+        if CNodeKind(c, field) == "FieldDecl" {
+            if CType(c, CTypeName(c, field)) != operand { return "", "" }
+            count += 1
+        }
+        field = CNext(c, field)
+    }
+    if count != 2 { return "", "" }
+    signature: Vec(u8)
+    BuilderPrint(*signature, "%(%,%)", result, operand, operand)
+    return "libc", BuilderFinish(signature)
+}
+
 CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
     name := CForeignSymbol(c, procedure)
     library, expected := CForeignSpec(c, name)
     if library == "" && TextHasPrefix(name, "__isoc23_") {
         library, expected = CForeignSpec(c, name[9:])
     }
-    if library == "" { return "" }
+    if library == "" && !(name == "div" || name == "ldiv" || name == "lldiv") { return "" }
     if c.unsigned_char { expected = TextDetach(TextReplace(expected, "*s8", "*u8")) }
     spelling := CTypeName(c, procedure)
     if TextHasSuffix(spelling, " __attribute__((noreturn))") {
@@ -173,6 +204,10 @@ CForeignTarget :: (c: *CTranslation, procedure: s32, site: s32) -> string {
     open := TextFind(spelling, "(")
     if open <= 0 || !TextHasSuffix(spelling, ")") { CFail(c, site, "c2zi.foreign.signature", name); return "" }
     result := CForeignType(c, TextTrim(spelling[:open]))
+    if library == "" && (name == "div" || name == "ldiv" || name == "lldiv") {
+        library, expected = CDivResultSpec(c, name, result)
+        if library == "" { return "" }
+    }
     parameters := CForeignParameterParts(spelling[open + 1:spelling.count - 1])
     signature: Vec(u8)
     BuilderPrint(*signature, "%(", result)

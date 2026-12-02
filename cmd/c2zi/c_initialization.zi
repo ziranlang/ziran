@@ -110,6 +110,12 @@ CInitializationFlow :: (c: *CTranslation, node: s32, id: string, aliases: []stri
     if kind == "ForStmt" {
         flow := CInitializationFlow(c, CChild(c, node), id, aliases)
         if flow != 0 { return flow }
+        _, _, _, once := CLoopAtLeastOnce(c, node)
+        if once && !CReferencesVariable(c, CChild(c, node, 2), id) && !CReferencesVariable(c, CChild(c, node, 3), id) &&
+            !CAliasDereference(c, CChild(c, node, 2), aliases) && !CAliasDereference(c, CChild(c, node, 3), aliases) {
+            body := CInitializationFlow(c, CChild(c, node, 4), id, aliases)
+            if body != 2 { return body }
+        }
         return ifx CReferencesVariable(c, node, id) || CAliasDereference(c, node, aliases) then -1 else 0
     }
     operator := CField(c, node, "opcode")
@@ -299,12 +305,21 @@ CBodyJumps :: (c: *CTranslation, node: s32) -> bool {
 
 CLoopAtLeastOnce :: (c: *CTranslation, node: s32) -> (counter: string, first: s64, limit: s64, ok: bool) {
     if CNodeKind(c, node) != "ForStmt" { return "", 0, 0, false }
-    initial := CChild(c, node)
-    if CNodeKind(c, initial) != "DeclStmt" { return "", 0, 0, false }
-    variable := CChild(c, initial)
-    if variable < 0 || CNext(c, variable) >= 0 || CChild(c, variable) < 0 || !CIsInteger(CType(c, CTypeName(c, variable))) { return "", 0, 0, false }
-    start, constant := CIntegerValue(c, CChild(c, variable))
-    counter := CField(c, variable, "id")
+    initial := CTransparent(c, CChild(c, node))
+    counter := ""
+    start: s64 = 0
+    constant := false
+    if CNodeKind(c, initial) == "DeclStmt" {
+        variable := CChild(c, initial)
+        if variable < 0 || CNext(c, variable) >= 0 || CChild(c, variable) < 0 || !CIsInteger(CType(c, CTypeName(c, variable))) { return "", 0, 0, false }
+        start, constant = CIntegerValue(c, CChild(c, variable))
+        counter = CField(c, variable, "id")
+    } else if CNodeKind(c, initial) == "BinaryOperator" && CField(c, initial, "opcode") == "=" {
+        target := CTransparent(c, CChild(c, initial))
+        if CNodeKind(c, target) != "DeclRefExpr" || !CIsInteger(CType(c, CTypeName(c, target))) { return "", 0, 0, false }
+        start, constant = CIntegerValue(c, CChild(c, initial, 1))
+        counter = CReferenceId(c, target)
+    } else { return "", 0, 0, false }
     if !constant || CNodeKind(c, CChild(c, node, 1)) != "" { return "", 0, 0, false }
     condition := CTransparent(c, CChild(c, node, 2))
     if CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<" ||

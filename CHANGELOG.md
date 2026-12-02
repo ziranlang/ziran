@@ -18,6 +18,8 @@
   once, fresh captured variables per iteration and labeled break/continue.
 - Native Go maps accept zero-field struct keys and values, including set maps,
   with zero-byte native storage and checked named identity in interfaces.
+- Native Go conversion supports multi-value expression and tagless switches,
+  preserving ordered case evaluation, fallthrough and nested loop control.
 
 ## [0.10.7] - 2026-12-01
 

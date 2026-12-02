@@ -15,8 +15,13 @@ type checkedRange struct {
 
 func (c *converter) enterLoop(r *checkedRange) func() {
 	previous := c.loopRange
+	previousSwitch := c.nativeSwitch
 	c.loopRange = r
-	return func() { c.loopRange = previous }
+	c.nativeSwitch = nil
+	return func() {
+		c.loopRange = previous
+		c.nativeSwitch = previousSwitch
+	}
 }
 
 func (c *converter) bindLoop(label *ast.Ident, name string) {

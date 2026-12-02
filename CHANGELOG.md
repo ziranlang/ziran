@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The checker keeps its symbol lookup cache when a statement's file is already
+  the selected lookup file, instead of discarding it on every statement, so
+  checking a large converted Go program takes about a fifth less time.
 - Native Go name collision checks compute each module's readable names once
   instead of reformatting every other function's name per function, so a
   warm zi2c build of a 1,622-function converted Go program takes about 500 ms

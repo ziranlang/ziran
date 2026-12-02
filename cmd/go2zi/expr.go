@@ -12,6 +12,9 @@ import (
 )
 
 func (c *converter) expr(exp ast.Expr) string {
+	if data, ok := c.embedBytes[exp]; ok {
+		return c.embeddedBytesValue(exp, data)
+	}
 	if exp != nil {
 		if text, ok := c.managedJSONValue(exp); ok {
 			return text
@@ -147,15 +150,27 @@ func (c *converter) expr(exp ast.Expr) string {
 		if obj, t, owner := c.unionAccess(e); obj != nil {
 			return c.expr(owner) + "." + c.unionField(obj, t)
 		}
+		if !c.active.generated {
+			return "(" + c.nativeCheckedPointer(c.exprAs(e.X, c.info.TypeOf(e.X)), c.info.TypeOf(e.X), e) + ").*"
+		}
 		return "(" + c.expr(e.X) + ").*"
 	case *ast.IndexExpr:
-		if c.managed != nil && !c.active.generated {
-			if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Slice); ok {
+		if !c.active.generated {
+			if _, ok := c.info.TypeOf(e.X).Underlying().(*types.Slice); ok && c.managed != nil {
 				return c.nativeSliceIndex(e)
+			}
+			if array, ok := c.info.TypeOf(e.X).Underlying().(*types.Array); ok {
+				if index, constant := intValue(c, e.Index); constant && index >= 0 && index < array.Len() {
+					return "(" + c.expr(e.X) + ")[" + c.expr(e.Index) + "]"
+				}
+				if star, ok := ast.Unparen(e.X).(*ast.StarExpr); ok {
+					return c.nativeArrayIndex(c.exprAs(star.X, c.info.TypeOf(star.X)), c.expr(e.Index), c.info.TypeOf(star.X), c.info.TypeOf(e.Index), e)
+				}
+				return c.nativeArrayIndex(c.managedRoot("*("+c.expr(e.X)+")", types.NewPointer(c.info.TypeOf(e.X))), c.expr(e.Index), types.NewPointer(c.info.TypeOf(e.X)), c.info.TypeOf(e.Index), e)
 			}
 			if pointer, ok := c.info.TypeOf(e.X).Underlying().(*types.Pointer); ok {
 				if _, array := pointer.Elem().Underlying().(*types.Array); array {
-					return "(" + c.expr(e.X) + ").*[" + c.expr(e.Index) + "]"
+					return c.nativeArrayIndex(c.exprAs(e.X, c.info.TypeOf(e.X)), c.expr(e.Index), c.info.TypeOf(e.X), c.info.TypeOf(e.Index), e)
 				}
 			}
 		}
@@ -592,6 +607,14 @@ func (c *converter) call(e *ast.CallExpr) string {
 						return c.expr(id)
 					}
 				}
+			}
+		}
+		if !c.active.generated && c.info.TypeOf(e.Args[0]) == types.Typ[types.UntypedNil] {
+			if _, pointer := c.info.TypeOf(e).Underlying().(*types.Pointer); pointer {
+				name := c.fresh("GoNativeNilPointer_")
+				typ := c.typename(c.info.TypeOf(e), e)
+				c.active.externs = append(c.active.externs, name+" :: () -> "+typ+" {value: "+typ+";return value}\n")
+				return name + "()"
 			}
 		}
 		return "cast(" + c.typeExpr(e.Fun) + ")(" + c.expr(e.Args[0]) + ")"

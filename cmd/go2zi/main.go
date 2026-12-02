@@ -58,8 +58,9 @@ type report struct {
 }
 
 type options struct {
-	output, checker, std, entry     string
-	goos, goarch, tags, diagnostics string
+	output, checker, std, entry string
+	goos, goarch, diagnostics   string
+	tags                        buildTagsFlag
 }
 
 func main() {
@@ -72,7 +73,7 @@ func main() {
 	flags.StringVar(&opts.entry, "entry", "", "Go function name to use as the Ziran executable entry")
 	flags.StringVar(&opts.goos, "goos", build.Default.GOOS, "Go build profile operating system")
 	flags.StringVar(&opts.goarch, "goarch", build.Default.GOARCH, "Go build profile architecture")
-	flags.StringVar(&opts.tags, "tags", "", "comma-separated Go build tags")
+	flags.Var(&opts.tags, "tags", "Go build tags (same syntax as go build -tags)")
 	flags.StringVar(&opts.diagnostics, "diagnostics", "text", "diagnostic format (text or json)")
 	flags.Usage = func() {
 		fmt.Fprintln(flags.Output(), "usage: go2zi -o DIR [options] GO-DIR | FILE.go ...")
@@ -133,25 +134,41 @@ func inputPaths(args []string, profile build.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	selected, selectionErr := profile.ImportDir(args[0], 0)
+	if selected == nil {
+		return nil, selectionErr
+	}
+	nativeInputs := make(map[string]bool)
+	for _, name := range selected.SFiles {
+		nativeInputs[name] = true
+	}
+	for _, name := range selected.SysoFiles {
+		nativeInputs[name] = true
+	}
 	var paths []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if !entry.IsDir() {
-			switch filepath.Ext(name) {
-			case ".s", ".S", ".syso":
-				return nil, located("go2zi.unsupported", token.Position{Filename: filepath.Join(args[0], name)}, "native assembly or object code requires recoverable exporter ABI metadata")
-			}
+		if entry.IsDir() || strings.HasSuffix(name, "_test.go") {
+			continue
 		}
-		if entry.IsDir() || strings.HasSuffix(name, "_test.go") || !strings.HasSuffix(name, ".go") {
+		ext := filepath.Ext(name)
+		if ext != ".go" && ext != ".s" && ext != ".S" && ext != ".sx" && ext != ".syso" {
 			continue
 		}
 		match, err := profile.MatchFile(args[0], name)
 		if err != nil {
 			return nil, err
 		}
-		if match {
-			paths = append(paths, filepath.Join(args[0], name))
+		if !match {
+			continue
 		}
+		if ext != ".go" {
+			if !nativeInputs[name] {
+				continue
+			}
+			return nil, located("go2zi.unsupported", token.Position{Filename: filepath.Join(args[0], name)}, "native assembly or object code requires recoverable exporter ABI metadata")
+		}
+		paths = append(paths, filepath.Join(args[0], name))
 	}
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("no Go source files for %s/%s in %s", profile.GOOS, profile.GOARCH, args[0])
@@ -216,12 +233,20 @@ func run(opts options, args []string) error {
 	}
 	profile := build.Default
 	profile.GOOS, profile.GOARCH = opts.goos, opts.goarch
-	profile.BuildTags = strings.FieldsFunc(opts.tags, func(r rune) bool { return r == ',' || r == ' ' })
+	profile.BuildTags, err = parseBuildTags(string(opts.tags))
+	if err != nil {
+		return err
+	}
+	for _, tag := range profile.BuildTags {
+		if strings.Contains(tag, ",") {
+			return fmt.Errorf("-tags space-separated list contains comma")
+		}
+	}
 	paths, err := inputPaths(args, profile)
 	if err != nil {
 		return err
 	}
-	conversion, err := load(paths, profile)
+	conversion, err := load(paths, profile, string(opts.tags))
 	if err != nil {
 		return err
 	}
@@ -278,9 +303,12 @@ func parseDiagnostic(err error) error {
 	return err
 }
 
-func load(paths []string, profile build.Context) (*converter, error) {
+func load(paths []string, profile build.Context, tags string) (*converter, error) {
 	c := &converter{
-		fset: token.NewFileSet(), lineMaps: make(map[string]moduleLines), modules: make(map[*ast.File]*module), bindings: make(map[types.Object]binding),
+		nativeProfile: profile,
+		buildProfile:  profile,
+		buildTags:     tags,
+		fset:          token.NewFileSet(), lineMaps: make(map[string]moduleLines), modules: make(map[*ast.File]*module), bindings: make(map[types.Object]binding),
 		usedNames: make(map[string]int), uses: make(map[types.Object]int), tables: make(map[types.Object]*ast.CompositeLit),
 		skipped: make(map[ast.Node]bool), enums: make(map[types.Object][]enumMember),
 		helpers: make(map[types.Object]bool), fields: make(map[*types.Var]string), adapters: make(map[types.Object]adapters),
@@ -310,7 +338,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 		}
 	}
 	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
-	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile, c.info)
+	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile, tags, c.info)
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +364,7 @@ func load(paths []string, profile build.Context) (*converter, error) {
 	return c, nil
 }
 
-func packageImporter(fset *token.FileSet, input string, files []*ast.File, profile build.Context, info *types.Info) (types.Importer, error) {
+func packageImporter(fset *token.FileSet, input string, files []*ast.File, profile build.Context, tags string, info *types.Info) (types.Importer, error) {
 	imports := make(map[string]bool)
 	for _, file := range files {
 		for _, spec := range file.Imports {
@@ -365,8 +393,8 @@ func packageImporter(fset *token.FileSet, input string, files []*ast.File, profi
 	if mode == "on" {
 		args = append(args, "-mod=readonly")
 	}
-	if len(profile.BuildTags) != 0 {
-		args = append(args, "-tags="+strings.Join(profile.BuildTags, ","))
+	if tags != "" {
+		args = append(args, "-tags="+tags)
 	}
 	var names []string
 	for name := range imports {

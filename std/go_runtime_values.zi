@@ -1,3 +1,4 @@
+#import "go_runtime_bounds"
 #import "go_runtime_types"
 #import "go_runtime_gc"
 #import "go_runtime_platform"
@@ -770,32 +771,5 @@ GoHashIface :: (gc: *GoContext, value: *void, seed: u64) -> u64 {
 
 // Go 1.27 bounds error formats. Preserve unsigned index bits on 32-bit too.
 GoPanicBounds :: (gc: *GoContext, code: s32, x: u64, signed: bool, y: s64) {
-    formats := string.["index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y", "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]", "slice bounds out of range [::%x] with length %y", "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]", "slice bounds out of range [%x:%y:]"]
-    negativeFormats := string.["index out of range [%x]", "slice bounds out of range [:%x]", "slice bounds out of range [:%x]", "slice bounds out of range [%x:]", "slice bounds out of range [::%x]", "slice bounds out of range [::%x]", "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]"]
-    negative := signed && cast(s64)x < 0
-    format := formats[code]
-    if negative { format = negativeFormats[code] }
-    out: Vec(u8)
-    BuilderAppend(out, "runtime error: ")
-    at: s64 = 0
-    while at < format.count {
-        if format[at] != 37 { VecPush(out,format[at]); at += 1; continue }
-        at += 1
-        value := cast(u64)y
-        if format[at] == 120 {
-            value = x
-            if negative { VecPush(out,cast(u8)45); value = cast(u64)0-value }
-        }
-        digits: [20]u8
-        end: s64 = 20
-        while true {
-            end -= 1
-            digits[end] = cast(u8)(48+value%10)
-            value /= 10
-            if value == 0 { break }
-        }
-        for index: end..19 { VecPush(out,digits[index]) }
-        at += 1
-    }
-    GoPanicRuntime(gc,BuilderFinish(out),"runtime.boundsError")
+    GoPanicRuntime(gc,GoBoundsText(code,x,signed,y),"runtime.boundsError")
 }

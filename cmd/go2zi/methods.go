@@ -10,7 +10,8 @@ import (
 
 func (c *converter) selectedPath(value string, typ types.Type, path []int, node ast.Node) (string, types.Type) {
 	for _, index := range path {
-		if pointer, ok := types.Unalias(typ).(*types.Pointer); ok {
+		if pointer, ok := typ.Underlying().(*types.Pointer); ok {
+			value = c.nativeCheckedPointer(value, typ, node)
 			typ = pointer.Elem()
 		}
 		record, ok := typ.Underlying().(*types.Struct)
@@ -49,7 +50,7 @@ func (c *converter) selectedReceiver(value string, sel *types.Selection, node as
 		return value
 	}
 	if pointer, ok := types.Unalias(actual).(*types.Pointer); ok && types.Identical(pointer.Elem(), expected) {
-		return "(" + value + ").*"
+		return "(" + c.nativeMethodPointer(value, actual, sel, node) + ").*"
 	}
 	if pointer, ok := types.Unalias(expected).(*types.Pointer); ok && types.Identical(actual, pointer.Elem()) {
 		return "*(" + value + ")"

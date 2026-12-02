@@ -1,0 +1,47 @@
+#import "vec"
+#import "go_runtime_native_panic"
+
+GoBoundsWrite :: (out: []u8, prefix: string, code: s32, x: u64, signed: bool, y: s64) -> s64 {
+    formats := string.["index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y", "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]", "slice bounds out of range [::%x] with length %y", "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]", "slice bounds out of range [%x:%y:]"]
+    negativeFormats := string.["index out of range [%x]", "slice bounds out of range [:%x]", "slice bounds out of range [:%x]", "slice bounds out of range [%x:]", "slice bounds out of range [::%x]", "slice bounds out of range [::%x]", "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]"]
+    negative := signed && cast(s64)x < 0
+    format := formats[code]
+    if negative { format = negativeFormats[code] }
+    used: s64 = 0
+    for byte: prefix { out[used] = byte; used += 1 }
+    at: s64 = 0
+    while at < format.count {
+        if format[at] != 37 { out[used] = format[at]; used += 1; at += 1; continue }
+        at += 1
+        value := cast(u64)y
+        if format[at] == 120 {
+            value = x
+            if negative { out[used] = 45; used += 1; value = cast(u64)0-value }
+        }
+        digits: [20]u8
+        end: s64 = 20
+        while true {
+            end -= 1
+            digits[end] = cast(u8)(48+value%10)
+            value /= 10
+            if value == 0 { break }
+        }
+        for index: end..19 { out[used] = digits[index]; used += 1 }
+        at += 1
+    }
+    return used
+}
+
+GoBoundsText :: (code: s32, x: u64, signed: bool, y: s64) -> string {
+    bytes: [128]u8
+    count := GoBoundsWrite(bytes[:],"runtime error: ",code,x,signed,y)
+    out: Vec(u8)
+    BuilderAppend(out,TextView(bytes[:count]))
+    return BuilderFinish(out)
+}
+
+GoBoundsExit :: (code: s32, x: u64, signed: bool, y: s64) {
+    bytes: [128]u8
+    count := GoBoundsWrite(bytes[:],"panic: runtime error: ",code,x,signed,y)
+    GoPanicExit(TextView(bytes[:count]))
+}

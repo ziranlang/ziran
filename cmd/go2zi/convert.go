@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/format"
 	"go/token"
@@ -47,60 +48,66 @@ type enumMember struct {
 }
 
 type converter struct {
-	nativeSwitch       *nativeSwitchControl
-	dependencyPackages map[*ast.File]*types.Package
-	nativeInitOrder    []*types.Initializer
-	nativeStartup      *nativeStartup
-	dependencies       *checkedSourceImporter
-	dependencyPaths    map[*ast.File]string
-	managed            *managedConversion
-	position           token.Position
-	lineMaps           map[string]moduleLines
-	boundMethods       map[types.Object]boundMethod
-	cForeignCalls      map[types.Object]*cForeignBinding
-	cForeigns          map[*ast.FuncDecl]*cForeignBinding
-	cCallbacks         *cCallbackRecovery
-	fset               *token.FileSet
-	files              []*ast.File
-	pkg                *types.Package
-	info               *types.Info
-	modules            map[*ast.File]*module
-	bindings           map[types.Object]binding
-	usedNames          map[string]int
-	uses               map[types.Object]int
-	tables             map[types.Object]*ast.CompositeLit
-	emptyViews         map[types.Object]string
-	textViews          map[types.Object]string
-	autoUnused         map[*ast.AssignStmt]bool
-	hostCalls          map[types.Object]*hostBridge
-	vectors            map[types.Object]vectorRecord
-	vectorOptions      map[types.Object]vectorOption
-	vectorSkipped      map[ast.Stmt]bool
-	startups           map[types.Object]ast.Expr
-	skipped            map[ast.Node]bool
-	enums              map[types.Object][]enumMember
-	enumFlags          map[types.Object]bool
-	fields             map[*types.Var]string
-	folded             map[*ast.BasicLit]types.Object
-	helpers            map[types.Object]bool
-	negativeZeros      map[*ast.CallExpr]types.Object
-	mapOptions         map[types.Object]types.Type
-	results            map[types.Object]resultRecord
-	unions             map[types.Object]*unionRecord
-	simdHelpers        map[types.Object]simdHelper
-	retainSimd         bool
-	multipleResults    map[types.Object][]types.Type
-	labels             map[types.Object]string
-	ranges             map[types.Object]checkedRange
-	loopRange          *checkedRange
-	adapters           map[types.Object]adapters
-	active             *module
-	entry              types.Object
-	err                error
-	native             bool
-	namedResults       []*types.Var
-	resultType         types.Type
-	sizes              types.Sizes
+	buildProfile         build.Context
+	buildTags            string
+	embedComments        map[*ast.Comment]bool
+	embedBytes           map[ast.Expr][]byte
+	nativeProfile        build.Context
+	nativeRuntimePackage string
+	nativeSwitch         *nativeSwitchControl
+	dependencyPackages   map[*ast.File]*types.Package
+	nativeInitOrder      []*types.Initializer
+	nativeStartup        *nativeStartup
+	dependencies         *checkedSourceImporter
+	dependencyPaths      map[*ast.File]string
+	managed              *managedConversion
+	position             token.Position
+	lineMaps             map[string]moduleLines
+	boundMethods         map[types.Object]boundMethod
+	cForeignCalls        map[types.Object]*cForeignBinding
+	cForeigns            map[*ast.FuncDecl]*cForeignBinding
+	cCallbacks           *cCallbackRecovery
+	fset                 *token.FileSet
+	files                []*ast.File
+	pkg                  *types.Package
+	info                 *types.Info
+	modules              map[*ast.File]*module
+	bindings             map[types.Object]binding
+	usedNames            map[string]int
+	uses                 map[types.Object]int
+	tables               map[types.Object]*ast.CompositeLit
+	emptyViews           map[types.Object]string
+	textViews            map[types.Object]string
+	autoUnused           map[*ast.AssignStmt]bool
+	hostCalls            map[types.Object]*hostBridge
+	vectors              map[types.Object]vectorRecord
+	vectorOptions        map[types.Object]vectorOption
+	vectorSkipped        map[ast.Stmt]bool
+	startups             map[types.Object]ast.Expr
+	skipped              map[ast.Node]bool
+	enums                map[types.Object][]enumMember
+	enumFlags            map[types.Object]bool
+	fields               map[*types.Var]string
+	folded               map[*ast.BasicLit]types.Object
+	helpers              map[types.Object]bool
+	negativeZeros        map[*ast.CallExpr]types.Object
+	mapOptions           map[types.Object]types.Type
+	results              map[types.Object]resultRecord
+	unions               map[types.Object]*unionRecord
+	simdHelpers          map[types.Object]simdHelper
+	retainSimd           bool
+	multipleResults      map[types.Object][]types.Type
+	labels               map[types.Object]string
+	ranges               map[types.Object]checkedRange
+	loopRange            *checkedRange
+	adapters             map[types.Object]adapters
+	active               *module
+	entry                types.Object
+	err                  error
+	native               bool
+	namedResults         []*types.Var
+	resultType           types.Type
+	sizes                types.Sizes
 }
 
 func (c *converter) unsupported(n ast.Node, message string) error {
@@ -337,7 +344,7 @@ func (c *converter) index(entryName string) error {
 				// Conversion checks existing source and never executes it.
 				directive := strings.Fields(comment.Text)
 				generation := len(directive) > 0 && directive[0] == "//go:generate"
-				if strings.HasPrefix(comment.Text, "//go:") && !strings.HasPrefix(comment.Text, "//go:build ") && !generation {
+				if !c.embedComments[comment] && strings.HasPrefix(comment.Text, "//go:") && !strings.HasPrefix(comment.Text, "//go:build ") && !generation {
 					return c.unsupported(comment, "Go compiler directive requires an explicit equivalent: "+comment.Text)
 				}
 			}
@@ -762,6 +769,9 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 	var result report
 	c.dependencyPaths = make(map[*ast.File]string)
 	c.dependencyPackages = make(map[*ast.File]*types.Package)
+	if err := c.prepareEmbeds(); err != nil {
+		return nil, result, err
+	}
 	c.collectNativeDependencies()
 	if c.err != nil {
 		return nil, result, c.err
@@ -800,10 +810,11 @@ func (c *converter) translate(entryName string) (map[string][]byte, report, erro
 		}
 		for _, spec := range file.Imports {
 			if spec.Name != nil && spec.Name.Name == "_" {
-				found := false
+				importedPath, _ := strconv.Unquote(spec.Path.Value)
+				found := !m.generated && importedPath == "embed"
 				if !m.generated && c.dependencies != nil {
 					path, _ := strconv.Unquote(spec.Path.Value)
-					found = c.dependencies.files[c.dependencies.checked[path]] != nil
+					found = found || c.dependencies.files[c.dependencies.checked[path]] != nil
 				}
 				if m.generated {
 					for _, decl := range file.Decls {
@@ -1197,6 +1208,8 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		// retain the original Go defined-type identity for boxing/assertions.
 		if !c.active.generated {
 			switch underlying := t.Underlying().(type) {
+			case *types.Array:
+				return c.typename(underlying, node)
 			case *types.Basic:
 				if len(c.enums[obj]) == 0 {
 					return c.typename(underlying, node)

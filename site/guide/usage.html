@@ -192,6 +192,17 @@ storage initialized with a shallow copy of that checked value. Untyped
 constants use their default types; pointer-bearing operands stay rooted
 through allocation and copied graphs remain traced. Existing unsupported type representations stay
 unsupported.</p>
+<p>Native Go pointer dereferences, pointer field selections and implicit value-receiver
+adjustments emit Go runtime nil checks. Array and pointer-to-array indexing emit
+Go nil and bounds panics, including addresses used by stores. Single assignments
+stage operands and right-hand values before the final store check; nil pointer
+receiver methods remain callable. Constant array <code>len</code>/<code>cap</code> and index-only range
+retain Go's non-evaluation rules. Method-expression and interface value-method
+wrappers preserve their checked receiver type and package path in the panic.
+Go compiler devirtualization can change panic text; converted wrappers follow
+the dynamic wrapper semantics. Ordinary borrowed exports retain their ABI;
+checks use the shared panic context when the program already requires one.
+These checks belong to converted Go; ordinary Ziran keeps its manual-safety default.</p>
 <p>Native Go functions and concrete methods support named and unnamed results with
 checked packet identities shared across converted files. Results are evaluated
 and rooted in order before transfer; record and array payloads use traced private
@@ -1865,6 +1876,26 @@ modules take the authored path as their import identity; <code>go2zi</code> and 
 modules keep their generated paths for imports and package ownership. Maps from
 earlier versions are rejected as <code>module.converted_manifest</code>.</p>
 <h2 id="convert-go-source-to-ziran">Convert Go source to Ziran</h2>
+<p><code>go2zi --tags TAGS</code> uses the same tag syntax as <code>go build -tags</code>: comma lists
+or the Go toolchain's quoted whitespace form. The last repeated option wins.
+Tags select the root package, dependency sources and embedded assets together.
+<code>go2c --tags TAGS</code> forwards this option; <code>c2go</code> selects C sources, not Go packages.
+For a package that documents a pure-Go build, request it explicitly, for example
+<code>go2zi --tags purego -entry main -std std -o OUTPUT INPUT</code>.</p>
+<p>Native directory input ignores assembly excluded by Go's target, build tags or
+ignored-file rules, including <code>.S</code>/<code>.sx</code> files when the package has no selected
+cgo files. Selected assembly and object files still require recoverable ABI
+metadata and are rejected.</p>
+<p><code>//go:embed</code> initializes package variables with checked <code>string</code> or byte-slice
+data. The Go toolchain resolves patterns against the selected package files,
+including quoted patterns, globs, <code>all:</code>, hidden-file rules and module
+boundaries. The union of a variable's patterns must resolve to one file.
+Embedded bytes are stored in the converted program; execution does not read
+the original assets. Each byte-slice variable owns a distinct mutable copy,
+including a non-nil empty slice. Embedded values are ready before dynamic
+package initializers and <code>init</code> functions. <code>embed.FS</code> reports an explicit
+diagnostic until checked filesystem interface, <code>PathError</code> and <code>time.Time</code>
+support is available.</p>
 <p>Build <code>go2zi</code> with <code>make go2zi</code> or install it with <code>make install-go2zi</code> after
 <code>make install-user</code>. Building the converter requires Go 1.22 or newer. Keep
 <code>go</code> on <code>PATH</code> to resolve imported packages during conversion. Standard
@@ -2028,9 +2059,7 @@ names in the fatal message, including bounds, nil, type assertions and map
 checks; literal string panics retain newline indentation. Fatal printing
 failures bypass the <code>sync.OnceValue</code> recovery/repanic annotation. Sharing
 one context across concurrent native Go executions remains unsupported.
-Direct nil pointer dereferences and pointer-to-array indexing without an
-emitted runtime check do not yet
-use this hook; they require a separate frontend nil-check lowering.
+Value-method wrappers retain Go wrapper panic messages; Go compiler inlining may instead expose a direct nil-dereference panic.
 Other unsupported argument types retain their checked representation diagnostics.</p>
 <p>The checked native package graph retains the existing borrowed-view ABI only
 when slices have no capacity operations, unproven reslicing, managed storage

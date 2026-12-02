@@ -386,7 +386,7 @@ GO
     command := string.[expected_bin]
     expected := NativeRun(test, command[:], "", 42)
     arguments: []string
-    CPipelineCase(test, tools, zi2c, converter, clang, work, source, expected, arguments, "result")
+    CPipelineCase(test, tools, zi2c, converter, clang, work, source, expected, arguments, "result", true)
     if !test.failed { print("c pipeline go_first\n") }
 }
 

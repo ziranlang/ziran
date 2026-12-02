@@ -637,6 +637,15 @@ func (c *converter) cForeignCall(call *ast.CallExpr) (string, bool) {
 	}
 	var args []string
 	for i, arg := range call.Args {
+		if i < len(base.params) {
+			if conversion, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(conversion.Args) == 1 && c.info.Types[conversion.Fun].IsType() && c.info.TypeOf(conversion).String() == c.cForeignGoType(binding.params[i]) {
+				if basic, ok := c.info.TypeOf(conversion).Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && c.info.Types[conversion].Value != nil {
+					if literal, ok := ast.Unparen(conversion.Args[0]).(*ast.BasicLit); ok && literal.Kind == token.INT {
+						arg = conversion.Args[0]
+					}
+				}
+			}
+		}
 		if i < len(base.params) && (binding.params[i] == "double" || binding.params[i] == "float") {
 			if conversion, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(conversion.Args) == 1 && c.info.Types[conversion.Fun].IsType() && c.info.TypeOf(conversion).String() == c.cForeignGoType(binding.params[i]) {
 				if types.Identical(c.info.TypeOf(conversion), c.info.TypeOf(conversion.Args[0])) || c.info.Types[conversion.Args[0]].Value != nil {

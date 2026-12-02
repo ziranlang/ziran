@@ -107,8 +107,10 @@
   <url><loc>https://ziran-lang.org/std/go_json_text</loc></url>
   <url><loc>https://ziran-lang.org/std/go_math</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_bounds</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime_gc</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime_maps</loc></url>
+  <url><loc>https://ziran-lang.org/std/go_runtime_native_panic</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime_platform</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime_platform_c</loc></url>
   <url><loc>https://ziran-lang.org/std/go_runtime_platform_go</loc></url>

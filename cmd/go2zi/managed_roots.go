@@ -9,6 +9,9 @@ import (
 )
 
 func (c *converter) managedRootWords(t types.Type) int {
+	if managedOnceType(t) {
+		return 0
+	}
 	if t == nil {
 		return 0
 	}
@@ -62,6 +65,9 @@ func (c *converter) managedRootWords(t types.Type) int {
 }
 
 func (c *converter) managedRootFields(out io.Writer, t types.Type, value, slot, execution, frame string) {
+	if managedOnceType(t) {
+		return
+	}
 	if managedBuilderType(t) {
 		fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s)*cast(s64)size_of(usize),(%s).addr)\n", execution, frame, slot, value)
 		fmt.Fprintf(out, " GoFrameSet(*%s.gc,%s,(%s+1)*cast(s64)size_of(usize),(%s).buf.data)\n", execution, frame, slot, value)

@@ -2068,6 +2068,30 @@ use the same representation. Read methods and `Reset` do not copy-check.
 Promoted calls, method values, deferred calls and interface boxing of Builders
 remain unsupported.
 
+Native executable conversion supports `sync.Once.Do` and `sync.OnceValue`
+through `std/go_sync` in a single-threaded managed execution. Zero-state Once
+copies initialize independently; copying a used Once remains prohibited by Go.
+Direct `Do` calls, method values and direct method expressions evaluate the
+receiver and callback once in Go order, including after completion. Nil receivers
+panic; nil callbacks panic only on the first call. Recursive initialization exits
+with Go's deadlock fatal message. OnceValue evaluates its initializer expression
+when the wrapper is created, shares one traced cache across wrapper copies,
+preserves cached pointer/map/slice identity and releases the initializer after
+successful initialization. Results stay rooted through allocating callbacks.
+Panics inside an initializer preserve Go 1.27's `[recovered, repanicked]`
+annotation on every target, including nil calls and checked runtime panics;
+ordinary `Do` panics and panics after successful initialization keep their
+ordinary message. Nested wrappers print the annotation once.
+
+Native goroutines, threaded callbacks into a shared execution, ordinary recover,
+deferred Once calls, OnceFunc/OnceValues, promoted method expressions, Once
+interface boxing, OnceValue factory function values, and array/zero-field
+results under the existing managed function ABI remain unsupported.
+Panics terminate the process under the current runtime contract; observable
+unwinding or recovery would additionally require Do completion after panic and
+OnceValue panic replay before those features could be admitted. This adapter
+provides no cross-thread synchronization guarantee.
+
 Native executable conversion represents checked Go maps as traced handles
 through `std/go_runtime_maps`. It supports `make`, local and package-global
 literals, zero-valued index reads, comma-ok declarations and assignments,
@@ -2195,12 +2219,14 @@ before the first read; other leading statements and unhoistable declarations
 keep the named `c2zi.switch.*` diagnostics. It preserves integer promotions in compound
 assignments to named variables and evaluates comma expressions whose result
 is discarded in order. It supports casts between data pointers and typed pointer subscripts
-with integer literals or locals that keep one integer constant, including negative offsets within one array, or unsigned indices, and pointer increment, decrement and
-constant compound assignment on a direct pointer variable through the same subscript
-update. Linked calls with procedure-typed parameters, such as the `qsort` comparator,
+with integer literals or locals that keep one integer constant, including negative offsets within one array, or unsigned indices,
+or indices proved non-negative such as `1 + offset` where `offset` is only assigned
+non-negative constants, and pointer increment, decrement and constant compound
+assignment on any side-effect-free pointer place through the same subscript update. Linked calls with procedure-typed parameters, such as the `qsort` comparator,
 materialize a callback slot from a matching function designator, or from a local that
 keeps one. C executables can receive
-arguments through `int main(int argc, char **argv)`. Empty array parameter
+arguments through `int main(int argc, char **argv)`, also spelled
+`const char **argv` or `char *const *argv`. Empty array parameter
 bounds and bounds formed from numeric constants and operators use Clang's
 adjusted pointer type. Erased or effectful parameter bounds receive a named
 diagnostic. Externally linked C99 inline functions require a native external
@@ -2214,7 +2240,14 @@ A `FILE *` converts to an opaque `*void` handle for the C stream functions
 `ftell`, `fseek`, `rewind`, `fread`, `fwrite`). `stdin`, `stdout`, `stderr`
 and other `extern` variables from system headers with a scalar or pointer type
 become read-only foreign data declarations; other types keep `c2zi.reference`,
-and writes fail with `c2zi.foreign.data-write`. `ctime` converts as a C call.
+and writes fail with `c2zi.foreign.data-write`. `ctime`, `strerror`, `tmpnam`
+and glibc's `errno` (`__errno_location`) convert as C calls, and reads of
+`stdin`, `stdout` and `stderr` need no ordering against other arguments when
+the program never assigns them. A successful `fgets(buffer, n, stream)` writes
+only a string prefix, so its buffer counts as initialized only for string reads
+through the non-NULL result, as in `fputs(fgets(buffer, n, f), stdout)`;
+reading the buffer after an unchecked `fgets` keeps
+`c2zi.variable.uninitialized`.
 A complete `struct` from a system header that the unit names, such as
 `struct tm`, converts to a `c2zi_record_` record with the header's fields, and
 `gmtime`, `localtime`, `mktime` and `asctime` convert as C calls on it.
@@ -2232,6 +2265,9 @@ type and no pointer that can reach it is cast, passed to a call, returned or
 stored outside locals. A `for (int i = 0; i < N; i++)` loop that assigns `a[i]`
 without reading `a` initializes an `N`-element array local, and a loop that
 never names a record local leaves its tracked fields as they were.
+An array's address stored in a constant-index element of a local array of
+pointers, as in `e[0] = d`, is tracked like a pointer local, so `*(e[0][1])`
+reads `d[1]`; copying, passing or overwriting that holder array ends the proof.
 A `for (int i = A; i < B; i++)` loop with constants `A < B`, no jumps and an
 unchanged counter runs its body at least once for these proofs. Record fields
 track the bytes written from their start, through constant-index elements and
@@ -2247,6 +2283,10 @@ declarator's initializer such as `int a, d = a = 42;`, an `if` condition such
 as `if ((p = f()) == NULL)` and a `switch` selector may initialize or assign.
 Nested constant pointer offsets fold, so `a + 2 - 1 - b` and
 `&(*(&s[1] + 1))` convert.
+Pointer `+` with a runtime offset converts when every runtime term is proved
+non-negative, under the same rule as subscripts, and the constant part is not
+negative, as in `p - p + v + l` or `*(v + i)` in a counting loop. Subtracting a
+runtime value from a pointer, or a negative constant part, stays rejected.
 `sizeof` on records, unions and arrays of them folds to their
 natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
 Ziran keywords, type spellings or builtin procedure names, such as `f32`,

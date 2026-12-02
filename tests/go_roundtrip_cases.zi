@@ -357,6 +357,158 @@ NativeGoSearchResult :: (test: *NativeTest, command: []string, expected: s32, me
     else { unused NativeRun(test, command) }
 }
 
+RoundtripNativeGoEntries :: (test: *NativeTest, work: string, original: string, names: []string, messages: []string, first_failure: s64) {
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
+    runner := CheckPath(PathParent(test.ziran), "zi2zx")
+    std := CheckPath(test.repo, "std")
+    NativeSet(test, "CGO_ENABLED", "1")
+    defer NativeSet(test, "CGO_ENABLED", "0")
+    for name, index: names {
+        expected: s32 = ifx index >= first_failure then 2 else 0
+        stage := CheckPath(work, name)
+        reference := CheckPath(stage, "reference-bin")
+        launcher := CheckPath(work, "reference/main.go")
+        unused NativeWrite(test, launcher, CheckConcat("package main\nimport (p \"./app\";\"os\")\nfunc main(){os.Exit(int(p.", CheckConcat(name, "()))}\n")))
+        reference_build := string.["go", "build", "-o", reference, launcher]
+        unused NativeRun(test, reference_build[:])
+        if test.failed { return }
+        // GOPATH builds otherwise select legacy panicnil behavior.
+        reference_run := string.["env", "GODEBUG=panicnil=0", reference]
+        original_result := NativeRun(test, reference_run[:], "", expected)
+        if expected == 2 { unused NativeAssert(test, TextHasPrefix(original_result.error, messages[index]), "original Go panic differs") }
+        recovered := CheckPath(stage, "source")
+        convert := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", name, "-o", recovered, original]
+        unused NativeRun(test, convert[:])
+        if test.failed { return }
+        source := CheckPath(recovered, "input.zi")
+        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "sort.Search retained a Go-only builtin")
+        document: JsonDocument
+        defer JsonReset(*document)
+        unused NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(recovered, "receipt.json"))), "invalid Search receipt")
+        entry := CheckField(*document, document.root, "entry")
+        if !NativeAssert(test, entry != "", "Search entry missing") { return }
+        c_output := CheckPath(stage, "c")
+        c_build := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", std, "-o", c_output, source]
+        unused NativeRun(test, c_build[:])
+        if test.failed { return }
+        c_run := string.[CheckPath(c_output, "input")]
+        NativeGoSearchResult(test, c_run[:], expected, messages[index])
+        bundle := CheckPath(stage, "search.zx")
+        bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
+        unused NativeRun(test, bundle_build[:])
+        if test.failed { return }
+        backends := string.["engine", "native"]
+        for backend: backends {
+            run := string.[runner, "run", "--backend", backend, bundle]
+            NativeGoSearchResult(test, run[:], expected, messages[index])
+            if test.failed { return }
+        }
+        wasm := CheckPath(stage, "search.wasm")
+        wasm_build := string.[test.ziran, "build", "--target=wasm", "--entry", entry, "--root", recovered, "--module-path", std, "-o", wasm, source]
+        unused NativeRun(test, wasm_build[:])
+        if test.failed { return }
+        wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
+        NativeGoSearchResult(test, wasm_run[:], expected, messages[index])
+        if test.failed { return }
+        sources := string.[source]
+        exported := CheckPath(stage, "go")
+        RoundtripExport(test, recovered, exported, "main", entry, sources[:])
+        if test.failed { return }
+        go_binary := CheckPath(stage, "go-bin")
+        go_build := string.["go", "build", "-o", go_binary, "."]
+        unused NativeRun(test, go_build[:], exported)
+        if test.failed { return }
+        go_run := string.[go_binary]
+        NativeGoSearchResult(test, go_run[:], expected, messages[index])
+        if test.failed { return }
+    }
+}
+
+RoundtripGoOnce :: (test: *NativeTest) {
+    work := CheckPath(test.work, "native-sync-once")
+    original := CheckPath(work, "reference/app/input.go")
+    unused NativeWrite(test, original, #string GO
+package parity
+import("sync";"fmt")
+type OnceAlias = sync.Once
+type Holder struct{ Before int32; Once OnceAlias; After int32 }
+type Embedded struct{ sync.Once; Tag int32 }
+type Payload struct{Text string; Value *int32; Bytes []byte; Lookup map[string]*int32}
+var global sync.Once
+var globalCount int32
+var trace int32
+var globalFactoryCalls int32
+var cached=sync.OnceValue(func()string{globalFactoryCalls++;return fmt.Sprintf("%s","global")})
+func receiver(h *Holder)*sync.Once {trace=trace*10+1;return &h.Once}
+func callback(n *int32)func(){trace=trace*10+2;return func(){*n+=1}}
+func nilCallback()func(){trace=trace*10+3;return nil}
+func initializer()func()Payload {trace=trace*10+4;return func()Payload{trace=trace*10+5;n:=int32(41);return Payload{Text:fmt.Sprintf("%s","cached"),Value:&n,Bytes:[]byte{1,2},Lookup:map[string]*int32{"x":&n}}}}
+func churn() {for i:=int32(0);i<64;i++ {text:=fmt.Sprintf("churn-%d",i);if len(text)<5 {panic("allocation")}}}
+func makeCache()func()Payload {label:=fmt.Sprintf("%s","closed");return sync.OnceValue(func()Payload{churn();n:=int32(9);return Payload{Text:label,Value:&n,Bytes:[]byte{3,4},Lookup:map[string]*int32{label:&n}}})}
+func Main()int32 {
+ var a sync.Once;b:=a;n:=int32(0)
+ a.Do(func(){n++});a.Do(nil);b.Do(func(){n+=10})
+ if n!=11 {return 1}
+ holder:=Holder{Before:7,After:8};trace=0;receiver(&holder).Do(callback(&n))
+ if trace!=12 || n!=12 || holder.Before!=7 || holder.After!=8 {return 2}
+ receiver(&holder).Do(nilCallback());if trace!=1213 || n!=12 {return 3}
+ (*sync.Once).Do(&holder.Once,callback(&n));if trace!=12132 || n!=12 {return 4}
+ var array [2]OnceAlias;array[0].Do(func(){n+=100});array[1].Do(func(){n+=1000});if n!=1112 {return 5}
+ global.Do(func(){globalCount++});global.Do(nil);if globalCount!=1 {return 6}
+ embedded:=Embedded{Tag:23};embedded.Do(func(){n++});if n!=1113 || embedded.Tag!=23 {return 7}
+ trace=0;f:=sync.OnceValue(initializer());if trace!=4 {return 8};g:=f;churn();x:=g();if trace!=45 {return 9}
+ *x.Value=42;x.Bytes[0]=8;x.Lookup["new"]=x.Value;churn();y:=f()
+ if trace!=45 || y.Value!=x.Value || *y.Value!=42 || y.Text!="cached" || y.Bytes[0]!=8 || y.Lookup["new"]!=x.Value {return 10}
+ x.Bytes=nil;x.Lookup=nil;x.Text="changed";if f().Text!="cached" || f().Bytes[1]!=2 || len(f().Lookup)!=2 {return 11}
+ h:=makeCache();churn();p:=h();churn();if p.Text!="closed" || *h().Value!=9 || *h().Lookup["closed"]!=9 {return 12}
+ scalar:=sync.OnceValue[int](func()int{return 29});if scalar()!=29 || scalar()!=29 {return 13}
+ zero:=sync.OnceValue(func()*int32{return nil});if zero()!=nil || zero()!=nil {return 14}
+ nilValue:=sync.OnceValue[int](nil);_ = nilValue // Creating the wrapper is allowed.
+ if cached()!="global" || cached()!="global" || globalFactoryCalls!=1 {return 15}
+ var fresh OnceAlias;first:=fresh;fresh.Do(func(){n++});second:=first;first.Do(func(){n+=10});second.Do(func(){n+=100});if n!=1224 {return 16}
+ var methodOnce sync.Once;method:=methodOnce.Do;method(func(){n++});method(nil)
+ expression:=(*sync.Once).Do;expression(&methodOnce,nil);if n!=1225 {return 17}
+ var nilOnce *sync.Once;unusedMethod:=nilOnce.Do;_ = unusedMethod
+ functionValue:=sync.OnceValue(func()func()int32{v:=int32(17);return func()int32{return v}});fn:=functionValue();churn();if fn()!=17 || functionValue()()!=17 {return 19}
+ iface:=sync.OnceValue(func()any{return fmt.Sprintf("%s","interface")});churn();if iface().(string)!="interface" {return 21}
+
+ return 0
+}
+func NilReceiver()int32 {var p *sync.Once;p.Do(func(){panic("must not execute")});return 1}
+func NilDo()int32 {var o sync.Once;o.Do(nil);return 1}
+func NilValue()int32 {f:=sync.OnceValue[int](nil);f();return 1}
+func RecursiveDo()int32 {var o sync.Once;o.Do(func(){o.Do(nil)});return 1}
+func RecursiveValue()int32 {var f func()int;f=sync.OnceValue(func()int{return f()});f();return 1}
+func PanicDo()int32 {var o sync.Once;o.Do(func(){panic("once panic")});return 1}
+func PanicValue()int32 {f:=sync.OnceValue(func()int{panic("value panic")});f();return 1}
+func NestedValue()int32 {inner:=sync.OnceValue(func()int{panic("nested panic")});outer:=sync.OnceValue(func()int{return inner()});outer();return 1}
+func AfterValue()int32 {f:=sync.OnceValue(func()int{return 7});f();panic("after success")}
+func DoInValue()int32 {f:=sync.OnceValue(func()int{var o sync.Once;o.Do(func(){panic("do in value")});return 0});f();return 1}
+func ValueInDo()int32 {var o sync.Once;o.Do(func(){f:=sync.OnceValue(func()int{panic("value in do")});f()});return 1}
+func BoundsValue()int32 {f:=sync.OnceValue(func()int{s:=make([]int,1);i:=2;return s[i]});f();return 1}
+func NilPanicValue()int32 {f:=sync.OnceValue(func()int{panic(nil)});f();return 1}
+GO
+)
+    names := string.["Main", "NilReceiver", "NilDo", "NilValue", "RecursiveDo", "RecursiveValue", "PanicDo", "PanicValue", "NestedValue", "AfterValue", "DoInValue", "ValueInDo", "BoundsValue", "NilPanicValue"]
+    messages := string.["", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]\n", "fatal error: all goroutines are asleep - deadlock!\n", "fatal error: all goroutines are asleep - deadlock!\n", "panic: once panic\n", "panic: value panic [recovered, repanicked]\n", "panic: nested panic [recovered, repanicked]\n", "panic: after success\n", "panic: do in value [recovered, repanicked]\n", "panic: value in do [recovered, repanicked]\n", "panic: runtime error: index out of range [2] with length 1 [recovered, repanicked]\n", "panic: runtime error: panic called with nil argument [recovered, repanicked]\n"]
+    RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 1)
+    if test.failed { return }
+    tool := CheckPath(PathParent(test.ziran), "go2zi")
+    std := CheckPath(test.repo, "std")
+    once_bodies := string.["var o sync.Once;go o.Do(func(){})", "var o sync.Once;o.Do(func(){recover()})", "var o sync.Once;defer o.Do(func(){})", "f:=sync.OnceFunc(func(){});f()", "f:=sync.OnceValues(func()(int,int){return 1,2});f()", "var o sync.Once;var x any=o;_ = x", "var o sync.Once;var x any=&o;_ = x", "f:=sync.OnceValue[int];g:=f(func()int{return 1});g()", "f:=sync.OnceValue(func()[2]int{return [2]int{1,2}});f()", "f:=sync.OnceValue(func()struct{}{return struct{}{}});f()"]
+    for body, index: once_bodies {
+        source := CheckPath(work, CheckConcat("once-reject-", CheckConcat(CheckNumber(index), ".go")))
+        output := CheckPath(work, CheckConcat("once-reject-output-", CheckNumber(index)))
+        unused NativeWrite(test, source, CheckConcat("package parity\nimport \"sync\"\nfunc Main()int32{", CheckConcat(body, ";return 0}\n")))
+        reject := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", "Main", "-o", output, source]
+        unused NativeRun(test, reject[:], "", 1)
+        unused NativeAssert(test, !PathExists(output), "unsupported Once conversion published output")
+        if test.failed { return }
+    }
+    print("Native sync.Once.Do and OnceValue passed Go, C, engine, native ZX, Wasm and exported Go\n")
+}
+
 RoundtripGoSearch :: (test: *NativeTest) {
     work := CheckPath(test.work, "native-sort-search")
     original := CheckPath(work, "reference/app/input.go")
@@ -777,70 +929,9 @@ GO
 )
     names := string.["Main", "Huge", "NilPositive", "BuilderNegative", "BuilderCopied", "BuilderNil", "MapNilWrite", "MapUnhashable", "MapNegativeShift", "CapacityIndex", "CapacityHigh", "CapacityMax", "CapacityMakeLen", "CapacityMakeCap", "CapacityGrowNegative", "CapacityGrowOverflow"]
     messages := string.["", "", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: strings.Builder.Grow: negative count\n", "panic: strings: illegal use of non-zero Builder copied by value\n", "panic: runtime error: invalid memory address or nil pointer dereference\n", "panic: assignment to entry in nil map\n", "panic: hash of unhashable type: []int32\n", "panic: runtime error: negative shift amount\n", "panic: runtime error: index out of range [3] with length 2\n", "panic: runtime error: slice bounds out of range [:5] with capacity 4\n", "panic: runtime error: slice bounds out of range [::5] with capacity 4\n", "panic: runtime error: makeslice: len out of range\n", "panic: runtime error: makeslice: cap out of range\n", "panic: cannot be negative\n", "panic: runtime error: growslice: len out of range\n"]
+    RoundtripNativeGoEntries(test, work, original, names[:], messages[:], 2)
     tool := CheckPath(PathParent(test.ziran), "go2zi")
-    zi2c := CheckPath(PathParent(test.ziran), "zi2c")
-    runner := CheckPath(PathParent(test.ziran), "zi2zx")
     std := CheckPath(test.repo, "std")
-    NativeSet(test, "CGO_ENABLED", "1")
-    defer NativeSet(test, "CGO_ENABLED", "0")
-    for name, index: names {
-        expected: s32 = ifx index >= 2 then 2 else 0
-        stage := CheckPath(work, name)
-        reference := CheckPath(stage, "reference-bin")
-        launcher := CheckPath(work, "reference/main.go")
-        unused NativeWrite(test, launcher, CheckConcat("package main\nimport (p \"./app\";\"os\")\nfunc main(){os.Exit(int(p.", CheckConcat(name, "()))}\n")))
-        reference_build := string.["go", "build", "-o", reference, launcher]
-        unused NativeRun(test, reference_build[:])
-        if test.failed { return }
-        reference_run := string.[reference]
-        original_result := NativeRun(test, reference_run[:], "", expected)
-        if expected == 2 { unused NativeAssert(test, TextContains(original_result.error, messages[index]), "original Go panic differs") }
-        recovered := CheckPath(stage, "source")
-        convert := string.[tool, "-ziran", test.ziran, "-std", std, "-entry", name, "-o", recovered, original]
-        unused NativeRun(test, convert[:])
-        if test.failed { return }
-        source := CheckPath(recovered, "input.zi")
-        unused NativeAssert(test, !TextContains(NativeRead(test, source), "go:builtin"), "sort.Search retained a Go-only builtin")
-        document: JsonDocument
-        defer JsonReset(*document)
-        unused NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(recovered, "receipt.json"))), "invalid Search receipt")
-        entry := CheckField(*document, document.root, "entry")
-        if !NativeAssert(test, entry != "", "Search entry missing") { return }
-        c_output := CheckPath(stage, "c")
-        c_build := string.[zi2c, "--exe", "--entry", entry, "--root", recovered, "--module-path", std, "-o", c_output, source]
-        unused NativeRun(test, c_build[:])
-        if test.failed { return }
-        c_run := string.[CheckPath(c_output, "input")]
-        NativeGoSearchResult(test, c_run[:], expected, messages[index])
-        bundle := CheckPath(stage, "search.zx")
-        bundle_build := string.[test.ziran, "bundle", "--entry", entry, "--root", recovered, "--module-path", std, "-o", bundle, source]
-        unused NativeRun(test, bundle_build[:])
-        if test.failed { return }
-        backends := string.["engine", "native"]
-        for backend: backends {
-            run := string.[runner, "run", "--backend", backend, bundle]
-            NativeGoSearchResult(test, run[:], expected, messages[index])
-            if test.failed { return }
-        }
-        wasm := CheckPath(stage, "search.wasm")
-        wasm_build := string.[test.ziran, "build", "--target=wasm", "--entry", entry, "--root", recovered, "--module-path", std, "-o", wasm, source]
-        unused NativeRun(test, wasm_build[:])
-        if test.failed { return }
-        wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
-        NativeGoSearchResult(test, wasm_run[:], expected, messages[index])
-        if test.failed { return }
-        sources := string.[source]
-        exported := CheckPath(stage, "go")
-        RoundtripExport(test, recovered, exported, "main", entry, sources[:])
-        if test.failed { return }
-        go_binary := CheckPath(stage, "go-bin")
-        go_build := string.["go", "build", "-o", go_binary, "."]
-        unused NativeRun(test, go_build[:], exported)
-        if test.failed { return }
-        go_run := string.[go_binary]
-        NativeGoSearchResult(test, go_run[:], expected, messages[index])
-        if test.failed { return }
-    }
     recursive := string.["type Recur func(Recur) Recur", "type State func(*int) State", "type A func(B);type B func(A)"]
     recursive_names := string.["direct", "state", "mutual"]
     for index: 0..recursive.count-1 {
@@ -1198,6 +1289,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     RoundtripGoPanics(*test)
     if test.failed { return 1 }
     RoundtripGoSearch(*test)
+    if test.failed { return 1 }
+    RoundtripGoOnce(*test)
     if test.failed { return 1 }
     RoundtripGoVariadics(*test)
     if test.failed { return 1 }

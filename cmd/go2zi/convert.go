@@ -1082,6 +1082,10 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 	if c.managed != nil && !c.active.generated && nativeMapType(t) != nil {
 		return "*void"
 	}
+	if c.managed != nil && !c.active.generated && managedOnceType(t) {
+		c.active.stdlib["go_sync"] = true
+		return "GoOnce"
+	}
 	if c.managed != nil && !c.active.generated && managedBuilderType(t) {
 		c.active.stdlib["go_strings"] = true
 		return "GoBuilder"

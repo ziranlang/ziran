@@ -58,6 +58,9 @@ func (c *converter) selectedReceiver(value string, sel *types.Selection, node as
 }
 
 func (c *converter) selection(e *ast.SelectorExpr, sel *types.Selection) string {
+	if c.managed != nil && !c.active.generated && managedOnceMethod(sel) {
+		return c.managedOnceMethodValue(e, sel)
+	}
 	if c.managed != nil && !c.active.generated && sel.Kind() == types.MethodExpr {
 		if _, ok := sel.Recv().Underlying().(*types.Interface); ok {
 			return c.managedInterfaceMethodValue(e, sel)

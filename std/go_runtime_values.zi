@@ -104,28 +104,28 @@ BuildItab :: (gc: *GoContext, inter: *GoType, type: *GoType) -> *GoItab {
     return tab
 }
 
-PanicText :: (text: string) {
+PanicText :: (gc: *GoContext, text: string) {
     parts := string.["panic: ", text]
-    GoPanicExit(Concat(parts[:]))
+    GoPanicContextExit(gc, Concat(parts[:]))
 }
 
-ConversionPanic :: (source: string, have: *GoType, want: *GoType) {
+ConversionPanic :: (gc: *GoContext, source: string, have: *GoType, want: *GoType) {
     if have == null {
         parts := string.["interface conversion: ", source, " is nil, not ", want.name]
-        PanicText(Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]))
     }
     parts := string.["interface conversion: ", source, " is ", have.name, ", not ", want.name]
-    PanicText(Concat(parts[:]))
+    PanicText(gc, Concat(parts[:]))
 }
 
-MissingPanic :: (inter: *GoType, have: *GoType) {
+MissingPanic :: (gc: *GoContext, inter: *GoType, have: *GoType) {
     if have == null {
         parts := string.["interface conversion: interface is nil, not ", inter.name]
-        PanicText(Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]))
     }
     missing := FirstMissing(Canon(inter), Canon(have))
     parts := string.["interface conversion: ", have.name, " is not ", inter.name, ": missing method ", MethodDisplay(inter.methods[missing].name)]
-    PanicText(Concat(parts[:]))
+    PanicText(gc, Concat(parts[:]))
 }
 
 NotImplemented :: (inter: *GoType, type: *GoType) {
@@ -347,10 +347,10 @@ GoSliceMaxAllocation :: () -> s64 {
     return 281474976710656
 }
 
-GoGrowCapacity :: (newLen: s64, oldCap: s64, elemSize: s64, noscan: bool) -> s64 {
+GoGrowCapacity :: (gc: *GoContext, newLen: s64, oldCap: s64, elemSize: s64, noscan: bool) -> s64 {
     limit := cast(s64)((~cast(usize)0) >> 1)
     if newLen < 0 || oldCap < 0 || elemSize < 0 || newLen > limit || oldCap > limit {
-        GoPanicExit("panic: runtime error: growslice: len out of range")
+        GoPanicContextExit(gc, "panic: runtime error: growslice: len out of range")
         return 0
     }
     if elemSize == 0 { return newLen }
@@ -370,22 +370,22 @@ GoGrowCapacity :: (newLen: s64, oldCap: s64, elemSize: s64, noscan: bool) -> s64
     }
     allocationLimit := GoSliceMaxAllocation()
     if capacity > allocationLimit / elemSize {
-        GoPanicExit("panic: runtime error: growslice: len out of range")
+        GoPanicContextExit(gc, "panic: runtime error: growslice: len out of range")
         return 0
     }
     bytes := capacity * elemSize
     if bytes > allocationLimit {
-        GoPanicExit("panic: runtime error: growslice: len out of range")
+        GoPanicContextExit(gc, "panic: runtime error: growslice: len out of range")
         return 0
     }
     rounded := GoRoundUpSize(bytes, noscan)
     if rounded > allocationLimit {
-        GoPanicExit("panic: runtime error: growslice: len out of range")
+        GoPanicContextExit(gc, "panic: runtime error: growslice: len out of range")
         return 0
     }
     capacity = rounded / elemSize
     if capacity > limit {
-        GoPanicExit("panic: runtime error: growslice: len out of range")
+        GoPanicContextExit(gc, "panic: runtime error: growslice: len out of range")
         return 0
     }
     return capacity
@@ -416,7 +416,7 @@ GoSliceGrowSized :: (gc: *GoContext, x: GoSlice, newLen: s64, layout: s32, elemS
     }
     if newLen <= x.capacity { return .{data = x.data, count = newLen, capacity = x.capacity} }
     noscan := GoLayoutSlotCount(*gc.registry, layout) == 0
-    capacity := GoGrowCapacity(newLen, x.capacity, growthSize, noscan)
+    capacity := GoGrowCapacity(gc, newLen, x.capacity, growthSize, noscan)
     data := GoNewElements(gc, layout, capacity)
     CopyMemory(data, x.data, x.count * elemSize)
     return .{data = data, count = newLen, capacity = capacity}
@@ -557,7 +557,7 @@ GoIsType :: (value: GoAny, want: *GoType) -> bool {
 }
 
 GoMustType :: (gc: *GoContext, value: GoAny, source: *GoType, want: *GoType) -> *void {
-    if !GoIsType(value, want) { ConversionPanic(source.name, value.type, want) }
+    if !GoIsType(value, want) { ConversionPanic(gc, source.name, value.type, want) }
     return value.data
 }
 
@@ -576,7 +576,7 @@ GoAssertIface :: (gc: *GoContext, inter: *GoType, value: GoAny, ok: *bool) -> Go
 GoMustIface :: (gc: *GoContext, inter: *GoType, value: GoAny) -> GoIface {
     ok := false
     result := GoAssertIface(gc, inter, value, *ok)
-    if !ok { MissingPanic(inter, value.type) }
+    if !ok { MissingPanic(gc, inter, value.type) }
     return result
 }
 
@@ -589,12 +589,24 @@ GoFuncCheck :: (gc: *GoContext, value: GoFunc($Invoke)) {
     if value.code == null { GoPanicNil(gc) }
 }
 
+// Process-exit panics still expose sync.OnceValue's recovery/repanic marker.
+// Nested wrappers rethrow the same value, so Go prints the marker once. Fatal
+// errors (including deadlock and panic while formatting a panic) bypass it.
+GoPanicContextExit :: (gc: *GoContext, message: string) {
+    if gc != null && gc.panicRepanicked > 0 {
+        parts := string.[message, " [recovered, repanicked]"]
+        GoPanicExit(Concat(parts[:]))
+        return
+    }
+    GoPanicExit(message)
+}
+
 GoPanicString :: (gc: *GoContext, text: string) {
-    PanicText(text)
+    PanicText(gc, text)
 }
 
 GoPanicNil :: (gc: *GoContext) {
-    PanicText("runtime error: invalid memory address or nil pointer dereference")
+    PanicText(gc, "runtime error: invalid memory address or nil pointer dereference")
 }
 
 GoAnyEqual :: (gc: *GoContext, a: GoAny, b: GoAny) -> bool {
@@ -603,7 +615,7 @@ GoAnyEqual :: (gc: *GoContext, a: GoAny, b: GoAny) -> bool {
     if left != Canon(b.type) { return false }
     if left.equal == null {
         parts := string.["runtime error: comparing uncomparable type ", left.name]
-        PanicText(Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]))
     }
     return left.equal(gc, a.data, b.data)
 }
@@ -613,7 +625,7 @@ GoAnyHash :: (gc: *GoContext, value: GoAny, seed: u64) -> u64 {
     type := Canon(value.type)
     if type.hash == null {
         parts := string.["runtime error: hash of unhashable type ", type.name]
-        PanicText(Concat(parts[:]))
+        PanicText(gc, Concat(parts[:]))
     }
     return Mix(type.hash(gc, value.data, seed ^ 3274737278470985117))
 }

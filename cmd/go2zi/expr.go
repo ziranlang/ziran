@@ -81,6 +81,15 @@ func (c *converter) expr(exp ast.Expr) string {
 			return text
 		}
 	case *ast.BinaryExpr:
+		if !c.active.generated && (e.Op == token.EQL || e.Op == token.NEQ) && nativeZeroStruct(c.info.TypeOf(e.X)) && nativeZeroStruct(c.info.TypeOf(e.Y)) {
+			helper := c.fresh("GoEmptyStructEqual_")
+			result := "true"
+			if e.Op == token.NEQ {
+				result = "false"
+			}
+			c.active.externs = append(c.active.externs, helper+" :: (left: [0]u8, right: [0]u8) -> bool {return "+result+"}\n")
+			return helper + "(" + c.expr(e.X) + "," + c.expr(e.Y) + ")"
+		}
 		if text, ok := c.managedSliceNil(e); ok {
 			return text
 		}
@@ -337,6 +346,9 @@ func (c *converter) literal(e *ast.CompositeLit) string {
 		}
 		return c.typename(u.Elem(), e) + ".[" + strings.Join(values, ", ") + "]"
 	case *types.Struct:
+		if !c.active.generated && u.NumFields() == 0 {
+			return "u8.[]"
+		}
 		var values []string
 		for i, element := range e.Elts {
 			if kv, ok := element.(*ast.KeyValueExpr); ok {
@@ -485,6 +497,9 @@ func (c *converter) call(e *ast.CallExpr) string {
 		}
 	}
 	if c.info.Types[e.Fun].IsType() {
+		if !c.active.generated && len(e.Args) == 1 && nativeZeroStruct(c.info.TypeOf(e)) && nativeZeroStruct(c.info.TypeOf(e.Args[0])) {
+			return c.expr(e.Args[0])
+		}
 		// An alias conversion preserves a managed function record. Emitting an
 		// aggregate cast here loses its checked body in the native backends.
 		if c.managed != nil && !c.active.generated && len(e.Args) == 1 && types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) {

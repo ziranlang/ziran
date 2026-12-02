@@ -69,9 +69,6 @@ func (c *converter) managedPointerType(t types.Type, node ast.Node) string {
 }
 
 func (c *converter) managedAggregateType(t types.Type, node ast.Node) string {
-	if record, ok := t.Underlying().(*types.Struct); ok && record.NumFields() == 0 {
-		return c.fail(node, "zero-field Go structs require a checked zero-size target layout")
-	}
 	index := len(c.managed.types)
 	d := managedType{typ: t, name: fmt.Sprintf("type_%d", index), owner: c.active, init: c.fresh("GoManagedDescribe_"), lazy: true}
 	d.base = c.typename(t, node)

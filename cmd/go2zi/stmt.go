@@ -89,6 +89,8 @@ func (c *converter) declaration(decl ast.Decl, out io.Writer, depth int) {
 						writeLine(out, depth+1, field.name+": "+c.typename(field.typ, s)+";")
 					}
 					line("}")
+				} else if !c.active.generated && nativeZeroStruct(obj.Type()) {
+					line(name + " :: [0]u8;")
 				} else if record, ok := s.Type.(*ast.StructType); ok {
 					line(name + " :: struct {")
 					if s.Assign.IsValid() {
@@ -1002,6 +1004,11 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		c.forStatement(s, out, depth)
 	case *ast.LabeledStmt:
 		if loop, ok := s.Stmt.(*ast.RangeStmt); ok && !c.active.generated {
+			if basic, ok := c.info.TypeOf(loop.X).Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
+				defer c.enterLoop(nil)()
+				c.nativeIntegerRange(loop, s.Label, out, depth)
+				return
+			}
 			if m := nativeMapType(c.info.TypeOf(loop.X)); m != nil {
 				defer c.enterLoop(nil)()
 				c.managedMapRange(loop, m, s.Label, out, depth)

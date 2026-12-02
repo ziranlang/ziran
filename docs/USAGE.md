@@ -2081,8 +2081,18 @@ sequence supplies the same deterministic iteration policy on every target;
 Go permits arbitrary order. Literals use statement helpers, including large
 global tables, and local references remain live while earlier entries run.
 Multiple-assignment map destinations and range assignments to compound targets
-remain unsupported. Existing zero-size descriptor restrictions also apply to
-map keys and values such as `struct{}`.
+remain unsupported. Zero-field struct keys and values, including
+`map[string]struct{}` sets, use zero-byte native storage with checked Struct
+descriptors, equality/hash operations and named identity. Zero-size globals in
+managed execution and slices with zero-size elements remain unsupported.
+
+Native executable conversion supports integer ranges (`for i := range n` and
+`for range n`) for signed and unsigned integers, including named integer types
+and target-sized `int`, `uint` and `uintptr`. The bound is evaluated once;
+nonpositive bounds do not iterate. Declared iteration variables have the bound's
+checked integer type and fresh captured cells each iteration. Assignment to an
+existing identifier, body changes to the visible variable, break, continue and
+labeled exits preserve Go behavior.
 
 Native executable conversion gives function-type aliases and non-recursive
 defined function types traced closure records. Checked conversions preserve

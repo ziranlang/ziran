@@ -966,9 +966,22 @@ func (c *converter) filePrivateDeclaration(decl ast.Decl) bool {
 	return false
 }
 
+// Native zero-field records use genuinely zero-byte storage. Runtime GoType
+// descriptors retain Struct kind and named identity; no padding field is added.
+func nativeZeroStruct(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	record, ok := t.Underlying().(*types.Struct)
+	return ok && record.NumFields() == 0
+}
+
 // go/types can erase the alias written in a signature. Prefer the source type
 // expression wherever it supplies that declaration's exact alias identity.
 func (c *converter) typeExpr(e ast.Expr) string {
+	if !c.active.generated && nativeZeroStruct(c.info.TypeOf(e)) {
+		return "[0]u8"
+	}
 	if !c.active.generated {
 		if c.managed != nil && nativeMapType(c.info.TypeOf(e)) != nil {
 			return c.typename(c.info.TypeOf(e), e)
@@ -1048,6 +1061,9 @@ func intValue(c *converter, exp ast.Expr) (int64, bool) {
 }
 
 func (c *converter) typename(t types.Type, node ast.Node) string {
+	if !c.active.generated && nativeZeroStruct(t) {
+		return "[0]u8"
+	}
 	if c.managed != nil && !c.active.generated && nativeMapType(t) != nil {
 		return "*void"
 	}
@@ -1087,6 +1103,9 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		case types.String, types.UntypedString:
 			return "string"
 		case types.Uintptr:
+			if !c.active.generated {
+				return "usize"
+			}
 			return c.opaque("builtin", "uintptr")
 		}
 	case *types.Pointer:

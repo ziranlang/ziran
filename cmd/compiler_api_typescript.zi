@@ -485,7 +485,7 @@ FunctionSignature :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction)
     args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true, abi, fn)
     returned := IR.CText(*fn.return_type[0])
     result := ifx abi then StorageType(state, module, returned, templates) else Type(state, module, returned, templates)
-    if !abi && NullableReference(returned) && !Null.ResultNonNull(fn) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
+    if !abi && NullableReference(returned) && !Null.ResultNonNull(fn, module) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
     return Join(Join(signature, Join("(", args, "): ")), result)
 }
 FunctionName :: (fn: *IR.ZirFunction) -> string {

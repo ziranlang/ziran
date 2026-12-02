@@ -29,6 +29,7 @@ MapTypeParts :: (module: *IR.ZirModule, name: *u8, key: *u8, key_size: usize, va
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
 ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
 ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
+RequireTypeScriptStorageType :: (module: *IR.ZirModule, type: *u8) #foreign compiler;
 ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
@@ -657,6 +658,7 @@ constant_value :: (module: *IR.ZirModule, name: *u8, depth: s32, value: *s64, wi
     owner: *IR.ZirModule = null
     found: s32 = ResolveDefine(module, name, *(definition), *(owner), null)
     if (found != 1) {
+        if found == 0 { RequireTypeScriptStorageType(module, name) }
         return found
     }
     expression_storage_0 := cast(*IR.ZirFunction)AllocateOrExit(size_of(IR.ZirFunction))

@@ -825,23 +825,89 @@ ExpressionReads :: (fn: *IR.ZirFunction, index: s32, name: *u8) -> bool {
            ExpressionReads(fn, expr.third, name)
 }
 
-GoBindingReadLater :: (fn: *IR.ZirFunction, declaration: s32) -> bool {
-    name := fn.stmts[declaration].name
-    read := false
-    for s: cast(s32)0..fn.stmt_count - 1 {
-        st := *fn.stmts[s]
-        if s != declaration && st.kind == .DECL && strcmp(st.name, name) == 0 { return false }
-        if s <= declaration || read { continue }
-        root := st.expr_root
-        while root >= 0 && !read {
-            read = ExpressionReads(fn, root, name)
-            root = fn.exprs[root].next_sibling
+GoBindingReadFind :: (e: *Emitter, name: *u8) -> *Val.GoBindingRead {
+    slot := CBindingNameHash(name) & e.go_binding_read_mask
+    while e.go_binding_reads[slot].name != null {
+        if strcmp(e.go_binding_reads[slot].name, name) == 0 { return *e.go_binding_reads[slot] }
+        slot = (slot + 1) & e.go_binding_read_mask
+    }
+    return null
+}
+
+GoBindingReadExpression :: (e: *Emitter, index: s32, statement: s32, seen: *u8) {
+    if index < 0 || index >= e.fn.expr_count || (seen[index] & 1) != 0 { return }
+    seen[index] |= 1
+    expr := *e.fn.exprs[index]
+    if expr.kind == .IDENT {
+        binding := GoBindingReadFind(e, expr.name)
+        if binding != null && binding.last_read < statement { binding.last_read = statement }
+    }
+    if expr.kind == .MEMBER && expr.left >= 0 &&
+       (strcmp(expr.name, CStr("count")) == 0 || strcmp(expr.name, CStr("data")) == 0) &&
+       ArrayElementType(e.fn.exprs[expr.left].type, null, 0, null) != 0 {
+        return
+    }
+    if expr.kind == .SLICE && expr.left >= 0 &&
+       ArrayElementType(e.fn.exprs[expr.left].type, null, 0, null) != 0 {
+        GoBindingReadExpression(e, expr.right, statement, seen)
+        GoBindingReadExpression(e, expr.third, statement, seen)
+        return
+    }
+    GoBindingReadList(e, expr.first_child, statement, seen)
+    GoBindingReadExpression(e, expr.left, statement, seen)
+    GoBindingReadExpression(e, expr.right, statement, seen)
+    GoBindingReadExpression(e, expr.third, statement, seen)
+}
+
+GoBindingReadList :: (e: *Emitter, root: s32, statement: s32, seen: *u8) {
+    while root >= 0 {
+        if (seen[root] & 2) != 0 { return }
+        seen[root] |= 2
+        GoBindingReadExpression(e, root, statement, seen)
+        root = e.fn.exprs[root].next_sibling
+    }
+}
+
+GoBindingReadsBuild :: (e: *Emitter) {
+    declarations: s64 = 0
+    for s: cast(s32)0..e.fn.stmt_count - 1 {
+        if e.fn.stmts[s].kind == .DECL { declarations += 1 }
+    }
+    capacity: s64 = 16
+    while capacity < declarations * 2 { capacity *= 2 }
+    bytes := cast(usize)capacity * size_of(Val.GoBindingRead)
+    e.go_binding_reads = cast(*Val.GoBindingRead)AllocateOrExit(bytes)
+    memset(cast(*void)e.go_binding_reads, 0, bytes)
+    e.go_binding_read_mask = cast(u32)(capacity - 1)
+    for s: cast(s32)0..e.fn.stmt_count - 1 {
+        if e.fn.stmts[s].kind != .DECL { continue }
+        name := e.fn.stmts[s].name
+        slot := CBindingNameHash(name) & e.go_binding_read_mask
+        while e.go_binding_reads[slot].name != null && strcmp(e.go_binding_reads[slot].name, name) != 0 {
+            slot = (slot + 1) & e.go_binding_read_mask
         }
-        if !read && st.lhs_root >= 0 && fn.exprs[st.lhs_root].kind != .IDENT {
-            read = ExpressionReads(fn, st.lhs_root, name)
+        binding := *e.go_binding_reads[slot]
+        if binding.name == null { binding.name = name; binding.last_read = -1 }
+        binding.declarations += 1
+    }
+    seen := cast(*u8)AllocateOrExit(cast(usize)e.fn.expr_count + 1)
+    memset(cast(*void)seen, 0, cast(usize)e.fn.expr_count + 1)
+    statement := e.fn.stmt_count
+    while statement > 0 {
+        statement -= 1
+        st := *e.fn.stmts[statement]
+        GoBindingReadList(e, st.expr_root, statement, seen)
+        if st.lhs_root >= 0 && e.fn.exprs[st.lhs_root].kind != .IDENT {
+            GoBindingReadExpression(e, st.lhs_root, statement, seen)
         }
     }
-    return read
+    free(cast(*void)seen)
+}
+
+GoBindingReadLater :: (e: *Emitter, declaration: s32) -> bool {
+    if e.go_binding_reads == null { GoBindingReadsBuild(e) }
+    binding := GoBindingReadFind(e, e.fn.stmts[declaration].name)
+    return binding != null && binding.declarations == 1 && binding.last_read > declaration
 }
 
 CBindingNameHash :: (name: *u8) -> u32 {
@@ -884,6 +950,8 @@ CBindingReadsBuild :: (e: *Emitter) {
 CBindingReadsFree :: (e: *Emitter) {
     free(cast(*void)e.read_names)
     e.read_names = null
+    free(cast(*void)e.go_binding_reads)
+    e.go_binding_reads = null
 }
 
 CBindingUnread :: (e: *Emitter, name: *u8) -> bool {
@@ -1228,6 +1296,7 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     inner.fn = fn
     inner.binding_heads = null
     inner.read_names = null
+    inner.go_binding_reads = null
     inner.locals = locals
     inner.local_count = 0
     inner.depth = 0
@@ -1591,7 +1660,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
             AliasShadowedLocal(e, st.name)
             LocalBinding(e, st.name, *binding[0])
             Declare(e, *binding[0], st.type, val_buf)
-            if e.target == .ZIR_GO && !GoBindingReadLater(e.fn, i) {
+            if e.target == .ZIR_GO && !GoBindingReadLater(e, i) {
                 EmitIndent(e); fprintf(e.out, CStr("_ = %s\n"), *binding[0])
             }
             if e.target == .ZIR_C && (CTypeHasZeroArray(e.module, st.type) != 0 || CBindingUnread(e, st.name)) {

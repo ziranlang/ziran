@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Go emission indexes local declarations and their last reads once per
+  function, avoiding repeated walks of later expression trees.
+- Native TypeScript projection requests constants and enum declarations used
+  by imported native signatures, including fixed-array capacities.
+- TypeScript API and source export recognize addresses of module and
+  file-private globals as non-null references, using the called procedure's
+  module for imported calls. Nullable pointer values keep their nullability.
 - TypeScript conversion keeps the selected package-map snapshot unchanged.
   Generated sources publish their own `package-map.tsv` after native checking,
   so cleaning and repeating a conversion cannot reuse stale prelude paths.

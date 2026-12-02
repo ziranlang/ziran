@@ -24,9 +24,21 @@ ResolutionDependency :: (alias: string, path: string, ref: string = "master", so
     return TextDetach(TextJoin(parts[:], ""))
 }
 
+ResolutionToolchain :: (test: *NativeTest) -> string {
+    pinned := CheckPath(test.work, "pinned-toolchain")
+    if IsDirectory(CheckPath(pinned, "include")) { return pinned }
+    if !FixtureInit(test, pinned) || !NativeAssert(test, CreateDirectories(CheckPath(pinned, "build")), "create pinned toolchain build directory") { return pinned }
+    bin_link := string.["ln", "-s", PathParent(test.ziran), CheckPath(pinned, "build/bin")]
+    std_copy := string.["cp", "-R", CheckPath(test.repo, "std"), CheckPath(pinned, "std")]
+    include_copy := string.["cp", "-R", CheckPath(test.repo, "include"), CheckPath(pinned, "include")]
+    unused NativeRun(test, bin_link[:]); unused NativeRun(test, std_copy[:]); unused NativeRun(test, include_copy[:])
+    if !test.failed { unused FixtureCommit(test, pinned, "pinned toolchain") }
+    return pinned
+}
+
 ResolutionOverrides :: (test: *NativeTest, app: string) -> bool {
-    aliases := string.["ziran"]; paths := string.[test.repo]
-    return FixtureOverrides(test, app, aliases[:], paths[:])
+    aliases := string.["ziran"]; paths := string.[ResolutionToolchain(test)]
+    return !test.failed && FixtureOverrides(test, app, aliases[:], paths[:])
 }
 
 ResolutionProviderManifest :: (name: string, library: string, ref: string, export_name: string = "") -> string {
@@ -55,7 +67,7 @@ ResolutionSetup :: (test: *NativeTest) -> ResolutionFixture {
             !NativeWrite(test, CheckPath(repo, CheckConcat("src/", CheckConcat(name, ".zi"))), ResolutionSource(test, files[index])) { return .{} }
         unused FixtureCommit(test, repo, "provider revision")
     }
-    fixture.manifest = CheckConcat(TextDetach(TextReplace(ResolutionProject("App"), "https://github.com/ziranlang/ziran.git", FixtureUri(test.repo))),
+    fixture.manifest = CheckConcat(TextDetach(TextReplace(ResolutionProject("App"), "https://github.com/ziranlang/ziran.git", FixtureUri(ResolutionToolchain(test)))),
         CheckConcat(ResolutionDependency("A", fixture.a), ResolutionDependency("B", fixture.b)))
     if !NativeWrite(test, CheckPath(fixture.app, "ziran.toml"), fixture.manifest) || !ResolutionOverrides(test, fixture.app) ||
         !NativeWrite(test, CheckPath(fixture.app, "src/Public/module.zi"), ResolutionSource(test, "public.zi")) ||

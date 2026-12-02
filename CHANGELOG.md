@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `ziran api --typescript --project` includes every TypeScript implementation
+  in the package module roots and writes `tsconfig.ziran.json` for the stock
+  TypeScript checker. The config includes typed `ziran:contracts` declarations
+  and resolves checked native imports.
 - The checker structures each function body once per build instead of twice;
   the type-application rewrite no longer parses bodies that nothing reads before
   check_function structures them.

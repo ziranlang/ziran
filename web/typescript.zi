@@ -87,5 +87,5 @@ BrowserTypeScriptProject :: (root: *u8, search: *u8, inputs: *u8, views: *u8, ou
     modules := TypeScript.CollectModules(*set, *count)
     if modules == null { return 1 }
     defer free(cast(*void)modules)
-    return TypeScript.Emit(*set, modules, count, output, root, paths.items, paths.count, views)
+    return TypeScript.Emit(*set, modules, count, output, root, paths.items, paths.count, views, null)
 }

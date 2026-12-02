@@ -11,6 +11,11 @@ module roots, defines and target selection use the same loader and checker as
 <code>ziran check</code>; declarations are not inferred from JavaScript or copied library
 schemas. <code>--typescript</code> requires <code>--out</code> and cannot combine with JSON filters
 or retrieval budgets.</p>
+<p>With <code>--project</code>, declaration generation includes every TypeScript implementation
+in the package module roots, including files the entry does not import. It also
+writes <code>tsconfig.ziran.json</code> beside the declarations. Run the stock TypeScript
+checker with <code>tsc --project build/.ziran/types/tsconfig.ziran.json</code>; the config
+includes typed <code>ziran:contracts</code> declarations and resolves checked native imports.</p>
 <p>The output includes <code>native.d.ts</code>, checked module declarations and a schema-1
 <code>manifest.json</code>. Its <code>globals</code> array names relative declaration files, and
 <code>resolutions</code> contains <code>{source: absoluteAuthoredPath, imports: {specifier:

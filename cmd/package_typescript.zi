@@ -2,11 +2,39 @@
 #import "file_linux"
 #import "file_tree_linux"
 #import "compiler_typescript_request"
+#import "vec"
 
 #scope_export
 PkgTypeScriptSource :: (path: string) -> bool {
     return PkgEndsWith(path, ".tsx") || (PkgEndsWith(path, ".ts") && !PkgEndsWith(path, ".d.ts")) ||
         (PkgEndsWith(path, ".mts") && !PkgEndsWith(path, ".d.mts")) || (PkgEndsWith(path, ".cts") && !PkgEndsWith(path, ".d.cts"))
+}
+
+PkgProjectTypeScript :: (directory: string, generated: string, sources: *Vec(string)) -> bool {
+    names: Vec(string)
+    if !ListDirectory(directory, *names) {
+        unused PkgFailCode("ts2zi.project.sources", PkgJoin("cannot list TypeScript project sources in ", directory))
+        return false
+    }
+    defer FreeDirectoryNames(*names)
+    for name: names {
+        if name == ".git" || name == "node_modules" { continue }
+        path := PkgJoin3(directory, "/", name)
+        if path == generated { continue }
+        status := PathStatus(path, false)
+        if status.kind == .Directory {
+            if !PkgProjectTypeScript(path, generated, sources) { return false }
+        } else if PkgTypeScriptSource(name) && IsFile(path) {
+            source := PkgCanonical(path)
+            seen := false
+            for index: 0..sources.count - 1 { if (<<sources)[index] == source { seen = true; break } }
+            if !seen && (source.count == 0 || !VecPush(<<sources, source)) {
+                unused PkgFailCode("ts2zi.project.sources", PkgJoin("cannot include TypeScript project source ", path))
+                return false
+            }
+        }
+    }
+    return true
 }
 
 PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directory: string,
@@ -44,7 +72,7 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
         else if argument == "-o" ||
                   argument == "--bind" || argument == "--bind-host" || argument == "--module" ||
                   argument == "--native-artifact" || argument == "--native-platform" || argument == "--out" ||
-                  argument == "--symbol" || argument == "--max-bytes" || argument == "--max-symbols" || argument == "--emit" {
+                  argument == "--typescript-project-root" || argument == "--symbol" || argument == "--max-bytes" || argument == "--max-symbols" || argument == "--emit" {
             cursor += 1
         } else if PkgTypeScriptSource(argument) && PathExists(argument) {
             sources[source_count] = argument

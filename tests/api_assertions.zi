@@ -1,5 +1,6 @@
 #import "native_test"
 #import "check_support"
+#import "package_fixture_support"
 #import "std/byte_text_linux"
 #import "std/file_tree_linux"
 #import "std/json_document"
@@ -217,6 +218,46 @@ TSX
         "external native package access succeeded or retained stale declarations")
 }
 
+ApiTypeScriptProject :: (test: *NativeTest, root: string) -> bool {
+    if !FixtureIsolation(test, test.work) { return false }
+    output := CheckPath(root, "build/types")
+    entry := CheckPath(root, "src/app.tsx")
+    detached := CheckPath(root, "src/features/local.ts")
+    types := CheckPath(root, "src/types.ts")
+    package := string.["[package]\nname = \"ApiBindings\"\nentry = \"src/app.tsx\"\nmodule_roots = [\"src\", \"src/features\"]\n[toolchain]\ngit = ",
+        FixtureQuote(FixtureUri(test.repo)), "\nref = \"master\"\n"]
+    aliases := string.["ziran"]; paths := string.[test.repo]
+    if !NativeWrite(test, CheckPath(root, "ziran.toml"), TextJoin(package[:], "")) ||
+        !FixtureOverrides(test, root, aliases[:], paths[:]) ||
+        !NativeWrite(test, entry, "import { nativeZero } from \"ziran:contracts\";\nexport function Start(): s32 { return nativeZero<s32>(); }\n") ||
+        !NativeWrite(test, detached, "import { Count } from \"../model.zi\";\nexport function Read(): s32 { return Count(); }\n") ||
+        !NativeWrite(test, types, "export interface Size { count: s32; }\n") ||
+        !NativeWrite(test, CheckPath(root, "src/model.zi"), "#scope_package\nCount :: () -> s32 { return 42 }\n") { return false }
+    lock := string.["lock", "--offline"]; unused PackageCommand(test, root, lock[:])
+    args := string.["api", "--typescript", "--project", "--offline", "--current-toolchain", "--out", output, "src/app.tsx"]
+    unused PackageCommand(test, root, args[:])
+    if test.failed { return false }
+    config := CheckPath(output, "tsconfig.ziran.json")
+    config_text := NativeRead(test, config)
+    declarations := NativeRead(test, CheckPath(output, "native.d.ts"))
+    module := ApiImportFile(test, output, detached, "../model.zi")
+    if !NativeAssert(test, module != "" && TextContains(NativeRead(test, CheckPath(output, module)), "function Count"),
+        "TypeScript API omitted a disconnected source's package-local native import") { return false }
+    expected := string.["./native.d.ts", entry, detached, types, "typescript-relative"]
+    for name: expected {
+        if !NativeAssert(test, TextContains(config_text, name), CheckConcat("checker config omitted ", name)) { return false }
+    }
+    if !NativeAssert(test, TextContains(declarations, "declare module \"ziran:contracts\"") &&
+        TextContains(declarations, "export function nativeZero<T = never>(): T"), "missing typed contract declarations") { return false }
+    relative := CheckConcat(CheckPath(output, "typescript-relative"), CheckPath(root, "src/model.d.zi.ts"))
+    if !NativeAssert(test, TextContains(NativeRead(test, relative), module[:module.count - 5]),
+        "relative TypeScript declaration omitted the checked import projection") { return false }
+    if !NativeWrite(test, detached, "export function Broken(): number { return false; }\n") { return false }
+    unused PackageCommand(test, root, args[:], false)
+    return NativeAssert(test, !PathExists(config) && !PathExists(CheckPath(output, "manifest.json")),
+        "a failed project API check retained obsolete TypeScript configuration")
+}
+
 ApiTypeScript :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "typescript"); output := CheckPath(root, "build/.ziran/types")
     source := CheckPath(root, "main.tsx")
@@ -316,7 +357,7 @@ TSX
     if !NativeWrite(test, source, CheckConcat(authored, "\nexport function Invalid(): number { return false; }\n")) { return false }
     rejected := NativeInvoke(test, args[:])
     return NativeAssert(test, rejected.code != 0 && !PathExists(manifest_path), "failed source check left a valid-looking stale manifest") &&
-        ApiRequesterScope(test, CheckPath(root, "visibility"))
+        ApiRequesterScope(test, CheckPath(root, "visibility")) && ApiTypeScriptProject(test, CheckPath(root, "project"))
 }
 
 ApiMetadata :: (test: *NativeTest) -> bool {

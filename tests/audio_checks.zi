@@ -120,6 +120,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     contract := string.[android]; unused NativeRun(*test, contract[:])
     if test.failed { return 1 }
     sdl := Compile(*test, "tests/audio_sink_sdl_cases.zi", "sdl", false, true)
+    VecPush(test.environment, "DBUS_SESSION_BUS_ADDRESS=disabled:")
     VecPush(test.environment, "SDL_AUDIODRIVER=ziran-unavailable-audio-driver")
     missing := string.["xvfb-run", "-a", sdl, "unavailable"]
     unused NativeRun(*test, missing[:])

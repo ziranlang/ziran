@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -21,12 +22,17 @@ func (l *lowerer) analyzeClosureModule() {
 	l.finishClosureAnalysis(l.file)
 }
 
-func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string) (map[tspath.RootedFilePath]bool, map[*ast.Node]*ast.Node, map[*ast.Node]bool, error) {
+func discoverClosureBridges(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, rewrites sourceRewrites, globals string, managed *managedProject, entryModule tspath.RootedFilePath, entryName string, cycleReachable map[tspath.RootedFilePath]bool) (map[tspath.RootedFilePath]bool, map[*ast.Node]*ast.Node, map[*ast.Node]bool, error) {
 	closureFiles := make(map[tspath.RootedFilePath]bool)
 	var work []tspath.RootedFilePath
 	for _, file := range files {
 		check, done := program.GetTypeCheckerForFile(ctx, file)
 		l := lowerer{file: file, check: check, program: program, rewrites: rewrites, globals: globals, managed: managed, entryModule: entryModule, entryName: entryName}
+		if cycleReachable[file.FileName()] {
+			l.closureValues = slices.ContainsFunc(file.Statements.Nodes, func(node *ast.Node) bool {
+				return node.Kind == ast.KindVariableStatement && node.ModifierFlags()&ast.ModifierFlagsAmbient == 0
+			})
+		}
 		l.analyzeClosureModule()
 		if l.closureValues {
 			closureFiles[file.FileName()] = true

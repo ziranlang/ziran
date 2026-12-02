@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/astnav"
@@ -61,28 +63,19 @@ func moduleInitializes(file *ast.SourceFile, closures, nativeText bool) bool {
 }
 
 type modulePlan struct {
-	tdzSeen  map[*ast.Node]bool
-	tdzNodes []*ast.Node
-	runs     map[tspath.RootedFilePath]bool
-	closures map[tspath.RootedFilePath]bool
-	bindings map[*ast.Node]*ast.Node
-	imports  map[*ast.Node]tspath.RootedFilePath
-	entry    tspath.RootedFilePath
+	cycleReachable map[tspath.RootedFilePath]bool
+	tdzSeen        map[*ast.Node]bool
+	tdzNodes       []*ast.Node
+	runs           map[tspath.RootedFilePath]bool
+	closures       map[tspath.RootedFilePath]bool
+	bindings       map[*ast.Node]*ast.Node
+	imports        map[*ast.Node]tspath.RootedFilePath
+	entry          tspath.RootedFilePath
 }
 
-func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, closureFiles map[tspath.RootedFilePath]bool, nativeText bool) *modulePlan {
-	plan := &modulePlan{closures: closureFiles, runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath), tdzSeen: make(map[*ast.Node]bool)}
-	var work []tspath.RootedFilePath
-	for _, file := range files {
-		if moduleInitializes(file, closureFiles[file.FileName()], nativeText) {
-			plan.runs[file.FileName()] = true
-			work = append(work, file.FileName())
-		}
-	}
-	if len(work) == 0 {
-		return plan
-	}
-	callers := make(map[tspath.RootedFilePath][]tspath.RootedFilePath)
+func planModules(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string) *modulePlan {
+	plan := &modulePlan{runs: make(map[tspath.RootedFilePath]bool), imports: make(map[*ast.Node]tspath.RootedFilePath), tdzSeen: make(map[*ast.Node]bool)}
+	dependencies := make(map[tspath.RootedFilePath][]tspath.RootedFilePath)
 	for _, file := range files {
 		c, done := program.GetTypeCheckerForFile(ctx, file)
 		resolver := c.NewEmitResolver(printer.NewEmitContext())
@@ -100,9 +93,83 @@ func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.Sou
 				continue
 			}
 			plan.imports[node] = resolved.ResolvedFileName
-			callers[resolved.ResolvedFileName] = append(callers[resolved.ResolvedFileName], file.FileName())
+			dependencies[file.FileName()] = append(dependencies[file.FileName()], resolved.ResolvedFileName)
 		}
 		done()
+	}
+	plan.cycleReachable = cycleDependencies(files, dependencies)
+	return plan
+}
+
+func cycleDependencies(files []*ast.SourceFile, dependencies map[tspath.RootedFilePath][]tspath.RootedFilePath) map[tspath.RootedFilePath]bool {
+	index := make(map[tspath.RootedFilePath]int)
+	active := make(map[tspath.RootedFilePath]bool)
+	var stack, cycles []tspath.RootedFilePath
+	next := 0
+	var visit func(tspath.RootedFilePath) int
+	visit = func(path tspath.RootedFilePath) int {
+		next++
+		index[path] = next
+		low := next
+		active[path] = true
+		stack = append(stack, path)
+		for _, dep := range dependencies[path] {
+			if index[dep] == 0 {
+				low = min(low, visit(dep))
+			} else if active[dep] {
+				low = min(low, index[dep])
+			}
+		}
+		if low == index[path] {
+			start := len(stack) - 1
+			for stack[start] != path {
+				start--
+			}
+			component := stack[start:]
+			if len(component) > 1 || slices.Contains(dependencies[path], path) {
+				cycles = append(cycles, component...)
+			}
+			for _, member := range component {
+				delete(active, member)
+			}
+			stack = stack[:start]
+		}
+		return low
+	}
+	for _, file := range files {
+		if index[file.FileName()] == 0 {
+			visit(file.FileName())
+		}
+	}
+	affected := make(map[tspath.RootedFilePath]bool)
+	for _, path := range cycles {
+		affected[path] = true
+	}
+	for i := 0; i < len(cycles); i++ {
+		for _, dep := range dependencies[cycles[i]] {
+			if !affected[dep] {
+				affected[dep] = true
+				cycles = append(cycles, dep)
+			}
+		}
+	}
+	return affected
+}
+
+func (plan *modulePlan) orderModules(files []*ast.SourceFile, nativeText bool) {
+	callers := make(map[tspath.RootedFilePath][]tspath.RootedFilePath)
+	var work []tspath.RootedFilePath
+	for _, file := range files {
+		path := file.FileName()
+		if moduleInitializes(file, plan.closures[path], nativeText) {
+			plan.runs[path] = true
+			work = append(work, path)
+		}
+		for _, node := range file.Statements.Nodes {
+			if target := plan.imports[node]; target != "" {
+				callers[target] = append(callers[target], path)
+			}
+		}
 	}
 	for i := 0; i < len(work); i++ {
 		for _, caller := range callers[work[i]] {
@@ -112,7 +179,22 @@ func moduleRuns(ctx context.Context, program *compiler.Program, files []*ast.Sou
 			}
 		}
 	}
-	return plan
+}
+
+func (l *lowerer) checkNativeCycle() {
+	for _, node := range l.file.Statements.Nodes {
+		if node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
+			continue
+		}
+		list := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList()
+		for _, decl := range list.Declarations.Nodes {
+			if value := decl.Initializer(); value != nil && value.Kind == ast.KindCallExpression && l.contractName(value.Expression()) == "run" {
+				continue
+			}
+			l.fail(decl.Name(), "module.native_cycle", "cyclic evaluation of native module storage requires binding initialization tracking")
+			return
+		}
+	}
 }
 
 func runtimeImport(decl *ast.ImportDeclaration, verbatim bool, referenced func(*ast.Node) bool) bool {
@@ -282,7 +364,7 @@ func (l *lowerer) guardModuleEntry(node *ast.Node, context string) {
 		if l.managed == nil {
 			context = ""
 		}
-		l.line(node, "if __ts_module_state == 0 { unused __ts_module_boot("+context+") }")
+		l.line(node, "if __ts_module_state == .Unlinked { unused __ts_module_boot("+context+") }")
 	}
 }
 
@@ -309,7 +391,8 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 		}
 	}
 	emit("#scope_file")
-	emit("__ts_module_state: s32;")
+	emit("__ts_ModuleState :: enum s32 { Unlinked; Linked; Evaluating; Evaluated; Failed; }")
+	emit("__ts_module_state: __ts_ModuleState;")
 	if len(l.core.work) > 0 {
 		parameters := stateParameters
 		if l.closureValues {
@@ -328,24 +411,39 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 		emit("}")
 	}
 	emit("#scope_export")
-	emit("__ts_module_run :: (" + stateParameters + ") -> s32 {")
-	emit("if __ts_module_state == 2 { return 0 }")
-	emit("if __ts_module_state != 0 { return 1 }")
-	emit("__ts_module_state = 1")
+	emit("__ts_module_link :: () -> s32 {")
+	emit("if __ts_module_state == .Failed { return 1 }")
+	emit("if __ts_module_state != .Unlinked { return 0 }")
+	emit("__ts_module_state = .Linked")
+	fail := func(condition string) {
+		emit("if " + condition + " {")
+		emit("__ts_module_state = .Failed")
+		emit("return 1")
+		emit("}")
+	}
 	if l.closureValues {
-		emit("if !__ts_prepare_module() { return 1 }")
+		fail("!__ts_prepare_module()")
 	}
 	for _, alias := range l.core.deps {
-		emit("if " + alias + ".__ts_module_run(" + stateArguments + ") != 0 { return 1 }")
+		fail(alias + ".__ts_module_link() != 0")
+	}
+	emit("return 0")
+	emit("}")
+	emit("__ts_module_run :: (" + stateParameters + ") -> s32 {")
+	emit("if __ts_module_state == .Evaluating || __ts_module_state == .Evaluated { return 0 }")
+	emit("if __ts_module_state != .Linked { return 1 }")
+	emit("__ts_module_state = .Evaluating")
+	for _, alias := range l.core.deps {
+		fail(alias + ".__ts_module_run(" + stateArguments + ") != 0")
 	}
 	if len(l.core.work) > 0 {
 		arguments := stateArguments
 		if l.closureValues {
 			arguments = "__ts_output"
 		}
-		emit("if __ts_module_init(" + arguments + ") != 0 { return 1 }")
+		fail("__ts_module_init(" + arguments + ") != 0")
 	}
-	emit("__ts_module_state = 2")
+	emit("__ts_module_state = .Evaluated")
 	emit("return 0")
 	emit("}")
 	if l.core.plan.entry != "" && l.core.plan.entry != file.FileName() {
@@ -361,25 +459,44 @@ func (l *lowerer) finishCore(file *ast.SourceFile) {
 		emit("defer __ts_objects.EndSession(*__ts_session)")
 	}
 	emit("__ts_output: " + completion)
-	emit("if __ts_module_run(*__ts_output" + bootArgument + ") != 0 {")
-	diagnostic := func(node *ast.Node, reason string) {
-		origin := ast.GetSourceFileOfNode(node)
-		site := l.rewrites.span(origin, astnav.GetStartOfNode(node, origin, false), node.End())
-		message := fmt.Sprintf("%s:%d:%d: ts2zi.module.initialization: %s", site.Path, site.Line, site.Column, reason)
-		emit(fmt.Sprintf("if __ts_output.kind == .Throw && __ts_output.site.moduleIndex == %d && __ts_output.site.start == %d && __ts_output.site.end == %d { __ts_module_process.Fail(%s, 1) }", l.exceptions.modules[origin.FileName()], site.Start, site.End, quoteZiran(message)))
-	}
-	for _, thrown := range l.exceptions.throws {
-		diagnostic(thrown, "uncaught throw")
-	}
-	for _, node := range l.core.plan.tdzNodes {
-		diagnostic(node, "ReferenceError: binding is in its temporal dead zone")
-	}
+	emit("if __ts_module_link() != 0 || __ts_module_run(*__ts_output" + bootArgument + ") != 0 {")
+	l.output.bootLine = len(l.output.Lines)
+	l.output.bootByte = l.text.Len()
 	emit("__ts_module_process.Fail(\"ts2zi.module.initialization: failed\", 1)")
 	emit("}")
 	emit("return 0")
 	emit("}")
 	if l.core.plan.entry == "" {
 		emit("__ts_boot: s32 = __ts_module_boot();")
+	}
+}
+
+func (plan *modulePlan) addDiagnostics(modules []moduleOutput, exceptions *exceptionProject, rewrites sourceRewrites) {
+	var lines []string
+	diagnostic := func(node *ast.Node, reason string) {
+		origin := ast.GetSourceFileOfNode(node)
+		site := rewrites.span(origin, astnav.GetStartOfNode(node, origin, false), node.End())
+		message := fmt.Sprintf("%s:%d:%d: ts2zi.module.initialization: %s", site.Path, site.Line, site.Column, reason)
+		lines = append(lines, fmt.Sprintf("if __ts_output.kind == .Throw && __ts_output.site.moduleIndex == %d && __ts_output.site.start == %d && __ts_output.site.end == %d { __ts_module_process.Fail(%s, 1) }", exceptions.modules[origin.FileName()], site.Start, site.End, quoteZiran(message)))
+	}
+	for _, thrown := range exceptions.throws {
+		diagnostic(thrown, "uncaught throw")
+	}
+	for _, node := range plan.tdzNodes {
+		diagnostic(node, "ReferenceError: binding is in its temporal dead zone")
+	}
+	if len(lines) == 0 {
+		return
+	}
+	text := strings.Join(lines, "\n") + "\n"
+	for i := range modules {
+		module := &modules[i]
+		if module.bootLine == 0 {
+			continue
+		}
+		module.text = module.text[:module.bootByte] + text + module.text[module.bootByte:]
+		spans := slices.Repeat([]sourceSpan{module.Lines[module.bootLine-1]}, len(lines))
+		module.Lines = slices.Insert(module.Lines, module.bootLine, spans...)
 	}
 }
 

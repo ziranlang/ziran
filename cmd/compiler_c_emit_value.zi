@@ -23,6 +23,12 @@ Local :: struct {
     binding_previous: s32
 }
 
+GoBindingRead :: struct {
+    name: *u8
+    declarations: s32
+    last_read: s32
+}
+
 Emitter :: struct {
     out: *void
     module: *IR.ZirModule
@@ -72,6 +78,8 @@ Emitter :: struct {
     binding_indexed: s32
     read_names: **u8
     read_name_mask: u32
+    go_binding_reads: *GoBindingRead
+    go_binding_read_mask: u32
 }
 
 zir_minify_output: s32 = 0;

@@ -370,16 +370,27 @@ LocalName :: (name: string) -> string {
     return name
 }
 
-FindFunction :: (out: *Emitter, name: string) -> *IR.ZirFunction {
+FindFunction :: (out: *Emitter, name: string, owner: **IR.ZirModule = null) -> *IR.ZirFunction {
+    if owner != null { owner.* = null }
     scope := Resolve(out, name)
-    if scope.module != null { return FunctionIn(scope.module, scope.name) }
+    if scope.module != null {
+        found := FunctionIn(scope.module, scope.name)
+        if found != null && owner != null { owner.* = scope.module }
+        return found
+    }
     found := FunctionIn(out.module, name)
-    if found != null { return found }
+    if found != null {
+        if owner != null { owner.* = out.module }
+        return found
+    }
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
         if !use.open { continue }
         found = FunctionIn(use.module, name)
-        if found != null { return found }
+        if found != null {
+            if owner != null { owner.* = use.module }
+            return found
+        }
     }
     return null
 }
@@ -514,12 +525,12 @@ ParameterFlavor :: (fn: *IR.ZirFunction, type: string, name: string) -> s32 {
     return FLAVOR_REF
 }
 
-ResultFlavor :: (fn: *IR.ZirFunction) -> s32 {
+ResultFlavor :: (fn: *IR.ZirFunction, module: *IR.ZirModule = null) -> s32 {
     if fn == null { return FLAVOR_REF }
     pointee := Pointee(Text(*fn.return_type[0]))
     if pointee == "" { return FLAVOR_NONE }
     if pointee == "void" || fn.is_extern != 0 { return FLAVOR_PTR }
-    if !Null.ResultNonNull(fn) { return FLAVOR_NREF }
+    if !Null.ResultNonNull(fn, module) { return FLAVOR_NREF }
     return FLAVOR_REF
 }
 
@@ -575,7 +586,9 @@ ValueFlavor :: (out: *Emitter, index: s32, depth: s32 = 0) -> s32 {
     if expr.kind == .CALL {
         if Text(expr.name).count == 0 { return FLAVOR_REF }
         if ZeroFactory(Text(expr.name)) || ForeignCallee(out, Text(expr.name)) != "" || OwnForeign(out, Text(expr.name)) { return FLAVOR_PTR }
-        return ResultFlavor(FindFunction(out, Text(expr.name)))
+        owner: *IR.ZirModule
+        function := FindFunction(out, Text(expr.name), *owner)
+        return ResultFlavor(function, owner)
     }
     if expr.kind == .CONDITIONAL {
         yes := ValueFlavor(out, expr.right, depth + 1)
@@ -2227,7 +2240,7 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
             Indent(out)
             if statement.expr_root >= 0 {
                 Put(out, "return ")
-                EmitAs(out, statement.expr_root, ResultFlavor(out.fn), Text(*out.fn.return_type[0]), PREC_CONDITIONAL)
+                EmitAs(out, statement.expr_root, ResultFlavor(out.fn, out.module), Text(*out.fn.return_type[0]), PREC_CONDITIONAL)
                 Put(out, ";\n")
             } else {
                 Put(out, "return;\n")
@@ -2525,7 +2538,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     }
     Put(out, "): ")
     result := Text(*function.return_type[0])
-    FlavorType(out, ifx result == "" then "void" else result, ResultFlavor(function), function.span)
+    FlavorType(out, ifx result == "" then "void" else result, ResultFlavor(function, out.module), function.span)
     Put(out, " {\n")
     out.depth = 1
     for position: inputs[:] {

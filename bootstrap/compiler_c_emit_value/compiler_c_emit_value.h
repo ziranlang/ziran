@@ -9,6 +9,10 @@
 #define ZIRAN_TYPE_FORWARD_Local
 typedef struct Local Local;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_GoBindingRead
+#define ZIRAN_TYPE_FORWARD_GoBindingRead
+typedef struct GoBindingRead GoBindingRead;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_Emitter
 #define ZIRAN_TYPE_FORWARD_Emitter
 typedef struct Emitter Emitter;
@@ -51,6 +55,12 @@ struct Local {
     int32_t depth;
     int32_t shadow_depth;
     int32_t binding_previous;
+};
+
+struct GoBindingRead {
+    uint8_t* name;
+    int32_t declarations;
+    int32_t last_read;
 };
 
 struct Emitter {
@@ -102,6 +112,8 @@ struct Emitter {
     int32_t binding_indexed;
     uint8_t** read_names;
     uint32_t read_name_mask;
+    GoBindingRead* go_binding_reads;
+    uint32_t go_binding_read_mask;
 };
 #ifdef ZIRAN_COMPILER_C_EMIT_VALUE_H_PRIVATE
 

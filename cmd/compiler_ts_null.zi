@@ -3,6 +3,8 @@ IR :: #import "compiler_ir"
 #scope_file
 compiler :: #system_library "ziran";
 ParametersOf :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
+ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 
 Parameter :: struct {
     text: *u8
@@ -116,7 +118,7 @@ MutableSlot :: (fn: *IR.ZirFunction, name: string) -> bool {
     return AddressTaken(fn, name) || Assigned(fn, name)
 }
 
-AddressNonNull :: (fn: *IR.ZirFunction, index: s32) -> bool {
+AddressNonNull :: (fn: *IR.ZirFunction, index: s32, module: *IR.ZirModule = null) -> bool {
     value := *fn.exprs[index]
     if value.kind != .UNARY || IR.CText(cast(*u8)*value.op[0]) != "&" { return false }
     at := ifx value.right >= 0 then value.right else value.left
@@ -125,6 +127,11 @@ AddressNonNull :: (fn: *IR.ZirFunction, index: s32) -> bool {
     if ParameterType(fn, name) != "" { return true }
     for statement: 0..fn.stmt_count - 1 {
         if fn.stmts[statement].kind == .DECL && IR.CText(fn.stmts[statement].names.name) == name { return true }
+    }
+    if module != null {
+        owner: *IR.ZirModule
+        global: *IR.ZirGlobal
+        if ResolveGlobalAt(module, fn.exprs[at].name, SpanPath(fn.span), *owner, *global) == 1 && global != null { return true }
     }
     return false
 }
@@ -147,7 +154,8 @@ ParameterAcceptsNull :: (fn: *IR.ZirFunction, name: string) -> bool {
     return NullTested(fn, name) || ParameterDefault(fn, name) != ""
 }
 
-ResultNonNull :: (fn: *IR.ZirFunction) -> bool {
+ResultNonNull :: (fn: *IR.ZirFunction, module: *IR.ZirModule = null) -> bool {
+    if fn == null { return false }
     returned := false
     for index: 0..fn.stmt_count - 1 {
         statement := *fn.stmts[index]
@@ -155,7 +163,7 @@ ResultNonNull :: (fn: *IR.ZirFunction) -> bool {
         if statement.expr_root < 0 { return false }
         returned = true
         value := *fn.exprs[statement.expr_root]
-        if AddressNonNull(fn, statement.expr_root) { continue }
+        if AddressNonNull(fn, statement.expr_root, module) { continue }
         if value.kind == .IDENT {
             name := IR.CText(value.name)
             pointee := Pointee(ParameterType(fn, name))

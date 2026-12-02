@@ -74,7 +74,7 @@ jobs:
         if: env.BUILD_NATIVE == 'false' || steps.native.outputs.current == 'true'
         run: |
           if [ "$BUILD_NATIVE" = true ]; then
-            gitea-native-build run env -u JOBS -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 WINESERVER=/usr/lib/x86_64-linux-gnu/wine/wineserver ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check </dev/null
+            gitea-native-build run env -u JOBS -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 WINESERVER=/usr/lib/x86_64-linux-gnu/wine/wineserver ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=8 </dev/null
           else
             env -u DISPLAY -u WAYLAND_DISPLAY WINDOWS_REQUIRED=1 ARM_REQUIRED=1 WASM_REQUIRED=1 ZIRAN_WASM_CC=clang-18 ZIRAN_C2ZI_CLANG=clang-18 make check CHECK_JOBS=2 </dev/null
           fi

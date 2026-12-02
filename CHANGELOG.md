@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `make check` builds the audio codecs offline from pinned, hash-checked sources
+  fetched once by `make audio-sources`, so a cold build directory needs network;
+  Wine-using checks each run their own prefix and server.
 - The package source cache is trimmed to 8 GiB after the idle sweep, least
   recently used checkout first; checkouts in use, with local changes or failing
   validation are kept. Set `ZIRAN_SOURCE_CACHE_MAX_BYTES` in bytes to change that.

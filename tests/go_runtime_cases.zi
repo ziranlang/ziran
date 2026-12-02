@@ -1,7 +1,19 @@
 #import "native_test"
 #import "check_support"
+#import "case_pool"
+#import "std/byte_text_linux"
 #import "std/file_tree_linux"
 #import "std/text_tools"
+
+heap_group: s64 = 0;
+heap_groups: s64 = 1;
+heap_units: s64 = 0;
+
+HeapMine :: () -> bool {
+    unit := heap_units
+    heap_units += 1
+    return unit % heap_groups == heap_group
+}
 
 GoRuntimeRoutes :: struct {
     runner: string
@@ -101,25 +113,52 @@ main :: (argc: s32, argv: **u8) -> s32 {
     test := NativeStart(argc, argv, "go-runtime-heap-")
     if test.failed { return 1 }
     defer NativeCleanup(*test)
+    grouped := argc >= 6 && TextFromCString(argv[3]) == "--group"
+    if grouped {
+        index, index_valid := TextInteger(TextFromCString(argv[4]))
+        count, count_valid := TextInteger(TextFromCString(argv[5]))
+        if !NativeAssert(*test, index_valid && count_valid && count > 0 && index >= 0 && index < count,
+            "--group needs an index below a positive group count") { return 1 }
+        heap_group = index
+        heap_groups = count
+    }
     NativeSet(*test, "CGO_ENABLED", "1")
     NativeSet(*test, "GO111MODULE", "off")
+    if !grouped {
+        workers := CaseWorkerCount(8)
+        if workers > 1 {
+            self := TextDetach(ResolvePath("/proc/self/exe"))
+            NativeSet(*test, "BUILD_QUEUE_JOBS", "1")
+            NativeSet(*test, "ZIRAN_JOBS", "1")
+            NativeSet(*test, "GOMAXPROCS", "1")
+            names: Vec(string)
+            commands: Vec(string)
+            for index: cast(s64)0..workers - 1 {
+                name := CheckConcat("group-", CheckNumber(index))
+                VecPush(names, name)
+                command := string.[self, test.ziran, CheckPath(test.work, name), "--group", CheckNumber(index), CheckNumber(workers)]
+                VecPush(commands, CaseCommand(command[:]))
+            }
+            return RunCases(*test, names[:], commands[:])
+        }
+    }
     routes: GoRuntimeRoutes
     routes.runner = CheckPath(PathParent(test.ziran), "zi2zx")
     routes.std = CheckPath(test.repo, "std")
     routes.specs = CheckPath(test.repo, "tests/spec")
     routes.script = CheckPath(test.repo, "scripts/site_target_wasm.cjs")
-    ExpectPass(*test, *routes, "go_runtime_smoke")
-    ExpectPass(*test, *routes, "go_runtime_smoke_large")
-    ExpectMisuse(*test, *routes, "go_runtime_smoke_misuse", "Go collector: runtime invariant failed")
-    ExpectPass(*test, *routes, "go_runtime_values_smoke")
-    ExpectPass(*test, *routes, "go_runtime_fmt_smoke")
-    ExpectPass(*test, *routes, "go_runtime_maps_smoke")
-    ExpectPass(*test, *routes, "go_runtime_errors_smoke")
-    ExpectPass(*test, *routes, "go_runtime_strings_smoke")
-    ExpectPass(*test, *routes, "go_runtime_sort_smoke")
-    ExpectPass(*test, *routes, "go_runtime_unicode_smoke")
-    ExpectPass(*test, *routes, "go_runtime_math_smoke")
-    ExpectPanic(*test, *routes, "go_runtime_maps_panic", "panic: hash of unhashable type: []int")
-    ExpectPanic(*test, *routes, "go_runtime_values_panic", "panic: interface conversion: shapes.Plain is not shapes.Shape: missing method Area")
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_smoke_large") }
+    if HeapMine() { ExpectMisuse(*test, *routes, "go_runtime_smoke_misuse", "Go collector: runtime invariant failed") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_values_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_fmt_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_maps_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_errors_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_strings_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_sort_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_unicode_smoke") }
+    if HeapMine() { ExpectPass(*test, *routes, "go_runtime_math_smoke") }
+    if HeapMine() { ExpectPanic(*test, *routes, "go_runtime_maps_panic", "panic: hash of unhashable type: []int") }
+    if HeapMine() { ExpectPanic(*test, *routes, "go_runtime_values_panic", "panic: interface conversion: shapes.Plain is not shapes.Shape: missing method Area") }
     return ifx test.failed then 1 else 0
 }

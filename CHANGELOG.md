@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Native Go conversion supports single-threaded `sync.Once.Do` and
+  `sync.OnceValue` with traced initializer/cached values, copy/evaluation
+  semantics, nil panics, Go 1.27 repanic annotations and
+  recursive-initialization deadlock diagnostics.
+- c2zi binds glibc's C23 `__isoc23_strto*` redirects, accepts
+  `const char **argv` and pointer indexes and `p + e` offsets proved
+  non-negative, proves arrays read through a local array of pointers, and
+  proves string reads through a successful `fgets` result; `errno`, `strerror`
+  and `tmpnam` convert as C calls. The C corpus's argv.c now converts with
+  output identical to clang.
 - c2zi converts assignment and compound-assignment chains (`a[0] = a[1] = -13`,
   `x <<= y <<= 1`), `*p++ = v`, pointer `++`/`--` on fields and `*p`, writes
   in `if` conditions and `switch` selectors, and nested constant pointer

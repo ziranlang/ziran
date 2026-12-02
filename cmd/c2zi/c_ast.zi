@@ -569,8 +569,16 @@ CMonotonicScan :: (c: *CTranslation, node: s32, state: *CMonotonicState) -> bool
     return true
 }
 
+CNonNegativeTerm :: (c: *CTranslation, node: s32) -> bool {
+    number, literal := CIntegerValue(c, node)
+    return (literal && number >= 0) || CMonotonicNonNegative(c, node)
+}
+
 CMonotonicNonNegative :: (c: *CTranslation, node: s32) -> bool {
     value := CTransparent(c, node)
+    if CNodeKind(c, value) == "BinaryOperator" && CField(c, value, "opcode") == "+" {
+        return CNonNegativeTerm(c, CChild(c, value)) && CNonNegativeTerm(c, CChild(c, value, 1))
+    }
     if CNodeKind(c, value) != "DeclRefExpr" { return false }
     ref := CRef(c, value)
     if CNodeKind(c, ref) != "VarDecl" || CField(c, ref, "storageClass") != "" { return false }

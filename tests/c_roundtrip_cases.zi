@@ -636,6 +636,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     configs := string.["GO111MODULE=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0"]
     for config: configs { unused VecPush(test.environment, config) }
     entry_arguments: [2]string = .["*x", ""]
+    const_argv_arguments: [2]string = .["some", "args"]
     structs_roots := string.["structs:Area", "structs:Grow"]
     functions_roots := string.["functions:Add", "functions:Greet", "functions:Factorial", "functions:Fibonacci"]
     fixtures := CCase.[
@@ -796,6 +797,26 @@ int main(void) {
 }
 C
         },
+        .{name = "pointer_offsets", code = 42, pipeline = true, handwritten = #string C
+static float *next_pointer(float *v) {
+    long l = 1;
+    long p = 2;
+    (void)(l);
+    (void)(p);
+    return p - p + v + l;
+}
+int main(void) {
+    float values[3];
+    values[0] = 1;
+    values[1] = 30;
+    values[2] = 3;
+    double sums[4] = {1.5, 2.5, 3.5, 0.5};
+    double total = 0;
+    for (int i = 0; i < 4; i++) { total += *(sums + i); }
+    return (int)*next_pointer(values) + (int)total + 4;
+}
+C
+        },
         .{name = "union_arrays", code = 42, cgo = true, pipeline = true, engine_import = "libc:memset", handwritten = #string C
 #include <string.h>
 typedef int ii;
@@ -813,6 +834,19 @@ int main(void) {
     int floats = (int)(arr.a[0] + arr.a[1] + arr.b[0] + arr.b[1]);
     int bytes = h.u.x[0] + h.u.x[96] + h.u.x[50];
     return floats + bytes - 20 - (int)h.uuu;
+}
+C
+        },
+        .{name = "pointer_array_alias", code = 42, pipeline = true, handwritten = #string C
+int main(void) {
+    int b = 22;
+    int c = 20;
+    int *d[3];
+    d[1] = &b;
+    d[2] = &c;
+    int **e[4];
+    e[0] = d;
+    return *(e[0][1]) + *(e[0][2]);
 }
 C
         },
@@ -839,6 +873,18 @@ int main(void) {
     s.t.d = 10.0;
     int result = (int)s.d + (int)**mesh.dummysub[3];
     return *pool.block == NULL ? result + 30 : 1;
+}
+C
+        },
+        .{name = "isoc23_strtol", code = 42, cgo = true, pipeline = true, engine_import = "libc:__isoc23_strtol", handwritten = #string C
+#define _GNU_SOURCE
+#include <stdlib.h>
+int main(void) {
+    char *end;
+    long a = strtol("40xyz", &end, 10);
+    long long b = strtoll("2", NULL, 10);
+    unsigned long c = strtoul("0", NULL, 10);
+    return (int)(a + b + (long long)c) + (end[0] == 'x') - 1;
 }
 C
         },
@@ -914,6 +960,29 @@ int main(void) {
     ++*ref;
     score += h.text[0] == 'e' && word[0] == 'o';
     return score + 33;
+}
+C
+        },
+        .{name = "fgets_result", code = 42, cgo = true, pipeline = true, engine_import = "libc:tmpfile", expected_stdout = "hello\n", handwritten = #string C
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    FILE *file = tmpfile();
+    if (file == NULL) return 1;
+    fputs("hello\n", file);
+    rewind(file);
+    char line[16];
+    fputs(fgets(line, 16, file), stdout);
+    char spare[8];
+    char *more = fgets(spare, 8, file);
+    fclose(file);
+    FILE *missing = fopen("/nonexistent-c2zi-directory/file", "r");
+    int saved = errno;
+    errno = 0;
+    int cleared = errno == 0;
+    char *text = strerror(saved);
+    return (more == NULL) * 30 + (missing == NULL) * 10 + (saved == ENOENT) + cleared - (text == NULL);
 }
 C
         },
@@ -1426,6 +1495,15 @@ int main(int argc, char **argv) {
     if (argc != 3 || !argv || !argv[0] || argv[3]) return 1;
     if (argv[1][1] != 'x' || argv[1][2] || argv[2][0]) return 2;
     return argv[1][0];
+}
+C
+        },
+        .{name = "const_argv", code = 42, arguments = const_argv_arguments[:], pipeline = true, handwritten = #string C
+int main(int argc, const char **argv) {
+    int offset = 0;
+    if (argc > 3) { offset = 3; }
+    if (argc != 3 || argv[1 + offset][0] != 's' || argv[2 + offset][0] != 'a') return 1;
+    return 42;
 }
 C
         },

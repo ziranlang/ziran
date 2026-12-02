@@ -577,7 +577,9 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
                 prologue = CNext(c, prologue)
                 skip += 1
             }
-            if !c.generated && type_name == "**s8" && CTypeName(c, parameter) == "char **" {
+            argv_spelling := CTypeName(c, parameter)
+            if !c.generated && type_name == "**s8" && (argv_spelling == "char **" || argv_spelling == "const char **" ||
+                argv_spelling == "char *const *" || argv_spelling == "const char *const *") {
                 entry_argv = CRegisterLocal(c, parameter)
                 type_name = "**u8"
             }

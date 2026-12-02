@@ -908,7 +908,7 @@ func (c *converter) foreignStatement(e *ast.CallExpr, pkg, symbol, attrs string)
 	}
 	if text, ok := c.managedUTF8(e, pkg, symbol); ok {
 		if attrs != "" {
-			return c.fail(e, "deferred Go UTF-8 decoding requires checked defer lowering")
+			return c.fail(e, "deferred Go UTF-8 call requires checked defer lowering")
 		}
 		return "unused " + text
 	}

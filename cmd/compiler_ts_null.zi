@@ -42,6 +42,23 @@ Find :: (text: *u8, name: string) -> *Parameter {
 }
 
 #scope_export
+ResultStorageView :: (fn: *IR.ZirFunction) -> bool {
+    return fn != null && fn.pointer_storage_views != null && fn.pointer_storage_views[0] == #char "p"
+}
+
+ParameterStorageView :: (fn: *IR.ZirFunction, name: string) -> bool {
+    if fn == null || fn.pointer_storage_views == null { return false }
+    views := IR.CText(fn.pointer_storage_views)
+    parameters := ParametersOf(fn.args_text)
+    if parameters == null { return false }
+    items := *parameters.items[0]
+    for index: 0..parameters.count - 1 {
+        if cast(s64)index + 1 >= views.count { return false }
+        if Trim(IR.CText(items[index].binding_name)) == name { return views[index + 1] == #char "p" }
+    }
+    return false
+}
+
 Pointee :: (text: string) -> string {
     type := Trim(text)
     if type.count > 1 && type[0] == #char "*" { return Trim(type[1:]) }

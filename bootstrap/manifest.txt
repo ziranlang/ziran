@@ -46,9 +46,9 @@ check_statement	compiler	cmd/compiler_check_statement.zi	compiler_check_statemen
 check_expr	compiler	cmd/compiler_check_expr.zi	compiler_check_expr.c compiler_check_expr.h
 check_text	compiler	cmd/compiler_check_text.zi	compiler_check_text.c compiler_check_text.h
 check_s12_types	compiler	cmd/compiler_check_s12_types.zi	compiler_check_s12_types.c compiler_check_s12_types.h
-check_function	compiler	cmd/compiler_check_function.zi	compiler_check_function.c compiler_check_function.h
 parse_types	compiler	cmd/compiler_parse_types.zi	compiler_parse_types.c compiler_parse_types.h
 check_generic	compiler	cmd/compiler_check_generic.zi	compiler_check_generic.c compiler_check_generic.h vec.h
+check_function	compiler	cmd/compiler_check_function.zi	compiler_check_function.c compiler_check_function.h
 check_program	compiler	cmd/compiler_check_program.zi	compiler_check_program.c compiler_check_program.h
 check_link	compiler	cmd/compiler_check_link.zi	compiler_check_link.c compiler_check_link.h
 check_simd	compiler	cmd/compiler_check_simd.zi	compiler_check_simd.c compiler_check_simd.h

@@ -13,9 +13,9 @@ typedef int32_t Kind;
 #define ZIRAN_TYPE_FORWARD_SymbolicType
 typedef struct SymbolicType SymbolicType;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_compiler_check_generic_Binding
-#define ZIRAN_TYPE_FORWARD_compiler_check_generic_Binding
-typedef struct compiler_check_generic_Binding compiler_check_generic_Binding;
+#ifndef ZIRAN_TYPE_FORWARD_SymbolicBinding
+#define ZIRAN_TYPE_FORWARD_SymbolicBinding
+typedef struct SymbolicBinding SymbolicBinding;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_RequirementKind
 #define ZIRAN_TYPE_FORWARD_RequirementKind
@@ -41,9 +41,9 @@ typedef struct __type_28f4d283828c999f __type_28f4d283828c999f;
 #define ZIRAN_CONCRETE_FORWARD___type_03dabf6e228fe315
 typedef struct __type_03dabf6e228fe315 __type_03dabf6e228fe315;
 #endif
-#ifndef ZIRAN_CONCRETE_FORWARD___type_f56a138e9cd35f9c
-#define ZIRAN_CONCRETE_FORWARD___type_f56a138e9cd35f9c
-typedef struct __type_f56a138e9cd35f9c __type_f56a138e9cd35f9c;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_639c20a2398fdc28
+#define ZIRAN_CONCRETE_FORWARD___type_639c20a2398fdc28
+typedef struct __type_639c20a2398fdc28 __type_639c20a2398fdc28;
 #endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
 #define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
@@ -146,7 +146,7 @@ struct SymbolicType {
     int64_t count;
 };
 
-struct compiler_check_generic_Binding {
+struct SymbolicBinding {
     String name;
     int32_t type;
     int32_t statement;
@@ -212,11 +212,11 @@ struct __type_03dabf6e228fe315 {
     int64_t capacity;
 };
 #endif
-#ifndef ZIRAN_CONCRETE___type_f56a138e9cd35f9c
-#define ZIRAN_CONCRETE___type_f56a138e9cd35f9c
+#ifndef ZIRAN_CONCRETE___type_639c20a2398fdc28
+#define ZIRAN_CONCRETE___type_639c20a2398fdc28
 
-struct __type_f56a138e9cd35f9c {
-    compiler_check_generic_Binding* data;
+struct __type_639c20a2398fdc28 {
+    SymbolicBinding* data;
     int64_t count;
     int64_t capacity;
 };
@@ -263,7 +263,7 @@ struct Graph {
     ZirFunction* function;
     __type_28f4d283828c999f types;
     __type_03dabf6e228fe315 edges;
-    __type_f56a138e9cd35f9c bindings;
+    __type_639c20a2398fdc28 bindings;
     __type_03dabf6e228fe315 active;
     __type_03c9bb6e22816916 scopes;
     __type_97a10ededee96a3a binders;
@@ -381,6 +381,7 @@ int32_t compiler_check_generic_TypeIdentity(ZirModule* owner, ZirType* record);
 int32_t compiler_check_generic_ParseType(Graph* graph, ZirModule* module, String source, Slice substitutions, int32_t depth);
 bool compiler_check_generic_RecordSubstitutions(Graph* graph, int32_t receiver, ZirType* record, __type_97a10ededee96a3a* substitutions);
 bool compiler_check_generic_ResolveField(Graph* graph, int32_t requirement);
+bool compiler_check_generic_PointerStorageViewsValid(ZirFunction* fn);
 int32_t compiler_check_generic_FunctionIdentity(ZirModule* owner, ZirFunction* function);
 bool compiler_check_generic_FreshBinders(Graph* graph, String names, bool fresh, __type_97a10ededee96a3a* substitutions);
 bool compiler_check_generic_Initialize(Graph* graph, ZirModule* module, ZirFunction* function);
@@ -561,7 +562,7 @@ compiler_check_generic_FindBinding_ziran_inline(Graph* graph, String name)
     while (index > 0LL) {
         index = (int64_t)((uint64_t)index - UINT64_C(1));
         int32_t identity = (graph->active).data[index];
-        compiler_check_generic_Binding binding = (graph->bindings).data[identity];
+        SymbolicBinding binding = (graph->bindings).data[identity];
         if (StringEqual(binding.name, name)) {
             return identity;
         }

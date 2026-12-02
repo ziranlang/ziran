@@ -60,7 +60,7 @@ SymbolicType :: struct {
     count: s64
 }
 
-Binding :: struct {
+SymbolicBinding :: struct {
     name: string
     type: s32
     statement: s32
@@ -98,7 +98,7 @@ Graph :: struct {
     function: *IR.ZirFunction
     types: Vec(SymbolicType)
     edges: Vec(s32)
-    bindings: Vec(Binding)
+    bindings: Vec(SymbolicBinding)
     active: Vec(s32)
     scopes: Vec(s64)
     binders: Vec(Substitution)
@@ -245,7 +245,7 @@ FindBinding :: (graph: *Graph, name: string) -> s32 {
 }
 
 AddBinding :: (graph: *Graph, name: string, type: s32, statement: s32, parameter: s32 = -1) -> s32 {
-    binding := Binding.{name = Stable(name), type = type, statement = statement, parameter = parameter, depth = graph.depth}
+    binding := SymbolicBinding.{name = Stable(name), type = type, statement = statement, parameter = parameter, depth = graph.depth}
     if !VecPush(graph.bindings, binding) { return Unsupported(graph, "out of memory recording symbolic binding") }
     identity := cast(s32)(graph.bindings.count - 1)
     if !VecPush(graph.active, identity) { return Unsupported(graph, "out of memory recording active symbolic binding") }
@@ -530,6 +530,23 @@ ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8,
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 
 #scope_export
+PointerStorageViewsValid :: (fn: *IR.ZirFunction) -> bool {
+    if fn.pointer_storage_views == null { return true }
+    views := View(fn.pointer_storage_views)
+    if views.count == 0 { return true }
+    parameters := ParametersOf(fn.args_text)
+    if parameters == null || views.count != cast(s64)parameters.count + 1 { return false }
+    marked := false
+    for view, index: views {
+        if view == #char "-" { continue }
+        if view != #char "p" { return false }
+        type := Trim(ifx index == 0 then View(*fn.return_type[0]) else View(parameters.items.items[index - 1].value_type))
+        if type.count < 2 || type[0] != #char "*" { return false }
+        marked = true
+    }
+    return marked
+}
+
 FunctionIdentity :: (owner: *IR.ZirModule, function: *IR.ZirFunction) -> s32 {
     if owner == null || function == null { return -1 }
     for index: 0..owner.function_count - 1 { if *owner.functions[index] == function { return cast(s32)index } }
@@ -1336,9 +1353,19 @@ Statement :: (graph: *Graph, index: s32) -> bool {
     if node.kind == .ASSIGN {
         type := Infer(graph, node.lhs_root)
         if type < 0 || !Assignable(graph, node.lhs_root) { return Fail(graph, "symbolic assignment requires a mutable place", node.lhs_root) }
-        if Infer(graph, node.expr_root, type) < 0 { return false }
         op := View(*node.assignment_op[0])
-        if op != "=" && !RequireNumeric(graph, type, node.expr_root) { unused Unsupported(graph, "symbolic compound assignment needs checked numeric operands", node.expr_root); return false }
+        shift := op == "<<=" || op == ">>="
+        value := Infer(graph, node.expr_root, ifx shift then -1 else type)
+        if value < 0 { return false }
+        if op != "=" && op != "" {
+            if !RequireNumeric(graph, type, node.lhs_root) || !RequireNumeric(graph, value, node.expr_root) {
+                unused Unsupported(graph, "symbolic compound assignment needs checked numeric operands", node.expr_root)
+                return false
+            }
+            if shift || op == "%=" || op == "&=" || op == "|=" || op == "^=" {
+                if !IntegerIndex(graph, type, node.lhs_root) || !IntegerIndex(graph, value, node.expr_root) { return false }
+            }
+        }
         return true
     }
     if node.kind == .RETURN {

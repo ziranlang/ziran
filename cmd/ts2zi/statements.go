@@ -58,6 +58,9 @@ func (l *lowerer) function(node *ast.Node) {
 	if spec, exported := l.programExports[node]; exported {
 		l.line(spec.declaration, "#program_export "+quoteZiran(spec.name))
 	}
+	if l.managed == nil {
+		l.preservePointerViews(node, bodyName)
+	}
 	l.line(node, l.procedureName(node, bodyName)+" :: "+l.completionSignature(node, signature)+modification+" {")
 	prior := l.result
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))
@@ -621,6 +624,10 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 	}
 	if node.Kind == ast.KindCallExpression {
 		callee := node.Expression()
+		if l.contractName(callee) == "nativeScalarAssign" {
+			l.scalarAssignment(node)
+			return
+		}
 		if l.contractName(callee) == "nativePtrSetAt" {
 			args := node.Arguments()
 			if len(args) != 3 || l.check.GetTypeAtLocation(args[2]).Flags()&checker.TypeFlagsVoid != 0 {

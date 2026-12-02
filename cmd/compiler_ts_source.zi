@@ -95,7 +95,10 @@ CONTRACT_SET_AT :: 4
 CONTRACT_ZERO :: 8
 CONTRACT_TYPE_INFO :: 16
 CONTRACT_FROM_INTEGER :: 32
-CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger"]
+CONTRACT_BINARY :: 64
+CONTRACT_UNARY :: 128
+CONTRACT_SCALAR_ASSIGN :: 256
+CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign"]
 
 FLAVOR_NONE :: 0
 FLAVOR_PTR :: 1
@@ -537,6 +540,7 @@ ParameterFlavor :: (fn: *IR.ZirFunction, type: string, name: string) -> s32 {
     pointee := Pointee(type)
     if pointee == "" { return FLAVOR_NONE }
     if pointee == "void" || fn != null && fn.is_extern != 0 { return FLAVOR_PTR }
+    if Null.ParameterStorageView(fn, name) { return FLAVOR_PTR }
     if fn != null && Null.MutableSlot(fn, name) { return FLAVOR_PTR }
     if fn != null && Null.ParameterAcceptsNull(fn, name) { return FLAVOR_NREF }
     return FLAVOR_REF
@@ -547,6 +551,7 @@ ResultFlavor :: (fn: *IR.ZirFunction, module: *IR.ZirModule = null) -> s32 {
     pointee := Pointee(Text(*fn.return_type[0]))
     if pointee == "" { return FLAVOR_NONE }
     if pointee == "void" || fn.is_extern != 0 { return FLAVOR_PTR }
+    if Null.ResultStorageView(fn) { return FLAVOR_PTR }
     if !Null.ResultNonNull(fn, module) { return FLAVOR_NREF }
     return FLAVOR_REF
 }
@@ -1308,17 +1313,31 @@ Reference :: (out: *Emitter, name: string) -> string {
     return name
 }
 
+GenericScalarResult :: (out: *Emitter, index: s32) -> bool {
+    if out.generic == null || index < 0 { return false }
+    at := Generic.Root(out.generic, out.generic.expressions[index].type)
+    return at >= 0 && out.generic.types[at].kind == .Binder
+}
+
 Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
     expr := Expr(out, index)
     if out.generic != null {
         checked := out.generic.expressions[index]
         if checked.kind == .Overload { Gap(out, expr.span, CString("generic scalar overload dispatch")); return }
-        at := Generic.Root(out.generic, checked.type)
         op := Text(cast(*u8)*expr.op[0])
         arithmetic := expr.kind == .BINARY || expr.kind == .UNARY && (op == "+" || op == "-" || op == "~")
-        if at >= 0 && out.generic.types[at].kind == .Binder && arithmetic {
-            Gap(out, expr.span, CString("generic scalar arithmetic preserving the type parameter"))
+        if GenericScalarResult(out, index) && arithmetic {
+            binary := expr.kind == .BINARY
+            out.contracts |= ifx binary then CONTRACT_BINARY else CONTRACT_UNARY
+            Put(out, ifx binary then "nativeBinary(" else "nativeUnary(")
+            Put(out, "\""); Put(out, op); Put(out, "\", ")
+            if binary {
+                Emit(out, expr.left, "", PREC_CONDITIONAL)
+                Put(out, ", ")
+            }
+            Emit(out, expr.right, "", PREC_CONDITIONAL)
+            Put(out, ")")
             return
         }
     }
@@ -1643,13 +1662,6 @@ Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
         return
     }
     lhs := statement.lhs_root
-    if out.generic != null && op != "=" {
-        at := Generic.Root(out.generic, out.generic.expressions[lhs].type)
-        if at >= 0 && out.generic.types[at].kind == .Binder {
-            Gap(out, statement.span, CString("generic scalar arithmetic preserving the type parameter"))
-            return
-        }
-    }
     target := Expr(out, lhs)
     expected := LhsType(out, statement)
     Indent(out)
@@ -1662,6 +1674,17 @@ Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
             target = Expr(out, lhs)
             target_op = Text(cast(*u8)*target.op[0])
         }
+    }
+    if op != "=" && GenericScalarResult(out, lhs) {
+        out.contracts |= CONTRACT_SCALAR_ASSIGN
+        Put(out, "nativeScalarAssign(\"")
+        Put(out, op[:op.count - 1])
+        Put(out, "\", nativeRef(")
+        Emit(out, lhs, "", PREC_CONDITIONAL)
+        Put(out, "), ")
+        Emit(out, statement.expr_root, "", PREC_CONDITIONAL)
+        Put(out, ");\n")
+        return
     }
     if target.kind == .UNARY && (target_op == "*" || target_op == "<<") {
         pointer := ifx target.right >= 0 then target.right else target.left

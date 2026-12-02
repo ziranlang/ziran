@@ -3,6 +3,7 @@
 using IR :: #import "compiler_ir"
 using State :: #import "compiler_check_types"
 using S12 :: #import "compiler_check_s12_types"
+Generic :: #import "compiler_check_generic"
 #import "compiler_foreign"
 
 #scope_file
@@ -222,6 +223,10 @@ go_variadic_contains_owned :: (module: *IR.ZirModule, type: *u8, depth: s32, act
 #program_export "private_check_check_go_method"
 check_go_method :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     errors_before: s32 = c.errors
+    if !Generic.PointerStorageViewsValid(fn) {
+        error(c, fn.span, CheckCString("invalid checked pointer storage signature"), cast(*u8)*fn.name)
+        return 0
+    }
     if fn.go_variadic != 0 {
         select_lookup_file(c.module, fn.span)
         parameters := ParametersOf(FunctionArgs(fn))

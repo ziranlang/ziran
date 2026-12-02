@@ -19,14 +19,20 @@ import (
 )
 
 type moduleOutput struct {
-	Source   string       `json:"source"`
-	Path     string       `json:"path"`
-	Lines    []sourceSpan `json:"lines"`
-	injected bool         `json:"-"`
-	text     string
-	imports  []importPosition
-	bootLine int
-	bootByte int
+	Source       string       `json:"source"`
+	Path         string       `json:"path"`
+	Lines        []sourceSpan `json:"lines"`
+	injected     bool         `json:"-"`
+	text         string
+	imports      []importPosition
+	pointerViews []functionPointerViews
+	bootLine     int
+	bootByte     int
+}
+
+type functionPointerViews struct {
+	name    string
+	storage string
 }
 
 type importPosition struct {

@@ -287,7 +287,7 @@ CSourceMapEntry :: (authored: string, file: string, output: []u8, prelude: s64, 
         if line > 0 { BuilderPrint(sources, "%:%:%", source, line, column) }
         else { BuilderPrint(sources, "-") }
     }
-    BuilderPrint(sources, "\n")
+    BuilderPrint(sources, "\n\n")
 }
 
 CPutHex :: (out: *Vec(u8), text: string) {
@@ -352,7 +352,7 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
     symbols: Vec(CExternalBinding)
     emitted: Vec(string)
     source_map: Vec(u8)
-    unused BuilderAppend(source_map, "ziran-sources-v3\n")
+    unused BuilderAppend(source_map, "ziran-sources-v4\n")
     each := options
     for input: files {
         file := TextDetach(ResolvePath(input))

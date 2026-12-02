@@ -3,7 +3,34 @@ package main
 import (
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
 	"github.com/microsoft/TypeScript/tsc/internal/checker"
+	"strings"
 )
+
+// NativePtr and NativeRef lower to the same native pointer type. Keep explicit
+// storage views with the checked declaration so subsequent API/source exports
+// preserve the authored signature instead of inferring a different brand.
+func (l *lowerer) preservePointerViews(node *ast.Node, name string) {
+	completion := l.exceptions.throwing[node]
+	first := 1
+	if completion {
+		first++
+	}
+	views := make([]byte, len(node.Parameters())+first)
+	for index := range views {
+		views[index] = '-'
+	}
+	if l.nativePointerType(l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))) {
+		views[0] = 'p'
+	}
+	for index, parameter := range node.Parameters() {
+		if l.nativePointerType(l.declaredType(l.check.GetSymbolOfDeclaration(parameter))) {
+			views[index+first] = 'p'
+		}
+	}
+	if strings.IndexByte(string(views), 'p') >= 0 {
+		l.output.pointerViews = append(l.output.pointerViews, functionPointerViews{l.procedureName(node, name), string(views)})
+	}
+}
 
 func (l *lowerer) nativePointerType(t *checker.Type) bool {
 	if t == nil || l.globals == "" {
@@ -87,6 +114,12 @@ func (l *lowerer) nativeNull(node *ast.Node) string {
 	value := node
 	for value.Parent != nil && value.Parent.Kind == ast.KindParenthesizedExpression {
 		value = value.Parent
+	}
+	if value.Parent != nil && value.Parent.Kind == ast.KindConditionalExpression {
+		conditional := value.Parent.AsConditionalExpression()
+		if (conditional.WhenTrue == value || conditional.WhenFalse == value) && l.nullableStorage(l.check.GetTypeAtLocation(value.Parent)) {
+			return "null"
+		}
 	}
 	if value.Parent != nil && value.Parent.Kind == ast.KindBinaryExpression {
 		comparison := value.Parent.AsBinaryExpression()

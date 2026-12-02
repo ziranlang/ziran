@@ -271,7 +271,7 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
             projected = Join(projected, "[]")
         } else {
             projected = ifx abi then StorageType(state, module, source_type, templates, depth + 1) else Type(state, module, source_type, templates, depth + 1)
-            if !abi && fn != null && NullableReference(source_type) && Null.MutableSlot(fn, name) {
+            if !abi && fn != null && NullableReference(source_type) && (Null.ParameterStorageView(fn, name) || Null.MutableSlot(fn, name)) {
                 projected = StorageType(state, module, source_type, templates, depth + 1)
             } else if !abi && fn != null && NullableReference(source_type) && Null.ParameterAcceptsNull(fn, name) {
                 projected = Join("NativeNullableRef<", StorageType(state, module, TextTrim(source_type)[1:], templates, depth + 1), ">")
@@ -506,7 +506,10 @@ FunctionSignature :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction)
     args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true, abi, fn)
     returned := IR.CText(*fn.return_type[0])
     result := ifx abi then StorageType(state, module, returned, templates) else Type(state, module, returned, templates)
-    if !abi && NullableReference(returned) && !Null.ResultNonNull(fn, module) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
+    if !abi && NullableReference(returned) {
+        if Null.ResultStorageView(fn) { result = StorageType(state, module, returned, templates) }
+        else if !Null.ResultNonNull(fn, module) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
+    }
     return Join(Join(signature, Join("(", args, "): ")), result)
 }
 FunctionName :: (fn: *IR.ZirFunction) -> string {
@@ -907,7 +910,8 @@ type NativeJsxChild<T> = T extends { readonly [nativeCallable]?: "scoped" } ?
     typeof nativeCallable extends keyof T ? T | void | readonly void[] : T : T;
 type NativeJsxProps<P> = { [K in keyof P]: K extends "children" ? NativeJsxChild<P[K]> : NativeInput<P[K]> };
 declare function nativeInit<T = never>(value: NativeInput<NoInfer<T>>): T;
-declare function nativeRef<T>(place: T): NativeRef<T extends boolean ? boolean : T>;
+declare function nativeRef(place: boolean): NativeRef<boolean>;
+declare function nativeRef<T>(place: T): NativeRef<T>;
 declare function nativeDeref<T>(reference: NativeRef<T>): T;
 declare function nativePtrDeref<T>(pointer: NonNullable<NativePtr<T>>): T;
 declare function nativePtrSet<T>(pointer: NonNullable<NativePtr<T>>, value: NoInfer<T>): void;
@@ -969,6 +973,14 @@ declare module "ziran:contracts" {
     export function modify(predicate: boolean): void;
     export function nativeDefined(name: string): boolean;
     export function nativeZero<T = never>(): T;
+    export function nativeBinary<T extends number | bigint>(operator: "+" | "-" | "*" | "/", left: T, right: NoInfer<T>): T;
+    export function nativeBinary<T extends bigint>(operator: "%" | "&" | "|" | "^", left: T, right: NoInfer<T>): T;
+    export function nativeBinary<T extends bigint>(operator: "<<" | ">>", left: T, right: bigint): T;
+    export function nativeUnary<T extends number | bigint>(operator: "+" | "-", value: T): T;
+    export function nativeUnary<T extends bigint>(operator: "~", value: T): T;
+    export function nativeScalarAssign<T extends number | bigint>(operator: "+" | "-" | "*" | "/", target: NativeRef<T>, value: NoInfer<T>): void;
+    export function nativeScalarAssign<T extends bigint>(operator: "%" | "&" | "|" | "^", target: NativeRef<T>, value: NoInfer<T>): void;
+    export function nativeScalarAssign<T extends bigint>(operator: "<<" | ">>", target: NativeRef<T>, value: bigint): void;
     type NativePointerSource = { readonly [nativeReference]: (value: never) => unknown } |
         { readonly [nativePointer]: (value: never) => unknown } | null;
     export function nativePtrCast<T>(pointer: NativePointerSource): NativePtr<T>;

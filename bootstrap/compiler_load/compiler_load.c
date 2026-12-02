@@ -1572,163 +1572,173 @@ compiler_load_add_program_named(LoadContext* context_local, uint8_t* path, uint8
         uint8_t* value_66 = context_local->converted.root;
         size_t value_67 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_67(mapped->generated);
         program = compiler_load_frontend_load(value_64, value_65, value_66, value_67, mapped->generated);
-        if (program != ((void *)0)) {
-            compiler_converted_sources_RestoreImports(&(context_local->converted), mapped, program);
+        bool value_68 = program != ((void *)0);
+        bool value_69 = value_68;
+        if (value_69) {
+            bool value_70 = compiler_converted_sources_RestoreMetadata(&(context_local->converted), mapped, program);
+            value_69 = !value_70;
+        }
+        if (value_69) {
+            ZirSourceSpan value_71 = zir_foreign_compiler_load__Span(canonical, 1, 1);
+            uint8_t* value_72 = compiler_parse_types_ParserCString(StringLiteral("ts2zi.signature"));
+            zir_foreign_compiler_load__Diagnostic(value_71, value_72, compiler_parse_types_ParserCString(StringLiteral("invalid converted pointer storage signature")));
+            zir_foreign_compiler_load__ProgramFree(program);
+            program = (void *)0;
         }
     } else if (context_local->declaration_graph && ts_end >= 0LL) {
         program = compiler_load_TypeScriptModuleBoundary(canonical, root, ts_end);
     } else if (ts_end >= 0LL && context_local->typescript_request != ((void *)0)) {
-        bool value_68 = compiler_load_typescript_request_record(context_local, canonical) != 0;
-        ZirProgram* value_69 = (void *)0;
-        if (value_68) {
-            ZirProgram* value_70 = compiler_load_TypeScriptModuleBoundary(canonical, root, ts_end);
-            value_69 = value_70;
+        bool value_73 = compiler_load_typescript_request_record(context_local, canonical) != 0;
+        ZirProgram* value_74 = (void *)0;
+        if (value_73) {
+            ZirProgram* value_75 = compiler_load_TypeScriptModuleBoundary(canonical, root, ts_end);
+            value_74 = value_75;
         } else {
-            value_69 = (void *)0;
+            value_74 = (void *)0;
         }
-        program = value_69;
+        program = value_74;
     } else if (ts_end >= 0LL) {
-        ZirSourceSpan value_71 = zir_foreign_compiler_load__Span(canonical, 1, 1);
-        uint8_t* value_72 = compiler_parse_types_ParserCString(StringLiteral("ts2zi.conversion_required"));
-        zir_foreign_compiler_load__Diagnostic(value_71, value_72, compiler_parse_types_ParserCString(StringLiteral("TypeScript source requires a checked ts2zi module")));
+        ZirSourceSpan value_76 = zir_foreign_compiler_load__Span(canonical, 1, 1);
+        uint8_t* value_77 = compiler_parse_types_ParserCString(StringLiteral("ts2zi.conversion_required"));
+        zir_foreign_compiler_load__Diagnostic(value_76, value_77, compiler_parse_types_ParserCString(StringLiteral("TypeScript source requires a checked ts2zi module")));
         program = (void *)0;
     } else if (lexical != ((void *)0)) {
         program = compiler_load_frontend_load(context_local, lexical, root, lexical_length, canonical);
     }
-    int32_t* value_73 = &(context_local->active_count);
-    int32_t value_74 = 0;
+    int32_t* value_78 = &(context_local->active_count);
+    int32_t value_79 = 0;
     {
-        int32_t* value_76 = value_73;
-        int32_t value_77 = value_76[0];
-        int32_t* value_78 = &(value_76[0]);
-        (*value_78) = (int32_t)((uint32_t)(value_76[0]) - 1u);
-        value_74 = value_77;
+        int32_t* value_81 = value_78;
+        int32_t value_82 = value_81[0];
+        int32_t* value_83 = &(value_81[0]);
+        (*value_83) = (int32_t)((uint32_t)(value_81[0]) - 1u);
+        value_79 = value_82;
     }
-    (void)value_74;
+    (void)value_79;
     zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(lexical));
     if (program == (ZirProgram*)(((void *)0))) {
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
     if (identity != (uint8_t*)(((void *)0))) {
-        bool value_79 = program->module_count != 1;
-        bool value_80 = value_79;
-        if (!value_80) {
-            uint8_t* value_81 = compiler_parse_types_ParserCString(StringLiteral("%s.zi"));
-            bool value_82 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), value_81, identity) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)));
-            value_80 = value_82;
+        bool value_84 = program->module_count != 1;
+        bool value_85 = value_84;
+        if (!value_85) {
+            uint8_t* value_86 = compiler_parse_types_ParserCString(StringLiteral("%s.zi"));
+            bool value_87 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), value_86, identity) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)));
+            value_85 = value_87;
         }
-        if (value_80) {
-            ZirSourceSpan value_83 = zir_foreign_compiler_load__Span(path, 1, 1);
-            uint8_t* value_84 = compiler_parse_types_ParserCString(StringLiteral("module.identity"));
-            uint8_t* value_85 = compiler_parse_types_ParserCString(StringLiteral("directory module has an invalid identity: %s"));
-            zir_foreign_compiler_load__Diagnostic(value_83, value_84, value_85, identity);
+        if (value_85) {
+            ZirSourceSpan value_88 = zir_foreign_compiler_load__Span(path, 1, 1);
+            uint8_t* value_89 = compiler_parse_types_ParserCString(StringLiteral("module.identity"));
+            uint8_t* value_90 = compiler_parse_types_ParserCString(StringLiteral("directory module has an invalid identity: %s"));
+            zir_foreign_compiler_load__Diagnostic(value_88, value_89, value_90, identity);
             zir_foreign_compiler_load__ProgramFree(program);
             zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
             return 0;
         }
-        uint8_t* value_86 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).name)), (size_t)(sizeof(compiler_load_ParserArray128_u8)), value_86, identity);
+        uint8_t* value_91 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).name)), (size_t)(sizeof(compiler_load_ParserArray128_u8)), value_91, identity);
     }
     uint8_t* scope = compiler_load_module_path_package(context_local, canonical);
     uint8_t* found = compiler_load_module_path_package(context_local, path);
-    bool value_87 = found != ((void *)0);
-    bool value_88 = value_87;
-    if (value_88) {
-        bool value_89 = scope == ((void *)0);
-        bool value_90 = value_89 || zir_foreign_compiler_load__strcmp(scope, found) != 0;
-        value_88 = value_90;
+    bool value_92 = found != ((void *)0);
+    bool value_93 = value_92;
+    if (value_93) {
+        bool value_94 = scope == ((void *)0);
+        bool value_95 = value_94 || zir_foreign_compiler_load__strcmp(scope, found) != 0;
+        value_93 = value_95;
     }
-    if (value_88) {
-        ZirSourceSpan value_91 = zir_foreign_compiler_load__Span(path, 1, 1);
-        uint8_t* value_92 = compiler_parse_types_ParserCString(StringLiteral("module.package_path"));
-        String value_93 = StringLiteral("module %s of package %s at %s resolves to %s, outside its module path; build in the project with ziran build, which loads packages from the package map");
-        uint8_t* value_94 = compiler_parse_types_ParserCString(value_93);
-        zir_foreign_compiler_load__Diagnostic(value_91, value_92, value_94, (uint8_t*)(&((program->modules[0]).name)), found, path, canonical);
+    if (value_93) {
+        ZirSourceSpan value_96 = zir_foreign_compiler_load__Span(path, 1, 1);
+        uint8_t* value_97 = compiler_parse_types_ParserCString(StringLiteral("module.package_path"));
+        String value_98 = StringLiteral("module %s of package %s at %s resolves to %s, outside its module path; build in the project with ziran build, which loads packages from the package map");
+        uint8_t* value_99 = compiler_parse_types_ParserCString(value_98);
+        zir_foreign_compiler_load__Diagnostic(value_96, value_97, value_99, (uint8_t*)(&((program->modules[0]).name)), found, path, canonical);
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    bool value_95 = compiler_zir_serial_PathIsIR(path) != 0;
-    if (!value_95 && compiler_load_package_scoped(context_local, scope) != 0) {
+    bool value_100 = compiler_zir_serial_PathIsIR(path) != 0;
+    if (!value_100 && compiler_load_package_scoped(context_local, scope) != 0) {
         compiler_load_ParserArray128_u8 scoped = {0};
-        bool value_96 = program->module_count != 1;
-        bool value_97 = value_96;
-        if (!value_97) {
-            bool value_98 = compiler_load_package_identity(scope, (uint8_t*)(&((program->modules[0]).name)), (uint8_t*)(&(scoped.items)), (size_t)(sizeof(compiler_load_ParserArray128_u8))) != 0;
-            value_97 = !value_98;
+        bool value_101 = program->module_count != 1;
+        bool value_102 = value_101;
+        if (!value_102) {
+            bool value_103 = compiler_load_package_identity(scope, (uint8_t*)(&((program->modules[0]).name)), (uint8_t*)(&(scoped.items)), (size_t)(sizeof(compiler_load_ParserArray128_u8))) != 0;
+            value_102 = !value_103;
         }
-        bool value_99 = value_97;
-        if (value_99 || zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), compiler_parse_types_ParserCString(StringLiteral("%s.zi")), (uint8_t*)(&(scoped.items))) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)))) {
-            ZirSourceSpan value_100 = zir_foreign_compiler_load__Span(path, 1, 1);
-            uint8_t* value_101 = compiler_parse_types_ParserCString(StringLiteral("module.identity"));
-            uint8_t* value_102 = compiler_parse_types_ParserCString(StringLiteral("package module has an invalid identity: %s"));
-            zir_foreign_compiler_load__Diagnostic(value_100, value_101, value_102, path);
+        bool value_104 = value_102;
+        if (value_104 || zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), compiler_parse_types_ParserCString(StringLiteral("%s.zi")), (uint8_t*)(&(scoped.items))) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)))) {
+            ZirSourceSpan value_105 = zir_foreign_compiler_load__Span(path, 1, 1);
+            uint8_t* value_106 = compiler_parse_types_ParserCString(StringLiteral("module.identity"));
+            uint8_t* value_107 = compiler_parse_types_ParserCString(StringLiteral("package module has an invalid identity: %s"));
+            zir_foreign_compiler_load__Diagnostic(value_105, value_106, value_107, path);
             zir_foreign_compiler_load__ProgramFree(program);
             zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
             return 0;
         }
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).name)), (size_t)(sizeof(compiler_load_ParserArray128_u8)), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(scoped.items)));
     }
-    bool value_103 = context_local->packages != (ZirPackageMap*)(((void *)0));
-    bool value_104 = value_103;
-    if (value_104) {
-        bool value_105 = compiler_zir_serial_PathIsIR(path) != 0;
-        value_104 = !value_105;
+    bool value_108 = context_local->packages != (ZirPackageMap*)(((void *)0));
+    bool value_109 = value_108;
+    if (value_109) {
+        bool value_110 = compiler_zir_serial_PathIsIR(path) != 0;
+        value_109 = !value_110;
     }
-    if (value_104) {
-        uint8_t* value_106 = compiler_package_resolve_PackageModuleName(context_local->packages, canonical);
+    if (value_109) {
+        uint8_t* value_111 = compiler_package_resolve_PackageModuleName(context_local->packages, canonical);
         uint8_t* owner = compiler_package_resolve_PackageOwner(context_local->packages, canonical);
         if (owner == (uint8_t*)(((void *)0))) {
-            ZirSourceSpan value_107 = zir_foreign_compiler_load__Span(path, 1, 1);
-            uint8_t* value_108 = compiler_parse_types_ParserCString(StringLiteral("package.scope"));
-            uint8_t* value_109 = compiler_parse_types_ParserCString(StringLiteral("source file is outside the package graph: %s"));
-            zir_foreign_compiler_load__Diagnostic(value_107, value_108, value_109, path);
-            zir_foreign_compiler_load__ProgramFree(program);
-            zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
-            return 0;
-        }
-        uint8_t* value_110 = owner;
-        bool value_111 = zir_foreign_compiler_load__strcmp(value_110, compiler_parse_types_ParserCString(StringLiteral("root"))) != 0;
-        if (value_111 && value_106 == (uint8_t*)(((void *)0))) {
             ZirSourceSpan value_112 = zir_foreign_compiler_load__Span(path, 1, 1);
-            uint8_t* value_113 = compiler_parse_types_ParserCString(StringLiteral("package.module"));
-            uint8_t* value_114 = compiler_parse_types_ParserCString(StringLiteral("source file is not a declared package module: %s"));
+            uint8_t* value_113 = compiler_parse_types_ParserCString(StringLiteral("package.scope"));
+            uint8_t* value_114 = compiler_parse_types_ParserCString(StringLiteral("source file is outside the package graph: %s"));
             zir_foreign_compiler_load__Diagnostic(value_112, value_113, value_114, path);
             zir_foreign_compiler_load__ProgramFree(program);
             zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
             return 0;
         }
-        if (value_106 == ((void *)0)) {
-            bool value_115 = program->module_count != 1;
-            if (value_115 || compiler_load_private_source_identity(context_local->packages, canonical, &(program->modules[0])) == 0) {
-                ZirSourceSpan value_116 = zir_foreign_compiler_load__Span(path, 1, 1);
-                uint8_t* value_117 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
-                uint8_t* value_118 = compiler_parse_types_ParserCString(StringLiteral("cannot assign a private source module identity: %s"));
-                zir_foreign_compiler_load__Diagnostic(value_116, value_117, value_118, path);
+        uint8_t* value_115 = owner;
+        bool value_116 = zir_foreign_compiler_load__strcmp(value_115, compiler_parse_types_ParserCString(StringLiteral("root"))) != 0;
+        if (value_116 && value_111 == (uint8_t*)(((void *)0))) {
+            ZirSourceSpan value_117 = zir_foreign_compiler_load__Span(path, 1, 1);
+            uint8_t* value_118 = compiler_parse_types_ParserCString(StringLiteral("package.module"));
+            uint8_t* value_119 = compiler_parse_types_ParserCString(StringLiteral("source file is not a declared package module: %s"));
+            zir_foreign_compiler_load__Diagnostic(value_117, value_118, value_119, path);
+            zir_foreign_compiler_load__ProgramFree(program);
+            zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
+            return 0;
+        }
+        if (value_111 == ((void *)0)) {
+            bool value_120 = program->module_count != 1;
+            if (value_120 || compiler_load_private_source_identity(context_local->packages, canonical, &(program->modules[0])) == 0) {
+                ZirSourceSpan value_121 = zir_foreign_compiler_load__Span(path, 1, 1);
+                uint8_t* value_122 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
+                uint8_t* value_123 = compiler_parse_types_ParserCString(StringLiteral("cannot assign a private source module identity: %s"));
+                zir_foreign_compiler_load__Diagnostic(value_121, value_122, value_123, path);
                 zir_foreign_compiler_load__ProgramFree(program);
                 zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
                 return 0;
             }
         } else {
-            bool value_119 = program->module_count != 1;
-            bool value_120 = value_119;
-            if (!value_120) {
-                uint8_t* value_121 = compiler_parse_types_ParserCString(StringLiteral("%s"));
-                bool value_122 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).name)), (size_t)(sizeof(compiler_load_ParserArray128_u8)), value_121, value_106) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray128_u8)));
-                value_120 = value_122;
+            bool value_124 = program->module_count != 1;
+            bool value_125 = value_124;
+            if (!value_125) {
+                uint8_t* value_126 = compiler_parse_types_ParserCString(StringLiteral("%s"));
+                bool value_127 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).name)), (size_t)(sizeof(compiler_load_ParserArray128_u8)), value_126, value_111) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray128_u8)));
+                value_125 = value_127;
             }
-            bool value_123 = value_120;
-            bool value_124 = value_123;
-            if (!value_124) {
-                uint8_t* value_125 = compiler_parse_types_ParserCString(StringLiteral("%s.zi"));
-                bool value_126 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), value_125, value_106) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)));
-                value_124 = value_126;
+            bool value_128 = value_125;
+            bool value_129 = value_128;
+            if (!value_129) {
+                uint8_t* value_130 = compiler_parse_types_ParserCString(StringLiteral("%s.zi"));
+                bool value_131 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_62((uint8_t*)(&((program->modules[0]).source_path)), (size_t)(sizeof(compiler_load_ParserArray1024_u8)), value_130, value_111) >= (int32_t)((size_t)(sizeof(compiler_load_ParserArray1024_u8)));
+                value_129 = value_131;
             }
-            if (value_124) {
-                ZirSourceSpan value_127 = zir_foreign_compiler_load__Span(path, 1, 1);
-                uint8_t* value_128 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
-                zir_foreign_compiler_load__Diagnostic(value_127, value_128, compiler_parse_types_ParserCString(StringLiteral("invalid mapped module identity")));
+            if (value_129) {
+                ZirSourceSpan value_132 = zir_foreign_compiler_load__Span(path, 1, 1);
+                uint8_t* value_133 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
+                zir_foreign_compiler_load__Diagnostic(value_132, value_133, compiler_parse_types_ParserCString(StringLiteral("invalid mapped module identity")));
                 zir_foreign_compiler_load__ProgramFree(program);
                 zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
                 return 0;
@@ -1736,25 +1746,25 @@ compiler_load_add_program_named(LoadContext* context_local, uint8_t* path, uint8
         }
     } else {
         if (context_local->packages != (ZirPackageMap*)(((void *)0))) {
-            uint8_t* value_129 = compiler_package_resolve_PackageModuleName(context_local->packages, canonical);
-            bool value_130 = value_129 != (uint8_t*)(((void *)0));
-            bool value_131 = value_130;
-            if (value_131) {
-                bool value_132 = program->module_count != 1;
-                bool value_133 = value_132;
-                if (!value_133) {
-                    bool value_134 = compiler_package_resolve_PackageRemapSaved(context_local->packages, canonical, &(program->modules[0]));
-                    value_133 = !value_134;
+            uint8_t* value_134 = compiler_package_resolve_PackageModuleName(context_local->packages, canonical);
+            bool value_135 = value_134 != (uint8_t*)(((void *)0));
+            bool value_136 = value_135;
+            if (value_136) {
+                bool value_137 = program->module_count != 1;
+                bool value_138 = value_137;
+                if (!value_138) {
+                    bool value_139 = compiler_package_resolve_PackageRemapSaved(context_local->packages, canonical, &(program->modules[0]));
+                    value_138 = !value_139;
                 }
-                bool value_135 = value_133;
-                bool value_136 = value_135 || zir_foreign_compiler_load__strcmp((uint8_t*)(&((program->modules[0]).name)), value_129) != 0;
-                value_131 = value_136;
+                bool value_140 = value_138;
+                bool value_141 = value_140 || zir_foreign_compiler_load__strcmp((uint8_t*)(&((program->modules[0]).name)), value_134) != 0;
+                value_136 = value_141;
             }
-            if (value_131) {
-                ZirSourceSpan value_137 = zir_foreign_compiler_load__Span(path, 1, 1);
-                uint8_t* value_138 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
-                uint8_t* value_139 = compiler_parse_types_ParserCString(StringLiteral("saved package module does not declare its mapped identity %s"));
-                zir_foreign_compiler_load__Diagnostic(value_137, value_138, value_139, value_129);
+            if (value_136) {
+                ZirSourceSpan value_142 = zir_foreign_compiler_load__Span(path, 1, 1);
+                uint8_t* value_143 = compiler_parse_types_ParserCString(StringLiteral("package.identity"));
+                uint8_t* value_144 = compiler_parse_types_ParserCString(StringLiteral("saved package module does not declare its mapped identity %s"));
+                zir_foreign_compiler_load__Diagnostic(value_142, value_143, value_144, value_134);
                 zir_foreign_compiler_load__ProgramFree(program);
                 zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
                 return 0;
@@ -1765,18 +1775,18 @@ compiler_load_add_program_named(LoadContext* context_local, uint8_t* path, uint8
         ZirModule* loaded = &(program->modules[0]);
         uint8_t standard[128] = {0};
         compiler_load_standard_module_name(context_local, canonical, &(standard[0]), (128) * (sizeof(uint8_t)));
-        bool value_140 = (standard)[0] != 0;
-        if (value_140 || compiler_zir_serial_PathIsIR(canonical) == 0) {
+        bool value_145 = (standard)[0] != 0;
+        if (value_145 || compiler_zir_serial_PathIsIR(canonical) == 0) {
             zir_foreign_compiler_load__copy_text(&(loaded->standard_name[0]), (size_t)(128LL), &(standard[0]));
         }
-        uint8_t* value_141 = (void *)0;
+        uint8_t* value_146 = (void *)0;
         if (context_local->packages == (ZirPackageMap*)(((void *)0))) {
-            value_141 = (uint8_t*)(((void *)0));
+            value_146 = (uint8_t*)(((void *)0));
         } else {
-            uint8_t* value_142 = compiler_package_resolve_PackageOwner(context_local->packages, canonical);
-            value_141 = value_142;
+            uint8_t* value_147 = compiler_package_resolve_PackageOwner(context_local->packages, canonical);
+            value_146 = value_147;
         }
-        uint8_t* package_owner = value_141;
+        uint8_t* package_owner = value_146;
         if (package_owner != (uint8_t*)(((void *)0))) {
             zir_foreign_compiler_load__copy_text((uint8_t*)(&(loaded->package)), (size_t)(128LL), package_owner);
         }
@@ -1789,83 +1799,83 @@ compiler_load_add_program_named(LoadContext* context_local, uint8_t* path, uint8
                 break;
             }
             if (compiler_load_module_named(set, (uint8_t*)(&((program->modules[m]).name))) != 0) {
-                ZirSourceSpan value_143 = (program->modules[m]).span;
-                uint8_t* value_144 = compiler_parse_types_ParserCString(StringLiteral("module.duplicate"));
-                zir_foreign_compiler_load__Diagnostic(value_143, value_144, compiler_parse_types_ParserCString(StringLiteral("duplicate module identity: %s")), (uint8_t*)(&((program->modules[m]).name)));
+                ZirSourceSpan value_148 = (program->modules[m]).span;
+                uint8_t* value_149 = compiler_parse_types_ParserCString(StringLiteral("module.duplicate"));
+                zir_foreign_compiler_load__Diagnostic(value_148, value_149, compiler_parse_types_ParserCString(StringLiteral("duplicate module identity: %s")), (uint8_t*)(&((program->modules[m]).name)));
                 zir_foreign_compiler_load__ProgramFree(program);
                 zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
                 return 0;
             }
-            int32_t* value_145 = &(m);
-            int32_t value_146 = 0;
+            int32_t* value_150 = &(m);
+            int32_t value_151 = 0;
             {
-                int32_t* value_148 = value_145;
-                int32_t value_149 = value_148[0];
-                int32_t* value_150 = &(value_148[0]);
-                (*value_150) = (int32_t)((uint32_t)(value_148[0]) + 1u);
-                value_146 = value_149;
+                int32_t* value_153 = value_150;
+                int32_t value_154 = value_153[0];
+                int32_t* value_155 = &(value_153[0]);
+                (*value_155) = (int32_t)((uint32_t)(value_153[0]) + 1u);
+                value_151 = value_154;
             }
-            (void)value_146;
+            (void)value_151;
         }
     }
-    bool value_151 = set->count == 2147483647 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *)) || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *));
-    if (value_151 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *))) {
-        ZirSourceSpan value_152 = zir_foreign_compiler_load__Span(path, 1, 1);
-        uint8_t* value_153 = compiler_parse_types_ParserCString(StringLiteral("module.limit"));
-        zir_foreign_compiler_load__Diagnostic(value_152, value_153, compiler_parse_types_ParserCString(StringLiteral("module graph exceeds addressable storage")));
+    bool value_156 = set->count == 2147483647 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *)) || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *));
+    if (value_156 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *))) {
+        ZirSourceSpan value_157 = zir_foreign_compiler_load__Span(path, 1, 1);
+        uint8_t* value_158 = compiler_parse_types_ParserCString(StringLiteral("module.limit"));
+        zir_foreign_compiler_load__Diagnostic(value_157, value_158, compiler_parse_types_ParserCString(StringLiteral("module graph exceeds addressable storage")));
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    void* value_154 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(set->programs), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
-    ZirProgram** programs = (ZirProgram**)(value_154);
+    void* value_159 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(set->programs), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
+    ZirProgram** programs = (ZirProgram**)(value_159);
     if (programs == (ZirProgram**)(((void *)0))) {
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    ZirProgram*** value_155 = &(set->programs);
-    (*value_155) = programs;
-    void* value_156 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(((uint8_t**)set->paths)), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
-    uint8_t** paths = (uint8_t**)(value_156);
+    ZirProgram*** value_160 = &(set->programs);
+    (*value_160) = programs;
+    void* value_161 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(((uint8_t**)set->paths)), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
+    uint8_t** paths = (uint8_t**)(value_161);
     if (paths == (uint8_t**)(((void *)0))) {
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    char *** value_157 = &(set->paths);
-    (*value_157) = (char **)(paths);
-    void* value_158 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(((uint8_t**)set->roots)), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
-    uint8_t** roots = (uint8_t**)(value_158);
+    char *** value_162 = &(set->paths);
+    (*value_162) = (char **)(paths);
+    void* value_163 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_76((void*)(((uint8_t**)set->roots)), (size_t)(((int32_t)((uint32_t)(set->count) + 1u))) * (size_t)(sizeof(void *)));
+    uint8_t** roots = (uint8_t**)(value_163);
     if (roots == (uint8_t**)(((void *)0))) {
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    char *** value_159 = &(set->roots);
-    (*value_159) = (char **)(roots);
+    char *** value_164 = &(set->roots);
+    (*value_164) = (char **)(roots);
     uint8_t* saved_root = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_75(root);
     if (saved_root == (uint8_t*)(((void *)0))) {
         zir_foreign_compiler_load__ProgramFree(program);
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_66((void*)(canonical));
         return 0;
     }
-    ZirProgram** value_160 = &(set->programs[set->count]);
-    (*value_160) = program;
-    uint8_t** value_161 = &(paths[set->count]);
-    (*value_161) = canonical;
-    uint8_t** value_162 = &(roots[set->count]);
-    (*value_162) = saved_root;
-    int32_t* value_163 = &(set->count);
-    int32_t value_164 = 0;
+    ZirProgram** value_165 = &(set->programs[set->count]);
+    (*value_165) = program;
+    uint8_t** value_166 = &(paths[set->count]);
+    (*value_166) = canonical;
+    uint8_t** value_167 = &(roots[set->count]);
+    (*value_167) = saved_root;
+    int32_t* value_168 = &(set->count);
+    int32_t value_169 = 0;
     {
-        int32_t* value_166 = value_163;
-        int32_t value_167 = value_166[0];
-        int32_t* value_168 = &(value_166[0]);
-        (*value_168) = (int32_t)((uint32_t)(value_166[0]) + 1u);
-        value_164 = value_167;
+        int32_t* value_171 = value_168;
+        int32_t value_172 = value_171[0];
+        int32_t* value_173 = &(value_171[0]);
+        (*value_173) = (int32_t)((uint32_t)(value_171[0]) + 1u);
+        value_169 = value_172;
     }
-    (void)value_164;
+    (void)value_169;
     return 1;
 }
 
@@ -4819,6 +4829,10 @@ compiler_load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root,
     ((context_local).converted).lines.data = NULL;
     ((context_local).converted).lines.capacity = 0;
     ((context_local).converted).lines.count = 0;
+    free(((context_local).converted).views.data);
+    ((context_local).converted).views.data = NULL;
+    ((context_local).converted).views.capacity = 0;
+    ((context_local).converted).views.count = 0;
     return value_108;
 }
 
@@ -6917,6 +6931,10 @@ ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, ui
             ((context).converted).lines.data = NULL;
             ((context).converted).lines.capacity = 0;
             ((context).converted).lines.count = 0;
+            free(((context).converted).views.data);
+            ((context).converted).views.data = NULL;
+            ((context).converted).views.capacity = 0;
+            ((context).converted).views.count = 0;
         }
         if (!found) {
             int32_t cleanup_return_7 = 0;

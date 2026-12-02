@@ -104,6 +104,8 @@ arrow functions and procedure type signatures are currently rejected.
   `=== null`, then read and write through `nativePtrDeref(pointer)` and
   `nativePtrSet(pointer, value)`. `NativePtr<void>` is an opaque address and is
   never dereferenced.
+  Explicitly authored pointer parameter and result types survive conversion,
+  saved IR, API generation and source re-export without changing their brand.
 - `NativeNullableRef<T>` is a by-reference parameter or result that may be
   `null`; after `=== null` narrows it, it is an ordinary `NativeRef<T>`.
   Checked Ziran declarations project a pointer parameter this way when the
@@ -131,6 +133,11 @@ arrow functions and procedure type signatures are currently rejected.
   and `>>=` update native integers.
 - `nativeRef<T>(place)` takes one explicit type argument when the place's type
   has been narrowed.
+- `nativeBinary(operator, left, right)` and `nativeUnary(operator, value)`
+  retain a checked native numeric type parameter. `nativeScalarAssign(operator,
+  nativeRef(place), value)` performs its compound update with one evaluation of
+  the place. The operators are literal strings; shifts and bitwise operations
+  require native integer types.
 - `NativeSlice<T>` names a checked native borrowed slice, including slices
   returned by Ziran actions and `nativeSlice(array)`. It supports native
   indexing with explicit native integers and `.count`, with the same borrowing
@@ -186,8 +193,8 @@ arrow functions and procedure type signatures are currently rejected.
   rechecks that contract before export. A body whose symbolic operations cannot
   be represented reports an error at the operation. Native API declarations
   also retain numeric operand constraints and scalar overload argument sets.
-  Source export of generic scalar arithmetic and scalar overload dispatch,
-  generic defaults, optional or readonly constraint fields,
+  Source export of scalar overload dispatch, generic defaults,
+  optional or readonly constraint fields,
   and generic callback signatures remain unsupported.
 - Native value slots require checked types. `any`, `unknown`, `never` and
   `null` are rejected. Use `?` to declare an optional record field or

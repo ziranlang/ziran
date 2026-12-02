@@ -92,7 +92,9 @@ arrow functions and procedure type signatures are currently rejected.</p>
   Narrow it with
   <code>=== null</code>, then read and write through <code>nativePtrDeref(pointer)</code> and
   <code>nativePtrSet(pointer, value)</code>. <code>NativePtr&lt;void&gt;</code> is an opaque address and is
-  never dereferenced.</li>
+  never dereferenced.
+  Explicitly authored pointer parameter and result types survive conversion,
+  saved IR, API generation and source re-export without changing their brand.</li>
 <li><code>NativeNullableRef&lt;T&gt;</code> is a by-reference parameter or result that may be
   <code>null</code>; after <code>=== null</code> narrows it, it is an ordinary <code>NativeRef&lt;T&gt;</code>.
   Checked Ziran declarations project a pointer parameter this way when the
@@ -120,6 +122,11 @@ arrow functions and procedure type signatures are currently rejected.</p>
   and <code>&gt;&gt;=</code> update native integers.</li>
 <li><code>nativeRef&lt;T&gt;(place)</code> takes one explicit type argument when the place's type
   has been narrowed.</li>
+<li><code>nativeBinary(operator, left, right)</code> and <code>nativeUnary(operator, value)</code>
+  retain a checked native numeric type parameter. <code>nativeScalarAssign(operator,
+  nativeRef(place), value)</code> performs its compound update with one evaluation of
+  the place. The operators are literal strings; shifts and bitwise operations
+  require native integer types.</li>
 <li><code>NativeSlice&lt;T&gt;</code> names a checked native borrowed slice, including slices
   returned by Ziran actions and <code>nativeSlice(array)</code>. It supports native
   indexing with explicit native integers and <code>.count</code>, with the same borrowing
@@ -175,8 +182,8 @@ arrow functions and procedure type signatures are currently rejected.</p>
   rechecks that contract before export. A body whose symbolic operations cannot
   be represented reports an error at the operation. Native API declarations
   also retain numeric operand constraints and scalar overload argument sets.
-  Source export of generic scalar arithmetic and scalar overload dispatch,
-  generic defaults, optional or readonly constraint fields,
+  Source export of scalar overload dispatch, generic defaults,
+  optional or readonly constraint fields,
   and generic callback signatures remain unsupported.</li>
 <li>Native value slots require checked types. <code>any</code>, <code>unknown</code>, <code>never</code> and
   <code>null</code> are rejected. Use <code>?</code> to declare an optional record field or

@@ -123,8 +123,8 @@ runs natively.
   required.
 - **zi2ts and pair completion.** The pair covers scalars, native-width integers,
   value records, fixed arrays, native pointer storage, and checked generic
-  callbacks and mutable field constraints. Source export for generic scalar
-  arithmetic and scalar overload dispatch remains open. Preserve authored build
+  callbacks, mutable field constraints and checked generic scalar arithmetic.
+  Scalar overload dispatch remains open. Preserve authored build
   conditions and their branches through source export and re-import; a single
   configured checked graph cannot recover its discarded branches. The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete

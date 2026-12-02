@@ -174,7 +174,7 @@ func (c *converter) nativeSliceAppend(e *ast.CallExpr) string {
 		} else {
 			body.WriteString(" incoming: GoSlice=" + nativeSliceRaw("source") + "\n")
 		}
-		body.WriteString(" if incoming.count == 0 {return value}\n if incoming.count > cast(s64)((~cast(usize)0)>>1)-old.count {GoPanicString(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n")
+		body.WriteString(" if incoming.count == 0 {return value}\n if incoming.count > cast(s64)((~cast(usize)0)>>1)-old.count {GoPanicRuntime(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n")
 		fmt.Fprintf(&body, " result:=GoSliceGrowSized(*execution.gc,old,old.count+incoming.count,(%s).layout,cast(s64)size_of(%s),%s)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),result.data)\n target: GoSlice=.{data=cast(*void)(cast(usize)result.data+cast(usize)(old.count*cast(s64)size_of(%s))),count=incoming.count,capacity=incoming.count}\n unused GoSliceCopy(target,incoming,cast(s64)size_of(%s))\n", c.managedDescriptor(desc, "execution"), element, nativeSliceGrowthSize(slice.Elem()), element, element)
 	} else {
 		for i, arg := range e.Args[1:] {
@@ -184,7 +184,7 @@ func (c *converter) nativeSliceAppend(e *ast.CallExpr) string {
 		if len(e.Args) == 1 {
 			return c.exprAs(e.Args[0], typ)
 		}
-		fmt.Fprintf(&body, " if %d > cast(s64)((~cast(usize)0)>>1)-old.count {GoPanicString(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n", len(e.Args)-1)
+		fmt.Fprintf(&body, " if %d > cast(s64)((~cast(usize)0)>>1)-old.count {GoPanicRuntime(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n", len(e.Args)-1)
 		fmt.Fprintf(&body, " result:=GoSliceGrowSized(*execution.gc,old,old.count+%d,(%s).layout,cast(s64)size_of(%s),%s)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),result.data)\n data:=cast(*%s)result.data\n", len(e.Args)-1, c.managedDescriptor(desc, "execution"), element, nativeSliceGrowthSize(slice.Elem()), element)
 		for i := range e.Args[1:] {
 			fmt.Fprintf(&body, " GoManagedCopy(cast(*void)*data[old.count+%d],cast(*void)*arg_%d,cast(s64)size_of(%s))\n", i, i, element)
@@ -239,7 +239,7 @@ func (c *converter) nativeSlicesCall(e *ast.CallExpr, pkg, symbol string) (strin
 		args = append(args, c.exprAs(e.Args[1], types.Typ[types.Int]))
 		element := c.typename(slice.Elem(), e)
 		desc := c.managedType(slice.Elem(), e)
-		body.WriteString(" if extra < 0 {GoPanicString(*execution.gc,\"cannot be negative\");return .{}}\n if extra <= value.capacity-value.count {return value}\n if cast(s64)extra > cast(s64)((~cast(usize)0)>>1)-cast(s64)value.count {GoPanicString(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n old: GoSlice=" + nativeSliceRaw("value") + "\n old.count=old.capacity\n")
+		body.WriteString(" if extra < 0 {GoPanicString(*execution.gc,\"cannot be negative\");return .{}}\n if extra <= value.capacity-value.count {return value}\n if cast(s64)extra > cast(s64)((~cast(usize)0)>>1)-cast(s64)value.count {GoPanicRuntime(*execution.gc,\"runtime error: growslice: len out of range\");return .{}}\n old: GoSlice=" + nativeSliceRaw("value") + "\n old.count=old.capacity\n")
 		fmt.Fprintf(&body, " result:=GoSliceGrowSized(*execution.gc,old,cast(s64)value.count+cast(s64)extra,(%s).layout,cast(s64)size_of(%s),%s)\n GoFrameSet(*execution.gc,frame,slot*cast(s64)size_of(usize),result.data)\n result.count=cast(s64)value.count\n return %s\n", c.managedDescriptor(desc, "execution"), element, nativeSliceGrowthSize(slice.Elem()), nativeSliceResult("result", element))
 	}
 	c.active.externs = append(c.active.externs, helper+" :: ("+strings.Join(params, ",")+") -> "+c.typename(typ, e)+" {\n"+body.String()+"}\n")

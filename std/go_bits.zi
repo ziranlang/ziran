@@ -11,11 +11,11 @@ M3 :: cast(u64)0x00ff00ff00ff00ff;
 M4 :: cast(u64)0x0000ffff0000ffff;
 
 DivideError :: (gc: *GoContext) {
-    GoPanicString(gc, "runtime error: integer divide by zero")
+    GoPanicRuntime(gc, "runtime error: integer divide by zero")
 }
 
 OverflowError :: (gc: *GoContext) {
-    GoPanicString(gc, "runtime error: integer overflow")
+    GoPanicRuntime(gc, "runtime error: integer overflow")
 }
 
 Rotate :: (x: u64, k: s64, width: u64) -> u64 {

@@ -1943,6 +1943,62 @@ GO
     print("Native sort.Search, defined function types, UTF-8 tuples and strings.Builder methods passed Go, C, engine, native ZX, Wasm and exported Go\n")
 }
 
+RoundtripGoPanicPrinting :: (test: *NativeTest) {
+    NativeSet(test,"GOEXPERIMENT","jsonv2")
+    defer NativeSet(test,"GOEXPERIMENT","")
+    work:=CheckPath(test.work,"native-panic-printing")
+    original:=CheckPath(work,"reference/app/input.go")
+    unused NativeWrite(test,original,#string GO
+package app
+import("slices";"sort";"strings";"sync";"encoding/json/jsontext")
+type Failure int
+func(f Failure)Error()string{
+ switch f{
+ case 0:var p *strings.Builder;return p.String()
+ case 1:values:=[]int{1};index:=int(f)+1;if values[index]==0{return "bounds"}
+ case 2:var value any=1;return value.(string)
+ case 3:var values map[string]int;values["x"]=1
+ case 4:values:=map[any]int{};values[[]int{1}]=1
+ case 5:var value any=[]int{1};if value==value{return "equal"}
+ case 6:values:=make([]int,int(f)-7);if len(values)==0{return "make"}
+ case 7:values:=map[int]int{0:1};values[0]<<=int(f)-8;if values[0]==0{return "shift"}
+ case 8:var text strings.Builder;text.Grow(int(f)-9);return text.String()
+ case 9:values:=slices.Grow([]int{1},int(f)-10);if len(values)==1{return "grow"}
+ case 10:var predicate func(int)bool;if sort.Search(1,predicate)==0{return "callback"}
+ case 11:if jsontext.Null.Bool(){return "json"}
+ case 12:panic(nil)
+ case 13:panic(Number(42))
+ case 14:values:=map[any]int{};if values[[]int{1}]==0{return "empty hash"}
+ }
+ return "unreachable"
+}
+type StringFailure int
+func(StringFailure)String()string{return Failure(1).Error()}
+type Number int
+func Nil()int32{panic(Failure(0))}
+func Bounds()int32{panic(Failure(1))}
+func Assertion()int32{panic(Failure(2))}
+func NilMap()int32{panic(Failure(3))}
+func Hash()int32{panic(Failure(4))}
+func EmptyHash()int32{panic(Failure(14))}
+func Equal()int32{panic(Failure(5))}
+func Make()int32{panic(Failure(6))}
+func Shift()int32{panic(Failure(7))}
+func Builder()int32{panic(Failure(8))}
+func Grow()int32{panic(Failure(9))}
+func Callback()int32{panic(Failure(10))}
+func JSON()int32{panic(Failure(11))}
+func NestedNil()int32{panic(Failure(12))}
+func NestedNamed()int32{panic(Failure(13))}
+func StringMethod()int32{panic(StringFailure(0))}
+func Once()int32{value:=sync.OnceValue(func()string{panic(Failure(1))});_=value();return 1}
+GO
+    )
+    names:=string.["Nil","Bounds","Assertion","NilMap","Hash","Equal","Make","Shift","Builder","Grow","Callback","JSON","NestedNil","NestedNamed","StringMethod","Once","EmptyHash"]
+    messages:=string.["fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: type runtime.boundsError\n","fatal error: panic while printing panic value: type *runtime.TypeAssertionError\n","fatal error: panic while printing panic value: type runtime.plainError\n","fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: strings.Builder.Grow: negative count\n","fatal error: panic while printing panic value: cannot be negative\n","fatal error: panic while printing panic value: type runtime.errorString\n","fatal error: panic while printing panic value: invalid JSON token kind: null\n","fatal error: panic while printing panic value: type *runtime.PanicNilError\n","fatal error: panic while printing panic value: type app.Number\n","fatal error: panic while printing panic value: type runtime.boundsError\n","fatal error: panic while printing panic value: type runtime.boundsError\n","fatal error: panic while printing panic value: type maps.unhashableTypeError\n"]
+    RoundtripNativeGoEntries(test,work,original,names[:],messages[:],0)
+}
+
 RoundtripGoPanics :: (test: *NativeTest) {
     work := CheckPath(test.work, "native-source-panics")
     original := CheckPath(work, "reference/app/input.go")
@@ -2302,6 +2358,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     RoundtripGoSliceLiterals(*test)
     if test.failed { return 1 }
+    RoundtripGoPanicPrinting(*test)
+    if test.failed {return 1}
     RoundtripGoPanics(*test)
     if test.failed { return 1 }
     RoundtripGoSearch(*test)

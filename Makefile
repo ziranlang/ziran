@@ -1238,19 +1238,26 @@ $(ENGINE_C)/.generated: cmd/compiler_runtime.zi cmd/compiler_exec_link.zi cmd/co
 	    -o $(ENGINE_C) cmd/compiler_runtime.zi cmd/compiler_zx_exec.zi
 	touch $@
 
-$(ENGINE_NAMES): $(ENGINE_C)/.generated scripts/engine-names.sh
-	sh scripts/engine-names.sh $(ENGINE_C) $(ENGINE_MODULES) > $@
+$(addprefix $(ENGINE_C)/,$(addsuffix .c,$(ENGINE_MODULES) compiler_zx_exec)): $(ENGINE_C)/.generated
+	@test -f $@
 
-$(BUILD_DIR)/obj/engine/%.o: Makefile $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
+# Regeneration preserves generated C and header mtimes when their bytes match.
+# Preserve the renaming header too, and let the C dependency files identify
+# which engine objects actually changed.
+$(ENGINE_NAMES): $(ENGINE_C)/.generated scripts/engine-names.sh
+	@set -e; sh scripts/engine-names.sh $(ENGINE_C) $(ENGINE_MODULES) > $@.tmp; \
+	if cmp -s $@.tmp $@; then rm $@.tmp; else mv $@.tmp $@; fi
+
+$(BUILD_DIR)/obj/engine/%.o: $(ENGINE_C)/%.c Makefile $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) -fno-math-errno -fvisibility=hidden -iquote $(ENGINE_C) -include $(ENGINE_NAMES) \
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -fno-math-errno -fvisibility=hidden -iquote $(ENGINE_C) -include $(ENGINE_NAMES) \
 	    -DZIRAN_ENGINE_SOURCE_$* -c -o $@ $(ENGINE_C)/$*.c
 
 # The facade reaches the engine under its private names; its own C entry
 # points, outside ENGINE_MODULES, keep theirs.
-$(BUILD_DIR)/obj/compiler-zx-exec.o: $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
+$(BUILD_DIR)/obj/compiler-zx-exec.o: $(ENGINE_C)/compiler_zx_exec.c Makefile $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) -iquote $(ENGINE_C) -include $(ENGINE_NAMES) \
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -iquote $(ENGINE_C) -include $(ENGINE_NAMES) \
 	    -c -o $@ $(ENGINE_C)/compiler_zx_exec.c
 
 

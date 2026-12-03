@@ -63,6 +63,10 @@
   scope, including defaults bypassed by explicit arguments.
   Referenced value-returning bodies reject fallthrough, and complete enum
   matches check every guarded member before removing an unmatched path.
+  Generic compound defaults retain initializer requirements and named or
+  positional field projections until their abstract type is resolved.
+  Enum duplicate labels use member identity without claiming distinct backing
+  values. C and Go preserve ordered comparisons when case values overlap.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

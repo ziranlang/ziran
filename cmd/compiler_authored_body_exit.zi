@@ -24,7 +24,7 @@ BodyFlowEnumCoverage :: (graph: *Graph, report: *BodyFlowReport, site: Site,
             continue
         }
         // Names identify members even when two members share a backing value.
-        // Backing-value equality remains separate selector work.
+        // Possible runtime arm edges remain conservative for aliased values.
         for selector: report.selectors[:] {
             guard := Decisions.All(*graph.environment.boolean, active, selector.guard)
             if selector.owner != site.statement || guard == 0 { continue }

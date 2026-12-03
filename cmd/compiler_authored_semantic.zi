@@ -59,7 +59,7 @@ SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
 // Body indexes name graph.procedures; other kinds use their source-pool identity.
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
-ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive }
+ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive; Initializer }
 Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }
 Graph :: struct {
     environment: *Environment.Graph

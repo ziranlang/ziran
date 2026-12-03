@@ -17,6 +17,7 @@ realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
 free :: (memory: *void) #foreign libc "free";
 exit :: (status: s32) #foreign libc "exit";
 memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy";
+memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
 memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset";
 strlen :: (s: *u8) -> usize #foreign libc "strlen";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
@@ -75,6 +76,7 @@ BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
 CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
 CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
 ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
+DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
 EmitAssemblyBlock :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s32, target: Native.ZirTarget) -> s32 #foreign compiler "EmitAssemblyBlock";
 AssemblyBlockOperands :: (fn: *IR.ZirFunction, statement: s32, names: **u8, types: **u8, max: s32, out_kinds: *s32) -> s32 #foreign compiler "AssemblyBlockOperands";
 
@@ -1450,11 +1452,45 @@ ContainsBreak :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> bool {
     return false
 }
 
+// Ordered comparisons may overlap, including distinct enum members with
+// equal backing values. A target switch requires provably distinct labels.
+CaseLabelsDiffer :: (e: *Emitter, left: s32, right: s32, type: *u8) -> bool {
+    a := e.fn.exprs[left]; b := e.fn.exprs[right]
+    if a.kind == .CAST { a = e.fn.exprs[a.right] }
+    if b.kind == .CAST { b = e.fn.exprs[b.right] }
+    if a.kind == .INT && b.kind == .INT {
+        x: u64; y: u64
+        if IntegerLiteralBits(a.text, *x) == 0 || IntegerLiteralBits(b.text, *y) == 0 { return false }
+        width := CWidth(type)
+        if width == 0 && CEnumType(e.module, type) != 0 {
+            enumeration := CFindType(e.module, type, null)
+            if enumeration == null { return false }
+            width = CWidth(*enumeration.enum_backing[0])
+        }
+        if width <= 0 || width > 64 { return false }
+        mask := ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
+        return (x & mask) != (y & mask)
+    }
+    if a.kind == .STRING && b.kind == .STRING {
+        a_size := strlen(a.text) + 1; b_size := strlen(b.text) + 1
+        a_bytes := cast(*u8)AllocateOrExit(a_size)
+        b_bytes := cast(*u8)AllocateOrExit(b_size)
+        defer free(cast(*void)a_bytes); defer free(cast(*void)b_bytes)
+        a_count: usize; b_count: usize
+        if DecodeStringLiteral(a.text, a_bytes, a_size, *a_count) == 0 ||
+            DecodeStringLiteral(b.text, b_bytes, b_size, *b_count) == 0 { return false }
+        return a_count != b_count || memcmp(cast(*void)a_bytes, cast(*void)b_bytes, a_count) != 0
+    }
+    return false
+}
+
 EmitSwitch :: (e: *Emitter, declaration: s32, end: s32) -> s32 {
     fn := e.fn
     decl := *fn.stmts[declaration]
     type := CCanonical(decl.type)
     arms: [64]s32
+    seen_labels: [1024]s32
+    seen_count: s32 = 0
     arm_count: s32 = 0
     close: s32 = -1
     last_else: s32 = -1
@@ -1477,6 +1513,12 @@ EmitSwitch :: (e: *Emitter, declaration: s32, end: s32) -> s32 {
         if arm_count >= 64 || !CaseLabels(e, fn.stmts[at].expr_root, decl.name, *labels[0], *count) ||
            ContainsBreak(fn, at + 1, close) {
             return -1
+        }
+        for label: cast(s32)0..count - 1 {
+            for previous: cast(s32)0..seen_count - 1 {
+                if !CaseLabelsDiffer(e, labels[label], seen_labels[previous], type) { return -1 }
+            }
+            seen_labels[seen_count] = labels[label]; seen_count += 1
         }
         arms[arm_count] = at
         arm_count += 1

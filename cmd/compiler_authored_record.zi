@@ -5,6 +5,10 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     signature: s32; scoped: bool
     if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
     if signature >= 0 { return Fail(graph, span, "source callable storage is private; use a procedure literal") }
+    if Abstract(graph, type) {
+        return Constrain(graph, .Initializer, site, type, -1, expression, span) &&
+            CheckStoredShape(graph, result, site, type, span)
+    }
     shape := graph.types.nodes[type]
     if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation { return true }
     if shape.kind == .Application { shape = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
@@ -78,6 +82,11 @@ CheckRecordFields :: (graph: *Graph, result: *Result, site: Site, type: s32,
 // present on each path. The ordinal distribution never selects a native layout.
 RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32,
     name: string, ordinal: s32, span: IR.ZirSourceSpan) -> bool {
+    if Abstract(graph, type) {
+        projection := ifx name != "" then Types.Member(*graph.types, type, name) else Types.Ordinal(*graph.types, type, ordinal)
+        return projection >= 0 && Constrain(graph, .Member, site, type, projection, -1, span) &&
+            PutType(graph, result, site.guard, projection, span)
+    }
     shape := graph.types.nodes[type]
     record_type: s32 = 0
     if shape.kind == .Application {

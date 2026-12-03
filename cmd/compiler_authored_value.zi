@@ -188,7 +188,8 @@ ClosedType :: (graph: *Graph, type: s32) -> bool {
     defer VecFree(closed)
     for index: 0..type {
         node := graph.types.nodes[index]
-        known := node.kind != .Binder && node.kind != .Variable && node.kind != .Application && node.kind != .Member && node.kind != .CallResult
+        known := node.kind != .Binder && node.kind != .Variable && node.kind != .Application &&
+            node.kind != .Member && node.kind != .CallResult && node.kind != .Ordinal
         for edge: node.first..node.first + cast(s64)node.count - 1 {
             if closed[graph.types.edges[edge]] == 0 { known = false }
         }

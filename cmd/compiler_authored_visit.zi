@@ -229,7 +229,7 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
         if owner.category == .Module {
             query: Environment.NameQuery
             defer Environment.DisposeQuery(*query)
-            if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span) { return false }
+            if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span, exported_only = true) { return false }
             if query.pending { result.pending = true; continue }
             for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard) { return false } }
             continue

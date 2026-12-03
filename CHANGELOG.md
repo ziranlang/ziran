@@ -4,7 +4,9 @@
 
 - The provisional authored condition checker retains every OS, CPU and target
   alternative and resolves contextual enum comparisons in either operand order.
-  Guarded imports wait only when they can supply the queried name.
+  Guarded imports wait only when they can supply the queried name. Qualified
+  source lookups follow visible `using` re-exports while ordinary open imports
+  remain local to their importing module.
 - Authored source capture preserves multiline procedure and assembly-attribute
   text, top-level return value lists and open comma imports. The provisional
   body checker checks guarded multiple returns and same-module result forwarding.

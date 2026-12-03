@@ -4,7 +4,7 @@ using Vectors :: #import "std/vec"
 // overloads and constraints belong to the visitor that constructs these nodes.
 Kind :: enum s32 {
     Builtin; Nominal; Binder; Variable; Pointer; Slice; Resizable; Array;
-    Application; Procedure; Results; Varargs; ValueArgument; Member
+    Application; Procedure; Results; Varargs; ValueArgument; Member; CallResult
 }
 Builtin :: enum s32 {
     Void; Bool; S8; U8; S16; U16; S32; U32; S64; U64; S128; U128;
@@ -50,13 +50,21 @@ Child :: (graph: *Graph, identity: s32, index: s32) -> s32 {
 #scope_file
 Shape :: (graph: *Graph, kind: Kind, children: []s32,
     instance: s32, function: s32, identity: s32, value: s32) -> bool {
-    if cast(s32)kind < cast(s32)Kind.Builtin || cast(s32)kind > cast(s32)Kind.Member ||
+    if cast(s32)kind < cast(s32)Kind.Builtin || cast(s32)kind > cast(s32)Kind.CallResult ||
         children.count > 2147483647 || instance < -1 || function < -1 || identity < -1 || value < -1 {
         unused Fail(graph, "invalid source type shape")
         return false
     }
     for child: children {
         if !Valid(graph, child) { unused Fail(graph, "source type child is not constructed"); return false }
+    }
+    // Call projections retain their source expression pool and argument
+    // identities. They are unresolved types, never concrete signatures.
+    if kind == .CallResult {
+        if children.count < 1 || instance < 0 || function < 0 || identity < 0 {
+            unused Fail(graph, "invalid source call result projection"); return false
+        }
+        return true
     }
     owner := kind == .Nominal || kind == .Binder || kind == .Variable
     if owner {

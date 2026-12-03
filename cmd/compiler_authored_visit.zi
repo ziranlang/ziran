@@ -18,7 +18,24 @@ Numeric :: (graph: *Graph, type: s32) -> bool {
 }
 
 Abstract :: (graph: *Graph, type: s32) -> bool {
-    return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable || graph.types.nodes[type].kind == .Member)
+    return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable ||
+        graph.types.nodes[type].kind == .Member || graph.types.nodes[type].kind == .CallResult)
+}
+
+// Generic substitution preserves the surrounding constructor and nominal
+// identities. A binder in a pointer or record argument cannot erase a known
+// mismatch in another child. Concrete nested scalar conversions stay invariant.
+GenericShape :: (graph: *Graph, wanted: s32, found: s32) -> bool {
+    if wanted == found { return true }
+    if Abstract(graph, wanted) || Abstract(graph, found) { return true }
+    if !Types.Valid(*graph.types, wanted) || !Types.Valid(*graph.types, found) { return false }
+    a := graph.types.nodes[wanted]; b := graph.types.nodes[found]
+    if a.kind != b.kind || a.instance != b.instance || a.function != b.function ||
+        a.identity != b.identity || a.value != b.value || a.count != b.count { return false }
+    for index: 0..a.count - 1 {
+        if !GenericShape(graph, Types.Child(*graph.types, wanted, index), Types.Child(*graph.types, found, index)) { return false }
+    }
+    return true
 }
 
 IntegerWidth :: (builtin: s32) -> s32 {
@@ -46,6 +63,43 @@ Widens :: (graph: *Graph, from: s32, to: s32) -> bool {
     return width_a > 0 && width_b > width_a && (!Signed(a) || Signed(b))
 }
 
+// Runtime integer-literal expressions have no compile-time term. Check
+// their captured operands in context without inventing a constant value.
+ContextualIntegerOperand :: (graph: *Graph, site: Site, index: s32, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    values: Result
+    defer DisposeResult(*values)
+    if !Visit(graph, *values, site, index, type) { return false }
+    if values.pending { return Fail(graph, span, "source integer context requires resolved operand types") }
+    if !RequireUnique(graph, *values, span) || !RequireCoverage(graph, *values, site.guard, span) { return false }
+    for value: values.values[:] {
+        next := site; next.guard = value.guard
+        converted: Bound
+        if value.category != .Value || !Coerce(graph, *converted, next, value, type, span, index) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+ContextualIntegerExpression :: (graph: *Graph, site: Site, index: s32, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    syntax := Expressions(graph, site)
+    if index < 0 || index >= syntax.expr_count { return Fail(graph, span, "integer literal has no checked value or expression") }
+    node := syntax.exprs[index]
+    if node.kind == .CONDITIONAL {
+        // Revisit the conditional with its required type so compile-time
+        // selection keeps each arm under its own availability guard.
+        return ContextualIntegerOperand(graph, site, index, type, span)
+    }
+    if node.kind == .BINARY {
+        op := BinaryOperator(IR.BufferText(node.op[:]))
+        right := ifx op == .ShiftLeft || op == .ShiftRight then Types.Scalar(*graph.types, .S32) else type
+        return ContextualIntegerOperand(graph, site, node.left, type, span) &&
+            ContextualIntegerOperand(graph, site, node.right, right, span) &&
+            Constrain(graph, .Assignable, site, type, Types.Scalar(*graph.types, .IntegerLiteral), index, span)
+    }
+    return Fail(graph, span, "integer literal has no checked value")
+}
+
 Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
     output.* = value
@@ -57,7 +111,13 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     if Abstract(graph, type) || Abstract(graph, value.type) {
         if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.IntegerLiteral && Integral(graph, type) {
-        if value.term < 0 { return Fail(graph, span, "integer literal has no checked value") }
+        if value.term < 0 {
+            context := site
+            context.guard = Decisions.All(*graph.environment.boolean, site.guard, value.guard)
+            if !ContextualIntegerExpression(graph, context, expression, type, span) { return false }
+            output.type = type
+            return Healthy(graph, span)
+        }
         literal := graph.terms.nodes[value.term]
         width := IntegerWidth(Builtin(graph, type))
         // Unsigned targets reject a known negative value at every width,
@@ -83,6 +143,8 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Null &&
         (graph.types.nodes[type].kind == .Pointer || graph.types.nodes[type].kind == .Procedure) {
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Zero {
+    } else if GenericShape(graph, type, value.type) {
+        if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
     } else if !Widens(graph, value.type, type) { return Fail(graph, span, "incompatible source assignment types") }
     output.type = type
     if value.term >= 0 {
@@ -448,7 +510,7 @@ BinaryOperator :: (text: string) -> Terms.Operator {
 }
 
 BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, right: *Result,
-    operation: Terms.Operator, span: IR.ZirSourceSpan, index: s32) -> bool {
+    operation: Terms.Operator, span: IR.ZirSourceSpan, index: s32, left_root: s32, right_root: s32) -> bool {
     for a: left.values[:] {
         for b: right.values[:] {
             guard := Decisions.All(*graph.environment.boolean, a.guard, b.guard)
@@ -468,8 +530,8 @@ BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, righ
             guarded_a := a; guarded_b := b
             guarded_a.guard = guard; guarded_b.guard = guard
             next := site; next.guard = guard
-            if !Coerce(graph, *x, next, guarded_a, common, span, index) ||
-                !Coerce(graph, *y, next, guarded_b, common, span, index) { return false }
+            if !Coerce(graph, *x, next, guarded_a, common, span, left_root) ||
+                !Coerce(graph, *y, next, guarded_b, common, span, right_root) { return false }
             if comparison && operation != .Equal && operation != .NotEqual && !Numeric(graph, common) && !Abstract(graph, common) {
                 return Fail(graph, span, "source ordering requires numeric operands")
             }
@@ -504,7 +566,7 @@ ContextualBinary :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
     if !left_implicit && !right_implicit {
         if !Visit(graph, *left, site, node.left) || !Visit(graph, *right, site, node.right) { return false }
         if left.pending || right.pending { result.pending = true; return true }
-        return BinaryValues(graph, result, site, *left, *right, operation, node.span, index)
+        return BinaryValues(graph, result, site, *left, *right, operation, node.span, index, node.left, node.right)
     }
     known: Result
     defer DisposeResult(*known)
@@ -518,8 +580,8 @@ ContextualBinary :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
             !Visit(graph, *contextual, next, ifx left_implicit then node.left else node.right, value.type) { return false }
         if contextual.pending { result.pending = true; continue }
         if left_implicit {
-            if !BinaryValues(graph, result, next, *contextual, *single, operation, node.span, index) { return false }
-        } else if !BinaryValues(graph, result, next, *single, *contextual, operation, node.span, index) { return false }
+            if !BinaryValues(graph, result, next, *contextual, *single, operation, node.span, index, node.left, node.right) { return false }
+        } else if !BinaryValues(graph, result, next, *single, *contextual, operation, node.span, index, node.left, node.right) { return false }
     }
     return Healthy(graph, node.span)
 }

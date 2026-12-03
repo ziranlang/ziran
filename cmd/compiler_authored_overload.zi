@@ -69,7 +69,7 @@ CallOverloadSet :: (graph: *Graph, result: *Result, candidates: *Result,
 
 OverloadFit :: (graph: *Graph, wanted: s32, value: Bound) -> s32 {
     if wanted == value.type { return 0 }
-    if Abstract(graph, wanted) || Abstract(graph, value.type) { return 400 }
+    if GenericShape(graph, wanted, value.type) { return 400 }
     found := Builtin(graph, value.type); target := Builtin(graph, wanted)
     if found == cast(s32)Types.Builtin.IntegerLiteral && Integral(graph, wanted) {
         return ifx target == cast(s32)Types.Builtin.S64 then 100 else 200

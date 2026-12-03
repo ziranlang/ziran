@@ -62,3 +62,57 @@ CoerceCallable :: (graph: *Graph, output: *Bound, site: Site, value: Bound,
     }
     return Healthy(graph, span)
 }
+
+// An abstract callee is a requirement on a future instantiation. Preserve
+// each argument's checked type and available constant term, with names and
+// order anchored by the captured call expression. Its result stays abstract.
+AbstractCall :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
+    index: s32, callee: Bound, signature: s32) -> bool {
+    syntax := Expressions(graph, site)
+    next := site; next.guard = callee.guard
+    products: Products
+    defer DisposeProducts(*products)
+    if !VecPush(products.children, signature) || !VecPush(products.items, Product.{callee.guard, 0, 1}) {
+        return Fail(graph, node.span, "cannot begin abstract source call arguments")
+    }
+    names: Vec(string)
+    defer VecFree(names)
+    argument := node.first_child
+    visits: s32 = 0
+    while argument >= 0 {
+        if argument >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source call argument list") }
+        expression := syntax.exprs[argument]
+        name := IR.CText(expression.argument_name)
+        if name != "" {
+            for known: names[:] { if known == name { return Fail(graph, expression.span, "duplicate abstract source call argument") } }
+            if !VecPush(names, name) { return Fail(graph, expression.span, "cannot retain abstract source argument names") }
+        }
+        values: Result; encoded: Result
+        defer DisposeResult(*values); defer DisposeResult(*encoded)
+        if !Visit(graph, *values, next, argument) { return false }
+        if values.pending { result.pending = true; return true }
+        if !RequireUnique(graph, *values, expression.span) || !RequireCoverage(graph, *values, next.guard, expression.span) { return false }
+        for value: values.values[:] {
+            if value.category == .Module { return Fail(graph, expression.span, "abstract source call argument requires a typed value") }
+            type := value.type
+            if value.term >= 0 {
+                child: [1]s32 = .{type}
+                type = Types.Add(*graph.types, .ValueArgument, child[:], value = value.term)
+            }
+            if !PutType(graph, *encoded, value.guard, type, expression.span) { return false }
+        }
+        if !ExtendProducts(graph, *products, *encoded, expression.span) { return false }
+        argument = expression.next_sibling; visits += 1
+    }
+    for product: products.items[:] {
+        projection := Types.Add(*graph.types, .CallResult,
+            products.children[product.first:product.first + cast(s64)product.count],
+            instance = site.instance, function = site.function, identity = index, value = site.owner)
+        active := site; active.guard = product.guard
+        target := callee; target.guard = product.guard
+        if projection < 0 || !Constrain(graph, .Invocation, active, signature, projection, index, node.span) { return false }
+        if !VecPush(graph.calls, CallTarget.{active, index, target}) { return Fail(graph, node.span, "cannot record abstract source call target") }
+        if !Value(graph, result, product.guard, projection, -1, node.span) { return false }
+    }
+    return Healthy(graph, node.span)
+}

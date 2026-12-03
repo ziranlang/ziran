@@ -89,7 +89,7 @@ BodyAssignment :: (graph: *Graph, report: *BodyExpressionReport, site: Site, sta
             left: Result; combined: Result
             defer DisposeResult(*left); defer DisposeResult(*combined)
             if binary == .None || !Put(graph, *left, destination, statement.span) ||
-                !BinaryValues(graph, *combined, next, *left, *values, binary, statement.span, statement.expr_root) { return false }
+                !BinaryValues(graph, *combined, next, *left, *values, binary, statement.span, statement.expr_root, statement.lhs_root, statement.expr_root) { return false }
             for value: combined.values[:] {
                 converted: Bound
                 if !Coerce(graph, *converted, next, value, destination.type, statement.span, statement.expr_root) { return false }

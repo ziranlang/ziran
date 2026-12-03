@@ -107,7 +107,12 @@ Merge :: (graph: *Graph, result: *Result, from: *Result, span: IR.ZirSourceSpan)
 
 BindVariable :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
     type_root: s32, value_root: s32, writable: bool) -> bool {
-    span := graph.environment.symbols[symbol].span
+    return BindVariableAt(graph, result, site, symbol, graph.environment.symbols[symbol].span,
+        type_root, value_root, writable)
+}
+
+BindVariableAt :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
+    span: IR.ZirSourceSpan, type_root: s32, value_root: s32, writable: bool) -> bool {
     declared: Result
     initialized: Result
     defer DisposeResult(*declared); defer DisposeResult(*initialized)
@@ -147,15 +152,54 @@ BindVariable :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
     return Healthy(graph, span)
 }
 
+// Bind the captured local name ordinals to a single checked result tuple.
+// Commas belong to structured binding metadata, never expression text.
+LocalBindingCount :: (statement: IR.ZirStmt) -> s32 {
+    names := IR.CText(statement.names.name)
+    if names == "" { return 0 }
+    count: s32 = 1
+    for byte: names { if byte == #char "," { count += 1 } }
+    return count
+}
+
+BindLocalDeclaration :: (graph: *Graph, result: *Result, site: Site,
+    statement_index: s32, ordinal: s32 = -1, symbol: s32 = -1) -> bool {
+    function := Source(graph, site.instance).functions[site.function - 1]
+    statement := function.syntax.stmts[statement_index]
+    metadata := function.statements[statement_index]
+    count := LocalBindingCount(statement)
+    if count <= 0 || ordinal < -1 || ordinal >= count {
+        return Fail(graph, statement.span, "source local binding ordinal is invalid")
+    }
+    if count == 1 {
+        return BindVariableAt(graph, result, site, symbol, statement.span,
+            metadata.type_root, statement.expr_root, symbol >= 0)
+    }
+    if metadata.type_root >= 0 || statement.expr_root < 0 {
+        return Fail(graph, statement.span, "source result destructuring requires an inferred initializer")
+    }
+    initialized: Result
+    defer DisposeResult(*initialized)
+    if !Visit(graph, *initialized, site, statement.expr_root) { return false }
+    if initialized.pending { result.pending = true; return true }
+    if !RequireUnique(graph, *initialized, statement.span) ||
+        !RequireCoverage(graph, *initialized, site.guard, statement.span) { return false }
+    for value: initialized.values[:] {
+        if value.category != .Value || !Types.Valid(*graph.types, value.type) ||
+            graph.types.nodes[value.type].kind != .Results || graph.types.nodes[value.type].count != count {
+            return Fail(graph, statement.span, "source binding count does not match the initializer results")
+        }
+        // Discard-only declarations still check the entire initializer and
+        // result count. Mutable locals never inherit a constant tuple term.
+        type := ifx ordinal < 0 then value.type else Types.Child(*graph.types, value.type, ordinal)
+        if !Value(graph, result, value.guard, type, -1, statement.span, symbol >= 0, symbol) { return false }
+    }
+    return RequireCoverage(graph, result, site.guard, statement.span)
+}
+
 BindLocal :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
     binding := graph.environment.symbols[symbol]
-    function := Source(graph, site.instance).functions[site.function - 1]
-    statement := function.syntax.stmts[binding.statement]
-    if binding.ordinal != 0 {
-        return Oblige(graph, .Constraint, site, binding.statement, binding.span) &&
-            Fail(graph, binding.span, "source result destructuring requires a checked result tuple")
-    }
-    return BindVariable(graph, result, site, symbol, function.statements[binding.statement].type_root, statement.expr_root, true)
+    return BindLocalDeclaration(graph, result, site, binding.statement, binding.ordinal, symbol)
 }
 
 BindLoop :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {

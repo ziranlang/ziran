@@ -385,7 +385,12 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                     if !BindSymbol(graph, *values, identity, active) { return false }
                     if values.pending { report.pending = true; return true }
                 }
-                if !found { return Fail(graph, statement.span, "source local declaration has no bound identity") }
+                if !found {
+                    values: Result
+                    defer DisposeResult(*values)
+                    if !BindLocalDeclaration(graph, *values, site, index) { return false }
+                    if values.pending { report.pending = true; return true }
+                }
             } else if kind == .ASSIGN || kind == .DEFER && statement.cleanup_kind == .ASSIGN {
                 if !BodyAssignment(graph, report, site, statement) { return false }
             } else if kind == .RETURN {

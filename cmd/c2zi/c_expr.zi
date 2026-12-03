@@ -1756,6 +1756,14 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         }
         if CWrappingArithmetic(c, value, type_name) { return }
         if type_name == CType(c, CTypeName(c, child)) { CExpr(c, child); return }
+        // A literal can take the cast's integral type directly. Keeping its
+        // original C int cast introduces a transient narrowing/widening chain
+        // that the native exporter folds on the next conversion.
+        if cast_kind == "IntegralCast" && CIsInteger(type_name) &&
+            CNodeKind(c, CTransparent(c, child)) == "IntegerLiteral" {
+            CExpr(c, child, false, type_name)
+            return
+        }
         CCastOpen(c, type_name)
         CExpr(c, child)
         CPut(c, ")")

@@ -52,6 +52,9 @@
   without inventing a compile-time value; arithmetic retains explicit range work.
   Generic callback calls retain guarded argument types, constant arguments and
   source-bound result projections while leaving invocation requirements unresolved.
+  Direct generic calls infer type bindings separately for each call and guard,
+  substitute parameter and result shapes, and retain body and lifetime work.
+  Authored capture preserves bare comma-separated multiple-result signatures.
   Nested generic assignments retain constructor and nominal identity checks before
   recording their remaining substitution requirements.
   Scalar intrinsics preserve checked operation identities, enforce exact operand
@@ -122,6 +125,11 @@
   a configuration. Nonnegative literal bitwise operations fold exactly;
   symbolic values and native-width limits retain their constraints.
 - The local check table no longer counts an unused empty entry as a test.
+- C conversion keeps integral literal casts, generated scalar loop steps,
+  named range transfers and generated case chains stable on a second conversion.
+  Standalone generated executables omit unreferenced private functions. The loop
+  and condition examples require identical recovered source, checked IR and
+  optimized LIR on both passes.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

@@ -1,6 +1,7 @@
 // Loaded by compiler_authored_semantic. All operands come from captured roots.
 #scope_export
 #load "compiler_authored_overload.zi";
+#load "compiler_authored_generic_call.zi";
 ProcedureIdentityFor :: (graph: *Graph, instance: s32, function: s32, span: IR.ZirSourceSpan) -> s32 {
     if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
         function <= 0 || function > Source(graph, instance).function_count {
@@ -408,7 +409,6 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
     }
     candidates: Result; overloads: Result; callees: Result
     defer DisposeResult(*candidates); defer DisposeResult(*overloads); defer DisposeResult(*callees)
-    syntax := Expressions(graph, site)
     if !ResolveCallCandidates(graph, *candidates, site, node, true) { return false }
     if candidates.pending { result.pending = true; return true }
     if !CallOverloadSet(graph, *overloads, *candidates, site, node) { return false }
@@ -438,64 +438,33 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         }
         if graph.types.nodes[signature_type].kind != .Procedure { return Fail(graph, node.span, "source call requires a concrete procedure signature") }
         signature := graph.types.nodes[signature_type]
-        used: Vec(s32)
-        defer VecFree(used)
-        if !VecResize(used, cast(s64)signature.value) { return Fail(graph, node.span, "cannot record source call arguments") }
-        next := site; next.guard = callee.guard
-        argument := node.first_child
-        position: s32 = 0
-        visits: s32 = 0
-        source: *IR.ZirAuthoredSource
-        declaration: s32 = -1
+        active := site; active.guard = callee.guard
+        owner: ProcedureIdentity
         if callee.category == .Procedure && callee.target >= 0 && cast(s64)callee.target < graph.procedures.count {
-            identity := graph.procedures[callee.target]
-            source = Source(graph, identity.instance)
-            declaration = source.functions[identity.function - 1].parameters
-            if !Oblige(graph, .Body, next, callee.target, node.span) { return false }
+            owner = graph.procedures[callee.target]
+            if !Oblige(graph, .Body, active, callee.target, node.span) { return false }
         }
-        while argument >= 0 {
-            if argument >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source call argument list") }
-            argument_node := syntax.exprs[argument]
-            parameter := CallParameter(graph, source, declaration, IR.CText(argument_node.argument_name), used[:], *position, argument_node.span)
-            if parameter == -2 { return false }
-            if parameter < 0 || parameter >= signature.value || used[parameter] != 0 { return Fail(graph, argument_node.span, "unknown, duplicate or excess source call argument") }
-            used[parameter] = 1
-            parameter_type := Types.Child(*graph.types, signature_type, parameter)
+        arguments: CallArguments
+        defer VecFree(arguments.items)
+        if !MapCallArguments(graph, *arguments, active, node, owner, signature.value) { return false }
+        if owner.function > 0 && GenericCallBinder(graph, signature_type, owner) {
+            if !GenericCallExpression(graph, result, site, node, index, callee, owner, signature_type, expected, arguments.items[:]) { return false }
+            if result.pending { return true }
+            continue
+        }
+        for argument: arguments.items[:] {
+            parameter_type := Types.Child(*graph.types, signature_type, argument.parameter)
             values: Result
-            if !Visit(graph, *values, next, argument, parameter_type) { DisposeResult(*values); return false }
-            if values.pending { result.pending = true; DisposeResult(*values); return true }
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, argument.site, argument.expression, parameter_type) { return false }
+            if values.pending { result.pending = true; return true }
+            if !RequireUnique(graph, *values, argument.span) { return false }
             for value: values.values[:] {
+                if value.category == .Module || value.category == .Type { return Fail(graph, argument.span, "source call argument requires a value") }
+                use := argument.site; use.guard = value.guard
                 converted: Bound
-                if !Coerce(graph, *converted, next, value, parameter_type, argument_node.span, argument) { DisposeResult(*values); return false }
+                if !Coerce(graph, *converted, use, value, parameter_type, argument.span, argument.expression) { return false }
             }
-            DisposeResult(*values)
-            argument = argument_node.next_sibling; visits += 1
-        }
-        at := declaration
-        for parameter: 0..signature.value - 1 {
-            if used[parameter] == 0 {
-                if source == null || at < 0 || at >= source.parameter_count || source.parameters[at].default_root < 0 {
-                    return Fail(graph, node.span, "source call is missing a required argument")
-                }
-                identity := graph.procedures[callee.target]
-                default_site := Site.{instance = identity.instance, function = identity.function,
-                    owner = source.parameters[at].expression_function, statement = -1, depth = -1, guard = callee.guard, module_scope = true,
-                    caller_instance = site.instance + 1, caller_span = node.span}
-                defaults: Result
-                parameter_type := Types.Child(*graph.types, signature_type, parameter)
-                if !Visit(graph, *defaults, default_site, source.parameters[at].default_root, parameter_type) { DisposeResult(*defaults); return false }
-                if defaults.pending { result.pending = true; DisposeResult(*defaults); return true }
-                if !RequireUnique(graph, *defaults, node.span) { DisposeResult(*defaults); return false }
-                for value: defaults.values[:] {
-                    converted: Bound
-                    if value.category == .Module || value.category == .Type {
-                        DisposeResult(*defaults); return Fail(graph, node.span, "source parameter default requires a value")
-                    }
-                    if !Coerce(graph, *converted, default_site, value, parameter_type, node.span, source.parameters[at].default_root) { DisposeResult(*defaults); return false }
-                }
-                DisposeResult(*defaults)
-            }
-            if source != null && at >= 0 { at = source.parameters[at].next }
         }
         tuple := Types.Child(*graph.types, signature_type, signature.value)
         results := graph.types.nodes[tuple]

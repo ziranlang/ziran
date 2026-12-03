@@ -15,6 +15,9 @@ CLoop :: struct {
     loop_node: s32
     switch_node: s32
     switch_labels: []CSwitchLabel
+    range_name: string
+    range_break: string
+    range_continue: string
 }
 
 CSwitchLabel :: struct {
@@ -615,6 +618,20 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             CFail(c, node, "c2zi.increment.type", CTypeName(c, target))
             return true
         }
+        // The native exporter expresses wrapping scalar arithmetic as an
+        // assignment. Use that same form for generated direct-variable steps
+        // so the next C conversion does not change the recovered statement.
+        if c.generated && (type_name == "s32" || type_name == "s64") &&
+            CNodeKind(c, CTransparent(c, target)) == "DeclRefExpr" {
+            CIndent(c)
+            CExpr(c, target)
+            CPut(c, " = (")
+            CExpr(c, target)
+            CPut(c, ifx op == "++" then " + " else " - ")
+            CCastOpen(c, type_name)
+            CPut(c, "1))\n")
+            return true
+        }
         CIndent(c)
         CExpr(c, target)
         CPut(c, ifx op == "++" then " += 1\n" else " -= 1\n")
@@ -771,10 +788,74 @@ CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
     return true
 }
 
+// The C emitter uses a temporary and equality chain when switch arms contain loop transfers.
+CGeneratedCaseChain :: (c: *CTranslation, declaration: s32, first: s32, context: *CLoop) -> bool {
+    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" || CNodeKind(c, first) != "IfStmt" { return false }
+    local := CChild(c, declaration)
+    name := CField(c, local, "name")
+    id := CField(c, local, "id")
+    initializer := CChild(c, local)
+    type := CIntegerIdentity(c, CTypeName(c, local))
+    prefix := "case_value_"
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || id == "" ||
+        CField(c, local, "storageClass") != "" || type == "" || !TextHasPrefix(name, prefix) ||
+        initializer < 0 || CNext(c, initializer) >= 0 || CNodeType(c, initializer) != type { return false }
+    serial, numbered := TextInteger(name[prefix.count:])
+    if !numbered || serial < 0 { return false }
+    labels: [64]s64
+    count: s64 = 0
+    arm := first
+    while CNodeKind(c, arm) == "IfStmt" {
+        condition := CTransparent(c, CChild(c, arm))
+        left := CChild(c, condition)
+        right := CChild(c, condition, 1)
+        value := CTransparent(c, right)
+        literal := CNodeKind(c, value) == "IntegerLiteral" ||
+            (CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "-" &&
+            CNodeKind(c, CTransparent(c, CChild(c, value))) == "IntegerLiteral")
+        if count >= labels.count || CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "==" ||
+            CReferenceId(c, left) != id || CNodeType(c, left) != type || CNodeType(c, right) != type || !literal ||
+            CNodeKind(c, CChild(c, arm, 1)) != "CompoundStmt" { return false }
+        number, valid := CIntegerValue(c, value)
+        if !valid { return false }
+        for previous: labels[:count] { if previous == number { return false } }
+        labels[count] = number
+        count += 1
+        arm = CChild(c, arm, 2)
+    }
+    if (arm >= 0 && CNodeKind(c, arm) != "CompoundStmt") || CVariableReferences(c, c.declaration, id) != count { return false }
+
+    CIndent(c)
+    CPut(c, "if ")
+    CExpr(c, initializer)
+    CPut(c, " == {\n")
+    c.depth += 1
+    arm = first
+    while CNodeKind(c, arm) == "IfStmt" && c.diagnostic.code == "" {
+        CIndent(c)
+        CPut(c, "case ")
+        CExpr(c, CChild(c, CTransparent(c, CChild(c, arm)), 1))
+        CPut(c, ";\n")
+        CStatementBody(c, CChild(c, arm, 1), context)
+        arm = CChild(c, arm, 2)
+    }
+    if arm >= 0 && c.diagnostic.code == "" {
+        CLine(c, "case;")
+        CStatementBody(c, arm, context)
+    }
+    c.depth -= 1
+    CLine(c, "}")
+    return true
+}
+
 CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *CLoop) {
     child := first
     while child >= 0 && child != stop && c.diagnostic.code == "" {
         next := CNext(c, child)
+        if next >= 0 && next != stop && CNodeKind(c, next) == "LabelStmt" && CGeneratedRange(c, child, loop_context, next) {
+            child = CNext(c, next)
+            continue
+        }
         returned: s32 = -1
         if c.array_return_type != "" && next != stop && CNodeKind(c, next) == "ReturnStmt" && CChild(c, next) < 0 {
             returned = CArrayReturnValue(c, child, c.array_return_parameter, c.array_return_type)
@@ -785,7 +866,7 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
             CExpr(c, returned)
             CPut(c, "\n")
             child = next
-        } else if next != stop && CStagedStore(c, child, next) { child = next }
+        } else if next != stop && (CGeneratedCaseChain(c, child, next, loop_context) || CStagedStore(c, child, next)) { child = next }
         else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
         else { child = next }
         child = CNext(c, child)
@@ -797,11 +878,12 @@ CJumpName :: (c: *CTranslation, label: s32) {
     CPut(c, CField(c, label, "name"))
 }
 
-CJumpReferences :: (c: *CTranslation, node: s32, target: string) -> bool {
+CJumpReferences :: (c: *CTranslation, node: s32, target: string, skip: s32 = -1) -> bool {
+    if node == skip { return false }
     if CNodeKind(c, node) == "GotoStmt" && CField(c, node, "targetLabelDeclId") == target { return true }
     child := CChild(c, node)
     while child >= 0 {
-        if CJumpReferences(c, child, target) { return true }
+        if CJumpReferences(c, child, target, skip) { return true }
         child = CNext(c, child)
     }
     return false
@@ -818,8 +900,13 @@ CJumpHasDeclaration :: (c: *CTranslation, node: s32) -> bool {
 }
 
 CBackwardRegion :: (c: *CTranslation, first: s32, loop_context: *CLoop) -> bool {
+    previous: s32 = -1
     label := first
-    while label >= 0 && CNodeKind(c, label) != "LabelStmt" { label = CNext(c, label) }
+    while label >= 0 {
+        if CNodeKind(c, label) == "LabelStmt" && CReadGeneratedRange(c, previous, label).local < 0 { break }
+        previous = label
+        label = CNext(c, label)
+    }
     if label < 0 { return false }
     target := CField(c, label, "declId")
     if !CJumpReferences(c, c.declaration, target) {
@@ -874,8 +961,14 @@ CStatementBody :: (c: *CTranslation, node: s32, loop_context: *CLoop, skip: s32 
     if CNodeKind(c, node) == "CompoundStmt" {
         first := CChild(c, node)
         for 1..skip { first = CNext(c, first) }
-        last := CStatementLast(c, first)
-        if CNodeKind(c, last) == "LabelStmt" && CNodeKind(c, CChild(c, last)) == "NullStmt" {
+        previous: s32 = -1
+        last := first
+        while CNext(c, last) >= 0 {
+            previous = last
+            last = CNext(c, last)
+        }
+        if CNodeKind(c, last) == "LabelStmt" && CNodeKind(c, CChild(c, last)) == "NullStmt" &&
+            CReadGeneratedRange(c, previous, last).local < 0 {
             CIndent(c)
             CPut(c, "for ")
             CJumpName(c, last)
@@ -1337,27 +1430,66 @@ CChangesIndex :: (c: *CTranslation, node: s32, id: string) -> bool {
     return false
 }
 
-CGeneratedRange :: (c: *CTranslation, node: s32, outer: *CLoop) -> bool {
-    if !c.generated { return false }
+CGeneratedRangeShape :: struct {
+    local: s32
+    body: s32
+    begin: s64
+    end: s64
+    break_id: string
+    continue_id: string
+}
+
+CReadGeneratedRange :: (c: *CTranslation, node: s32, exit: s32 = -1) -> CGeneratedRangeShape {
+    missing: CGeneratedRangeShape = .{local = -1}
+    if !c.generated || CNodeKind(c, node) != "ForStmt" { return missing }
     decl := CChild(c, node)
     local := CChild(c, decl)
     if CNodeKind(c, decl) != "DeclStmt" || CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 ||
-        CField(c, local, "storageClass") != "" || CType(c, CTypeName(c, local)) != "s64" { return false }
+        CField(c, local, "storageClass") != "" || CType(c, CTypeName(c, local)) != "s64" { return missing }
     condition := CChild(c, node, 2)
     post := CChild(c, node, 3)
     body := CChild(c, node, 4)
     id := CField(c, local, "id")
     if id == "" || CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<=" ||
         CReferenceId(c, CChild(c, condition)) != id || CNodeKind(c, post) != "UnaryOperator" || CField(c, post, "opcode") != "++" ||
-        CReferenceId(c, CChild(c, post)) != id || CNodeKind(c, body) != "CompoundStmt" { return false }
+        CReferenceId(c, CChild(c, post)) != id || CNodeKind(c, body) != "CompoundStmt" { return missing }
     begin, valid_begin := CIntegerValue(c, CChild(c, local))
     end, valid_end := CIntegerValue(c, CChild(c, condition, 1))
-    if !valid_begin || !valid_end || end == 9223372036854775807 || CChangesIndex(c, body, id) { return false }
-    for exposed: c.address_taken { if exposed == id { return false } }
+    if !valid_begin || !valid_end || end == 9223372036854775807 || CChangesIndex(c, body, id) { return missing }
+    for exposed: c.address_taken { if exposed == id { return missing } }
+    shape: CGeneratedRangeShape = .{local = local, body = body, begin = begin, end = end}
+    if exit >= 0 {
+        // A named range has a nested body followed by its continue marker. The exit marker is a sibling.
+        exit_prefix := "zir_loop_break_"
+        step_prefix := "zir_loop_continue_"
+        exit_name := CField(c, exit, "name")
+        shape.body = CChild(c, body)
+        step := CNext(c, shape.body)
+        step_name := CField(c, step, "name")
+        if CNodeKind(c, shape.body) != "CompoundStmt" || CNext(c, step) >= 0 ||
+            CNodeKind(c, exit) != "LabelStmt" || CNodeKind(c, CChild(c, exit)) != "NullStmt" ||
+            CNodeKind(c, step) != "LabelStmt" || CNodeKind(c, CChild(c, step)) != "NullStmt" ||
+            !TextHasPrefix(exit_name, exit_prefix) || !TextHasPrefix(step_name, step_prefix) ||
+            exit_name[exit_prefix.count:] != step_name[step_prefix.count:] { return missing }
+        serial, numbered := TextInteger(exit_name[exit_prefix.count:])
+        if !numbered || serial < 0 { return missing }
+        shape.break_id = CField(c, exit, "declId")
+        shape.continue_id = CField(c, step, "declId")
+        if shape.break_id == "" || shape.continue_id == "" || CJumpReferences(c, c.declaration, shape.break_id, node) ||
+            CJumpReferences(c, c.declaration, shape.continue_id, node) { return missing }
+    }
+    return shape
+}
+
+CGeneratedRange :: (c: *CTranslation, node: s32, outer: *CLoop, exit: s32 = -1) -> bool {
+    shape := CReadGeneratedRange(c, node, exit)
+    if shape.local < 0 { return false }
+    name := CRegisterLocal(c, shape.local)
+    current: CLoop = .{parent = outer, post = -1, range_name = ifx exit >= 0 then name else "",
+        range_break = shape.break_id, range_continue = shape.continue_id}
     CIndent(c)
-    BuilderPrint(*c.output, "for %: %..% {\n", CRegisterLocal(c, local), begin, end)
-    current: CLoop = .{parent = outer, post = -1}
-    CStatementBody(c, body, *current)
+    BuilderPrint(*c.output, "for %: %..% {\n", name, shape.begin, shape.end)
+    CStatementBody(c, shape.body, *current)
     CLine(c, "}")
     return true
 }
@@ -1832,6 +1964,13 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         target := CField(c, node, "targetLabelDeclId")
         context := loop_context
         while context != null {
+            if target != "" && (target == context.range_break || target == context.range_continue) {
+                CIndent(c)
+                CPut(c, ifx target == context.range_break then "break " else "continue ")
+                CPut(c, context.range_name)
+                CPut(c, "\n")
+                return
+            }
             if target != "" && context.label != 0 && CField(c, context.label, "declId") == target { break }
             if target != "" && context.switch_node != 0 {
                 for label: context.switch_labels {
@@ -1869,10 +2008,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
         }
         if context != null && context.switch_arm { CUnsupported(c, node, "c2zi.switch.early-break"); return }
         if crossed {
-            if context == null || context.loop_node == 0 { CUnsupported(c, node, "c2zi.break.crosses-goto-region"); return }
+            if context == null || (context.loop_node == 0 && context.range_name == "") { CUnsupported(c, node, "c2zi.break.crosses-goto-region"); return }
             CIndent(c)
             CPut(c, "break ")
-            CControlName(c, "c2zi_loop", context.loop_node)
+            if context.range_name != "" { CPut(c, context.range_name) }
+            else { CControlName(c, "c2zi_loop", context.loop_node) }
             CPut(c, "\n")
         } else { CLine(c, "break") }
     }
@@ -1883,11 +2023,12 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             if context.label != 0 { crossed = true }
             context = context.parent
         }
-        if crossed && (context == null || context.loop_node == 0) { CUnsupported(c, node, "c2zi.continue.crosses-goto-region"); return }
+        if crossed && (context == null || (context.loop_node == 0 && context.range_name == "")) { CUnsupported(c, node, "c2zi.continue.crosses-goto-region"); return }
         if context != null && CNodeKind(c, context.post) != "" { CStatement(c, context.post, context.parent) }
         CIndent(c)
         CPut(c, "continue")
-        if context != null && context.loop_node != 0 { CPut(c, " "); CControlName(c, "c2zi_loop", context.loop_node) }
+        if crossed && context.range_name != "" { CPut(c, " "); CPut(c, context.range_name) }
+        else if context != null && context.loop_node != 0 { CPut(c, " "); CControlName(c, "c2zi_loop", context.loop_node) }
         CPut(c, "\n")
     } else if kind == "NullStmt" { return }
     else if CPrint(c, node) || CAssignment(c, node) { return }

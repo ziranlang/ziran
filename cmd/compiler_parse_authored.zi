@@ -510,6 +510,18 @@ ParseProcedureType :: (module: *IR.ZirModule, function_id: s32, expressions: *IR
     return index
 }
 
+ParseSourceResults :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan, depth: s32) -> s32 {
+    if AuthoredTop(text, ",") < 0 || depth > 128 {
+        return ParseSourceType(module, function_id, expressions, text, span, depth)
+    }
+    source := Ensure(module)
+    index := AuthoredTypeNode(source, .RESULTS, "", span, function_id)
+    parameters := ParseSourceParameters(module, function_id, expressions, text, span, true, depth + 1)
+    source.types[index].parameters = parameters
+    return index
+}
+
 ParseSourceParameters :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
     text: string, span: IR.ZirSourceSpan, unnamed: bool, depth: s32) -> s32 {
     source := Ensure(module)
@@ -608,7 +620,7 @@ ParseFunctionSignature :: (module: *IR.ZirModule, function_id: s32, header: stri
         }
         result = AuthoredWithoutSemicolon(tail[0:end])
     }
-    result_type := ParseSourceType(module, function_id, body, result, span, 0)
+    result_type := ParseSourceResults(module, function_id, body, result, span, 0)
     source.functions[function_id - 1].result_type = result_type
     source.functions[function_id - 1].signature_closed = 1
 }

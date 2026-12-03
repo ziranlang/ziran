@@ -1,0 +1,320 @@
+// Loaded by compiler_authored_expression. Bindings belong to one call and
+// one guard alternative. The authored signature and its binders stay intact.
+#scope_export
+GenericCallBinder :: (graph: *Graph, type: s32, owner: ProcedureIdentity) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Binder { return shape.instance == owner.instance && shape.function == owner.function }
+    for child: 0..shape.count - 1 {
+        if GenericCallBinder(graph, Types.Child(*graph.types, type, child), owner) { return true }
+    }
+    return false
+}
+
+GenericCallInference :: struct { binders: Vec(s32) }
+GenericCallBinders :: (graph: *Graph, inference: *GenericCallInference, type: s32, owner: ProcedureIdentity) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Binder && shape.instance == owner.instance && shape.function == owner.function {
+        for known: inference.binders[:] { if known == type { return true } }
+        return VecPush(inference.binders, type)
+    }
+    for child: 0..shape.count - 1 {
+        if !GenericCallBinders(graph, inference, Types.Child(*graph.types, type, child), owner) { return false }
+    }
+    return true
+}
+
+GenericCallSlot :: (binders: []s32, type: s32) -> s64 {
+    for binder, slot: binders { if binder == type { return slot } }
+    return -1
+}
+
+GenericCallScopedType :: (graph: *Graph, site: Site, type: s32) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Binder {
+        if site.instance != shape.instance { return false }
+        function := site.function
+        source := Source(graph, site.instance)
+        while function > 0 {
+            if function == shape.function { return true }
+            function = source.functions[function - 1].parent_function
+        }
+        return false
+    }
+    if Abstract(graph, type) { return false }
+    for child: 0..shape.count - 1 {
+        if !GenericCallScopedType(graph, site, Types.Child(*graph.types, type, child)) { return false }
+    }
+    return true
+}
+
+GenericCallFit :: enum s32 { Exact; Deferred; Mismatch }
+GenericCallMatch :: (graph: *Graph, site: Site, binders: []s32, bindings: []s32,
+    wanted: s32, found: s32) -> GenericCallFit {
+    slot := GenericCallSlot(binders, wanted)
+    if slot >= 0 {
+        if !GenericCallScopedType(graph, site, found) { return .Deferred }
+        if bindings[slot] < 0 { bindings[slot] = found; return .Exact }
+        // A replacement is already expressed in the caller's scope. Even for
+        // a recursive call it must never be matched as a callee-side pattern.
+        none: []s32
+        return GenericCallMatch(graph, site, none, none, bindings[slot], found)
+    }
+    a := graph.types.nodes[wanted]; b := graph.types.nodes[found]
+    if Abstract(graph, wanted) || Abstract(graph, found) {
+        return ifx wanted == found && a.kind == .Binder && GenericCallScopedType(graph, site, wanted) then .Exact else .Deferred
+    }
+    if a.kind != b.kind || a.instance != b.instance || a.function != b.function || a.identity != b.identity ||
+        a.count != b.count || a.procedure_flags != b.procedure_flags { return .Mismatch }
+    fit: GenericCallFit = .Exact
+    if a.value != b.value {
+        if a.kind != .Array { return .Mismatch }
+        x := graph.terms.nodes[a.value]; y := graph.terms.nodes[b.value]
+        if x.kind == .Integer && y.kind == .Integer {
+            if x.integer != y.integer || x.negative != y.negative { return .Mismatch }
+        } else { fit = .Deferred }
+    }
+    for child: 0..a.count - 1 {
+        match := GenericCallMatch(graph, site, binders, bindings,
+            Types.Child(*graph.types, wanted, child), Types.Child(*graph.types, found, child))
+        if match == .Mismatch { return .Mismatch }
+        if match == .Deferred { fit = .Deferred }
+    }
+    return fit
+}
+
+GenericCallDependentTerm :: (graph: *Graph, owner: ProcedureIdentity, term: s32) -> bool {
+    value := graph.terms.nodes[term]
+    if GenericCallBinder(graph, value.type, owner) { return true }
+    if (value.kind == .TypeValue || value.kind == .SizeOf || value.kind == .TypeInfo) &&
+        GenericCallBinder(graph, value.identity, owner) { return true }
+    for at: value.first..value.first + value.count - 1 {
+        if GenericCallDependentTerm(graph, owner, graph.terms.edges[at]) { return true }
+    }
+    return false
+}
+
+GenericCallSubstitute :: (graph: *Graph, site: Site, owner: ProcedureIdentity, binders: []s32,
+    bindings: []s32, type: s32, span: IR.ZirSourceSpan) -> s32 {
+    slot := GenericCallSlot(binders, type)
+    if slot >= 0 { return bindings[slot] }
+    shape := graph.types.nodes[type]
+    if Abstract(graph, type) { return ifx GenericCallScopedType(graph, site, type) then type else -1 }
+    if (shape.kind == .Array || shape.kind == .ValueArgument) && GenericCallDependentTerm(graph, owner, shape.value) { return -1 }
+    if shape.count == 0 { return type }
+    children: Vec(s32)
+    defer VecFree(children)
+    changed := false
+    for ordinal: 0..shape.count - 1 {
+        child := Types.Child(*graph.types, type, ordinal)
+        replacement := GenericCallSubstitute(graph, site, owner, binders, bindings, child, span)
+        if replacement < 0 { return -1 }
+        if !VecPush(children, replacement) {
+            unused Fail(graph, span, "cannot substitute source call types")
+            return -1
+        }
+        changed = changed || child != replacement
+    }
+    if !changed { return type }
+    // Constant arguments retain the term's original checked type.
+    if shape.kind == .ValueArgument { return -1 }
+    return Types.Add(*graph.types, shape.kind, children[:], instance = shape.instance, function = shape.function,
+        identity = shape.identity, value = shape.value, procedure_flags = shape.procedure_flags)
+}
+
+CallArgument :: struct {
+    parameter: s32
+    type_root: s32
+    expression: s32
+    site: Site
+    span: IR.ZirSourceSpan
+    first: s64
+    end: s64
+}
+
+CallArguments :: struct { items: Vec(CallArgument) }
+MapCallArguments :: (graph: *Graph, arguments: *CallArguments, site: Site,
+    node: IR.ZirExpr, owner: ProcedureIdentity, count: s32) -> bool {
+    source: *IR.ZirAuthoredSource
+    declaration: s32 = -1
+    if owner.function > 0 {
+        source = Source(graph, owner.instance)
+        declaration = source.functions[owner.function - 1].parameters
+    }
+    syntax := Expressions(graph, site)
+    used: Vec(s32)
+    defer VecFree(used)
+    if !VecResize(used, cast(s64)count) { return Fail(graph, node.span, "cannot record source call arguments") }
+    argument := node.first_child; position: s32 = 0; visits: s32 = 0
+    while argument >= 0 {
+        if argument >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source call argument list") }
+        expression := syntax.exprs[argument]
+        parameter := CallParameter(graph, source, declaration, IR.CText(expression.argument_name), used[:], *position, expression.span)
+        if parameter == -2 { return false }
+        if parameter < 0 || parameter >= count || used[parameter] != 0 {
+            return Fail(graph, expression.span, "unknown, duplicate or excess source call argument")
+        }
+        used[parameter] = cast(s32)arguments.items.count + 1
+        if !VecPush(arguments.items, CallArgument.{parameter = parameter, expression = argument, site = site, span = expression.span, first = -1}) {
+            return Fail(graph, expression.span, "cannot record source call argument")
+        }
+        argument = expression.next_sibling; visits += 1
+    }
+    at := declaration
+    for parameter: 0..count - 1 {
+        if source != null && (at < 0 || at >= source.parameter_count) { return Fail(graph, node.span, "source call parameter identity is missing") }
+        if used[parameter] == 0 {
+            if source == null || source.parameters[at].default_root < 0 { return Fail(graph, node.span, "source call is missing a required argument") }
+            declared := source.parameters[at]
+            active := Site.{instance = owner.instance, function = owner.function, owner = declared.expression_function,
+                statement = -1, depth = -1, guard = site.guard, module_scope = true,
+                caller_instance = site.instance + 1, caller_span = node.span}
+            if !VecPush(arguments.items, CallArgument.{parameter = parameter, expression = declared.default_root,
+                site = active, span = node.span, first = -1, type_root = declared.type_root}) { return Fail(graph, node.span, "cannot record source call default") }
+        } else if source != null {
+            arguments.items[used[parameter] - 1].type_root = source.parameters[at].type_root
+        }
+        if source != null { at = source.parameters[at].next }
+    }
+    return true
+}
+
+GenericCallContextual :: (syntax: *IR.ZirFunction, index: s32, depth: s32 = 0) -> bool {
+    if syntax == null || index < 0 || index >= syntax.expr_count || depth >= syntax.expr_count { return false }
+    node := syntax.exprs[index]
+    if node.kind == .CONDITIONAL {
+        return GenericCallContextual(syntax, node.right, depth + 1) || GenericCallContextual(syntax, node.third, depth + 1)
+    }
+    return node.kind == .COMPOUND && node.authored_type < 0 || ImplicitEnumRoot(syntax, index)
+}
+
+GenericCallNumericLiteral :: (graph: *Graph, type: s32) -> bool {
+    builtin := Builtin(graph, type)
+    return builtin == cast(s32)Types.Builtin.IntegerLiteral || builtin == cast(s32)Types.Builtin.RealLiteral
+}
+
+GenericCallPending :: (graph: *Graph, result: *Result, site: Site, index: s32, span: IR.ZirSourceSpan) -> bool {
+    result.pending = true
+    return Oblige(graph, .Constraint, site, index, span)
+}
+
+GenericCallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
+    index: s32, callee: Bound, owner: ProcedureIdentity, signature_type: s32, expected: s32,
+    arguments: []CallArgument) -> bool {
+    active := site; active.guard = callee.guard
+    source := Source(graph, owner.instance)
+    function := source.functions[owner.function - 1]
+    // Foreign procedures have no authored generic body to instantiate.
+    if function.syntax.is_extern != 0 || IR.CText(function.foreign_library) != "" {
+        return GenericCallPending(graph, result, active, index, node.span)
+    }
+    signature := graph.types.nodes[signature_type]
+    inference: GenericCallInference
+    seen: Vec(Bound)
+    states: Products
+    defer VecFree(inference.binders); defer VecFree(seen); defer DisposeProducts(*states)
+    if !GenericCallBinders(graph, *inference, signature_type, owner) || !VecResize(states.children, inference.binders.count) ||
+        !VecPush(states.items, Product.{callee.guard, 0, cast(s32)inference.binders.count}) {
+        return Fail(graph, node.span, "cannot begin source generic call inference")
+    }
+    for slot: 0..inference.binders.count - 1 { states.children[slot] = -1 }
+    for argument, ordinal: arguments {
+        wanted := Types.Child(*graph.types, signature_type, argument.parameter)
+        // A plain T parameter uses the inferred type and ordinary conversions.
+        // Constructor patterns can infer from their invariant type arguments.
+        if source.types[argument.type_root].kind == .NAME || !GenericCallBinder(graph, wanted, owner) ||
+            GenericCallContextual(Expressions(graph, argument.site), argument.expression) { continue }
+        values: Result
+        defer DisposeResult(*values)
+        if !Visit(graph, *values, argument.site, argument.expression) { return false }
+        if values.pending { result.pending = true; return true }
+        if !RequireUnique(graph, *values, argument.span) { return false }
+        arguments[ordinal].first = seen.count
+        next: Products
+        defer DisposeProducts(*next)
+        for value: values.values[:] {
+            if !VecPush(seen, value) { return Fail(graph, argument.span, "cannot retain source generic call argument") }
+            if value.category == .Module || value.category == .Type {
+                return Fail(graph, argument.span, "source call argument requires a value")
+            }
+            for state: states.items[:] {
+                guard := Decisions.All(*graph.environment.boolean, state.guard, value.guard)
+                if guard == 0 { continue }
+                first := next.children.count
+                for binding: states.children[state.first:state.first + state.count] {
+                    if !VecPush(next.children, binding) { return Fail(graph, argument.span, "cannot retain source call bindings") }
+                }
+                actual := Builtin(graph, value.type)
+                if !GenericCallNumericLiteral(graph, value.type) && actual != cast(s32)Types.Builtin.Null && actual != cast(s32)Types.Builtin.Zero {
+                    use := active; use.guard = guard
+                    fit := GenericCallMatch(graph, use, inference.binders[:], next.children[first:], wanted, value.type)
+                    if fit == .Mismatch { return Fail(graph, argument.span, "incompatible source generic call argument types") }
+                    if fit == .Deferred {
+                        return Constrain(graph, .Assignable, use, wanted, value.type, index, argument.span) &&
+                            GenericCallPending(graph, result, use, index, node.span)
+                    }
+                }
+                if !VecPush(next.items, Product.{guard, first, state.count}) {
+                    return Fail(graph, argument.span, "cannot retain source generic call alternative")
+                }
+            }
+        }
+        arguments[ordinal].end = seen.count
+        VecSwap(states.items, next.items); VecSwap(states.children, next.children)
+    }
+    tuple := Types.Child(*graph.types, signature_type, signature.value)
+    result_count := graph.types.nodes[tuple].count
+    for state: states.items[:] {
+        active.guard = state.guard
+        bindings := states.children[state.first:state.first + state.count]
+        if result_count == 1 && expected >= 0 && Numeric(graph, expected) && !GenericCallNumericLiteral(graph, expected) {
+            single := Types.Child(*graph.types, tuple, 0)
+            slot := GenericCallSlot(inference.binders[:], single)
+            if slot >= 0 && bindings[slot] < 0 {
+                for argument: arguments {
+                    if argument.first < 0 || Types.Child(*graph.types, signature_type, argument.parameter) != single { continue }
+                    for value: seen[argument.first:argument.end] {
+                        if GenericCallNumericLiteral(graph, value.type) && !Decisions.Disjoint(*graph.environment.boolean, state.guard, value.guard) {
+                            bindings[slot] = expected
+                        }
+                    }
+                }
+            }
+        }
+        for binding: bindings {
+            if binding < 0 { return Fail(graph, node.span, "cannot infer source generic call type without a concrete argument") }
+        }
+        for argument: arguments {
+            wanted := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, Types.Child(*graph.types, signature_type, argument.parameter), node.span)
+            if wanted < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
+            use := argument.site; use.guard = state.guard
+            checked: Result
+            defer DisposeResult(*checked)
+            values: []Bound
+            if argument.first >= 0 { values = seen[argument.first:argument.end] }
+            else {
+                if !Visit(graph, *checked, use, argument.expression, wanted) { return false }
+                if checked.pending { result.pending = true; return true }
+                if !RequireUnique(graph, *checked, argument.span) { return false }
+                values = checked.values[:]
+            }
+            for value: values {
+                use.guard = Decisions.All(*graph.environment.boolean, state.guard, value.guard)
+                if use.guard == 0 { continue }
+                value.guard = use.guard
+                if value.category == .Module || value.category == .Type { return Fail(graph, argument.span, "source call argument requires a value") }
+                none: []s32
+                if value.category == .Value && GenericCallMatch(graph, active, none, none, wanted, value.type) == .Exact { continue }
+                converted: Bound
+                if !Coerce(graph, *converted, use, value, wanted, argument.span, argument.expression) { return false }
+            }
+        }
+        specialized := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, tuple, node.span)
+        if specialized < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
+        type := ifx result_count == 0 then Types.Scalar(*graph.types, .Void) else ifx result_count == 1 then Types.Child(*graph.types, specialized, 0) else specialized
+        if !Value(graph, result, state.guard, type, -1, node.span) { return false }
+    }
+    // Captures and discarded results use the declaration and its original
+    // quantified signature. Specialized value types are recorded by Visit.
+    return VecPush(graph.calls, CallTarget.{site, index, callee}) ||
+        Fail(graph, node.span, "cannot record source call target")
+}

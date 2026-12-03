@@ -65,6 +65,9 @@ executable body. Stable statement identities link authored nodes to checked
 expressions, including the initializer that evaluates a return before cleanup.
 TypeScript source export restores lexical `try/finally` registration and LIFO
 cleanup without replaying source text or recognizing duplicated cleanup code.
+Checked match lowering mirrors its generated headers around those retained arm
+bodies. Their identities preserve per-arm cleanup and `#through` sequencing in
+TypeScript source export, including nested matches.
 
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See

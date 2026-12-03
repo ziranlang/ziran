@@ -1147,12 +1147,17 @@ if_case_opens_block :: (kind: IR.ZirStmtKind) -> s32 {
 }
 
 #scope_file
-if_case_generated :: (statement: *IR.ZirStmt, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) {
+if_case_generated :: (statement: *IR.ZirStmt, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan, source: *IR.ZirStmt, part: s32) {
     StmtReset(statement)
     (statement).kind = kind
     (statement).text = KeepText(text)
     (statement).expr_root = CheckSet7(*((statement).lhs_root), (-1))
     (statement).span = span
+    if source.authored_id != 0 {
+        statement.authored_id = source.authored_id
+        statement.authored_part = part
+        statement.authored_step = source.authored_step
+    }
 }
 
 #scope_export
@@ -1161,6 +1166,106 @@ if_case_error :: (c: *Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8
     CheckPost0(*((c).errors))
     (c).failed = 1
     Diagnostic(span, CheckCString("check.if_case"), CheckCString("%s%s%s"), message, (ifx ((detail != null) && ((detail)[0] != 0)) then CheckCString(": ") else CheckCString("")), (ifx (detail != null) then detail else CheckCString("")))
+}
+
+// Mirror the checker's generated headers around the original arm bodies. The
+// retained body keeps defer registration points; its generated nodes refer to
+// the same checked operations as the executable body, including their names.
+#scope_file
+if_case_authored_part :: (output: *IR.ZirStmt, begin: s32, end: s32, origin: s32, part: s32, authored: *IR.ZirStmt, next: *s32) -> bool {
+    for index: begin..end - 1 {
+        statement := *output[index]
+        if statement.authored_id != origin || statement.authored_part != part { continue }
+        authored[next[0]] = statement[0]
+        authored[next[0]].expr_root = -1
+        authored[next[0]].lhs_root = -1
+        authored[next[0]].declared_type_root = -1
+        next[0] += 1
+        return true
+    }
+    return false
+}
+
+#scope_file
+if_case_retain_lowering :: (c: *Checker, index: s32, cases: *s32, count: s32, through: *u8, output: *IR.ZirStmt, end: s32) -> bool {
+    fn := c.fn
+    if fn.authored_count == 0 { return true }
+    origin := fn.stmts[index].authored_id
+    first: s32 = -1
+    for position: 0..fn.authored_count - 1 {
+        node := *fn.authored_stmts[position]
+        if node.authored_id == origin && node.kind == .IF_CASE { first = position; break }
+    }
+    // Cleanup can contain several executable copies of one source match. Only
+    // the first copy replaces the retained match; every copy gets stable parts.
+    if first < 0 { return true }
+    last: s32 = -1
+    depth: s32 = 1
+    for position: first + 1..fn.authored_count - 1 {
+        node := *fn.authored_stmts[position]
+        if node.kind == .BLOCK_CLOSE {
+            depth -= 1
+            if depth == 0 { last = position; break }
+        } else if if_case_opens_block(node.kind) != 0 || node.kind == .DEFER && node.cleanup_kind == .UNKNOWN {
+            depth += 1
+        }
+    }
+    if last < 0 {
+        if_case_error(c, fn.stmts[index].span, CheckCString("unterminated retained if-case"), CheckCString(""))
+        return false
+    }
+    arms := cast(*s32)CompilerCalloc(cast(usize)(count + 1), size_of(s32))
+    defer CompilerFree(cast(*void)arms)
+    capacity := fn.authored_count + end - index
+    authored := cast(*IR.ZirStmt)CompilerCalloc(cast(usize)capacity, size_of(IR.ZirStmt))
+    if arms == null || authored == null {
+        CompilerFree(cast(*void)authored)
+        if_case_error(c, fn.stmts[index].span, CheckCString("out of memory retaining if-case"), CheckCString(""))
+        return false
+    }
+    next: s32 = 0
+    valid := true
+    cursor := first + 1
+    for arm: 0..count - 1 {
+        wanted := fn.stmts[cases[arm]].authored_id
+        arms[arm] = -1
+        while cursor < last {
+            node := *fn.authored_stmts[cursor]
+            if node.authored_id == wanted && node.kind == .CASE { arms[arm] = cursor; cursor += 1; break }
+            cursor += 1
+        }
+        if arms[arm] < 0 { valid = false; break }
+    }
+    arms[count] = last
+    if valid {
+        for position: 0..first - 1 { authored[next] = fn.authored_stmts[position]; next += 1 }
+        valid = if_case_authored_part(output, index, end, origin, 0, authored, *next)
+        for part: cast(s32)1..2 { if_case_authored_part(output, index, end, origin, part, authored, *next) }
+        for arm: 0..count - 1 {
+            wanted := fn.stmts[cases[arm]].authored_id
+            valid = if_case_authored_part(output, index, end, wanted, 0, authored, *next) && valid
+            if_case_authored_part(output, index, end, wanted, 1, authored, *next)
+            body_end := arms[arm + 1]
+            if through[arm] != 0 {
+                body_end -= 1
+                if body_end <= arms[arm] || fn.authored_stmts[body_end].kind != .CASE_THROUGH { valid = false }
+            }
+            for position: arms[arm] + 1..body_end - 1 { authored[next] = fn.authored_stmts[position]; next += 1 }
+            if_case_authored_part(output, index, end, wanted, 2, authored, *next)
+            valid = if_case_authored_part(output, index, end, wanted, 3, authored, *next) && valid
+        }
+        for part: cast(s32)3..6 { if_case_authored_part(output, index, end, origin, part, authored, *next) }
+        for position: last + 1..fn.authored_count - 1 { authored[next] = fn.authored_stmts[position]; next += 1 }
+    }
+    if !valid {
+        CompilerFree(cast(*void)authored)
+        if_case_error(c, fn.stmts[index].span, CheckCString("retained if-case does not match checked arms"), CheckCString(""))
+        return false
+    }
+    CompilerFree(cast(*void)fn.authored_stmts)
+    fn.authored_stmts = authored
+    fn.authored_count = next
+    return true
 }
 
 #scope_file
@@ -1521,25 +1626,26 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
             if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                 break goto_too_long
             }
-            if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span)
+            if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span, head, 0)
             if (has_through != 0) {
                 length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s: bool = false"), cast(*u8)(*((active_storage_1[0]).items)))
                 if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                     break goto_too_long
                 }
-                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span)
+                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span, head, 1)
                 if ((default_arm >= 0) || (complete != 0)) {
                     length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s: bool = false"), cast(*u8)(*((matched_name_storage_2[0]).items)))
                     if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                         break goto_too_long
                     }
-                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span)
+                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), (head).span, head, 2)
                 }
             }
             {
                 arm: s32 = 0
                 while check_loop_168 := (arm < count) {
                     span: IR.ZirSourceSpan = (((fn).stmts)[(cases)[arm]]).span
+                    arm_source := *fn.stmts[cases[arm]]
                     if !(scalar_case_label(cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)((cases)[arm]) * size_of(IR.ZirStmt)), cast(*u8)(*(((buffers).label).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != 0) {
                         break goto_done
                     }
@@ -1571,13 +1677,13 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                         length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(CheckArray4096_u8), CheckCString("{"))
                         arm_kind = .BLOCK_OPEN
                     }
-                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), arm_kind, cast(*u8)(*(((buffers).line).items)), span)
+                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), arm_kind, cast(*u8)(*(((buffers).line).items)), span, arm_source, 0)
                     if ((has_through != 0) && ((default_arm >= 0) || (complete != 0))) {
                         length = snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s = true"), cast(*u8)(*((matched_name_storage_2[0]).items)))
                         if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                             break goto_too_long
                         }
-                        if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(4), cast(*u8)(*(((buffers).line).items)), span)
+                        if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(4), cast(*u8)(*(((buffers).line).items)), span, arm_source, 1)
                     }
                     arm_end: s32 = (ifx ((arm + 1) < count) then (cases)[(arm + 1)] else close)
                     {
@@ -1594,9 +1700,9 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                         if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                             break goto_too_long
                         }
-                        if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(4), cast(*u8)(*(((buffers).line).items)), span)
+                        if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(4), cast(*u8)(*(((buffers).line).items)), span, arm_source, 2)
                     }
-                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(2), CheckCString("}"), span)
+                    if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(2), CheckCString("}"), span, arm_source, 3)
                     CheckPost0(*(arm))
                 }
             }
@@ -1605,13 +1711,14 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                 if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray4096_u8))) {
                     break goto_too_long
                 }
-                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(6), cast(*u8)(*(((buffers).line).items)), (head).span)
-                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(15), CheckCString("unreachable"), (head).span)
-                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(2), CheckCString("}"), (head).span)
+                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(6), cast(*u8)(*(((buffers).line).items)), (head).span, head, 3)
+                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(15), CheckCString("unreachable"), (head).span, head, 4)
+                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(2), CheckCString("}"), (head).span, head, 5)
             }
             if (all_return != 0) {
-                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(15), CheckCString("unreachable"), (head).span)
+                if_case_generated(cast(*IR.ZirStmt)(cast(usize)(output) + cast(usize)(CheckPost0(*(next))) * size_of(IR.ZirStmt)), cast(IR.ZirStmtKind)(15), CheckCString("unreachable"), (head).span, head, 6)
             }
+            match_end := next
             {
                 i: s32 = (close + 1)
                 while check_loop_170 := (i < (fn).stmt_count) {
@@ -1623,6 +1730,7 @@ lower_if_case_with_buffers :: (c: *Checker, index: s32, checked_type: *u8, buffe
                 if_case_error(c, (head).span, CheckCString("internal if-case lowering overflow"), CheckCString(""))
                 break goto_done
             }
+            if !if_case_retain_lowering(c, index, cases, count, through, output, match_end) { break goto_done }
             CompilerFree(cast(*void)((fn).stmts))
             (fn).stmts = output
             (fn).stmt_count = CheckSet7(*((fn).stmt_cap), next)

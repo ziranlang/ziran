@@ -27,6 +27,8 @@ uint64_t private_parse_strip_using_parameters(uint8_t* args, size_t capacity, Zi
 int32_t private_parse_lower_procedure_name_expression(uint8_t* part, size_t capacity, ZirFunction* function);
 void private_parse_add_default_helpers(ZirProgram* program, ZirModule* module, uint8_t* source_path, uint8_t* root, ZirCompileImportResolver resolver, void* resolver_context);
 int32_t private_parse_parse_import_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package);
+int32_t private_parse_parse_authored_import(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t arm);
+int32_t private_parse_publish_authored_import(ZirModule* module, int32_t index, int32_t scope_public, int32_t scope_file, int32_t scope_package);
 int32_t ModuleParametersBind(ZirModule* module, uint8_t* parameters, ZirSourceSpan site, uint8_t** values, int32_t report);
 int32_t SavedParametersValid(ZirModule* module);
 int32_t private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts);

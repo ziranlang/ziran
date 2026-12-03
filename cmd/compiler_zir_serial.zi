@@ -2766,3 +2766,491 @@ FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
 StatementHasAssembly :: (statement: *IR.ZirStmt) -> s32 {
     return cast(s32)(((cast(s32)((statement).kind) == cast(s32)(1)) && (((statement).names).assembly_text != null)) && ((((statement).names).assembly_text)[0] != 0))
 }
+
+// Authored syntax persistence, independent of the selected executable graph.
+// This schema stores AST links and kept spellings directly; it never replays source.
+#scope_file
+
+SerialAuthoredComplete :: (module: *IR.ZirModule) -> s32 #foreign compiler "AuthoredSourceRequireComplete";
+
+describe_authored_guard_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirGuard)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.left, size_of(type_of(record.left)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.right, size_of(type_of(record.right)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.expr_root, size_of(type_of(record.expr_root)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.evaluation_guard, size_of(type_of(record.evaluation_guard)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 6
+}
+
+describe_authored_arm_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredArm)input
+    output[0] = serial_field(input, cast(*void)*record.chain, size_of(type_of(record.chain)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.parent_arm, size_of(type_of(record.parent_arm)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.parent_guard, size_of(type_of(record.parent_guard)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.previous_tests, size_of(type_of(record.previous_tests)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.condition, size_of(type_of(record.condition)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.function_index, size_of(type_of(record.function_index)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.authored_function, size_of(type_of(record.authored_function)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.source_anchor, size_of(type_of(record.source_anchor)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.source_end, size_of(type_of(record.source_end)), .Integer)
+    output[10] = serial_field(input, cast(*void)*record.statement_anchor, size_of(type_of(record.statement_anchor)), .Integer)
+    output[11] = serial_field(input, cast(*void)*record.statement_end, size_of(type_of(record.statement_end)), .Integer)
+    output[12] = serial_field(input, cast(*void)*record.closed, size_of(type_of(record.closed)), .Integer)
+    output[13] = serial_field(input, cast(*void)*record.lexical_depth, size_of(type_of(record.lexical_depth)), .Integer)
+    output[14] = serial_field(input, cast(*void)*record.selected, size_of(type_of(record.selected)), .Integer)
+    output[15] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 16
+}
+
+describe_authored_visibility_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredVisibility)input
+    output[0] = serial_field(input, cast(*void)*record.previous, size_of(type_of(record.previous)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.scope, size_of(type_of(record.scope)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 4
+}
+
+describe_authored_visibility_case_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredVisibilityCase)input
+    output[0] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.scope, size_of(type_of(record.scope)), .Integer)
+    return 2
+}
+
+describe_authored_statement_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredStatement)input
+    output[0] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.lexical_depth, size_of(type_of(record.lexical_depth)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.native_anchor, size_of(type_of(record.native_anchor)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.loop_kind, size_of(type_of(record.loop_kind)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.loop_value, 0, .Text)
+    output[6] = serial_field(input, cast(*void)*record.loop_index, 0, .Text)
+    output[7] = serial_field(input, cast(*void)*record.loop_first, size_of(type_of(record.loop_first)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.loop_last, size_of(type_of(record.loop_last)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.loop_collection, size_of(type_of(record.loop_collection)), .Integer)
+    output[10] = serial_field(input, cast(*void)*record.loop_reverse, size_of(type_of(record.loop_reverse)), .Integer)
+    output[11] = serial_field(input, cast(*void)*record.loop_pointer, size_of(type_of(record.loop_pointer)), .Integer)
+    output[12] = serial_field(input, cast(*void)*record.complete_match, size_of(type_of(record.complete_match)), .Integer)
+    output[13] = serial_field(input, cast(*void)*record.case_values, size_of(type_of(record.case_values)), .Integer)
+    output[14] = serial_field(input, cast(*void)*record.case_default, size_of(type_of(record.case_default)), .Integer)
+    output[15] = serial_field(input, cast(*void)*record.type_root, size_of(type_of(record.type_root)), .Integer)
+    output[16] = serial_field(input, cast(*void)*record.local_function, size_of(type_of(record.local_function)), .Integer)
+    output[17] = serial_field(input, cast(*void)*record.expects_value, size_of(type_of(record.expects_value)), .Integer)
+    output[18] = serial_field(input, cast(*void)*record.expects_lhs, size_of(type_of(record.expects_lhs)), .Integer)
+    return 19
+}
+
+describe_authored_type_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredType)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[2] = serial_field(input, cast(*void)*record.child, size_of(type_of(record.child)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.next, size_of(type_of(record.next)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.expression, size_of(type_of(record.expression)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.expression_function, size_of(type_of(record.expression_function)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.parameters, size_of(type_of(record.parameters)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.result, size_of(type_of(record.result)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.attributes, size_of(type_of(record.attributes)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 10
+}
+
+describe_authored_parameter_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredParameter)input
+    output[0] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[1] = serial_field(input, cast(*void)*record.type_root, size_of(type_of(record.type_root)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.default_root, size_of(type_of(record.default_root)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.expression_function, size_of(type_of(record.expression_function)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.next, size_of(type_of(record.next)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.is_using, size_of(type_of(record.is_using)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.is_template, size_of(type_of(record.is_template)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 8
+}
+
+describe_authored_declaration_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredDeclaration)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[2] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.visibility, size_of(type_of(record.visibility)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.parent, size_of(type_of(record.parent)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.first_member, size_of(type_of(record.first_member)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.last_member, size_of(type_of(record.last_member)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.next_member, size_of(type_of(record.next_member)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.type_root, size_of(type_of(record.type_root)), .Integer)
+    output[10] = serial_field(input, cast(*void)*record.value_root, size_of(type_of(record.value_root)), .Integer)
+    output[11] = serial_field(input, cast(*void)*record.parameters, size_of(type_of(record.parameters)), .Integer)
+    output[12] = serial_field(input, cast(*void)*record.closed, size_of(type_of(record.closed)), .Integer)
+    output[13] = serial_field(input, cast(*void)*record.is_using, size_of(type_of(record.is_using)), .Integer)
+    output[14] = serial_field(input, cast(*void)*record.attributes, size_of(type_of(record.attributes)), .Integer)
+    output[15] = serial_field(input, cast(*void)*record.foreign_library, 0, .Text)
+    output[16] = serial_field(input, cast(*void)*record.foreign_symbol, 0, .Text)
+    output[17] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 18
+}
+
+describe_authored_problem_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredProblem)input
+    output[0] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    output[1] = serial_field(input, cast(*void)*record.detail, 0, .Text)
+    return 2
+}
+
+describe_authored_attribute_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredAttribute)input
+    output[0] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[1] = serial_field(input, cast(*void)*record.value, size_of(type_of(record.value)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.expression_function, size_of(type_of(record.expression_function)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.next, size_of(type_of(record.next)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 5
+}
+
+describe_authored_function_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredFunction)input
+    output[0] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.native_index, size_of(type_of(record.native_index)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.visibility, size_of(type_of(record.visibility)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.closed, size_of(type_of(record.closed)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.declaration, 0, .Text)
+    output[6] = serial_field(input, cast(*void)*record.parameters, size_of(type_of(record.parameters)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.result_type, size_of(type_of(record.result_type)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.signature_closed, size_of(type_of(record.signature_closed)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.parent_function, size_of(type_of(record.parent_function)), .Integer)
+    output[10] = serial_field(input, cast(*void)*record.parent_statement, size_of(type_of(record.parent_statement)), .Integer)
+    output[11] = serial_field(input, cast(*void)*record.attributes, size_of(type_of(record.attributes)), .Integer)
+    output[12] = serial_field(input, cast(*void)*record.foreign_library, 0, .Text)
+    output[13] = serial_field(input, cast(*void)*record.foreign_symbol, 0, .Text)
+    return 14
+}
+
+describe_authored_import_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredImport)input
+    count := describe_import_fields(cast(*void)*record.declaration, output)
+    base := cast(usize)*record.declaration - cast(usize)input
+    for index: 0..cast(s32)count - 1 { output[index].offset += base }
+
+    output[count + 0] = serial_field(input, cast(*void)*record.declaration_id, size_of(type_of(record.declaration_id)), .Integer)
+
+    output[count + 1] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
+
+    output[count + 2] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+
+    output[count + 3] = serial_field(input, cast(*void)*record.native_index, size_of(type_of(record.native_index)), .Integer)
+
+    output[count + 4] = serial_field(input, cast(*void)*record.visibility, size_of(type_of(record.visibility)), .Integer)
+
+    output[count + 5] = serial_field(input, cast(*void)*record.visibility_first, size_of(type_of(record.visibility_first)), .Integer)
+
+    output[count + 6] = serial_field(input, cast(*void)*record.visibility_count, size_of(type_of(record.visibility_count)), .Integer)
+
+    return count + 7
+}
+
+describe_authored_expression_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirExpr)input
+    count := describe_expression_fields(input, output)
+    // Native ExpressionText compression depends on native statement ownership.
+    // Source pools retain their literal spellings without that dependency.
+    output[count - 1].kind = .Text
+
+    output[count + 0] = serial_field(input, cast(*void)*record.authored_function, size_of(type_of(record.authored_function)), .Integer)
+
+    output[count + 1] = serial_field(input, cast(*void)*record.authored_type, size_of(type_of(record.authored_type)), .Integer)
+
+    output[count + 2] = serial_field(input, cast(*void)*record.is_global_value, size_of(type_of(record.is_global_value)), .Integer)
+
+    output[count + 3] = serial_field(input, cast(*void)*record.is_move, size_of(type_of(record.is_move)), .Integer)
+
+    output[count + 4] = serial_field(input, cast(*void)*record.text_owned, size_of(type_of(record.text_owned)), .Integer)
+
+    return count + 5
+}
+
+describe_authored_syntax_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirFunction)input
+    count := describe_function_fields(input, output)
+
+    output[count + 0] = serial_field(input, cast(*void)*record.retained_root, size_of(type_of(record.retained_root)), .Integer)
+
+    output[count + 1] = serial_field(input, cast(*void)*record.from_ir, size_of(type_of(record.from_ir)), .Integer)
+
+    output[count + 2] = serial_field(input, cast(*void)*record.default_helpers_created, size_of(type_of(record.default_helpers_created)), .Integer)
+
+    output[count + 3] = serial_field(input, cast(*void)*record.authored_origin, size_of(type_of(record.authored_origin)), .Integer)
+
+    output[count + 4] = serial_field(input, cast(*void)*record.authored_next_part, size_of(type_of(record.authored_next_part)), .Integer)
+
+    return count + 5
+}
+
+// Attach allocations only after a complete table read. In particular, a failed
+// function-table read must leave Free with count zero and a null table.
+read_authored_records :: (reader: *Reader, records: **void, count: *s32,
+    capacity: *s32, size: usize, describe: DescribeFields) -> s32 {
+    length: s32 = -1
+    items := read_records(reader, *length, size, describe)
+    if reader.problem != null || length < 0 || (length > 0 && items == null) {
+        if reader.problem == null { reader.problem = ParserCString("truncated authored syntax table") }
+        return 0
+    }
+    records[0] = items
+    count[0] = length
+    if capacity != null { capacity[0] = length }
+    return 1
+}
+
+write_authored_syntax :: (out: *Writer, syntax: *IR.ZirFunction) -> s32 {
+    if syntax == null { out.problem = ParserCString("source procedure syntax is missing"); return 0 }
+    if write_fields(out, cast(*void)syntax, describe_authored_syntax_fields) == 0 ||
+        write_records(out, cast(*void)syntax.stmts, syntax.stmt_count,
+            size_of(IR.ZirStmt), describe_statement_fields) == 0 ||
+        write_records(out, cast(*void)syntax.authored_stmts, syntax.authored_count,
+            size_of(IR.ZirStmt), describe_statement_fields) == 0 ||
+        write_records(out, cast(*void)syntax.exprs, syntax.expr_count,
+            size_of(IR.ZirExpr), describe_authored_expression_fields) == 0 { return 0 }
+    return 1
+}
+
+read_authored_syntax :: (reader: *Reader, syntax: *IR.ZirFunction) -> s32 {
+    if read_fields(reader, cast(*void)syntax, describe_authored_syntax_fields) == 0 ||
+        read_authored_records(reader, cast(**void)*syntax.stmts, *syntax.stmt_count,
+            *syntax.stmt_cap, size_of(IR.ZirStmt), describe_statement_fields) == 0 ||
+        read_authored_records(reader, cast(**void)*syntax.authored_stmts, *syntax.authored_count,
+            null, size_of(IR.ZirStmt), describe_statement_fields) == 0 ||
+        read_authored_records(reader, cast(**void)*syntax.exprs, *syntax.expr_count,
+            *syntax.expr_cap, size_of(IR.ZirExpr), describe_authored_expression_fields) == 0 { return 0 }
+    return 1
+}
+
+// The caller must check syntax and symbolic semantics before publishing this
+// graph. Missing source data is an error, never a selected-body replacement.
+write_authored_source :: (out: *Writer, module: *IR.ZirModule) -> s32 {
+    if module == null || !authored_source_links_valid(module.authored_source) || SerialAuthoredComplete(module) == 0 {
+        out.problem = ParserCString("incomplete authored source graph")
+        return 0
+    }
+    source := module.authored_source
+    if writer_charge(out, 1, size_of(IR.ZirAuthoredSource)) == 0 ||
+        write_s32(out, source.visibility_head) == 0 ||
+        write_authored_syntax(out, *source.conditions) == 0 ||
+        write_authored_syntax(out, *source.declaration_expressions) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.guards, source.guard_count,
+        size_of(IR.ZirGuard), describe_authored_guard_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.arms, source.arm_count,
+        size_of(IR.ZirAuthoredArm), describe_authored_arm_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.imports, source.import_count,
+        size_of(IR.ZirAuthoredImport), describe_authored_import_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.visibility, source.visibility_count,
+        size_of(IR.ZirAuthoredVisibility), describe_authored_visibility_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.visibility_cases, source.visibility_case_count,
+        size_of(IR.ZirAuthoredVisibilityCase), describe_authored_visibility_case_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.types, source.type_count,
+        size_of(IR.ZirAuthoredType), describe_authored_type_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.parameters, source.parameter_count,
+        size_of(IR.ZirAuthoredParameter), describe_authored_parameter_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.declarations, source.declaration_count,
+        size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.problems, source.problem_count,
+        size_of(IR.ZirAuthoredProblem), describe_authored_problem_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.attributes, source.attribute_count,
+        size_of(IR.ZirAuthoredAttribute), describe_authored_attribute_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.functions, source.function_count,
+        size_of(IR.ZirAuthoredFunction), describe_authored_function_fields) == 0 { return 0 }
+
+    for index: 0..source.function_count - 1 {
+        function := *source.functions[index]
+        if writer_charge(out, 1, size_of(IR.ZirFunction)) == 0 ||
+            write_authored_syntax(out, function.syntax) == 0 ||
+            write_records(out, cast(*void)function.statements, function.syntax.stmt_count,
+                size_of(IR.ZirAuthoredStatement), describe_authored_statement_fields) == 0 { return 0 }
+    }
+    return 1
+}
+
+read_authored_source :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
+    if module.authored_source != null || reader.budget < size_of(IR.ZirAuthoredSource) {
+        reader.problem = ParserCString("invalid authored source allocation")
+        return 0
+    }
+    reader.budget -= size_of(IR.ZirAuthoredSource)
+    source := cast(*IR.ZirAuthoredSource)CompilerCalloc(1, size_of(IR.ZirAuthoredSource))
+    if source == null { reader.problem = ParserCString("out of memory reading source syntax"); return 0 }
+    module.authored_source = source
+    if read_s32(reader, *source.visibility_head) == 0 ||
+        read_authored_syntax(reader, *source.conditions) == 0 ||
+        read_authored_syntax(reader, *source.declaration_expressions) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.guards, *source.guard_count,
+        *source.guard_cap, size_of(IR.ZirGuard), describe_authored_guard_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.arms, *source.arm_count,
+        *source.arm_cap, size_of(IR.ZirAuthoredArm), describe_authored_arm_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.imports, *source.import_count,
+        *source.import_cap, size_of(IR.ZirAuthoredImport), describe_authored_import_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.visibility, *source.visibility_count,
+        *source.visibility_cap, size_of(IR.ZirAuthoredVisibility), describe_authored_visibility_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.visibility_cases, *source.visibility_case_count,
+        *source.visibility_case_cap, size_of(IR.ZirAuthoredVisibilityCase), describe_authored_visibility_case_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.types, *source.type_count,
+        *source.type_cap, size_of(IR.ZirAuthoredType), describe_authored_type_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.parameters, *source.parameter_count,
+        *source.parameter_cap, size_of(IR.ZirAuthoredParameter), describe_authored_parameter_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.declarations, *source.declaration_count,
+        *source.declaration_cap, size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.problems, *source.problem_count,
+        *source.problem_cap, size_of(IR.ZirAuthoredProblem), describe_authored_problem_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.attributes, *source.attribute_count,
+        *source.attribute_cap, size_of(IR.ZirAuthoredAttribute), describe_authored_attribute_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.functions, *source.function_count,
+        *source.function_cap, size_of(IR.ZirAuthoredFunction), describe_authored_function_fields) == 0 { return 0 }
+
+    for index: 0..source.function_count - 1 {
+        function := *source.functions[index]
+        if reader.budget < size_of(IR.ZirFunction) {
+            reader.problem = ParserCString("source procedures exceed the IR read budget")
+            return 0
+        }
+        reader.budget -= size_of(IR.ZirFunction)
+        function.syntax = cast(*IR.ZirFunction)CompilerCalloc(1, size_of(IR.ZirFunction))
+        if function.syntax == null { reader.problem = ParserCString("out of memory reading source procedure"); return 0 }
+        statement_count: s32
+        if read_authored_syntax(reader, function.syntax) == 0 ||
+            read_authored_records(reader, cast(**void)*function.statements, *statement_count,
+                *function.statement_cap, size_of(IR.ZirAuthoredStatement), describe_authored_statement_fields) == 0 { return 0 }
+        if statement_count != function.syntax.stmt_count {
+            reader.problem = ParserCString("source statement metadata count mismatch")
+            return 0
+        }
+    }
+    if !authored_source_links_valid(source) || SerialAuthoredComplete(module) == 0 {
+        reader.problem = ParserCString("incomplete authored source graph")
+        return 0
+    }
+    return 1
+}
+
+authored_guard_valid :: (source: *IR.ZirAuthoredSource, guard: s32) -> bool {
+    return guard >= 0 && guard < source.guard_count
+}
+
+// Guard and visibility histories are ordered DAGs. Validate their links before
+// any symbolic traversal, independently of the native IR's expression limits.
+authored_source_links_valid :: (source: *IR.ZirAuthoredSource) -> bool {
+    if source == null || source.guard_count < 2 || source.guards == null ||
+        source.visibility_count < 1 || source.visibility == null ||
+        source.visibility_head < 0 || source.visibility_head >= source.visibility_count ||
+        source.guards[0].kind != .ALWAYS || source.guards[1].kind != .NEVER { return false }
+    if !authored_table_valid(cast(*void)source.arms, source.arm_count) { return false }
+    if !authored_table_valid(cast(*void)source.imports, source.import_count) { return false }
+    if !authored_table_valid(cast(*void)source.visibility_cases, source.visibility_case_count) { return false }
+    if !authored_table_valid(cast(*void)source.functions, source.function_count) { return false }
+    if !authored_table_valid(cast(*void)source.types, source.type_count) { return false }
+    if !authored_table_valid(cast(*void)source.parameters, source.parameter_count) { return false }
+    if !authored_table_valid(cast(*void)source.declarations, source.declaration_count) { return false }
+    if !authored_table_valid(cast(*void)source.problems, source.problem_count) { return false }
+    if !authored_table_valid(cast(*void)source.attributes, source.attribute_count) { return false }
+    if !authored_syntax_storage_valid(*source.conditions) ||
+        !authored_syntax_storage_valid(*source.declaration_expressions) { return false }
+    for index: 0..source.function_count - 1 {
+        function := *source.functions[index]
+        if !authored_syntax_storage_valid(function.syntax) ||
+            !authored_table_valid(cast(*void)function.statements, function.syntax.stmt_count) { return false }
+    }
+    for index: 0..source.guard_count - 1 {
+        guard := source.guards[index]
+        if cast(s32)guard.kind < cast(s32)IR.ZirGuardKind.ALWAYS ||
+            cast(s32)guard.kind > cast(s32)IR.ZirGuardKind.ANY { return false }
+        if guard.kind == .CONDITION {
+            if guard.expr_root < 0 || guard.expr_root >= source.conditions.expr_count ||
+                guard.evaluation_guard < 0 || guard.evaluation_guard >= index { return false }
+        } else if guard.expr_root != -1 || guard.evaluation_guard != -1 { return false }
+        if guard.kind == .NOT || guard.kind == .ALL || guard.kind == .ANY {
+            if guard.left < 0 || guard.left >= index { return false }
+        } else if guard.left != -1 { return false }
+        if guard.kind == .ALL || guard.kind == .ANY {
+            if guard.right < 0 || guard.right >= index { return false }
+        } else if guard.right != -1 { return false }
+    }
+    for index: 0..source.arm_count - 1 {
+        arm := source.arms[index]
+        if arm.chain < 1 || arm.chain > index + 1 || arm.parent_arm < 0 || arm.parent_arm > index ||
+            arm.closed != 1 || !authored_guard_valid(source, arm.parent_guard) ||
+            !authored_guard_valid(source, arm.previous_tests) || !authored_guard_valid(source, arm.condition) ||
+            !authored_guard_valid(source, arm.guard) || arm.authored_function < 0 ||
+            arm.authored_function > source.function_count { return false }
+        if arm.authored_function > 0 {
+            syntax := source.functions[arm.authored_function - 1].syntax
+            if syntax == null || arm.source_anchor < 0 || arm.source_end < arm.source_anchor ||
+                arm.source_end > syntax.stmt_count { return false }
+        } else if arm.source_anchor != -1 || arm.source_end != -1 { return false }
+    }
+    for index: 0..source.visibility_count - 1 {
+        item := source.visibility[index]
+        if item.previous < -1 || item.previous >= index || !authored_guard_valid(source, item.guard) ||
+            cast(s32)item.scope < cast(s32)IR.ZirVisibilityKind.EXPORT ||
+            cast(s32)item.scope > cast(s32)IR.ZirVisibilityKind.PACKAGE { return false }
+    }
+    for index: 0..source.visibility_case_count - 1 {
+        item := source.visibility_cases[index]
+        if !authored_guard_valid(source, item.guard) ||
+            cast(s32)item.scope < cast(s32)IR.ZirVisibilityKind.EXPORT ||
+            cast(s32)item.scope > cast(s32)IR.ZirVisibilityKind.PACKAGE { return false }
+    }
+    for index: 0..source.import_count - 1 {
+        item := source.imports[index]
+        if item.declaration_id != index + 1 || item.arm < 0 || item.arm > source.arm_count ||
+            !authored_guard_valid(source, item.guard) || item.visibility < 0 ||
+            item.visibility >= source.visibility_count || item.visibility_first < 0 ||
+            item.visibility_first > source.visibility_case_count || item.visibility_count < 0 ||
+            item.visibility_count > source.visibility_case_count - item.visibility_first { return false }
+    }
+    return true
+}
+
+authored_table_valid :: (records: *void, count: s32) -> bool {
+    return count >= 0 && (count == 0 || records != null)
+}
+
+authored_syntax_storage_valid :: (syntax: *IR.ZirFunction) -> bool {
+    if syntax == null || !authored_table_valid(cast(*void)syntax.stmts, syntax.stmt_count) ||
+        !authored_table_valid(cast(*void)syntax.exprs, syntax.expr_count) ||
+        !authored_table_valid(cast(*void)syntax.authored_stmts, syntax.authored_count) { return false }
+    for index: 0..syntax.expr_count - 1 {
+        if cast(s32)syntax.exprs[index].kind <= cast(s32)IR.ZirExprKind.UNKNOWN ||
+            cast(s32)syntax.exprs[index].kind > cast(s32)IR.ZirExprKind.PROCEDURE_LITERAL { return false }
+    }
+    for index: 0..syntax.stmt_count - 1 {
+        if cast(s32)syntax.stmts[index].kind <= cast(s32)IR.ZirStmtKind.UNKNOWN ||
+            cast(s32)syntax.stmts[index].kind > cast(s32)IR.ZirStmtKind.PROCEDURE { return false }
+    }
+    return true
+}

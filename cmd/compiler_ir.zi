@@ -32,6 +32,7 @@ ZirStmtKind :: enum s32 #c "ZIR_STMT_" {
     UNREACHABLE
     IF_CASE
     CASE_THROUGH  // authored-only arm fallthrough; consumed by checked lowering
+    PROCEDURE  // source-only lexical procedure declaration
 }
 
 ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
@@ -59,6 +60,10 @@ ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
     JSX_CHILDREN  // frontend-only aggregate or deferred child body
     SCOPED_CLOSURE  // borrowed environment and checked invoke slot
     TYPE_INFO
+    DEFINED  // authored condition pool only; never an executable expression
+    PROCEDURE_NAME  // symbolic #procedure_name(), bound to its source function
+    CALLER_LOCATION  // source parameter default; bound at the eventual call
+    PROCEDURE_LITERAL  // source-only lexical function identity
 }
 
 // Per-thread target selection, shared by the checker, parser, and host tools.
@@ -176,6 +181,8 @@ ZirExpr :: struct {
     name: *u8 #c "const char *"  // KeepName
     argument_name: *u8 #c "const char *"  // name on a call argument, if supplied; KeepName
     argument_index: s32  // checked callee parameter position, or -1
+    authored_function: s32  // source-only procedure literal identity, 0 otherwise
+    authored_type: s32  // source-only type syntax root, -1 without an explicit type
     op: [8]u8 #c "char"
     left: s32
     right: s32
@@ -412,11 +419,285 @@ ZirTypeField :: struct {
     is_using: s32
 }
 
+// Source conditions are retained separately from the selected executable graph.
+// Guard edges refer to earlier nodes; 0 is true and 1 is false. A condition's
+// expression root belongs to ZirAuthoredSource.conditions, not a procedure.
+ZirGuardKind :: enum s32 #c "ZIR_GUARD_" {
+    ALWAYS
+    NEVER
+    CONDITION
+    NOT
+    ALL
+    ANY
+}
+
+ZirGuard :: struct {
+    kind: ZirGuardKind
+    left: s32
+    right: s32
+    expr_root: s32
+    evaluation_guard: s32  // environment in which a condition is checked
+    span: ZirSourceSpan
+}
+
+ZirAuthoredArm :: struct {
+    // Arm and chain identities are one-based indices in the module's arm table.
+    chain: s32
+    parent_arm: s32
+    parent_guard: s32
+    previous_tests: s32
+    condition: s32  // false for the final else arm
+    guard: s32
+    function_index: s32  // native function index, -1 without a native function
+    authored_function: s32  // one-based source function; 0 at file scope
+    source_anchor: s32
+    source_end: s32
+    // File-scope arms use -1 for both statement positions. Closed body arms
+    // have an exclusive end >= anchor, pending stable checked-root binding.
+    statement_anchor: s32
+    statement_end: s32
+    closed: s32
+    lexical_depth: s32  // compile-time braces do not create a lexical scope
+    selected: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredImport :: struct {
+    declaration_id: s32  // one-based table position, distinct even for equal aliases
+    arm: s32
+    guard: s32
+    native_index: s32  // -1 when this declaration is inactive
+    visibility: s32  // guarded visibility history; scalar flags are not bound yet
+    visibility_first: s32
+    visibility_count: s32
+    declaration: ZirImport
+}
+
+ZirVisibilityKind :: enum s32 #c "ZIR_VISIBILITY_" {
+    EXPORT
+    MODULE
+    FILE
+    PACKAGE
+}
+
+// A scope directive updates visibility only under its guard. Import records
+// bind to a history head, so an inactive sibling's directive cannot leak into
+// their visibility. Entry 0 is the source file's default exported scope.
+ZirAuthoredVisibility :: struct {
+    previous: s32
+    guard: s32
+    scope: ZirVisibilityKind
+    span: ZirSourceSpan
+}
+
+// A declaration's visibility is a disjoint symbolic partition of its guard.
+// These guards describe the authored scope directives; no build profile is
+// evaluated to construct the partition.
+ZirAuthoredVisibilityCase :: struct {
+    guard: s32
+    scope: ZirVisibilityKind
+}
+
+// Lexical statements from every arm precede checking and cleanup lowering.
+// Native anchors are diagnostic links; inactive statements have no native
+// counterpart. The checker must bind the source body's own expression pool.
+ZirAuthoredStatement :: struct {
+    arm: s32
+    guard: s32
+    lexical_depth: s32
+    native_anchor: s32
+    loop_kind: s32  // 0 non-loop, 1 range, 2 collection
+    loop_value: *u8 #c "const char *"
+    loop_index: *u8 #c "const char *"
+    loop_first: s32
+    loop_last: s32
+    loop_collection: s32
+    loop_reverse: s32
+    loop_pointer: s32
+    complete_match: s32
+    case_values: s32  // sibling-linked expression roots, -1 for no selectors
+    case_default: s32
+    type_root: s32  // declared type in the source type pool, -1 when inferred
+    local_function: s32  // one-based lexical procedure declaration, 0 otherwise
+    expects_value: s32
+    expects_lhs: s32
+}
+
+// Unbound source type syntax. Expression roots use the indicated source
+// function's pool; function 0 means declaration_expressions. Names are kept
+// identifiers, never a serialized type spelling to parse again.
+ZirAuthoredTypeKind :: enum s32 {
+    UNKNOWN
+    INFERRED
+    NAME
+    THIS
+    TEMPLATE
+    POINTER
+    SLICE
+    RESIZABLE
+    ARRAY
+    APPLY
+    TYPE_OF
+    PROCEDURE
+    VARARGS
+    RESULTS
+    VALUE_ARGUMENT
+}
+
+ZirAuthoredType :: struct {
+    kind: ZirAuthoredTypeKind
+    name: *u8 #c "const char *"
+    child: s32
+    next: s32
+    expression: s32
+    expression_function: s32
+    parameters: s32
+    result: s32
+    attributes: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredParameter :: struct {
+    name: *u8 #c "const char *"
+    type_root: s32
+    default_root: s32
+    expression_function: s32
+    next: s32
+    is_using: s32
+    is_template: s32  // a $NAME compile-time value parameter
+    span: ZirSourceSpan
+}
+
+ZirAuthoredDeclarationKind :: enum s32 {
+    UNKNOWN
+    GLOBAL
+    BINDING  // :: can bind a value or a type; resolved without reparsing
+    RECORD
+    UNION
+    ENUM
+    ENUM_FLAGS
+    FIELD
+    ENUM_VALUE
+    PROCEDURE_TYPE
+    OPAQUE
+    LIBRARY
+    USING
+    ASSERT
+    MODULE_PARAMETER
+}
+
+ZirAuthoredDeclaration :: struct {
+    kind: ZirAuthoredDeclarationKind
+    name: *u8 #c "const char *"
+    arm: s32
+    guard: s32
+    visibility: s32
+    parent: s32  // one-based owning record/enum, 0 at file scope
+    first_member: s32
+    last_member: s32
+    next_member: s32
+    type_root: s32
+    value_root: s32
+    parameters: s32
+    closed: s32
+    is_using: s32
+    attributes: s32
+    foreign_library: *u8 #c "const char *"
+    foreign_symbol: *u8 #c "const char *"
+    span: ZirSourceSpan
+}
+
+ZirAuthoredProblem :: struct {
+    span: ZirSourceSpan
+    detail: *u8 #c "const char *"
+}
+
+ZirAuthoredAttribute :: struct {
+    name: *u8 #c "const char *"
+    value: s32  // expression pool selected by expression_function
+    expression_function: s32
+    next: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredFunction :: struct {
+    arm: s32
+    guard: s32
+    native_index: s32
+    visibility: s32
+    closed: s32
+    declaration: *u8 #c "const char *"  // diagnostic header, never replayed on export
+    parameters: s32
+    result_type: s32
+    signature_closed: s32
+    parent_function: s32  // lexical identity, independent of native hoisting
+    parent_statement: s32
+    attributes: s32
+    foreign_library: *u8 #c "const char *"
+    foreign_symbol: *u8 #c "const char *"
+    syntax: *ZirFunction  // heap stable while recursive capture grows function table
+    statements: *ZirAuthoredStatement  // one entry per syntax statement
+    statement_cap: s32
+}
+
+// Temporary initial-reader buffer. Freed when its lexical procedure closes;
+// source replay text is never retained in the checked source graph.
+ZirAuthoredCapture :: struct {
+    text: *u8
+    count: usize
+    capacity: usize
+    function: s32
+    depth: s32
+    span: ZirSourceSpan
+}
+
+// Parser-owned until guard bindings and inactive declarations have been checked.
+// This provisional graph is not part of the version-81 serialized format.
+ZirAuthoredSource :: struct {
+    guards: *ZirGuard
+    guard_count: s32
+    guard_cap: s32
+    conditions: ZirFunction
+    arms: *ZirAuthoredArm
+    arm_count: s32
+    arm_cap: s32
+    imports: *ZirAuthoredImport
+    import_count: s32
+    import_cap: s32
+    visibility: *ZirAuthoredVisibility
+    visibility_count: s32
+    visibility_cap: s32
+    visibility_head: s32
+    visibility_cases: *ZirAuthoredVisibilityCase
+    visibility_case_count: s32
+    visibility_case_cap: s32
+    functions: *ZirAuthoredFunction
+    function_count: s32
+    function_cap: s32
+    types: *ZirAuthoredType
+    type_count: s32
+    type_cap: s32
+    parameters: *ZirAuthoredParameter
+    parameter_count: s32
+    parameter_cap: s32
+    declarations: *ZirAuthoredDeclaration
+    declaration_count: s32
+    declaration_cap: s32
+    declaration_expressions: ZirFunction
+    problems: *ZirAuthoredProblem
+    problem_count: s32
+    problem_cap: s32
+    attributes: *ZirAuthoredAttribute
+    attribute_count: s32
+    attribute_cap: s32
+}
+
 ZirModule :: struct {
     context: *u8 #c "struct CompilerContext *"  // lookup/cache owner; distinct from source origin
     name: [ZIR_NAME_MAX]u8 #c "char"
     source_path: [ZIR_PATH_MAX]u8 #c "char"
     document: *u8 #c "const struct ZirDocument *"  // raw source identity; never serialized
+    authored_source: *ZirAuthoredSource  // owned, independent of native selection
     source_root: [ZIR_PATH_MAX]u8 #c "char"  // source-only path for call-site defaults
     lookup_path: [ZIR_PATH_MAX]u8 #c "char"  // checker context; never serialized
     // NAME when this module is the standard library's std/NAME, under any
@@ -489,10 +770,49 @@ ZirProgram :: struct {
 ProgramSet :: struct {
     context: *u8 #c "struct CompilerContext *"
     owns_context: s32
+    // Root-only ownership. The side graph's sources.authored stays null;
+    // free the graph before releasing this set's borrowed native modules.
+    authored: *ZirAuthoredLoadGraph
     programs: **ZirProgram
     paths: **u8 #c "char **"
     roots: **u8 #c "char **"
     count: s32
+}
+
+// Loader storage for the symbolic source graph. Native modules are borrowed
+// by ordinal; only programs in `sources` are owned by this graph. A module
+// instance is an import-parameter environment, never a selected #if profile.
+ZirAuthoredModuleKind :: enum s32 #c "ZIR_AUTHORED_MODULE_" {
+    NATIVE
+    SOURCE
+}
+
+ZirAuthoredModuleInstance :: struct {
+    kind: ZirAuthoredModuleKind
+    program_index: s32
+    module_index: s32
+    has_site: s32
+    site: ZirImport  // full normalized parameters; target rewrite is private
+}
+
+// Declaration identities remain local to the owner's source table. Equal
+// aliases in different arms are separate edges even when targets coincide.
+// The guard belongs to the owner's module, not the target's guard table.
+ZirAuthoredImportBinding :: struct {
+    owner_instance: s32
+    declaration_id: s32
+    guard: s32
+    target_instance: s32
+}
+
+ZirAuthoredLoadGraph :: struct {
+    sources: ProgramSet
+    instances: *ZirAuthoredModuleInstance
+    instance_count: s32
+    instance_cap: s32
+    imports: *ZirAuthoredImportBinding
+    import_count: s32
+    import_cap: s32
 }
 
 // C text the records keep, read and written from Ziran. A kept string is

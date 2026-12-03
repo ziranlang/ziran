@@ -102,14 +102,14 @@ int32_t zir_foreign_compiler_zir_lower__memcmp(void* left, void* right, size_t c
 int32_t zir_foreign_compiler_zir_lower__memcmp(void* left, void* right, size_t count) __asm__("memcmp");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_zir_lower__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, uint8_t* subject) __asm__("_Diagnostic");
+void zir_foreign_compiler_zir_lower__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
 #else
-void zir_foreign_compiler_zir_lower__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, uint8_t* subject) __asm__("Diagnostic");
+void zir_foreign_compiler_zir_lower__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_zir_lower__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, uint8_t* subject) __asm__("_DiagnosticTarget");
+void zir_foreign_compiler_zir_lower__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("_DiagnosticTarget");
 #else
-void zir_foreign_compiler_zir_lower__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, uint8_t* subject) __asm__("DiagnosticTarget");
+void zir_foreign_compiler_zir_lower__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("DiagnosticTarget");
 #endif
 #ifdef __APPLE__
 void zir_foreign_compiler_zir_lower__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");

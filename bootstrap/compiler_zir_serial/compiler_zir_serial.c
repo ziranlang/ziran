@@ -262,119 +262,124 @@ uint8_t* zir_foreign_compiler_zir_serial__trim_in_place(uint8_t* s) __asm__("_tr
 uint8_t* zir_foreign_compiler_zir_serial__trim_in_place(uint8_t* s) __asm__("trim_in_place");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_56(int32_t arg0) __asm__("_isdigit");
+int32_t zir_foreign_compiler_zir_serial__SerialAuthoredComplete(ZirModule* module) __asm__("_AuthoredSourceRequireComplete");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_56(int32_t arg0) __asm__("isdigit");
+int32_t zir_foreign_compiler_zir_serial__SerialAuthoredComplete(ZirModule* module) __asm__("AuthoredSourceRequireComplete");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57(int32_t arg0) __asm__("_isalnum");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57(int32_t arg0) __asm__("_isdigit");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57(int32_t arg0) __asm__("isalnum");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57(int32_t arg0) __asm__("isdigit");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58(int32_t arg0) __asm__("_isalpha");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58(int32_t arg0) __asm__("_isalnum");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58(int32_t arg0) __asm__("isalpha");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58(int32_t arg0) __asm__("isalnum");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59(int32_t arg0) __asm__("_isspace");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59(int32_t arg0) __asm__("_isalpha");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59(int32_t arg0) __asm__("isspace");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59(int32_t arg0) __asm__("isalpha");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60(size_t count, size_t size) __asm__("_CompilerCalloc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60(int32_t arg0) __asm__("_isspace");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60(size_t count, size_t size) __asm__("CompilerCalloc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60(int32_t arg0) __asm__("isspace");
 #endif
 #ifdef __APPLE__
-void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(void* memory) __asm__("_CompilerFree");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(size_t count, size_t size) __asm__("_CompilerCalloc");
 #else
-void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(void* memory) __asm__("CompilerFree");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(size_t count, size_t size) __asm__("CompilerCalloc");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
+void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(void* memory) __asm__("_CompilerFree");
 #else
-uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
+void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(void* memory) __asm__("CompilerFree");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
+uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
+uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64(void* pointer, size_t size) __asm__("_CompilerRealloc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64(void* pointer, size_t size) __asm__("CompilerRealloc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65(size_t size) __asm__("_CompilerMalloc");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65(void* pointer, size_t size) __asm__("_CompilerRealloc");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65(size_t size) __asm__("CompilerMalloc");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65(void* pointer, size_t size) __asm__("CompilerRealloc");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(uint8_t* text) __asm__("_KeepText");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(size_t size) __asm__("_CompilerMalloc");
 #else
-uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(uint8_t* text) __asm__("KeepText");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(size_t size) __asm__("CompilerMalloc");
 #endif
 #ifdef __APPLE__
-size_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
+uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(uint8_t* text) __asm__("_KeepText");
 #else
-size_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(uint8_t* ziran_keyword___s_0) __asm__("strlen");
+uint8_t* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(uint8_t* text) __asm__("KeepText");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
+size_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
+size_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(uint8_t* ziran_keyword___s_0) __asm__("strlen");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(void* ziran_keyword___stream_0) __asm__("_fflush");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(void* ziran_keyword___stream_0) __asm__("fflush");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(void* stream) __asm__("_fgetc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(void* ziran_keyword___stream_0) __asm__("_fflush");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(void* stream) __asm__("fgetc");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(void* ziran_keyword___stream_0) __asm__("fflush");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(void* stream) __asm__("_fgetc");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(void* stream) __asm__("fgetc");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(void* file) __asm__("_CompilerFclose");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(void* file) __asm__("CompilerFclose");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(void) __asm__("_CompilerMemoryStreams");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(void* file) __asm__("_CompilerFclose");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(void) __asm__("CompilerMemoryStreams");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(void* file) __asm__("CompilerFclose");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(uint8_t** data, size_t* size) __asm__("_CompilerOpenMemoryOutput");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(void) __asm__("_CompilerMemoryStreams");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(uint8_t** data, size_t* size) __asm__("CompilerOpenMemoryOutput");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(void) __asm__("CompilerMemoryStreams");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(void) __asm__("_tmpfile");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(uint8_t** data, size_t* size) __asm__("_CompilerOpenMemoryOutput");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(void) __asm__("tmpfile");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(uint8_t** data, size_t* size) __asm__("CompilerOpenMemoryOutput");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(void* file, int64_t offset, int32_t origin) __asm__("_CompilerFileSeek");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(void) __asm__("_tmpfile");
 #else
-int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(void* file, int64_t offset, int32_t origin) __asm__("CompilerFileSeek");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(void) __asm__("tmpfile");
 #endif
 #ifdef __APPLE__
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(void) __asm__("_CompilerMemoryPause");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(void* file, int64_t offset, int32_t origin) __asm__("_CompilerFileSeek");
 #else
-void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(void) __asm__("CompilerMemoryPause");
+int32_t zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(void* file, int64_t offset, int32_t origin) __asm__("CompilerFileSeek");
 #endif
 #ifdef __APPLE__
-void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(void* memory) __asm__("_CompilerMemoryResume");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(void) __asm__("_CompilerMemoryPause");
 #else
-void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(void* memory) __asm__("CompilerMemoryResume");
+void* zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(void) __asm__("CompilerMemoryPause");
+#endif
+#ifdef __APPLE__
+void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_79(void* memory) __asm__("_CompilerMemoryResume");
+#else
+void zir_encoded_foreign_c77841aafefe0917____ziran_foreign_79(void* memory) __asm__("CompilerMemoryResume");
 #endif
 #include "ziran_compiler.h"
 static Field compiler_zir_serial_serial_field(void* record, void* member, size_t size, FieldKind kind) ZIRAN_MAYBE_UNUSED;
@@ -478,6 +483,29 @@ static ZirProgram* compiler_zir_serial_ProgramRead_with(void* in, uint8_t* path,
 static uint8_t* compiler_zir_serial_FunctionDefaultArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_zir_serial_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_StatementHasAssembly(ZirStmt* statement) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_guard_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_arm_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_visibility_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_visibility_case_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_statement_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_type_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_parameter_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_declaration_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_problem_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_attribute_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_function_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_import_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_expression_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_authored_syntax_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_serial_read_authored_records(Reader* reader, void** records, int32_t* count, int32_t* capacity, size_t size, DescribeFields describe) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_serial_write_authored_syntax(Writer* out, ZirFunction* syntax) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_serial_read_authored_syntax(Reader* reader, ZirFunction* syntax) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_serial_write_authored_source(Writer* out, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_zir_serial_read_authored_source(Reader* reader, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_serial_authored_guard_valid(ZirAuthoredSource* source, int32_t guard) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_serial_authored_source_links_valid(ZirAuthoredSource* source) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_serial_authored_table_valid(void* records, int32_t count) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_serial_authored_syntax_storage_valid(ZirFunction* syntax) ZIRAN_MAYBE_UNUSED;
 static uint8_t canonical_check_frame = {0};
 
 static Field
@@ -2920,7 +2948,7 @@ compiler_zir_serial_describe_type_fields(void* input, Field* output)
 static int32_t
 compiler_zir_serial_c_prefix_valid(uint8_t* prefix)
 {
-    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_56((int32_t)(prefix[0])) != 0) {
+    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57((int32_t)(prefix[0])) != 0) {
         return 0;
     }
     {
@@ -2929,7 +2957,7 @@ compiler_zir_serial_c_prefix_valid(uint8_t* prefix)
             if (!check_loop_2) {
                 break;
             }
-            bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57((int32_t)(prefix[0])) != 0;
+            bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(prefix[0])) != 0;
             if (!value_0 && (int32_t)((int8_t)(prefix[0])) != 95) {
                 return 0;
             }
@@ -3000,7 +3028,7 @@ static int32_t
 compiler_zir_serial_using_path_valid(uint8_t* path, int32_t allow_members)
 {
     uint8_t* cursor = (uint8_t*)(path);
-    bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(cursor[0])) != 0;
+    bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59((int32_t)(cursor[0])) != 0;
     if (!value_0 && (int32_t)(cursor[0]) != 95) {
         return 0;
     }
@@ -3011,7 +3039,7 @@ compiler_zir_serial_using_path_valid(uint8_t* path, int32_t allow_members)
                 break;
             }
             while (true) {
-                bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57((int32_t)(cursor[0])) != 0;
+                bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(cursor[0])) != 0;
                 bool check_loop_5 = value_1 || (int32_t)(cursor[0]) == 95;
                 if (!check_loop_5) {
                     break;
@@ -3046,7 +3074,7 @@ compiler_zir_serial_using_path_valid(uint8_t* path, int32_t allow_members)
             bool value_15 = value_8;
             bool value_16 = value_15;
             if (!value_16) {
-                bool value_17 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(cursor[0])) != 0;
+                bool value_17 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59((int32_t)(cursor[0])) != 0;
                 value_16 = (!value_17 && (int32_t)(cursor[0]) != 95);
             }
             if (value_16) {
@@ -3069,7 +3097,7 @@ compiler_zir_serial_specified_enum_body_valid(uint8_t* body)
             }
             while (true) {
                 bool value_0 = (int32_t)((int8_t)(body[0])) == 44;
-                bool check_loop_7 = value_0 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59((int32_t)(body[0])) != 0;
+                bool check_loop_7 = value_0 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((int32_t)(body[0])) != 0;
                 if (!check_loop_7) {
                     break;
                 }
@@ -3087,7 +3115,7 @@ compiler_zir_serial_specified_enum_body_valid(uint8_t* body)
             if (!(body[0] != 0)) {
                 goto zir_loop_break_1;
             }
-            bool value_7 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(body[0])) != 0;
+            bool value_7 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59((int32_t)(body[0])) != 0;
             if (!value_7 && (int32_t)((int8_t)(body[0])) != 95) {
                 return 0;
             }
@@ -3107,7 +3135,7 @@ compiler_zir_serial_specified_enum_body_valid(uint8_t* body)
                         value_9 = value_12;
                     }
                     (void)value_9;
-                    bool value_14 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57((int32_t)(body[0])) != 0;
+                    bool value_14 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(body[0])) != 0;
                     if (!(value_14 || (int32_t)((int8_t)(body[0])) == 95)) {
                         goto zir_loop_break_3;
                     }
@@ -3186,7 +3214,7 @@ compiler_zir_serial_variadic_signature_valid(ZirFunction* function)
     if (function->go_variadic == 0) {
         return true;
     }
-    void* value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60(64, sizeof(compiler_zir_serial_ParserArray4096_u8));
+    void* value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(64, sizeof(compiler_zir_serial_ParserArray4096_u8));
     compiler_zir_serial_ParserArray4096_u8* parts = (compiler_zir_serial_ParserArray4096_u8*)(value_0);
     if (parts == ((void *)0)) {
         return false;
@@ -3200,18 +3228,18 @@ compiler_zir_serial_variadic_signature_valid(ZirFunction* function)
     }
     if (count <= value_1) {
         bool cleanup_return_0 = false;
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(parts));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(parts));
         return cleanup_return_0;
     }
-    uint8_t* colon = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((uint8_t*)(&((parts[((int32_t)((uint32_t)count - 1u))]).items)), 58);
+    uint8_t* colon = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63((uint8_t*)(&((parts[((int32_t)((uint32_t)count - 1u))]).items)), 58);
     if (colon == ((void *)0)) {
         bool cleanup_return_1 = false;
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(parts));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(parts));
         return cleanup_return_1;
     }
     uint8_t* last = zir_foreign_compiler_zir_serial__skip_ws((uint8_t*)(((size_t)(colon) + 1)));
     bool cleanup_return_2 = last[0] == 91 && last[1] == 93 && last[2] != 0;
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(parts));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(parts));
     return cleanup_return_2;
 }
 
@@ -3222,7 +3250,7 @@ compiler_zir_serial_default_signature_valid(ZirFunction* function)
     if (!(value_0[0] != 0)) {
         return 1;
     }
-    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(64LL), (size_t)(sizeof(compiler_zir_serial_ParserArray4096_u8)));
+    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(64LL), (size_t)(sizeof(compiler_zir_serial_ParserArray4096_u8)));
     compiler_zir_serial_ParserArray4096_u8* parts = (compiler_zir_serial_ParserArray4096_u8*)(value_1);
     if (parts == (compiler_zir_serial_ParserArray4096_u8*)(((void *)0))) {
         return 0;
@@ -3282,7 +3310,7 @@ compiler_zir_serial_default_signature_valid(ZirFunction* function)
                     uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_16 = value_18;
                 }
-                int32_t written = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63((uint8_t*)(((size_t)((uint8_t*)(&(normalized.items))) + ((size_t)(used) * sizeof(uint8_t)))), (size_t)(sizeof(compiler_zir_serial_ParserArray4096_u8)) - used, value_15, value_16, (uint8_t*)(&(((parts[i]).items)[0])));
+                int32_t written = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64((uint8_t*)(((size_t)((uint8_t*)(&(normalized.items))) + ((size_t)(used) * sizeof(uint8_t)))), (size_t)(sizeof(compiler_zir_serial_ParserArray4096_u8)) - used, value_15, value_16, (uint8_t*)(&(((parts[i]).items)[0])));
                 if (written < 0 || (size_t)(written) >= (size_t)(sizeof(compiler_zir_serial_ParserArray4096_u8)) - used) {
                     valid = 0;
                     goto zir_loop_break_1;
@@ -3310,7 +3338,7 @@ compiler_zir_serial_default_signature_valid(ZirFunction* function)
         value_27 = 1;
     }
     valid = value_27;
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(parts));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(parts));
     return valid;
 }
 
@@ -3707,7 +3735,7 @@ compiler_zir_serial_writer_grow_strings(Writer* out)
             value_0 = 1024;
         }
         uint32_t capacity = value_0;
-        void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64((void*)(out->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
+        void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((void*)(out->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
         SerialString* strings = (SerialString*)(value_1);
         if (strings == (SerialString*)(((void *)0))) {
             return 0;
@@ -3727,12 +3755,12 @@ compiler_zir_serial_writer_grow_strings(Writer* out)
         value_4 = 2048;
     }
     uint32_t count = value_4;
-    void* value_5 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(count), (size_t)(sizeof(uint32_t)));
+    void* value_5 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(count), (size_t)(sizeof(uint32_t)));
     uint32_t* slots = (uint32_t*)(value_5);
     if (slots == (uint32_t*)(((void *)0))) {
         return 0;
     }
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->slots));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->slots));
     uint32_t** value_6 = &(out->slots);
     (*value_6) = slots;
     uint32_t* value_7 = &(out->slot_count);
@@ -3800,14 +3828,14 @@ compiler_zir_serial_writer_remember_address(Writer* out, uint8_t* address, uint3
         }
         uint32_t count = value_0;
         size_t** value_1 = &(out->addresses);
-        void* value_2 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(count) * (size_t)(sizeof(size_t)));
+        void* value_2 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(count) * (size_t)(sizeof(size_t)));
         (*value_1) = (size_t*)(value_2);
         uint32_t** value_3 = &(out->address_strings);
-        void* value_4 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(count), (size_t)(sizeof(uint32_t)));
+        void* value_4 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(count), (size_t)(sizeof(uint32_t)));
         (*value_3) = (uint32_t*)(value_4);
         if (out->addresses == (size_t*)(((void *)0)) || out->address_strings == (uint32_t*)(((void *)0))) {
-            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->addresses));
-            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->address_strings));
+            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->addresses));
+            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->address_strings));
             size_t** value_5 = &(out->addresses);
             (*value_5) = old_addresses;
             uint32_t** value_6 = &(out->address_strings);
@@ -3842,8 +3870,8 @@ compiler_zir_serial_writer_remember_address(Writer* out, uint8_t* address, uint3
                 (void)value_11;
             }
         }
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(old_addresses));
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(old_strings));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(old_addresses));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(old_strings));
     }
     uint32_t at = compiler_zir_serial_address_slot(out, (size_t)(address));
     if (out->address_strings[at] == 0) {
@@ -3868,10 +3896,10 @@ compiler_zir_serial_writer_remember_address(Writer* out, uint8_t* address, uint3
 static void
 compiler_zir_serial_writer_free_strings(Writer* out)
 {
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->strings));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->slots));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->addresses));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(out->address_strings));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->strings));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->slots));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->addresses));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(out->address_strings));
 }
 
 static int32_t
@@ -4112,7 +4140,7 @@ compiler_zir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32
             value_30 = 1024;
         }
         uint32_t capacity = value_30;
-        void* value_31 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64((void*)(reader->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
+        void* value_31 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((void*)(reader->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
         SerialString* strings = (SerialString*)(value_31);
         if (strings == (SerialString*)(((void *)0))) {
             uint8_t** value_32 = &(reader->problem);
@@ -4125,7 +4153,7 @@ compiler_zir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32
         uint32_t* value_35 = &(reader->string_capacity);
         (*value_35) = capacity;
     }
-    void* value_36 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(size) + (size_t)(1LL));
+    void* value_36 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(size) + (size_t)(1LL));
     uint8_t* bytes = (uint8_t*)(value_36);
     if (bytes == (uint8_t*)(((void *)0))) {
         uint8_t** value_37 = &(reader->problem);
@@ -4135,7 +4163,7 @@ compiler_zir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32
     }
     bool value_39 = compiler_zir_serial_read_bytes(reader, (void*)(bytes), (size_t)(size)) != 0;
     if (!value_39) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(bytes));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(bytes));
         uint8_t** value_40 = &(reader->problem);
         uint8_t* value_41 = compiler_parse_types_ParserCString(StringLiteral("truncated string"));
         (*value_40) = value_41;
@@ -4143,7 +4171,7 @@ compiler_zir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32
     }
     void* value_42 = zir_foreign_compiler_zir_serial__memchr((void*)(bytes), 0, (size_t)(size));
     if (value_42 != ((void *)0)) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(bytes));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(bytes));
         uint8_t** value_43 = &(reader->problem);
         uint8_t* value_44 = compiler_parse_types_ParserCString(StringLiteral("embedded NUL in string"));
         (*value_43) = value_44;
@@ -4275,12 +4303,12 @@ static uint8_t*
 compiler_zir_serial_reader_kept(Reader* reader, uint8_t* text, uint32_t index)
 {
     if (index == 4294967295) {
-        return zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(text);
+        return zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(text);
     }
     SerialString* string_local = (SerialString*)(((size_t)(reader->strings) + ((size_t)(index) * sizeof(SerialString))));
     if (string_local->kept == (uint8_t*)(((void *)0))) {
         uint8_t** value_0 = &(string_local->kept);
-        uint8_t* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(text);
+        uint8_t* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(text);
         (*value_0) = value_1;
     }
     return string_local->kept;
@@ -4296,7 +4324,7 @@ compiler_zir_serial_reader_free_strings(Reader* reader)
             if (!check_loop_19) {
                 break;
             }
-            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)((uint8_t*)((reader->strings[i]).text)));
+            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)((uint8_t*)((reader->strings[i]).text)));
             uint32_t* value_0 = &(i);
             uint32_t value_1 = 0;
             {
@@ -4309,7 +4337,7 @@ compiler_zir_serial_reader_free_strings(Reader* reader)
             (void)value_1;
         }
     }
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(reader->strings));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(reader->strings));
 }
 
 static int32_t
@@ -4503,7 +4531,7 @@ compiler_zir_serial_read_span(Reader* reader, ZirSourceSpan* span)
         int32_t* value_7 = &(reader->last_file);
         int32_t value_8 = zir_foreign_compiler_zir_serial__SourceFile((uint8_t*)(&(path.items)));
         (*value_7) = value_8;
-        zir_foreign_compiler_zir_serial__memcpy((void*)((uint8_t*)(&(reader->last_path.items))), (void*)((uint8_t*)(&(path.items))), zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67((uint8_t*)(&(path.items))) + (size_t)(1LL));
+        zir_foreign_compiler_zir_serial__memcpy((void*)((uint8_t*)(&(reader->last_path.items))), (void*)((uint8_t*)(&(path.items))), zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&(path.items))) + (size_t)(1LL));
     }
     int32_t* value_9 = &(reader->has_span);
     (*value_9) = 1;
@@ -4699,7 +4727,7 @@ compiler_zir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         }
         return value_3;
     }
-    size_t size = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(text);
+    size_t size = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(text);
     ZirFunction* function = out->function;
     int32_t best_owner = -1;
     int64_t best_bias = 0LL;
@@ -5216,7 +5244,7 @@ compiler_zir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
     }
     size_t* value_81 = &(reader->budget);
     (*value_81) = (*value_81) - (size_t)(length);
-    void* value_82 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(length) + (size_t)(1LL));
+    void* value_82 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(length) + (size_t)(1LL));
     uint8_t* copy = (uint8_t*)(value_82);
     if (copy == (uint8_t*)(((void *)0))) {
         uint8_t** value_83 = &(reader->problem);
@@ -5228,9 +5256,9 @@ compiler_zir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
     uint8_t* value_85 = &(copy[length]);
     (*value_85) = 0;
     const char ** value_86 = &(expression->text);
-    uint8_t* value_87 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66(copy);
+    uint8_t* value_87 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(copy);
     (*value_86) = (const char *)(value_87);
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(copy));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(copy));
     int32_t* value_88 = &(reader->last_owner);
     (*value_88) = (int32_t)(owner);
     int64_t* value_89 = &(reader->last_bias);
@@ -5847,7 +5875,7 @@ compiler_zir_serial_read_records(Reader* reader, int32_t* count, size_t size, De
     if (length == 0) {
         return (void *)0;
     }
-    void* records = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(length), size);
+    void* records = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(length), size);
     if (records == ((void *)0)) {
         uint8_t** value_25 = &(reader->problem);
         uint8_t* value_26 = compiler_parse_types_ParserCString(StringLiteral("out of memory reading IR"));
@@ -5866,7 +5894,7 @@ compiler_zir_serial_read_records(Reader* reader, int32_t* count, size_t size, De
             }
             bool value_28 = compiler_zir_serial_read_described_fields(reader, (void*)((uint8_t*)(((size_t)((uint8_t*)(records)) + ((size_t)(((size_t)(i) * size)) * sizeof(uint8_t))))), (Field*)(&(fields.items)), field_count) != 0;
             if (!value_28) {
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(records);
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(records);
                 return (void *)0;
             }
             uint32_t* value_29 = &(i);
@@ -5919,7 +5947,7 @@ compiler_zir_serial_write_function(Writer* out, ZirFunction* function)
     (*value_9) = (void *)0;
     int32_t** value_10 = &(out->owners);
     (*value_10) = (void *)0;
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(owners));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(owners));
     return ok;
 }
 
@@ -6149,7 +6177,7 @@ compiler_zir_serial_read_law_graphs(Reader* reader, ZirModule* module)
                 size_t* value_14 = &(reader->budget);
                 (*value_14) = (*value_14) - (size_t)(sizeof(ZirFunction));
                 ZirFunction** value_15 = &((module->laws[l]).claim);
-                void* value_16 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(1LL), (size_t)(sizeof(ZirFunction)));
+                void* value_16 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(1LL), (size_t)(sizeof(ZirFunction)));
                 (*value_15) = (ZirFunction*)(value_16);
                 bool value_17 = !((module->laws[l]).claim != ((void *)0));
                 bool value_18 = value_17;
@@ -6211,7 +6239,7 @@ compiler_zir_serial_read_law_graphs(Reader* reader, ZirModule* module)
     } else {
         value_42 = 1;
     }
-    void* value_43 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(value_42), (size_t)(sizeof(ZirProof)));
+    void* value_43 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(value_42), (size_t)(sizeof(ZirProof)));
     (*value_41) = (ZirProof*)(value_43);
     if (!(module->proofs != ((void *)0))) {
         return 0;
@@ -6607,7 +6635,7 @@ compiler_zir_serial_read_module(Reader* reader, ZirModule* module)
     } else {
         value_49 = 1;
     }
-    void* value_50 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(value_49), (size_t)(sizeof(ZirFunction)));
+    void* value_50 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(value_49), (size_t)(sizeof(ZirFunction)));
     (*value_48) = (ZirFunction*)(value_50);
     if (module->functions == (ZirFunction*)(((void *)0))) {
         uint8_t** value_51 = &(reader->problem);
@@ -6669,7 +6697,7 @@ compiler_zir_serial_export_symbol_valid(uint8_t* symbol)
     if (!(symbol[0] != 0)) {
         return 1;
     }
-    bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(symbol[0])) != 0;
+    bool value_0 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_59((int32_t)(symbol[0])) != 0;
     if (!value_0 && (int32_t)((int8_t)(symbol[0])) != 95) {
         return 0;
     }
@@ -6680,7 +6708,7 @@ compiler_zir_serial_export_symbol_valid(uint8_t* symbol)
             if (!check_loop_44) {
                 break;
             }
-            bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_57((int32_t)(cursor[0])) != 0;
+            bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_58((int32_t)(cursor[0])) != 0;
             if (!value_1 && (int32_t)(cursor[0]) != 95) {
                 return 0;
             }
@@ -6716,8 +6744,8 @@ compiler_zir_serial_unresolved_imported_type(ZirModule* module, uint8_t* name)
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            size_t length = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(&(imported->name[0]));
-            bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(name, &(imported->name[0]), length) == 0;
+            size_t length = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(&(imported->name[0]));
+            bool value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(name, &(imported->name[0]), length) == 0;
             bool value_2 = value_1 && name[length] == 46 && name[(length + 1)] != 0;
             if (value_2 && compiler_zir_serial_export_symbol_valid(&(name[(length + 1)])) != 0) {
                 return true;
@@ -7039,7 +7067,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                         if (value_39) {
                             bool value_40 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 3 || (int32_t)(((ZirExternKind)((module->imports[i]).extern_kind))) != 2;
                             bool value_41 = value_40 || (module->imports[i]).go_results != 0 || (module->imports[i]).go_field != 0;
-                            bool value_42 = value_41 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
+                            bool value_42 = value_41 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
                             value_39 = value_42;
                         }
                         value_37 = value_39;
@@ -7052,7 +7080,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                         if (value_46) {
                             bool value_47 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 3 || (int32_t)(((ZirExternKind)((module->imports[i]).extern_kind))) != 2;
                             bool value_48 = value_47 || (module->imports[i]).go_results != 0;
-                            bool value_49 = value_48 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
+                            bool value_49 = value_48 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
                             value_46 = value_49;
                         }
                         value_44 = value_46;
@@ -7065,7 +7093,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                         if (value_53) {
                             bool value_54 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 3 || (int32_t)(((ZirExternKind)((module->imports[i]).extern_kind))) != 2;
                             bool value_55 = value_54 || (module->imports[i]).go_field != 0 || (module->imports[i]).is_varargs != 0;
-                            bool value_56 = value_55 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
+                            bool value_56 = value_55 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
                             value_53 = value_56;
                         }
                         value_51 = value_53;
@@ -7078,13 +7106,13 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                         if (value_60) {
                             bool value_61 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) != 3 || (int32_t)(((ZirExternKind)((module->imports[i]).extern_kind))) != 2;
                             bool value_62 = value_61;
-                            bool value_63 = value_62 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
+                            bool value_63 = value_62 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69((uint8_t*)(&((module->imports[i]).target)), compiler_parse_types_ParserCString(StringLiteral("go:")), (size_t)(3LL)) != 0;
                             value_60 = value_63;
                         }
                         value_58 = value_60;
                     }
                     bool value_64 = value_58;
-                    bool value_65 = value_64 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68((uint8_t*)(&((module->imports[i]).signature)), compiler_parse_types_ParserCString(StringLiteral("c-header:")), (size_t)(9LL)) == 0;
+                    bool value_65 = value_64 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69((uint8_t*)(&((module->imports[i]).signature)), compiler_parse_types_ParserCString(StringLiteral("c-header:")), (size_t)(9LL)) == 0;
                     bool value_66 = value_65 || ((module->imports[i]).must_use != 0 && (module->imports[i]).must_use != 1);
                     bool value_67 = value_66;
                     if (!value_67) {
@@ -7313,7 +7341,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                         }
                         ZirType* invoke = zir_foreign_compiler_zir_serial__FindType(module, &(field.type[0]), (void *)0);
                         if (invoke == ((void *)0)) {
-                            uint8_t* value_163 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(&(field.type[0]), 46);
+                            uint8_t* value_163 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(&(field.type[0]), 46);
                             if (value_163 == ((void *)0)) {
                                 return 0;
                             }
@@ -7327,7 +7355,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                             }
                             ZirType* release = zir_foreign_compiler_zir_serial__FindType(module, &(field.type[0]), (void *)0);
                             if (release == ((void *)0)) {
-                                uint8_t* value_165 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62(&(field.type[0]), 46);
+                                uint8_t* value_165 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63(&(field.type[0]), 46);
                                 if (value_165 == ((void *)0)) {
                                     return 0;
                                 }
@@ -7587,7 +7615,7 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site)
                             bool value_284 = value_283;
                             bool value_285 = value_284;
                             if (!value_285) {
-                                uint8_t* value_286 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((uint8_t*)(&(function->specialization_type)), 36);
+                                uint8_t* value_286 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63((uint8_t*)(&(function->specialization_type)), 36);
                                 value_285 = (value_286 != (uint8_t*)(((void *)0)));
                             }
                             value_282 = value_285;
@@ -8118,7 +8146,7 @@ compiler_zir_serial_write_program(ZirProgram* program, Writer* out, int32_t vali
     bool value_26 = value_25;
     if (!value_26) {
         bool value_27 = compiler_zir_serial_flush_writer(out) != 0;
-        bool value_28 = value_27 && zir_encoded_foreign_c77841aafefe0917____ziran_foreign_69(out->out) == 0;
+        bool value_28 = value_27 && zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(out->out) == 0;
         value_26 = value_28;
     }
     int32_t value_29 = 0;
@@ -8134,7 +8162,7 @@ compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out)
     uint64_t started = zir_foreign_compiler_zir_serial__ProfileStart();
     Writer value_0 = {0};
     value_0.out = out;
-    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(65536LL));
+    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(65536LL));
     value_0.block = (uint8_t*)(value_1);
     Writer writer = value_0;
     bool value_2 = writer.block != (uint8_t*)(((void *)0)) && out != ((void *)0);
@@ -8145,7 +8173,7 @@ compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out)
     }
     int32_t result = value_4;
     compiler_zir_serial_writer_free_strings(&(writer));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(writer.block));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(writer.block));
     zir_foreign_compiler_zir_serial__ProfileEnd(compiler_parse_types_ParserCString(StringLiteral("ir.write")), started);
     return result;
 }
@@ -8156,7 +8184,7 @@ compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out)
     uint64_t started = zir_foreign_compiler_zir_serial__ProfileStart();
     Writer value_0 = {0};
     value_0.out = out;
-    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(65536LL));
+    void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(65536LL));
     value_0.block = (uint8_t*)(value_1);
     Writer writer = value_0;
     bool value_2 = writer.block != (uint8_t*)(((void *)0)) && out != ((void *)0);
@@ -8167,7 +8195,7 @@ compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out)
     }
     int32_t result = value_4;
     compiler_zir_serial_writer_free_strings(&(writer));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(writer.block));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(writer.block));
     zir_foreign_compiler_zir_serial__ProfileEnd(compiler_parse_types_ParserCString(StringLiteral("ir.write")), started);
     return result;
 }
@@ -8202,7 +8230,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             uint8_t* value_1 = zir_foreign_compiler_zir_serial__CompilerContextCurrent();
             (*value_0) = value_1;
             uint8_t** value_2 = &(reader.block);
-            void* value_3 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(65536LL));
+            void* value_3 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(65536LL));
             (*value_2) = (uint8_t*)(value_3);
             if (reader.block == (uint8_t*)(((void *)0))) {
                 uint8_t** value_4 = &(reader.problem);
@@ -8253,7 +8281,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                     uint8_t* value_22 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_21 = value_22;
                 }
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_63((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 81, value_20, value_21);
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_64((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_15, value_16, (uint8_t*)(&(reader_path.items)), 81, value_20, value_21);
                 uint8_t** value_23 = &(reader.problem);
                 (*value_23) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;
@@ -8314,7 +8342,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             }
             (*value_43) = value_46;
             ZirModule** value_51 = &(program->modules);
-            void* value_52 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(count), (size_t)(sizeof(ZirModule)));
+            void* value_52 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(count), (size_t)(sizeof(ZirModule)));
             (*value_51) = (ZirModule*)(value_52);
             if (program->modules == (ZirModule*)(((void *)0))) {
                 uint8_t** value_53 = &(reader.problem);
@@ -8346,7 +8374,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                 }
             }
             bool value_62 = reader.start_local != reader.end_local;
-            bool value_63 = value_62 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_70(in) != -1;
+            bool value_63 = value_62 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(in) != -1;
             bool value_64 = value_63;
             if (value_64 || zir_foreign_compiler_zir_serial__ferror(in) != 0) {
                 uint8_t** value_65 = &(reader.problem);
@@ -8369,7 +8397,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                 goto zir_loop_break_1;
             }
             compiler_zir_serial_reader_free_strings(&(reader));
-            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(reader.block));
+            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(reader.block));
             return program;
         }
         zir_loop_continue_1: ;
@@ -8387,7 +8415,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
     }
     zir_foreign_compiler_zir_serial__Diagnostic(value_72, value_73, value_74, value_75);
     compiler_zir_serial_reader_free_strings(&(reader));
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(reader.block));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(reader.block));
     zir_foreign_compiler_zir_serial__ProgramFree(program);
     return (void *)0;
 }
@@ -8397,7 +8425,7 @@ compiler_zir_serial_PathIsIR(uint8_t* path)
 {
     size_t value_0 = 0;
     if (path != ((void *)0)) {
-        size_t value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(path);
+        size_t value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(path);
         value_0 = value_1;
     } else {
         value_0 = (size_t)(0LL);
@@ -8423,7 +8451,7 @@ compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root)
     void* file = (void *)0;
     size_t value_0 = 0;
     if (path != ((void *)0)) {
-        size_t value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67(path);
+        size_t value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_68(path);
         value_0 = value_1;
     } else {
         value_0 = (size_t)(0LL);
@@ -8454,7 +8482,7 @@ compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root)
     if (!value_10) {
         return zir_foreign_compiler_zir_serial__parse_file(path, root);
     }
-    file = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_71(path, compiler_parse_types_ParserCString(StringLiteral("rb")));
+    file = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(path, compiler_parse_types_ParserCString(StringLiteral("rb")));
     if (file == ((void *)0)) {
         ZirSourceSpan value_11 = zir_foreign_compiler_zir_serial__Span(path, 1, 1);
         uint8_t* value_12 = compiler_parse_types_ParserCString(StringLiteral("zir.input"));
@@ -8469,7 +8497,7 @@ compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root)
         value_14 = compiler_zir_serial_ProgramRead_with(value_16, value_17, 1);
     }
     program = value_14;
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(file);
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(file);
     return program;
 }
 
@@ -8486,7 +8514,7 @@ compiler_zir_serial_write_original_checked_program(ZirProgram* program, SavedMod
             }
             original = program[0];
             ZirModule** value_0 = &(original.modules);
-            void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(program->module_count), (size_t)(sizeof(ZirModule)));
+            void* value_1 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(program->module_count), (size_t)(sizeof(ZirModule)));
             (*value_0) = (ZirModule*)(value_1);
             if (original.modules == (ZirModule*)(((void *)0))) {
                 return 0;
@@ -8510,7 +8538,7 @@ compiler_zir_serial_write_original_checked_program(ZirProgram* program, SavedMod
                     (*value_4) = (void *)0;
                     if (module->type_count > 0) {
                         ZirType** value_5 = &(module->types);
-                        void* value_6 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(module->type_count) * (size_t)(sizeof(ZirType)));
+                        void* value_6 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(module->type_count) * (size_t)(sizeof(ZirType)));
                         (*value_5) = (ZirType*)(value_6);
                         if (module->types == (ZirType*)(((void *)0))) {
                             goto zir_loop_break_1;
@@ -8595,7 +8623,7 @@ compiler_zir_serial_write_original_checked_program(ZirProgram* program, SavedMod
             if (!check_loop_59) {
                 break;
             }
-            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)((original.modules[m]).types));
+            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)((original.modules[m]).types));
             int32_t* value_27 = &(m);
             int32_t value_28 = 0;
             {
@@ -8608,7 +8636,7 @@ compiler_zir_serial_write_original_checked_program(ZirProgram* program, SavedMod
             (void)value_28;
         }
     }
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(original.modules));
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(original.modules));
     zir_foreign_compiler_zir_serial__SymbolLookupsChanged();
     return written;
 }
@@ -8692,7 +8720,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                         }
                         return value_15;
                     }
-                    void* value_16 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(count), (size_t)(sizeof(void *)));
+                    void* value_16 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(count), (size_t)(sizeof(void *)));
                     original_counts = (SavedModuleShape**)(value_16);
                     if (original_counts == (SavedModuleShape**)(((void *)0))) {
                         goto zir_loop_break_2;
@@ -8726,7 +8754,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                                 }
                                 int32_t modules = (programs[i])->module_count;
                                 SavedModuleShape** value_26 = &(original_counts[i]);
-                                void* value_27 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_60((size_t)(modules), (size_t)(sizeof(SavedModuleShape)));
+                                void* value_27 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((size_t)(modules), (size_t)(sizeof(SavedModuleShape)));
                                 (*value_26) = (SavedModuleShape*)(value_27);
                                 if (original_counts[i] == (SavedModuleShape*)(((void *)0))) {
                                     goto zir_loop_break_2;
@@ -8759,7 +8787,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                                                 goto zir_loop_continue_5;
                                             }
                                             compiler_zir_serial_ParserArray128_u8** value_36 = &(shape->type_names);
-                                            void* value_37 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_65((size_t)(shape->type_count) * (size_t)(sizeof(compiler_zir_serial_ParserArray128_u8)));
+                                            void* value_37 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_66((size_t)(shape->type_count) * (size_t)(sizeof(compiler_zir_serial_ParserArray128_u8)));
                                             (*value_36) = (compiler_zir_serial_ParserArray128_u8*)(value_37);
                                             if (shape->type_names == (compiler_zir_serial_ParserArray128_u8*)(((void *)0))) {
                                                 goto zir_loop_break_2;
@@ -8814,12 +8842,12 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                         }
                         zir_loop_break_4: ;
                     }
-                    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73() != 0) {
-                        before = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(&(before_data), &(before_size));
-                        after = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74(&(after_data), &(after_size));
+                    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74() != 0) {
+                        before = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(&(before_data), &(before_size));
+                        after = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75(&(after_data), &(after_size));
                     } else {
-                        before = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75();
-                        after = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_75();
+                        before = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76();
+                        after = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76();
                     }
                     if (before == ((void *)0) || after == ((void *)0)) {
                         goto zir_loop_break_2;
@@ -8903,9 +8931,9 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                         }
                         zir_loop_break_8: ;
                     }
-                    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73() != 0) {
-                        int32_t before_status = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(before);
-                        int32_t after_status = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(after);
+                    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74() != 0) {
+                        int32_t before_status = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(before);
+                        int32_t after_status = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(after);
                         before = (void *)0;
                         after = (void *)0;
                         if (before_status != 0 || after_status != 0) {
@@ -8927,8 +8955,8 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                         }
                         valid = 1;
                     } else {
-                        bool value_88 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(before, 0LL, 0) != 0;
-                        if (value_88 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_76(after, 0LL, 0) != 0) {
+                        bool value_88 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(before, 0LL, 0) != 0;
+                        if (value_88 || zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77(after, 0LL, 0) != 0) {
                             goto zir_loop_break_2;
                         }
                         {
@@ -9004,7 +9032,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                             if (!check_loop_68) {
                                 break;
                             }
-                            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)((original_counts[i][m]).type_names));
+                            zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)((original_counts[i][m]).type_names));
                             int32_t* value_99 = &(m);
                             int32_t value_100 = 0;
                             {
@@ -9018,7 +9046,7 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                         }
                     }
                 }
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(original_counts[i]));
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(original_counts[i]));
                 int32_t* value_105 = &(i);
                 int32_t value_106 = 0;
                 {
@@ -9031,17 +9059,17 @@ compiler_zir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, i
                 (void)value_106;
             }
         }
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(original_counts));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(original_counts));
     }
     if (before != ((void *)0)) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(before);
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(before);
     }
     if (after != ((void *)0)) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_72(after);
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73(after);
     }
-    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_73() != 0) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(before_data));
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61((void*)(after_data));
+    if (zir_encoded_foreign_c77841aafefe0917____ziran_foreign_74() != 0) {
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(before_data));
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_62((void*)(after_data));
     }
     return valid;
 }
@@ -9079,7 +9107,7 @@ compiler_zir_serial_ProgramReadUnvalidated(void* in, uint8_t* path)
 static ZirProgram*
 compiler_zir_serial_ProgramRead_with(void* in, uint8_t* path, int32_t validate)
 {
-    void* memory = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_77();
+    void* memory = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78();
     uint8_t* previous = zir_foreign_compiler_zir_serial__CompilerContextCurrent();
     uint8_t* value_0 = (void *)0;
     if (previous != ((void *)0)) {
@@ -9090,7 +9118,7 @@ compiler_zir_serial_ProgramRead_with(void* in, uint8_t* path, int32_t validate)
     }
     uint8_t* owner = value_0;
     if (!(owner != ((void *)0))) {
-        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(memory);
+        zir_encoded_foreign_c77841aafefe0917____ziran_foreign_79(memory);
         zir_foreign_compiler_zir_serial__DiagnosticOutOfMemory();
         return (void *)0;
     }
@@ -9109,7 +9137,7 @@ compiler_zir_serial_ProgramRead_with(void* in, uint8_t* path, int32_t validate)
     if (!(program != ((void *)0)) && !(previous != ((void *)0))) {
         zir_foreign_compiler_zir_serial__CompilerContextClose(owner);
     }
-    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_78(memory);
+    zir_encoded_foreign_c77841aafefe0917____ziran_foreign_79(memory);
     return program;
 }
 
@@ -9148,4 +9176,2293 @@ compiler_zir_serial_StatementHasAssembly(ZirStmt* statement)
         value_1 = 1;
     }
     return value_1;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_guard_fields(void* input, Field* output)
+{
+    ZirGuard* record = (ZirGuard*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->kind));
+    size_t value_2 = sizeof(ZirGuardKind);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->left));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->right));
+    size_t value_20 = sizeof(int32_t);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[3]);
+    void* value_28 = (void*)(&(record->expr_root));
+    size_t value_29 = sizeof(int32_t);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Integer);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    Field* value_36 = &(output[4]);
+    void* value_37 = (void*)(&(record->evaluation_guard));
+    size_t value_38 = sizeof(int32_t);
+    Field value_39 = {0};
+    {
+        void* value_41 = input;
+        void* value_42 = value_37;
+        size_t value_43 = value_38;
+        FieldKind value_44 = (FieldKind)(FieldKind_Integer);
+        value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
+    }
+    (*value_36) = value_39;
+    Field* value_45 = &(output[5]);
+    void* value_46 = (void*)(&(record->span));
+    size_t value_47 = sizeof(ZirSourceSpan);
+    Field value_48 = {0};
+    {
+        void* value_50 = input;
+        void* value_51 = value_46;
+        size_t value_52 = value_47;
+        FieldKind value_53 = (FieldKind)(FieldKind_Span);
+        value_48 = (Field){.offset = (size_t)(value_51) - (size_t)(value_50), .size = value_52, .kind = value_53};
+    }
+    (*value_45) = value_48;
+    return 6;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_arm_fields(void* input, Field* output)
+{
+    ZirAuthoredArm* record = (ZirAuthoredArm*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->chain));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->parent_arm));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->parent_guard));
+    size_t value_20 = sizeof(int32_t);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[3]);
+    void* value_28 = (void*)(&(record->previous_tests));
+    size_t value_29 = sizeof(int32_t);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Integer);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    Field* value_36 = &(output[4]);
+    void* value_37 = (void*)(&(record->condition));
+    size_t value_38 = sizeof(int32_t);
+    Field value_39 = {0};
+    {
+        void* value_41 = input;
+        void* value_42 = value_37;
+        size_t value_43 = value_38;
+        FieldKind value_44 = (FieldKind)(FieldKind_Integer);
+        value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
+    }
+    (*value_36) = value_39;
+    Field* value_45 = &(output[5]);
+    void* value_46 = (void*)(&(record->guard));
+    size_t value_47 = sizeof(int32_t);
+    Field value_48 = {0};
+    {
+        void* value_50 = input;
+        void* value_51 = value_46;
+        size_t value_52 = value_47;
+        FieldKind value_53 = (FieldKind)(FieldKind_Integer);
+        value_48 = (Field){.offset = (size_t)(value_51) - (size_t)(value_50), .size = value_52, .kind = value_53};
+    }
+    (*value_45) = value_48;
+    Field* value_54 = &(output[6]);
+    void* value_55 = (void*)(&(record->function_index));
+    size_t value_56 = sizeof(int32_t);
+    Field value_57 = {0};
+    {
+        void* value_59 = input;
+        void* value_60 = value_55;
+        size_t value_61 = value_56;
+        FieldKind value_62 = (FieldKind)(FieldKind_Integer);
+        value_57 = (Field){.offset = (size_t)(value_60) - (size_t)(value_59), .size = value_61, .kind = value_62};
+    }
+    (*value_54) = value_57;
+    Field* value_63 = &(output[7]);
+    void* value_64 = (void*)(&(record->authored_function));
+    size_t value_65 = sizeof(int32_t);
+    Field value_66 = {0};
+    {
+        void* value_68 = input;
+        void* value_69 = value_64;
+        size_t value_70 = value_65;
+        FieldKind value_71 = (FieldKind)(FieldKind_Integer);
+        value_66 = (Field){.offset = (size_t)(value_69) - (size_t)(value_68), .size = value_70, .kind = value_71};
+    }
+    (*value_63) = value_66;
+    Field* value_72 = &(output[8]);
+    void* value_73 = (void*)(&(record->source_anchor));
+    size_t value_74 = sizeof(int32_t);
+    Field value_75 = {0};
+    {
+        void* value_77 = input;
+        void* value_78 = value_73;
+        size_t value_79 = value_74;
+        FieldKind value_80 = (FieldKind)(FieldKind_Integer);
+        value_75 = (Field){.offset = (size_t)(value_78) - (size_t)(value_77), .size = value_79, .kind = value_80};
+    }
+    (*value_72) = value_75;
+    Field* value_81 = &(output[9]);
+    void* value_82 = (void*)(&(record->source_end));
+    size_t value_83 = sizeof(int32_t);
+    Field value_84 = {0};
+    {
+        void* value_86 = input;
+        void* value_87 = value_82;
+        size_t value_88 = value_83;
+        FieldKind value_89 = (FieldKind)(FieldKind_Integer);
+        value_84 = (Field){.offset = (size_t)(value_87) - (size_t)(value_86), .size = value_88, .kind = value_89};
+    }
+    (*value_81) = value_84;
+    Field* value_90 = &(output[10]);
+    void* value_91 = (void*)(&(record->statement_anchor));
+    size_t value_92 = sizeof(int32_t);
+    Field value_93 = {0};
+    {
+        void* value_95 = input;
+        void* value_96 = value_91;
+        size_t value_97 = value_92;
+        FieldKind value_98 = (FieldKind)(FieldKind_Integer);
+        value_93 = (Field){.offset = (size_t)(value_96) - (size_t)(value_95), .size = value_97, .kind = value_98};
+    }
+    (*value_90) = value_93;
+    Field* value_99 = &(output[11]);
+    void* value_100 = (void*)(&(record->statement_end));
+    size_t value_101 = sizeof(int32_t);
+    Field value_102 = {0};
+    {
+        void* value_104 = input;
+        void* value_105 = value_100;
+        size_t value_106 = value_101;
+        FieldKind value_107 = (FieldKind)(FieldKind_Integer);
+        value_102 = (Field){.offset = (size_t)(value_105) - (size_t)(value_104), .size = value_106, .kind = value_107};
+    }
+    (*value_99) = value_102;
+    Field* value_108 = &(output[12]);
+    void* value_109 = (void*)(&(record->closed));
+    size_t value_110 = sizeof(int32_t);
+    Field value_111 = {0};
+    {
+        void* value_113 = input;
+        void* value_114 = value_109;
+        size_t value_115 = value_110;
+        FieldKind value_116 = (FieldKind)(FieldKind_Integer);
+        value_111 = (Field){.offset = (size_t)(value_114) - (size_t)(value_113), .size = value_115, .kind = value_116};
+    }
+    (*value_108) = value_111;
+    Field* value_117 = &(output[13]);
+    void* value_118 = (void*)(&(record->lexical_depth));
+    size_t value_119 = sizeof(int32_t);
+    Field value_120 = {0};
+    {
+        void* value_122 = input;
+        void* value_123 = value_118;
+        size_t value_124 = value_119;
+        FieldKind value_125 = (FieldKind)(FieldKind_Integer);
+        value_120 = (Field){.offset = (size_t)(value_123) - (size_t)(value_122), .size = value_124, .kind = value_125};
+    }
+    (*value_117) = value_120;
+    Field* value_126 = &(output[14]);
+    void* value_127 = (void*)(&(record->selected));
+    size_t value_128 = sizeof(int32_t);
+    Field value_129 = {0};
+    {
+        void* value_131 = input;
+        void* value_132 = value_127;
+        size_t value_133 = value_128;
+        FieldKind value_134 = (FieldKind)(FieldKind_Integer);
+        value_129 = (Field){.offset = (size_t)(value_132) - (size_t)(value_131), .size = value_133, .kind = value_134};
+    }
+    (*value_126) = value_129;
+    Field* value_135 = &(output[15]);
+    void* value_136 = (void*)(&(record->span));
+    size_t value_137 = sizeof(ZirSourceSpan);
+    Field value_138 = {0};
+    {
+        void* value_140 = input;
+        void* value_141 = value_136;
+        size_t value_142 = value_137;
+        FieldKind value_143 = (FieldKind)(FieldKind_Span);
+        value_138 = (Field){.offset = (size_t)(value_141) - (size_t)(value_140), .size = value_142, .kind = value_143};
+    }
+    (*value_135) = value_138;
+    return 16;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_visibility_fields(void* input, Field* output)
+{
+    ZirAuthoredVisibility* record = (ZirAuthoredVisibility*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->previous));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->guard));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->scope));
+    size_t value_20 = sizeof(ZirVisibilityKind);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[3]);
+    void* value_28 = (void*)(&(record->span));
+    size_t value_29 = sizeof(ZirSourceSpan);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Span);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    return 4;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_visibility_case_fields(void* input, Field* output)
+{
+    ZirAuthoredVisibilityCase* record = (ZirAuthoredVisibilityCase*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->guard));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->scope));
+    size_t value_11 = sizeof(ZirVisibilityKind);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    return 2;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_statement_fields(void* input, Field* output)
+{
+    ZirAuthoredStatement* record = (ZirAuthoredStatement*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->arm));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->guard));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->lexical_depth));
+    size_t value_20 = sizeof(int32_t);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[3]);
+    void* value_28 = (void*)(&(record->native_anchor));
+    size_t value_29 = sizeof(int32_t);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Integer);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    Field* value_36 = &(output[4]);
+    void* value_37 = (void*)(&(record->loop_kind));
+    size_t value_38 = sizeof(int32_t);
+    Field value_39 = {0};
+    {
+        void* value_41 = input;
+        void* value_42 = value_37;
+        size_t value_43 = value_38;
+        FieldKind value_44 = (FieldKind)(FieldKind_Integer);
+        value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
+    }
+    (*value_36) = value_39;
+    Field* value_45 = &(output[5]);
+    void* value_46 = (void*)(&(record->loop_value));
+    Field value_47 = {0};
+    {
+        void* value_49 = input;
+        void* value_50 = value_46;
+        size_t value_51 = 0;
+        FieldKind value_52 = (FieldKind)(FieldKind_Text);
+        value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
+    }
+    (*value_45) = value_47;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->loop_index));
+    Field value_55 = {0};
+    {
+        void* value_57 = input;
+        void* value_58 = value_54;
+        size_t value_59 = 0;
+        FieldKind value_60 = (FieldKind)(FieldKind_Text);
+        value_55 = (Field){.offset = (size_t)(value_58) - (size_t)(value_57), .size = value_59, .kind = value_60};
+    }
+    (*value_53) = value_55;
+    Field* value_61 = &(output[7]);
+    void* value_62 = (void*)(&(record->loop_first));
+    size_t value_63 = sizeof(int32_t);
+    Field value_64 = {0};
+    {
+        void* value_66 = input;
+        void* value_67 = value_62;
+        size_t value_68 = value_63;
+        FieldKind value_69 = (FieldKind)(FieldKind_Integer);
+        value_64 = (Field){.offset = (size_t)(value_67) - (size_t)(value_66), .size = value_68, .kind = value_69};
+    }
+    (*value_61) = value_64;
+    Field* value_70 = &(output[8]);
+    void* value_71 = (void*)(&(record->loop_last));
+    size_t value_72 = sizeof(int32_t);
+    Field value_73 = {0};
+    {
+        void* value_75 = input;
+        void* value_76 = value_71;
+        size_t value_77 = value_72;
+        FieldKind value_78 = (FieldKind)(FieldKind_Integer);
+        value_73 = (Field){.offset = (size_t)(value_76) - (size_t)(value_75), .size = value_77, .kind = value_78};
+    }
+    (*value_70) = value_73;
+    Field* value_79 = &(output[9]);
+    void* value_80 = (void*)(&(record->loop_collection));
+    size_t value_81 = sizeof(int32_t);
+    Field value_82 = {0};
+    {
+        void* value_84 = input;
+        void* value_85 = value_80;
+        size_t value_86 = value_81;
+        FieldKind value_87 = (FieldKind)(FieldKind_Integer);
+        value_82 = (Field){.offset = (size_t)(value_85) - (size_t)(value_84), .size = value_86, .kind = value_87};
+    }
+    (*value_79) = value_82;
+    Field* value_88 = &(output[10]);
+    void* value_89 = (void*)(&(record->loop_reverse));
+    size_t value_90 = sizeof(int32_t);
+    Field value_91 = {0};
+    {
+        void* value_93 = input;
+        void* value_94 = value_89;
+        size_t value_95 = value_90;
+        FieldKind value_96 = (FieldKind)(FieldKind_Integer);
+        value_91 = (Field){.offset = (size_t)(value_94) - (size_t)(value_93), .size = value_95, .kind = value_96};
+    }
+    (*value_88) = value_91;
+    Field* value_97 = &(output[11]);
+    void* value_98 = (void*)(&(record->loop_pointer));
+    size_t value_99 = sizeof(int32_t);
+    Field value_100 = {0};
+    {
+        void* value_102 = input;
+        void* value_103 = value_98;
+        size_t value_104 = value_99;
+        FieldKind value_105 = (FieldKind)(FieldKind_Integer);
+        value_100 = (Field){.offset = (size_t)(value_103) - (size_t)(value_102), .size = value_104, .kind = value_105};
+    }
+    (*value_97) = value_100;
+    Field* value_106 = &(output[12]);
+    void* value_107 = (void*)(&(record->complete_match));
+    size_t value_108 = sizeof(int32_t);
+    Field value_109 = {0};
+    {
+        void* value_111 = input;
+        void* value_112 = value_107;
+        size_t value_113 = value_108;
+        FieldKind value_114 = (FieldKind)(FieldKind_Integer);
+        value_109 = (Field){.offset = (size_t)(value_112) - (size_t)(value_111), .size = value_113, .kind = value_114};
+    }
+    (*value_106) = value_109;
+    Field* value_115 = &(output[13]);
+    void* value_116 = (void*)(&(record->case_values));
+    size_t value_117 = sizeof(int32_t);
+    Field value_118 = {0};
+    {
+        void* value_120 = input;
+        void* value_121 = value_116;
+        size_t value_122 = value_117;
+        FieldKind value_123 = (FieldKind)(FieldKind_Integer);
+        value_118 = (Field){.offset = (size_t)(value_121) - (size_t)(value_120), .size = value_122, .kind = value_123};
+    }
+    (*value_115) = value_118;
+    Field* value_124 = &(output[14]);
+    void* value_125 = (void*)(&(record->case_default));
+    size_t value_126 = sizeof(int32_t);
+    Field value_127 = {0};
+    {
+        void* value_129 = input;
+        void* value_130 = value_125;
+        size_t value_131 = value_126;
+        FieldKind value_132 = (FieldKind)(FieldKind_Integer);
+        value_127 = (Field){.offset = (size_t)(value_130) - (size_t)(value_129), .size = value_131, .kind = value_132};
+    }
+    (*value_124) = value_127;
+    Field* value_133 = &(output[15]);
+    void* value_134 = (void*)(&(record->type_root));
+    size_t value_135 = sizeof(int32_t);
+    Field value_136 = {0};
+    {
+        void* value_138 = input;
+        void* value_139 = value_134;
+        size_t value_140 = value_135;
+        FieldKind value_141 = (FieldKind)(FieldKind_Integer);
+        value_136 = (Field){.offset = (size_t)(value_139) - (size_t)(value_138), .size = value_140, .kind = value_141};
+    }
+    (*value_133) = value_136;
+    Field* value_142 = &(output[16]);
+    void* value_143 = (void*)(&(record->local_function));
+    size_t value_144 = sizeof(int32_t);
+    Field value_145 = {0};
+    {
+        void* value_147 = input;
+        void* value_148 = value_143;
+        size_t value_149 = value_144;
+        FieldKind value_150 = (FieldKind)(FieldKind_Integer);
+        value_145 = (Field){.offset = (size_t)(value_148) - (size_t)(value_147), .size = value_149, .kind = value_150};
+    }
+    (*value_142) = value_145;
+    Field* value_151 = &(output[17]);
+    void* value_152 = (void*)(&(record->expects_value));
+    size_t value_153 = sizeof(int32_t);
+    Field value_154 = {0};
+    {
+        void* value_156 = input;
+        void* value_157 = value_152;
+        size_t value_158 = value_153;
+        FieldKind value_159 = (FieldKind)(FieldKind_Integer);
+        value_154 = (Field){.offset = (size_t)(value_157) - (size_t)(value_156), .size = value_158, .kind = value_159};
+    }
+    (*value_151) = value_154;
+    Field* value_160 = &(output[18]);
+    void* value_161 = (void*)(&(record->expects_lhs));
+    size_t value_162 = sizeof(int32_t);
+    Field value_163 = {0};
+    {
+        void* value_165 = input;
+        void* value_166 = value_161;
+        size_t value_167 = value_162;
+        FieldKind value_168 = (FieldKind)(FieldKind_Integer);
+        value_163 = (Field){.offset = (size_t)(value_166) - (size_t)(value_165), .size = value_167, .kind = value_168};
+    }
+    (*value_160) = value_163;
+    return 19;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_type_fields(void* input, Field* output)
+{
+    ZirAuthoredType* record = (ZirAuthoredType*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->kind));
+    size_t value_2 = sizeof(ZirAuthoredTypeKind);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->name));
+    Field value_11 = {0};
+    {
+        void* value_13 = input;
+        void* value_14 = value_10;
+        size_t value_15 = 0;
+        FieldKind value_16 = (FieldKind)(FieldKind_Text);
+        value_11 = (Field){.offset = (size_t)(value_14) - (size_t)(value_13), .size = value_15, .kind = value_16};
+    }
+    (*value_9) = value_11;
+    Field* value_17 = &(output[2]);
+    void* value_18 = (void*)(&(record->child));
+    size_t value_19 = sizeof(int32_t);
+    Field value_20 = {0};
+    {
+        void* value_22 = input;
+        void* value_23 = value_18;
+        size_t value_24 = value_19;
+        FieldKind value_25 = (FieldKind)(FieldKind_Integer);
+        value_20 = (Field){.offset = (size_t)(value_23) - (size_t)(value_22), .size = value_24, .kind = value_25};
+    }
+    (*value_17) = value_20;
+    Field* value_26 = &(output[3]);
+    void* value_27 = (void*)(&(record->next));
+    size_t value_28 = sizeof(int32_t);
+    Field value_29 = {0};
+    {
+        void* value_31 = input;
+        void* value_32 = value_27;
+        size_t value_33 = value_28;
+        FieldKind value_34 = (FieldKind)(FieldKind_Integer);
+        value_29 = (Field){.offset = (size_t)(value_32) - (size_t)(value_31), .size = value_33, .kind = value_34};
+    }
+    (*value_26) = value_29;
+    Field* value_35 = &(output[4]);
+    void* value_36 = (void*)(&(record->expression));
+    size_t value_37 = sizeof(int32_t);
+    Field value_38 = {0};
+    {
+        void* value_40 = input;
+        void* value_41 = value_36;
+        size_t value_42 = value_37;
+        FieldKind value_43 = (FieldKind)(FieldKind_Integer);
+        value_38 = (Field){.offset = (size_t)(value_41) - (size_t)(value_40), .size = value_42, .kind = value_43};
+    }
+    (*value_35) = value_38;
+    Field* value_44 = &(output[5]);
+    void* value_45 = (void*)(&(record->expression_function));
+    size_t value_46 = sizeof(int32_t);
+    Field value_47 = {0};
+    {
+        void* value_49 = input;
+        void* value_50 = value_45;
+        size_t value_51 = value_46;
+        FieldKind value_52 = (FieldKind)(FieldKind_Integer);
+        value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
+    }
+    (*value_44) = value_47;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->parameters));
+    size_t value_55 = sizeof(int32_t);
+    Field value_56 = {0};
+    {
+        void* value_58 = input;
+        void* value_59 = value_54;
+        size_t value_60 = value_55;
+        FieldKind value_61 = (FieldKind)(FieldKind_Integer);
+        value_56 = (Field){.offset = (size_t)(value_59) - (size_t)(value_58), .size = value_60, .kind = value_61};
+    }
+    (*value_53) = value_56;
+    Field* value_62 = &(output[7]);
+    void* value_63 = (void*)(&(record->result));
+    size_t value_64 = sizeof(int32_t);
+    Field value_65 = {0};
+    {
+        void* value_67 = input;
+        void* value_68 = value_63;
+        size_t value_69 = value_64;
+        FieldKind value_70 = (FieldKind)(FieldKind_Integer);
+        value_65 = (Field){.offset = (size_t)(value_68) - (size_t)(value_67), .size = value_69, .kind = value_70};
+    }
+    (*value_62) = value_65;
+    Field* value_71 = &(output[8]);
+    void* value_72 = (void*)(&(record->attributes));
+    size_t value_73 = sizeof(int32_t);
+    Field value_74 = {0};
+    {
+        void* value_76 = input;
+        void* value_77 = value_72;
+        size_t value_78 = value_73;
+        FieldKind value_79 = (FieldKind)(FieldKind_Integer);
+        value_74 = (Field){.offset = (size_t)(value_77) - (size_t)(value_76), .size = value_78, .kind = value_79};
+    }
+    (*value_71) = value_74;
+    Field* value_80 = &(output[9]);
+    void* value_81 = (void*)(&(record->span));
+    size_t value_82 = sizeof(ZirSourceSpan);
+    Field value_83 = {0};
+    {
+        void* value_85 = input;
+        void* value_86 = value_81;
+        size_t value_87 = value_82;
+        FieldKind value_88 = (FieldKind)(FieldKind_Span);
+        value_83 = (Field){.offset = (size_t)(value_86) - (size_t)(value_85), .size = value_87, .kind = value_88};
+    }
+    (*value_80) = value_83;
+    return 10;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_parameter_fields(void* input, Field* output)
+{
+    ZirAuthoredParameter* record = (ZirAuthoredParameter*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->name));
+    Field value_2 = {0};
+    {
+        void* value_4 = input;
+        void* value_5 = value_1;
+        size_t value_6 = 0;
+        FieldKind value_7 = (FieldKind)(FieldKind_Text);
+        value_2 = (Field){.offset = (size_t)(value_5) - (size_t)(value_4), .size = value_6, .kind = value_7};
+    }
+    (*value_0) = value_2;
+    Field* value_8 = &(output[1]);
+    void* value_9 = (void*)(&(record->type_root));
+    size_t value_10 = sizeof(int32_t);
+    Field value_11 = {0};
+    {
+        void* value_13 = input;
+        void* value_14 = value_9;
+        size_t value_15 = value_10;
+        FieldKind value_16 = (FieldKind)(FieldKind_Integer);
+        value_11 = (Field){.offset = (size_t)(value_14) - (size_t)(value_13), .size = value_15, .kind = value_16};
+    }
+    (*value_8) = value_11;
+    Field* value_17 = &(output[2]);
+    void* value_18 = (void*)(&(record->default_root));
+    size_t value_19 = sizeof(int32_t);
+    Field value_20 = {0};
+    {
+        void* value_22 = input;
+        void* value_23 = value_18;
+        size_t value_24 = value_19;
+        FieldKind value_25 = (FieldKind)(FieldKind_Integer);
+        value_20 = (Field){.offset = (size_t)(value_23) - (size_t)(value_22), .size = value_24, .kind = value_25};
+    }
+    (*value_17) = value_20;
+    Field* value_26 = &(output[3]);
+    void* value_27 = (void*)(&(record->expression_function));
+    size_t value_28 = sizeof(int32_t);
+    Field value_29 = {0};
+    {
+        void* value_31 = input;
+        void* value_32 = value_27;
+        size_t value_33 = value_28;
+        FieldKind value_34 = (FieldKind)(FieldKind_Integer);
+        value_29 = (Field){.offset = (size_t)(value_32) - (size_t)(value_31), .size = value_33, .kind = value_34};
+    }
+    (*value_26) = value_29;
+    Field* value_35 = &(output[4]);
+    void* value_36 = (void*)(&(record->next));
+    size_t value_37 = sizeof(int32_t);
+    Field value_38 = {0};
+    {
+        void* value_40 = input;
+        void* value_41 = value_36;
+        size_t value_42 = value_37;
+        FieldKind value_43 = (FieldKind)(FieldKind_Integer);
+        value_38 = (Field){.offset = (size_t)(value_41) - (size_t)(value_40), .size = value_42, .kind = value_43};
+    }
+    (*value_35) = value_38;
+    Field* value_44 = &(output[5]);
+    void* value_45 = (void*)(&(record->is_using));
+    size_t value_46 = sizeof(int32_t);
+    Field value_47 = {0};
+    {
+        void* value_49 = input;
+        void* value_50 = value_45;
+        size_t value_51 = value_46;
+        FieldKind value_52 = (FieldKind)(FieldKind_Integer);
+        value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
+    }
+    (*value_44) = value_47;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->is_template));
+    size_t value_55 = sizeof(int32_t);
+    Field value_56 = {0};
+    {
+        void* value_58 = input;
+        void* value_59 = value_54;
+        size_t value_60 = value_55;
+        FieldKind value_61 = (FieldKind)(FieldKind_Integer);
+        value_56 = (Field){.offset = (size_t)(value_59) - (size_t)(value_58), .size = value_60, .kind = value_61};
+    }
+    (*value_53) = value_56;
+    Field* value_62 = &(output[7]);
+    void* value_63 = (void*)(&(record->span));
+    size_t value_64 = sizeof(ZirSourceSpan);
+    Field value_65 = {0};
+    {
+        void* value_67 = input;
+        void* value_68 = value_63;
+        size_t value_69 = value_64;
+        FieldKind value_70 = (FieldKind)(FieldKind_Span);
+        value_65 = (Field){.offset = (size_t)(value_68) - (size_t)(value_67), .size = value_69, .kind = value_70};
+    }
+    (*value_62) = value_65;
+    return 8;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_declaration_fields(void* input, Field* output)
+{
+    ZirAuthoredDeclaration* record = (ZirAuthoredDeclaration*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->kind));
+    size_t value_2 = sizeof(ZirAuthoredDeclarationKind);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->name));
+    Field value_11 = {0};
+    {
+        void* value_13 = input;
+        void* value_14 = value_10;
+        size_t value_15 = 0;
+        FieldKind value_16 = (FieldKind)(FieldKind_Text);
+        value_11 = (Field){.offset = (size_t)(value_14) - (size_t)(value_13), .size = value_15, .kind = value_16};
+    }
+    (*value_9) = value_11;
+    Field* value_17 = &(output[2]);
+    void* value_18 = (void*)(&(record->arm));
+    size_t value_19 = sizeof(int32_t);
+    Field value_20 = {0};
+    {
+        void* value_22 = input;
+        void* value_23 = value_18;
+        size_t value_24 = value_19;
+        FieldKind value_25 = (FieldKind)(FieldKind_Integer);
+        value_20 = (Field){.offset = (size_t)(value_23) - (size_t)(value_22), .size = value_24, .kind = value_25};
+    }
+    (*value_17) = value_20;
+    Field* value_26 = &(output[3]);
+    void* value_27 = (void*)(&(record->guard));
+    size_t value_28 = sizeof(int32_t);
+    Field value_29 = {0};
+    {
+        void* value_31 = input;
+        void* value_32 = value_27;
+        size_t value_33 = value_28;
+        FieldKind value_34 = (FieldKind)(FieldKind_Integer);
+        value_29 = (Field){.offset = (size_t)(value_32) - (size_t)(value_31), .size = value_33, .kind = value_34};
+    }
+    (*value_26) = value_29;
+    Field* value_35 = &(output[4]);
+    void* value_36 = (void*)(&(record->visibility));
+    size_t value_37 = sizeof(int32_t);
+    Field value_38 = {0};
+    {
+        void* value_40 = input;
+        void* value_41 = value_36;
+        size_t value_42 = value_37;
+        FieldKind value_43 = (FieldKind)(FieldKind_Integer);
+        value_38 = (Field){.offset = (size_t)(value_41) - (size_t)(value_40), .size = value_42, .kind = value_43};
+    }
+    (*value_35) = value_38;
+    Field* value_44 = &(output[5]);
+    void* value_45 = (void*)(&(record->parent));
+    size_t value_46 = sizeof(int32_t);
+    Field value_47 = {0};
+    {
+        void* value_49 = input;
+        void* value_50 = value_45;
+        size_t value_51 = value_46;
+        FieldKind value_52 = (FieldKind)(FieldKind_Integer);
+        value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
+    }
+    (*value_44) = value_47;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->first_member));
+    size_t value_55 = sizeof(int32_t);
+    Field value_56 = {0};
+    {
+        void* value_58 = input;
+        void* value_59 = value_54;
+        size_t value_60 = value_55;
+        FieldKind value_61 = (FieldKind)(FieldKind_Integer);
+        value_56 = (Field){.offset = (size_t)(value_59) - (size_t)(value_58), .size = value_60, .kind = value_61};
+    }
+    (*value_53) = value_56;
+    Field* value_62 = &(output[7]);
+    void* value_63 = (void*)(&(record->last_member));
+    size_t value_64 = sizeof(int32_t);
+    Field value_65 = {0};
+    {
+        void* value_67 = input;
+        void* value_68 = value_63;
+        size_t value_69 = value_64;
+        FieldKind value_70 = (FieldKind)(FieldKind_Integer);
+        value_65 = (Field){.offset = (size_t)(value_68) - (size_t)(value_67), .size = value_69, .kind = value_70};
+    }
+    (*value_62) = value_65;
+    Field* value_71 = &(output[8]);
+    void* value_72 = (void*)(&(record->next_member));
+    size_t value_73 = sizeof(int32_t);
+    Field value_74 = {0};
+    {
+        void* value_76 = input;
+        void* value_77 = value_72;
+        size_t value_78 = value_73;
+        FieldKind value_79 = (FieldKind)(FieldKind_Integer);
+        value_74 = (Field){.offset = (size_t)(value_77) - (size_t)(value_76), .size = value_78, .kind = value_79};
+    }
+    (*value_71) = value_74;
+    Field* value_80 = &(output[9]);
+    void* value_81 = (void*)(&(record->type_root));
+    size_t value_82 = sizeof(int32_t);
+    Field value_83 = {0};
+    {
+        void* value_85 = input;
+        void* value_86 = value_81;
+        size_t value_87 = value_82;
+        FieldKind value_88 = (FieldKind)(FieldKind_Integer);
+        value_83 = (Field){.offset = (size_t)(value_86) - (size_t)(value_85), .size = value_87, .kind = value_88};
+    }
+    (*value_80) = value_83;
+    Field* value_89 = &(output[10]);
+    void* value_90 = (void*)(&(record->value_root));
+    size_t value_91 = sizeof(int32_t);
+    Field value_92 = {0};
+    {
+        void* value_94 = input;
+        void* value_95 = value_90;
+        size_t value_96 = value_91;
+        FieldKind value_97 = (FieldKind)(FieldKind_Integer);
+        value_92 = (Field){.offset = (size_t)(value_95) - (size_t)(value_94), .size = value_96, .kind = value_97};
+    }
+    (*value_89) = value_92;
+    Field* value_98 = &(output[11]);
+    void* value_99 = (void*)(&(record->parameters));
+    size_t value_100 = sizeof(int32_t);
+    Field value_101 = {0};
+    {
+        void* value_103 = input;
+        void* value_104 = value_99;
+        size_t value_105 = value_100;
+        FieldKind value_106 = (FieldKind)(FieldKind_Integer);
+        value_101 = (Field){.offset = (size_t)(value_104) - (size_t)(value_103), .size = value_105, .kind = value_106};
+    }
+    (*value_98) = value_101;
+    Field* value_107 = &(output[12]);
+    void* value_108 = (void*)(&(record->closed));
+    size_t value_109 = sizeof(int32_t);
+    Field value_110 = {0};
+    {
+        void* value_112 = input;
+        void* value_113 = value_108;
+        size_t value_114 = value_109;
+        FieldKind value_115 = (FieldKind)(FieldKind_Integer);
+        value_110 = (Field){.offset = (size_t)(value_113) - (size_t)(value_112), .size = value_114, .kind = value_115};
+    }
+    (*value_107) = value_110;
+    Field* value_116 = &(output[13]);
+    void* value_117 = (void*)(&(record->is_using));
+    size_t value_118 = sizeof(int32_t);
+    Field value_119 = {0};
+    {
+        void* value_121 = input;
+        void* value_122 = value_117;
+        size_t value_123 = value_118;
+        FieldKind value_124 = (FieldKind)(FieldKind_Integer);
+        value_119 = (Field){.offset = (size_t)(value_122) - (size_t)(value_121), .size = value_123, .kind = value_124};
+    }
+    (*value_116) = value_119;
+    Field* value_125 = &(output[14]);
+    void* value_126 = (void*)(&(record->attributes));
+    size_t value_127 = sizeof(int32_t);
+    Field value_128 = {0};
+    {
+        void* value_130 = input;
+        void* value_131 = value_126;
+        size_t value_132 = value_127;
+        FieldKind value_133 = (FieldKind)(FieldKind_Integer);
+        value_128 = (Field){.offset = (size_t)(value_131) - (size_t)(value_130), .size = value_132, .kind = value_133};
+    }
+    (*value_125) = value_128;
+    Field* value_134 = &(output[15]);
+    void* value_135 = (void*)(&(record->foreign_library));
+    Field value_136 = {0};
+    {
+        void* value_138 = input;
+        void* value_139 = value_135;
+        size_t value_140 = 0;
+        FieldKind value_141 = (FieldKind)(FieldKind_Text);
+        value_136 = (Field){.offset = (size_t)(value_139) - (size_t)(value_138), .size = value_140, .kind = value_141};
+    }
+    (*value_134) = value_136;
+    Field* value_142 = &(output[16]);
+    void* value_143 = (void*)(&(record->foreign_symbol));
+    Field value_144 = {0};
+    {
+        void* value_146 = input;
+        void* value_147 = value_143;
+        size_t value_148 = 0;
+        FieldKind value_149 = (FieldKind)(FieldKind_Text);
+        value_144 = (Field){.offset = (size_t)(value_147) - (size_t)(value_146), .size = value_148, .kind = value_149};
+    }
+    (*value_142) = value_144;
+    Field* value_150 = &(output[17]);
+    void* value_151 = (void*)(&(record->span));
+    size_t value_152 = sizeof(ZirSourceSpan);
+    Field value_153 = {0};
+    {
+        void* value_155 = input;
+        void* value_156 = value_151;
+        size_t value_157 = value_152;
+        FieldKind value_158 = (FieldKind)(FieldKind_Span);
+        value_153 = (Field){.offset = (size_t)(value_156) - (size_t)(value_155), .size = value_157, .kind = value_158};
+    }
+    (*value_150) = value_153;
+    return 18;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_problem_fields(void* input, Field* output)
+{
+    ZirAuthoredProblem* record = (ZirAuthoredProblem*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->span));
+    size_t value_2 = sizeof(ZirSourceSpan);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Span);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->detail));
+    Field value_11 = {0};
+    {
+        void* value_13 = input;
+        void* value_14 = value_10;
+        size_t value_15 = 0;
+        FieldKind value_16 = (FieldKind)(FieldKind_Text);
+        value_11 = (Field){.offset = (size_t)(value_14) - (size_t)(value_13), .size = value_15, .kind = value_16};
+    }
+    (*value_9) = value_11;
+    return 2;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_attribute_fields(void* input, Field* output)
+{
+    ZirAuthoredAttribute* record = (ZirAuthoredAttribute*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->name));
+    Field value_2 = {0};
+    {
+        void* value_4 = input;
+        void* value_5 = value_1;
+        size_t value_6 = 0;
+        FieldKind value_7 = (FieldKind)(FieldKind_Text);
+        value_2 = (Field){.offset = (size_t)(value_5) - (size_t)(value_4), .size = value_6, .kind = value_7};
+    }
+    (*value_0) = value_2;
+    Field* value_8 = &(output[1]);
+    void* value_9 = (void*)(&(record->value));
+    size_t value_10 = sizeof(int32_t);
+    Field value_11 = {0};
+    {
+        void* value_13 = input;
+        void* value_14 = value_9;
+        size_t value_15 = value_10;
+        FieldKind value_16 = (FieldKind)(FieldKind_Integer);
+        value_11 = (Field){.offset = (size_t)(value_14) - (size_t)(value_13), .size = value_15, .kind = value_16};
+    }
+    (*value_8) = value_11;
+    Field* value_17 = &(output[2]);
+    void* value_18 = (void*)(&(record->expression_function));
+    size_t value_19 = sizeof(int32_t);
+    Field value_20 = {0};
+    {
+        void* value_22 = input;
+        void* value_23 = value_18;
+        size_t value_24 = value_19;
+        FieldKind value_25 = (FieldKind)(FieldKind_Integer);
+        value_20 = (Field){.offset = (size_t)(value_23) - (size_t)(value_22), .size = value_24, .kind = value_25};
+    }
+    (*value_17) = value_20;
+    Field* value_26 = &(output[3]);
+    void* value_27 = (void*)(&(record->next));
+    size_t value_28 = sizeof(int32_t);
+    Field value_29 = {0};
+    {
+        void* value_31 = input;
+        void* value_32 = value_27;
+        size_t value_33 = value_28;
+        FieldKind value_34 = (FieldKind)(FieldKind_Integer);
+        value_29 = (Field){.offset = (size_t)(value_32) - (size_t)(value_31), .size = value_33, .kind = value_34};
+    }
+    (*value_26) = value_29;
+    Field* value_35 = &(output[4]);
+    void* value_36 = (void*)(&(record->span));
+    size_t value_37 = sizeof(ZirSourceSpan);
+    Field value_38 = {0};
+    {
+        void* value_40 = input;
+        void* value_41 = value_36;
+        size_t value_42 = value_37;
+        FieldKind value_43 = (FieldKind)(FieldKind_Span);
+        value_38 = (Field){.offset = (size_t)(value_41) - (size_t)(value_40), .size = value_42, .kind = value_43};
+    }
+    (*value_35) = value_38;
+    return 5;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_function_fields(void* input, Field* output)
+{
+    ZirAuthoredFunction* record = (ZirAuthoredFunction*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->arm));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->guard));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->native_index));
+    size_t value_20 = sizeof(int32_t);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[3]);
+    void* value_28 = (void*)(&(record->visibility));
+    size_t value_29 = sizeof(int32_t);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Integer);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    Field* value_36 = &(output[4]);
+    void* value_37 = (void*)(&(record->closed));
+    size_t value_38 = sizeof(int32_t);
+    Field value_39 = {0};
+    {
+        void* value_41 = input;
+        void* value_42 = value_37;
+        size_t value_43 = value_38;
+        FieldKind value_44 = (FieldKind)(FieldKind_Integer);
+        value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
+    }
+    (*value_36) = value_39;
+    Field* value_45 = &(output[5]);
+    void* value_46 = (void*)(&(record->declaration));
+    Field value_47 = {0};
+    {
+        void* value_49 = input;
+        void* value_50 = value_46;
+        size_t value_51 = 0;
+        FieldKind value_52 = (FieldKind)(FieldKind_Text);
+        value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
+    }
+    (*value_45) = value_47;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->parameters));
+    size_t value_55 = sizeof(int32_t);
+    Field value_56 = {0};
+    {
+        void* value_58 = input;
+        void* value_59 = value_54;
+        size_t value_60 = value_55;
+        FieldKind value_61 = (FieldKind)(FieldKind_Integer);
+        value_56 = (Field){.offset = (size_t)(value_59) - (size_t)(value_58), .size = value_60, .kind = value_61};
+    }
+    (*value_53) = value_56;
+    Field* value_62 = &(output[7]);
+    void* value_63 = (void*)(&(record->result_type));
+    size_t value_64 = sizeof(int32_t);
+    Field value_65 = {0};
+    {
+        void* value_67 = input;
+        void* value_68 = value_63;
+        size_t value_69 = value_64;
+        FieldKind value_70 = (FieldKind)(FieldKind_Integer);
+        value_65 = (Field){.offset = (size_t)(value_68) - (size_t)(value_67), .size = value_69, .kind = value_70};
+    }
+    (*value_62) = value_65;
+    Field* value_71 = &(output[8]);
+    void* value_72 = (void*)(&(record->signature_closed));
+    size_t value_73 = sizeof(int32_t);
+    Field value_74 = {0};
+    {
+        void* value_76 = input;
+        void* value_77 = value_72;
+        size_t value_78 = value_73;
+        FieldKind value_79 = (FieldKind)(FieldKind_Integer);
+        value_74 = (Field){.offset = (size_t)(value_77) - (size_t)(value_76), .size = value_78, .kind = value_79};
+    }
+    (*value_71) = value_74;
+    Field* value_80 = &(output[9]);
+    void* value_81 = (void*)(&(record->parent_function));
+    size_t value_82 = sizeof(int32_t);
+    Field value_83 = {0};
+    {
+        void* value_85 = input;
+        void* value_86 = value_81;
+        size_t value_87 = value_82;
+        FieldKind value_88 = (FieldKind)(FieldKind_Integer);
+        value_83 = (Field){.offset = (size_t)(value_86) - (size_t)(value_85), .size = value_87, .kind = value_88};
+    }
+    (*value_80) = value_83;
+    Field* value_89 = &(output[10]);
+    void* value_90 = (void*)(&(record->parent_statement));
+    size_t value_91 = sizeof(int32_t);
+    Field value_92 = {0};
+    {
+        void* value_94 = input;
+        void* value_95 = value_90;
+        size_t value_96 = value_91;
+        FieldKind value_97 = (FieldKind)(FieldKind_Integer);
+        value_92 = (Field){.offset = (size_t)(value_95) - (size_t)(value_94), .size = value_96, .kind = value_97};
+    }
+    (*value_89) = value_92;
+    Field* value_98 = &(output[11]);
+    void* value_99 = (void*)(&(record->attributes));
+    size_t value_100 = sizeof(int32_t);
+    Field value_101 = {0};
+    {
+        void* value_103 = input;
+        void* value_104 = value_99;
+        size_t value_105 = value_100;
+        FieldKind value_106 = (FieldKind)(FieldKind_Integer);
+        value_101 = (Field){.offset = (size_t)(value_104) - (size_t)(value_103), .size = value_105, .kind = value_106};
+    }
+    (*value_98) = value_101;
+    Field* value_107 = &(output[12]);
+    void* value_108 = (void*)(&(record->foreign_library));
+    Field value_109 = {0};
+    {
+        void* value_111 = input;
+        void* value_112 = value_108;
+        size_t value_113 = 0;
+        FieldKind value_114 = (FieldKind)(FieldKind_Text);
+        value_109 = (Field){.offset = (size_t)(value_112) - (size_t)(value_111), .size = value_113, .kind = value_114};
+    }
+    (*value_107) = value_109;
+    Field* value_115 = &(output[13]);
+    void* value_116 = (void*)(&(record->foreign_symbol));
+    Field value_117 = {0};
+    {
+        void* value_119 = input;
+        void* value_120 = value_116;
+        size_t value_121 = 0;
+        FieldKind value_122 = (FieldKind)(FieldKind_Text);
+        value_117 = (Field){.offset = (size_t)(value_120) - (size_t)(value_119), .size = value_121, .kind = value_122};
+    }
+    (*value_115) = value_117;
+    return 14;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_import_fields(void* input, Field* output)
+{
+    ZirAuthoredImport* record = (ZirAuthoredImport*)(input);
+    size_t count = compiler_zir_serial_describe_import_fields((void*)(&(record->declaration)), output);
+    size_t base = (size_t)(&(record->declaration)) - (size_t)(input);
+    {
+        int32_t range_first_3 = 0;
+        int32_t range_last_3 = (int32_t)((uint32_t)(count) - 1u);
+        int32_t index = range_first_3;
+        if (index <= range_last_3) for (;;) {
+            size_t* value_0 = &((output[index]).offset);
+            (*value_0) = (*value_0) + base;
+            if (index == range_last_3) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    Field* value_1 = &(output[(count + 0)]);
+    void* value_2 = (void*)(&(record->declaration_id));
+    size_t value_3 = sizeof(int32_t);
+    Field value_4 = {0};
+    {
+        void* value_6 = input;
+        void* value_7 = value_2;
+        size_t value_8 = value_3;
+        FieldKind value_9 = (FieldKind)(FieldKind_Integer);
+        value_4 = (Field){.offset = (size_t)(value_7) - (size_t)(value_6), .size = value_8, .kind = value_9};
+    }
+    (*value_1) = value_4;
+    Field* value_10 = &(output[(count + 1)]);
+    void* value_11 = (void*)(&(record->arm));
+    size_t value_12 = sizeof(int32_t);
+    Field value_13 = {0};
+    {
+        void* value_15 = input;
+        void* value_16 = value_11;
+        size_t value_17 = value_12;
+        FieldKind value_18 = (FieldKind)(FieldKind_Integer);
+        value_13 = (Field){.offset = (size_t)(value_16) - (size_t)(value_15), .size = value_17, .kind = value_18};
+    }
+    (*value_10) = value_13;
+    Field* value_19 = &(output[(count + 2)]);
+    void* value_20 = (void*)(&(record->guard));
+    size_t value_21 = sizeof(int32_t);
+    Field value_22 = {0};
+    {
+        void* value_24 = input;
+        void* value_25 = value_20;
+        size_t value_26 = value_21;
+        FieldKind value_27 = (FieldKind)(FieldKind_Integer);
+        value_22 = (Field){.offset = (size_t)(value_25) - (size_t)(value_24), .size = value_26, .kind = value_27};
+    }
+    (*value_19) = value_22;
+    Field* value_28 = &(output[(count + 3)]);
+    void* value_29 = (void*)(&(record->native_index));
+    size_t value_30 = sizeof(int32_t);
+    Field value_31 = {0};
+    {
+        void* value_33 = input;
+        void* value_34 = value_29;
+        size_t value_35 = value_30;
+        FieldKind value_36 = (FieldKind)(FieldKind_Integer);
+        value_31 = (Field){.offset = (size_t)(value_34) - (size_t)(value_33), .size = value_35, .kind = value_36};
+    }
+    (*value_28) = value_31;
+    Field* value_37 = &(output[(count + 4)]);
+    void* value_38 = (void*)(&(record->visibility));
+    size_t value_39 = sizeof(int32_t);
+    Field value_40 = {0};
+    {
+        void* value_42 = input;
+        void* value_43 = value_38;
+        size_t value_44 = value_39;
+        FieldKind value_45 = (FieldKind)(FieldKind_Integer);
+        value_40 = (Field){.offset = (size_t)(value_43) - (size_t)(value_42), .size = value_44, .kind = value_45};
+    }
+    (*value_37) = value_40;
+    Field* value_46 = &(output[(count + 5)]);
+    void* value_47 = (void*)(&(record->visibility_first));
+    size_t value_48 = sizeof(int32_t);
+    Field value_49 = {0};
+    {
+        void* value_51 = input;
+        void* value_52 = value_47;
+        size_t value_53 = value_48;
+        FieldKind value_54 = (FieldKind)(FieldKind_Integer);
+        value_49 = (Field){.offset = (size_t)(value_52) - (size_t)(value_51), .size = value_53, .kind = value_54};
+    }
+    (*value_46) = value_49;
+    Field* value_55 = &(output[(count + 6)]);
+    void* value_56 = (void*)(&(record->visibility_count));
+    size_t value_57 = sizeof(int32_t);
+    Field value_58 = {0};
+    {
+        void* value_60 = input;
+        void* value_61 = value_56;
+        size_t value_62 = value_57;
+        FieldKind value_63 = (FieldKind)(FieldKind_Integer);
+        value_58 = (Field){.offset = (size_t)(value_61) - (size_t)(value_60), .size = value_62, .kind = value_63};
+    }
+    (*value_55) = value_58;
+    return count + 7;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_expression_fields(void* input, Field* output)
+{
+    ZirExpr* record = (ZirExpr*)(input);
+    size_t count = compiler_zir_serial_describe_expression_fields(input, output);
+    FieldKind* value_0 = &((output[(count - 1)]).kind);
+    (*value_0) = FieldKind_Text;
+    Field* value_1 = &(output[(count + 0)]);
+    void* value_2 = (void*)(&(record->authored_function));
+    size_t value_3 = sizeof(int32_t);
+    Field value_4 = {0};
+    {
+        void* value_6 = input;
+        void* value_7 = value_2;
+        size_t value_8 = value_3;
+        FieldKind value_9 = (FieldKind)(FieldKind_Integer);
+        value_4 = (Field){.offset = (size_t)(value_7) - (size_t)(value_6), .size = value_8, .kind = value_9};
+    }
+    (*value_1) = value_4;
+    Field* value_10 = &(output[(count + 1)]);
+    void* value_11 = (void*)(&(record->authored_type));
+    size_t value_12 = sizeof(int32_t);
+    Field value_13 = {0};
+    {
+        void* value_15 = input;
+        void* value_16 = value_11;
+        size_t value_17 = value_12;
+        FieldKind value_18 = (FieldKind)(FieldKind_Integer);
+        value_13 = (Field){.offset = (size_t)(value_16) - (size_t)(value_15), .size = value_17, .kind = value_18};
+    }
+    (*value_10) = value_13;
+    Field* value_19 = &(output[(count + 2)]);
+    void* value_20 = (void*)(&(record->is_global_value));
+    size_t value_21 = sizeof(int32_t);
+    Field value_22 = {0};
+    {
+        void* value_24 = input;
+        void* value_25 = value_20;
+        size_t value_26 = value_21;
+        FieldKind value_27 = (FieldKind)(FieldKind_Integer);
+        value_22 = (Field){.offset = (size_t)(value_25) - (size_t)(value_24), .size = value_26, .kind = value_27};
+    }
+    (*value_19) = value_22;
+    Field* value_28 = &(output[(count + 3)]);
+    void* value_29 = (void*)(&(record->is_move));
+    size_t value_30 = sizeof(int32_t);
+    Field value_31 = {0};
+    {
+        void* value_33 = input;
+        void* value_34 = value_29;
+        size_t value_35 = value_30;
+        FieldKind value_36 = (FieldKind)(FieldKind_Integer);
+        value_31 = (Field){.offset = (size_t)(value_34) - (size_t)(value_33), .size = value_35, .kind = value_36};
+    }
+    (*value_28) = value_31;
+    Field* value_37 = &(output[(count + 4)]);
+    void* value_38 = (void*)(&(record->text_owned));
+    size_t value_39 = sizeof(int32_t);
+    Field value_40 = {0};
+    {
+        void* value_42 = input;
+        void* value_43 = value_38;
+        size_t value_44 = value_39;
+        FieldKind value_45 = (FieldKind)(FieldKind_Integer);
+        value_40 = (Field){.offset = (size_t)(value_43) - (size_t)(value_42), .size = value_44, .kind = value_45};
+    }
+    (*value_37) = value_40;
+    return count + 5;
+}
+
+static size_t
+compiler_zir_serial_describe_authored_syntax_fields(void* input, Field* output)
+{
+    ZirFunction* record = (ZirFunction*)(input);
+    size_t count = compiler_zir_serial_describe_function_fields(input, output);
+    Field* value_0 = &(output[(count + 0)]);
+    void* value_1 = (void*)(&(record->retained_root));
+    size_t value_2 = sizeof(int32_t);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Integer);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[(count + 1)]);
+    void* value_10 = (void*)(&(record->from_ir));
+    size_t value_11 = sizeof(int32_t);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Integer);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[(count + 2)]);
+    void* value_19 = (void*)(&(record->default_helpers_created));
+    size_t value_20 = sizeof(int32_t);
+    Field value_21 = {0};
+    {
+        void* value_23 = input;
+        void* value_24 = value_19;
+        size_t value_25 = value_20;
+        FieldKind value_26 = (FieldKind)(FieldKind_Integer);
+        value_21 = (Field){.offset = (size_t)(value_24) - (size_t)(value_23), .size = value_25, .kind = value_26};
+    }
+    (*value_18) = value_21;
+    Field* value_27 = &(output[(count + 3)]);
+    void* value_28 = (void*)(&(record->authored_origin));
+    size_t value_29 = sizeof(int32_t);
+    Field value_30 = {0};
+    {
+        void* value_32 = input;
+        void* value_33 = value_28;
+        size_t value_34 = value_29;
+        FieldKind value_35 = (FieldKind)(FieldKind_Integer);
+        value_30 = (Field){.offset = (size_t)(value_33) - (size_t)(value_32), .size = value_34, .kind = value_35};
+    }
+    (*value_27) = value_30;
+    Field* value_36 = &(output[(count + 4)]);
+    void* value_37 = (void*)(&(record->authored_next_part));
+    size_t value_38 = sizeof(int32_t);
+    Field value_39 = {0};
+    {
+        void* value_41 = input;
+        void* value_42 = value_37;
+        size_t value_43 = value_38;
+        FieldKind value_44 = (FieldKind)(FieldKind_Integer);
+        value_39 = (Field){.offset = (size_t)(value_42) - (size_t)(value_41), .size = value_43, .kind = value_44};
+    }
+    (*value_36) = value_39;
+    return count + 5;
+}
+
+static int32_t
+compiler_zir_serial_read_authored_records(Reader* reader, void** records, int32_t* count, int32_t* capacity, size_t size, DescribeFields describe)
+{
+    int32_t length = -1;
+    void* items = compiler_zir_serial_read_records(reader, &(length), size, describe);
+    if (reader->problem != ((void *)0) || length < 0 || (length > 0 && items == ((void *)0))) {
+        if (reader->problem == ((void *)0)) {
+            uint8_t** value_0 = &(reader->problem);
+            uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("truncated authored syntax table"));
+            (*value_0) = value_1;
+        }
+        return 0;
+    }
+    void** value_2 = &(records[0]);
+    (*value_2) = items;
+    int32_t* value_3 = &(count[0]);
+    (*value_3) = length;
+    if (capacity != ((void *)0)) {
+        int32_t* value_4 = &(capacity[0]);
+        (*value_4) = length;
+    }
+    return 1;
+}
+
+static int32_t
+compiler_zir_serial_write_authored_syntax(Writer* out, ZirFunction* syntax)
+{
+    if (syntax == ((void *)0)) {
+        uint8_t** value_0 = &(out->problem);
+        uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("source procedure syntax is missing"));
+        (*value_0) = value_1;
+        return 0;
+    }
+    bool value_2 = compiler_zir_serial_write_fields(out, (void*)(syntax), compiler_zir_serial_describe_authored_syntax_fields) == 0;
+    bool value_3 = value_2 || compiler_zir_serial_write_records(out, (void*)(syntax->stmts), syntax->stmt_count, sizeof(ZirStmt), compiler_zir_serial_describe_statement_fields) == 0;
+    bool value_4 = value_3 || compiler_zir_serial_write_records(out, (void*)(syntax->authored_stmts), syntax->authored_count, sizeof(ZirStmt), compiler_zir_serial_describe_statement_fields) == 0;
+    if (value_4 || compiler_zir_serial_write_records(out, (void*)(syntax->exprs), syntax->expr_count, sizeof(ZirExpr), compiler_zir_serial_describe_authored_expression_fields) == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static int32_t
+compiler_zir_serial_read_authored_syntax(Reader* reader, ZirFunction* syntax)
+{
+    bool value_0 = compiler_zir_serial_read_fields(reader, (void*)(syntax), compiler_zir_serial_describe_authored_syntax_fields) == 0;
+    bool value_1 = value_0 || compiler_zir_serial_read_authored_records(reader, (void**)(&(syntax->stmts)), &(syntax->stmt_count), &(syntax->stmt_cap), sizeof(ZirStmt), compiler_zir_serial_describe_statement_fields) == 0;
+    bool value_2 = value_1 || compiler_zir_serial_read_authored_records(reader, (void**)(&(syntax->authored_stmts)), &(syntax->authored_count), (void *)0, sizeof(ZirStmt), compiler_zir_serial_describe_statement_fields) == 0;
+    if (value_2 || compiler_zir_serial_read_authored_records(reader, (void**)(&(syntax->exprs)), &(syntax->expr_count), &(syntax->expr_cap), sizeof(ZirExpr), compiler_zir_serial_describe_authored_expression_fields) == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+static int32_t
+compiler_zir_serial_write_authored_source(Writer* out, ZirModule* module)
+{
+    bool value_0 = module == ((void *)0);
+    bool value_1 = value_0;
+    if (!value_1) {
+        bool value_2 = compiler_zir_serial_authored_source_links_valid(module->authored_source);
+        value_1 = !value_2;
+    }
+    bool value_3 = value_1;
+    if (value_3 || zir_foreign_compiler_zir_serial__SerialAuthoredComplete(module) == 0) {
+        uint8_t** value_4 = &(out->problem);
+        uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("incomplete authored source graph"));
+        (*value_4) = value_5;
+        return 0;
+    }
+    ZirAuthoredSource* source = module->authored_source;
+    bool value_6 = compiler_zir_serial_writer_charge(out, 1, sizeof(ZirAuthoredSource)) == 0;
+    bool value_7 = value_6;
+    if (!value_7) {
+        Writer* value_8 = out;
+        int32_t value_9 = source->visibility_head;
+        int32_t value_10 = 0;
+        {
+            Writer* value_12 = value_8;
+            int32_t value_13 = value_9;
+            uint32_t value_14 = (uint32_t)(value_13);
+            uint32_t value_15 = 0;
+            if (value_13 < 0) {
+                value_15 = 4294967295;
+            } else {
+                value_15 = 0;
+            }
+            uint32_t value_16 = (uint32_t)(((uint32_t)value_14 << 1) ^ (uint32_t)value_15);
+            int32_t value_17 = 0;
+            {
+                Writer* value_19 = value_12;
+                uint32_t value_20 = value_16;
+                value_17 = compiler_zir_serial_write_u64(value_19, (uint64_t)(value_20));
+            }
+            value_10 = value_17;
+        }
+        value_7 = (value_10 == 0);
+    }
+    bool value_21 = value_7 || compiler_zir_serial_write_authored_syntax(out, &(source->conditions)) == 0;
+    if (value_21 || compiler_zir_serial_write_authored_syntax(out, &(source->declaration_expressions)) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->guards), source->guard_count, sizeof(ZirGuard), compiler_zir_serial_describe_authored_guard_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->arms), source->arm_count, sizeof(ZirAuthoredArm), compiler_zir_serial_describe_authored_arm_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->imports), source->import_count, sizeof(ZirAuthoredImport), compiler_zir_serial_describe_authored_import_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->visibility), source->visibility_count, sizeof(ZirAuthoredVisibility), compiler_zir_serial_describe_authored_visibility_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->visibility_cases), source->visibility_case_count, sizeof(ZirAuthoredVisibilityCase), compiler_zir_serial_describe_authored_visibility_case_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->types), source->type_count, sizeof(ZirAuthoredType), compiler_zir_serial_describe_authored_type_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->parameters), source->parameter_count, sizeof(ZirAuthoredParameter), compiler_zir_serial_describe_authored_parameter_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->declarations), source->declaration_count, sizeof(ZirAuthoredDeclaration), compiler_zir_serial_describe_authored_declaration_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->problems), source->problem_count, sizeof(ZirAuthoredProblem), compiler_zir_serial_describe_authored_problem_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->attributes), source->attribute_count, sizeof(ZirAuthoredAttribute), compiler_zir_serial_describe_authored_attribute_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_write_records(out, (void*)(source->functions), source->function_count, sizeof(ZirAuthoredFunction), compiler_zir_serial_describe_authored_function_fields) == 0) {
+        return 0;
+    }
+    {
+        int32_t range_first_41 = 0;
+        int32_t range_last_41 = (int32_t)((uint32_t)(source->function_count) - 1u);
+        int32_t index = range_first_41;
+        if (index <= range_last_41) for (;;) {
+            ZirAuthoredFunction* function = &(source->functions[index]);
+            bool value_22 = compiler_zir_serial_writer_charge(out, 1, sizeof(ZirFunction)) == 0;
+            bool value_23 = value_22 || compiler_zir_serial_write_authored_syntax(out, function->syntax) == 0;
+            if (value_23 || compiler_zir_serial_write_records(out, (void*)(function->statements), function->syntax->stmt_count, sizeof(ZirAuthoredStatement), compiler_zir_serial_describe_authored_statement_fields) == 0) {
+                return 0;
+            }
+            if (index == range_last_41) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    return 1;
+}
+
+static int32_t
+compiler_zir_serial_read_authored_source(Reader* reader, ZirModule* module)
+{
+    if (module->authored_source != ((void *)0) || reader->budget < sizeof(ZirAuthoredSource)) {
+        uint8_t** value_0 = &(reader->problem);
+        uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("invalid authored source allocation"));
+        (*value_0) = value_1;
+        return 0;
+    }
+    size_t* value_2 = &(reader->budget);
+    (*value_2) = (*value_2) - sizeof(ZirAuthoredSource);
+    void* value_3 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(1, sizeof(ZirAuthoredSource));
+    ZirAuthoredSource* source = (ZirAuthoredSource*)(value_3);
+    if (source == ((void *)0)) {
+        uint8_t** value_4 = &(reader->problem);
+        uint8_t* value_5 = compiler_parse_types_ParserCString(StringLiteral("out of memory reading source syntax"));
+        (*value_4) = value_5;
+        return 0;
+    }
+    ZirAuthoredSource** value_6 = &(module->authored_source);
+    (*value_6) = source;
+    Reader* value_7 = reader;
+    int32_t* value_8 = &(source->visibility_head);
+    int32_t value_9 = 0;
+    {
+        Reader* value_11 = value_7;
+        int32_t* value_12 = value_8;
+        uint32_t value_13 = 0;
+        uint32_t* value_14 = &(value_13);
+        int32_t value_15 = 0;
+        {
+            Reader* value_17 = value_11;
+            uint32_t* value_18 = value_14;
+            uint64_t value_19 = 0;
+            bool value_20 = compiler_zir_serial_read_number(value_17, &(value_19), 4294967295ULL) != 0;
+            if (!value_20) {
+                value_15 = 0;
+                goto value_16;
+            }
+            compiler_zir_serial_PersistenceSet4(value_18, (uint32_t)(value_19));
+            value_15 = 1;
+        value_16: ;
+        }
+        if (!(value_15 != 0)) {
+            value_9 = 0;
+            goto value_10;
+        }
+        int32_t value_21 = (int32_t)(((uint32_t)((uint32_t)((value_13 >> 1)) ^ (uint32_t)(0u - ((uint32_t)value_13 & 1u)))));
+        int32_t value_22 = 0;
+        {
+            int32_t* value_24 = value_12;
+            int32_t value_25 = value_21;
+            int32_t* value_26 = &(value_24[0]);
+            (*value_26) = value_25;
+            value_22 = value_25;
+        }
+        (void)value_22;
+        value_9 = 1;
+    value_10: ;
+    }
+    bool value_27 = value_9 == 0 || compiler_zir_serial_read_authored_syntax(reader, &(source->conditions)) == 0;
+    if (value_27 || compiler_zir_serial_read_authored_syntax(reader, &(source->declaration_expressions)) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->guards)), &(source->guard_count), &(source->guard_cap), sizeof(ZirGuard), compiler_zir_serial_describe_authored_guard_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->arms)), &(source->arm_count), &(source->arm_cap), sizeof(ZirAuthoredArm), compiler_zir_serial_describe_authored_arm_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->imports)), &(source->import_count), &(source->import_cap), sizeof(ZirAuthoredImport), compiler_zir_serial_describe_authored_import_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->visibility)), &(source->visibility_count), &(source->visibility_cap), sizeof(ZirAuthoredVisibility), compiler_zir_serial_describe_authored_visibility_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->visibility_cases)), &(source->visibility_case_count), &(source->visibility_case_cap), sizeof(ZirAuthoredVisibilityCase), compiler_zir_serial_describe_authored_visibility_case_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->types)), &(source->type_count), &(source->type_cap), sizeof(ZirAuthoredType), compiler_zir_serial_describe_authored_type_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->parameters)), &(source->parameter_count), &(source->parameter_cap), sizeof(ZirAuthoredParameter), compiler_zir_serial_describe_authored_parameter_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->declarations)), &(source->declaration_count), &(source->declaration_cap), sizeof(ZirAuthoredDeclaration), compiler_zir_serial_describe_authored_declaration_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->problems)), &(source->problem_count), &(source->problem_cap), sizeof(ZirAuthoredProblem), compiler_zir_serial_describe_authored_problem_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->attributes)), &(source->attribute_count), &(source->attribute_cap), sizeof(ZirAuthoredAttribute), compiler_zir_serial_describe_authored_attribute_fields) == 0) {
+        return 0;
+    }
+    if (compiler_zir_serial_read_authored_records(reader, (void**)(&(source->functions)), &(source->function_count), &(source->function_cap), sizeof(ZirAuthoredFunction), compiler_zir_serial_describe_authored_function_fields) == 0) {
+        return 0;
+    }
+    {
+        int32_t range_first_47 = 0;
+        int32_t range_last_47 = (int32_t)((uint32_t)(source->function_count) - 1u);
+        int32_t index = range_first_47;
+        if (index <= range_last_47) for (;;) {
+            ZirAuthoredFunction* function = &(source->functions[index]);
+            if (reader->budget < sizeof(ZirFunction)) {
+                uint8_t** value_28 = &(reader->problem);
+                uint8_t* value_29 = compiler_parse_types_ParserCString(StringLiteral("source procedures exceed the IR read budget"));
+                (*value_28) = value_29;
+                return 0;
+            }
+            size_t* value_30 = &(reader->budget);
+            (*value_30) = (*value_30) - sizeof(ZirFunction);
+            ZirFunction** value_31 = &(function->syntax);
+            void* value_32 = zir_encoded_foreign_c77841aafefe0917____ziran_foreign_61(1, sizeof(ZirFunction));
+            (*value_31) = (ZirFunction*)(value_32);
+            if (function->syntax == ((void *)0)) {
+                uint8_t** value_33 = &(reader->problem);
+                uint8_t* value_34 = compiler_parse_types_ParserCString(StringLiteral("out of memory reading source procedure"));
+                (*value_33) = value_34;
+                return 0;
+            }
+            int32_t statement_count = 0;
+            bool value_35 = compiler_zir_serial_read_authored_syntax(reader, function->syntax) == 0;
+            if (value_35 || compiler_zir_serial_read_authored_records(reader, (void**)(&(function->statements)), &(statement_count), &(function->statement_cap), sizeof(ZirAuthoredStatement), compiler_zir_serial_describe_authored_statement_fields) == 0) {
+                return 0;
+            }
+            if (statement_count != function->syntax->stmt_count) {
+                uint8_t** value_36 = &(reader->problem);
+                uint8_t* value_37 = compiler_parse_types_ParserCString(StringLiteral("source statement metadata count mismatch"));
+                (*value_36) = value_37;
+                return 0;
+            }
+            if (index == range_last_47) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    bool value_38 = compiler_zir_serial_authored_source_links_valid(source);
+    if (!value_38 || zir_foreign_compiler_zir_serial__SerialAuthoredComplete(module) == 0) {
+        uint8_t** value_39 = &(reader->problem);
+        uint8_t* value_40 = compiler_parse_types_ParserCString(StringLiteral("incomplete authored source graph"));
+        (*value_39) = value_40;
+        return 0;
+    }
+    return 1;
+}
+
+static bool
+compiler_zir_serial_authored_guard_valid(ZirAuthoredSource* source, int32_t guard)
+{
+    return guard >= 0 && guard < source->guard_count;
+}
+
+static bool
+compiler_zir_serial_authored_source_links_valid(ZirAuthoredSource* source)
+{
+    bool value_0 = source == ((void *)0) || source->guard_count < 2 || source->guards == ((void *)0) || source->visibility_count < 1;
+    bool value_1 = value_0 || source->visibility == ((void *)0) || source->visibility_head < 0 || source->visibility_head >= source->visibility_count;
+    if (value_1 || ((ZirGuardKind)((source->guards[0]).kind)) != ((ZirGuardKind)(0)) || ((ZirGuardKind)((source->guards[1]).kind)) != ((ZirGuardKind)(1))) {
+        return false;
+    }
+    void* value_2 = (void*)(source->arms);
+    int32_t value_3 = source->arm_count;
+    bool value_4 = false;
+    {
+        void* value_6 = value_2;
+        int32_t value_7 = value_3;
+        value_4 = value_7 >= 0 && (value_7 == 0 || value_6 != ((void *)0));
+    }
+    if (!value_4) {
+        return false;
+    }
+    void* value_8 = (void*)(source->imports);
+    int32_t value_9 = source->import_count;
+    bool value_10 = false;
+    {
+        void* value_12 = value_8;
+        int32_t value_13 = value_9;
+        value_10 = value_13 >= 0 && (value_13 == 0 || value_12 != ((void *)0));
+    }
+    if (!value_10) {
+        return false;
+    }
+    void* value_14 = (void*)(source->visibility_cases);
+    int32_t value_15 = source->visibility_case_count;
+    bool value_16 = false;
+    {
+        void* value_18 = value_14;
+        int32_t value_19 = value_15;
+        value_16 = value_19 >= 0 && (value_19 == 0 || value_18 != ((void *)0));
+    }
+    if (!value_16) {
+        return false;
+    }
+    void* value_20 = (void*)(source->functions);
+    int32_t value_21 = source->function_count;
+    bool value_22 = false;
+    {
+        void* value_24 = value_20;
+        int32_t value_25 = value_21;
+        value_22 = value_25 >= 0 && (value_25 == 0 || value_24 != ((void *)0));
+    }
+    if (!value_22) {
+        return false;
+    }
+    void* value_26 = (void*)(source->types);
+    int32_t value_27 = source->type_count;
+    bool value_28 = false;
+    {
+        void* value_30 = value_26;
+        int32_t value_31 = value_27;
+        value_28 = value_31 >= 0 && (value_31 == 0 || value_30 != ((void *)0));
+    }
+    if (!value_28) {
+        return false;
+    }
+    void* value_32 = (void*)(source->parameters);
+    int32_t value_33 = source->parameter_count;
+    bool value_34 = false;
+    {
+        void* value_36 = value_32;
+        int32_t value_37 = value_33;
+        value_34 = value_37 >= 0 && (value_37 == 0 || value_36 != ((void *)0));
+    }
+    if (!value_34) {
+        return false;
+    }
+    void* value_38 = (void*)(source->declarations);
+    int32_t value_39 = source->declaration_count;
+    bool value_40 = false;
+    {
+        void* value_42 = value_38;
+        int32_t value_43 = value_39;
+        value_40 = value_43 >= 0 && (value_43 == 0 || value_42 != ((void *)0));
+    }
+    if (!value_40) {
+        return false;
+    }
+    void* value_44 = (void*)(source->problems);
+    int32_t value_45 = source->problem_count;
+    bool value_46 = false;
+    {
+        void* value_48 = value_44;
+        int32_t value_49 = value_45;
+        value_46 = value_49 >= 0 && (value_49 == 0 || value_48 != ((void *)0));
+    }
+    if (!value_46) {
+        return false;
+    }
+    void* value_50 = (void*)(source->attributes);
+    int32_t value_51 = source->attribute_count;
+    bool value_52 = false;
+    {
+        void* value_54 = value_50;
+        int32_t value_55 = value_51;
+        value_52 = value_55 >= 0 && (value_55 == 0 || value_54 != ((void *)0));
+    }
+    if (!value_52) {
+        return false;
+    }
+    bool value_56 = compiler_zir_serial_authored_syntax_storage_valid(&(source->conditions));
+    bool value_57 = !value_56;
+    if (!value_57) {
+        bool value_58 = compiler_zir_serial_authored_syntax_storage_valid(&(source->declaration_expressions));
+        value_57 = !value_58;
+    }
+    if (value_57) {
+        return false;
+    }
+    {
+        int32_t range_first_33 = 0;
+        int32_t range_last_33 = (int32_t)((uint32_t)(source->function_count) - 1u);
+        int32_t index = range_first_33;
+        if (index <= range_last_33) for (;;) {
+            ZirAuthoredFunction* function = &(source->functions[index]);
+            bool value_59 = compiler_zir_serial_authored_syntax_storage_valid(function->syntax);
+            bool value_60 = !value_59;
+            if (!value_60) {
+                void* value_61 = (void*)(function->statements);
+                int32_t value_62 = function->syntax->stmt_count;
+                bool value_63 = false;
+                {
+                    void* value_65 = value_61;
+                    int32_t value_66 = value_62;
+                    value_63 = value_66 >= 0 && (value_66 == 0 || value_65 != ((void *)0));
+                }
+                value_60 = !value_63;
+            }
+            if (value_60) {
+                return false;
+            }
+            if (index == range_last_33) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_39 = 0;
+        int32_t range_last_39 = (int32_t)((uint32_t)(source->guard_count) - 1u);
+        int32_t index = range_first_39;
+        if (index <= range_last_39) for (;;) {
+            ZirGuard guard = source->guards[index];
+            if ((int32_t)(((ZirGuardKind)(guard.kind))) < (int32_t)(((ZirGuardKind)(0))) || (int32_t)(((ZirGuardKind)(guard.kind))) > (int32_t)(((ZirGuardKind)(5)))) {
+                return false;
+            }
+            if (((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(2))) {
+                bool value_67 = guard.expr_root < 0 || guard.expr_root >= source->conditions.expr_count || guard.evaluation_guard < 0;
+                if (value_67 || guard.evaluation_guard >= index) {
+                    return false;
+                }
+            } else if (guard.expr_root != -1 || guard.evaluation_guard != -1) {
+                return false;
+            }
+            bool value_68 = ((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(3)) || ((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(4));
+            if (value_68 || ((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(5))) {
+                if (guard.left < 0 || guard.left >= index) {
+                    return false;
+                }
+            } else if (guard.left != -1) {
+                return false;
+            }
+            if (((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(4)) || ((ZirGuardKind)(guard.kind)) == ((ZirGuardKind)(5))) {
+                if (guard.right < 0 || guard.right >= index) {
+                    return false;
+                }
+            } else if (guard.right != -1) {
+                return false;
+            }
+            if (index == range_last_39) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_69 = 0;
+        int32_t range_last_69 = (int32_t)((uint32_t)(source->arm_count) - 1u);
+        int32_t index = range_first_69;
+        if (index <= range_last_69) for (;;) {
+            ZirAuthoredArm arm = source->arms[index];
+            bool value_69 = arm.chain < 1 || arm.chain > (int32_t)((uint32_t)index + 1u) || arm.parent_arm < 0 || arm.parent_arm > index;
+            bool value_70 = value_69 || arm.closed != 1;
+            bool value_71 = value_70;
+            if (!value_71) {
+                ZirAuthoredSource* value_72 = source;
+                int32_t value_73 = arm.parent_guard;
+                bool value_74 = false;
+                {
+                    ZirAuthoredSource* value_76 = value_72;
+                    int32_t value_77 = value_73;
+                    value_74 = value_77 >= 0 && value_77 < value_76->guard_count;
+                }
+                value_71 = !value_74;
+            }
+            bool value_78 = value_71;
+            bool value_79 = value_78;
+            if (!value_79) {
+                ZirAuthoredSource* value_80 = source;
+                int32_t value_81 = arm.previous_tests;
+                bool value_82 = false;
+                {
+                    ZirAuthoredSource* value_84 = value_80;
+                    int32_t value_85 = value_81;
+                    value_82 = value_85 >= 0 && value_85 < value_84->guard_count;
+                }
+                value_79 = !value_82;
+            }
+            bool value_86 = value_79;
+            bool value_87 = value_86;
+            if (!value_87) {
+                ZirAuthoredSource* value_88 = source;
+                int32_t value_89 = arm.condition;
+                bool value_90 = false;
+                {
+                    ZirAuthoredSource* value_92 = value_88;
+                    int32_t value_93 = value_89;
+                    value_90 = value_93 >= 0 && value_93 < value_92->guard_count;
+                }
+                value_87 = !value_90;
+            }
+            bool value_94 = value_87;
+            bool value_95 = value_94;
+            if (!value_95) {
+                ZirAuthoredSource* value_96 = source;
+                int32_t value_97 = arm.guard;
+                bool value_98 = false;
+                {
+                    ZirAuthoredSource* value_100 = value_96;
+                    int32_t value_101 = value_97;
+                    value_98 = value_101 >= 0 && value_101 < value_100->guard_count;
+                }
+                value_95 = !value_98;
+            }
+            if (value_95 || arm.authored_function < 0 || arm.authored_function > source->function_count) {
+                return false;
+            }
+            if (arm.authored_function > 0) {
+                ZirFunction* syntax = (source->functions[((int32_t)((uint32_t)(arm.authored_function) - 1u))]).syntax;
+                if (syntax == ((void *)0) || arm.source_anchor < 0 || arm.source_end < arm.source_anchor || arm.source_end > syntax->stmt_count) {
+                    return false;
+                }
+            } else if (arm.source_anchor != -1 || arm.source_end != -1) {
+                return false;
+            }
+            if (index == range_last_69) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_84 = 0;
+        int32_t range_last_84 = (int32_t)((uint32_t)(source->visibility_count) - 1u);
+        int32_t index = range_first_84;
+        if (index <= range_last_84) for (;;) {
+            ZirAuthoredVisibility item = source->visibility[index];
+            bool value_102 = item.previous < -1 || item.previous >= index;
+            bool value_103 = value_102;
+            if (!value_103) {
+                ZirAuthoredSource* value_104 = source;
+                int32_t value_105 = item.guard;
+                bool value_106 = false;
+                {
+                    ZirAuthoredSource* value_108 = value_104;
+                    int32_t value_109 = value_105;
+                    value_106 = value_109 >= 0 && value_109 < value_108->guard_count;
+                }
+                value_103 = !value_106;
+            }
+            if (value_103 || (int32_t)(((ZirVisibilityKind)(item.scope))) < (int32_t)(((ZirVisibilityKind)(0))) || (int32_t)(((ZirVisibilityKind)(item.scope))) > (int32_t)(((ZirVisibilityKind)(3)))) {
+                return false;
+            }
+            if (index == range_last_84) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_90 = 0;
+        int32_t range_last_90 = (int32_t)((uint32_t)(source->visibility_case_count) - 1u);
+        int32_t index = range_first_90;
+        if (index <= range_last_90) for (;;) {
+            ZirAuthoredVisibilityCase item = source->visibility_cases[index];
+            ZirAuthoredSource* value_110 = source;
+            int32_t value_111 = item.guard;
+            bool value_112 = false;
+            {
+                ZirAuthoredSource* value_114 = value_110;
+                int32_t value_115 = value_111;
+                value_112 = value_115 >= 0 && value_115 < value_114->guard_count;
+            }
+            if (!value_112 || (int32_t)(((ZirVisibilityKind)(item.scope))) < (int32_t)(((ZirVisibilityKind)(0))) || (int32_t)(((ZirVisibilityKind)(item.scope))) > (int32_t)(((ZirVisibilityKind)(3)))) {
+                return false;
+            }
+            if (index == range_last_90) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_96 = 0;
+        int32_t range_last_96 = (int32_t)((uint32_t)(source->import_count) - 1u);
+        int32_t index = range_first_96;
+        if (index <= range_last_96) for (;;) {
+            ZirAuthoredImport item = source->imports[index];
+            bool value_116 = item.declaration_id != (int32_t)((uint32_t)index + 1u) || item.arm < 0 || item.arm > source->arm_count;
+            bool value_117 = value_116;
+            bool value_118 = value_117;
+            if (!value_118) {
+                ZirAuthoredSource* value_119 = source;
+                int32_t value_120 = item.guard;
+                bool value_121 = false;
+                {
+                    ZirAuthoredSource* value_123 = value_119;
+                    int32_t value_124 = value_120;
+                    value_121 = value_124 >= 0 && value_124 < value_123->guard_count;
+                }
+                value_118 = !value_121;
+            }
+            bool value_125 = value_118 || item.visibility < 0 || item.visibility >= source->visibility_count || item.visibility_first < 0;
+            if (value_125 || item.visibility_first > source->visibility_case_count || item.visibility_count < 0 || item.visibility_count > (int32_t)((uint32_t)(source->visibility_case_count) - (uint32_t)(item.visibility_first))) {
+                return false;
+            }
+            if (index == range_last_96) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    return true;
+}
+
+static bool
+compiler_zir_serial_authored_table_valid(void* records, int32_t count)
+{
+    return count >= 0 && (count == 0 || records != ((void *)0));
+}
+
+static bool
+compiler_zir_serial_authored_syntax_storage_valid(ZirFunction* syntax)
+{
+    bool value_0 = syntax == ((void *)0);
+    bool value_1 = value_0;
+    if (!value_1) {
+        void* value_2 = (void*)(syntax->stmts);
+        int32_t value_3 = syntax->stmt_count;
+        bool value_4 = false;
+        {
+            void* value_6 = value_2;
+            int32_t value_7 = value_3;
+            value_4 = value_7 >= 0 && (value_7 == 0 || value_6 != ((void *)0));
+        }
+        value_1 = !value_4;
+    }
+    bool value_8 = value_1;
+    bool value_9 = value_8;
+    if (!value_9) {
+        void* value_10 = (void*)(syntax->exprs);
+        int32_t value_11 = syntax->expr_count;
+        bool value_12 = false;
+        {
+            void* value_14 = value_10;
+            int32_t value_15 = value_11;
+            value_12 = value_15 >= 0 && (value_15 == 0 || value_14 != ((void *)0));
+        }
+        value_9 = !value_12;
+    }
+    bool value_16 = value_9;
+    bool value_17 = value_16;
+    if (!value_17) {
+        void* value_18 = (void*)(syntax->authored_stmts);
+        int32_t value_19 = syntax->authored_count;
+        bool value_20 = false;
+        {
+            void* value_22 = value_18;
+            int32_t value_23 = value_19;
+            value_20 = value_23 >= 0 && (value_23 == 0 || value_22 != ((void *)0));
+        }
+        value_17 = !value_20;
+    }
+    if (value_17) {
+        return false;
+    }
+    {
+        int32_t range_first_3 = 0;
+        int32_t range_last_3 = (int32_t)((uint32_t)(syntax->expr_count) - 1u);
+        int32_t index = range_first_3;
+        if (index <= range_last_3) for (;;) {
+            if ((int32_t)(((ZirExprKind)((syntax->exprs[index]).kind))) <= (int32_t)(((ZirExprKind)(0))) || (int32_t)(((ZirExprKind)((syntax->exprs[index]).kind))) > (int32_t)(((ZirExprKind)(27)))) {
+                return false;
+            }
+            if (index == range_last_3) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    {
+        int32_t range_first_8 = 0;
+        int32_t range_last_8 = (int32_t)((uint32_t)(syntax->stmt_count) - 1u);
+        int32_t index = range_first_8;
+        if (index <= range_last_8) for (;;) {
+            if ((int32_t)(((ZirStmtKind)((syntax->stmts[index]).kind))) <= (int32_t)(((ZirStmtKind)(0))) || (int32_t)(((ZirStmtKind)((syntax->stmts[index]).kind))) > (int32_t)(((ZirStmtKind)(18)))) {
+                return false;
+            }
+            if (index == range_last_8) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    return true;
 }

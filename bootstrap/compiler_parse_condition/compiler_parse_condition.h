@@ -2,18 +2,53 @@
 #ifndef ZIRAN_COMPILER_PARSE_CONDITION_H
 #define ZIRAN_COMPILER_PARSE_CONDITION_H
 
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include "zir_string_types.h"
 #include "zir_slice.h"
+#ifdef ZIRAN_COMPILER_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AuthoredVariableParts
+#define ZIRAN_TYPE_FORWARD_AuthoredVariableParts
+typedef struct AuthoredVariableParts AuthoredVariableParts;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_source.h"
 #include "compiler_text.h"
+#include "compiler_parse.h"
+#include "compiler_services.h"
+#include "compiler_scan.h"
+#include "compiler_declaration.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+#ifdef ZIRAN_COMPILER_PARSE_CONDITION_H_PRIVATE
+
+struct AuthoredVariableParts {
+    String name;
+    String type;
+    String value;
+    bool has_value;
+};
+#endif
+ZirAuthoredSource* AuthoredSourceEnsure(ZirModule* module);
+int32_t AuthoredSourceBeginArm(ZirModule* module, int32_t parent_arm, String condition, ZirSourceSpan span, int32_t function_index, int32_t statement_anchor, int32_t lexical_depth, int32_t selected);
+int32_t AuthoredSourceNextArm(ZirModule* module, int32_t previous_arm, String condition, bool is_else, ZirSourceSpan span, int32_t statement_anchor, int32_t selected);
+void AuthoredSourceCloseArm(ZirModule* module, int32_t arm, int32_t statement_end);
+void AuthoredSourceBindArmBody(ZirModule* module, int32_t arm, int32_t function_id);
+int32_t AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index);
+ZirStmt* AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks);
+int32_t AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration);
+void AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span);
+void AuthoredSourceFree(ZirAuthoredSource* source);
+ZirAuthoredSource* AuthoredSourceCopy(ZirAuthoredSource* source);
+void AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, ZirSourceSpan span, int32_t* open_record, ZirAuthoredCapture* capture);
+int32_t AuthoredSourceRequireComplete(ZirModule* module);
+int32_t AuthoredSourceParseLiteral(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span);
+int32_t AuthoredSourceParseType(ZirModule* module, ZirFunction* owner, String text, ZirSourceSpan span);
+void AuthoredSourceBeginBody(ZirModule* module, int32_t function_id, String text, ZirSourceSpan span, ZirAuthoredCapture* capture);
+void AuthoredSourceFeedBody(ZirModule* module, String text, ZirAuthoredCapture* capture);
 ZirConsts private_parse_visible_compile_constants(ZirConsts* parsed, ZirConsts* future);
 void private_parse_visible_compile_module(ZirModule* parsed, CompileParseContext* context, ZirConsts* constants, ZirModule* visible);
 void private_parse_free_visible_compile_module(ZirModule* visible);

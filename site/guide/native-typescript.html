@@ -185,6 +185,10 @@ arrow functions and procedure type signatures are currently rejected.</p>
   Source export of scalar overload dispatch, generic defaults,
   optional or readonly constraint fields,
   and generic callback signatures remain unsupported.</li>
+<li>Checked exhaustive matches preserve their invalid-value trap through
+  <code>nativeUnreachable()</code> from <code>ziran:contracts</code>. This statement takes no arguments
+  and lowers to native <code>unreachable</code>; its TypeScript <code>never</code> result marks the
+  terminated control-flow path without declaring a native value slot.</li>
 <li>Native value slots require checked types. <code>any</code>, <code>unknown</code>, <code>never</code> and
   <code>null</code> are rejected. Use <code>?</code> to declare an optional record field or
   procedure parameter. An optional field or parameter accepts omission and

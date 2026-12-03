@@ -67,6 +67,8 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		switch l.contractName(node) {
 		case "nativeDefined", "nativeTarget", "nativeOS":
 			return l.fail(node, "contract.condition", "use the compile-time contract in an if condition")
+		case "nativeUnreachable":
+			return l.fail(node, "contract.unreachable", "nativeUnreachable requires a standalone statement")
 		}
 		symbol := l.check.GetSymbolAtLocation(node)
 		if l.nativeText && l.optionalPlace(node) != nil {

@@ -6,6 +6,7 @@ Support :: #import "compiler_context_types"
 TypePolicy :: #import "compiler_type"
 TextPolicy :: #import "compiler_text"
 EnumPolicy :: #import "compiler_enum"
+#load "compiler_authored_source.zi";
 #import "compiler_foreign"
 
 #scope_file
@@ -2119,6 +2120,7 @@ ProgramFree :: (program: *IR.ZirProgram) {
     SymbolLookupsChanged()
     for i: 0..program.module_count - 1 {
         module := *program.modules[i]
+        AuthoredSourceFree(module.authored_source)
         owned_functions := ifx module.bundle_shared_functions != 0 then module.bundle_own_functions else module.function_count
         for j: 0..owned_functions - 1 {
             function := *module.functions[j]

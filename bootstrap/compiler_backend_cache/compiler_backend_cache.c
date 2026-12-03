@@ -76,9 +76,9 @@ int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_21(int32_t directo
 int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_21(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("utimensat");
 #endif
 #ifdef __APPLE__
-int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(uint8_t* path, int32_t flags, uint32_t mode) __asm__("_open");
+int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(uint8_t* path, int32_t flags, ...) __asm__("_open");
 #else
-int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(uint8_t* path, int32_t flags, uint32_t mode) __asm__("open");
+int32_t zir_encoded_foreign_36a3c20ab8e249b6____ziran_foreign_22(uint8_t* path, int32_t flags, ...) __asm__("open");
 #endif
 __type_9f828aa1372cb21a ProfileNames = {0};
 

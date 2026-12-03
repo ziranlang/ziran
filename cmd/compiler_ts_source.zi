@@ -102,7 +102,8 @@ CONTRACT_FROM_INTEGER :: 32
 CONTRACT_BINARY :: 64
 CONTRACT_UNARY :: 128
 CONTRACT_SCALAR_ASSIGN :: 256
-CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign"]
+CONTRACT_UNREACHABLE :: 512
+CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign", "nativeUnreachable"]
 
 FLAVOR_NONE :: 0
 FLAVOR_PTR :: 1
@@ -2523,6 +2524,9 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
                 Put(out, ";\n")
             }
             Line(out, "continue;")
+        } else if statement.kind == .UNREACHABLE {
+            out.contracts |= CONTRACT_UNREACHABLE
+            Line(out, "nativeUnreachable();")
         } else if statement.kind == .IF {
             index = If(out, index, end, false)
         } else if statement.kind == .WHILE {
@@ -2793,6 +2797,7 @@ AuthoredView :: (out: *Emitter, function: *IR.ZirFunction, body: *IR.ZirStmt) ->
             source.names = node.names
             source.type = node.type
             source.assignment_op = node.assignment_op
+            source.is_else = node.is_else
         } else if source.kind != .BLOCK_OPEN && source.kind != .BLOCK_CLOSE &&
             !(source.kind == .DEFER && (source.cleanup_kind == .UNKNOWN || source.cleanup_kind == .UNUSED)) {
             Gap(out, source.span, CString("authored statement without a checked identity"))

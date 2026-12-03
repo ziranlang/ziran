@@ -206,11 +206,19 @@ struct LoadContext {
     int32_t active_count;
     ZirPackageMap* packages;
     SourceMap converted;
+    SourceMap* converted_view;
     bool declaration_graph;
     ZirImport* site;
     uint8_t* typescript_request;
     uint8_t* typescript_inputs;
     size_t typescript_inputs_length;
+    bool resolve_only;
+    uint8_t* resolved_path;
+    uint8_t* resolved_root;
+    uint8_t* resolved_identity;
+    ZirAuthoredLoadGraph* authored;
+    ProgramSet* authored_native;
+    int32_t authored_last;
 };
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
@@ -378,6 +386,8 @@ int32_t ProgramsLoadDeclarations(ProgramSet* set, uint8_t* root, uint8_t** modul
 int32_t ProgramsLoadProjectedDeclarations(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map, uint8_t* request);
 int32_t ProgramsLoadConverted(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map);
 void FrontendCacheDiagnostic(void);
+void ProgramsFreeAuthored(ZirAuthoredLoadGraph* graph);
+int32_t ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count);
 int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, uint8_t** module_paths, int32_t path_count, uint8_t* output, size_t capacity);
 
 /* Small procedures other modules inline; compiler_load.c defines them. */

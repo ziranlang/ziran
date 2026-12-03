@@ -1288,7 +1288,7 @@ StoreSweep :: (cache: *BuildCache) {
     if swept.kind == .File && swept.modified <= now && swept.modified > now - StoreSweepSeconds { return }
     name: [4096]u8
     if !CStrings.CopyCString(lock, name[:]) { return }
-    descriptor := OpenLockRaw(*name[0], StoreLockFlags, 384)
+    descriptor := OpenLock(*name[0], StoreLockFlags, cast(u32)384)
     if descriptor < 0 { return }
     defer { unused CloseRaw(descriptor) }
     if LockRaw(descriptor, 2 | 4) != 0 { return }

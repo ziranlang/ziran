@@ -3,6 +3,7 @@ using IR :: #import "compiler_ir"
 using Parser :: #import "compiler_parse_types"
 Source :: #import "compiler_source"
 Text :: #import "compiler_text"
+#load "compiler_parse_authored.zi";
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -820,6 +821,13 @@ cond_top_step :: (line: *u8, frames: *ZirCondFrame, count: *s32, module: *IR.Zir
         (fr).selected = cast(s32)(((fr).parent_active != 0) && (select_compile_condition(module, consts, cnd, Span(path, line_no, 1), context, source_path, deferred) != 0))
         (fr).active = cast(s32)(((fr).parent_active != 0) && ((fr).selected != 0))
         (fr).braces = 1
+        fr.authored_arm = 0
+        if context != null && context.capture_authored_conditions != 0 &&
+            (<<count == 1 || frames[<<count - 2].authored_arm > 0 && frames[<<count - 2].braces == 1) {
+            parent_arm := ifx <<count > 1 then frames[<<count - 2].authored_arm else 0
+            fr.authored_arm = BeginArm(module, parent_arm, IR.CText(cnd),
+                Span(path, line_no, 1), -1, -1, 0, fr.active)
+        }
         return 1
     }
     if ((count)[0] <= 0) {
@@ -835,16 +843,25 @@ cond_top_step :: (line: *u8, frames: *ZirCondFrame, count: *s32, module: *IR.Zir
         (fr).active = cast(s32)((((fr).parent_active != 0) && !((fr).selected != 0)) && (chosen != 0))
         (fr).selected |= chosen
         (fr).braces = 1
+        if context != null && context.capture_authored_conditions != 0 && fr.authored_arm > 0 {
+            fr.authored_arm = NextArm(module, fr.authored_arm, IR.CText(cnd),
+                false, Span(path, line_no, 1), -1, fr.active)
+        }
         return 1
     }
     if (((fr).braces == 1) && (line_is_compile_else(line) != 0)) {
         (fr).active = cast(s32)(((fr).parent_active != 0) && !((fr).selected != 0))
         (fr).selected = 1
         (fr).braces = 1
+        if context != null && context.capture_authored_conditions != 0 && fr.authored_arm > 0 {
+            fr.authored_arm = NextArm(module, fr.authored_arm, "",
+                true, Span(path, line_no, 1), -1, fr.active)
+        }
         return 1
     }
     (fr).braces += net_block_braces(line)
     if ((fr).braces <= 0) {
+        if fr.authored_arm > 0 { CloseArm(module, fr.authored_arm, -1) }
         ParserPost3(count)
         return 1
     }

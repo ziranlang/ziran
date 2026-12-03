@@ -703,7 +703,7 @@ file_tree_linux_ReleaseOwnedText(String text)
     if ((int64_t)(text).length == 0LL) {
         return;
     }
-    TextDescriptor* descriptor = (TextDescriptor*)(&(text));
+    byte_text_linux_TextDescriptor* descriptor = (byte_text_linux_TextDescriptor*)(&(text));
     zir_foreign_file_tree_linux__FreeOwnedRaw((void*)(descriptor->data));
 }
 

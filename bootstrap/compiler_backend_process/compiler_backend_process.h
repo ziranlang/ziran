@@ -38,10 +38,6 @@ typedef struct MapLink MapLink;
 #define ZIRAN_TYPE_FORWARD_Results__pu8__bool
 typedef struct Results__pu8__bool Results__pu8__bool;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_DiagnosticSpan
-#define ZIRAN_TYPE_FORWARD_DiagnosticSpan
-typedef struct DiagnosticSpan DiagnosticSpan;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_PollRecord
 #define ZIRAN_TYPE_FORWARD_PollRecord
 typedef struct PollRecord PollRecord;
@@ -83,6 +79,7 @@ typedef struct __type_a62c3df80303f6fb __type_a62c3df80303f6fb;
 #include "timer_linux.h"
 #include "c_string.h"
 #include "compiler_backend_cache.h"
+#include "compiler_ir.h"
 #include "compiler_foreign.h"
 
 #ifdef __cplusplus
@@ -146,15 +143,6 @@ struct Results__pu8__bool {
     bool value_1;
 };
 
-struct DiagnosticSpan {
-    uint8_t* context;
-    int32_t file;
-    int32_t line;
-    int32_t column;
-    int32_t end_line;
-    int32_t end_column;
-};
-
 struct PollRecord {
     int32_t descriptor;
     int16_t events;
@@ -214,7 +202,7 @@ struct __type_a62c3df80303f6fb {
     int64_t capacity;
 };
 #endif
-extern __type_9f828aa1372cb21a zir_g_c34287dd490587d8;
+extern __type_9f828aa1372cb21a zir_g_bb18c025a07fd8e0;
 #ifdef __APPLE__
 int64_t zir_foreign_compiler_backend_process__SysconfByName(int32_t name) __asm__("_sysconf");
 #else
@@ -261,9 +249,9 @@ int32_t zir_foreign_compiler_backend_process__DiagnosticJsonEnabled(void) __asm_
 int32_t zir_foreign_compiler_backend_process__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_compiler_backend_process__GeneratedOutputPath(int64_t index) __asm__("_GeneratedOutputPath");
+uint8_t* zir_foreign_compiler_backend_process__GeneratedOutputPath(int32_t index) __asm__("_GeneratedOutputPath");
 #else
-uint8_t* zir_foreign_compiler_backend_process__GeneratedOutputPath(int64_t index) __asm__("GeneratedOutputPath");
+uint8_t* zir_foreign_compiler_backend_process__GeneratedOutputPath(int32_t index) __asm__("GeneratedOutputPath");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_compiler_backend_process__ToolchainIncludeDirectory(void) __asm__("_ToolchainIncludeDirectory");
@@ -291,14 +279,14 @@ int32_t zir_foreign_compiler_backend_process__ExecRaw(uint8_t* path, CapturePoin
 int32_t zir_foreign_compiler_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) __asm__("execvp");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_backend_process__WarningForeign(DiagnosticSpan span, uint8_t* code, uint8_t* format, uint8_t* value) __asm__("_Warning");
+void zir_foreign_compiler_backend_process__WarningForeign(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Warning");
 #else
-void zir_foreign_compiler_backend_process__WarningForeign(DiagnosticSpan span, uint8_t* code, uint8_t* format, uint8_t* value) __asm__("Warning");
+void zir_foreign_compiler_backend_process__WarningForeign(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Warning");
 #endif
 #ifdef __APPLE__
-void zir_foreign_compiler_backend_process__DiagnosticTargetForeign(DiagnosticSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, uint8_t* first, uint8_t* second) __asm__("_DiagnosticTarget");
+void zir_foreign_compiler_backend_process__DiagnosticTargetForeign(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("_DiagnosticTarget");
 #else
-void zir_foreign_compiler_backend_process__DiagnosticTargetForeign(DiagnosticSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, uint8_t* first, uint8_t* second) __asm__("DiagnosticTarget");
+void zir_foreign_compiler_backend_process__DiagnosticTargetForeign(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("DiagnosticTarget");
 #endif
 int32_t compiler_backend_process_WorkerLimit(void);
 int32_t compiler_backend_process_BuildLock(String directory);

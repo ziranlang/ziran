@@ -287,6 +287,8 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 		return l.fail(node, "contract.modify", "modify must be the first statement of a generic procedure")
 	case "nativeDefined":
 		return l.fail(node, "contract.condition", "nativeDefined must appear in a compile-time if condition")
+	case "nativeUnreachable":
+		return l.fail(node, "contract.unreachable", "nativeUnreachable requires a standalone statement")
 	case "nativeZero":
 		return l.nativeZero(node)
 	case "nativeBinary":

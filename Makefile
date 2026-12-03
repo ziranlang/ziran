@@ -522,7 +522,7 @@ $(TYPE_OBJECT): $(TYPE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 $(EXPRESSION_OBJECT): $(EXPRESSION_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(EXPRESSION_C)/compiler_expression.c
-$(PARSE_OBJECT): $(PARSE_READY) $(EXPRESSION_READY) $(IR_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(BUILD_DIR)/.compiler-flags
+$(PARSE_OBJECT): $(PARSE_READY) $(EXPRESSION_READY) $(STATEMENT_READY) $(IR_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(PARSE_C)/compiler_parse.c
 
@@ -808,7 +808,7 @@ $(RUNTIME_EMIT_C)/.generated: cmd/compiler_runtime_emit.zi std/file.zi std/file_
 	    -o $(RUNTIME_EMIT_C) cmd/compiler_runtime_emit.zi
 	touch $@
 
-$(BACKEND_CACHE_C)/.generated: cmd/compiler_backend_cache.zi std/file.zi std/file_linux.zi \
+$(BACKEND_CACHE_C)/.generated: cmd/compiler_backend_cache.zi cmd/compiler_foreign.zi std/file.zi std/file_linux.zi \
     std/file_tree_linux.zi std/environment.zi std/environment_linux.zi std/c_string.zi std/vec.zi \
     std/text_tools.zi std/sort.zi std/process_run_linux.zi std/byte_text_linux.zi $(BOOTSTRAP_BIN)
 	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd --module-path std \
@@ -816,6 +816,7 @@ $(BACKEND_CACHE_C)/.generated: cmd/compiler_backend_cache.zi std/file.zi std/fil
 	touch $@
 
 $(BACKEND_PROCESS_C)/.generated: cmd/compiler_backend_process.zi cmd/compiler_backend_cache.zi \
+    cmd/compiler_ir.zi cmd/compiler_foreign.zi \
     std/file.zi std/file_linux.zi std/file_tree_linux.zi std/environment.zi std/environment_linux.zi \
     std/c_string.zi std/vec.zi std/text_tools.zi std/sort.zi std/timer_linux.zi \
     std/process_run_linux.zi std/byte_text_linux.zi $(BOOTSTRAP_BIN)
@@ -1091,7 +1092,14 @@ $(eval $(call compiler-port-rules,inline_asm,$(IR_READY) $(NATIVE_NAMES_READY),$
 $(eval $(call compiler-port-rules,zx_link,$(IR_READY),cmd/compiler_ir.zi cmd/compiler_zx_link_prune.zi cmd/compiler_zx_link_reach.zi))
 
 PARSE_COMPILER_SOURCES := cmd/compiler_parse.zi cmd/compiler_token.zi cmd/compiler_expr_ir.zi cmd/compiler_expression.zi \
-    cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_type.zi
+    cmd/compiler_statement.zi cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_type.zi
+# Authored graph storage lives in the existing condition-parser port. Other
+# ports load its private ABI declarations, so bootstrap has no new seed module.
+$(call compiler-port-object,parse_condition): $(PARSE_READY) $(EXPRESSION_READY) $(STATEMENT_READY) $(SERVICES_READY) $(SCANNER_READY) $(TYPE_READY)
+ifneq ($(BOOTSTRAP),1)
+$(call compiler-port-dir,parse_condition)/.generated: cmd/compiler_parse_authored.zi $(PARSE_COMPILER_SOURCES)
+$(foreach module,parse_source parse_declaration frontend_ir zx_link,$(call compiler-port-dir,$(module))/.generated): cmd/compiler_authored_source.zi
+endif
 SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi cmd/compiler_check_generic.zi
 SERIAL_HEADERS := $(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_generic) $(PARSE_READY) \
     $(EXPRESSION_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(PROOF_KERNEL_READY)

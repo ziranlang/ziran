@@ -4,6 +4,8 @@ Expression :: #import "compiler_expression";
 IR :: #import "compiler_ir";
 Scan :: #import "compiler_scan";
 Services :: #import "compiler_services";
+Source :: #import "compiler_source";
+Statement :: #import "compiler_statement";
 Text :: #import "compiler_text";
 Type :: #import "compiler_type";
 #load "compiler_token.zi";
@@ -19,10 +21,135 @@ ParseExpression :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
 
 ParseExpressionFrom :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
     span: IR.ZirSourceSpan, expected_type: string, stmt_index: s32, default_depth: s32, plain_source: bool) -> s32 {
+    return ParseExpressionMode(fn, module, text, span, expected_type, stmt_index, default_depth, plain_source, false)
+}
+
+// Preserve symbolic facts and #defined before the native selector expands them.
+// These nodes belong only to the separate authored condition pool.
+ParseAuthoredCondition :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan) -> s32 {
+    return ParseExpressionMode(fn, module, text, span, "bool", -1, -1, true, true, true)
+}
+
+ParseAuthoredExpression :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan, parameter_default: bool = false) -> s32 {
+    return ParseExpressionMode(fn, module, text, span, "", -1, -1, true, false, true, parameter_default)
+}
+
+// Build the source body's trees without evaluating source macros, selecting
+// declarations or expanding defaults through the configured native imports.
+// Binding and type checking run later in the statement's guarded environment.
+ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32,
+    syntax: *IR.ZirAuthoredStatement) {
+    statement := *fn.stmts[index]
+    text := IR.CText(statement.text)
+    kind := statement.kind
+    if kind == .IF_CASE {
+        syntax.complete_match = cast(s32)Source.StartsWord(Trim(text[2:]), "#complete")
+    }
+    if kind == .CASE {
+        selectors := Trim(text[4:])
+        if selectors == "" || selectors == ";" { syntax.case_default = 1; return }
+        if selectors.count > 0 && selectors[selectors.count - 1] == #char "{" {
+            selectors = Trim(selectors[0:selectors.count - 1])
+        }
+        if selectors == "" { syntax.case_default = 1; return }
+        syntax.case_values = ParseAuthoredCaseValues(fn, module, selectors, statement.span, index)
+        return
+    }
+    if kind == .BREAK || kind == .CONTINUE {
+        control := Statement.ControlTarget(text, kind == .CONTINUE)
+        if control.valid { syntax.loop_value = Services.KeepSourceName(text, control.name) }
+        return
+    }
+    if kind == .FOR {
+        loop := Statement.ForHeader(text)
+        syntax.loop_kind = cast(s32)loop.kind
+        syntax.loop_value = Services.KeepSourceName(text, loop.value_name)
+        syntax.loop_index = Services.KeepSourceName(text, loop.index_name)
+        syntax.loop_reverse = cast(s32)loop.reverse
+        syntax.loop_pointer = cast(s32)loop.pointer
+        if loop.kind == .Range {
+            syntax.loop_first = ParseExpressionMode(fn, module, loop.first, statement.span, "", index, -1, true, false, true)
+            syntax.loop_last = ParseExpressionMode(fn, module, loop.last, statement.span, "", index, -1, true, false, true)
+        } else if loop.kind == .Collection {
+            syntax.loop_collection = ParseExpressionMode(fn, module, loop.collection, statement.span, "", index, -1, true, false, true)
+        }
+        return
+    }
+    if kind == .DEFER {
+        text = Trim(text[5:])
+        if text == "{" { statement.cleanup_kind = .UNKNOWN; return }
+        kind = cast(IR.ZirStmtKind)cast(s32)Source.ClassifyStatement(text)
+        statement.cleanup_kind = kind
+    }
+    parts := Expression.StatementParts(text, cast(Source.StatementKind)cast(s32)kind)
+    statement.is_else = cast(s32)parts.is_else
+    if kind == .WHILE {
+        loop := Statement.WhileHeader(text)
+        if loop.valid {
+            syntax.loop_value = Services.KeepSourceName(text, loop.name)
+            parts.value = loop.condition
+            parts.has_value = true
+        }
+    }
+    if parts.has_declaration {
+        statement.names = .{name = Services.KeepSourceName(text, parts.name)}
+        statement.type = Services.KeepSourceName(text, parts.type)
+        operand := Type.TypeOfOperand(parts.type)
+        if operand.count > 0 {
+            statement.declared_type_root = ParseExpressionMode(fn, module, operand,
+                statement.span, "", index, -1, true, false, true)
+        }
+    }
+    if parts.assignment.count > 0 {
+        syntax.expects_lhs = 1
+        unused IR.CopyText(statement.assignment_op[:], parts.assignment)
+        statement.lhs_root = ParseExpressionMode(fn, module, parts.lhs,
+            statement.span, "", index, -1, true, false, true)
+    }
+    if parts.has_value {
+        syntax.expects_value = cast(s32)(Trim(parts.value) != "" && Trim(parts.value) != ";")
+        expected := ifx kind == .DECL then parts.type else ""
+        statement.expr_root = ParseExpressionMode(fn, module, parts.value,
+            statement.span, expected, index, -1, true, false, true)
+    }
+}
+
+#scope_file
+ParseAuthoredCaseValues :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan, index: s32) -> s32 {
+    at: s64 = 0
+    begin: s64 = 0
+    depth: s32 = 0
+    first: s32 = -1
+    last: s32 = -1
+    while true {
+        token := Scan.NextToken(text, at, 1, 1)
+        spelling := text[token.begin:token.end]
+        if token.kind == .Eof || depth == 0 && (spelling == "," || spelling == ";") {
+            root := ParseExpressionMode(fn, module, text[begin:token.begin], span, "", index, -1, true, false, true)
+            if last >= 0 { fn.exprs[last].next_sibling = root } else { first = root }
+            last = root
+            if token.kind == .Eof || spelling == ";" { return first }
+            begin = token.end
+        } else if spelling == "(" || spelling == "[" || spelling == "{" { depth += 1 }
+        else if spelling == ")" || spelling == "]" || spelling == "}" { depth -= 1 }
+        at = token.end
+    }
+}
+
+#scope_file
+ParseExpressionMode :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan, expected_type: string, stmt_index: s32, default_depth: s32,
+    plain_source: bool, authored_condition: bool, symbolic_source: bool = false,
+    parameter_default: bool = false) -> s32 {
     if Text.SkipSpace(text, 0, false) == text.count { return -1 }
     p: Parser = .{fn = fn, module = module, span = span, source = text,
         expected_type = expected_type, stmt_index = stmt_index,
-        default_depth = default_depth, span_cursor = span, plain_source = plain_source}
+        default_depth = default_depth, span_cursor = span, plain_source = plain_source,
+        authored_condition = authored_condition, symbolic_source = symbolic_source,
+        parameter_default = parameter_default}
     if stmt_index >= 0 && stmt_index < fn.stmt_count && fn.stmts[stmt_index].checks != 0 { p.checks = 1 }
     initial := fn.expr_count
     Advance(*p)
@@ -53,6 +180,9 @@ Parser :: struct {
     // Inside `#checks`: index and slice accesses keep their checks.
     checks: s32
     plain_source: bool
+    authored_condition: bool
+    symbolic_source: bool
+    parameter_default: bool
 }
 
 Token :: (p: *Parser) -> string { return p.source[p.token.begin:p.token.end] }
@@ -129,7 +259,15 @@ Node :: (p: *Parser, kind: IR.ZirExprKind, start: s64, name: string, op: string,
     // Under `#checks` every node is marked, so an access and its operands
     // keep their checks in a build without --checks.
     if p.checks > 0 { node.checked = 1 }
-    return p.fn.expr_count - 1
+    result := p.fn.expr_count - 1
+    if p.symbolic_source {
+        node.authored_type = -1
+        if kind == .CAST || kind == .SIZE_OF || kind == .TYPE_INFO || kind == .COMPOUND && name != "" {
+            root := ParseTypeSource(p.module, p.fn, name, span)
+            p.fn.exprs[result].authored_type = root
+        }
+    }
+    return result
 }
 // A kept name, cut to the IR's name size.
 Name :: (text: string) -> *u8 { return Services.KeepName(Cut(text)) }
@@ -148,6 +286,7 @@ ScalarName :: (name: string) -> bool {
 }
 IsType :: (p: *Parser, name: string) -> bool {
     if name.count >= IR.ZIR_NAME_MAX { return false }
+    if p.symbolic_source { return ScalarName(name) }
     return ScalarName(name) || p.module != null && Services.FindType(p.module, name, null) != null
 }
 IsRecord :: (p: *Parser, name: string) -> bool {
@@ -258,6 +397,7 @@ ParsePostfix :: (p: *Parser, start: s64, initial: s32) -> s32 {
 // unnamed, or an array TYPE's element type. A field of a record from another
 // module that names a type of that module is qualified as TYPE is.
 FieldType :: (p: *Parser, type_name: string, field_name: string, ordinal: s32) -> string {
+    if p.symbolic_source { return "" }
     type := Cut(type_name)
     name := Cut(field_name)
     owner: *IR.ZirModule = null
@@ -331,7 +471,10 @@ ParseInitializer :: (p: *Parser, start: s64, type: string, open: string, close: 
     }
     Expect(p, close)
     result := Node(p, IR.ZirExprKind.COMPOUND, start, type, "", -1, -1)
-    if result >= 0 { p.fn.exprs[result].first_child = first }
+    if result >= 0 {
+        p.fn.exprs[result].first_child = first
+        if p.symbolic_source { unused IR.CopyText(p.fn.exprs[result].op[:], open) }
+    }
     return result
 }
 
@@ -453,11 +596,22 @@ ParsePrefix :: (p: *Parser) -> s32 {
         p.depth -= 1
         return result
     } else if Take(p, "#this") {
-        if scope.count == 0 { Services.Fatal(p.span, "parse.this", "#this requires a procedure or type scope") }
+        if scope.count == 0 && !p.symbolic_source { Services.Fatal(p.span, "parse.this", "#this requires a procedure or type scope") }
         result = Node(p, IR.ZirExprKind.IDENT, start, scope, "", -1, -1)
         if result >= 0 { p.fn.exprs[result].is_this = 1 }
     } else if Token(p) == "#caller_location" {
-        Services.Fatal(p.span, "parse.caller_location", "#caller_location is only valid as a parameter default")
+        if p.symbolic_source {
+            Advance(p)
+            if !p.parameter_default { p.failed = true }
+            result = Node(p, .CALLER_LOCATION, start, "", "", -1, -1)
+        } else { Services.Fatal(p.span, "parse.caller_location", "#caller_location is only valid as a parameter default") }
+    } else if (p.authored_condition || p.symbolic_source) && Take(p, "#defined") {
+        Expect(p, "(")
+        identifier := Token(p)
+        if p.token.kind != Scan.TokenKind.Ident { p.failed = true; p.depth -= 1; return -1 }
+        Advance(p)
+        Expect(p, ")")
+        result = Node(p, IR.ZirExprKind.DEFINED, start, identifier, "", -1, -1)
     } else if Take(p, "#compile_time") {
         result = Node(p, IR.ZirExprKind.COMPILE_TIME, start, "", "", -1, -1)
     } else if Take(p, "#closure") {
@@ -466,9 +620,14 @@ ParsePrefix :: (p: *Parser) -> s32 {
         Advance(p)
         result = Node(p, IR.ZirExprKind.OWNED_LAMBDA, start, literal, "", -1, -1)
     } else if Take(p, "#procedure_name") {
-        if scope.count == 0 { Services.Fatal(p.span, "parse.procedure_name", "#procedure_name() requires a procedure scope") }
+        if scope.count == 0 && !p.symbolic_source { Services.Fatal(p.span, "parse.procedure_name", "#procedure_name() requires a procedure scope") }
         Expect(p, "(")
         Expect(p, ")")
+        if p.symbolic_source {
+            result = Node(p, .PROCEDURE_NAME, start, "", "", -1, -1)
+            p.depth -= 1
+            return ParsePostfix(p, start, result)
+        }
         result = Node(p, IR.ZirExprKind.STRING, start, "", "", -1, -1)
         // TODO: [IR.ZIR_NAME_MAX]u8 once an imported constant is an array capacity.
         buffer: [256]u8
@@ -519,7 +678,7 @@ ParsePrefix :: (p: *Parser) -> s32 {
         if Token(p) == "char" { JaiSyntax(p, "non-Jai primitive type spelling: char") }
         while p.token.kind != Scan.TokenKind.Eof && Token(p) != ")" { Advance(p) }
         type := TypeRange(p, type_start)
-        if !IsType(p, type) && (type.count == 0 || (type[0] != 91 && type[0] != 42)) { p.failed = true }
+        if type.count == 0 || !p.symbolic_source && !IsType(p, type) && type[0] != 91 && type[0] != 42 { p.failed = true }
         Expect(p, ")")
         right := ParsePrefix(p)
         result = Node(p, IR.ZirExprKind.CAST, start, type, "", -1, right)
@@ -534,7 +693,18 @@ ParsePrefix :: (p: *Parser) -> s32 {
         right := ParsePrefix(p)
         result = Node(p, IR.ZirExprKind.UNARY, start, "", op, -1, right)
     } else if Token(p) == "&" { JaiSyntax(p, "C-style address-of is not valid Jai syntax; use *value") }
-    else if Take(p, "(") {
+    else if p.symbolic_source && Token(p) == "(" && AuthoredLiteralOpening(p.source[start:]) >= 0 {
+        opening := AuthoredLiteralOpening(p.source[start:])
+        closing := Source.CloseBraces(p.source[start + opening:], 0)
+        if closing.close < 0 { p.failed = true; p.depth -= 1; return -1 }
+        end := start + opening + closing.close + 1
+        id := ParseLiteralSource(p.module, p.fn, p.stmt_index,
+            p.source[start:end], SpanAt(p, start))
+        if id <= 0 { p.failed = true }
+        while p.token.kind != .Eof && p.token.begin < end { Advance(p) }
+        result = Node(p, .PROCEDURE_LITERAL, start, "", "", -1, -1)
+        if result >= 0 { p.fn.exprs[result].authored_function = id }
+    } else if Take(p, "(") {
         // OS and TARGET name both an enum type and its compile-time value.
         // A grouped comparison is a value expression, not a C cast.
         following := Following(p, 1)
@@ -550,7 +720,7 @@ ParsePrefix :: (p: *Parser) -> s32 {
     } else if Take(p, ".") {
         if Token(p) == "{" {
             result = ParseInitializer(p, start, "", "{", "}")
-        } else if Token(p) == "[" && IsArray(p.expected_type) {
+        } else if Token(p) == "[" && (p.symbolic_source || IsArray(p.expected_type)) {
             result = ParseInitializer(p, start, p.expected_type, "[", "]")
         } else if p.token.kind != Scan.TokenKind.Ident { p.failed = true }
         else {
@@ -601,7 +771,7 @@ ParsePrefix :: (p: *Parser) -> s32 {
             if following == "{" {
                 Advance(p)
                 result = ParseInitializer(p, start, original, "{", "}")
-            } else if following == "[" && IsType(p, original) {
+            } else if following == "[" && (p.symbolic_source || IsType(p, original)) {
                 Advance(p)
                 result = TypedArray(p, start, original)
             } else if Scan.NextToken(p.source, p.token.end, 1, 1).kind == Scan.TokenKind.Ident &&
@@ -610,12 +780,12 @@ ParsePrefix :: (p: *Parser) -> s32 {
                 buffer: [256]u8
                 qualified := QualifiedName(buffer[:], original, following, IR.ZIR_NAME_MAX)
                 opener := Following(p, 3)
-                if qualified.count > 0 && IsType(p, qualified) && (opener == "[" || opener == "{") {
+                if qualified.count > 0 && (p.symbolic_source || IsType(p, qualified)) && (opener == "[" || opener == "{") {
                     Advance(p)
                     Advance(p)
                     Advance(p)
                     if opener == "[" { result = TypedArray(p, start, qualified) }
-                    else if !IsRecord(p, qualified) { p.failed = true }
+                    else if !p.symbolic_source && !IsRecord(p, qualified) { p.failed = true }
                     else { result = ParseInitializer(p, start, qualified, "{", "}") }
                 }
             }
@@ -674,3 +844,32 @@ FindByte :: (source: string, wanted: u8) -> s64 {
     for at: 0..source.count - 1 { if source[at] == wanted { return at } }
     return -1
 }
+
+#scope_file
+// A lexical procedure literal at an expression prefix. This only locates its
+// balanced syntax; capture binds it to the owning source function separately.
+AuthoredLiteralOpening :: (text: string) -> s64 {
+    closing := Source.ClosingParenthesis(text)
+    if closing < 0 { return -1 }
+    token := Scan.NextToken(text, closing + 1, 1, 1)
+    if text[token.begin:token.end] == "{" { return token.begin }
+    if text[token.begin:token.end] != "->" { return -1 }
+    at := token.end
+    depth: s32 = 0
+    while at < text.count {
+        token = Scan.NextToken(text, at, 1, 1)
+        word := text[token.begin:token.end]
+        if depth == 0 && word == "{" { return token.begin }
+        if token.kind == .Eof || depth == 0 && (word == ";" || word == "," || word == "=") { return -1 }
+        if word == "(" || word == "[" { depth += 1 }
+        else if word == ")" || word == "]" { if depth == 0 { return -1 }; depth -= 1 }
+        at = token.end
+    }
+    return -1
+}
+authored_capture_library :: #system_library "ziran";
+ParseLiteralSource :: (module: *IR.ZirModule, owner: *IR.ZirFunction, statement: s32,
+    text: string, span: IR.ZirSourceSpan) -> s32 #foreign authored_capture_library "AuthoredSourceParseLiteral";
+
+ParseTypeSource :: (module: *IR.ZirModule, owner: *IR.ZirFunction, text: string,
+    span: IR.ZirSourceSpan) -> s32 #foreign authored_capture_library "AuthoredSourceParseType";

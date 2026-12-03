@@ -4,25 +4,25 @@
 
 #include "zir_string_types.h"
 #include "zir_slice.h"
-#ifndef ZIRAN_TYPE_FORWARD_TextDescriptor
-#define ZIRAN_TYPE_FORWARD_TextDescriptor
-typedef struct TextDescriptor TextDescriptor;
+#ifndef ZIRAN_TYPE_FORWARD_byte_text_linux_TextDescriptor
+#define ZIRAN_TYPE_FORWARD_byte_text_linux_TextDescriptor
+typedef struct byte_text_linux_TextDescriptor byte_text_linux_TextDescriptor;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ByteDescriptor
-#define ZIRAN_TYPE_FORWARD_ByteDescriptor
-typedef struct ByteDescriptor ByteDescriptor;
+#ifndef ZIRAN_TYPE_FORWARD_byte_text_linux_ByteDescriptor
+#define ZIRAN_TYPE_FORWARD_byte_text_linux_ByteDescriptor
+typedef struct byte_text_linux_ByteDescriptor byte_text_linux_ByteDescriptor;
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-struct TextDescriptor {
+struct byte_text_linux_TextDescriptor {
     uint8_t* data;
     size_t length;
 };
 
-struct ByteDescriptor {
+struct byte_text_linux_ByteDescriptor {
     uint8_t* data;
     int64_t length;
 };

@@ -61,7 +61,10 @@ and saved-module relocation; unmarked references keep their checked inference.</
 executable body. Stable statement identities link authored nodes to checked
 expressions, including the initializer that evaluates a return before cleanup.
 TypeScript source export restores lexical <code>try/finally</code> registration and LIFO
-cleanup without replaying source text or recognizing duplicated cleanup code.</p>
+cleanup without replaying source text or recognizing duplicated cleanup code.
+Checked match lowering mirrors its generated headers around those retained arm
+bodies. Their identities preserve per-arm cleanup and <code>#through</code> sequencing in
+TypeScript source export, including nested matches.</p>
 <p>Architecture-specific <code>#asm</code> metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 <a href="usage.html#assembly-with-a-portable-body">assembly</a>.</p>

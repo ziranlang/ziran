@@ -327,6 +327,7 @@ struct CompileParseContext {
     ZirTypes* future_types;
     ZirFunctions* future_functions;
     ZirGlobals* future_globals;
+    int32_t capture_authored_conditions;
 };
 
 struct ParserArray128_u8 {
@@ -378,6 +379,7 @@ struct ZirCondFrame {
     int32_t selected;
     int32_t active;
     int32_t parent_active;
+    int32_t authored_arm;
 };
 
 struct ParserArray8_ZirCondFrame {
@@ -439,6 +441,7 @@ struct LoadFrame {
     int32_t scope_public;
     int32_t scope_file;
     int32_t scope_package;
+    int32_t authored_visibility;
     int32_t in_block_comment;
     int32_t conditional_depth;
     int32_t inserting;

@@ -603,16 +603,6 @@ int32_t zir_foreign_compiler_foreign__OpenLock(uint8_t* path, int32_t flags, ...
 int32_t zir_foreign_compiler_foreign__OpenLock(uint8_t* path, int32_t flags, ...) __asm__("open");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_foreign__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("_open");
-#else
-int32_t zir_foreign_compiler_foreign__OpenLockRaw(uint8_t* path, int32_t flags, uint32_t mode) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_compiler_foreign__OpenReadFile(uint8_t* path) __asm__("_open");
-#else
-int32_t zir_foreign_compiler_foreign__OpenReadFile(uint8_t* path) __asm__("open");
-#endif
-#ifdef __APPLE__
 int32_t zir_foreign_compiler_foreign__OutputError(void) __asm__("_ZiranInspectOutputError");
 #else
 int32_t zir_foreign_compiler_foreign__OutputError(void) __asm__("ZiranInspectOutputError");

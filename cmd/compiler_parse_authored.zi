@@ -1,0 +1,1437 @@
+// Symbolic source guards and declaration identities. Native selection keeps
+// using the ordinary module tables; this graph never activates an import.
+AuthoredParse :: #import "compiler_parse"
+AuthoredServices :: #import "compiler_services"
+AuthoredSourceSyntax :: #import "compiler_source"
+AuthoredScan :: #import "compiler_scan"
+AuthoredText :: #import "compiler_text"
+AuthoredDeclarationSyntax :: #import "compiler_declaration"
+
+#scope_export
+#program_export "AuthoredSourceEnsure"
+Ensure :: (module: *IR.ZirModule) -> *IR.ZirAuthoredSource {
+    if module.authored_source != null { return module.authored_source }
+    source := cast(*IR.ZirAuthoredSource)AuthoredCalloc(1, size_of(IR.ZirAuthoredSource))
+    if source == null { OutOfMemory() }
+    module.authored_source = source
+    unused AddGuard(source, .ALWAYS, -1, -1, -1, module.span)
+    unused AddGuard(source, .NEVER, -1, -1, -1, module.span)
+    source.visibility = cast(*IR.ZirAuthoredVisibility)Grow(null, 0,
+        *source.visibility_cap, size_of(IR.ZirAuthoredVisibility))
+    source.visibility[0] = .{previous = -1, guard = 0, scope = .EXPORT, span = module.span}
+    source.visibility_count = 1
+    for parameter: 0..module.parameter_count - 1 {
+        item := *module.parameters[parameter]
+        index := AuthoredAddDeclaration(module, 0, 0, .MODULE_PARAMETER, IR.CText(*item.name[0]), item.span)
+        root := ParseSourceType(module, 0, *source.declaration_expressions, IR.CText(*item.type[0]), item.span, 0)
+        source.declarations[index].type_root = root
+        if IR.CText(item.default_value) != "" {
+            value := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, IR.CText(item.default_value), item.span)
+            source.declarations[index].value_root = value
+        }
+    }
+    return source
+}
+
+#scope_export
+#program_export "AuthoredSourceBeginArm"
+BeginArm :: (module: *IR.ZirModule, parent_arm: s32, condition: string,
+    span: IR.ZirSourceSpan, function_index: s32, statement_anchor: s32,
+    lexical_depth: s32, selected: s32) -> s32 {
+    source := Ensure(module)
+    parent_guard := ifx parent_arm > 0 then source.arms[parent_arm - 1].guard else 0
+    atom := Condition(source, module, condition, span, parent_guard)
+    guard := All(source, parent_guard, atom, span)
+    return AddArm(source, .{chain = source.arm_count + 1, parent_arm = parent_arm,
+        parent_guard = parent_guard, previous_tests = 1, condition = atom, guard = guard,
+        function_index = function_index, statement_anchor = statement_anchor, statement_end = -1,
+        source_anchor = -1, source_end = -1,
+        lexical_depth = lexical_depth, selected = selected, span = span})
+}
+
+#scope_export
+#program_export "AuthoredSourceNextArm"
+NextArm :: (module: *IR.ZirModule, previous_arm: s32, condition: string,
+    is_else: bool, span: IR.ZirSourceSpan, statement_anchor: s32, selected: s32) -> s32 {
+    source := module.authored_source
+    CloseArm(module, previous_arm, statement_anchor)
+    previous := source.arms[previous_arm - 1]
+    tests := Any(source, previous.previous_tests, previous.condition, span)
+    guard := All(source, previous.parent_guard, Not(source, tests, span), span)
+    atom := ifx is_else then 1 else Condition(source, module, condition, span, guard)
+    if !is_else { guard = All(source, guard, atom, span) }
+    return AddArm(source, .{chain = previous.chain, parent_arm = previous.parent_arm,
+        parent_guard = previous.parent_guard, previous_tests = tests, condition = atom,
+        guard = guard, function_index = previous.function_index,
+        authored_function = previous.authored_function,
+        source_anchor = ifx previous.authored_function > 0 then source.functions[previous.authored_function - 1].syntax.stmt_count else -1,
+        source_end = -1,
+        statement_anchor = statement_anchor, statement_end = -1, lexical_depth = previous.lexical_depth,
+        selected = selected, span = span})
+}
+
+#scope_export
+#program_export "AuthoredSourceCloseArm"
+CloseArm :: (module: *IR.ZirModule, arm: s32, statement_end: s32) {
+    source := module.authored_source
+    current := *source.arms[arm - 1]
+    current.statement_end = statement_end
+    if current.authored_function > 0 {
+        current.source_end = source.functions[current.authored_function - 1].syntax.stmt_count
+    }
+    current.closed = 1
+}
+
+#scope_export
+#program_export "AuthoredSourceBindArmBody"
+BindArmBody :: (module: *IR.ZirModule, arm: s32, function_id: s32) {
+    source := module.authored_source
+    source.arms[arm - 1].authored_function = function_id
+    source.arms[arm - 1].source_anchor = source.functions[function_id - 1].syntax.stmt_count
+}
+
+#scope_export
+#program_export "AuthoredSourceAddFunction"
+AddFunction :: (module: *IR.ZirModule, arm: s32, function: *IR.ZirFunction,
+    declaration: *u8, native_index: s32) -> s32 {
+    source := Ensure(module)
+    source.functions = cast(*IR.ZirAuthoredFunction)Grow(cast(*void)source.functions,
+        source.function_count, *source.function_cap, size_of(IR.ZirAuthoredFunction))
+    index := source.function_count
+    source.function_count += 1
+    source.functions[index] = .{arm = arm,
+        guard = ifx arm > 0 then source.arms[arm - 1].guard else 0,
+        native_index = native_index, visibility = source.visibility_head,
+        declaration = declaration, parameters = -1,
+        result_type = -1, parent_statement = -1, attributes = -1}
+    // The source body owns independent storage. Header spellings borrow the
+    // retained parser context, as do the native declaration's spellings.
+    body := cast(*IR.ZirFunction)AuthoredCalloc(1, size_of(IR.ZirFunction))
+    if body == null { OutOfMemory() }
+    <<body = <<function
+    source.functions[index].syntax = body
+    body.stmts = null; body.stmt_count = 0; body.stmt_cap = 0
+    body.exprs = null; body.expr_count = 0; body.expr_cap = 0
+    body.authored_stmts = null; body.authored_count = 0
+    body.authored_origin = 0; body.authored_next_part = 0
+    body.checked = 0
+    ParseFunctionSignature(module, index + 1, IR.CText(declaration), function.span)
+    return index + 1
+}
+
+#scope_export
+#program_export "AuthoredSourceAddStatement"
+AddStatement :: (module: *IR.ZirModule, function_id: s32, arm: s32, lexical_depth: s32,
+    native_anchor: s32, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan, checks: s32) -> *IR.ZirStmt {
+    source := module.authored_source
+    function := *source.functions[function_id - 1]
+    index := function.syntax.stmt_count
+    function.statements = cast(*IR.ZirAuthoredStatement)Grow(cast(*void)function.statements,
+        index, *function.statement_cap, size_of(IR.ZirAuthoredStatement))
+    function.statements[index] = .{arm = arm,
+        guard = ifx arm > 0 then source.arms[arm - 1].guard else function.guard,
+        lexical_depth = lexical_depth, native_anchor = native_anchor,
+        loop_first = -1, loop_last = -1, loop_collection = -1, case_values = -1,
+        type_root = -1}
+    statement := AuthoredFunctionAddStmt(function.syntax, kind, text, span)
+    if statement == null { OutOfMemory() }
+    statement.authored_id = index + 1
+    statement.checks = checks
+    if kind != .PROCEDURE { AuthoredParse.ParseAuthoredStatement(function.syntax, module, index, *function.statements[index]) }
+    function = *source.functions[function_id - 1]
+    if statement.kind == .DECL && IR.CText(statement.type) != "" {
+        root := ParseSourceType(module, function_id, function.syntax, IR.CText(statement.type), span, 0)
+        source.functions[function_id - 1].statements[index].type_root = root
+    }
+    return statement
+}
+
+#scope_export
+#program_export "AuthoredSourceAddImport"
+AddImport :: (module: *IR.ZirModule, arm: s32, declaration: *IR.ZirImport) -> s32 {
+    source := Ensure(module)
+    source.imports = cast(*IR.ZirAuthoredImport)Grow(cast(*void)source.imports,
+        source.import_count, *source.import_cap, size_of(IR.ZirAuthoredImport))
+    index := source.import_count
+    source.import_count += 1
+    // The import contains large fixed spelling buffers. Initialize its heap
+    // slot directly instead of constructing a whole-record stack temporary.
+    item := *source.imports[index]
+    item.declaration_id = index + 1
+    item.arm = arm
+    item.guard = ifx arm > 0 then source.arms[arm - 1].guard else 0
+    item.native_index = -1
+    item.visibility = source.visibility_head
+    item.declaration = <<declaration
+    BindImportVisibility(source, index)
+    return index
+}
+
+#scope_export
+#program_export "AuthoredSourceSetVisibility"
+SetVisibility :: (module: *IR.ZirModule, arm: s32, scope: IR.ZirVisibilityKind,
+    span: IR.ZirSourceSpan) {
+    source := Ensure(module)
+    source.visibility = cast(*IR.ZirAuthoredVisibility)Grow(cast(*void)source.visibility,
+        source.visibility_count, *source.visibility_cap, size_of(IR.ZirAuthoredVisibility))
+    index := source.visibility_count
+    source.visibility_count += 1
+    source.visibility[index] = .{previous = source.visibility_head,
+        guard = ifx arm > 0 then source.arms[arm - 1].guard else 0, scope = scope, span = span}
+    source.visibility_head = index
+}
+
+#scope_export
+#program_export "AuthoredSourceFree"
+Free :: (source: *IR.ZirAuthoredSource) {
+    if source == null { return }
+    AuthoredFree(cast(*void)source.guards)
+    AuthoredFree(cast(*void)source.arms)
+    AuthoredFree(cast(*void)source.imports)
+    AuthoredFree(cast(*void)source.visibility)
+    AuthoredFree(cast(*void)source.visibility_cases)
+    AuthoredFree(cast(*void)source.conditions.exprs)
+    AuthoredFree(cast(*void)source.conditions.stmts)
+    AuthoredFree(cast(*void)source.conditions.authored_stmts)
+    AuthoredFree(cast(*void)source.types)
+    AuthoredFree(cast(*void)source.parameters)
+    AuthoredFree(cast(*void)source.declarations)
+    AuthoredFree(cast(*void)source.problems)
+    AuthoredFree(cast(*void)source.attributes)
+    AuthoredFree(cast(*void)source.declaration_expressions.exprs)
+    AuthoredFree(cast(*void)source.declaration_expressions.stmts)
+    AuthoredFree(cast(*void)source.declaration_expressions.authored_stmts)
+    for index: 0..source.function_count - 1 {
+        function := *source.functions[index]
+        AuthoredFree(cast(*void)function.statements)
+        if function.syntax == null { continue }
+        AuthoredFree(cast(*void)function.syntax.stmts)
+        AuthoredFree(cast(*void)function.syntax.exprs)
+        AuthoredFree(cast(*void)function.syntax.authored_stmts)
+        AuthoredFree(cast(*void)function.syntax)
+    }
+    AuthoredFree(cast(*void)source.functions)
+    AuthoredFree(cast(*void)source)
+}
+
+#scope_export
+#program_export "AuthoredSourceCopy"
+Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
+    if source == null { return null }
+    copy := cast(*IR.ZirAuthoredSource)AuthoredCalloc(1, size_of(IR.ZirAuthoredSource))
+    if copy == null { return null }
+    copy.guards = cast(*IR.ZirGuard)CopyRecords(cast(*void)source.guards, source.guard_count, size_of(IR.ZirGuard))
+    copy.arms = cast(*IR.ZirAuthoredArm)CopyRecords(cast(*void)source.arms, source.arm_count, size_of(IR.ZirAuthoredArm))
+    copy.imports = cast(*IR.ZirAuthoredImport)CopyRecords(cast(*void)source.imports, source.import_count, size_of(IR.ZirAuthoredImport))
+    copy.visibility = cast(*IR.ZirAuthoredVisibility)CopyRecords(cast(*void)source.visibility, source.visibility_count, size_of(IR.ZirAuthoredVisibility))
+    copy.visibility_cases = cast(*IR.ZirAuthoredVisibilityCase)CopyRecords(cast(*void)source.visibility_cases, source.visibility_case_count, size_of(IR.ZirAuthoredVisibilityCase))
+    copy.conditions.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*void)source.conditions.exprs, source.conditions.expr_count, size_of(IR.ZirExpr))
+    copy.types = cast(*IR.ZirAuthoredType)CopyRecords(cast(*void)source.types, source.type_count, size_of(IR.ZirAuthoredType))
+    copy.parameters = cast(*IR.ZirAuthoredParameter)CopyRecords(cast(*void)source.parameters, source.parameter_count, size_of(IR.ZirAuthoredParameter))
+    copy.declarations = cast(*IR.ZirAuthoredDeclaration)CopyRecords(cast(*void)source.declarations, source.declaration_count, size_of(IR.ZirAuthoredDeclaration))
+    copy.problems = cast(*IR.ZirAuthoredProblem)CopyRecords(cast(*void)source.problems, source.problem_count, size_of(IR.ZirAuthoredProblem))
+    copy.attributes = cast(*IR.ZirAuthoredAttribute)CopyRecords(cast(*void)source.attributes, source.attribute_count, size_of(IR.ZirAuthoredAttribute))
+    copy.declaration_expressions.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*void)source.declaration_expressions.exprs,
+        source.declaration_expressions.expr_count, size_of(IR.ZirExpr))
+    if source.guard_count > 0 && copy.guards == null ||
+        source.arm_count > 0 && copy.arms == null ||
+        source.import_count > 0 && copy.imports == null ||
+        source.visibility_count > 0 && copy.visibility == null ||
+        source.visibility_case_count > 0 && copy.visibility_cases == null ||
+        source.conditions.expr_count > 0 && copy.conditions.exprs == null ||
+        source.type_count > 0 && copy.types == null ||
+        source.parameter_count > 0 && copy.parameters == null ||
+        source.declaration_count > 0 && copy.declarations == null ||
+        source.problem_count > 0 && copy.problems == null ||
+        source.attribute_count > 0 && copy.attributes == null ||
+        source.declaration_expressions.expr_count > 0 && copy.declaration_expressions.exprs == null {
+        Free(copy)
+        return null
+    }
+    copy.guard_count = source.guard_count; copy.guard_cap = source.guard_count
+    copy.arm_count = source.arm_count; copy.arm_cap = source.arm_count
+    copy.import_count = source.import_count; copy.import_cap = source.import_count
+    copy.visibility_count = source.visibility_count; copy.visibility_cap = source.visibility_count
+    copy.visibility_head = source.visibility_head
+    copy.visibility_case_count = source.visibility_case_count
+    copy.visibility_case_cap = source.visibility_case_count
+    copy.conditions.expr_count = source.conditions.expr_count
+    copy.conditions.expr_cap = source.conditions.expr_count
+    copy.type_count = source.type_count; copy.type_cap = source.type_count
+    copy.parameter_count = source.parameter_count; copy.parameter_cap = source.parameter_count
+    copy.declaration_count = source.declaration_count; copy.declaration_cap = source.declaration_count
+    copy.problem_count = source.problem_count; copy.problem_cap = source.problem_count
+    copy.attribute_count = source.attribute_count; copy.attribute_cap = source.attribute_count
+    copy.declaration_expressions.expr_count = source.declaration_expressions.expr_count
+    copy.declaration_expressions.expr_cap = source.declaration_expressions.expr_count
+    if source.function_count > 0 {
+        copy.functions = cast(*IR.ZirAuthoredFunction)AuthoredCalloc(
+            cast(usize)source.function_count, size_of(IR.ZirAuthoredFunction))
+        if copy.functions == null { Free(copy); return null }
+        copy.function_count = source.function_count; copy.function_cap = source.function_count
+        for index: 0..source.function_count - 1 {
+            original := *source.functions[index]
+            if original.syntax == null { Free(copy); return null }
+            function := *copy.functions[index]
+            <<function = <<original
+            function.syntax = cast(*IR.ZirFunction)AuthoredCalloc(1, size_of(IR.ZirFunction))
+            function.statements = null
+            if function.syntax == null { Free(copy); return null }
+            <<function.syntax = <<original.syntax
+            function.syntax.stmts = null
+            function.syntax.exprs = null
+            function.syntax.authored_stmts = null
+            function.statements = null
+            function.syntax.stmts = cast(*IR.ZirStmt)CopyRecords(cast(*void)original.syntax.stmts,
+                original.syntax.stmt_count, size_of(IR.ZirStmt))
+            function.syntax.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*void)original.syntax.exprs,
+                original.syntax.expr_count, size_of(IR.ZirExpr))
+            function.syntax.authored_stmts = cast(*IR.ZirStmt)CopyRecords(cast(*void)original.syntax.authored_stmts,
+                original.syntax.authored_count, size_of(IR.ZirStmt))
+            function.statements = cast(*IR.ZirAuthoredStatement)CopyRecords(cast(*void)original.statements,
+                original.syntax.stmt_count, size_of(IR.ZirAuthoredStatement))
+            if original.syntax.stmt_count > 0 && (function.syntax.stmts == null || function.statements == null) ||
+                original.syntax.expr_count > 0 && function.syntax.exprs == null ||
+                original.syntax.authored_count > 0 && function.syntax.authored_stmts == null {
+                Free(copy); return null
+            }
+            function.syntax.stmt_cap = original.syntax.stmt_count
+            function.syntax.expr_cap = original.syntax.expr_count
+            function.statement_cap = original.syntax.stmt_count
+        }
+    }
+    // Resolved-module pointers, kept spellings and spans borrow the program's
+    // retained contexts, just as the ordinary import and expression tables do.
+    return copy
+}
+
+#scope_file
+AuthoredTrim :: (text: string) -> string {
+    range := AuthoredText.TrimRange(text)
+    return text[range.begin:range.end]
+}
+
+// Find syntax only at this list's level. Quoted tokens and nested type,
+// call, array and record syntax cannot introduce separators here.
+AuthoredTop :: (text: string, wanted: string) -> s64 {
+    at: s64 = 0
+    depth: s32 = 0
+    while at < text.count {
+        token := AuthoredScan.NextToken(text, at, 1, 1)
+        if token.kind == .Eof { break }
+        word := text[token.begin:token.end]
+        if depth == 0 && word == wanted { return token.begin }
+        if word == "(" || word == "[" || word == "{" { depth += 1 }
+        else if word == ")" || word == "]" || word == "}" { depth -= 1 }
+        at = token.end
+    }
+    return -1
+}
+
+AuthoredClose :: (text: string, opening: string, closing: string) -> s64 {
+    at: s64 = 0
+    depth: s32 = 0
+    while at < text.count {
+        token := AuthoredScan.NextToken(text, at, 1, 1)
+        if token.kind == .Eof { break }
+        word := text[token.begin:token.end]
+        if word == opening { depth += 1 }
+        else if word == closing { depth -= 1; if depth == 0 { return token.begin } }
+        at = token.end
+    }
+    return -1
+}
+
+AuthoredWithoutSemicolon :: (text: string) -> string {
+    text = AuthoredTrim(text)
+    if text.count > 0 && text[text.count - 1] == #char ";" { text = AuthoredTrim(text[0:text.count - 1]) }
+    return text
+}
+
+AuthoredProblem :: (source: *IR.ZirAuthoredSource, span: IR.ZirSourceSpan, detail: string) {
+    source.problems = cast(*IR.ZirAuthoredProblem)Grow(cast(*void)source.problems,
+        source.problem_count, *source.problem_cap, size_of(IR.ZirAuthoredProblem))
+    source.problems[source.problem_count] = .{span = span, detail = AuthoredServices.Keep(detail)}
+    source.problem_count += 1
+}
+
+AuthoredTypeNode :: (source: *IR.ZirAuthoredSource, kind: IR.ZirAuthoredTypeKind,
+    name: string, span: IR.ZirSourceSpan, function_id: s32) -> s32 {
+    source.types = cast(*IR.ZirAuthoredType)Grow(cast(*void)source.types,
+        source.type_count, *source.type_cap, size_of(IR.ZirAuthoredType))
+    index := source.type_count
+    source.type_count += 1
+    source.types[index] = .{kind = kind, name = AuthoredServices.KeepName(name),
+        child = -1, next = -1, expression = -1, parameters = -1, result = -1, attributes = -1,
+        expression_function = function_id, span = span}
+    return index
+}
+
+ParseSourceType :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan, depth: s32) -> s32 {
+    modifier := AuthoredAttributeStart(text)
+    if modifier < 0 { return ParseSourceTypeCore(module, function_id, expressions, text, span, depth) }
+    root := ParseSourceTypeCore(module, function_id, expressions, text[0:modifier], span, depth)
+    attributes := ParseSourceAttributes(module, function_id, expressions, text[modifier:], span)
+    module.authored_source.types[root].attributes = attributes
+    return root
+}
+
+ParseSourceTypeCore :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan, depth: s32) -> s32 {
+    source := Ensure(module)
+    text = AuthoredWithoutSemicolon(text)
+    if depth > 128 || text.count == 0 { return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id) }
+    if text == "()" { return AuthoredTypeNode(source, .NAME, "void", span, function_id) }
+    if text == "#this" { return AuthoredTypeNode(source, .THIS, "", span, function_id) }
+    if text[0] == #char "*" {
+        index := AuthoredTypeNode(source, .POINTER, "", span, function_id)
+        child := ParseSourceType(module, function_id, expressions, text[1:], span, depth + 1)
+        source.types[index].child = child
+        return index
+    }
+    if text[0] == #char "[" {
+        closing := AuthoredClose(text, "[", "]")
+        if closing < 0 { return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id) }
+        bound := AuthoredTrim(text[1:closing])
+        kind: IR.ZirAuthoredTypeKind = .ARRAY
+        if bound == "" { kind = .SLICE } else if bound == ".." { kind = .RESIZABLE }
+        index := AuthoredTypeNode(source, kind, "", span, function_id)
+        child := ParseSourceType(module, function_id, expressions, text[closing + 1:], span, depth + 1)
+        source.types[index].child = child
+        if kind == .ARRAY {
+            root := AuthoredParse.ParseAuthoredExpression(expressions, module, bound, span)
+            source.types[index].expression = root
+        }
+        return index
+    }
+    if text.count > 1 && text[0] == #char "$" && AuthoredSourceSyntax.IdentifierText(text[1:], false) {
+        return AuthoredTypeNode(source, .TEMPLATE, text[1:], span, function_id)
+    }
+    if text.count >= 2 && text[0:2] == ".." {
+        index := AuthoredTypeNode(source, .VARARGS, "", span, function_id)
+        child := ParseSourceType(module, function_id, expressions, text[2:], span, depth + 1)
+        source.types[index].child = child
+        return index
+    }
+    if AuthoredSourceSyntax.StartsWord(text, "#type") {
+        return ParseProcedureType(module, function_id, expressions, AuthoredTrim(text[5:]), span, depth + 1)
+    }
+    if text[0] == #char "(" {
+        close := AuthoredClose(text, "(", ")")
+        if close == text.count - 1 {
+            index := AuthoredTypeNode(source, .RESULTS, "", span, function_id)
+            parameters := ParseSourceParameters(module, function_id, expressions, text[1:close], span, true, depth + 1)
+            source.types[index].parameters = parameters
+            return index
+        }
+        return ParseProcedureType(module, function_id, expressions, text, span, depth + 1)
+    }
+    if AuthoredSourceSyntax.IdentifierText(text, true) {
+        return AuthoredTypeNode(source, .NAME, text, span, function_id)
+    }
+    opening := AuthoredTop(text, "(")
+    if opening > 0 && AuthoredClose(text[opening:], "(", ")") == text.count - opening - 1 {
+        name := AuthoredTrim(text[0:opening])
+        if name == "type_of" {
+            index := AuthoredTypeNode(source, .TYPE_OF, "", span, function_id)
+            root := AuthoredParse.ParseAuthoredExpression(expressions, module, text[opening + 1:text.count - 1], span)
+            source.types[index].expression = root
+            return index
+        }
+        if AuthoredSourceSyntax.IdentifierText(name, true) {
+            index := AuthoredTypeNode(source, .APPLY, name, span, function_id)
+            arguments := text[opening + 1:text.count - 1]
+            begin: s64 = 0
+            previous: s32 = -1
+            while begin < arguments.count {
+                comma := AuthoredTop(arguments[begin:], ",")
+                end := ifx comma < 0 then arguments.count else begin + comma
+                argument := AuthoredTrim(arguments[begin:end])
+                child := ParseSourceType(module, function_id, expressions, argument, span, depth + 1)
+                if source.types[child].kind == .UNKNOWN {
+                    root := AuthoredParse.ParseAuthoredExpression(expressions, module, argument, span)
+                    source.types[child].kind = .VALUE_ARGUMENT
+                    source.types[child].expression = root
+                }
+                if previous < 0 { source.types[index].child = child } else { source.types[previous].next = child }
+                previous = child
+                begin = end + 1
+            }
+            return index
+        }
+    }
+    return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id)
+}
+
+ParseProcedureType :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan, depth: s32) -> s32 {
+    source := Ensure(module)
+    if text.count == 0 || text[0] != #char "(" || depth > 128 {
+        return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id)
+    }
+    closing := AuthoredClose(text, "(", ")")
+    if closing < 0 { return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id) }
+    tail := AuthoredTrim(text[closing + 1:])
+    result_text := "void"
+    if tail != "" {
+        if tail.count < 2 || tail[0:2] != "->" { return AuthoredTypeNode(source, .UNKNOWN, text, span, function_id) }
+        result_text = tail[2:]
+    }
+    index := AuthoredTypeNode(source, .PROCEDURE, "", span, function_id)
+    parameters := ParseSourceParameters(module, function_id, expressions, text[1:closing], span, true, depth + 1)
+    result := ParseSourceType(module, function_id, expressions, result_text, span, depth + 1)
+    source.types[index].parameters = parameters
+    source.types[index].result = result
+    return index
+}
+
+ParseSourceParameters :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan, unnamed: bool, depth: s32) -> s32 {
+    source := Ensure(module)
+    begin: s64 = 0
+    first: s32 = -1
+    previous: s32 = -1
+    while begin < text.count {
+        comma := AuthoredTop(text[begin:], ",")
+        end := ifx comma < 0 then text.count else begin + comma
+        part := AuthoredTrim(text[begin:end])
+        begin = end + 1
+        if part == "" { AuthoredProblem(source, span, "empty source parameter"); continue }
+        is_using := AuthoredSourceSyntax.StartsWord(part, "using")
+        if is_using { part = AuthoredTrim(part[5:]) }
+        colon := AuthoredTop(part, ":")
+        inferred := AuthoredTop(part, ":=")
+        name: string
+        type := part
+        value: string
+        if inferred >= 0 {
+            name = AuthoredTrim(part[0:inferred])
+            value = AuthoredTrim(part[inferred + 2:])
+            type = ""
+        } else if colon >= 0 { name = AuthoredTrim(part[0:colon]); type = AuthoredTrim(part[colon + 1:]) }
+        else if !unnamed { AuthoredProblem(source, span, "source parameter requires a name and type") }
+        is_template := name.count > 0 && name[0] == #char "$"
+        if is_template { name = name[1:] }
+        if name != "" && !AuthoredSourceSyntax.IdentifierText(name, false) {
+            AuthoredProblem(source, span, "unsupported source parameter name")
+        }
+        equals := AuthoredTop(type, "=")
+        if equals >= 0 { value = AuthoredTrim(type[equals + 1:]); type = AuthoredTrim(type[0:equals]) }
+        type_root: s32
+        if inferred >= 0 { type_root = AuthoredTypeNode(source, .INFERRED, "", span, function_id) }
+        else { type_root = ParseSourceType(module, function_id, expressions, type, span, depth + 1) }
+        default_root: s32 = -1
+        if equals >= 0 || inferred >= 0 {
+            default_root = AuthoredParse.ParseAuthoredExpression(expressions, module, value, span, true)
+            if default_root < 0 { AuthoredProblem(source, span, "source parameter default has no expression") }
+        }
+        source.parameters = cast(*IR.ZirAuthoredParameter)Grow(cast(*void)source.parameters,
+            source.parameter_count, *source.parameter_cap, size_of(IR.ZirAuthoredParameter))
+        index := source.parameter_count
+        source.parameter_count += 1
+        source.parameters[index] = .{name = AuthoredServices.KeepName(name), type_root = type_root,
+            default_root = default_root, expression_function = function_id, next = -1, is_using = cast(s32)is_using,
+            is_template = cast(s32)is_template, span = span}
+        if previous < 0 { first = index } else { source.parameters[previous].next = index }
+        previous = index
+    }
+    return first
+}
+
+ParseFunctionSignature :: (module: *IR.ZirModule, function_id: s32, header: string, span: IR.ZirSourceSpan) {
+    source := module.authored_source
+    opening := AuthoredTop(header, "(")
+    if opening < 0 { AuthoredProblem(source, span, "source procedure signature has no parameter list"); return }
+    closing := AuthoredClose(header[opening:], "(", ")")
+    if closing < 0 { AuthoredProblem(source, span, "source procedure parameter list is unclosed"); return }
+    closing += opening
+    body := source.functions[function_id - 1].syntax
+    parameters := ParseSourceParameters(module, function_id, body, header[opening + 1:closing], span, false, 0)
+    source.functions[function_id - 1].parameters = parameters
+    tail := AuthoredTrim(header[closing + 1:])
+    modifier := AuthoredAttributeStart(tail)
+    body_start := AuthoredTop(tail, "{")
+    if modifier >= 0 && (body_start < 0 || modifier < body_start) {
+        attributes_end := ifx body_start < 0 then tail.count else body_start
+        attributes := ParseSourceAttributes(module, function_id, body, tail[modifier:attributes_end], span)
+        source.functions[function_id - 1].attributes = attributes
+    }
+    foreign := AuthoredDeclarationSyntax.ParseForeign(header)
+    if foreign.present {
+        body.is_extern = 1
+        source.functions[function_id - 1].foreign_library = AuthoredServices.KeepName(foreign.library)
+        source.functions[function_id - 1].foreign_symbol = AuthoredServices.KeepName(foreign.symbol)
+        if foreign.error != .None { AuthoredProblem(source, span, "unsupported foreign procedure declaration") }
+    }
+    result := "void"
+    if tail.count >= 2 && tail[0:2] == "->" {
+        tail = AuthoredTrim(tail[2:])
+        end := AuthoredTop(tail, "{")
+        if end < 0 { end = tail.count }
+        at: s64 = 0
+        nesting: s32 = 0
+        while at < end {
+            token := AuthoredScan.NextToken(tail, at, 1, 1)
+            if token.kind == .Eof { break }
+            word := tail[token.begin:token.end]
+            if nesting == 0 && word.count > 0 && word[0] == #char "#" && word != "#this" && word != "#type" { end = token.begin; break }
+            if word == "(" || word == "[" { nesting += 1 }
+            else if word == ")" || word == "]" { nesting -= 1 }
+            at = token.end
+        }
+        result = AuthoredWithoutSemicolon(tail[0:end])
+    }
+    result_type := ParseSourceType(module, function_id, body, result, span, 0)
+    source.functions[function_id - 1].result_type = result_type
+    source.functions[function_id - 1].signature_closed = 1
+}
+
+AuthoredAttributeStart :: (text: string) -> s64 {
+    at: s64 = 0
+    depth: s32 = 0
+    while at < text.count {
+        token := AuthoredScan.NextToken(text, at, 1, 1)
+        if token.kind == .Eof { return -1 }
+        word := text[token.begin:token.end]
+        if depth == 0 && token.kind == .Directive && word != "#type" && word != "#this" { return token.begin }
+        if word == "(" || word == "[" || word == "{" { depth += 1 }
+        else if word == ")" || word == "]" || word == "}" { depth -= 1 }
+        at = token.end
+    }
+    return -1
+}
+
+ParseSourceAttributes :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan) -> s32 {
+    source := Ensure(module)
+    first: s32 = -1
+    previous: s32 = -1
+    while text != "" {
+        token := AuthoredScan.NextToken(text, 0, 1, 1)
+        if token.kind != .Directive { AuthoredProblem(source, span, "unsupported source attribute syntax"); break }
+        name := text[token.begin:token.end]
+        following := AuthoredAttributeStart(text[token.end:])
+        end := ifx following < 0 then text.count else token.end + following
+        value := AuthoredWithoutSemicolon(text[token.end:end])
+        root: s32 = -1
+        if name == "#foreign" {
+            // The library identifier and optional symbol have dedicated
+            // signature fields; they are not a source expression to replay.
+        } else if value != "" { root = AuthoredParse.ParseAuthoredExpression(expressions, module, value, span) }
+        known := name == "#c" || name == "#note" || name == "#go_tag" || name == "#reads" ||
+            name == "#c_call" || name == "#must" || name == "#inline" || name == "#cold" ||
+            name == "#target" || name == "#foreign" || name == "#go_method" || name == "#go_results" ||
+            name == "#go_field" || name == "#go_defer" || name == "#go_variadic" ||
+            name == "#abi_incomplete" || name == "#go_anonymous" || name == "#requires_all_fields"
+        if !known { AuthoredProblem(source, span, "unsupported source attribute") }
+        source.attributes = cast(*IR.ZirAuthoredAttribute)Grow(cast(*void)source.attributes,
+            source.attribute_count, *source.attribute_cap, size_of(IR.ZirAuthoredAttribute))
+        index := source.attribute_count
+        source.attribute_count += 1
+        source.attributes[index] = .{name = AuthoredServices.KeepName(name), value = root,
+            expression_function = function_id, next = -1, span = span}
+        if previous < 0 { first = index } else { source.attributes[previous].next = index }
+        previous = index
+        text = AuthoredTrim(text[end:])
+    }
+    return first
+}
+
+AuthoredAddDeclaration :: (module: *IR.ZirModule, arm: s32, parent: s32,
+    kind: IR.ZirAuthoredDeclarationKind, name: string, span: IR.ZirSourceSpan) -> s32 {
+    source := Ensure(module)
+    source.declarations = cast(*IR.ZirAuthoredDeclaration)Grow(cast(*void)source.declarations,
+        source.declaration_count, *source.declaration_cap, size_of(IR.ZirAuthoredDeclaration))
+    index := source.declaration_count
+    source.declaration_count += 1
+    source.declarations[index] = .{kind = kind, name = AuthoredServices.KeepName(name), arm = arm,
+        guard = ifx arm > 0 then source.arms[arm - 1].guard else 0, visibility = source.visibility_head,
+        parent = parent, first_member = -1, last_member = -1, next_member = -1,
+        type_root = -1, value_root = -1, parameters = -1, attributes = -1, closed = 1, span = span}
+    if parent > 0 {
+        last := source.declarations[parent - 1].last_member
+        if last < 0 { source.declarations[parent - 1].first_member = index }
+        else { source.declarations[last].next_member = index }
+        source.declarations[parent - 1].last_member = index
+    }
+    return index
+}
+
+AuthoredMemberSeparator :: (text: string, comma: bool) -> s64 {
+    at: s64 = 0
+    depth: s32 = 0
+    while at < text.count {
+        token := AuthoredScan.NextToken(text, at, 1, 1)
+        if depth == 0 {
+            for gap: at..token.begin - 1 { if text[gap] == #char "\n" { return gap } }
+        }
+        if token.kind == .Eof { break }
+        word := text[token.begin:token.end]
+        if depth == 0 && (word == ";" || comma && word == ",") { return token.begin }
+        if word == "(" || word == "[" || word == "{" { depth += 1 }
+        else if word == ")" || word == "]" || word == "}" { depth -= 1 }
+        at = token.end
+    }
+    return -1
+}
+
+CaptureSourceMembers :: (module: *IR.ZirModule, owner: s32, text: string, span: IR.ZirSourceSpan, arm: s32) {
+    source := module.authored_source
+    kind := source.declarations[owner - 1].kind
+    enumeration := kind == .ENUM || kind == .ENUM_FLAGS
+    while text != "" {
+        if AuthoredSourceSyntax.StartsWord(text, "#if") {
+            consumed := CaptureConditionalMembers(module, owner, arm, text, span)
+            if consumed <= 0 { return }
+            span = AuthoredOffsetSpan(text, consumed, span)
+            text = AuthoredTrim(text[consumed:])
+            continue
+        }
+        separator := AuthoredMemberSeparator(text, enumeration)
+        end := ifx separator < 0 then text.count else separator
+        member := AuthoredTrim(text[0:end])
+        text = ifx separator < 0 then "" else AuthoredTrim(text[separator + 1:])
+        if member == "" { continue }
+        if member[0] == #char "#" {
+            attributes := ParseSourceAttributes(module, 0, *source.declaration_expressions, member, span)
+            if source.declarations[owner - 1].attributes < 0 { source.declarations[owner - 1].attributes = attributes }
+            else {
+                last := source.declarations[owner - 1].attributes
+                while source.attributes[last].next >= 0 { last = source.attributes[last].next }
+                source.attributes[last].next = attributes
+            }
+            continue
+        }
+        if enumeration {
+            binding := AuthoredTop(member, "::")
+            name := AuthoredTrim(ifx binding < 0 then member else member[0:binding])
+            index := AuthoredAddDeclaration(module, arm, owner, .ENUM_VALUE, name, span)
+            if !AuthoredSourceSyntax.IdentifierText(name, false) { AuthoredProblem(source, span, "unsupported source enum member") }
+            if binding >= 0 {
+                root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, member[binding + 2:], span)
+                source.declarations[index].value_root = root
+            }
+        } else {
+            is_using := AuthoredSourceSyntax.StartsWord(member, "using")
+            if is_using { member = AuthoredTrim(member[5:]) }
+            parts := AuthoredSourceParts(member)
+            index := AuthoredAddDeclaration(module, arm, owner, .FIELD, parts.name, span)
+            source.declarations[index].is_using = cast(s32)is_using
+            root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, span, 0)
+            source.declarations[index].type_root = root
+            if parts.has_value {
+                value := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, span)
+                source.declarations[index].value_root = value
+            }
+        }
+    }
+}
+
+// Record conditional braces do not close the containing declaration. Every
+// member gets its own guard instead of inheriting the native selected layout.
+CaptureConditionalMembers :: (module: *IR.ZirModule, owner: s32, parent: s32,
+    text: string, span: IR.ZirSourceSpan) -> s64 {
+    source := module.authored_source
+    opening := AuthoredTop(text, "{")
+    if opening < 0 { AuthoredProblem(source, span, "source member condition has no body"); return -1 }
+    closing := AuthoredClose(text[opening:], "{", "}")
+    if closing < 0 { AuthoredProblem(source, span, "source member condition is unclosed"); return -1 }
+    closing += opening
+    arm := BeginArm(module, parent, AuthoredTrim(text[3:opening]), span, -1, -1, 0, -1)
+    CaptureSourceMembers(module, owner, AuthoredTrim(text[opening + 1:closing]),
+        AuthoredOffsetSpan(text, opening + 1, span), arm)
+    CloseArm(module, arm, -1)
+    cursor := closing + 1
+    while cursor < text.count {
+        token := AuthoredScan.NextCodeToken(text, cursor, 1, 1)
+        if text[token.begin:token.end] != "else" { break }
+        remainder := text[token.end:]
+        conditional := AuthoredSourceSyntax.StartsWord(AuthoredTrim(remainder), "#if")
+        opening = AuthoredTop(remainder, "{")
+        if opening < 0 { AuthoredProblem(source, span, "source member else has no body"); return -1 }
+        closing = AuthoredClose(remainder[opening:], "{", "}")
+        if closing < 0 { AuthoredProblem(source, span, "source member else is unclosed"); return -1 }
+        closing += opening
+        condition := AuthoredTrim(remainder[0:opening])
+        if conditional { condition = AuthoredTrim(condition[3:]) }
+        else if condition != "" { AuthoredProblem(source, span, "unsupported member else arm"); return -1 }
+        arm = NextArm(module, arm, condition, !conditional, AuthoredOffsetSpan(text, token.begin, span), -1, -1)
+        CaptureSourceMembers(module, owner, AuthoredTrim(remainder[opening + 1:closing]),
+            AuthoredOffsetSpan(text, token.end + opening + 1, span), arm)
+        CloseArm(module, arm, -1)
+        cursor = token.end + closing + 1
+        if !conditional { break }
+    }
+    return cursor
+}
+
+AuthoredVariableParts :: struct { name: string; type: string; value: string; has_value: bool; }
+AuthoredSourceParts :: (text: string) -> AuthoredVariableParts {
+    inferred := AuthoredTop(text, ":=")
+    if inferred >= 0 {
+        return .{name = AuthoredTrim(text[0:inferred]), value = AuthoredWithoutSemicolon(text[inferred + 2:]), has_value = true}
+    }
+    colon := AuthoredTop(text, ":")
+    if colon < 0 { return .{name = text} }
+    name := AuthoredTrim(text[0:colon])
+    tail := AuthoredWithoutSemicolon(text[colon + 1:])
+    equals := AuthoredTop(tail, "=")
+    if equals < 0 { return .{name = name, type = tail} }
+    return .{name = name, type = AuthoredTrim(tail[0:equals]), value = AuthoredTrim(tail[equals + 1:]), has_value = true}
+}
+
+#scope_export
+#program_export "AuthoredSourceCaptureDeclaration"
+CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
+    span: IR.ZirSourceSpan, open_record: *s32, capture: *IR.ZirAuthoredCapture) {
+    source := Ensure(module)
+    line = AuthoredTrim(line)
+    if line == "" { return }
+    if <<open_record > 0 {
+        FeedRecord(module, line, capture)
+        if capture.function == 0 { <<open_record = 0 }
+        return
+    }
+    if AuthoredSourceSyntax.LooksLikeProcedureHeader(line) {
+        foreign := AuthoredDeclarationSyntax.ParseForeign(line)
+        if foreign.present {
+            signature: IR.ZirFunction
+            parts := AuthoredSourceSyntax.ProcedureHeaderParts(line)
+            unused IR.CopyText(signature.name[:], parts.name)
+            signature.span = span
+            id := AddFunction(module, arm, *signature, AuthoredServices.Keep(line), -1)
+            source.functions[id - 1].closed = 1
+        }
+        return
+    }
+    colons := AuthoredTop(line, "::")
+    if colons >= 0 {
+        name := AuthoredTrim(line[0:colons])
+        tail := AuthoredWithoutSemicolon(line[colons + 2:])
+        if AuthoredSourceSyntax.StartsWord(tail, "#import") || AuthoredSourceSyntax.FindUnquoted(tail, "#import", false) == 0 { return }
+        token := AuthoredScan.NextToken(tail, 0, 1, 1)
+        word := tail[token.begin:token.end]
+        kind: IR.ZirAuthoredDeclarationKind = .BINDING
+        if word == "struct" { kind = .RECORD } else if word == "union" { kind = .UNION }
+        else if word == "enum" { kind = .ENUM } else if word == "enum_flags" { kind = .ENUM_FLAGS }
+        else if word == "#type" { kind = .PROCEDURE_TYPE }
+        else if word == "#system_library" { kind = .LIBRARY }
+        index := AuthoredAddDeclaration(module, arm, 0, kind, name, span)
+        if !AuthoredSourceSyntax.IdentifierText(name, false) { AuthoredProblem(source, span, "unsupported source declaration name") }
+        if kind == .RECORD || kind == .UNION || kind == .ENUM || kind == .ENUM_FLAGS {
+            opening := AuthoredTop(tail, "{")
+            if opening < 0 { source.declarations[index].closed = 0; AuthoredProblem(source, span, "source record has no body"); return }
+            header := AuthoredTrim(tail[token.end:opening])
+            if header != "" && header[0] == #char "(" {
+                close := AuthoredClose(header, "(", ")")
+                if close < 0 { AuthoredProblem(source, span, "source record template list is unclosed") }
+                else {
+                    parameters := ParseSourceParameters(module, 0, *source.declaration_expressions, header[1:close], span, false, 0)
+                    source.declarations[index].parameters = parameters
+                    header = AuthoredTrim(header[close + 1:])
+                }
+            }
+            modifier := AuthoredAttributeStart(header)
+            backing := ifx modifier < 0 then header else AuthoredTrim(header[0:modifier])
+            if backing != "" {
+                root := ParseSourceType(module, 0, *source.declaration_expressions, backing, span, 0)
+                source.declarations[index].type_root = root
+            }
+            if modifier >= 0 {
+                attributes := ParseSourceAttributes(module, 0, *source.declaration_expressions, header[modifier:], span)
+                source.declarations[index].attributes = attributes
+            }
+            source.declarations[index].closed = 0
+            <<open_record = index + 1
+            capture.function = index + 1
+            capture.depth = 1
+            capture.span = AuthoredOffsetSpan(line, colons + 2 + opening + 1, span)
+            FeedRecord(module, tail[opening + 1:], capture)
+            if capture.function == 0 { <<open_record = 0 }
+        } else if kind == .PROCEDURE_TYPE && AuthoredSourceSyntax.StartsWord(AuthoredTrim(tail[5:]), "#foreign") {
+            foreign := AuthoredDeclarationSyntax.ParseForeign(line)
+            source.declarations[index].kind = .OPAQUE
+            source.declarations[index].foreign_library = AuthoredServices.KeepName(foreign.library)
+            source.declarations[index].foreign_symbol = AuthoredServices.KeepName(foreign.symbol)
+            if !foreign.present || !foreign.is_type || foreign.error != .None {
+                AuthoredProblem(source, span, "unsupported opaque source type declaration")
+            }
+        } else if kind == .PROCEDURE_TYPE {
+            foreign := AuthoredDeclarationSyntax.ParseForeign(line)
+            if foreign.present {
+                source.declarations[index].foreign_library = AuthoredServices.KeepName(foreign.library)
+                source.declarations[index].foreign_symbol = AuthoredServices.KeepName(foreign.symbol)
+                if foreign.error != .None { AuthoredProblem(source, span, "unsupported foreign source type") }
+            }
+            root := ParseSourceType(module, 0, *source.declaration_expressions, tail, span, 0)
+            source.declarations[index].type_root = root
+        } else {
+            value := ifx kind == .LIBRARY then AuthoredTrim(tail[token.end:]) else tail
+            root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, value, span)
+            source.declarations[index].value_root = root
+        }
+        return
+    }
+    colon := AuthoredTop(line, ":")
+    if colon > 0 || AuthoredTop(line, ":=") > 0 {
+        parts := AuthoredSourceParts(line)
+        index := AuthoredAddDeclaration(module, arm, 0, .GLOBAL, parts.name, span)
+        if parts.type != "" {
+            root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, span, 0)
+            source.declarations[index].type_root = root
+        } else if !parts.has_value { AuthoredProblem(source, span, "source global has neither type nor initializer") }
+        if parts.has_value {
+            root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, span)
+            source.declarations[index].value_root = root
+        }
+        return
+    }
+    if AuthoredSourceSyntax.StartsWord(line, "using") {
+        index := AuthoredAddDeclaration(module, arm, 0, .USING, "", span)
+        root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module,
+            AuthoredWithoutSemicolon(line[5:]), span)
+        source.declarations[index].value_root = root
+        return
+    }
+    // These directives are represented by guards/imports/visibility or are
+    // expanded by the initial source reader. Their output is captured here.
+    if AuthoredSourceSyntax.StartsWord(line, "#scope_export") || AuthoredSourceSyntax.StartsWord(line, "#scope_file") ||
+        AuthoredSourceSyntax.StartsWord(line, "#scope_module") || AuthoredSourceSyntax.StartsWord(line, "#scope_package") ||
+        AuthoredSourceSyntax.StartsWord(line, "#load") || AuthoredSourceSyntax.StartsWord(line, "#insert") ||
+        AuthoredSourceSyntax.StartsWord(line, "#module_parameters") || AuthoredSourceSyntax.StartsWord(line, "#program_export") ||
+        line == "#checks" || AuthoredSourceSyntax.StartsWord(line, "#import") { return }
+    AuthoredProblem(source, span, "unsupported source declaration or directive")
+}
+
+#scope_export
+#program_export "AuthoredSourceRequireComplete"
+RequireComplete :: (module: *IR.ZirModule) -> s32 {
+    if module == null || module.authored_source == null {
+        if module != null { AuthoredServices.Diagnose(module.span, "authored.syntax", "source syntax graph is missing") }
+        return 0
+    }
+    source := module.authored_source
+    valid := true
+    for index: 0..source.problem_count - 1 {
+        AuthoredServices.Diagnose(source.problems[index].span, "authored.syntax", IR.CText(source.problems[index].detail))
+        valid = false
+    }
+    if !AuthoredExpressionsComplete(source, *source.conditions) { valid = false }
+    if !AuthoredExpressionsComplete(source, *source.declaration_expressions) { valid = false }
+    for index: 0..source.type_count - 1 {
+        node := *source.types[index]
+        if node.kind == .UNKNOWN || node.child < -1 || node.child >= source.type_count ||
+            node.next < -1 || node.next >= source.type_count || node.result < -1 || node.result >= source.type_count ||
+            node.parameters < -1 || node.parameters >= source.parameter_count ||
+            node.attributes < -1 || node.attributes >= source.attribute_count ||
+            (node.kind == .POINTER || node.kind == .SLICE || node.kind == .RESIZABLE || node.kind == .ARRAY || node.kind == .VARARGS) && node.child < 0 ||
+            node.kind == .PROCEDURE && node.result < 0 ||
+            (node.kind == .ARRAY || node.kind == .TYPE_OF || node.kind == .VALUE_ARGUMENT) && node.expression < 0 ||
+            node.expression_function < 0 || node.expression_function > source.function_count {
+            AuthoredServices.Diagnose(node.span, "authored.type_syntax", "unsupported or incomplete source type syntax")
+            valid = false
+        } else {
+            expressions := ifx node.expression_function == 0 then *source.declaration_expressions else source.functions[node.expression_function - 1].syntax
+            if expressions == null || node.expression < -1 || node.expression >= expressions.expr_count {
+                AuthoredServices.Diagnose(node.span, "authored.type_syntax", "source type expression root is missing")
+                valid = false
+            }
+        }
+    }
+    for index: 0..source.parameter_count - 1 {
+        parameter := *source.parameters[index]
+        if parameter.type_root < 0 || parameter.type_root >= source.type_count ||
+            parameter.next < -1 || parameter.next >= source.parameter_count ||
+            parameter.expression_function < 0 || parameter.expression_function > source.function_count {
+            AuthoredServices.Diagnose(parameter.span, "authored.parameter_syntax", "source parameter syntax is incomplete")
+            valid = false
+        } else {
+            expressions := ifx parameter.expression_function == 0 then *source.declaration_expressions else source.functions[parameter.expression_function - 1].syntax
+            if expressions == null || parameter.default_root < -1 || parameter.default_root >= expressions.expr_count ||
+                source.types[parameter.type_root].kind == .INFERRED && parameter.default_root < 0 {
+                AuthoredServices.Diagnose(parameter.span, "authored.parameter_syntax", "source default expression root is missing")
+                valid = false
+            }
+        }
+    }
+    for index: 0..source.declaration_count - 1 {
+        declaration := *source.declarations[index]
+        if declaration.kind == .UNKNOWN || declaration.closed != 1 ||
+            declaration.arm < 0 || declaration.arm > source.arm_count ||
+            declaration.guard < 0 || declaration.guard >= source.guard_count ||
+            declaration.visibility < 0 || declaration.visibility >= source.visibility_count ||
+            declaration.parent < 0 || declaration.parent > source.declaration_count || declaration.parent == index + 1 ||
+            declaration.first_member < -1 || declaration.first_member >= source.declaration_count ||
+            declaration.last_member < -1 || declaration.last_member >= source.declaration_count ||
+            declaration.next_member < -1 || declaration.next_member >= source.declaration_count ||
+            declaration.parameters < -1 || declaration.parameters >= source.parameter_count ||
+            declaration.attributes < -1 || declaration.attributes >= source.attribute_count ||
+            (declaration.kind == .FIELD || declaration.kind == .PROCEDURE_TYPE || declaration.kind == .MODULE_PARAMETER) && declaration.type_root < 0 ||
+            (declaration.kind == .BINDING || declaration.kind == .LIBRARY || declaration.kind == .USING || declaration.kind == .ASSERT) && declaration.value_root < 0 ||
+            declaration.kind == .GLOBAL && declaration.type_root < 0 && declaration.value_root < 0 ||
+            declaration.type_root < -1 || declaration.type_root >= source.type_count ||
+            declaration.value_root < -1 || declaration.value_root >= source.declaration_expressions.expr_count {
+            AuthoredServices.Diagnose(declaration.span, "authored.declaration_syntax", "source declaration syntax is incomplete")
+            valid = false
+        }
+    }
+    for index: 0..source.attribute_count - 1 {
+        attribute := source.attributes[index]
+        if attribute.expression_function < 0 || attribute.expression_function > source.function_count ||
+            attribute.next < -1 || attribute.next >= source.attribute_count || attribute.next == index {
+            AuthoredServices.Diagnose(attribute.span, "authored.attribute_syntax", "source attribute ownership is incomplete")
+            valid = false
+        } else {
+            expressions := ifx attribute.expression_function == 0 then *source.declaration_expressions else source.functions[attribute.expression_function - 1].syntax
+            if expressions == null || attribute.value < -1 || attribute.value >= expressions.expr_count {
+                AuthoredServices.Diagnose(attribute.span, "authored.attribute_syntax", "source attribute expression root is missing")
+                valid = false
+            }
+        }
+    }
+    for index: 0..source.function_count - 1 {
+        function := *source.functions[index]
+        if function.syntax == null {
+            AuthoredServices.Diagnose(module.span, "authored.procedure_syntax", "source procedure syntax storage is missing")
+            valid = false
+            continue
+        }
+        if function.closed != 1 || function.signature_closed != 1 ||
+            function.parameters < -1 || function.parameters >= source.parameter_count ||
+            function.attributes < -1 || function.attributes >= source.attribute_count ||
+            function.parent_function < 0 || function.parent_function > source.function_count || function.parent_function == index + 1 ||
+            function.arm < 0 || function.arm > source.arm_count ||
+            function.guard < 0 || function.guard >= source.guard_count ||
+            function.syntax.stmt_count > 0 && function.statements == null ||
+            function.result_type < 0 || function.result_type >= source.type_count {
+            AuthoredServices.Diagnose(function.syntax.span, "authored.procedure_syntax", "source procedure or signature is incomplete")
+            valid = false
+        }
+        if !AuthoredExpressionsComplete(source, function.syntax) { valid = false }
+        if function.syntax.stmt_count > 0 && function.statements == null { continue }
+        for stmt_index: 0..function.syntax.stmt_count - 1 {
+            statement := *function.syntax.stmts[stmt_index]
+            metadata := *function.statements[stmt_index]
+            if statement.kind == .UNKNOWN ||
+                statement.expr_root < -1 || statement.expr_root >= function.syntax.expr_count ||
+                statement.lhs_root < -1 || statement.lhs_root >= function.syntax.expr_count ||
+                statement.declared_type_root < -1 || statement.declared_type_root >= function.syntax.expr_count ||
+                metadata.expects_value != 0 && statement.expr_root < 0 ||
+                metadata.expects_lhs != 0 && statement.lhs_root < 0 ||
+                metadata.local_function < 0 || metadata.local_function > source.function_count ||
+                statement.kind == .PROCEDURE && metadata.local_function == 0 ||
+                statement.kind == .FOR && (metadata.loop_kind < 1 || metadata.loop_kind > 2) ||
+                metadata.loop_kind == 1 && (metadata.loop_first < 0 || metadata.loop_last < 0) ||
+                metadata.loop_kind == 2 && metadata.loop_collection < 0 ||
+                metadata.loop_first < -1 || metadata.loop_first >= function.syntax.expr_count ||
+                metadata.loop_last < -1 || metadata.loop_last >= function.syntax.expr_count ||
+                metadata.loop_collection < -1 || metadata.loop_collection >= function.syntax.expr_count ||
+                metadata.case_values < -1 || metadata.case_values >= function.syntax.expr_count ||
+                statement.kind == .CASE && metadata.case_default == 0 && metadata.case_values < 0 ||
+                metadata.type_root < -1 || metadata.type_root >= source.type_count {
+                AuthoredServices.Diagnose(statement.span, "authored.statement_syntax", "unsupported or incomplete source statement")
+                valid = false
+            }
+        }
+    }
+    return cast(s32)valid
+}
+
+#scope_file
+AuthoredExpressionsComplete :: (source: *IR.ZirAuthoredSource, function: *IR.ZirFunction) -> bool {
+    valid := true
+    for index: 0..function.expr_count - 1 {
+        expression := *function.exprs[index]
+        if expression.kind == .UNKNOWN || expression.kind == .OWNED_LAMBDA ||
+            expression.left < -1 || expression.left >= function.expr_count ||
+            expression.right < -1 || expression.right >= function.expr_count ||
+            expression.third < -1 || expression.third >= function.expr_count ||
+            expression.first_child < -1 || expression.first_child >= function.expr_count ||
+            expression.next_sibling < -1 || expression.next_sibling >= function.expr_count ||
+            expression.authored_type < -1 || expression.authored_type >= source.type_count ||
+            expression.kind == .PROCEDURE_LITERAL && (expression.authored_function <= 0 || expression.authored_function > source.function_count) ||
+            (expression.kind == .CAST || expression.kind == .SIZE_OF || expression.kind == .TYPE_INFO) && expression.authored_type < 0 {
+            AuthoredServices.Diagnose(expression.span, "authored.expression_syntax", "unsupported or unresolved source expression syntax")
+            valid = false
+        }
+    }
+    return valid
+}
+
+// Initial-reader capture runs before native local/literal hoisting. Only
+// balanced lexical bodies enter this parser; no native bindings are consulted.
+AuthoredOffsetSpan :: (text: string, offset: s64, span: IR.ZirSourceSpan) -> IR.ZirSourceSpan {
+    for at: 0..offset - 1 {
+        if text[at] == #char "\n" { span.line += 1; span.column = 1 }
+        else { span.column += 1 }
+    }
+    span.end_line = span.line; span.end_column = span.column
+    return span
+}
+
+AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
+    at := begin
+    depth: s32 = 0
+    while at < text.count {
+        token := AuthoredScan.NextCodeToken(text, at, 1, 1)
+        if depth == 0 {
+            for gap: at..token.begin - 1 {
+                if text[gap] == #char "\n" { return gap }
+            }
+        }
+        word := text[token.begin:token.end]
+        if token.kind == .Eof { return text.count }
+        if depth == 0 && word == ";" { return token.end }
+        if word == "(" || word == "[" || word == "{" { depth += 1 }
+        else if word == ")" || word == "]" || word == "}" { depth -= 1 }
+        if depth < 0 { return token.begin }
+        at = token.end
+    }
+    return text.count
+}
+
+// All source arm guards are symbolic. Their native selection is unknown here;
+// no native statement positions are used as source identities.
+CaptureBodySequence :: (module: *IR.ZirModule, function_id: s32, arm: s32,
+    text: string, span: IR.ZirSourceSpan, depth: s32, checks: s32) {
+    source := module.authored_source
+    if depth > 128 { AuthoredProblem(source, span, "source lexical nesting is too deep"); return }
+    cursor: s64 = 0
+    while cursor < text.count {
+        first := AuthoredScan.NextCodeToken(text, cursor, 1, 1)
+        if first.kind == .Eof { break }
+        begin := first.begin
+        word := text[first.begin:first.end]
+        if word == ";" { cursor = first.end; continue }
+        current_span := AuthoredOffsetSpan(text, begin, span)
+        tail := text[begin:]
+        compile_branch := word == "#if"
+        local := AuthoredSourceSyntax.LooksLikeProcedureHeader(tail)
+        // A later declaration in this body cannot classify the current
+        // statement: a local header must start with its own identifier ::.
+        if local {
+            colons := AuthoredTop(tail, "::")
+            local = colons > 0 && AuthoredSourceSyntax.IdentifierText(AuthoredTrim(tail[0:colons]), false)
+        }
+        following := AuthoredScan.NextCodeToken(text, first.end, 1, 1)
+        deferred_block := word == "defer" && text[following.begin:following.end] == "{"
+        block := compile_branch || local || word == "{" || word == "if" || word == "else" ||
+            word == "while" || word == "for" || deferred_block || word == "case" || word == "#checks"
+        opening := ifx block then AuthoredTop(tail, "{") else cast(s64)-1
+        // An unbraced statement cannot take a later statement's block.
+        line_end := AuthoredBodyEnd(text, begin)
+        if opening >= 0 {
+            header := tail[0:opening]
+            for at: 0..header.count - 1 {
+                if header[at] == #char ";" { opening = -1; break }
+            }
+        }
+        if opening >= 0 {
+            close := AuthoredClose(tail[opening:], "{", "}")
+            if close < 0 { AuthoredProblem(source, current_span, "source body is not balanced"); return }
+            close += opening
+            head := AuthoredTrim(tail[0:opening + 1])
+            body := tail[opening + 1:close]
+            body_span := AuthoredOffsetSpan(tail, opening + 1, current_span)
+            if compile_branch {
+                condition := AuthoredTrim(tail[3:opening])
+                branch := BeginArm(module, arm, condition, current_span,
+                    source.functions[function_id - 1].native_index, -1, depth, -1)
+                BindArmBody(module, branch, function_id)
+                CaptureBodySequence(module, function_id, branch, body, body_span, depth, checks)
+                CloseArm(module, branch, -1)
+                cursor = begin + close + 1
+                while cursor < text.count {
+                    next := AuthoredScan.NextCodeToken(text, cursor, 1, 1)
+                    if text[next.begin:next.end] != "else" { break }
+                    next_span := AuthoredOffsetSpan(text, next.begin, span)
+                    remainder := text[next.end:]
+                    conditional := AuthoredSourceSyntax.StartsWord(AuthoredTrim(remainder), "#if")
+                    branch_open := AuthoredTop(remainder, "{")
+                    if branch_open < 0 { AuthoredProblem(source, next_span, "source else arm has no body"); return }
+                    branch_close := AuthoredClose(remainder[branch_open:], "{", "}")
+                    if branch_close < 0 { AuthoredProblem(source, next_span, "source else arm is unclosed"); return }
+                    branch_close += branch_open
+                    condition = AuthoredTrim(remainder[0:branch_open])
+                    if conditional { condition = AuthoredTrim(condition[3:]) }
+                    else if condition != "" { AuthoredProblem(source, next_span, "unsupported source else arm"); return }
+                    branch = NextArm(module, branch, condition, !conditional, next_span, -1, -1)
+                    CaptureBodySequence(module, function_id, branch, remainder[branch_open + 1:branch_close],
+                        AuthoredOffsetSpan(text, next.end + branch_open + 1, span), depth, checks)
+                    CloseArm(module, branch, -1)
+                    cursor = next.end + branch_close + 1
+                    if !conditional { break }
+                }
+                continue
+            }
+            if local {
+                statement := AddStatement(module, function_id, arm, depth, -1, .PROCEDURE,
+                    AuthoredServices.Keep(head), current_span, checks)
+                statement_index := source.functions[function_id - 1].syntax.stmt_count - 1
+                id := CaptureNestedProcedure(module, function_id, statement_index, arm,
+                    head, body, current_span, body_span, depth + 1)
+                source.functions[function_id - 1].statements[statement_index].local_function = id
+                unused statement
+            } else {
+                block_checks := checks
+                if word == "#checks" { head = "{"; block_checks = 1 }
+                kind := cast(IR.ZirStmtKind)cast(s32)AuthoredSourceSyntax.ClassifyStatement(head)
+                if kind == .IF {
+                    equals := AuthoredTop(head, "==")
+                    if equals >= 0 && AuthoredTrim(head[equals + 2:]) == "{" { kind = .IF_CASE }
+                }
+                unused AddStatement(module, function_id, arm, depth, -1, kind,
+                    AuthoredServices.Keep(head), current_span, block_checks)
+                CaptureBodySequence(module, function_id, arm, body, body_span, depth + 1, block_checks)
+                unused AddStatement(module, function_id, arm, depth + 1, -1, .BLOCK_CLOSE,
+                    AuthoredServices.Keep("}"), AuthoredOffsetSpan(tail, close, current_span), block_checks)
+            }
+            cursor = begin + close + 1
+            continue
+        }
+        if compile_branch || local { AuthoredProblem(source, current_span, "source procedure or conditional body is missing"); return }
+        if line_end <= begin { AuthoredProblem(source, current_span, "unsupported source statement boundary"); return }
+        statement_text := AuthoredTrim(text[begin:line_end])
+        kind := cast(IR.ZirStmtKind)cast(s32)AuthoredSourceSyntax.ClassifyStatement(statement_text)
+        if statement_text == "#through" || statement_text == "#through;" { kind = .CASE_THROUGH }
+        unused AddStatement(module, function_id, arm, depth, -1, kind,
+            AuthoredServices.Keep(statement_text), current_span, checks)
+        cursor = line_end
+    }
+}
+
+CaptureNestedProcedure :: (module: *IR.ZirModule, parent: s32, statement: s32,
+    arm: s32, header: string, body: string, span: IR.ZirSourceSpan,
+    body_span: IR.ZirSourceSpan, depth: s32) -> s32 {
+    function: IR.ZirFunction
+    function.span = span
+    parts := AuthoredSourceSyntax.ProcedureHeaderParts(header)
+    unused IR.CopyText(function.name[:], parts.name)
+    id := AddFunction(module, arm, *function, AuthoredServices.Keep(header), -1)
+    source := module.authored_source
+    source.functions[id - 1].parent_function = parent
+    source.functions[id - 1].parent_statement = statement
+    CaptureBodySequence(module, id, arm, body, body_span, depth, 0)
+    source.functions[id - 1].closed = 1
+    return id
+}
+
+#scope_export
+#program_export "AuthoredSourceParseLiteral"
+ParseLiteral :: (module: *IR.ZirModule, owner: *IR.ZirFunction, statement: s32,
+    text: string, span: IR.ZirSourceSpan) -> s32 {
+    source := Ensure(module)
+    parent: s32 = 0
+    for index: 0..source.function_count - 1 {
+        if source.functions[index].syntax == owner { parent = index + 1; break }
+    }
+    if parent == 0 { AuthoredProblem(source, span, "procedure literal has no lexical source owner"); return 0 }
+    opening := AuthoredTop(text, "{")
+    if opening < 0 { AuthoredProblem(source, span, "source procedure literal has no body"); return 0 }
+    arm := source.functions[parent - 1].arm
+    depth: s32 = 1
+    if statement >= 0 && statement < owner.stmt_count {
+        arm = source.functions[parent - 1].statements[statement].arm
+        depth = source.functions[parent - 1].statements[statement].lexical_depth
+    }
+    return CaptureNestedProcedure(module, parent, statement, arm, text[0:opening + 1],
+        text[opening + 1:text.count - 1], span, AuthoredOffsetSpan(text, opening + 1, span), depth + 1)
+}
+
+#program_export "AuthoredSourceParseType"
+ParseType :: (module: *IR.ZirModule, owner: *IR.ZirFunction, text: string,
+    span: IR.ZirSourceSpan) -> s32 {
+    source := Ensure(module)
+    function_id: s32 = 0
+    expressions := *source.declaration_expressions
+    for index: 0..source.function_count - 1 {
+        if source.functions[index].syntax == owner {
+            function_id = index + 1
+            expressions = owner
+            break
+        }
+    }
+    return ParseSourceType(module, function_id, expressions, text, span, 0)
+}
+
+#program_export "AuthoredSourceBeginBody"
+BeginBody :: (module: *IR.ZirModule, function_id: s32, text: string,
+    span: IR.ZirSourceSpan, capture: *IR.ZirAuthoredCapture) {
+    if capture.function != 0 { AuthoredProblem(module.authored_source, span, "overlapping source procedure capture"); return }
+    opening := AuthoredTop(text, "{")
+    if opening < 0 { AuthoredProblem(module.authored_source, span, "source procedure body is missing"); return }
+    capture.function = function_id
+    capture.depth = 1
+    capture.span = AuthoredOffsetSpan(text, opening + 1, span)
+    FeedBody(module, text[opening + 1:], capture)
+}
+
+#program_export "AuthoredSourceFeedBody"
+FeedBody :: (module: *IR.ZirModule, text: string, capture: *IR.ZirAuthoredCapture) {
+    if capture.function == 0 { return }
+    closed := AppendCapture(text, capture)
+    if closed {
+        source := module.authored_source
+        CaptureBodySequence(module, capture.function, source.functions[capture.function - 1].arm,
+            IR.BufferText(IR.CBuffer(capture.text, capture.count)), capture.span, 1, 0)
+        source.functions[capture.function - 1].closed = 1
+        AuthoredFree(cast(*void)capture.text)
+        <<capture = .{}
+    }
+}
+
+#scope_file
+FeedRecord :: (module: *IR.ZirModule, text: string, capture: *IR.ZirAuthoredCapture) {
+    if !AppendCapture(text, capture) { return }
+    source := module.authored_source
+    owner := capture.function
+    CaptureSourceMembers(module, owner, AuthoredTrim(IR.BufferText(IR.CBuffer(capture.text, capture.count))),
+        capture.span, source.declarations[owner - 1].arm)
+    source.declarations[owner - 1].closed = 1
+    AuthoredFree(cast(*void)capture.text)
+    <<capture = .{}
+}
+
+AppendCapture :: (text: string, capture: *IR.ZirAuthoredCapture) -> bool {
+    closing := AuthoredSourceSyntax.CloseBraces(text, capture.depth)
+    end := ifx closing.close >= 0 then closing.close else text.count
+    length := cast(usize)end
+    needed := capture.count + length + 2
+    if needed < capture.count { OutOfMemory() }
+    if needed > capture.capacity {
+        capacity := ifx capture.capacity == 0 then cast(usize)1024 else capture.capacity
+        while capacity < needed { if capacity > cast(usize)-1 / 2 { OutOfMemory() }; capacity *= 2 }
+        capture.text = cast(*u8)AuthoredRealloc(cast(*void)capture.text, capacity)
+        if capture.text == null { OutOfMemory() }
+        capture.capacity = capacity
+    }
+    for at: 0..end - 1 { capture.text[capture.count + cast(usize)at] = text[at] }
+    capture.count += length
+    if closing.close < 0 {
+        if end == 0 || text[end - 1] != #char "\n" {
+            capture.text[capture.count] = #char "\n"
+            capture.count += 1
+        }
+        capture.depth = closing.depth
+    }
+    return closing.close >= 0
+}
+
+#scope_file
+
+authored_compiler :: #system_library "ziran";
+authored_libc :: #system_library "libc";
+AuthoredCalloc :: (count: usize, size: usize) -> *void #foreign authored_compiler "CompilerCalloc";
+AuthoredRealloc :: (pointer: *void, size: usize) -> *void #foreign authored_compiler "CompilerRealloc";
+AuthoredFree :: (pointer: *void) #foreign authored_compiler "CompilerFree";
+AuthoredDiagnosticOutOfMemory :: () #foreign authored_compiler "DiagnosticOutOfMemory";
+AuthoredMemcpy :: (to: *void, from: *void, count: usize) -> *void #foreign authored_libc "memcpy";
+AuthoredExit :: (status: s32) #foreign authored_libc "exit";
+AuthoredFunctionAddStmt :: (function: *IR.ZirFunction, kind: IR.ZirStmtKind,
+    text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign authored_compiler "FunctionAddStmt";
+
+OutOfMemory :: () {
+    AuthoredDiagnosticOutOfMemory()
+    AuthoredExit(1)
+    unreachable
+}
+
+Grow :: (records: *void, count: s32, capacity: *s32, width: usize) -> *void {
+    if count < <<capacity { return records }
+    if <<capacity > 1073741823 { OutOfMemory() }
+    next := ifx <<capacity == 0 then 8 else <<capacity * 2
+    size := cast(usize)next * width
+    if size / width != cast(usize)next { OutOfMemory() }
+    result := AuthoredRealloc(records, size)
+    if result == null { OutOfMemory() }
+    <<capacity = next
+    return result
+}
+
+CopyRecords :: (records: *void, count: s32, width: usize) -> *void {
+    if count <= 0 { return null }
+    copy := AuthoredCalloc(cast(usize)count, width)
+    if copy != null { unused AuthoredMemcpy(copy, records, cast(usize)count * width) }
+    return copy
+}
+
+AddGuard :: (source: *IR.ZirAuthoredSource, kind: IR.ZirGuardKind,
+    left: s32, right: s32, root: s32, span: IR.ZirSourceSpan) -> s32 {
+    source.guards = cast(*IR.ZirGuard)Grow(cast(*void)source.guards,
+        source.guard_count, *source.guard_cap, size_of(IR.ZirGuard))
+    index := source.guard_count
+    source.guard_count += 1
+    source.guards[index] = .{kind = kind, left = left, right = right,
+        expr_root = root, evaluation_guard = -1, span = span}
+    return index
+}
+
+Condition :: (source: *IR.ZirAuthoredSource, module: *IR.ZirModule,
+    condition: string, span: IR.ZirSourceSpan, evaluation_guard: s32) -> s32 {
+    root := AuthoredParse.ParseAuthoredCondition(*source.conditions, module, condition, span)
+    // Never intern unbound atoms by spelling: identical names can resolve to
+    // different declarations in different source files or lexical contexts.
+    index := AddGuard(source, .CONDITION, -1, -1, root, span)
+    source.guards[index].evaluation_guard = evaluation_guard
+    return index
+}
+
+Not :: (source: *IR.ZirAuthoredSource, operand: s32, span: IR.ZirSourceSpan) -> s32 {
+    if operand == 0 { return 1 }
+    if operand == 1 { return 0 }
+    if source.guards[operand].kind == .NOT { return source.guards[operand].left }
+    return AddGuard(source, .NOT, operand, -1, -1, span)
+}
+
+All :: (source: *IR.ZirAuthoredSource, left: s32, right: s32, span: IR.ZirSourceSpan) -> s32 {
+    if left == 1 || right == 1 { return 1 }
+    if left == 0 { return right }
+    if right == 0 || left == right { return left }
+    if Complements(source, left, right) { return 1 }
+    return AddGuard(source, .ALL, left, right, -1, span)
+}
+
+Any :: (source: *IR.ZirAuthoredSource, left: s32, right: s32, span: IR.ZirSourceSpan) -> s32 {
+    if left == 0 || right == 0 { return 0 }
+    if left == 1 { return right }
+    if right == 1 || left == right { return left }
+    if Complements(source, left, right) { return 0 }
+    return AddGuard(source, .ANY, left, right, -1, span)
+}
+
+Complements :: (source: *IR.ZirAuthoredSource, left: s32, right: s32) -> bool {
+    return source.guards[left].kind == .NOT && source.guards[left].left == right ||
+        source.guards[right].kind == .NOT && source.guards[right].left == left
+}
+
+BindImportVisibility :: (source: *IR.ZirAuthoredSource, index: s32) {
+    declaration := *source.imports[index]
+    declaration.visibility_first = source.visibility_case_count
+    remaining := declaration.guard
+    head := declaration.visibility
+    while head >= 0 && remaining != 1 {
+        event := source.visibility[head]
+        guard := All(source, remaining, event.guard, event.span)
+        if guard != 1 {
+            source.visibility_cases = cast(*IR.ZirAuthoredVisibilityCase)Grow(
+                cast(*void)source.visibility_cases, source.visibility_case_count,
+                *source.visibility_case_cap, size_of(IR.ZirAuthoredVisibilityCase))
+            source.visibility_cases[source.visibility_case_count] = .{guard = guard, scope = event.scope}
+            source.visibility_case_count += 1
+        }
+        // A later directive wins only where it executes. Earlier directives
+        // retain the complement, including after a conditional branch joins.
+        remaining = All(source, remaining, Not(source, event.guard, event.span), event.span)
+        head = event.previous
+    }
+    declaration.visibility_count = source.visibility_case_count - declaration.visibility_first
+}
+
+AddArm :: (source: *IR.ZirAuthoredSource, arm: IR.ZirAuthoredArm) -> s32 {
+    source.arms = cast(*IR.ZirAuthoredArm)Grow(cast(*void)source.arms,
+        source.arm_count, *source.arm_cap, size_of(IR.ZirAuthoredArm))
+    source.arms[source.arm_count] = arm
+    source.arm_count += 1
+    return source.arm_count
+}

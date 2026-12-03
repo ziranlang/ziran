@@ -386,7 +386,9 @@ static int32_t compiler_check_statement_return_block_end(ZirFunction* fn, int32_
 static int32_t compiler_check_statement_branch_returns(ZirFunction* fn, int32_t begin, int32_t end, int32_t* last) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_while_diverges(ZirFunction* fn, int32_t begin, int32_t close) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_if_case_opens_block(ZirStmtKind kind) ZIRAN_MAYBE_UNUSED;
-static void compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static void compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, ZirStmt* source, int32_t part) ZIRAN_MAYBE_UNUSED;
+static bool compiler_check_statement_if_case_authored_part(ZirStmt* output, int32_t begin, int32_t end, int32_t origin, int32_t part, ZirStmt* authored, int32_t* next) ZIRAN_MAYBE_UNUSED;
+static bool compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int32_t* cases, int32_t count, uint8_t* through, ZirStmt* output, int32_t end) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_if_case_through(Checker* c, ZirFunction* fn, int32_t* cases, int32_t case_count, int32_t close, uint8_t* through) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_if_cases_return(ZirFunction* fn, int32_t* cases, int32_t case_count, int32_t close, uint8_t* through) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_statement_scalar_case_label(ZirStmt* statement, uint8_t* label, size_t capacity) ZIRAN_MAYBE_UNUSED;
@@ -2972,7 +2974,7 @@ compiler_check_statement_if_case_opens_block(ZirStmtKind kind)
 }
 
 static void
-compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span)
+compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, ZirStmt* source, int32_t part)
 {
     zir_foreign_compiler_check_statement__StmtReset(statement);
     ZirStmtKind* value_0 = &(statement->kind);
@@ -2985,6 +2987,14 @@ compiler_check_statement_if_case_generated(ZirStmt* statement, ZirStmtKind kind,
     (*value_3) = value_4;
     ZirSourceSpan* value_5 = &(statement->span);
     (*value_5) = span;
+    if (source->authored_id != 0) {
+        int32_t* value_6 = &(statement->authored_id);
+        (*value_6) = source->authored_id;
+        int32_t* value_7 = &(statement->authored_part);
+        (*value_7) = part;
+        int32_t* value_8 = &(statement->authored_step);
+        (*value_8) = source->authored_step;
+    }
 }
 
 void
@@ -3015,6 +3025,271 @@ private_check_if_case_error(Checker* c, ZirSourceSpan span, uint8_t* message, ui
         value_9 = value_10;
     }
     zir_foreign_compiler_check_statement__Diagnostic(value_1, value_2, value_3, value_4, value_8, value_9);
+}
+
+static bool
+compiler_check_statement_if_case_authored_part(ZirStmt* output, int32_t begin, int32_t end, int32_t origin, int32_t part, ZirStmt* authored, int32_t* next)
+{
+    {
+        int32_t range_first_0 = begin;
+        int32_t range_last_0 = (int32_t)((uint32_t)end - 1u);
+        int32_t index = range_first_0;
+        if (index <= range_last_0) for (;;) {
+            ZirStmt* statement = &(output[index]);
+            if (statement->authored_id != origin || statement->authored_part != part) {
+                if (index == range_last_0) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            ZirStmt* value_0 = &(authored[next[0]]);
+            (*value_0) = statement[0];
+            int32_t* value_1 = &((authored[next[0]]).expr_root);
+            (*value_1) = -1;
+            int32_t* value_2 = &((authored[next[0]]).lhs_root);
+            (*value_2) = -1;
+            int32_t* value_3 = &((authored[next[0]]).declared_type_root);
+            (*value_3) = -1;
+            int32_t* value_4 = &(next[0]);
+            (*value_4) = (int32_t)((uint32_t)((*value_4)) + 1u);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool
+compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int32_t* cases, int32_t count, uint8_t* through, ZirStmt* output, int32_t end)
+{
+    ZirFunction* fn = c->fn;
+    if (fn->authored_count == 0) {
+        return true;
+    }
+    int32_t origin = (fn->stmts[index]).authored_id;
+    int32_t first = -1;
+    {
+        int32_t range_first_6 = 0;
+        int32_t range_last_6 = (int32_t)((uint32_t)(fn->authored_count) - 1u);
+        int32_t position = range_first_6;
+        if (position <= range_last_6) for (;;) {
+            ZirStmt* node = &(fn->authored_stmts[position]);
+            if (node->authored_id == origin && ((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(16))) {
+                first = position;
+                break;
+            }
+            if (position == range_last_6) {
+                break;
+            }
+            position = (int32_t)((uint32_t)position + 1u);
+        }
+    }
+    if (first < 0) {
+        return true;
+    }
+    int32_t last = -1;
+    int32_t depth = 1;
+    {
+        int32_t range_first_18 = (int32_t)((uint32_t)first + 1u);
+        int32_t range_last_18 = (int32_t)((uint32_t)(fn->authored_count) - 1u);
+        int32_t position = range_first_18;
+        if (position <= range_last_18) for (;;) {
+            ZirStmt* node = &(fn->authored_stmts[position]);
+            if (((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(2))) {
+                depth = (int32_t)((uint32_t)depth - 1u);
+                if (depth == 0) {
+                    last = position;
+                    break;
+                }
+            } else {
+                ZirStmtKind value_0 = (ZirStmtKind)((ZirStmtKind)(node->kind));
+                int32_t value_1 = 0;
+                {
+                    ZirStmtKind value_3 = (ZirStmtKind)(value_0);
+                    bool value_4 = (int32_t)(value_3) == 6 || (int32_t)(value_3) == 7 || (int32_t)(value_3) == 8 || (int32_t)(value_3) == 16;
+                    int32_t value_5 = 0;
+                    if (value_4 || (int32_t)(value_3) == 1) {
+                        value_5 = 1;
+                    }
+                    value_1 = value_5;
+                }
+                if (value_1 != 0 || (((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(13)) && ((ZirStmtKind)(node->cleanup_kind)) == ((ZirStmtKind)(0)))) {
+                    depth = (int32_t)((uint32_t)depth + 1u);
+                }
+            }
+            if (position == range_last_18) {
+                break;
+            }
+            position = (int32_t)((uint32_t)position + 1u);
+        }
+    }
+    if (last < 0) {
+        Checker* value_6 = c;
+        ZirSourceSpan value_7 = (fn->stmts[index]).span;
+        uint8_t* value_8 = compiler_check_types_CheckCString(StringLiteral("unterminated retained if-case"));
+        private_check_if_case_error(value_6, value_7, value_8, compiler_check_types_CheckCString(StringLiteral("")));
+        return false;
+    }
+    void* value_9 = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_69((size_t)(((int32_t)((uint32_t)count + 1u))), sizeof(int32_t));
+    int32_t* arms = (int32_t*)(value_9);
+    int32_t capacity = (int32_t)(((uint32_t)(fn->authored_count) + (uint32_t)end) - (uint32_t)index);
+    void* value_10 = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_69((size_t)(capacity), sizeof(ZirStmt));
+    ZirStmt* authored = (ZirStmt*)(value_10);
+    if (arms == ((void *)0) || authored == ((void *)0)) {
+        zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(authored));
+        Checker* value_11 = c;
+        ZirSourceSpan value_12 = (fn->stmts[index]).span;
+        uint8_t* value_13 = compiler_check_types_CheckCString(StringLiteral("out of memory retaining if-case"));
+        private_check_if_case_error(value_11, value_12, value_13, compiler_check_types_CheckCString(StringLiteral("")));
+        bool cleanup_return_0 = false;
+        zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(arms));
+        return cleanup_return_0;
+    }
+    int32_t next = 0;
+    bool valid = true;
+    int32_t cursor = (int32_t)((uint32_t)first + 1u);
+    {
+        int32_t range_first_48 = 0;
+        int32_t range_last_48 = (int32_t)((uint32_t)count - 1u);
+        int32_t arm = range_first_48;
+        if (arm <= range_last_48) for (;;) {
+            int32_t wanted = (fn->stmts[cases[arm]]).authored_id;
+            int32_t* value_14 = &(arms[arm]);
+            (*value_14) = -1;
+            while (cursor < last) {
+                ZirStmt* node = &(fn->authored_stmts[cursor]);
+                if (node->authored_id == wanted && ((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(9))) {
+                    int32_t* value_15 = &(arms[arm]);
+                    (*value_15) = cursor;
+                    cursor = (int32_t)((uint32_t)cursor + 1u);
+                    break;
+                }
+                cursor = (int32_t)((uint32_t)cursor + 1u);
+            }
+            if (arms[arm] < 0) {
+                valid = false;
+                break;
+            }
+            if (arm == range_last_48) {
+                break;
+            }
+            arm = (int32_t)((uint32_t)arm + 1u);
+        }
+    }
+    int32_t* value_16 = &(arms[count]);
+    (*value_16) = last;
+    if (valid) {
+        {
+            int32_t range_first_67 = 0;
+            int32_t range_last_67 = (int32_t)((uint32_t)first - 1u);
+            int32_t position = range_first_67;
+            if (position <= range_last_67) for (;;) {
+                ZirStmt* value_17 = &(authored[next]);
+                (*value_17) = fn->authored_stmts[position];
+                next = (int32_t)((uint32_t)next + 1u);
+                if (position == range_last_67) {
+                    break;
+                }
+                position = (int32_t)((uint32_t)position + 1u);
+            }
+        }
+        valid = compiler_check_statement_if_case_authored_part(output, index, end, origin, 0, authored, &(next));
+        {
+            int32_t range_first_72 = 1;
+            int32_t range_last_72 = 2;
+            int32_t part = range_first_72;
+            if (part <= range_last_72) for (;;) {
+                compiler_check_statement_if_case_authored_part(output, index, end, origin, part, authored, &(next));
+                if (part == range_last_72) {
+                    break;
+                }
+                part = (int32_t)((uint32_t)part + 1u);
+            }
+        }
+        {
+            int32_t range_first_75 = 0;
+            int32_t range_last_75 = (int32_t)((uint32_t)count - 1u);
+            int32_t arm = range_first_75;
+            if (arm <= range_last_75) for (;;) {
+                int32_t wanted = (fn->stmts[cases[arm]]).authored_id;
+                bool value_18 = compiler_check_statement_if_case_authored_part(output, index, end, wanted, 0, authored, &(next));
+                valid = value_18 && valid;
+                compiler_check_statement_if_case_authored_part(output, index, end, wanted, 1, authored, &(next));
+                int32_t body_end = arms[((int32_t)((uint32_t)arm + 1u))];
+                if (through[arm] != 0) {
+                    body_end = (int32_t)((uint32_t)body_end - 1u);
+                    if (body_end <= arms[arm] || ((ZirStmtKind)((fn->authored_stmts[body_end]).kind)) != ((ZirStmtKind)(17))) {
+                        valid = false;
+                    }
+                }
+                {
+                    int32_t range_first_86 = (int32_t)((uint32_t)(arms[arm]) + 1u);
+                    int32_t range_last_86 = (int32_t)((uint32_t)body_end - 1u);
+                    int32_t position = range_first_86;
+                    if (position <= range_last_86) for (;;) {
+                        ZirStmt* value_19 = &(authored[next]);
+                        (*value_19) = fn->authored_stmts[position];
+                        next = (int32_t)((uint32_t)next + 1u);
+                        if (position == range_last_86) {
+                            break;
+                        }
+                        position = (int32_t)((uint32_t)position + 1u);
+                    }
+                }
+                compiler_check_statement_if_case_authored_part(output, index, end, wanted, 2, authored, &(next));
+                bool value_20 = compiler_check_statement_if_case_authored_part(output, index, end, wanted, 3, authored, &(next));
+                valid = value_20 && valid;
+                if (arm == range_last_75) {
+                    break;
+                }
+                arm = (int32_t)((uint32_t)arm + 1u);
+            }
+        }
+        {
+            int32_t range_first_93 = 3;
+            int32_t range_last_93 = 6;
+            int32_t part = range_first_93;
+            if (part <= range_last_93) for (;;) {
+                compiler_check_statement_if_case_authored_part(output, index, end, origin, part, authored, &(next));
+                if (part == range_last_93) {
+                    break;
+                }
+                part = (int32_t)((uint32_t)part + 1u);
+            }
+        }
+        {
+            int32_t range_first_96 = (int32_t)((uint32_t)last + 1u);
+            int32_t range_last_96 = (int32_t)((uint32_t)(fn->authored_count) - 1u);
+            int32_t position = range_first_96;
+            if (position <= range_last_96) for (;;) {
+                ZirStmt* value_21 = &(authored[next]);
+                (*value_21) = fn->authored_stmts[position];
+                next = (int32_t)((uint32_t)next + 1u);
+                if (position == range_last_96) {
+                    break;
+                }
+                position = (int32_t)((uint32_t)position + 1u);
+            }
+        }
+    }
+    if (!valid) {
+        zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(authored));
+        Checker* value_22 = c;
+        ZirSourceSpan value_23 = (fn->stmts[index]).span;
+        uint8_t* value_24 = compiler_check_types_CheckCString(StringLiteral("retained if-case does not match checked arms"));
+        private_check_if_case_error(value_22, value_23, value_24, compiler_check_types_CheckCString(StringLiteral("")));
+        bool cleanup_return_1 = false;
+        zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(arms));
+        return cleanup_return_1;
+    }
+    zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(fn->authored_stmts));
+    ZirStmt** value_25 = &(fn->authored_stmts);
+    (*value_25) = authored;
+    int32_t* value_26 = &(fn->authored_count);
+    (*value_26) = next;
+    bool cleanup_return_2 = true;
+    zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(arms));
+    return cleanup_return_2;
 }
 
 static int32_t
@@ -3744,7 +4019,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                     }
                     size_t value_96 = (size_t)(output);
                     int32_t value_97 = compiler_check_types_CheckPost0(&(next));
-                    compiler_check_statement_if_case_generated((ZirStmt*)((value_96 + ((size_t)(value_97) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                    compiler_check_statement_if_case_generated((ZirStmt*)((value_96 + ((size_t)(value_97) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span, head, 0);
                     if (has_through != 0) {
                         length = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_61((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s: bool = false")), (uint8_t*)(&((active_storage_1[0]).items)));
                         bool value_98 = length < 0;
@@ -3758,7 +4033,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                         }
                         size_t value_101 = (size_t)(output);
                         int32_t value_102 = compiler_check_types_CheckPost0(&(next));
-                        compiler_check_statement_if_case_generated((ZirStmt*)((value_101 + ((size_t)(value_102) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                        compiler_check_statement_if_case_generated((ZirStmt*)((value_101 + ((size_t)(value_102) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span, head, 1);
                         if (default_arm >= 0 || complete != 0) {
                             length = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_61((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s: bool = false")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
                             bool value_103 = length < 0;
@@ -3772,7 +4047,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             }
                             size_t value_106 = (size_t)(output);
                             int32_t value_107 = compiler_check_types_CheckPost0(&(next));
-                            compiler_check_statement_if_case_generated((ZirStmt*)((value_106 + ((size_t)(value_107) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span);
+                            compiler_check_statement_if_case_generated((ZirStmt*)((value_106 + ((size_t)(value_107) * sizeof(ZirStmt)))), (ZirStmtKind)(3), (uint8_t*)(&(buffers->line.items)), head->span, head, 2);
                         }
                     }
                     {
@@ -3783,6 +4058,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 break;
                             }
                             ZirSourceSpan span = (fn->stmts[cases[arm]]).span;
+                            ZirStmt* arm_source = &(fn->stmts[cases[arm]]);
                             bool value_108 = compiler_check_statement_scalar_case_label((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(cases[arm]) * sizeof(ZirStmt)))), (uint8_t*)(&(buffers->label.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8)))) != 0;
                             if (!value_108) {
                                 goto zir_loop_break_1;
@@ -3869,7 +4145,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             }
                             size_t value_132 = (size_t)(output);
                             int32_t value_133 = compiler_check_types_CheckPost0(&(next));
-                            compiler_check_statement_if_case_generated((ZirStmt*)((value_132 + ((size_t)(value_133) * sizeof(ZirStmt)))), arm_kind, (uint8_t*)(&(buffers->line.items)), span);
+                            compiler_check_statement_if_case_generated((ZirStmt*)((value_132 + ((size_t)(value_133) * sizeof(ZirStmt)))), arm_kind, (uint8_t*)(&(buffers->line.items)), span, arm_source, 0);
                             if (has_through != 0 && (default_arm >= 0 || complete != 0)) {
                                 length = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_61((uint8_t*)(&(buffers->line.items)), (size_t)((uint64_t)(sizeof(CheckArray4096_u8))), compiler_check_types_CheckCString(StringLiteral("%s = true")), (uint8_t*)(&((matched_name_storage_2[0]).items)));
                                 bool value_134 = length < 0;
@@ -3883,7 +4159,7 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 }
                                 size_t value_137 = (size_t)(output);
                                 int32_t value_138 = compiler_check_types_CheckPost0(&(next));
-                                compiler_check_statement_if_case_generated((ZirStmt*)((value_137 + ((size_t)(value_138) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
+                                compiler_check_statement_if_case_generated((ZirStmt*)((value_137 + ((size_t)(value_138) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span, arm_source, 1);
                             }
                             int32_t value_139 = 0;
                             if ((int32_t)((uint32_t)arm + 1u) < count) {
@@ -3929,13 +4205,13 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                                 }
                                 size_t value_149 = (size_t)(output);
                                 int32_t value_150 = compiler_check_types_CheckPost0(&(next));
-                                compiler_check_statement_if_case_generated((ZirStmt*)((value_149 + ((size_t)(value_150) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span);
+                                compiler_check_statement_if_case_generated((ZirStmt*)((value_149 + ((size_t)(value_150) * sizeof(ZirStmt)))), (ZirStmtKind)(4), (uint8_t*)(&(buffers->line.items)), span, arm_source, 2);
                             }
                             size_t value_151 = (size_t)(output);
                             int32_t value_152 = compiler_check_types_CheckPost0(&(next));
                             ZirStmt* value_153 = (ZirStmt*)((value_151 + ((size_t)(value_152) * sizeof(ZirStmt))));
                             uint8_t* value_154 = compiler_check_types_CheckCString(StringLiteral("}"));
-                            compiler_check_statement_if_case_generated(value_153, (ZirStmtKind)(2), value_154, span);
+                            compiler_check_statement_if_case_generated(value_153, (ZirStmtKind)(2), value_154, span, arm_source, 3);
                             compiler_check_types_CheckPost0(&(arm));
                         }
                     }
@@ -3960,25 +4236,26 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                         }
                         size_t value_161 = (size_t)(output);
                         int32_t value_162 = compiler_check_types_CheckPost0(&(next));
-                        compiler_check_statement_if_case_generated((ZirStmt*)((value_161 + ((size_t)(value_162) * sizeof(ZirStmt)))), (ZirStmtKind)(6), (uint8_t*)(&(buffers->line.items)), head->span);
+                        compiler_check_statement_if_case_generated((ZirStmt*)((value_161 + ((size_t)(value_162) * sizeof(ZirStmt)))), (ZirStmtKind)(6), (uint8_t*)(&(buffers->line.items)), head->span, head, 3);
                         size_t value_163 = (size_t)(output);
                         int32_t value_164 = compiler_check_types_CheckPost0(&(next));
                         ZirStmt* value_165 = (ZirStmt*)((value_163 + ((size_t)(value_164) * sizeof(ZirStmt))));
                         uint8_t* value_166 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
-                        compiler_check_statement_if_case_generated(value_165, (ZirStmtKind)(15), value_166, head->span);
+                        compiler_check_statement_if_case_generated(value_165, (ZirStmtKind)(15), value_166, head->span, head, 4);
                         size_t value_167 = (size_t)(output);
                         int32_t value_168 = compiler_check_types_CheckPost0(&(next));
                         ZirStmt* value_169 = (ZirStmt*)((value_167 + ((size_t)(value_168) * sizeof(ZirStmt))));
                         uint8_t* value_170 = compiler_check_types_CheckCString(StringLiteral("}"));
-                        compiler_check_statement_if_case_generated(value_169, (ZirStmtKind)(2), value_170, head->span);
+                        compiler_check_statement_if_case_generated(value_169, (ZirStmtKind)(2), value_170, head->span, head, 5);
                     }
                     if (all_return != 0) {
                         size_t value_171 = (size_t)(output);
                         int32_t value_172 = compiler_check_types_CheckPost0(&(next));
                         ZirStmt* value_173 = (ZirStmt*)((value_171 + ((size_t)(value_172) * sizeof(ZirStmt))));
                         uint8_t* value_174 = compiler_check_types_CheckCString(StringLiteral("unreachable"));
-                        compiler_check_statement_if_case_generated(value_173, (ZirStmtKind)(15), value_174, head->span);
+                        compiler_check_statement_if_case_generated(value_173, (ZirStmtKind)(15), value_174, head->span, head, 6);
                     }
+                    int32_t match_end = next;
                     {
                         int32_t i = (int32_t)((uint32_t)close + 1u);
                         while (true) {
@@ -3999,12 +4276,16 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                         private_check_if_case_error(value_177, value_178, value_179, compiler_check_types_CheckCString(StringLiteral("")));
                         goto zir_loop_break_1;
                     }
+                    bool value_180 = compiler_check_statement_if_case_retain_lowering(c, index, cases, count, through, output, match_end);
+                    if (!value_180) {
+                        goto zir_loop_break_1;
+                    }
                     zir_encoded_foreign_cc4938222caf8951____ziran_foreign_62((void*)(fn->stmts));
-                    ZirStmt** value_180 = &(fn->stmts);
-                    (*value_180) = output;
-                    int32_t* value_181 = &(fn->stmt_count);
-                    int32_t value_182 = compiler_check_types_CheckSet7(&(fn->stmt_cap), next);
-                    (*value_181) = value_182;
+                    ZirStmt** value_181 = &(fn->stmts);
+                    (*value_181) = output;
+                    int32_t* value_182 = &(fn->stmt_count);
+                    int32_t value_183 = compiler_check_types_CheckSet7(&(fn->stmt_cap), next);
+                    (*value_182) = value_183;
                     output = (void *)0;
                     ok = 1;
                     goto zir_loop_break_1;
@@ -4012,10 +4293,10 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                 zir_loop_continue_2: ;
             }
             zir_loop_break_2: ;
-            Checker* value_183 = c;
-            ZirSourceSpan value_184 = head->span;
-            uint8_t* value_185 = compiler_check_types_CheckCString(StringLiteral("if-case expression exceeds statement limit"));
-            private_check_if_case_error(value_183, value_184, value_185, compiler_check_types_CheckCString(StringLiteral("")));
+            Checker* value_184 = c;
+            ZirSourceSpan value_185 = head->span;
+            uint8_t* value_186 = compiler_check_types_CheckCString(StringLiteral("if-case expression exceeds statement limit"));
+            private_check_if_case_error(value_184, value_185, value_186, compiler_check_types_CheckCString(StringLiteral("")));
             break;
         }
         zir_loop_continue_1: ;

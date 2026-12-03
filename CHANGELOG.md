@@ -44,6 +44,12 @@
   retain named field type projections and explicit requirements for later checking.
   Collection loops share element typing for arrays, slices, string bytes and vectors,
   with vector and pointer iteration retaining borrow work.
+  Range cursors share the checked bound type and resolve bounds in the header scope.
+  Calls rank overloads by checked argument types under each guard and retain selected
+  targets, with named/default arguments checked after selection. BuilderFinish checks
+  byte-vector storage and contextual owned Text results while retaining mutation work.
+- Native overload selection preserves the selected module when an open import
+  and a local procedure share a generated overload name.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

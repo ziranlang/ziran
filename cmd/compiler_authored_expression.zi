@@ -1,5 +1,6 @@
 // Loaded by compiler_authored_semantic. All operands come from captured roots.
 #scope_export
+#load "compiler_authored_overload.zi";
 ProcedureIdentityFor :: (graph: *Graph, instance: s32, function: s32, span: IR.ZirSourceSpan) -> s32 {
     if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
         function <= 0 || function > Source(graph, instance).function_count {
@@ -319,7 +320,7 @@ TextViewExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
 
 // Procedure calls retain quantified obligations rather than unifying binders
 // globally. Execution of a source constant procedure is a separate obligation.
-CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
+CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32, expected: s32 = -1) -> bool {
     if node.left < 0 && node.is_this == 0 && IR.CText(node.name) == "TextView" {
         return TextViewExpression(graph, result, site, node, index)
     }
@@ -327,18 +328,18 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         return BuilderPrintExpression(graph, result, site, node, index)
     }
     if node.left < 0 && node.is_this == 0 && VectorPrimitive(IR.CText(node.name)) {
-        return VectorExpression(graph, result, site, node, index)
+        return VectorExpression(graph, result, site, node, index, expected)
     }
-    callees: Result
-    defer DisposeResult(*callees)
-    if node.left >= 0 {
-        if !Visit(graph, *callees, site, node.left) { return false }
-    } else if node.is_this != 0 {
-        if !ProcedureValue(graph, *callees, site, site.function, node.span) { return false }
-    } else if !ResolveQualified(graph, *callees, site, IR.CText(node.name), node.span) { return false }
+    candidates: Result; overloads: Result; callees: Result
+    defer DisposeResult(*candidates); defer DisposeResult(*overloads); defer DisposeResult(*callees)
+    syntax := Expressions(graph, site)
+    if !ResolveCallCandidates(graph, *candidates, site, node, true) { return false }
+    if candidates.pending { result.pending = true; return true }
+    if !CallOverloadSet(graph, *overloads, *candidates, site, node) { return false }
+    if overloads.pending { result.pending = true; return true }
+    if !SelectOverloads(graph, *callees, *overloads, site, node) { return false }
     if callees.pending { result.pending = true; return true }
     if !RequireUnique(graph, *callees, node.span) { return false }
-    syntax := Expressions(graph, site)
     for callee: callees.values[:] {
         if callee.category == .Module || callee.category == .Type || !Types.Valid(*graph.types, callee.type) {
             return Fail(graph, node.span, "source call requires a procedure")
@@ -365,19 +366,9 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         }
         while argument >= 0 {
             if argument >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source call argument list") }
-            parameter := position
             argument_node := syntax.exprs[argument]
-            name := IR.CText(argument_node.argument_name)
-            if name != "" {
-                if source == null { return Fail(graph, argument_node.span, "named source call requires a declared parameter list") }
-                parameter = -1
-                at := declaration; ordinal: s32 = 0
-                while at >= 0 {
-                    if at >= source.parameter_count || ordinal >= source.parameter_count { return Fail(graph, node.span, "cyclic source call parameter list") }
-                    if IR.CText(source.parameters[at].name) == name { parameter = ordinal; break }
-                    at = source.parameters[at].next; ordinal += 1
-                }
-            } else { position += 1 }
+            parameter := CallParameter(graph, source, declaration, IR.CText(argument_node.argument_name), used[:], *position, argument_node.span)
+            if parameter == -2 { return false }
             if parameter < 0 || parameter >= signature.value || used[parameter] != 0 { return Fail(graph, argument_node.span, "unknown, duplicate or excess source call argument") }
             used[parameter] = 1
             parameter_type := Types.Child(*graph.types, signature_type, parameter)
@@ -420,6 +411,7 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         tuple := Types.Child(*graph.types, signature_type, signature.value)
         results := graph.types.nodes[tuple]
         type := ifx results.count == 0 then Types.Scalar(*graph.types, .Void) else ifx results.count == 1 then Types.Child(*graph.types, tuple, 0) else tuple
+        if !VecPush(graph.calls, CallTarget.{site, index, callee}) { return Fail(graph, node.span, "cannot record source call target") }
         if !Value(graph, result, callee.guard, type, -1, node.span) { return false }
     }
     return Healthy(graph, node.span)

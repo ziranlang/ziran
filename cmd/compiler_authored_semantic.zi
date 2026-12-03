@@ -51,6 +51,7 @@ Binder :: struct { instance: s32; function: s32; declaration: s32; name: string;
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
+CallTarget :: struct { site: Site; expression: s32; binding: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
@@ -69,6 +70,7 @@ Graph :: struct {
     binders: Vec(Binder)
     active: Vec(Work)
     facts: Vec(Fact)
+    calls: Vec(CallTarget)
     procedures: Vec(ProcedureIdentity)
     locations: Vec(SourceLocation)
     obligations: Vec(Obligation)
@@ -249,7 +251,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.constraints); VecFree(graph.locations)
+    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 

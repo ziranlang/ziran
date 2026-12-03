@@ -628,7 +628,8 @@ select_overload :: (c: *Checker, index: s32) {
         i: s32 = 0
         while check_loop_212 := (i < ((c).module).import_count) {
             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)(((c).module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
-            if ((import_local).resolved_module == cast(*IR.ZirModule)((null))) {
+            if ((import_local).resolved_module == cast(*IR.ZirModule)((null)) ||
+                in_lookup_file(c.module, import_local.is_file_private, import_local.span) == 0) {
                 CheckPost0(*(i))
                 continue check_loop_212
             }
@@ -712,6 +713,7 @@ select_overload :: (c: *Checker, index: s32) {
     (c).inference_only = saved_inference
     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     best: *IR.ZirFunction = null
+    best_owner: *IR.ZirModule = null
     best_score: s32 = (-1)
     tied: s32 = 0
     {
@@ -724,6 +726,7 @@ select_overload :: (c: *Checker, index: s32) {
             }
             if ((best == cast(*IR.ZirFunction)((null))) || (score < best_score)) {
                 best = ((candidates)[i]).fn
+                best_owner = ((candidates)[i]).owner
                 best_score = score
                 tied = 0
             } else {
@@ -762,6 +765,42 @@ select_overload :: (c: *Checker, index: s32) {
             error(c, (e).span, CheckCString("overloads match these arguments equally well"), cast(*u8)(*((shown_storage_2[0]).items)))
         }
         return
+    }
+    // Generated overload names are unique within their declaration module.
+    // Keep the selected module when an open import collides with a local name.
+    if alias_storage_0[0].items[0] == 0 && best_owner != c.module {
+        resolved_owner: *IR.ZirModule = null
+        resolved: *IR.ZirFunction = null
+        if ResolveFunctionAt(c.module, *best.name[0], SpanPath(e.span), *resolved_owner, *resolved) != 1 ||
+            resolved_owner != best_owner || resolved != best {
+            qualifier: *u8 = null
+            for i: 0..c.module.import_count - 1 {
+                imported := *c.module.imports[i]
+                if imported.kind == .MODULE && imported.resolved_module == best_owner &&
+                    in_lookup_file(c.module, imported.is_file_private, imported.span) != 0 {
+                    qualifier = *imported.name[0]; break
+                }
+            }
+            if qualifier == null {
+                identity: [65]u8
+                FunctionSemanticId(best_owner, best, *identity[0])
+                alias: [128]u8
+                written := snprintf(*alias[0], size_of(type_of(alias)), CheckCString("__zi_overload_%s"), *identity[0])
+                if written < 0 || cast(usize)written >= size_of(type_of(alias)) {
+                    error(c, e.span, CheckCString("qualified overload name is too long"), *best.name[0]); return
+                }
+                for i: 0..c.module.import_count - 1 {
+                    if strcmp(*c.module.imports[i].name[0], *alias[0]) == 0 {
+                        error(c, e.span, CheckCString("overload module alias is already declared"), *alias[0]); return
+                    }
+                }
+                imported := ModuleAddImport(c.module, .MODULE, *alias[0], *best_owner.name[0], CheckCString(""), 0, e.span)
+                if imported == null { c.failed = 1; return }
+                imported.resolved_module = best_owner
+                qualifier = *imported.name[0]
+            }
+            copy_text(cast(*u8)alias_storage_0, size_of(CheckArray128_u8), qualifier)
+        }
     }
     if ((alias_storage_0[0]).items[0] != 0) {
         (e).name = KeepNameFormat(CheckCString("%s.%s"), cast(*u8)(*((alias_storage_0[0]).items)), cast(*u8)(*((best).name)))

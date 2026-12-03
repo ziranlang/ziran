@@ -118,6 +118,9 @@
   Source `#reads` callback reports follow guarded lexical aliases and check
   protected string and byte inputs for retention and writes. Aggregate, call,
   ABI, generic and unsupported flow cases retain their unresolved effect work.
+  Integer range checks follow each available constant choice without selecting
+  a configuration. Nonnegative literal bitwise operations fold exactly;
+  symbolic values and native-width limits retain their constraints.
 - The local check table no longer counts an unused empty entry as a test.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.

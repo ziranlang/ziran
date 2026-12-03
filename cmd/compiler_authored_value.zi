@@ -290,6 +290,13 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
         // Target-sized and wider integers remain typed terms until their
         // value domain and width are checked.
         if type == Types.Scalar(graph.types, .IntegerLiteral) {
+            // Nonnegative literal bit operations are exact without choosing a
+            // machine width. Signed representations remain typed operations.
+            if !a.negative && !b.negative {
+                if operation == .BitAnd { return Integer(graph, type, a.integer & b.integer) }
+                if operation == .BitOr { return Integer(graph, type, a.integer | b.integer) }
+                if operation == .BitXor { return Integer(graph, type, a.integer ^ b.integer) }
+            }
             negative := a.negative
             magnitude: u64 = 0
             if operation == .Add || operation == .Subtract {

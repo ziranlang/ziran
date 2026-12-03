@@ -157,6 +157,7 @@ Writer :: struct {
     cursor: Expr.ExprStatementCursor
     checked_payload: bool
     interface_hash: *void
+    file_hash: *void
 }
 
 ParserArray128_u8 :: struct {
@@ -282,6 +283,7 @@ flush_writer :: (writer: *Writer) -> s32 {
     if ((used > ((cast(usize)-1) - (writer).bytes)) || ((used != cast(usize)(0)) && (fwrite(cast(*void)((writer).block), cast(usize)(1), used, (writer).out) != used))) {
         return 0
     }
+    if used != 0 && writer.file_hash != null { Sha256Add(writer.file_hash, writer.block, used) }
     (writer).bytes += used
     return 1
 }
@@ -308,6 +310,7 @@ write_bytes :: (writer: *Writer, data: *void, count: usize) -> s32 {
             if ((count > ((cast(usize)-1) - (writer).bytes)) || (fwrite(data, cast(usize)(1), count, (writer).out) != count)) {
                 return 0
             }
+            if writer.file_hash != null { Sha256Add(writer.file_hash, cast(*u8)data, count) }
             (writer).bytes += count
             return 1
         }
@@ -791,6 +794,19 @@ write_u64 :: (out: *Writer, value: u64) -> s32 {
 
 #scope_file
 read_number :: (reader: *Reader, value: *u64, maximum: u64) -> s32 {
+    // Most fields use one byte. Keep its decode in the already buffered input.
+    if reader.start_local < reader.end_local {
+        byte := reader.block[reader.start_local]
+        if byte < 128 {
+            reader.start_local += 1
+            if cast(u64)byte > maximum {
+                reader.problem = ParserCString("integer out of range")
+                return 0
+            }
+            value[0] = cast(u64)byte
+            return 1
+        }
+    }
     result: u64 = cast(u64)(0)
     {
         shift: s32 = 0
@@ -2354,11 +2370,6 @@ ProgramWriteChecked :: (program: *IR.ZirProgram, out: *void) -> s32 {
 }
 
 #scope_export
-ProgramWriteCheckedQuiet :: (program: *IR.ZirProgram, out: *void) -> s32 {
-    return ProgramWrite_with(program, out, true, 0)
-}
-
-#scope_export
 #program_export "CheckedInterfaceDigest"
 CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool, imports: s32) -> bool {
     if imports < 0 || imports > module.import_count { return false }
@@ -2376,11 +2387,12 @@ CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only
 }
 
 #scope_file
-ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool, report: s32 = 1) -> s32 {
+ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool, report: s32 = 1, validate: s32 = 1, file_hash: *void = null) -> s32 {
     started: u64 = ProfileStart()
     writer: Writer = .{out, cast(*u8)(CompilerMalloc(cast(usize)(65536)))}
     writer.checked_payload = checked_payload
-    result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), 1, report) != 0))
+    writer.file_hash = file_hash
+    result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), validate, report) != 0))
     writer_free_strings(*(writer))
     CompilerFree(cast(*void)((writer).block))
     ProfileEnd(ParserCString("ir.write"), started)
@@ -2389,19 +2401,11 @@ ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool
 
 
 #scope_export
-// The frontend cache writes a parse without validating or reporting: the
-// checked-IR validator rejects the parser's placeholder expression records,
-// and a full or read-only cache disk must never add a diagnostic to a build.
-ProgramWriteQuiet :: (program: *IR.ZirProgram, out: *void) -> s32 {
-    started: u64 = ProfileStart()
-    writer: Writer = .{out, cast(*u8)(CompilerMalloc(cast(usize)(65536)))}
-    result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), 0, 0) != 0))
-    writer_free_strings(*(writer))
-    CompilerFree(cast(*void)((writer).block))
-    ProfileEnd(ParserCString("ir.write"), started)
-    return result
+// Hash each written block and suppress diagnostics from optional cache writes.
+// A parsed payload can contain placeholder expression records.
+ProgramWriteCacheQuiet :: (program: *IR.ZirProgram, out: *void, checked: bool, hash: *void) -> s32 {
+    return ProgramWrite_with(program, out, checked, 0, cast(s32)checked, hash)
 }
-
 
 #scope_export
 ZirFormatVersion :: () -> s32 {

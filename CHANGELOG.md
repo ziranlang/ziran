@@ -135,6 +135,11 @@
   symbol cache. On Alpha, warm checking of `cmd/zi2c.zi` fell from 296 to
   193 ms; empty-cache checking rose from 584 to 617 ms. Raw paired samples
   are retained in `bench/results/checked-cache-alpha-2026-12-03.json`.
+  Cache writes hash their existing output blocks without rereading the file,
+  and buffered single-byte IR integers decode directly. Payload verification
+  and malformed-input diagnostics are preserved. A further paired Alpha run
+  reduced warm checking from 193.6 to 181.7 ms; raw samples are retained in
+  `bench/results/cache-io-alpha-2026-12-03.json`.
 - The local check table no longer counts an unused empty entry as a test.
 - Regenerating unchanged instruction-engine C preserves its renaming header
   and compiled objects. Engine objects track their C and header dependencies

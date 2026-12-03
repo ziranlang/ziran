@@ -272,6 +272,7 @@ struct Writer {
     ExprStatementCursor cursor;
     bool checked_payload;
     void* interface_hash;
+    void* file_hash;
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -340,9 +341,8 @@ struct SaveSite {
 #endif
 int32_t compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out);
 int32_t ProgramWriteChecked(ZirProgram* program, void* out);
-int32_t compiler_zir_serial_ProgramWriteCheckedQuiet(ZirProgram* program, void* out);
 bool CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only, int32_t imports);
-int32_t compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out);
+int32_t compiler_zir_serial_ProgramWriteCacheQuiet(ZirProgram* program, void* out, bool checked, void* hash);
 int32_t compiler_zir_serial_ZirFormatVersion(void);
 int32_t compiler_zir_serial_PathIsIR(uint8_t* path);
 ZirProgram* compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root);

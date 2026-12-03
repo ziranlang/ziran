@@ -7034,24 +7034,33 @@ compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool chec
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(body));
         return;
     }
+    CacheHash hash = {0};
+    zir_foreign_compiler_load__Sha256Begin((void*)(&(hash)));
     int32_t written = 0;
-    if (checked) {
-        bool value_3 = zir_foreign_compiler_load__fwrite((void*)(&(request_bytes)), sizeof(int32_t), 1, file) == 1;
-        bool value_4 = value_3;
-        if (value_4) {
-            bool value_5 = request_bytes == 0;
-            bool value_6 = value_5;
-            if (!value_6) {
-                size_t value_7 = zir_foreign_compiler_load__fwrite((void*)(requests), 1, (size_t)(request_bytes), file);
-                value_6 = (value_7 == (size_t)(request_bytes));
+    bool value_3 = !checked;
+    bool value_4 = value_3;
+    if (!value_4) {
+        bool value_5 = zir_foreign_compiler_load__fwrite((void*)(&(request_bytes)), sizeof(int32_t), 1, file) == 1;
+        bool value_6 = value_5;
+        if (value_6) {
+            bool value_7 = request_bytes == 0;
+            bool value_8 = value_7;
+            if (!value_8) {
+                size_t value_9 = zir_foreign_compiler_load__fwrite((void*)(requests), 1, (size_t)(request_bytes), file);
+                value_8 = (value_9 == (size_t)(request_bytes));
             }
-            value_4 = value_6;
+            value_6 = value_8;
         }
-        if (value_4) {
-            written = compiler_zir_serial_ProgramWriteCheckedQuiet(program, file);
+        value_4 = value_6;
+    }
+    if (value_4) {
+        if (checked) {
+            zir_foreign_compiler_load__Sha256Add((void*)(&(hash)), (uint8_t*)(&(request_bytes)), sizeof(int32_t));
+            if (request_bytes > 0) {
+                zir_foreign_compiler_load__Sha256Add((void*)(&(hash)), requests, (size_t)(request_bytes));
+            }
         }
-    } else {
-        written = compiler_zir_serial_ProgramWriteQuiet(program, file);
+        written = compiler_zir_serial_ProgramWriteCacheQuiet(program, file, checked, (void*)(&(hash)));
     }
     int32_t closed = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_77(file);
     if (written == 0 || closed != 0) {
@@ -7059,22 +7068,14 @@ compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool chec
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(body));
         return;
     }
-    CacheHash hash = {0};
     CacheDigest digest = {0};
-    zir_foreign_compiler_load__Sha256Begin((void*)(&(hash)));
-    int32_t hashed = compiler_load_cache_hash_file(&(hash), (uint8_t*)(&(tmp.items)));
     zir_foreign_compiler_load__Sha256End((void*)(&(hash)), (uint8_t*)(&(digest.bytes)));
-    if (hashed == 0) {
-        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_98((uint8_t*)(&(tmp.items)));
-        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(body));
-        return;
-    }
     CachePending* entry = (void *)0;
     {
-        int32_t range_first_42 = 0;
-        int32_t range_last_42 = (int32_t)((uint32_t)frontend_cache_pending_count - 1u);
-        int32_t i = range_first_42;
-        if (i <= range_last_42) for (;;) {
+        int32_t range_first_37 = 0;
+        int32_t range_last_37 = (int32_t)((uint32_t)frontend_cache_pending_count - 1u);
+        int32_t i = range_first_37;
+        if (i <= range_last_37) for (;;) {
             CachePending* existing = (CachePending*)(((size_t)(frontend_cache_pending) + ((size_t)(i) * sizeof(CachePending))));
             if (zir_foreign_compiler_load__strcmp((uint8_t*)(&(existing->key.items)), (uint8_t*)(&(key->items))) == 0) {
                 zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_98((uint8_t*)(&(existing->tmp.items)));
@@ -7082,15 +7083,15 @@ compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool chec
                 entry = existing;
                 break;
             }
-            if (i == range_last_42) {
+            if (i == range_last_37) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
     if (entry == ((void *)0)) {
-        void* value_8 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_80((void*)(frontend_cache_pending), (size_t)(((int32_t)((uint32_t)frontend_cache_pending_count + 1u))) * sizeof(CachePending));
-        CachePending* grown = (CachePending*)(value_8);
+        void* value_10 = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_80((void*)(frontend_cache_pending), (size_t)(((int32_t)((uint32_t)frontend_cache_pending_count + 1u))) * sizeof(CachePending));
+        CachePending* grown = (CachePending*)(value_10);
         if (grown == ((void *)0)) {
             zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_98((uint8_t*)(&(tmp.items)));
             zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(body));
@@ -7098,19 +7099,19 @@ compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool chec
         }
         frontend_cache_pending = grown;
         entry = (CachePending*)(((size_t)(grown) + ((size_t)(frontend_cache_pending_count) * sizeof(CachePending))));
-        uint8_t** value_9 = &(entry->meta);
-        (*value_9) = (void *)0;
+        uint8_t** value_11 = &(entry->meta);
+        (*value_11) = (void *)0;
         frontend_cache_pending_count = (int32_t)((uint32_t)frontend_cache_pending_count + 1u);
     }
     compiler_load_cache_hex_encode(&(digest), &(entry->digest));
-    CacheHex* value_10 = &(entry->key);
-    (*value_10) = key[0];
-    CachePath* value_11 = &(entry->tmp);
-    (*value_11) = tmp;
-    uint8_t** value_12 = &(entry->meta);
-    (*value_12) = body;
-    bool* value_13 = &(entry->checked);
-    (*value_13) = checked;
+    CacheHex* value_12 = &(entry->key);
+    (*value_12) = key[0];
+    CachePath* value_13 = &(entry->tmp);
+    (*value_13) = tmp;
+    uint8_t** value_14 = &(entry->meta);
+    (*value_14) = body;
+    bool* value_15 = &(entry->checked);
+    (*value_15) = checked;
     if (frontend_cache_exit_registered == 0) {
         if (zir_foreign_compiler_load__atexit(compiler_load_frontend_cache_commit) != 0) {
             compiler_load_frontend_cache_discard();
@@ -7119,15 +7120,15 @@ compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool chec
         }
         frontend_cache_exit_registered = 1;
     }
-    uint8_t* value_14 = (void *)0;
+    uint8_t* value_16 = (void *)0;
     if (checked) {
-        uint8_t* value_15 = compiler_parse_types_ParserCString(StringLiteral("checked_cache_store"));
-        value_14 = value_15;
+        uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("checked_cache_store"));
+        value_16 = value_17;
     } else {
-        uint8_t* value_16 = compiler_parse_types_ParserCString(StringLiteral("frontend_cache_store"));
-        value_14 = value_16;
+        uint8_t* value_18 = compiler_parse_types_ParserCString(StringLiteral("frontend_cache_store"));
+        value_16 = value_18;
     }
-    zir_foreign_compiler_load__ProfileCount(value_14);
+    zir_foreign_compiler_load__ProfileCount(value_16);
 }
 
 void

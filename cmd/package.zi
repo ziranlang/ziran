@@ -15,6 +15,7 @@
 #import "package_template"
 #import "package_script"
 #import "package_typescript"
+#import "package_typescript_contexts"
 #import "package_bundle_run"
 #import "package_learn"
 #import "file_linux"
@@ -406,6 +407,11 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         for folder: current.roots[:current.root_count] {
             if !PkgProjectTypeScript(PkgCanonical(PkgJoin3(root, "/", folder)), generated, *typescript_sources) { return 2 }
         }
+        if current.typescript_contexts.count > 0 {
+            return PkgRunTypeScriptContexts(arguments, root, current,
+                VecSlice(typescript_sources, 0, typescript_sources.count), tool_directory,
+                names[:environment], values[:environment])
+        }
     }
     extra: s64 = 0
     if current != null { extra = current.export_count }
@@ -531,6 +537,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     }
     converted := ""
     defer { if converted.count != 0 { unused RemoveTree(converted) } }
+    native_context := current != null && current.typescript_contexts.count > 0
     typescript_compiler := PkgGetenv("ZIRAN_CONVERTED_SOURCES").count == 0 &&
        (check || bundle || build || command == "api" || command == "ir" || (command == "inspect" && !zx_inspect))
     if typescript_compiler {
@@ -544,7 +551,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
             }
         }
         code := PkgPrepareTypeScript(child[:count], root, tool_directory, PkgCacheRoot(),
-            names[:environment], values[:environment], *converted, "")
+            names[:environment], values[:environment], *converted, "", native_context)
         if code != 0 { return code }
         if converted.count > 0 {
             names[environment] = "ZIRAN_CONVERTED_SOURCES"
@@ -645,7 +652,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         if verified.count == 0 { return PkgFail("cannot name temporary verified ZX output") }
         child[output_index] = verified
         code := ifx typescript_compiler then PkgRunCompiler(child[0:count], root, tool_directory, PkgCacheRoot(),
-            names[0:environment], values[0:environment], *converted) else PkgRun(child[0:count], "", names[0:environment], values[0:environment])
+            names[0:environment], values[0:environment], *converted, native_context) else PkgRun(child[0:count], "", names[0:environment], values[0:environment])
         if code == 0 && wasm_build {
             wasm_tool := PkgJoin3(tool_directory, "/", "zx2wasm")
             wasm: [4]string = .[wasm_tool, "-o", output, verified]
@@ -678,7 +685,7 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
         return code
     }
     if typescript_compiler {
-        return PkgRunCompiler(child[0:count], root, tool_directory, PkgCacheRoot(), names[0:environment], values[0:environment], *converted)
+        return PkgRunCompiler(child[0:count], root, tool_directory, PkgCacheRoot(), names[0:environment], values[0:environment], *converted, native_context)
     }
     return PkgRun(child[0:count], "", names[0:environment], values[0:environment])
 }
@@ -1270,6 +1277,7 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
             return 0
         }
     }
+    if !PkgInvalidateTypeScriptOutputs(arguments) { return 2 }
     if command == "build" && arguments.count > 1 && arguments[1] == "--script" {
         return PkgBuildProgram(launcher, arguments[2:])
     }
@@ -1692,7 +1700,8 @@ PackageMain :: (launcher: string, arguments: []string) -> s32 {
             search[searches] = standard; searches += 1
         }
         return ScriptRun(filtered[0:count], binary, root, program_root, program_file,
-            search[0:searches], map, libraries, links_file, PkgCacheRoot())
+            search[0:searches], map, libraries, links_file, PkgCacheRoot(),
+            current != null && current.typescript_contexts.count > 0)
     }
     // `ziran api kryon/button` names a dependency by its alias; the API tool
     // knows modules by their dependency-name namespace.

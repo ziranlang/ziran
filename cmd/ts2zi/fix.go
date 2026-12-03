@@ -64,7 +64,7 @@ func fixProject(ctx context.Context, fs vfs.FS, config, root string, sources []s
 	if globals == "" {
 		return frontendError{code: "ts2zi.fix.native_api", message: "fix mode requires checked native declarations"}
 	}
-	program, rewrites, err := prepareProject(ctx, fs, config, root, sources, globals, imports, nil)
+	program, rewrites, err := prepareProject(ctx, fs, config, root, sources, globals, imports, nil, false)
 	if err != nil {
 		return err
 	}
@@ -143,7 +143,7 @@ func fixProject(ctx context.Context, fs vfs.FS, config, root string, sources []s
 			after = before
 			break
 		}
-		checked, afterRewrites, err := prepareProject(ctx, files, config, root, sources, globals, imports, nil)
+		checked, afterRewrites, err := prepareProject(ctx, files, config, root, sources, globals, imports, nil, false)
 		if err != nil {
 			return fmt.Errorf("ts2zi.fix.verify: %w", err)
 		}

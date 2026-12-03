@@ -493,6 +493,21 @@ validate_source_modifiers :: (t: *u8, mode: s32, assembly_text: *u8,
     }
 }
 
+balance_inactive_procedure_line :: (buffers: *ParseSourceBuffers, depth: s32, onelineq_count: *s32, line_no: s32) -> s32 {
+    // Physical lines may split a record argument across a call. Count every
+    // brace, including those inside parentheses, and retain any outer tail.
+    line := cast(*u8)*buffers.line.items[0]
+    closing := Source.CloseBraces(IR.CText(line), depth)
+    if closing.depth <= 0 {
+        tail := skip_ws(cast(*u8)(cast(usize)line + cast(usize)(closing.close + 1)))
+        if tail[0] != 0 {
+            prepend_logical_line(cast(*ParserArray32768_u8)*buffers.onelineq.items[0],
+                onelineq_count, tail, Span(cast(*u8)*buffers.rel.items[0], line_no, 1))
+        }
+    }
+    return closing.depth
+}
+
 parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
     normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*source_normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
     defer ParserScratchRelease(*source_normalize_scratch, cast(*void)normalizer)
@@ -728,7 +743,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             // native expression continuation tracking can rewrite them.
             if mode == 2 && authored_function > 0 &&
                 module.authored_source.functions[authored_function - 1].native_index < 0 {
-                depth += net_block_braces(cast(*u8)*buffers.line.items[0])
+                depth = balance_inactive_procedure_line(buffers, depth, *onelineq_count, line_no)
                 if depth <= 0 {
                     mode = 0
                     cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count)

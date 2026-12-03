@@ -159,6 +159,8 @@ proof.claim
 proof.graph
 proof.identity
 proof.syntax
+ts2zi.context
+ts2zi.context.configuration
 ts2zi.conversion_required
 ts2zi.input.path
 ts2zi.native.api
@@ -357,6 +359,8 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="package.map_with_project", summary="The command requested both an explicit map and the project's generated map.", action="Use --project to select the generated map or --package-map FILE for a standalone command."},
         .{prefix="package.project", summary="A package-qualified import such as NAME/Module was checked without a project.", action="Declare the dependency in ziran.toml and run the command with --project, or import std/NAME or a module on the module path."},
         .{prefix="package.", summary="The package lock, map, identity, or scope is invalid.", action="Regenerate and inspect ziran.lock, check package roots and aliases, then retry the project command."},
+        .{prefix="ts2zi.context.configuration", summary="The project's named TypeScript check contexts are invalid.", action="Declare non-empty typescript.contexts.NAME tables with project-relative sources and target c, go or zx; only target_os, target_cpu and defines are optional context fields."},
+        .{prefix="ts2zi.context", summary="A named TypeScript check context could not be checked or published.", action="Fix the reported context sources, imports or output path. Every project TypeScript implementation and requested source must belong to a checked graph; declare targets and defines in the context tables."},
         .{prefix="ts2zi.conversion_required", summary="The compilation needs a checked TypeScript conversion.", action="Invoke ziran to run the TypeScript converter before loading the native module graph."},
         .{prefix="ts2zi.input.", summary="The TypeScript input list or a source path is invalid.", action="Check the project roots, source paths and imports. Source paths must fit on one line."},
         .{prefix="ts2zi.native.api", summary="The TypeScript checker cannot load the native API declaration inputs.", action="Check that the toolchain's standard library is present and that its configured path is readable."},

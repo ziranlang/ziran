@@ -220,7 +220,8 @@ ScriptArgumentEnd :: (arguments: []string) -> s32 {
 // The caller supplies the pinned project's import map and search roots.
 ScriptRun :: (arguments: []string, binary: string, project_root: string,
     program_root: string, program_file: string, roots: []string,
-    map: string, libraries: string, links_file: string, cache_root: string) -> s32 {
+    map: string, libraries: string, links_file: string, cache_root: string,
+    native_context: bool = false) -> s32 {
     source := program_file
     root := program_root
     entry := ""
@@ -324,7 +325,7 @@ ScriptRun :: (arguments: []string, binary: string, project_root: string,
         converted := ""
         defer { if converted.count != 0 { unused Trees.RemoveTree(converted) } }
         prepared := PkgPrepareTypeScript(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
-            names[:count], values[:count], *converted, "")
+            names[:count], values[:count], *converted, "", native_context)
         if prepared != 0 { VecFree(build); return prepared }
         if converted.count > 0 {
             values[3] = PkgJoin(converted, "/source/sources.map")
@@ -348,7 +349,7 @@ ScriptRun :: (arguments: []string, binary: string, project_root: string,
             build = ordered
         }
         result := PkgRunCompiler(VecSlice(build, 0, build.count), project_root, ParentDirectory(binary), cache_root,
-            names[:count], values[:count], *converted)
+            names[:count], values[:count], *converted, native_context)
         VecFree(build)
         if result != 0 { return result }
         stable: bool

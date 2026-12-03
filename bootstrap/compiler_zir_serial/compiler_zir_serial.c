@@ -9772,7 +9772,55 @@ compiler_zir_serial_describe_authored_statement_fields(void* input, Field* outpu
         value_163 = (Field){.offset = (size_t)(value_166) - (size_t)(value_165), .size = value_167, .kind = value_168};
     }
     (*value_160) = value_163;
-    return 19;
+    Field* value_169 = &(output[19]);
+    void* value_170 = (void*)(&(record->control_target_valid));
+    size_t value_171 = sizeof(int32_t);
+    Field value_172 = {0};
+    {
+        void* value_174 = input;
+        void* value_175 = value_170;
+        size_t value_176 = value_171;
+        FieldKind value_177 = (FieldKind)(FieldKind_Integer);
+        value_172 = (Field){.offset = (size_t)(value_175) - (size_t)(value_174), .size = value_176, .kind = value_177};
+    }
+    (*value_169) = value_172;
+    Field* value_178 = &(output[20]);
+    void* value_179 = (void*)(&(record->body_form));
+    size_t value_180 = sizeof(int32_t);
+    Field value_181 = {0};
+    {
+        void* value_183 = input;
+        void* value_184 = value_179;
+        size_t value_185 = value_180;
+        FieldKind value_186 = (FieldKind)(FieldKind_Integer);
+        value_181 = (Field){.offset = (size_t)(value_184) - (size_t)(value_183), .size = value_185, .kind = value_186};
+    }
+    (*value_178) = value_181;
+    Field* value_187 = &(output[21]);
+    void* value_188 = (void*)(&(record->body_begin));
+    size_t value_189 = sizeof(int32_t);
+    Field value_190 = {0};
+    {
+        void* value_192 = input;
+        void* value_193 = value_188;
+        size_t value_194 = value_189;
+        FieldKind value_195 = (FieldKind)(FieldKind_Integer);
+        value_190 = (Field){.offset = (size_t)(value_193) - (size_t)(value_192), .size = value_194, .kind = value_195};
+    }
+    (*value_187) = value_190;
+    Field* value_196 = &(output[22]);
+    void* value_197 = (void*)(&(record->body_end));
+    size_t value_198 = sizeof(int32_t);
+    Field value_199 = {0};
+    {
+        void* value_201 = input;
+        void* value_202 = value_197;
+        size_t value_203 = value_198;
+        FieldKind value_204 = (FieldKind)(FieldKind_Integer);
+        value_199 = (Field){.offset = (size_t)(value_202) - (size_t)(value_201), .size = value_203, .kind = value_204};
+    }
+    (*value_196) = value_199;
+    return 23;
 }
 
 static size_t

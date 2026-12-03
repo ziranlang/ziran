@@ -6,6 +6,7 @@ AuthoredSourceSyntax :: #import "compiler_source"
 AuthoredScan :: #import "compiler_scan"
 AuthoredText :: #import "compiler_text"
 AuthoredDeclarationSyntax :: #import "compiler_declaration"
+AuthoredStatementSyntax :: #import "compiler_statement"
 
 #scope_export
 #program_export "AuthoredSourceEnsure"
@@ -132,7 +133,7 @@ AddStatement :: (module: *IR.ZirModule, function_id: s32, arm: s32, lexical_dept
         guard = ifx arm > 0 then source.arms[arm - 1].guard else function.guard,
         lexical_depth = lexical_depth, native_anchor = native_anchor,
         loop_first = -1, loop_last = -1, loop_collection = -1, case_values = -1,
-        type_root = -1}
+        type_root = -1, body_begin = -1, body_end = -1}
     statement := AuthoredFunctionAddStmt(function.syntax, kind, text, span)
     if statement == null { OutOfMemory() }
     statement.authored_id = index + 1
@@ -1010,6 +1011,7 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
         }
         if !AuthoredExpressionsComplete(source, function.syntax) { valid = false }
         if function.syntax.stmt_count > 0 && function.statements == null { continue }
+        if !AuthoredBodyComplete(function) { valid = false }
         for stmt_index: 0..function.syntax.stmt_count - 1 {
             statement := *function.syntax.stmts[stmt_index]
             metadata := *function.statements[stmt_index]
@@ -1036,6 +1038,62 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
         }
     }
     return cast(s32)valid
+}
+
+#scope_file
+AuthoredBodyComplete :: (function: *IR.ZirAuthoredFunction) -> bool {
+    count := function.syntax.stmt_count
+    if count == 0 { return true }
+    stack := cast(*s32)AuthoredCalloc(cast(usize)count, size_of(s32))
+    if stack == null { OutOfMemory() }
+    defer AuthoredFree(cast(*void)stack)
+    used: s32 = 0
+    base := function.statements[0].lexical_depth
+    for index: 0..count - 1 {
+        node := function.syntax.stmts[index]
+        metadata := function.statements[index]
+        control := node.kind == .BREAK || node.kind == .CONTINUE
+        body := metadata.body_form != 0
+        can_body := node.kind == .BLOCK_OPEN || node.kind == .IF || node.kind == .WHILE ||
+            node.kind == .FOR || node.kind == .IF_CASE || node.kind == .CASE || node.kind == .DEFER && node.cleanup_kind == .UNKNOWN
+        needs_body := can_body && node.kind != .CASE
+        if metadata.control_target_valid != cast(s32)control ||
+            metadata.body_form < 0 || metadata.body_form > 2 || body && !can_body || needs_body && !body ||
+            metadata.body_form == 2 && node.kind != .IF && node.kind != .WHILE && node.kind != .FOR ||
+            !body && (metadata.body_begin != -1 || metadata.body_end != -1) ||
+            body && (metadata.body_begin != index + 1 || metadata.body_end < metadata.body_begin || metadata.body_end >= count) {
+            AuthoredServices.Diagnose(node.span, "authored.statement_syntax", "invalid source body extent or control target")
+            return false
+        }
+        if used > 0 {
+            parent := function.statements[stack[used - 1]]
+            if metadata.lexical_depth != parent.lexical_depth + 1 || index > parent.body_end {
+                AuthoredServices.Diagnose(node.span, "authored.statement_syntax", "source body extent has inconsistent lexical nesting")
+                return false
+            }
+        } else if metadata.lexical_depth != base {
+            AuthoredServices.Diagnose(node.span, "authored.statement_syntax", "source statement escapes its lexical body")
+            return false
+        }
+        if node.kind == .BLOCK_CLOSE {
+            if used == 0 || function.statements[stack[used - 1]].body_end != index {
+                AuthoredServices.Diagnose(node.span, "authored.statement_syntax", "source closing node does not match its body extent")
+                return false
+            }
+            used -= 1
+        } else {
+            if used > 0 && function.statements[stack[used - 1]].body_end == index {
+                AuthoredServices.Diagnose(node.span, "authored.statement_syntax", "source body extent does not end at a closing node")
+                return false
+            }
+            if body { stack[used] = index; used += 1 }
+        }
+    }
+    if used != 0 {
+        AuthoredServices.Diagnose(function.syntax.span, "authored.statement_syntax", "source body extent is unclosed")
+        return false
+    }
+    return true
 }
 
 #scope_file
@@ -1091,6 +1149,84 @@ AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
     return text.count
 }
 
+// Initial source boundaries, never a replay of retained or selected syntax.
+// Body contents exclude braces; end includes them. A single control body
+// includes its own nearest-if else chain before the enclosing scope closes.
+AuthoredControlBody :: struct {
+    valid: bool
+    header_end: s64
+    body_begin: s64
+    body_end: s64
+    end: s64
+    form: s32
+}
+
+AuthoredControlExtent :: (text: string, begin: s64, depth: s32) -> AuthoredControlBody {
+    if depth > 128 { return .{} }
+    line_end := AuthoredBodyEnd(text, begin)
+    if line_end <= begin { return .{} }
+    line := text[begin:line_end]
+    split := AuthoredStatementSyntax.SplitControlLine(line)
+    if split.error != .None { return .{} }
+    header_end := begin + split.header.count
+    body_at: s64 = -1
+    if split.inline_body != "" { body_at = line_end - split.inline_body.count }
+    else if split.queued_body != "" { body_at = line_end - split.queued_body.count }
+    else {
+        opening := AuthoredTop(split.header, "{")
+        if opening >= 0 { header_end = begin + opening; body_at = header_end }
+        else { body_at = header_end }
+    }
+    body := AuthoredScan.NextCodeToken(text, body_at, 1, 1)
+    if text[body.begin:body.end] == "then" { body = AuthoredScan.NextCodeToken(text, body.end, 1, 1) }
+    word := text[body.begin:body.end]
+    if body.kind == .Eof || word == "else" || word == "}" || word == ";" { return .{} }
+    if word == "{" {
+        closing := AuthoredClose(text[body.begin:], "{", "}")
+        if closing < 0 { return .{} }
+        closing += body.begin
+        return .{true, header_end, body.end, closing, closing + 1, 1}
+    }
+    // A compile-time arm can contribute zero/multiple following statements.
+    // It is not an ordinary single-statement body with one lexical extent.
+    if word == "#if" { return .{} }
+    end := AuthoredSingleStatementEnd(text, body.begin, depth + 1)
+    if end <= body.begin { return .{} }
+    return .{true, header_end, body.begin, end, end, 2}
+}
+
+AuthoredSingleStatementEnd :: (text: string, begin: s64, depth: s32) -> s64 {
+    if depth > 128 { return -1 }
+    first := AuthoredScan.NextCodeToken(text, begin, 1, 1)
+    word := text[first.begin:first.end]
+    if first.kind == .Eof || word == "else" || word == "}" { return -1 }
+    if word == "if" || word == "while" || word == "for" {
+        extent := AuthoredControlExtent(text, first.begin, depth)
+        if !extent.valid { return -1 }
+        end := extent.end
+        conditional := word == "if"
+        while conditional {
+            next := AuthoredScan.NextCodeToken(text, end, 1, 1)
+            if text[next.begin:next.end] != "else" { break }
+            branch := AuthoredControlExtent(text, next.begin, depth)
+            if !branch.valid { return -1 }
+            end = branch.end
+            after_else := AuthoredScan.NextCodeToken(text, next.end, 1, 1)
+            conditional = text[after_else.begin:after_else.end] == "if"
+        }
+        return end
+    }
+    if word == "{" || word == "defer" || word == "#checks" {
+        opening := AuthoredTop(text[first.begin:], "{")
+        line_end := AuthoredBodyEnd(text, first.begin)
+        if opening >= 0 && first.begin + opening < line_end {
+            closing := AuthoredClose(text[first.begin + opening:], "{", "}")
+            if closing >= 0 { return first.begin + opening + closing + 1 }
+        }
+    }
+    return AuthoredBodyEnd(text, first.begin)
+}
+
 // All source arm guards are symbolic. Their native selection is unknown here;
 // no native statement positions are used as source identities.
 CaptureBodySequence :: (module: *IR.ZirModule, function_id: s32, arm: s32,
@@ -1106,6 +1242,31 @@ CaptureBodySequence :: (module: *IR.ZirModule, function_id: s32, arm: s32,
         if word == ";" { cursor = first.end; continue }
         current_span := AuthoredOffsetSpan(text, begin, span)
         tail := text[begin:]
+        if word == "if" || word == "else" || word == "while" || word == "for" {
+            extent := AuthoredControlExtent(text, begin, 0)
+            if !extent.valid { AuthoredProblem(source, current_span, "source control requires a valid header and one complete body"); return }
+            header := AuthoredTrim(text[begin:extent.header_end])
+            kind := cast(IR.ZirStmtKind)cast(s32)AuthoredSourceSyntax.ClassifyStatement(header)
+            if kind == .IF {
+                equals := AuthoredTop(header, "==")
+                if equals >= 0 && AuthoredTrim(header[equals + 2:]) == "" { kind = .IF_CASE }
+            }
+            if kind == .IF_CASE && extent.form != 1 {
+                AuthoredProblem(source, current_span, "source match requires a braced case body"); return
+            }
+            header_index := source.functions[function_id - 1].syntax.stmt_count
+            unused AddStatement(module, function_id, arm, depth, -1, kind,
+                AuthoredServices.Keep(header), current_span, checks)
+            CaptureBodySequence(module, function_id, arm, text[extent.body_begin:extent.body_end],
+                AuthoredOffsetSpan(text, extent.body_begin, span), depth + 1, checks)
+            close_index := source.functions[function_id - 1].syntax.stmt_count
+            unused AddStatement(module, function_id, arm, depth + 1, -1, .BLOCK_CLOSE,
+                AuthoredServices.Keep("}"), AuthoredOffsetSpan(text, extent.body_end, span), checks)
+            metadata := *source.functions[function_id - 1].statements[header_index]
+            metadata.body_form = extent.form; metadata.body_begin = header_index + 1; metadata.body_end = close_index
+            cursor = extent.end
+            continue
+        }
         compile_branch := word == "#if"
         local := AuthoredSourceSyntax.LooksLikeProcedureHeader(tail)
         // A later declaration in this body cannot classify the current
@@ -1181,11 +1342,15 @@ CaptureBodySequence :: (module: *IR.ZirModule, function_id: s32, arm: s32,
                     equals := AuthoredTop(head, "==")
                     if equals >= 0 && AuthoredTrim(head[equals + 2:]) == "{" { kind = .IF_CASE }
                 }
+                header_index := source.functions[function_id - 1].syntax.stmt_count
                 unused AddStatement(module, function_id, arm, depth, -1, kind,
                     AuthoredServices.Keep(head), current_span, block_checks)
                 CaptureBodySequence(module, function_id, arm, body, body_span, depth + 1, block_checks)
+                close_index := source.functions[function_id - 1].syntax.stmt_count
                 unused AddStatement(module, function_id, arm, depth + 1, -1, .BLOCK_CLOSE,
                     AuthoredServices.Keep("}"), AuthoredOffsetSpan(tail, close, current_span), block_checks)
+                metadata := *source.functions[function_id - 1].statements[header_index]
+                metadata.body_form = 1; metadata.body_begin = header_index + 1; metadata.body_end = close_index
             }
             cursor = begin + close + 1
             continue

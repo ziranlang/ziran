@@ -18,6 +18,17 @@ PkgDependency :: struct {
     alias_count: s32
 }
 
+PkgTypeScriptContext :: struct {
+    name: string
+    sources: []string
+    target: string
+    target_os: string
+    target_cpu: string
+    defines: []string
+}
+
+PkgTypeScriptContextSlice :: struct { data: *PkgTypeScriptContext; count: s64 }
+
 PkgManifest :: struct {
     name: string
     entry: string
@@ -49,6 +60,7 @@ PkgManifest :: struct {
     dependency_count: s32
     exports: [4096]PkgNamedValue
     export_count: s32
+    typescript_contexts: []PkgTypeScriptContext
     valid: bool
 }
 
@@ -187,6 +199,57 @@ PkgStringList :: (document: *Toml.TomlDocument, node: s32, values: []string) -> 
     return count
 }
 
+PkgParseTypeScriptContexts :: (document: *Toml.TomlDocument, output: *PkgManifest) -> bool {
+    table := Toml.TomlMember(document, document.root, "typescript")
+    if table < 0 { return true }
+    contexts := Toml.TomlMember(document, table, "contexts")
+    if Toml.TomlKindOf(document, table) != .Table || Toml.TomlCount(document, table) != 1 ||
+        Toml.TomlKindOf(document, contexts) != .Table || Toml.TomlCount(document, contexts) == 0 {
+        unused PkgFailCode("ts2zi.context.configuration", "expected non-empty [typescript.contexts.NAME] tables")
+        return false
+    }
+    count := cast(s64)Toml.TomlCount(document, contexts)
+    if count > 9223372036854775807 / size_of(PkgTypeScriptContext) { return false }
+    block := cast(*PkgStringBlock)PkgAllocZero(size_of(PkgStringBlock))
+    if block == null { return false }
+    block.data = PkgAllocZero(cast(u64)(count * size_of(PkgTypeScriptContext)))
+    if block.data == null { PkgFreeRaw(cast(*u8)block); return false }
+    block.next = PkgStringArena; PkgStringArena = block
+    descriptor := cast(*PkgTypeScriptContextSlice)(*output.typescript_contexts)
+    descriptor.data = cast(*PkgTypeScriptContext)block.data; descriptor.count = count
+    node := Toml.TomlFirst(document, contexts)
+    index: s64 = 0
+    while node >= 0 {
+        context := *output.typescript_contexts[index]
+        context.name = Toml.TomlKey(document, node)
+        if !PkgIdentifier(context.name) || Toml.TomlKindOf(document, node) != .Table { return false }
+        field := Toml.TomlFirst(document, node)
+        while field >= 0 {
+            key := Toml.TomlKey(document, field)
+            kind := Toml.TomlKindOf(document, field)
+            if key == "sources" || key == "defines" {
+                length := Toml.TomlCount(document, field)
+                values := PkgStrings(cast(s64)length)
+                if kind != .Array || values.count != length || PkgStringList(document, field, values) != length { return false }
+                if key == "sources" { context.sources = values }
+                else { context.defines = values }
+            } else if key == "target" || key == "target_os" || key == "target_cpu" {
+                value := Toml.TomlString(document, field)
+                if kind != .String || value.count == 0 { return false }
+                if key == "target" { context.target = value }
+                if key == "target_os" { context.target_os = value }
+                if key == "target_cpu" { context.target_cpu = value }
+            } else { return false }
+            field = Toml.TomlNext(document, field)
+        }
+        if context.sources.count == 0 { return false }
+        if context.target != "c" && context.target != "go" && context.target != "zx" { return false }
+        for source: context.sources { if !PkgRelativePath(source) { return false } }
+        node = Toml.TomlNext(document, node); index += 1
+    }
+    return true
+}
+
 PkgParseManifest :: (path: string, output: *PkgManifest) -> bool {
     content: PkgReadResult = PkgRead(path)
     return PkgParseManifestText(content, output)
@@ -205,6 +268,9 @@ PkgParseManifestText :: (content: PkgReadResult, output: *PkgManifest) -> bool {
     output.template_count = 0
     output.dependency_count = 0
     output.export_count = 0
+    empty_contexts := cast(*PkgTypeScriptContextSlice)(*output.typescript_contexts)
+    empty_contexts.data = null
+    empty_contexts.count = 0
     if !content.valid { return false }
     document: Toml.TomlDocument
     // Package manifests may contain large export maps; callers of the public
@@ -333,7 +399,7 @@ PkgParseManifestText :: (content: PkgReadResult, output: *PkgManifest) -> bool {
         }
         section = Toml.TomlNext(*document, section)
     }
-    if !PkgPackageName(output.name) { return false }
+    if !PkgParseTypeScriptContexts(*document, output) || !PkgPackageName(output.name) { return false }
     if output.install_bin.count > 0 && !PkgPackageName(output.install_bin) {
         return false
     }

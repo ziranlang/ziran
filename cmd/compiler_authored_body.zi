@@ -12,7 +12,7 @@ BodyExpressionReport :: struct {
     exits: Vec(BodyExitFact)
     pending: bool
 }
-BodyControl :: struct { statement: s32; depth: s32; kind: IR.ZirStmtKind; guard: s32 }
+BodyControl :: struct { statement: s32; depth: s32; kind: IR.ZirStmtKind; guard: s32; close: s32 }
 BodyMatchType :: struct { statement: s32; type: s32; guard: s32 }
 
 DisposeBodyExpressionReport :: (report: *BodyExpressionReport) { VecFree(report.statements); VecFree(report.exits); report.pending = false }
@@ -169,6 +169,7 @@ BodyCase :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
 
 BodyLoopExit :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
     statement: IR.ZirStmt, metadata: IR.ZirAuthoredStatement, controls: []BodyControl) -> bool {
+    if metadata.control_target_valid != 1 { return Fail(graph, statement.span, "invalid source loop control target") }
     name := IR.CText(metadata.loop_value)
     source := Source(graph, site.instance).functions[site.function - 1]
     remaining := site.guard
@@ -225,7 +226,8 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
         site.statement = index; site.depth = metadata.lexical_depth; site.guard = active
         kind := statement.kind
         if kind == .BLOCK_CLOSE {
-            if controls.count == 0 || controls[controls.count - 1].depth + 1 != metadata.lexical_depth {
+            if controls.count == 0 || controls[controls.count - 1].depth + 1 != metadata.lexical_depth ||
+                controls[controls.count - 1].close != index {
                 return Fail(graph, statement.span, "source body control nesting is malformed")
             }
             unused VecResize(controls, controls.count - 1)
@@ -257,10 +259,14 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                     }
                 } else if kind == .CASE && !BodyCase(graph, report, site, metadata, owner, matches[:], statement.span) { return false }
             }
-            // Semicolon case labels do not open a block. The parser's
-            // next lexical depth distinguishes them from braced headers.
-            opens := index + 1 < node.syntax.stmt_count && node.statements[index + 1].lexical_depth == metadata.lexical_depth + 1
-            if opens && !VecPush(controls, BodyControl.{index, metadata.lexical_depth, kind, active}) { return Fail(graph, statement.span, "cannot record source body nesting") }
+            // Initial-reader extents include normalized closes for single
+            // bodies. Semicolon case labels have no body extent.
+            opens := metadata.body_form != 0
+            if opens && (metadata.body_begin != index + 1 || metadata.body_end < metadata.body_begin ||
+                metadata.body_end >= node.syntax.stmt_count) { return Fail(graph, statement.span, "source body extent is malformed") }
+            if opens && !VecPush(controls, BodyControl.{index, metadata.lexical_depth, kind, active, metadata.body_end}) {
+                return Fail(graph, statement.span, "cannot record source body nesting")
+            }
         } else if active != 0 {
             if kind == .PROCEDURE {
                 values: Result
@@ -311,7 +317,7 @@ BodyFlowKind :: enum s32 {
     Entry; Fallthrough; BranchTrue; BranchFalse; LoopBody; LoopExit; LoopBack;
     Break; Continue; Return; Unreachable; MatchCase; MatchDefault; MatchMiss; Through
 }
-BodyFlowGapKind :: enum s32 { UnbracedBodyExtent; ControlTargetValidity; BlockClosureCoverage; SelectorEquality }
+BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality }
 BodyFlowGap :: struct { statement: s32; guard: s32; kind: BodyFlowGapKind }
 BodyFlowNode :: struct {
     guard: s32
@@ -408,21 +414,21 @@ BodyFlowShape :: (graph: *Graph, report: *BodyFlowReport) -> bool {
         report.nodes[index].parent = parent; report.nodes[index].region = region
         if statement.kind == .BLOCK_CLOSE {
             if parent < 0 { return Fail(graph, statement.span, "source control-flow close has no opening") }
+            if source.statements[parent].body_end != index { return Fail(graph, statement.span, "source control-flow close disagrees with its captured extent") }
             report.nodes[parent].close = index
             unused VecResize(stack, stack.count - 1)
             continue
         }
-        opens := index + 1 < source.syntax.stmt_count && source.statements[index + 1].lexical_depth == depth + 1
+        metadata := source.statements[index]
+        opens := metadata.body_form != 0
         structured := statement.kind == .BLOCK_OPEN || statement.kind == .IF || statement.kind == .WHILE ||
             statement.kind == .FOR || statement.kind == .IF_CASE || statement.kind == .CASE ||
             statement.kind == .DEFER && statement.cleanup_kind == .UNKNOWN
         if opens && !structured { return Fail(graph, statement.span, "source control-flow scope has no structured opening") }
-        if structured && !opens && statement.kind != .CASE && report.nodes[index].guard != 0 {
-            // Capture lacks body_begin/body_end (or an equivalent body extent)
-            // for unbraced statements. No later statement is adopted as a body
-            // by inspecting diagnostic text.
-            if !BodyFlowGapAt(graph, report, index, report.nodes[index].guard, .UnbracedBodyExtent, true) { return false }
-            return true
+        if structured && !opens && statement.kind != .CASE ||
+            opens && (metadata.body_form < 1 || metadata.body_form > 2 || metadata.body_begin != index + 1 ||
+                metadata.body_end < metadata.body_begin || metadata.body_end >= source.syntax.stmt_count) {
+            return Fail(graph, statement.span, "source control-flow body extent is missing or malformed")
         }
         if opens && !VecPush(stack, index) { return Fail(graph, statement.span, "cannot record source control-flow nesting") }
     }
@@ -609,11 +615,8 @@ BodyFlowControl :: (graph: *Graph, report: *BodyFlowReport, index: s32) -> bool 
     source := Source(graph, report.instance).functions[report.function - 1]
     node := report.nodes[index]
     name := IR.CText(source.statements[index].loop_value)
-    if name == "" {
-        // A nonempty name proves ControlTarget parsed successfully. Empty is
-        // ambiguous between valid unnamed control and an invalid source target;
-        // the capture needs a control_target_valid field to distinguish them.
-        return BodyFlowGapAt(graph, report, index, node.guard, .ControlTargetValidity, true)
+    if source.statements[index].control_target_valid != 1 {
+        return Fail(graph, source.syntax.stmts[index].span, "invalid source control transfer target")
     }
     remaining := node.guard
     parent := node.parent
@@ -621,7 +624,7 @@ BodyFlowControl :: (graph: *Graph, report: *BodyFlowReport, index: s32) -> bool 
         target := report.nodes[parent]
         if target.region != node.region { break }
         kind := source.syntax.stmts[parent].kind
-        if (kind == .WHILE || kind == .FOR) && IR.CText(source.statements[parent].loop_value) == name {
+        if (kind == .WHILE || kind == .FOR) && (name == "" || IR.CText(source.statements[parent].loop_value) == name) {
             active := Decisions.All(*graph.environment.boolean, remaining, target.guard)
             if source.syntax.stmts[index].kind == .CONTINUE {
                 if !BodyFlowAddEdge(graph, report, index, parent, .Continue, active, node.region) { return false }

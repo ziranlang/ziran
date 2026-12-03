@@ -59,14 +59,16 @@ ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s3
     }
     if kind == .BREAK || kind == .CONTINUE {
         control := Statement.ControlTarget(text, kind == .CONTINUE)
+        syntax.control_target_valid = cast(s32)control.valid
         if control.valid { syntax.loop_value = Services.KeepSourceName(text, control.name) }
         return
     }
     if kind == .FOR {
-        loop := Statement.ForHeader(text)
+        header := AuthoredLoopHeader(text)
+        loop := Statement.ForHeader(header)
         syntax.loop_kind = cast(s32)loop.kind
-        syntax.loop_value = Services.KeepSourceName(text, loop.value_name)
-        syntax.loop_index = Services.KeepSourceName(text, loop.index_name)
+        syntax.loop_value = Services.KeepSourceName(header, loop.value_name)
+        syntax.loop_index = Services.KeepSourceName(header, loop.index_name)
         syntax.loop_reverse = cast(s32)loop.reverse
         syntax.loop_pointer = cast(s32)loop.pointer
         if loop.kind == .Range {
@@ -86,9 +88,10 @@ ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s3
     parts := Expression.StatementParts(text, cast(Source.StatementKind)cast(s32)kind)
     statement.is_else = cast(s32)parts.is_else
     if kind == .WHILE {
-        loop := Statement.WhileHeader(text)
+        header := AuthoredLoopHeader(text)
+        loop := Statement.WhileHeader(header)
         if loop.valid {
-            syntax.loop_value = Services.KeepSourceName(text, loop.name)
+            syntax.loop_value = Services.KeepSourceName(header, loop.name)
             parts.value = loop.condition
             parts.has_value = true
         }
@@ -115,6 +118,26 @@ ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s3
             statement.span, expected, index, -1, true, false, true)
     }
 }
+
+// Shared loop grammar consumes an opening delimiter. The initial authored
+// reader has already measured the body and retains its original header text;
+// supply only that delimiter for this first syntax parse, with no native input.
+#scope_file
+AuthoredLoopHeader :: (source: string) -> string {
+    source = Trim(source)
+    if source.count > 0 && source[source.count - 1] == #char "{" { return source }
+    bytes := cast(*u8)AuthoredHeaderAllocate(cast(usize)source.count + 2)
+    for index: 0..source.count - 1 { bytes[index] = source[index] }
+    bytes[source.count] = #char "{"
+    bytes[source.count + 1] = 0
+    header := IR.CText(bytes)
+    kept := Services.KeepSourceText(header, header)
+    AuthoredHeaderFree(cast(*void)bytes)
+    return IR.CText(kept)
+}
+authored_header_library :: #system_library "ziran";
+AuthoredHeaderAllocate :: (size: usize) -> *void #foreign authored_header_library "AllocateOrExit";
+AuthoredHeaderFree :: (pointer: *void) #foreign authored_header_library "CompilerFree";
 
 #scope_file
 ParseAuthoredCaseValues :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,

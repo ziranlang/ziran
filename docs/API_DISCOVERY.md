@@ -24,6 +24,50 @@ again removes stale generated declarations and publishes the manifest last;
 a failed check invalidates the previous manifest. Unrelated output files are
 preserved.
 
+Projects with mutually exclusive native configurations declare each checked
+graph explicitly in `ziran.toml`:
+
+```toml
+[typescript.contexts.desktop]
+sources = ["src/desktop.ts", "src/detached.ts"]
+target = "c"
+target_os = "linux"
+target_cpu = "x64"
+
+[typescript.contexts.web]
+sources = ["src/web.ts"]
+target = "c"
+target_os = "web"
+target_cpu = "wasm32"
+defines = ["WEB_HOST"]
+```
+
+Each context checks its source entries and transitive imports with the ordinary
+compiler. The union of those checked graphs must cover every TypeScript
+implementation in the package module roots, including disconnected files.
+An explicit input must also belong to a checked graph. Target and define CLI
+overrides are rejected for this operation; they belong in the context tables.
+Sources are exact project-relative paths inside module roots.
+Conversion preserves authored TypeScript compiler options and configuration
+diagnostics. The explicit native roots determine the checked graph; editor
+solution references to generated declarations are not conversion inputs.
+Ordinary native checks and builds in a project declaring these contexts use
+their explicit source roots and CLI target as well; the editor solution does
+not become a dependency of the native build.
+
+Only after every context succeeds does the output advertise a schema-2
+`manifest.json`. Its `contexts` array records each name, native configuration,
+relative schema-1 `manifest` path and relative `config` path. The declarations
+remain separate under `contexts/NAME/`; shared sources retain their own checked
+native import identities in each graph. The root `tsconfig.ziran.json` is a
+solution referencing those generated configurations. Run `tsc --build
+build/.ziran/types/tsconfig.ziran.json`, and reference that solution from a
+project's root `tsconfig.json` for editor discovery. Editor integrations select
+the child manifest by the exact TypeScript project configuration path.
+Generation stages all child outputs privately and publishes the root manifest
+last. A failed refresh invalidates the advertised manifest and configuration,
+including failures while parsing the project manifest.
+
 Declarations are requester scoped. Each authored import selects a projection
 using its checked package identity. `#scope_package` declarations and reexports
 appear for requesters in that package; external imports receive public names

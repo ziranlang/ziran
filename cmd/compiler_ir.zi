@@ -521,6 +521,10 @@ ZirAuthoredStatement :: struct {
     local_function: s32  // one-based lexical procedure declaration, 0 otherwise
     expects_value: s32
     expects_lhs: s32
+    control_target_valid: s32  // BREAK/CONTINUE: 1 valid (including unnamed), 0 invalid; 0 otherwise
+    body_form: s32  // 0 no body, 1 braced, 2 one following statement
+    body_begin: s32  // first body statement, -1 with no body
+    body_end: s32  // exclusive content end: index of the explicit closing node, -1 with no body
 }
 
 // Unbound source type syntax. Expression roots use the indicated source

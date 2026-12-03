@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Projects can declare named TypeScript check contexts with separate native
+  targets and defines. Every implementation must belong to a checked graph;
+  generated editor bindings and TypeScript solution configurations keep each
+  context's native types separate and invalidate stale outputs on failure.
+- Inactive conditional procedures retain their full brace depth across
+  multi-line calls and record literals, preserving following declarations.
 - Project inspection uses the pinned saved-IR tool without adding source-root
   arguments that its command does not accept.
 - Native TypeScript source export preserves exhaustive-match traps and per-arm

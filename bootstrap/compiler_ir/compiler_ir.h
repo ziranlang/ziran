@@ -715,6 +715,10 @@ struct ZirAuthoredStatement {
     int32_t local_function;
     int32_t expects_value;
     int32_t expects_lhs;
+    int32_t control_target_valid;
+    int32_t body_form;
+    int32_t body_begin;
+    int32_t body_end;
 };
 
 enum {

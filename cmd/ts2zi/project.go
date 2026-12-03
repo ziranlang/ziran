@@ -131,7 +131,7 @@ func tsgoErrors(diagnostics []*ast.Diagnostic, rewrites sourceRewrites) error {
 	return fmt.Errorf("%s", result.String())
 }
 
-func projectConfig(fs vfs.FS, configPath, root string, sources []string) (*tsoptions.ParsedCommandLine, error) {
+func projectConfig(fs vfs.FS, configPath, root string, sources []string, nativeContext bool) (*tsoptions.ParsedCommandLine, error) {
 	if configPath == "" {
 		absolute, err := filepath.Abs(root)
 		if err != nil {
@@ -183,6 +183,13 @@ func projectConfig(fs vfs.FS, configPath, root string, sources []string) (*tsopt
 		}
 		config = config.WithFileNames(files)
 	}
+	if nativeContext {
+		// Explicit Ziran context roots own this checked graph. Editor solution
+		// references point at its generated output and cannot be compiler inputs.
+		// Keep authored options, source/config diagnostics and import checking.
+		config = config.WithFileNames(config.FileNames())
+		config.ParsedConfig.ProjectReferences = nil
+	}
 	return config, nil
 }
 
@@ -203,8 +210,8 @@ func sourceFiles(sources []string) ([]tspath.RootedFilePath, error) {
 	return files, nil
 }
 
-func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath) (*compiler.Program, sourceRewrites, error) {
-	program, rewrites, err := prepareProject(ctx, baseFS, configPath, root, sources, globals, imports, preludeRoots)
+func openProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath, nativeContext bool) (*compiler.Program, sourceRewrites, error) {
+	program, rewrites, err := prepareProject(ctx, baseFS, configPath, root, sources, globals, imports, preludeRoots, nativeContext)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -218,10 +225,10 @@ func projectDiagnostics(ctx context.Context, program *compiler.Program) []*ast.D
 	return compiler.GetDiagnosticsOfAnyProgram(ctx, program, nil, false, program.GetBindDiagnostics, program.GetSemanticDiagnostics)
 }
 
-func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath) (*compiler.Program, sourceRewrites, error) {
+func prepareProject(ctx context.Context, baseFS vfs.FS, configPath, root string, sources []string, globals string, imports nativeImportTable, preludeRoots []tspath.RootedFilePath, nativeContext bool) (*compiler.Program, sourceRewrites, error) {
 	fs := bundled.WrapFS(baseFS)
 	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	config, err := projectConfig(fs, configPath, root, sources)
+	config, err := projectConfig(fs, configPath, root, sources, nativeContext)
 	if err != nil {
 		return nil, nil, err
 	}

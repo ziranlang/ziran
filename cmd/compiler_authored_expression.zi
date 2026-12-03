@@ -333,6 +333,11 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
     if node.left < 0 && node.is_this == 0 && VectorPrimitive(IR.CText(node.name)) {
         return VectorExpression(graph, result, site, node, index, expected)
     }
+    primitive_name := ScalarCallName(graph, site, node)
+    primitive := ScalarPrimitive(primitive_name)
+    if primitive != .None && primitive_name.count > 3 && primitive_name[:3] == "zi_" {
+        return ScalarPrimitiveExpression(graph, result, site, node, index, primitive)
+    }
     candidates: Result; overloads: Result; callees: Result
     defer DisposeResult(*candidates); defer DisposeResult(*overloads); defer DisposeResult(*callees)
     syntax := Expressions(graph, site)
@@ -340,9 +345,18 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
     if candidates.pending { result.pending = true; return true }
     if !CallOverloadSet(graph, *overloads, *candidates, site, node) { return false }
     if overloads.pending { result.pending = true; return true }
-    if !SelectOverloads(graph, *callees, *overloads, site, node) { return false }
+    selection := site
+    if primitive != .None { selection.guard = Coverage(graph, *overloads) }
+    if !SelectOverloads(graph, *callees, *overloads, selection, node) { return false }
     if callees.pending { result.pending = true; return true }
     if !RequireUnique(graph, *callees, node.span) { return false }
+    if primitive != .None {
+        intrinsic := site
+        intrinsic.guard = Decisions.All(*graph.environment.boolean, site.guard,
+            Decisions.Not(*graph.environment.boolean, Coverage(graph, *overloads)))
+        if !ScalarPrimitiveExpression(graph, result, intrinsic, node, index, primitive) { return false }
+        if result.pending { return true }
+    }
     for callee: callees.values[:] {
         if callee.category == .Module || callee.category == .Type || !Types.Valid(*graph.types, callee.type) {
             return Fail(graph, node.span, "source call requires a procedure")

@@ -54,6 +54,11 @@
   source-bound result projections while leaving invocation requirements unresolved.
   Nested generic assignments retain constructor and nominal identity checks before
   recording their remaining substitution requirements.
+  Scalar intrinsics preserve checked operation identities, enforce exact operand
+  kinds and respect guarded source declarations that shadow their short names.
+  The identifier `z` follows ordinary binding rules in authored bodies.
+- Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
+  gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import
   and a local procedure share a generated overload name.
 - Projects can declare named TypeScript check contexts with separate native

@@ -1237,12 +1237,13 @@ operator_operand :: (c: *Checker, type: *u8) -> s32 {
 }
 
 #scope_file
-visible_operator :: (c: *Checker, name: *u8, callee: *u8, size: usize) -> s32 {
+visible_operator :: (c: *Checker, name: *u8, callee: *u8, size: usize, qualified_imports: bool = true) -> s32 {
     {
         f: s32 = 0
         while check_loop_228 := (f < ((c).module).function_count) {
             fn: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)(((c).module).functions) + cast(usize)(f) * size_of(IR.ZirFunction))
-            if (!(strcmp(cast(*u8)(*((fn).name)), name) != 0) || !(strcmp(cast(*u8)(*((fn).overload_name)), name) != 0)) {
+            if (qualified_imports || in_lookup_file(c.module, fn.is_file_private, fn.span) != 0) &&
+                (strcmp(cast(*u8)*fn.name, name) == 0 || strcmp(cast(*u8)*fn.overload_name, name) == 0) {
                 copy_text(callee, size, name)
                 return 1
             }
@@ -1254,6 +1255,9 @@ visible_operator :: (c: *Checker, name: *u8, callee: *u8, size: usize) -> s32 {
         while check_loop_229 := (i < ((c).module).import_count) {
             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)(((c).module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
             other: *IR.ZirModule = (import_local).resolved_module
+            if !qualified_imports && cast(s32)import_local.kind == 2 && import_local.is_using == 0 {
+                CheckPost0(*i); continue check_loop_229
+            }
             if (((other == cast(*IR.ZirModule)((null))) || !(in_lookup_file((c).module, (import_local).is_file_private, (import_local).span) != 0)) || ((cast(s32)((import_local).kind) != 1) && (cast(s32)((import_local).kind) != 2))) {
                 CheckPost0(*(i))
                 continue check_loop_229
@@ -1283,9 +1287,13 @@ visible_operator :: (c: *Checker, name: *u8, callee: *u8, size: usize) -> s32 {
 
 #scope_file
 program_callable :: (c: *Checker, name: *u8) -> s32 {
-    unused_storage_0_value: CheckArray128_u8
-    unused_storage_0 := *unused_storage_0_value
-    if (((lookup(c, name))[0] != 0) || (visible_operator(c, name, cast(*u8)(*((unused_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) {
+    // Intrinsic shadowing uses ordinary name visibility. Operator discovery
+    // also visits named imports, whose members require qualification here.
+    owner: *IR.ZirModule = null
+    declared: *IR.ZirFunction = null
+    visible: [128]u8
+    if lookup(c, name)[0] != 0 || ResolveFunction(c.module, name, *owner, *declared) != 0 ||
+        visible_operator(c, name, *visible[0], size_of([128]u8), false) != 0 {
         return 1
     }
     {
@@ -2738,6 +2746,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 first: s32 = (e).first_child
                 operand: *u8 = (ifx (first >= 0) then expression_type(c, first) else CheckCString(""))
                 scalar: *u8 = ScalarType(operand)
+                if strcmp(operand, CheckCString("real")) == 0 {
+                    scalar = CheckCString("float64")
+                    if widen_expression(c, first, scalar) == null { return CheckCString("") }
+                }
                 e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                 if ((((first < 0) || (((((c).fn).exprs)[first]).next_sibling >= 0)) || ((((((c).fn).exprs)[first]).argument_name)[0] != 0)) || (strcmp(scalar, CheckCString("float64")) != 0)) {
                     error(c, (e).span, CheckCString("sqrt takes one float64 value"), cast(*u8)(*((display_name_storage_17[0]).items)))

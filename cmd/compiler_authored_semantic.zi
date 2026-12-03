@@ -52,12 +52,14 @@ WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 CallTarget :: struct { site: Site; expression: s32; binding: Bound }
+PrimitiveKind :: enum s32 { None; Sqrt; LeadingZeros; TrailingZeros; PopulationCount; ByteSwap }
+PrimitiveCall :: struct { site: Site; expression: s32; kind: PrimitiveKind; argument: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
 // Body indexes name graph.procedures; other kinds use their source-pool identity.
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
-ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout }
+ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive }
 Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }
 Graph :: struct {
     environment: *Environment.Graph
@@ -71,6 +73,7 @@ Graph :: struct {
     active: Vec(Work)
     facts: Vec(Fact)
     calls: Vec(CallTarget)
+    primitives: Vec(PrimitiveCall)
     procedures: Vec(ProcedureIdentity)
     locations: Vec(SourceLocation)
     obligations: Vec(Obligation)
@@ -251,7 +254,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls)
+    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 
@@ -333,3 +336,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_location.zi";
 
 #load "compiler_authored_callable.zi";
+
+#load "compiler_authored_primitive.zi";

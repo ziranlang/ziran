@@ -237,6 +237,12 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
         type := ifx owner.category == .Type then owner.target else owner.type
         if !Types.Valid(*graph.types, type) { return Fail(graph, span, "source member owner has no type") }
         shape := graph.types.nodes[type]
+        if shape.kind == .Builtin && ConfigurationCount(cast(Types.Builtin)shape.identity) > 0 {
+            member := ConfigurationMember(cast(Types.Builtin)shape.identity, name)
+            if member < 0 { return Fail(graph, span, "unknown compiler configuration enum member") }
+            if !Value(graph, result, owner.guard, type, Terms.Integer(*graph.terms, type, cast(u64)member), span) { return false }
+            continue
+        }
         if owner.category != .Type && name == "count" &&
             (shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable || type == Types.Scalar(*graph.types, .String)) {
             term: s32 = -1
@@ -347,8 +353,13 @@ BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, righ
             if logical { common = Types.Scalar(*graph.types, .Bool) }
             x: Bound
             y: Bound
-            a.guard = guard; b.guard = guard
-            if !Coerce(graph, *x, site, a, common, span, index) || !Coerce(graph, *y, site, b, common, span, index) { return false }
+            // Each pair intersects the original alternatives. Mutating the
+            // outer loop value would discard later right-hand alternatives.
+            guarded_a := a; guarded_b := b
+            guarded_a.guard = guard; guarded_b.guard = guard
+            next := site; next.guard = guard
+            if !Coerce(graph, *x, next, guarded_a, common, span, index) ||
+                !Coerce(graph, *y, next, guarded_b, common, span, index) { return false }
             if comparison && operation != .Equal && operation != .NotEqual && !Numeric(graph, common) && !Abstract(graph, common) {
                 return Fail(graph, span, "source ordering requires numeric operands")
             }
@@ -364,6 +375,43 @@ BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, righ
         }
     }
     return Healthy(graph, span)
+}
+
+ImplicitEnumRoot :: (syntax: *IR.ZirFunction, root: s32) -> bool {
+    if syntax == null || root < 0 || root >= syntax.expr_count || syntax.exprs[root].kind != .IDENT { return false }
+    name := IR.CText(syntax.exprs[root].name)
+    return name.count > 1 && name[0] == #char "."
+}
+
+ContextualBinary :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
+    index: s32, operation: Terms.Operator) -> bool {
+    syntax := Expressions(graph, site)
+    left_implicit := ImplicitEnumRoot(syntax, node.left)
+    right_implicit := ImplicitEnumRoot(syntax, node.right)
+    if left_implicit && right_implicit { return Fail(graph, node.span, "source implicit enum comparison requires a typed operand") }
+    left: Result; right: Result
+    defer DisposeResult(*left); defer DisposeResult(*right)
+    if !left_implicit && !right_implicit {
+        if !Visit(graph, *left, site, node.left) || !Visit(graph, *right, site, node.right) { return false }
+        if left.pending || right.pending { result.pending = true; return true }
+        return BinaryValues(graph, result, site, *left, *right, operation, node.span, index)
+    }
+    known: Result
+    defer DisposeResult(*known)
+    if !Visit(graph, *known, site, ifx left_implicit then node.right else node.left) { return false }
+    if known.pending { result.pending = true; return true }
+    for value: known.values[:] {
+        next := site; next.guard = value.guard
+        contextual: Result; single: Result
+        defer DisposeResult(*contextual); defer DisposeResult(*single)
+        if !Put(graph, *single, value, node.span) ||
+            !Visit(graph, *contextual, next, ifx left_implicit then node.left else node.right, value.type) { return false }
+        if contextual.pending { result.pending = true; continue }
+        if left_implicit {
+            if !BinaryValues(graph, result, next, *contextual, *single, operation, node.span, index) { return false }
+        } else if !BinaryValues(graph, result, next, *single, *contextual, operation, node.span, index) { return false }
+    }
+    return Healthy(graph, node.span)
 }
 
 VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.ZirExpr, expected: s32) -> bool {
@@ -391,6 +439,7 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
             return PutType(graph, *owner, site.guard, expected, node.span) &&
                 MemberValues(graph, result, site, *owner, name[1:], node.span)
         }
+        if name == "OS" || name == "CPU" || name == "TARGET" { return ResolveQualified(graph, result, site, name, node.span) }
         type := ScalarName(graph, name)
         if type < 0 { type = FindBinder(graph, site, name) }
         if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
@@ -417,13 +466,8 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
     if node.kind == .BINARY {
         operation := BinaryOperator(IR.BufferText(node.op[:]))
         if operation == .And || operation == .Or { return LogicalExpression(graph, result, site, node, index, operation) }
-        left: Result
-        right: Result
-        defer DisposeResult(*left); defer DisposeResult(*right)
-        if !Visit(graph, *left, site, node.left) || !Visit(graph, *right, site, node.right) { return false }
-        if left.pending || right.pending { result.pending = true; return true }
         if operation == .None { return Fail(graph, node.span, "unknown source binary operator") }
-        return BinaryValues(graph, result, site, *left, *right, operation, node.span, index)
+        return ContextualBinary(graph, result, site, node, index, operation)
     }
     if node.kind == .UNARY { return UnaryExpression(graph, result, site, node, index) }
     if node.kind == .CONDITIONAL { return ConditionalExpression(graph, result, site, node, index, expected) }

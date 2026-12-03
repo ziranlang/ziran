@@ -9,7 +9,7 @@ Kind :: enum s32 {
 Builtin :: enum s32 {
     Void; Bool; S8; U8; S16; U16; S32; U32; S64; U64; S128; U128;
     Isize; Usize; Float32; Float64; String; Any; Type;
-    IntegerLiteral; RealLiteral; Null; Zero
+    IntegerLiteral; RealLiteral; Null; Zero; OperatingSystem; CpuArchitecture; TargetBackend
 }
 Node :: struct {
     kind: Kind
@@ -72,7 +72,7 @@ Shape :: (graph: *Graph, kind: Kind, children: []s32,
     }
     if kind == .Builtin {
         if children.count != 0 || value != -1 || identity < cast(s32)Builtin.Void ||
-            identity > cast(s32)Builtin.Zero {
+            identity > cast(s32)Builtin.TargetBackend {
             unused Fail(graph, "invalid source scalar type")
             return false
         }

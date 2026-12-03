@@ -42,6 +42,7 @@ Scope :: struct {
 }
 FunctionView :: struct { root: s32; first_statement: s64; statement_count: s32 }
 Candidate :: struct { symbol: s32; guard: s32 }
+NameReachability :: struct { name: string; first: s64 }
 NameQuery :: struct {
     candidates: Vec(Candidate)
     coverage: s32  // Boolean decision, not a native configuration
@@ -56,6 +57,8 @@ Graph :: struct {
     scopes: Vec(Scope)
     functions: Vec(FunctionView)
     statements: Vec(s32)
+    name_reachability: Vec(NameReachability)
+    reachable_modules: Vec(u8)
     boolean: Decisions.Graph
     failed: bool
     detail: string
@@ -175,6 +178,8 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.scopes)
     VecFree(graph.functions)
     VecFree(graph.statements)
+    VecFree(graph.name_reachability)
+    VecFree(graph.reachable_modules)
     Decisions.Dispose(*graph.boolean)
     graph.native = null
     graph.loaded = null
@@ -485,8 +490,53 @@ AddCandidate :: (graph: *Graph, query: *NameQuery, symbol: s32, guard: s32) -> b
     return !graph.boolean.failed
 }
 
+// Ignore guards and visibility only to prove that an import cannot supply a
+// name. Every potentially matching declaration remains reachable, so a relevant
+// unbound condition still makes the real lookup pending. Names in this cache
+// borrow source-owned symbol storage, never the caller's query string.
+ReachableModules :: (graph: *Graph, name: string, use: IR.ZirSourceSpan) -> s64 {
+    for entry: graph.name_reachability[:] { if entry.name == name { return entry.first } }
+    canonical: string
+    for symbol: graph.symbols[:] {
+        if symbol.parent_function == 0 && symbol.name == name { canonical = symbol.name; break }
+    }
+    if canonical == "" { return -2 }
+    reachable: Vec(u8)
+    defer VecFree(reachable)
+    if !VecResize(reachable, graph.modules.count) {
+        unused Fail(graph, use, "out of memory recording possible module names")
+        return -1
+    }
+    for symbol: graph.symbols[:] {
+        if symbol.parent_function == 0 && symbol.name == name { reachable[symbol.instance] = 1 }
+    }
+    changed := true
+    while changed {
+        changed = false
+        for symbol: graph.symbols[:] {
+            if symbol.kind != .Import || reachable[symbol.instance] != 0 || reachable[symbol.target_instance] == 0 { continue }
+            imported := graph.modules[symbol.instance].module.authored_source.imports[symbol.index].declaration
+            if imported.kind != .OPEN && imported.is_using == 0 { continue }
+            reachable[symbol.instance] = 1
+            changed = true
+        }
+    }
+    first := graph.reachable_modules.count
+    for value: reachable[:] {
+        if !VecPush(graph.reachable_modules, value) {
+            unused Fail(graph, use, "out of memory recording possible module names")
+            return -1
+        }
+    }
+    if !VecPush(graph.name_reachability, NameReachability.{canonical, first}) {
+        unused Fail(graph, use, "out of memory recording possible module names")
+        return -1
+    }
+    return first
+}
+
 ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
-    name: string, guard: s32, use: IR.ZirSourceSpan, visited: *Vec(s32)) -> bool {
+    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, visited: *Vec(s32)) -> bool {
     inverse := Decisions.Not(*graph.boolean, visited.*[instance])
     remaining := Decisions.All(*graph.boolean, guard, inverse)
     if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
@@ -514,10 +564,11 @@ ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
         if symbol.instance != instance || symbol.kind != .Import { continue }
         imported := graph.modules[instance].module.authored_source.imports[symbol.index].declaration
         if imported.kind != .OPEN && imported.is_using == 0 { continue }
+        if graph.reachable_modules[reachable + symbol.target_instance] == 0 { continue }
         active := Visible(graph, symbol, user, use, remaining)
         if active == -2 { query.pending = true; continue }
         if active < 0 { return false }
-        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, visited) {
+        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, reachable, visited) {
             return false
         }
     }
@@ -551,10 +602,14 @@ TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
     }
     query.coverage = 0
     query.pending = false
+    reachable := ReachableModules(graph, name, use)
+    if reachable == -2 { return true }
+    if reachable < 0 { return false }
+    if graph.reachable_modules[reachable + instance] == 0 { return true }
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording module lookup paths") }
-    return ModuleName(graph, query, instance, user, name, guard, use, *visited)
+    return ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited)
 }
 
 QueryCovers :: (graph: *Graph, query: *NameQuery, guard: s32) -> bool {
@@ -756,8 +811,12 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
         scope = graph.scopes[scope].parent
     }
     if remaining == 0 { return true }
+    reachable := ReachableModules(graph, name, use)
+    if reachable == -2 { return true }
+    if reachable < 0 { return false }
+    if graph.reachable_modules[reachable + instance] == 0 { return true }
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
-    return ModuleName(graph, query, instance, instance, name, remaining, use, *visited)
+    return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited)
 }

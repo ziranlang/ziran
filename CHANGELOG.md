@@ -12,6 +12,9 @@
   body checker checks guarded multiple returns and same-module result forwarding.
   Generic record fields and compound values bind their captured arguments per
   instantiation, including nested types and compile-time value parameters.
+  TextView checks captured byte, string and owned Text types while retaining
+  borrow obligations; procedure slots accept null assignments and symmetric
+  pointer and procedure comparisons.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

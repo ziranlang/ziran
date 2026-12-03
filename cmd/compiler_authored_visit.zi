@@ -76,7 +76,8 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.RealLiteral &&
         (Builtin(graph, type) == cast(s32)Types.Builtin.Float32 || Builtin(graph, type) == cast(s32)Types.Builtin.Float64) {
         // The cast term owns the requested precision; it is not reparsed text.
-    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Null && graph.types.nodes[type].kind == .Pointer {
+    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Null &&
+        (graph.types.nodes[type].kind == .Pointer || graph.types.nodes[type].kind == .Procedure) {
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Zero {
     } else if !Widens(graph, value.type, type) { return Fail(graph, span, "incompatible source assignment types") }
     output.type = type
@@ -348,7 +349,8 @@ BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, righ
             if a.category == .Module || b.category == .Module { return Fail(graph, span, "module is not a binary value") }
             common := a.type
             if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral ||
-                Builtin(graph, common) == cast(s32)Types.Builtin.RealLiteral || Widens(graph, common, b.type) { common = b.type }
+                Builtin(graph, common) == cast(s32)Types.Builtin.RealLiteral ||
+                Builtin(graph, common) == cast(s32)Types.Builtin.Null || Widens(graph, common, b.type) { common = b.type }
             comparison := operation == .Equal || operation == .NotEqual || operation == .Less || operation == .LessEqual || operation == .Greater || operation == .GreaterEqual
             logical := operation == .And || operation == .Or
             if logical { common = Types.Scalar(*graph.types, .Bool) }

@@ -61,6 +61,14 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced source-body flow") }
             if !flow.structure_complete || flow.gaps.count != 0 { return true }
         } else {
+            signatures: Result; defaults: Result
+            defer DisposeResult(*signatures); defer DisposeResult(*defaults)
+            if !BindSignature(graph, *signatures, identity.instance, identity.function, guard) { return false }
+            if signatures.pending { report.pending = true; return true }
+            site := Site.{instance = identity.instance, function = identity.function, owner = identity.function,
+                statement = -1, depth = -1, guard = guard}
+            if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
+            if defaults.pending { report.pending = true; return true }
             // A raw foreign body is not source. Its signature/attribute and
             // boundary obligations stay pending for the contract checker.
             if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced foreign declaration") }

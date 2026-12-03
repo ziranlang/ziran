@@ -298,6 +298,10 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     if !BindSignature(graph, *signatures, instance, function, guard) { return false }
     if signatures.pending { report.pending = true; return true }
     site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
+    defaults: Result
+    defer DisposeResult(*defaults)
+    if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
+    if defaults.pending { report.pending = true; return true }
     // This is intentionally retained: expression coverage cannot discharge
     // flow, cleanup, ownership or effect checks for a whole body.
     if guard != 0 {

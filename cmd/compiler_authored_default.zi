@@ -1,0 +1,44 @@
+// Loaded by compiler_authored_semantic. Defaults are declarations: check them
+// even when callers supply an explicit argument. Caller locations remain deferred.
+#scope_export
+ParameterDefault :: struct { site: Site; parameter: s32; type: s32; binding: Bound }
+CheckParameterDefaults :: (graph: *Graph, result: *Result, site: Site, signatures: *Result) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || site.instance < 0 || cast(s64)site.instance >= graph.environment.modules.count {
+        return Fail(graph, empty, "source default module is missing")
+    }
+    source := Source(graph, site.instance)
+    if site.function <= 0 || site.function > source.function_count { return Fail(graph, empty, "source default procedure is missing") }
+    if signatures.pending { result.pending = true; return true }
+    node := source.functions[site.function - 1]
+    for signature: signatures.values[:] {
+        if signature.category != .Type || !Types.Valid(*graph.types, signature.target) { return Fail(graph, node.syntax.span, "source default signature is missing") }
+        shape := graph.types.nodes[signature.target]
+        if shape.kind != .Procedure { return Fail(graph, node.syntax.span, "source default signature is missing") }
+        at := node.parameters
+        for ordinal: 0..shape.value - 1 {
+            if at < 0 || at >= source.parameter_count { return Fail(graph, node.syntax.span, "source default parameter is missing") }
+            parameter := source.parameters[at]
+            if parameter.default_root >= 0 {
+                owner := site; owner.owner = parameter.expression_function; owner.statement = -1; owner.depth = -1
+                owner.guard = Decisions.All(*graph.environment.boolean, site.guard, signature.guard); owner.module_scope = true; owner.caller_instance = 0
+                wanted := Types.Child(*graph.types, signature.target, ordinal)
+                values: Result
+                defer DisposeResult(*values)
+                if !Visit(graph, *values, owner, parameter.default_root, wanted) { return false }
+                if values.pending { result.pending = true; return true }
+                if !RequireUnique(graph, *values, parameter.span) || !RequireCoverage(graph, *values, owner.guard, parameter.span) { return false }
+                for value: values.values[:] {
+                    if value.category == .Module || value.category == .Type { return Fail(graph, parameter.span, "source parameter default requires a value") }
+                    converted: Bound
+                    active := owner; active.guard = value.guard
+                    if !Coerce(graph, *converted, active, value, wanted, parameter.span, parameter.default_root) { return false }
+                    if !VecPush(graph.defaults, ParameterDefault.{active, at, wanted, converted}) { return Fail(graph, parameter.span, "cannot record source parameter default") }
+                }
+            }
+            at = parameter.next
+        }
+        if at >= 0 { return Fail(graph, node.syntax.span, "source signature parameter count is incomplete") }
+    }
+    return Healthy(graph, node.syntax.span)
+}

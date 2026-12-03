@@ -74,6 +74,7 @@ Graph :: struct {
     facts: Vec(Fact)
     calls: Vec(CallTarget)
     primitives: Vec(PrimitiveCall)
+    defaults: Vec(ParameterDefault)
     storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
     procedures: Vec(ProcedureIdentity)
     locations: Vec(SourceLocation)
@@ -255,7 +256,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes)
+    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 
@@ -341,3 +342,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_primitive.zi";
 
 #load "compiler_authored_storage.zi";
+
+#load "compiler_authored_default.zi";

@@ -170,6 +170,30 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
     return Healthy(graph, node.span)
 }
 
+EnumType :: (graph: *Graph, type: s32) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind != .Nominal { return false }
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    return declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS
+}
+
+// This proves nominal cast compatibility, leaving representation and constant
+// evaluation to their own checks. Abstract sources still need a constraint.
+EnumCast :: (graph: *Graph, target: s32, source: s32, span: IR.ZirSourceSpan,
+    checked: *bool) -> bool {
+    target_enum := EnumType(graph, target)
+    source_enum := EnumType(graph, source)
+    boolean := Types.Scalar(*graph.types, .Bool)
+    if target_enum {
+        if Abstract(graph, source) { return true }
+        if !Numeric(graph, source) && source != boolean && !source_enum {
+            return Fail(graph, span, "source enum cast requires a numeric, bool or enum value")
+        }
+        <<checked = true
+    } else if source_enum && (Numeric(graph, target) || target == boolean) { <<checked = true }
+    return true
+}
+
 TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
     types: Result
     defer DisposeResult(*types)
@@ -204,11 +228,14 @@ TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
         for value: values.values[:] {
             if value.category != .Value { return Fail(graph, node.span, "source cast requires a value") }
             a := graph.types.nodes[value.type]; b := graph.types.nodes[type.target]
-            if value.type != type.target && !(Numeric(graph, value.type) && Numeric(graph, type.target)) &&
+            enum_checked: bool
+            if !EnumCast(graph, type.target, value.type, node.span, *enum_checked) { return false }
+            if !enum_checked && value.type != type.target && !(Numeric(graph, value.type) && Numeric(graph, type.target)) &&
                 !(a.kind == .Pointer && (b.kind == .Pointer || Integral(graph, type.target))) &&
                 !(b.kind == .Pointer && (a.kind == .Pointer || Integral(graph, value.type) || value.type == Types.Scalar(*graph.types, .Null))) {
                 if Abstract(graph, value.type) || Abstract(graph, type.target) || a.kind == .Nominal || b.kind == .Nominal {
-                    if !Constrain(graph, .Cast, next, type.target, value.type, index, node.span) { return false }
+                    use := next; use.guard = value.guard
+                    if !Constrain(graph, .Cast, use, type.target, value.type, index, node.span) { return false }
                 } else { return Fail(graph, node.span, "invalid source explicit cast") }
             }
             term: s32 = -1

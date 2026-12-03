@@ -89,6 +89,12 @@
   scope; abstract namespaces keep the requested body pending. Referenced-body
   reports check ordinary `#must`, `#inline` and `#cold` procedure markers and
   retain proof for each declaration and guard, leaving other attributes pending.
+  Concrete enum casts check numeric, Boolean and enum operands from source;
+  generic casts retain their constraints. Native integer-to-Boolean conversions
+  compare the complete value with zero, including enum backing values.
+  Referenced-body reports also check concrete scalar C foreign declarations
+  against their captured library, signature and source visibility; host bindings,
+  layout and ownership effects remain separate pending work.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

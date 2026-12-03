@@ -2644,6 +2644,12 @@ Convert :: (program: *AssemblyProgram, function: *AssemblyFunction, value: s32, 
     if actual == type { return value }
     from := TypeAt(program, actual)
     to := TypeAt(program, type)
+    if from.kind == LirTypeKind.Integer && to.kind == LirTypeKind.Bool {
+        // A Boolean conversion tests the whole integer, including an enum's
+        // backing value; truncating to one bit would turn even values false.
+        operands := s32.[value, Constant(program, function, actual, 0, span)]
+        return Emit(program, function, LirOp.NotEqual, type, *operands[0], 2, -1, span)
+    }
     from_address := from.kind == LirTypeKind.Pointer || from.kind == LirTypeKind.Function
     to_address := to.kind == LirTypeKind.Pointer || to.kind == LirTypeKind.Function
     if from_address && (to_address || to.kind == LirTypeKind.Integer && to.bits == 64) ||

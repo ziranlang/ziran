@@ -1,0 +1,266 @@
+IR :: #import "compiler_ir"
+Semantic :: #import "compiler_authored_semantic"
+Environment :: #import "compiler_authored_check"
+Types :: #import "compiler_authored_type"
+Decisions :: #import "compiler_authored_guard"
+Names :: #import "compiler_source"
+Services :: #import "compiler_services"
+using Vectors :: #import "std/vec"
+
+// This proves one source declaration contract, never target availability or
+// ownership/effect correctness. Every existing semantic obligation is retained.
+Evidence :: struct {
+    instance: s32; function: s32; head: s32; library: s32; signature: s32
+    guard: s32; must_use: bool
+}
+Report :: struct { checked: Vec(Evidence); pending: bool; deferred: s32 }
+Dispose :: (report: *Report) { VecFree(report.checked); report.pending = false; report.deferred = 0 }
+
+#scope_file
+Modifiers :: struct { foreign: bool; must_use: bool; reads: bool; supported: bool }
+Library :: struct { declaration: s32; target: string; guard: s32 }
+Defer :: (report: *Report) -> bool { report.pending = true; report.deferred += 1; return true }
+ReadModifiers :: (graph: *Semantic.Graph, source: *IR.ZirAuthoredSource, head: s32,
+    modifiers: *Modifiers, span: IR.ZirSourceSpan) -> bool {
+    modifiers.* = .{supported = true}
+    index := head; visits: s32 = 0; body_marker: bool
+    while index >= 0 {
+        if index >= source.attribute_count || visits >= source.attribute_count {
+            return Semantic.Fail(graph, span, "cyclic source foreign attribute list")
+        }
+        node := source.attributes[index]
+        name := IR.CText(node.name)
+        if name == "#foreign" || name == "#must" || name == "#reads" {
+            if node.value >= 0 { return Semantic.Fail(graph, node.span, "source foreign modifier does not take expression arguments") }
+            if name == "#foreign" {
+                if modifiers.foreign { return Semantic.Fail(graph, node.span, "duplicate source #foreign modifier") }
+                modifiers.foreign = true
+            } else if name == "#must" {
+                if modifiers.must_use || modifiers.foreign { return Semantic.Fail(graph, node.span, "source #must goes once before #foreign") }
+                modifiers.must_use = true
+            } else {
+                if modifiers.reads || modifiers.foreign { return Semantic.Fail(graph, node.span, "source #reads goes once before #foreign") }
+                modifiers.reads = true
+            }
+        } else {
+            if name == "#inline" || name == "#cold" || name == "#target" { body_marker = true }
+            modifiers.supported = false
+        }
+        index = node.next; visits += 1
+    }
+    if modifiers.foreign && body_marker { return Semantic.Fail(graph, span, "source foreign procedure cannot have body-only modifiers") }
+    return true
+}
+
+// Foreign libraries form a local source namespace, not imported expression
+// bindings. Its FILE visibility is the same conditional source history as
+// ordinary names, but no imported value or same-spelled binding can replace it.
+LibraryVisibility :: (graph: *Semantic.Graph, source: *IR.ZirAuthoredSource,
+    instance: s32, declaration: IR.ZirAuthoredDeclaration, use: IR.ZirSourceSpan, guard: s32) -> s32 {
+    remaining := guard; visible: s32 = 0; index := declaration.visibility; visits: s32 = 0
+    same_file := IR.CText(Services.SpanPath(declaration.span)) == IR.CText(Services.SpanPath(use))
+    while index >= 0 && remaining != 0 {
+        if index >= source.visibility_count || visits >= source.visibility_count {
+            unused Semantic.Fail(graph, declaration.span, "cyclic source foreign library visibility")
+            return -1
+        }
+        event := source.visibility[index]
+        active := Environment.MaskGuard(graph.environment, instance, event.guard, remaining)
+        if active < 0 { return active }
+        if event.scope != .FILE || same_file {
+            visible = Decisions.Any(*graph.environment.boolean, visible, active)
+        }
+        remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, active))
+        index = event.previous; visits += 1
+    }
+    if remaining != 0 || !Semantic.Healthy(graph, declaration.span) {
+        unused Semantic.Fail(graph, declaration.span, "source foreign library visibility does not cover its guard")
+        return -1
+    }
+    return visible
+}
+
+LibraryTarget :: (graph: *Semantic.Graph, source: *IR.ZirAuthoredSource,
+    declaration: IR.ZirAuthoredDeclaration, target: *string) -> bool {
+    if declaration.closed != 1 || declaration.value_root < 0 || declaration.value_root >= source.declaration_expressions.expr_count {
+        return Semantic.Fail(graph, declaration.span, "source foreign library literal is missing")
+    }
+    expression := *source.declaration_expressions.exprs[declaration.value_root]
+    token := IR.CText(expression.text)
+    if expression.kind != .STRING || token.count < 3 || token[0] != #char "\"" || token[token.count - 1] != #char "\"" {
+        return Semantic.Fail(graph, declaration.span, "source foreign library requires a nonempty string literal")
+    }
+    target.* = token[1:token.count - 1]
+    for byte: target.* {
+        if byte < 0x20 || byte == #char "\"" || byte == #char "\\" {
+            return Semantic.Fail(graph, declaration.span, "source foreign library literal contains a forbidden character")
+        }
+    }
+    return true
+}
+
+Libraries :: (graph: *Semantic.Graph, report: *Report, result: *Vec(Library), instance: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    source := Semantic.Source(graph, instance)
+    coverage: s32 = 0; pending: bool
+    for index: 0..source.declaration_count - 1 {
+        node := source.declarations[index]
+        if node.kind != .LIBRARY || node.parent != 0 || IR.CText(node.name) != name { continue }
+        active := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+        if active == -2 { pending = true; continue }
+        if active < 0 { return false }
+        if active == 0 { continue }
+        active = LibraryVisibility(graph, source, instance, node, use, active)
+        if active == -2 { pending = true; continue }
+        if active < 0 { return false }
+        if active == 0 { continue }
+        if Decisions.All(*graph.environment.boolean, coverage, active) != 0 {
+            return Semantic.Fail(graph, use, "source foreign library has overlapping declarations")
+        }
+        target: string
+        if !LibraryTarget(graph, source, node, *target) { return false }
+        if node.attributes >= 0 { pending = true; continue }
+        if !VecPush(result.*, Library.{index, target, active}) { return Semantic.Fail(graph, use, "cannot record source foreign library alternatives") }
+        coverage = Decisions.Any(*graph.environment.boolean, coverage, active)
+    }
+    if pending { return Defer(report) }
+    if !Decisions.Implies(*graph.environment.boolean, guard, coverage) {
+        return Semantic.Fail(graph, use, "source #foreign library is not declared for every admitted guard")
+    }
+    return Semantic.Healthy(graph, use)
+}
+
+// Only scalar and scalar/void-pointer boundary shapes are proved here. Record
+// layout, callback calling conventions, generics, strings and varargs need
+// their own checked boundary rules. They remain work, not rejected language.
+Boundary :: (graph: *Semantic.Graph, identity: s32, allow_void: bool) -> bool {
+    pointer: bool; visits: s64 = 0
+    while Types.Valid(*graph.types, identity) && visits <= graph.types.nodes.count {
+        node := graph.types.nodes[identity]
+        if node.kind == .Pointer {
+            pointer = true; identity = Types.Child(*graph.types, identity, 0); visits += 1; continue
+        }
+        if node.kind != .Builtin { return false }
+        builtin := cast(Types.Builtin)node.identity
+        if builtin == .Void { return allow_void || pointer }
+        return builtin == .Bool || builtin == .S8 || builtin == .U8 || builtin == .S16 || builtin == .U16 ||
+            builtin == .S32 || builtin == .U32 || builtin == .S64 || builtin == .U64 || builtin == .Isize ||
+            builtin == .Usize || builtin == .Float32 || builtin == .Float64
+    }
+    return false
+}
+
+SignatureBoundary :: (graph: *Semantic.Graph, identity: s32) -> bool {
+    if !Types.Valid(*graph.types, identity) { return false }
+    shape := graph.types.nodes[identity]
+    if shape.kind != .Procedure { return false }
+    for parameter: 0..shape.value - 1 {
+        if !Boundary(graph, Types.Child(*graph.types, identity, parameter), false) { return false }
+    }
+    results := Types.Child(*graph.types, identity, shape.value)
+    result_shape := graph.types.nodes[results]
+    if result_shape.count > 1 { return false }
+    return result_shape.count == 0 || Boundary(graph, Types.Child(*graph.types, results, 0), true)
+}
+
+Record :: (graph: *Semantic.Graph, report: *Report, evidence: Evidence, span: IR.ZirSourceSpan) -> bool {
+    for index: cast(s64)0..report.checked.count - 1 {
+        previous := *report.checked[index]
+        if previous.instance == evidence.instance && previous.function == evidence.function && previous.head == evidence.head &&
+            previous.library == evidence.library && previous.signature == evidence.signature && previous.must_use == evidence.must_use {
+            previous.guard = Decisions.Any(*graph.environment.boolean, previous.guard, evidence.guard)
+            return Semantic.Healthy(graph, span)
+        }
+    }
+    return VecPush(report.checked, evidence) || Semantic.Fail(graph, span, "cannot record checked source foreign contract")
+}
+
+#scope_export
+CheckProcedure :: (graph: *Semantic.Graph, report: *Report, instance: s32, function: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source foreign contract request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    source := Semantic.Source(graph, instance)
+    if function <= 0 || function > source.function_count { return Semantic.Fail(graph, empty, "source foreign procedure declaration is missing") }
+    node := source.functions[function - 1]
+    active := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+    if active == -2 { return Defer(report) }
+    if active < 0 { return false }
+    if active == 0 { return true }
+    if node.attributes < 0 {
+        if IR.CText(node.foreign_library) != "" { return Semantic.Fail(graph, node.syntax.span, "source foreign procedure attribute head is missing") }
+        return true
+    }
+    modifiers: Modifiers
+    if !ReadModifiers(graph, source, node.attributes, *modifiers, node.syntax.span) { return false }
+    library := IR.CText(node.foreign_library)
+    symbol := IR.CText(node.foreign_symbol)
+    if !modifiers.foreign && library == "" { return Defer(report) }
+    if !modifiers.foreign || !Names.IdentifierText(library, false) || symbol == "" ||
+        node.closed != 1 || node.signature_closed != 1 || node.syntax.is_extern != 1 || node.syntax.stmt_count != 0 {
+        return Semantic.Fail(graph, node.syntax.span, "source foreign procedure has an incomplete declaration contract")
+    }
+    if node.parent_function != 0 { return Defer(report) }
+    libraries: Vec(Library)
+    defer VecFree(libraries)
+    before := report.deferred
+    if !Libraries(graph, report, *libraries, instance, library, active, node.syntax.span) { return false }
+    if report.deferred != before { return true }
+    signatures: Semantic.Result
+    defer Semantic.DisposeResult(*signatures)
+    if !Semantic.BindSignature(graph, *signatures, instance, function, active) { return false }
+    if signatures.pending { return Defer(report) }
+    if !Semantic.RequireUnique(graph, *signatures, node.syntax.span) ||
+        !Semantic.RequireCoverage(graph, *signatures, active, node.syntax.span) { return false }
+    for target: libraries[:] {
+        host := target.target == "host_api"
+        go := target.target.count >= 3 && target.target[0:3] == "go:"
+        if host && symbol != IR.BufferText(node.syntax.name[:]) { return Semantic.Fail(graph, node.syntax.span, "source host foreign symbol cannot rename its declaration") }
+        if !go && !Names.IdentifierText(symbol, false) { return Semantic.Fail(graph, node.syntax.span, "source C or host foreign symbol is not an identifier") }
+        for signature: signatures.values[:] {
+            admitted := Decisions.All(*graph.environment.boolean, target.guard, signature.guard)
+            if admitted == 0 { continue }
+            if !modifiers.supported || modifiers.reads || host || go || !SignatureBoundary(graph, signature.target) {
+                if !Defer(report) { return false }
+                continue
+            }
+            if !Record(graph, report, Evidence.{instance, function, node.attributes, target.declaration, signature.target, admitted, modifiers.must_use}, node.syntax.span) { return false }
+        }
+    }
+    return Semantic.Healthy(graph, node.syntax.span)
+}
+
+CheckPending :: (graph: *Semantic.Graph, report: *Report) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null { return Semantic.Fail(graph, empty, "source foreign contract environment is missing") }
+    if !Semantic.Healthy(graph, empty) { return false }
+    index: s64 = 0
+    while index < graph.obligations.count {
+        obligation := graph.obligations[index]; index += 1
+        if obligation.kind != .Attribute || obligation.site.guard == 0 { continue }
+        instance := obligation.site.instance
+        if instance < 0 || cast(s64)instance >= graph.environment.modules.count { return Semantic.Fail(graph, obligation.span, "source foreign attribute owner is missing") }
+        source := Semantic.Source(graph, instance)
+        if obligation.index < 0 || obligation.index >= source.attribute_count { return Semantic.Fail(graph, obligation.span, "source foreign attribute head is missing") }
+        function := obligation.site.function
+        if function > 0 && function <= source.function_count && source.functions[function - 1].attributes == obligation.index {
+            if !CheckProcedure(graph, report, instance, function, obligation.site.guard) { return false }
+        } else { if !Defer(report) { return false } }
+    }
+    return Semantic.Healthy(graph, empty)
+}
+
+Covers :: (graph: *Semantic.Graph, report: *Report, instance: s32, function: s32, head: s32, guard: s32) -> bool {
+    if graph.environment == null || graph.failed || graph.environment.failed || graph.types.failed || graph.terms.failed ||
+        graph.environment.boolean.failed || guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count { return false }
+    checked: s32 = 0
+    for item: report.checked[:] {
+        if item.instance == instance && item.function == function && item.head == head {
+            checked = Decisions.Any(*graph.environment.boolean, checked, item.guard)
+        }
+    }
+    return Decisions.Implies(*graph.environment.boolean, guard, checked)
+}

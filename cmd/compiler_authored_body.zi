@@ -6,6 +6,7 @@ Terms :: #import "compiler_authored_value"
 Environment :: #import "compiler_authored_check"
 Decisions :: #import "compiler_authored_guard"
 Attributes :: #import "compiler_authored_attribute"
+ForeignContracts :: #import "compiler_authored_foreign"
 using Vectors :: #import "std/vec"
 
 // These reports retain a whole-body obligation: expression coverage and

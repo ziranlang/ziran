@@ -67,6 +67,8 @@
   positional field projections until their abstract type is resolved.
   Enum duplicate labels use member identity without claiming distinct backing
   values. C and Go preserve ordered comparisons when case values overlap.
+  Source constant terms fold defined 8-, 16-, 32- and 64-bit integer operations
+  with the native wrapping rules; runtime traps remain typed operations.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

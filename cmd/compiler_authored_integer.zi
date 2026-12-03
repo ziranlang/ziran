@@ -1,0 +1,83 @@
+// Loaded by compiler_authored_value. Fixed-width constants use unsigned
+// operations and explicit sign/magnitude conversion, independent of host width.
+#scope_module
+IntegerFormat :: struct { width: s32; signed: bool }
+
+FixedIntegerFormat :: (graph: *Graph, type: s32) -> IntegerFormat {
+    if !Types.Valid(graph.types, type) { return .{} }
+    shape := graph.types.nodes[type]
+    if shape.kind != .Builtin { return .{} }
+    builtin := cast(Types.Builtin)shape.identity
+    if builtin == .S8 || builtin == .U8 { return .{8, builtin == .S8} }
+    if builtin == .S16 || builtin == .U16 { return .{16, builtin == .S16} }
+    if builtin == .S32 || builtin == .U32 { return .{32, builtin == .S32} }
+    if builtin == .S64 || builtin == .U64 { return .{64, builtin == .S64} }
+    // Target-sized and 128-bit values require a different value domain.
+    return .{}
+}
+
+IntegerMask :: (width: s32) -> u64 {
+    return ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
+}
+
+IntegerBits :: (node: Node) -> u64 {
+    return ifx node.negative then cast(u64)0 - node.integer else node.integer
+}
+
+IntegerFromBits :: (graph: *Graph, type: s32, format: IntegerFormat, bits: u64) -> s32 {
+    mask := IntegerMask(format.width)
+    bits &= mask
+    negative := format.signed && bits > mask >> 1
+    magnitude := ifx negative then (cast(u64)0 - bits) & mask else bits
+    return Integer(graph, type, magnitude, negative)
+}
+
+// -2 leaves a typed operation, including operations that trap at runtime.
+// A compile-time execution must evaluate that operation before accepting it.
+FixedIntegerUnary :: (graph: *Graph, type: s32, operation: Operator, node: Node) -> s32 {
+    format := FixedIntegerFormat(graph, type)
+    if format.width == 0 { return -2 }
+    bits := IntegerBits(node)
+    if operation == .Cast { return IntegerFromBits(graph, type, format, bits) }
+    if operation == .Negate { return IntegerFromBits(graph, type, format, cast(u64)0 - bits) }
+    if operation == .Complement { return IntegerFromBits(graph, type, format, ~bits) }
+    return -2
+}
+
+FixedIntegerBinary :: (graph: *Graph, type: s32, operation: Operator, a: Node, b: Node) -> s32 {
+    format := FixedIntegerFormat(graph, type)
+    if format.width == 0 { return -2 }
+    mask := IntegerMask(format.width)
+    x := IntegerBits(a) & mask; y := IntegerBits(b) & mask
+    bits: u64
+    if operation == .Add { bits = x + y }
+    else if operation == .Subtract { bits = x - y }
+    else if operation == .Multiply { bits = x * y }
+    else if operation == .BitAnd { bits = x & y }
+    else if operation == .BitOr { bits = x | y }
+    else if operation == .BitXor { bits = x ^ y }
+    else if operation == .Divide || operation == .Remainder {
+        if y == 0 { return -2 }
+        a_negative := format.signed && x > mask >> 1
+        b_negative := format.signed && y > mask >> 1
+        a_magnitude := ifx a_negative then (cast(u64)0 - x) & mask else x
+        b_magnitude := ifx b_negative then (cast(u64)0 - y) & mask else y
+        // Magnitudes avoid signed MIN/-1 overflow at every supported width.
+        magnitude := ifx operation == .Divide then a_magnitude / b_magnitude else a_magnitude % b_magnitude
+        negative := ifx operation == .Divide then a_negative != b_negative else a_negative
+        bits = ifx negative then cast(u64)0 - magnitude else magnitude
+    } else if operation == .ShiftLeft || operation == .ShiftRight {
+        if b.negative || b.integer >= cast(u64)format.width {
+            return -2
+        }
+        shift := b.integer
+        if operation == .ShiftLeft { bits = x << shift }
+        else {
+            bits = x >> shift
+            if format.signed && x > mask >> 1 { bits |= mask ^ (mask >> shift) }
+        }
+    } else { return -2 }
+    return IntegerFromBits(graph, type, format, bits)
+}
+
+#scope_export

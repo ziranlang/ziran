@@ -153,8 +153,7 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
         if node.kind == .Integer && Integral(graph, type) {
             output.term = Terms.Integer(*graph.terms, type, node.integer, node.negative)
         } else {
-            child: [1]s32 = .{value.term}
-            output.term = Terms.Add(*graph.terms, .Unary, type, child[:], .Cast)
+            output.term = Terms.Unary(*graph.terms, type, .Cast, value.term)
         }
     }
     return Healthy(graph, span)

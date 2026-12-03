@@ -210,26 +210,8 @@ BodyFor :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
     first: Result
     defer DisposeResult(*first)
     if metadata.loop_kind == 1 {
-        last: Result
-        defer DisposeResult(*last)
-        if !Visit(graph, *first, site, metadata.loop_first) || !Visit(graph, *last, site, metadata.loop_last) { return false }
-        if first.pending || last.pending { report.pending = true; return true }
-        for left: first.values[:] {
-            if left.category != .Value || !Integral(graph, left.type) && !Abstract(graph, left.type) {
-                return Fail(graph, span, "source range bound requires an integer")
-            }
-            for right: last.values[:] {
-                guard := Decisions.All(*graph.environment.boolean, left.guard, right.guard)
-                if guard == 0 { continue }
-                common := left.type
-                if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral || Widens(graph, common, right.type) { common = right.type }
-                converted: Bound
-                next := site; next.guard = guard
-                if right.category != .Value || !Integral(graph, right.type) && !Abstract(graph, right.type) ||
-                    !Coerce(graph, *converted, next, left, common, span, metadata.loop_first) ||
-                    !Coerce(graph, *converted, next, right, common, span, metadata.loop_last) { return Fail(graph, span, "source range bounds have incompatible integer types") }
-            }
-        }
+        if !RangeValues(graph, *first, site, metadata, span) { return false }
+        if first.pending { report.pending = true; return true }
     } else if metadata.loop_kind == 2 {
         if !Visit(graph, *first, site, metadata.loop_collection) { return false }
         if first.pending { report.pending = true; return true }

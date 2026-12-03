@@ -1,0 +1,202 @@
+// Loaded by compiler_authored_expression. Candidate scoring never diagnoses
+// a rejected conversion or changes the captured/native source graph.
+#scope_export
+CallParameter :: (graph: *Graph, source: *IR.ZirAuthoredSource, declaration: s32,
+    name: string, used: []s32, position: *s32, span: IR.ZirSourceSpan) -> s32 {
+    if name == "" {
+        while position.* < used.count && used[position.*] != 0 { position.* += 1 }
+        parameter := position.*; position.* += 1
+        return ifx parameter < used.count then parameter else -1
+    }
+    if source == null { return -1 }
+    at := declaration; ordinal: s32 = 0
+    while at >= 0 {
+        if at >= source.parameter_count || ordinal >= source.parameter_count {
+            unused Fail(graph, span, "cyclic source call parameter list"); return -2
+        }
+        if IR.CText(source.parameters[at].name) == name { return ordinal }
+        at = source.parameters[at].next; ordinal += 1
+    }
+    return -1
+}
+
+ResolveCallCandidates :: (graph: *Graph, result: *Result, site: Site,
+    node: IR.ZirExpr, overloads: bool) -> bool {
+    syntax := Expressions(graph, site)
+    if node.left >= 0 {
+        target := syntax.exprs[node.left]
+        if target.kind == .IDENT {
+            return ResolveQualified(graph, result, site, IR.CText(target.name), target.span, overloads)
+        }
+        if target.kind == .MEMBER || target.kind == .POINTER_MEMBER {
+            owners: Result
+            defer DisposeResult(*owners)
+            if !Visit(graph, *owners, site, target.left) { return false }
+            if owners.pending { result.pending = true; return true }
+            return MemberValues(graph, result, site, *owners, IR.CText(target.name), target.span, overloads)
+        }
+        return Visit(graph, result, site, node.left)
+    }
+    if node.is_this != 0 { return ProcedureValue(graph, result, site, site.function, node.span) }
+    return ResolveQualified(graph, result, site, IR.CText(node.name), node.span, overloads)
+}
+
+// Native overload sets are declared by overlapping procedures within a
+// module. A single ordinary local procedure still shadows open imports.
+CallOverloadSet :: (graph: *Graph, result: *Result, candidates: *Result,
+    site: Site, node: IR.ZirExpr) -> bool {
+    for left: candidates.values[:] {
+        if left.category != .Procedure || left.symbol < 0 { continue }
+        a := graph.environment.symbols[left.symbol]
+        guard: s32 = 0
+        for right: candidates.values[:] {
+            if right.category != .Procedure || right.target == left.target || right.symbol < 0 { continue }
+            b := graph.environment.symbols[right.symbol]
+            if a.instance == b.instance && a.name == b.name {
+                guard = Decisions.Any(*graph.environment.boolean, guard,
+                    Decisions.All(*graph.environment.boolean, left.guard, right.guard))
+            }
+        }
+        value := left; value.guard = guard
+        if !Put(graph, result, value, node.span) { return false }
+    }
+    normal := site
+    normal.guard = Decisions.All(*graph.environment.boolean, site.guard,
+        Decisions.Not(*graph.environment.boolean, Coverage(graph, result)))
+    if normal.guard != 0 && !ResolveCallCandidates(graph, result, normal, node, false) { return false }
+    return Healthy(graph, node.span)
+}
+
+OverloadFit :: (graph: *Graph, wanted: s32, value: Bound) -> s32 {
+    if wanted == value.type { return 0 }
+    if Abstract(graph, wanted) || Abstract(graph, value.type) { return 400 }
+    found := Builtin(graph, value.type); target := Builtin(graph, wanted)
+    if found == cast(s32)Types.Builtin.IntegerLiteral && Integral(graph, wanted) {
+        return ifx target == cast(s32)Types.Builtin.S64 then 100 else 200
+    }
+    if (found == cast(s32)Types.Builtin.IntegerLiteral || found == cast(s32)Types.Builtin.RealLiteral) &&
+        (target == cast(s32)Types.Builtin.Float32 || target == cast(s32)Types.Builtin.Float64) {
+        return ifx found == cast(s32)Types.Builtin.RealLiteral && target == cast(s32)Types.Builtin.Float64 then 100 else 200
+    }
+    if Widens(graph, value.type, wanted) {
+        a := IntegerWidth(found); b := IntegerWidth(target)
+        if found == cast(s32)Types.Builtin.Float32 { a = 32; b = 64 }
+        return 200 + b - a
+    }
+    shape := graph.types.nodes[wanted]
+    if found == cast(s32)Types.Builtin.Null && (shape.kind == .Pointer || shape.kind == .Procedure) ||
+        found == cast(s32)Types.Builtin.Zero { return 400 }
+    if value.category == .Procedure {
+        signature: s32; scoped: bool
+        empty: IR.ZirSourceSpan
+        if !CallableSignature(graph, wanted, *signature, *scoped, empty) { return -1 }
+        if signature >= 0 && (signature == value.type || Abstract(graph, signature)) { return 400 }
+    }
+    return -1
+}
+
+OverloadScore :: struct { candidate: s64; guard: s32; cost: s64 }
+ScoreOverload :: (graph: *Graph, scores: *Vec(OverloadScore), candidate: s64,
+    callee: Bound, site: Site, node: IR.ZirExpr, pending: *bool) -> bool {
+    if callee.category != .Procedure || callee.target < 0 || cast(s64)callee.target >= graph.procedures.count ||
+        !Types.Valid(*graph.types, callee.type) || graph.types.nodes[callee.type].kind != .Procedure { return true }
+    signature := graph.types.nodes[callee.type]
+    identity := graph.procedures[callee.target]
+    source := Source(graph, identity.instance)
+    declaration := source.functions[identity.function - 1].parameters
+    used: Vec(s32)
+    states: Vec(OverloadScore)
+    defer VecFree(used); defer VecFree(states)
+    if !VecResize(used, cast(s64)signature.value) || !VecPush(states, OverloadScore.{candidate, callee.guard, 0}) {
+        return Fail(graph, node.span, "cannot record source overload scores")
+    }
+    syntax := Expressions(graph, site)
+    argument := node.first_child; position: s32 = 0; visits: s32 = 0
+    while argument >= 0 {
+        if argument >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source call argument list") }
+        expression := syntax.exprs[argument]
+        parameter := CallParameter(graph, source, declaration, IR.CText(expression.argument_name), used[:], *position, expression.span)
+        if parameter == -2 { return false }
+        if parameter < 0 || parameter >= signature.value || used[parameter] != 0 { return true }
+        used[parameter] = 1
+        wanted := Types.Child(*graph.types, callee.type, parameter)
+        contextual := expression.kind == .COMPOUND && expression.authored_type < 0 ||
+            expression.kind == .IDENT && IR.CText(expression.name).count > 1 && IR.CText(expression.name)[0] == #char "."
+        if contextual {
+            // The selected signature supplies its type; tied contextual
+            // candidates remain ambiguous rather than speculatively checked.
+            for at: 0..states.count - 1 { states[at].cost += 400 }
+        } else {
+            values: Result
+            defer DisposeResult(*values)
+            active := site; active.guard = callee.guard
+            if !Visit(graph, *values, active, argument) { return false }
+            if values.pending { pending.* = true; return true }
+            if !RequireUnique(graph, *values, expression.span) { return false }
+            next: Vec(OverloadScore)
+            defer VecFree(next)
+            for state: states[:] {
+                for value: values.values[:] {
+                    guard := Decisions.All(*graph.environment.boolean, state.guard, value.guard)
+                    if guard == 0 { continue }
+                    fit := OverloadFit(graph, wanted, value)
+                    if graph.failed { return false }
+                    if fit < 0 { continue }
+                    merged := false
+                    for at: 0..next.count - 1 {
+                        if next[at].cost == state.cost + fit {
+                            next[at].guard = Decisions.Any(*graph.environment.boolean, next[at].guard, guard)
+                            merged = true; break
+                        }
+                    }
+                    if !merged && !VecPush(next, OverloadScore.{candidate, guard, state.cost + fit}) {
+                        return Fail(graph, node.span, "cannot retain source overload alternatives")
+                    }
+                }
+            }
+            VecSwap(states, next)
+        }
+        argument = expression.next_sibling; visits += 1
+    }
+    at := declaration
+    for parameter: 0..signature.value - 1 {
+        if at < 0 || at >= source.parameter_count { return Fail(graph, node.span, "source call parameter identity is missing") }
+        if used[parameter] == 0 && source.parameters[at].default_root < 0 { return true }
+        at = source.parameters[at].next
+    }
+    for state: states[:] {
+        if !VecPush(scores.*, state) { return Fail(graph, node.span, "cannot retain source overload score") }
+    }
+    return Healthy(graph, node.span)
+}
+
+SelectOverloads :: (graph: *Graph, selected: *Result, callees: *Result,
+    site: Site, node: IR.ZirExpr) -> bool {
+    overlap := false
+    for a: 0..callees.values.count - 1 {
+        for b: a + 1..callees.values.count - 1 {
+            if !Decisions.Disjoint(*graph.environment.boolean, callees.values[a].guard, callees.values[b].guard) { overlap = true }
+        }
+    }
+    if !overlap { return Merge(graph, selected, callees, node.span) }
+    scores: Vec(OverloadScore)
+    defer VecFree(scores)
+    for callee, ordinal: callees.values[:] {
+        if callee.category != .Procedure { return Fail(graph, node.span, "source call has ambiguous procedure and value declarations") }
+        if !ScoreOverload(graph, *scores, ordinal, callee, site, node, *selected.pending) { return false }
+        if selected.pending { return true }
+    }
+    for score: scores[:] {
+        guard := score.guard
+        for other: scores[:] {
+            if other.candidate != score.candidate && other.cost < score.cost {
+                guard = Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, other.guard))
+            }
+        }
+        callee := callees.values[score.candidate]; callee.guard = guard
+        if !Put(graph, selected, callee, node.span) { return false }
+    }
+    if !RequireUnique(graph, selected, node.span) { return false }
+    return Decisions.Implies(*graph.environment.boolean, site.guard, Coverage(graph, selected)) ||
+        Fail(graph, node.span, "no source overload accepts these arguments under part of the call guard")
+}

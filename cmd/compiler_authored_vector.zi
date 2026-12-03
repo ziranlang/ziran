@@ -14,13 +14,14 @@ VectorElement :: (graph: *Graph, type: s32) -> s32 {
 VectorPrimitive :: (name: string) -> bool {
     return name == "VecFree" || name == "VecClear" || name == "VecPush" ||
         name == "VecReserve" || name == "VecResize" || name == "VecResizeBounded" ||
-        name == "VecSwap" || name == "VecSlice" || name == "BuilderAppend"
+        name == "VecSwap" || name == "VecSlice" || name == "BuilderAppend" || name == "BuilderFinish"
 }
 
-VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
+VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32, expected: s32 = -1) -> bool {
     name := IR.CText(node.name)
     slice := name == "VecSlice"
     append := name == "BuilderAppend"
+    finish := name == "BuilderFinish"
     push := name == "VecPush"
     capacity := name == "VecReserve" || name == "VecResize" || name == "VecResizeBounded"
     swap := name == "VecSwap"
@@ -127,6 +128,20 @@ VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
                 if value.category != .Value || !Coerce(graph, *converted, next, value, string_type, node.span, index) { return Fail(graph, node.span, "BuilderAppend requires string text") }
             }
             type = Types.Scalar(*graph.types, .Bool)
+        }
+        if finish {
+            if element != Types.Scalar(*graph.types, .U8) { return Fail(graph, node.span, "BuilderFinish requires standard Vec(u8) storage") }
+            type = Types.Scalar(*graph.types, .String)
+            if Types.Valid(*graph.types, expected) && graph.types.nodes[expected].kind == .Nominal {
+                owned: Result
+                defer DisposeResult(*owned)
+                if !OwnedTextArgument(graph, *owned, next, expected, node.span) { return false }
+                if owned.pending { result.pending = true; continue }
+                if owned.values.count != 0 {
+                    if !RequireCoverage(graph, *owned, next.guard, node.span) { return false }
+                    type = expected
+                }
+            }
         }
         // Typed access does not discharge the live-view and drop rules.
         kind := ifx slice then ObligationKind.Borrow else ObligationKind.Mutation

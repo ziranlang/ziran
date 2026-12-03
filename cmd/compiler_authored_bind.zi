@@ -332,7 +332,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
     if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
     if query.pending { result.pending = true; return true }
     for candidate: query.candidates[:] {
-        if !BindSymbol(graph, result, candidate.symbol, candidate.guard) { return false }
+        if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads) { return false }
     }
     if result.pending { return true }
     remaining := Decisions.All(*graph.environment.boolean, site.guard,
@@ -354,7 +354,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
         Decisions.Not(*graph.environment.boolean, Coverage(graph, result)))
     if remaining != 0 {
         namespace_site := site; namespace_site.guard = remaining
-        if !UsingMembers(graph, result, namespace_site, name, span) { return false }
+        if !UsingMembers(graph, result, namespace_site, name, span, overloads) { return false }
     }
     return Healthy(graph, span)
 }
@@ -374,7 +374,7 @@ ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, s
         if begin == end { return Fail(graph, span, "source qualified name has an empty member") }
         next: Result
         defer DisposeResult(*next)
-        if !MemberValues(graph, *next, site, *current, name[begin:end], span) { DisposeResult(*next); return false }
+        if !MemberValues(graph, *next, site, *current, name[begin:end], span, overloads) { DisposeResult(*next); return false }
         current.pending = next.pending
         VecSwap(current.values, next.values)
         if current.pending { result.pending = true; return true }
@@ -383,7 +383,7 @@ ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, s
     return true
 }
 
-BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32) -> bool {
+BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_body: bool = false) -> bool {
     symbol := graph.environment.symbols[identity]
     source := Source(graph, symbol.instance)
     if !Enter(graph, Work.{.Symbol, symbol.instance, symbol.parent_function, 0, identity, guard}, symbol.span) { return false }
@@ -401,7 +401,7 @@ BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32) -> boo
             procedure := ProcedureIdentityFor(graph, symbol.instance, symbol.index + 1, symbol.span)
             body_site := Site.{instance = symbol.instance, function = symbol.index + 1,
                 owner = symbol.index + 1, statement = -1, depth = -1, guard = type.guard}
-            if procedure < 0 || !Oblige(graph, .Body, body_site, procedure, symbol.span) { return false }
+            if procedure < 0 || !defer_body && !Oblige(graph, .Body, body_site, procedure, symbol.span) { return false }
             empty: []s32
             term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = procedure)
             if !Put(graph, result, Bound.{guard = type.guard, type = type.target, term = term,

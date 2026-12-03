@@ -113,7 +113,7 @@ UsingSamePath :: (graph: *Graph, instance: s32, left: s32, right: s32, guard: s3
 }
 UsingOwner :: struct { type: s32; term: s32; symbol: s32; root: s32; category: Category; guard: s32 }
 UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
-    span: IR.ZirSourceSpan) -> bool {
+    span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
     source := Source(graph, site.instance)
     seen: Vec(UsingOwner)
     defer VecFree(seen)
@@ -149,7 +149,7 @@ UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
             } else {
                 one: Result
                 defer DisposeResult(*one)
-                if !Put(graph, *one, owner, declaration.span) || !MemberValues(graph, *members, active, *one, name, span) { return false }
+                if !Put(graph, *one, owner, declaration.span) || !MemberValues(graph, *members, active, *one, name, span, overloads) { return false }
             }
             if members.pending { result.pending = true; return true }
             covered := Coverage(graph, *members)

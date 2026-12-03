@@ -76,7 +76,8 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
                 return Fail(graph, span, "source integer literal does not fit its required type")
             }
         }
-    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.RealLiteral &&
+    } else if (Builtin(graph, value.type) == cast(s32)Types.Builtin.RealLiteral ||
+        Builtin(graph, value.type) == cast(s32)Types.Builtin.IntegerLiteral) &&
         (Builtin(graph, type) == cast(s32)Types.Builtin.Float32 || Builtin(graph, type) == cast(s32)Types.Builtin.Float64) {
         // The cast term owns the requested precision; it is not reparsed text.
     } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Null &&
@@ -230,25 +231,54 @@ CollectionElement :: (graph: *Graph, site: Site, value: Bound, pointer: bool,
     return element
 }
 
+// A range cursor uses the common type of both bounds. Bind it from the
+// header scope, before introducing the loop's own lexical names.
+RangeValues :: (graph: *Graph, result: *Result, site: Site,
+    loop: IR.ZirAuthoredStatement, span: IR.ZirSourceSpan) -> bool {
+    first: Result; last: Result
+    defer DisposeResult(*first); defer DisposeResult(*last)
+    if !Visit(graph, *first, site, loop.loop_first) || !Visit(graph, *last, site, loop.loop_last) { return false }
+    if first.pending || last.pending { result.pending = true; return true }
+    for left: first.values[:] {
+        for right: last.values[:] {
+            guard := Decisions.All(*graph.environment.boolean, left.guard, right.guard)
+            if guard == 0 { continue }
+            if left.category != .Value || right.category != .Value ||
+                !Integral(graph, left.type) && !Abstract(graph, left.type) ||
+                !Integral(graph, right.type) && !Abstract(graph, right.type) {
+                return Fail(graph, span, "source range bounds require integers")
+            }
+            common := left.type
+            if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral || Widens(graph, common, right.type) { common = right.type }
+            if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral ||
+                Source(graph, site.instance).functions[site.function - 1].syntax.stmts[site.statement].is_parallel != 0 {
+                common = Types.Scalar(*graph.types, .S64)
+            }
+            next := site; next.guard = guard
+            converted: Bound
+            a := left; b := right; a.guard = guard; b.guard = guard
+            if !Coerce(graph, *converted, next, a, common, span, loop.loop_first) ||
+                !Coerce(graph, *converted, next, b, common, span, loop.loop_last) { return false }
+            if Abstract(graph, common) && !Constrain(graph, .Integral, next, common, -1, loop.loop_first, span) { return false }
+            if !Value(graph, result, guard, common, -1, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}
+
 BindLoop :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
     binding := graph.environment.symbols[symbol]
     loop := Source(graph, site.instance).functions[site.function - 1].statements[binding.statement]
     if binding.kind == .LoopIndex { return Value(graph, result, site.guard, Types.Scalar(*graph.types, .S64), -1, binding.span) }
+    header := site; header.statement = binding.statement; header.depth = loop.lexical_depth
+    if loop.loop_kind == 1 { return RangeValues(graph, result, header, loop, binding.span) }
     values: Result
     defer DisposeResult(*values)
-    root := ifx loop.loop_kind == 1 then loop.loop_first else loop.loop_collection
-    if !Visit(graph, *values, site, root) { return false }
+    if !Visit(graph, *values, header, loop.loop_collection) { return false }
     if values.pending { result.pending = true; return true }
     for value: values.values[:] {
-        type := value.type
-        if loop.loop_kind == 1 {
-            if type == Types.Scalar(*graph.types, .IntegerLiteral) { type = Types.Scalar(*graph.types, .S64) }
-            if !Integral(graph, type) { return Fail(graph, binding.span, "source range loop requires integer bounds") }
-        } else {
-            type = CollectionElement(graph, site, value, loop.loop_pointer != 0, root, binding.span)
-            if type < 0 { return false }
-        }
-        if !Value(graph, result, value.guard, type, -1, binding.span) { return false }
+        type := CollectionElement(graph, header, value, loop.loop_pointer != 0, loop.loop_collection, binding.span)
+        if type < 0 || !Value(graph, result, value.guard, type, -1, binding.span) { return false }
     }
     return Healthy(graph, binding.span)
 }
@@ -282,14 +312,14 @@ BindApplication :: (graph: *Graph, result: *Result, site: Site, index: s32) -> b
     return Healthy(graph, node.span)
 }
 
-MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, name: string, span: IR.ZirSourceSpan) -> bool {
+MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, name: string, span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
     for owner: owners.values[:] {
         if owner.category == .Module {
             query: Environment.NameQuery
             defer Environment.DisposeQuery(*query)
-            if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span, exported_only = true) { return false }
+            if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span, exported_only = true, overloads = overloads) { return false }
             if query.pending { result.pending = true; continue }
-            for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard) { return false } }
+            for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads) { return false } }
             continue
         }
         type := ifx owner.category == .Type then owner.target else owner.type
@@ -552,7 +582,7 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
     }
     if node.kind == .UNARY { return UnaryExpression(graph, result, site, node, index) }
     if node.kind == .CONDITIONAL { return ConditionalExpression(graph, result, site, node, index, expected) }
-    if node.kind == .CALL { return CallExpression(graph, result, site, node, index) }
+    if node.kind == .CALL { return CallExpression(graph, result, site, node, index, expected) }
     if node.kind == .CAST || node.kind == .SIZE_OF || node.kind == .TYPE_INFO { return TypedExpression(graph, result, site, node, index) }
     if node.kind == .INDEX || node.kind == .SLICE { return IndexExpression(graph, result, site, node, index) }
     if node.kind == .COMPOUND { return CompoundExpression(graph, result, site, node, index, expected) }

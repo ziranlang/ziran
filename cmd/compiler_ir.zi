@@ -787,6 +787,7 @@ ZirProgram :: struct {
     module_count: s32
     module_cap: s32
     checks: s32  // the build's --checks; a build option, never serialized
+    checked_cache_seed: [65]u8  // source and load inputs; never serialized
 }
 
 // An owned load result retains its context and the canonical path and root

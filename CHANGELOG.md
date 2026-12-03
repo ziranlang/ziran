@@ -106,8 +106,7 @@
   casts compare against zero, preserving signed-zero and NaN behavior.
   Private checked-module snapshots retain derived global bindings, moves and
   owned text results for C and Go emission after restoring the module graph.
-  Public `.zir` interchange and parser-cache records keep their existing format;
-  checked-module cache reuse remains open work.
+  Public `.zir` interchange and parser-cache records keep their existing format.
   Referenced source-body reports record validated procedure-type qualifier
   evidence in its exact lexical context, retaining layout, capture and effect
   obligations. Known Boolean and integer casts remain concrete in source
@@ -124,12 +123,19 @@
   Integer range checks follow each available constant choice without selecting
   a configuration. Nonnegative literal bitwise operations fold exactly;
   symbolic values and native-width limits retain their constraints.
+- The checked-module cache reuses ordinary checked bodies across builds,
+  invalidates consumers when imported interfaces change, and preserves eligible
+  consumers after dependency body edits. Current imports, specializations and
+  global checks remain part of every build. `ZIRAN_CHECKED_CACHE=0` disables
+  body reuse separately from the parse cache.
 - The local check table no longer counts an unused empty entry as a test.
 - C conversion keeps integral literal casts, generated scalar loop steps,
   named range transfers and generated case chains stable on a second conversion.
   Standalone generated executables omit unreferenced private functions. The loop
   and condition examples require identical recovered source, checked IR and
-  optimized LIR on both passes.
+  optimized LIR on both passes. Generated string length and byte accesses and
+  single-use slice copies retain that same fixed point for the array, prime
+  and text examples, with native integer casts and live aliases preserved.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

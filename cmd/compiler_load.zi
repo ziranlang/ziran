@@ -59,9 +59,12 @@ SourceOverlayRead :: (path: *u8, count: *usize) -> *u8 #foreign compiler "Source
 CompilerTargetFacts :: () -> IR.ZirTargetFacts #foreign compiler "CompilerTargetFacts";
 atexit :: (handler: CacheExitHandler) -> s32 #foreign libc "atexit";
 ferror :: (stream: *void) -> s32 #foreign libc "ferror";
+rewind :: (stream: *void) #foreign libc "rewind";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
 fread :: (output: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fread";
+fwrite :: (input: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fwrite";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
+DocumentDigest :: (bytes: *void, count: usize, hex: *u8) #foreign compiler "DocumentDigest";
 DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
 DocumentFind :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentFind";
 DocumentMarkRewritten :: (path: *u8) #foreign compiler "DocumentMarkRewritten";
@@ -2133,7 +2136,8 @@ CachePending :: struct {
     key: CacheHex
     tmp: CachePath
     digest: CacheHex
-    meta: *u8  // sidecar body; freed when the entry commits or is discarded
+    meta: *u8  // parse sidecar body; freed when the entry commits or is discarded
+    checked: bool
 }
 cache_hex_digits: CacheDigits = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 frontend_cache_state: s32;
@@ -2150,7 +2154,7 @@ FrontendCacheHour :: 3600;
 FrontendCacheHours :: 168;
 FrontendCacheSweepInterval :: 900;
 FrontendCacheDefaultBytes :: 8589934592;
-FrontendCacheName :: struct { items: [70]u8 }
+FrontendCacheName :: struct { items: [71]u8 }
 
 #scope_export
 #program_export "FrontendCacheDiagnostic"
@@ -2177,9 +2181,13 @@ cache_hash_text :: (hash: *CacheHash, text: *u8) {
 
 
 cache_hash_file :: (hash: *CacheHash, path: *u8) -> s32 {
-    file: *void = CompilerFopen(path, ParserCString("rb"))
+    file := CompilerFopen(path, ParserCString("rb"))
     if file == null { return 0 }
     defer CompilerFclose(file)
+    return cache_hash_stream(hash, file)
+}
+
+cache_hash_stream :: (hash: *CacheHash, file: *void) -> s32 {
     buffer: *u8 = cast(*u8)CompilerMalloc(cast(usize)(65536))
     if buffer == null { return 0 }
     defer CompilerFree(cast(*void)buffer)
@@ -2286,6 +2294,8 @@ frontend_cache_entry_kind :: (name: *u8) -> s32 {
     if strcmp(suffix, ParserCString(".zfc")) == 0 { return 1 }
     if strcmp(suffix, ParserCString(".meta")) == 0 { return 2 }
     if strcmp(suffix, ParserCString(".exe")) == 0 { return 3 }
+    if strcmp(suffix, ParserCString(".zcc")) == 0 { return 4 }
+    if strcmp(suffix, ParserCString(".cmeta")) == 0 { return 5 }
     return 0
 }
 
@@ -2298,14 +2308,14 @@ frontend_cache_entry_age :: (directory: *void, name: *u8, now: s64, bytes: *u64,
     modified: s64 = 0
     if CompilerDirectoryFileUsage(directory, name, *accessed, *modified, bytes) == 0 { return -1 }
     last_used: s64 = ifx accessed > modified then accessed else modified
-    extension := ifx kind == 1 then ParserCString(".meta") else ParserCString(".zfc")
+    extension := ifx kind == 1 then ParserCString(".meta") else ifx kind == 4 then ParserCString(".cmeta") else ifx kind == 5 then ParserCString(".zcc") else ParserCString(".zfc")
     unused memcpy(cast(*void)paired, cast(*void)name, cast(usize)64)
-    copy_text(cast(*u8)(cast(usize)paired + cast(usize)64), cast(usize)6, extension)
+    copy_text(cast(*u8)(cast(usize)paired + cast(usize)64), cast(usize)7, extension)
     other_bytes: u64 = 0
     if kind == 3 {
         paired[0] = 0
     } else if CompilerDirectoryFileUsage(directory, paired, *accessed, *modified, *other_bytes) != 0 {
-        if kind == 2 { return -1 }
+        if kind == 2 || kind == 5 { return -1 }
         if accessed > last_used { last_used = accessed }
         if modified > last_used { last_used = modified }
         <<bytes += other_bytes
@@ -2948,6 +2958,15 @@ frontend_cache_discard :: () {
 // Publish at exit. The entry renames before its meta: a process that dies
 // in between leaves a new entry beside the old meta, whose digest no
 // longer matches, so the pair reads as a miss.
+checked_cache_write_meta :: (path: *CachePath, entry: *CachePending) -> s32 {
+    file := CompilerFopen(*path.items[0], ParserCString("wb"))
+    if file == null { return 0 }
+    written := fprintf(file, ParserCString("ziran-checked-module-cache 2\n%s\n%s\n"),
+        *entry.key.items[0], *entry.digest.items[0])
+    closed := CompilerFclose(file)
+    return cast(s32)(written > 0 && closed == 0)
+}
+
 frontend_cache_commit :: () {
     if frontend_cache_diagnostics != 0 {
         frontend_cache_discard()
@@ -2959,14 +2978,18 @@ frontend_cache_commit :: () {
         meta: CachePath
         meta_tmp: CachePath
         suffix: CacheSuffix
-        snprintf(cast(*u8)(*((suffix).items)), cast(usize)size_of(CacheSuffix), ParserCString(".%d.meta.tmp"), getpid())
-        if (cache_entry_path(*zir, *(entry).key, ParserCString(".zfc")) == 0) || (cache_entry_path(*meta, *(entry).key, ParserCString(".meta")) == 0) || (cache_entry_path(*meta_tmp, *(entry).key, cast(*u8)(*((suffix).items))) == 0) {
+        payload_extension := ifx entry.checked then ParserCString(".zcc") else ParserCString(".zfc")
+        meta_extension := ifx entry.checked then ParserCString(".cmeta") else ParserCString(".meta")
+        snprintf(*suffix.items[0], size_of(CacheSuffix), ParserCString(".%d%s.tmp"), getpid(), meta_extension)
+        if cache_entry_path(*zir, *entry.key, payload_extension) == 0 ||
+            cache_entry_path(*meta, *entry.key, meta_extension) == 0 || cache_entry_path(*meta_tmp, *entry.key, *suffix.items[0]) == 0 {
             unused remove(cast(*u8)(*(((entry).tmp).items)))
             CompilerFree(cast(*void)(entry).meta)
             (entry).meta = null
             continue
         }
-        if cache_write_meta(*meta_tmp, *(entry).digest, (entry).meta) == 0 {
+        written := ifx entry.checked then checked_cache_write_meta(*meta_tmp, entry) else cache_write_meta(*meta_tmp, *entry.digest, entry.meta)
+        if written == 0 {
             unused remove(cast(*u8)(*(((entry).tmp).items)))
             unused remove(cast(*u8)(*(((meta_tmp).items))))
             CompilerFree(cast(*void)(entry).meta)
@@ -2995,9 +3018,9 @@ frontend_cache_commit :: () {
 // its file and sidecar exist, so a discard never touches a half-made
 // entry. A repeated key (a long-lived editor session) replaces its
 // earlier entry so the pending list stays bounded.
-frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram) {
-    body: *u8 = frontend_cache_sidecar(program)
-    if body == null { return }
+frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram, checked: bool = false, requests: *u8 = null, request_bytes: s32 = 0) {
+    body := ifx checked then cast(*u8)null else frontend_cache_sidecar(program)
+    if !checked && body == null { return }
     suffix: CacheSuffix
     snprintf(cast(*u8)(*((suffix).items)), cast(usize)size_of(CacheSuffix), ParserCString(".%d.tmp"), getpid())
     tmp: CachePath
@@ -3010,7 +3033,15 @@ frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram) {
         CompilerFree(cast(*void)body)
         return
     }
-    written: s32 = Serial.ProgramWriteQuiet(program, file)
+    written: s32 = 0
+    if checked {
+        if fwrite(cast(*void)*request_bytes, size_of(s32), 1, file) == 1 &&
+            (request_bytes == 0 || fwrite(cast(*void)requests, 1, cast(usize)request_bytes, file) == cast(usize)request_bytes) {
+            written = Serial.ProgramWriteCheckedQuiet(program, file)
+        }
+    } else {
+        written = Serial.ProgramWriteQuiet(program, file)
+    }
     closed: s32 = CompilerFclose(file)
     if (written == 0) || (closed != 0) {
         unused remove(cast(*u8)(*(((tmp).items))))
@@ -3053,6 +3084,7 @@ frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram) {
     (entry).key = (key)[0]
     (entry).tmp = tmp
     (entry).meta = body
+    entry.checked = checked
     if frontend_cache_exit_registered == 0 {
         if atexit(frontend_cache_commit) != 0 {
             frontend_cache_discard()
@@ -3061,9 +3093,78 @@ frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram) {
         }
         frontend_cache_exit_registered = 1
     }
-    ProfileCount(ParserCString("frontend_cache_store"))
+    ProfileCount(ifx checked then ParserCString("checked_cache_store") else ParserCString("frontend_cache_store"))
 }
 
+
+#scope_export
+#program_export "CheckedCacheWrite"
+CheckedCacheWrite :: (key: *u8, program: *IR.ZirProgram, requests: *u8, request_bytes: s32) {
+    if frontend_cache_diagnostics != 0 || !checked_cache_enabled() { return }
+    frontend_cache_store(cast(*CacheHex)key, program, true, requests, request_bytes)
+}
+
+// Read and verify the payload on one descriptor so replacement by another
+// compiler cannot change the bytes between verification and decoding.
+#scope_export
+#program_export "CheckedCacheRead"
+CheckedCacheRead :: (key: *u8, requests: **u8, request_bytes: *s32) -> *IR.ZirProgram {
+    if !checked_cache_enabled() { return null }
+    payload: CachePath
+    manifest: CachePath
+    if cache_entry_path(*payload, cast(*CacheHex)key, ParserCString(".zcc")) == 0 ||
+        cache_entry_path(*manifest, cast(*CacheHex)key, ParserCString(".cmeta")) == 0 { return null }
+    prefix := "ziran-checked-module-cache 2\n"
+    text := cache_read_text(*manifest.items[0], cast(usize)prefix.count + 130)
+    if text == null { return null }
+    defer CompilerFree(cast(*void)text)
+    record := IR.CText(text)
+    if record.count != prefix.count + 130 || record[:prefix.count] != prefix ||
+        record[prefix.count:prefix.count + 64] != IR.CText(key) || record[prefix.count + 64] != 10 ||
+        record[record.count - 1] != 10 { return null }
+    file := CompilerFopen(*payload.items[0], ParserCString("rb"))
+    if file == null { return null }
+    defer CompilerFclose(file)
+    hash: CacheHash
+    digest: CacheDigest
+    hex: CacheHex
+    Sha256Begin(cast(*void)*hash)
+    if cache_hash_stream(*hash, file) == 0 { return null }
+    Sha256End(cast(*void)*hash, *digest.bytes[0])
+    cache_hex_encode(*digest, *hex)
+    if record[prefix.count + 65:record.count - 1] != IR.CText(*hex.items[0]) { return null }
+    rewind(file)
+    length: s32
+    if fread(cast(*void)*length, size_of(s32), 1, file) != 1 || length < 0 || length > 16 * 1024 * 1024 { return null }
+    items: *u8 = null
+    if length > 0 {
+        items = cast(*u8)CompilerMalloc(cast(usize)length)
+        if items == null { return null }
+        if fread(cast(*void)items, 1, cast(usize)length, file) != cast(usize)length {
+            CompilerFree(cast(*void)items)
+            return null
+        }
+    }
+    program := Serial.ProgramReadCheckedQuiet(file, *payload.items[0])
+    if program == null { CompilerFree(cast(*void)items); return null }
+    requests[0] = items
+    request_bytes[0] = length
+    return program
+}
+
+#scope_file
+checked_cache_enabled :: () -> bool {
+    setting := getenv(ParserCString("ZIRAN_CHECKED_CACHE"))
+    return (setting == null || strcmp(setting, ParserCString("0")) != 0) && frontend_cache_enabled() != 0
+}
+
+#scope_file
+checked_cache_seed :: (program: *IR.ZirProgram, key: *CacheHex) {
+    if program == null || program.module_count != 1 || !checked_cache_enabled() { return }
+    document := cast(*Check.ZirDocument)program.modules[0].document
+    if document == null || document.rewritten != 0 { return }
+    program.checked_cache_seed = key.items
+}
 
 // The module loader: saved IR loads as before; source either comes back
 // from the cache or is parsed and, when the parse was clean and
@@ -3088,6 +3189,7 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
     }
     cached: *IR.ZirProgram = frontend_cache_load(*key, lexical, root, text)
     if cached != null {
+        checked_cache_seed(cached, *key)
         ProfileCount(ParserCString("frontend_cache_hit"))
         return cached
     }
@@ -3101,6 +3203,14 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
     // this module's own digest does not cover. Every consult goes through the
     // import resolver, so its invocation count is the signal.
     if frontend_cache_resolves != resolves { return program }
+    document := cast(*Check.ZirDocument)program.modules[0].document
+    if document == null { return program }
+    source_bytes := strlen(text)
+    if source_bytes != document.bytes { return program }
+    digest: CacheHex
+    DocumentDigest(cast(*void)text, source_bytes, *digest.items[0])
+    if strcmp(*digest.items[0], *document.sha256.items[0]) != 0 { return program }
+    checked_cache_seed(program, *key)
     frontend_cache_store(*key, program)
     return program
 }

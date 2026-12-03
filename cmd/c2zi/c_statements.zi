@@ -72,7 +72,7 @@ CZeroInitializer :: (c: *CTranslation, node: s32) -> bool {
     return true
 }
 
-CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_writes: bool = false, global_name: string = "") {
+CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_writes: bool = false, global_name: string = "", slice_source: s32 = -1) {
     name := CField(c, node, "name")
     type_name := CNodeType(c, node)
     spelling := CTypeName(c, node)
@@ -116,7 +116,8 @@ CVariable :: (c: *CTranslation, node: s32, global: bool = false, initialized_by_
     if initializer >= 0 && !aggregate_zero && (!global || !CZeroInitializer(c, initializer)) {
         CPut(c, " = ")
         record_table := global && TextHasPrefix(type_name, "[") && CRecordNode(c, type_name[TextFind(type_name, "]") + 1:]) >= 0
-        CInitializer(c, initializer, type_name, record_table)
+        if slice_source >= 0 && CSliceRange(c, initializer) { CWriteSliceRange(c, initializer, slice_source) }
+        else { CInitializer(c, ifx slice_source >= 0 then slice_source else initializer, type_name, record_table) }
     }
     if global { CPut(c, ";") }
     CPut(c, "\n")
@@ -764,6 +765,35 @@ CVariableReferences :: (c: *CTranslation, node: s32, id: string) -> s32 {
     return count
 }
 
+// The C emitter materializes a slice view before copying it into a local
+// or taking a range. Keep the destination and recover the view at its use.
+CGeneratedSliceCopy :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
+    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" || CNodeKind(c, statement) != "DeclStmt" { return false }
+    local := CChild(c, declaration)
+    target := CChild(c, statement)
+    if CNodeKind(c, local) != "VarDecl" || CNodeKind(c, target) != "VarDecl" || CNext(c, local) >= 0 || CNext(c, target) >= 0 ||
+        !CSliceSpelling(c, CTypeName(c, local)) || !CSliceSpelling(c, CTypeName(c, target)) ||
+        CField(c, local, "storageClass") != "" || CField(c, target, "storageClass") != "" ||
+        CMember(c, local, "tls") >= 0 || CFlag(c, local, "isEscapingByref") { return false }
+    name := CField(c, local, "name")
+    if !TextHasPrefix(name, "value_") { return false }
+    serial, numbered := TextInteger(name[6:])
+    if !numbered || serial < 0 { return false }
+    source := CChild(c, local)
+    initializer := CChild(c, target)
+    if source < 0 || initializer < 0 || CNext(c, source) >= 0 || CNext(c, initializer) >= 0 { return false }
+    copied := CNodeKind(c, CTransparent(c, source)) == "DeclRefExpr"
+    use := initializer
+    if CSliceRange(c, initializer) {
+        if !copied || CEffect(c, CChild(c, initializer, 2)) || CEffect(c, CChild(c, initializer, 3)) { return false }
+        use = CChild(c, initializer, 1)
+    } else if !copied && (CNodeKind(c, source) != "InitListExpr" || CSliceArray(c, source) < 0) { return false }
+    id := CField(c, local, "id")
+    if id == "" || CReferenceId(c, use) != id || CVariableReferences(c, c.declaration, id) != 1 { return false }
+    CVariable(c, target, slice_source = source)
+    return true
+}
+
 CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
     if !c.generated || CNodeKind(c, declaration) != "DeclStmt" ||
         CNodeKind(c, statement) != "BinaryOperator" || CField(c, statement, "opcode") != "=" { return false }
@@ -866,7 +896,8 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
             CExpr(c, returned)
             CPut(c, "\n")
             child = next
-        } else if next != stop && (CGeneratedCaseChain(c, child, next, loop_context) || CStagedStore(c, child, next)) { child = next }
+        } else if next != stop && (CGeneratedCaseChain(c, child, next, loop_context) || CStagedStore(c, child, next) ||
+            CGeneratedSliceCopy(c, child, next)) { child = next }
         else if next == stop || !CArrayResultDeclaration(c, child, next) { CStatement(c, child, loop_context) }
         else { child = next }
         child = CNext(c, child)

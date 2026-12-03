@@ -359,12 +359,13 @@ struct CachePending {
     CachePath tmp;
     CacheHex digest;
     uint8_t* meta;
+    bool checked;
 };
 #endif
 #ifdef ZIRAN_COMPILER_LOAD_H_PRIVATE
 
 struct FrontendCacheName {
-    uint8_t items[70];
+    uint8_t items[71];
 };
 #endif
 #ifndef ZIRAN_CONCRETE___type_85ce10ed7dcba01b
@@ -386,6 +387,8 @@ int32_t ProgramsLoadDeclarations(ProgramSet* set, uint8_t* root, uint8_t** modul
 int32_t ProgramsLoadProjectedDeclarations(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map, uint8_t* request);
 int32_t ProgramsLoadConverted(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** inputs, int32_t input_count, uint8_t* source_map);
 void FrontendCacheDiagnostic(void);
+void CheckedCacheWrite(uint8_t* key, ZirProgram* program, uint8_t* requests, int32_t request_bytes);
+ZirProgram* CheckedCacheRead(uint8_t* key, uint8_t** requests, int32_t* request_bytes);
 void ProgramsFreeAuthored(ZirAuthoredLoadGraph* graph);
 int32_t ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count);
 int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, uint8_t** module_paths, int32_t path_count, uint8_t* output, size_t capacity);

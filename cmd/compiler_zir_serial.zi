@@ -124,6 +124,12 @@ SerialString :: struct {
     kept: *u8
 }
 
+#scope_file
+CheckedHashState :: struct { bytes: [128]u8 }
+Sha256Begin :: (hash: *void) #foreign compiler "Sha256Begin";
+Sha256Add :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
+Sha256End :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
+
 Writer :: struct {
     out: *void
     block: *u8
@@ -150,6 +156,7 @@ Writer :: struct {
     last_bias: s64
     cursor: Expr.ExprStatementCursor
     checked_payload: bool
+    interface_hash: *void
 }
 
 ParserArray128_u8 :: struct {
@@ -282,6 +289,10 @@ flush_writer :: (writer: *Writer) -> s32 {
 
 #scope_file
 write_bytes :: (writer: *Writer, data: *void, count: usize) -> s32 {
+    if writer.interface_hash != null {
+        Sha256Add(writer.interface_hash, cast(*u8)data, count)
+        return 1
+    }
     if ((writer).measure != 0) {
         if (count > ((cast(usize)-1) - (writer).bytes)) {
             return 0
@@ -1674,7 +1685,15 @@ read_records :: (reader: *Reader, count: *s32, size: usize, describe: DescribeFi
 
 
 #scope_file
-write_function :: (out: *Writer, function: *IR.ZirFunction) -> s32 {
+write_function :: (out: *Writer, function: *IR.ZirFunction, signature_only: bool = false) -> s32 {
+    if signature_only && function.is_template == 0 &&
+        strncmp(*function.name[0], ParserCString("zi_default_"), 11) != 0 {
+        signature := function[0]
+        signature.span.end_line = signature.span.line
+        signature.span.end_column = signature.span.column
+        if write_fields(out, cast(*void)*signature, describe_function_fields) == 0 { return 0 }
+        return cast(s32)(write_u32(out, 0) != 0 && write_u32(out, 0) != 0 && write_u32(out, 0) != 0)
+    }
     if (!(write_fields(out, cast(*void)(function), describe_function_fields) != 0) || !(write_records((out), cast(*void)(((function)).stmts), ((function)).stmt_count, cast(usize)size_of(IR.ZirStmt), describe_statement_fields) != 0)) {
         return 0
     }
@@ -1824,7 +1843,7 @@ write_module :: (out: *Writer, module: *IR.ZirModule) -> s32 {
     {
         i: s32 = 0
         while check_loop_34 := (i < (module).function_count) {
-            if !(write_function(out, cast(*IR.ZirFunction)(cast(usize)((module).functions) + cast(usize)(i) * size_of(IR.ZirFunction))) != 0) {
+            if !(write_function(out, cast(*IR.ZirFunction)(cast(usize)((module).functions) + cast(usize)(i) * size_of(IR.ZirFunction)), out.interface_hash != null) != 0) {
                 return 0
             }
             PersistencePost3(*(i))
@@ -2334,12 +2353,32 @@ ProgramWriteChecked :: (program: *IR.ZirProgram, out: *void) -> s32 {
     return ProgramWrite_with(program, out, true)
 }
 
+#scope_export
+ProgramWriteCheckedQuiet :: (program: *IR.ZirProgram, out: *void) -> s32 {
+    return ProgramWrite_with(program, out, true, 0)
+}
+
+#scope_export
+#program_export "CheckedInterfaceDigest"
+CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool) -> bool {
+    hash: CheckedHashState
+    Sha256Begin(cast(*void)*hash)
+    writer: Writer = .{checked_payload = true, interface_hash = cast(*void)*hash}
+    projection := module[0]
+    if declarations_only { projection.function_count = 0 }
+    result := write_version(*writer, cast(u32)ZIR_CHECKED_FORMAT_VERSION) != 0 &&
+        write_module(*writer, *projection) != 0
+    writer_free_strings(*writer)
+    if result { Sha256End(cast(*void)*hash, digest) }
+    return result
+}
+
 #scope_file
-ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool) -> s32 {
+ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool, report: s32 = 1) -> s32 {
     started: u64 = ProfileStart()
     writer: Writer = .{out, cast(*u8)(CompilerMalloc(cast(usize)(65536)))}
     writer.checked_payload = checked_payload
-    result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), 1, 1) != 0))
+    result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), 1, report) != 0))
     writer_free_strings(*(writer))
     CompilerFree(cast(*void)((writer).block))
     ProfileEnd(ParserCString("ir.write"), started)
@@ -2369,7 +2408,7 @@ ZirFormatVersion :: () -> s32 {
 
 
 #scope_file
-ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool) -> *IR.ZirProgram {
+ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool) -> *IR.ZirProgram {
     magic: ParserArray4_u8
     mismatch: ParserArray2560_u8
     version: u32
@@ -2444,7 +2483,7 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload:
         }
         site: SaveSite
         if ((validate != 0) && !(validate_program(program, *site, checked_payload) != 0)) {
-            report_save_site(*site)
+            if report { report_save_site(*site) }
             (reader).problem = ParserCString("invalid checked IR structure")
             break goto_failed
         }
@@ -2453,7 +2492,10 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload:
         return program
         break
     }
-    Diagnostic(Span(path, 1, 1), ParserCString("zir.invalid"), ParserCString("%s"), (ifx ((reader).problem != null) then (reader).problem else ParserCString("truncated ZIR data")))
+    if report {
+        Diagnostic(Span(path, 1, 1), ParserCString("zir.invalid"), ParserCString("%s"),
+            ifx reader.problem != null then reader.problem else ParserCString("truncated ZIR data"))
+    }
     reader_free_strings(*(reader))
     CompilerFree(cast(*void)((reader).block))
     ProgramFree(program)
@@ -2775,6 +2817,11 @@ ProgramReadChecked :: (in: *void, path: *u8) -> *IR.ZirProgram {
     return ProgramRead_with(in, path, 1, true)
 }
 
+#scope_export
+ProgramReadCheckedQuiet :: (in: *void, path: *u8) -> *IR.ZirProgram {
+    return ProgramRead_with(in, path, 1, true, false)
+}
+
 
 // A frontend cache entry is a parse, not checked IR: its expression graph
 // still holds the parser's records, which the checked-IR validator rejects
@@ -2786,7 +2833,7 @@ ProgramReadUnvalidated :: (in: *void, path: *u8) -> *IR.ZirProgram {
 
 
 #scope_file
-ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool) -> *IR.ZirProgram {
+ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool = true) -> *IR.ZirProgram {
     memory: *void = CompilerMemoryPause()
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
@@ -2796,7 +2843,7 @@ ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool)
         return null
     }
     CompilerContextSelect(owner)
-    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate, checked_payload)
+    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate, checked_payload, report)
     if ((program != null) && !((program).context_retained != 0)) {
         CompilerContextRetain(owner)
         (program).context_retained = 1

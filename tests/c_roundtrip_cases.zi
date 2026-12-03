@@ -1539,10 +1539,10 @@ C
         .{name = "conditions", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "fizzbuzz", pipeline = true, fixpoint = true, directory = "examples", exact = true},
         .{name = "enums", pipeline = true, directory = "examples"},
-        .{name = "primes", pipeline = true, directory = "examples"},
+        .{name = "primes", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "defer", pipeline = true, fixpoint = true, directory = "examples", exact = true},
         .{name = "greet", pipeline = true, fixpoint = true, directory = "examples", exact = true},
-        .{name = "text_basics", pipeline = true, directory = "examples"},
+        .{name = "text_basics", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "variables", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "boolean_print", pipeline = true, fixpoint = true, exact = true, expected_stdout = "true\nfalse\n", ziran_source = #string ZIRAN
 main :: () {
@@ -1553,7 +1553,7 @@ main :: () {
 }
 ZIRAN
         },
-        .{name = "arrays", pipeline = true, directory = "examples"},
+        .{name = "arrays", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "byte_text_view", code = 42, expected_stdout = "hi\n", ziran_source = #string ZIRAN
 main :: () -> s32 {
     bytes: [4]u8 = u8.[104, 105, 10, 0]

@@ -982,6 +982,7 @@ struct ZirProgram {
     int32_t module_count;
     int32_t module_cap;
     int32_t checks;
+    uint8_t checked_cache_seed[65];
 };
 
 struct ProgramSet {

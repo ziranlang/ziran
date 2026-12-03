@@ -23,7 +23,10 @@
   retaining mutation and borrow obligations. Local result destructuring binds
   each captured ordinal, checks discarded results and enforces tuple arity.
   Record applications check parameter counts, type/value argument kinds and
-  compile-time value ranges before constructing a per-instance type.
+  compile-time value ranges before constructing a per-instance type. Record
+  compounds check omitted field types and guarded duplicate names and reject
+  unsupported field defaults. Omitted call arguments resolve and check their
+  defaults in the declaring module rather than a parameter or caller scope.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

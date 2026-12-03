@@ -32,6 +32,7 @@ Site :: struct {
     declaration: s32  // one-based record/enum owner when checking its members
     guard: s32
     record_type: s32  // one-based applied record type, 0 outside an instantiation
+    module_scope: bool  // defaults resolve in their declaring module, retaining procedure identity
 }
 Input :: struct {
     instance: s32  // -1 for a shared configuration symbol
@@ -310,6 +311,7 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 
 #load "compiler_authored_bind.zi";
 #load "compiler_authored_application.zi";
+#load "compiler_authored_record.zi";
 #load "compiler_authored_format.zi";
 #load "compiler_authored_vector.zi";
 #load "compiler_authored_visit.zi";

@@ -1,0 +1,84 @@
+// Loaded by compiler_authored_semantic. Source locations retain source identity;
+// path spelling belongs to checked lowering, not a selected native body.
+#scope_export
+BindParameterType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
+    source := Source(graph, site.instance)
+    if index < 0 || index >= source.parameter_count { return Fail(graph, graph.environment.modules[site.instance].module.span, "source parameter is missing") }
+    parameter := source.parameters[index]
+    owner := site; owner.owner = parameter.expression_function; owner.module_scope = true
+    syntax := Expressions(graph, owner)
+    caller := syntax != null && parameter.default_root >= 0 && parameter.default_root < syntax.expr_count && syntax.exprs[parameter.default_root].kind == .CALLER_LOCATION
+    if parameter.type_root < 0 || parameter.type_root >= source.type_count { return Fail(graph, parameter.span, "source parameter type is missing") }
+    if caller && source.types[parameter.type_root].kind == .INFERRED {
+        return PutType(graph, result, site.guard, Types.Scalar(*graph.types, .SourceLocation), parameter.span)
+    }
+    if !BindType(graph, result, site, parameter.type_root) { return false }
+    if caller && !result.pending {
+        for type: result.values[:] {
+            if type.category != .Type || type.target != Types.Scalar(*graph.types, .SourceLocation) {
+                return Fail(graph, parameter.span, "#caller_location requires a Source_Code_Location parameter")
+            }
+        }
+    }
+    return true
+}
+
+CallerLocationValue :: (graph: *Graph, result: *Result, site: Site, span: IR.ZirSourceSpan) -> bool {
+    location := SourceLocation.{instance = site.instance, span = span, deferred = site.caller_instance == 0}
+    if site.caller_instance != 0 { location.instance = site.caller_instance - 1; location.span = site.caller_span }
+    if location.instance < 0 || cast(s64)location.instance >= graph.environment.modules.count || location.span.line <= 0 || location.span.column <= 0 {
+        return Fail(graph, span, "source caller location has no call-site identity")
+    }
+    identity: s32 = -1
+    for known, index: graph.locations[:] {
+        if known.instance == location.instance && known.deferred == location.deferred &&
+            known.span.context == location.span.context && known.span.file == location.span.file &&
+            known.span.line == location.span.line && known.span.column == location.span.column &&
+            known.span.end_line == location.span.end_line && known.span.end_column == location.span.end_column {
+            identity = cast(s32)index; break
+        }
+    }
+    if identity < 0 {
+        if graph.locations.count >= 2147483647 { return Fail(graph, span, "source locations exceed the identity domain") }
+        identity = cast(s32)graph.locations.count
+        if !VecPush(graph.locations, location) { return Fail(graph, span, "cannot record a source caller location") }
+    }
+    empty: []s32
+    type := Types.Scalar(*graph.types, .SourceLocation)
+    return Value(graph, result, site.guard, type, Terms.Add(*graph.terms, .Location, type, empty, identity = identity), span)
+}
+
+LocationField :: (name: string) -> s32 {
+    if name == "fully_pathed_filename" { return 0 }
+    if name == "line_number" { return 1 }
+    if name == "column_number" { return 2 }
+    return -1
+}
+
+LocationFieldType :: (graph: *Graph, field: s32) -> s32 {
+    return Types.Scalar(*graph.types, ifx field == 0 then Types.Builtin.String else Types.Builtin.S64)
+}
+
+LocationMember :: (graph: *Graph, result: *Result, site: Site, owner: Bound,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    field := LocationField(name)
+    if owner.category == .Type || field < 0 { return Fail(graph, span, "source location requires a declared instance field") }
+    type := LocationFieldType(graph, field)
+    term: s32 = -1
+    if owner.term >= 0 {
+        node := graph.terms.nodes[owner.term]
+        if node.kind == .Location {
+            if node.identity < 0 || cast(s64)node.identity >= graph.locations.count { return Fail(graph, span, "source location identity is missing") }
+            location := graph.locations[node.identity]
+            if !location.deferred && field != 0 {
+                number := ifx field == 1 then location.span.line else location.span.column
+                term = Terms.Integer(*graph.terms, type, cast(u64)number)
+            }
+        }
+        if term < 0 {
+            operands: [1]s32 = .{owner.term}
+            term = Terms.Add(*graph.terms, .Member, type, operands[:], identity = field)
+        }
+    }
+    return Value(graph, result, owner.guard, type, term, span, owner.writable)
+}

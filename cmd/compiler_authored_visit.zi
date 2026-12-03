@@ -50,6 +50,9 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
     output.* = value
     if value.type == type { return true }
+    signature: s32; scoped: bool
+    if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+    if signature >= 0 { return CoerceCallable(graph, output, site, value, type, signature, scoped, span, expression) }
     if !Types.Valid(*graph.types, type) || value.category == .Module { return Fail(graph, span, "source assignment requires typed values") }
     if Abstract(graph, type) || Abstract(graph, value.type) {
         if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
@@ -268,6 +271,9 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
         }
         type := ifx owner.category == .Type then owner.target else owner.type
         if !Types.Valid(*graph.types, type) { return Fail(graph, span, "source member owner has no type") }
+        signature: s32; scoped: bool
+        if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+        if signature >= 0 { return Fail(graph, span, "source callable storage is private; invoke the callable directly") }
         shape := graph.types.nodes[type]
         if shape.kind == .Builtin && ConfigurationCount(cast(Types.Builtin)shape.identity) > 0 {
             member := ConfigurationMember(cast(Types.Builtin)shape.identity, name)
@@ -286,6 +292,15 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
             continue
         }
         if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+        if VectorElement(graph, type) >= 0 {
+            if owner.category == .Type || name != "count" && name != "capacity" { return Fail(graph, span, "source Vec storage is private") }
+            if !Value(graph, result, owner.guard, Types.Scalar(*graph.types, .S64), -1, span) { return false }
+            continue
+        }
+        if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation {
+            if !LocationMember(graph, result, site, owner, name, span) { return false }
+            continue
+        }
         record_type: s32 = 0
         if shape.kind == .Application {
             record_type = type + 1
@@ -456,6 +471,7 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
         else { term = Terms.StringLiteral(*graph.terms, IR.CText(node.text)) }
         return term >= 0 && Value(graph, result, site.guard, graph.terms.nodes[term].type, term, node.span)
     }
+    if node.kind == .CALLER_LOCATION { return CallerLocationValue(graph, result, site, node.span) }
     if node.kind == .DEFINED { return Defined(graph, result, site, IR.CText(node.name), node.span) }
     if node.kind == .IDENT {
         name := IR.CText(node.name)

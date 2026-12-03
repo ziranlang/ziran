@@ -208,7 +208,8 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
         if owner.category != .Value { return Fail(graph, node.span, "source index requires an array, slice, pointer or string") }
         shape := graph.types.nodes[owner.type]
         string_type := owner.type == Types.Scalar(*graph.types, .String)
-        if shape.kind != .Array && shape.kind != .Slice && shape.kind != .Resizable && shape.kind != .Pointer && !string_type {
+        vector_element := VectorElement(graph, owner.type)
+        if shape.kind != .Array && shape.kind != .Slice && shape.kind != .Resizable && shape.kind != .Pointer && !string_type && vector_element < 0 {
             return Fail(graph, node.span, "source index requires an array, slice, pointer or string")
         }
         next := site; next.guard = owner.guard
@@ -226,7 +227,11 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             }
             DisposeResult(*indices)
         }
-        type := ifx string_type then Types.Scalar(*graph.types, .U8) else Types.Child(*graph.types, owner.type, 0)
+        type := ifx string_type then Types.Scalar(*graph.types, .U8) else ifx vector_element >= 0 then vector_element else Types.Child(*graph.types, owner.type, 0)
+        if vector_element >= 0 {
+            if node.kind == .SLICE && !owner.writable { return Fail(graph, node.span, "source Vec slice requires persistent mutable storage") }
+            if !Oblige(graph, .Borrow, next, index, node.span) || !Oblige(graph, .Constraint, next, index, node.span) { return false }
+        }
         if node.kind == .SLICE {
             if string_type { type = owner.type }
             else { children: [1]s32 = .{type}; type = Types.Add(*graph.types, .Slice, children[:]) }
@@ -335,10 +340,14 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
     if !RequireUnique(graph, *callees, node.span) { return false }
     syntax := Expressions(graph, site)
     for callee: callees.values[:] {
-        if callee.category == .Module || !Types.Valid(*graph.types, callee.type) || graph.types.nodes[callee.type].kind != .Procedure {
+        if callee.category == .Module || callee.category == .Type || !Types.Valid(*graph.types, callee.type) {
             return Fail(graph, node.span, "source call requires a procedure")
         }
-        signature := graph.types.nodes[callee.type]
+        signature_type: s32; scoped: bool
+        if !CallableSignature(graph, callee.type, *signature_type, *scoped, node.span) { return false }
+        if signature_type < 0 { signature_type = callee.type }
+        if graph.types.nodes[signature_type].kind != .Procedure { return Fail(graph, node.span, "source call requires a concrete procedure signature") }
+        signature := graph.types.nodes[signature_type]
         used: Vec(s32)
         defer VecFree(used)
         if !VecResize(used, cast(s64)signature.value) { return Fail(graph, node.span, "cannot record source call arguments") }
@@ -371,7 +380,7 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
             } else { position += 1 }
             if parameter < 0 || parameter >= signature.value || used[parameter] != 0 { return Fail(graph, argument_node.span, "unknown, duplicate or excess source call argument") }
             used[parameter] = 1
-            parameter_type := Types.Child(*graph.types, callee.type, parameter)
+            parameter_type := Types.Child(*graph.types, signature_type, parameter)
             values: Result
             if !Visit(graph, *values, next, argument, parameter_type) { DisposeResult(*values); return false }
             if values.pending { result.pending = true; DisposeResult(*values); return true }
@@ -390,9 +399,10 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
                 }
                 identity := graph.procedures[callee.target]
                 default_site := Site.{instance = identity.instance, function = identity.function,
-                    owner = source.parameters[at].expression_function, statement = -1, depth = -1, guard = callee.guard, module_scope = true}
+                    owner = source.parameters[at].expression_function, statement = -1, depth = -1, guard = callee.guard, module_scope = true,
+                    caller_instance = site.instance + 1, caller_span = node.span}
                 defaults: Result
-                parameter_type := Types.Child(*graph.types, callee.type, parameter)
+                parameter_type := Types.Child(*graph.types, signature_type, parameter)
                 if !Visit(graph, *defaults, default_site, source.parameters[at].default_root, parameter_type) { DisposeResult(*defaults); return false }
                 if defaults.pending { result.pending = true; DisposeResult(*defaults); return true }
                 if !RequireUnique(graph, *defaults, node.span) { DisposeResult(*defaults); return false }
@@ -407,7 +417,7 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
             }
             if source != null && at >= 0 { at = source.parameters[at].next }
         }
-        tuple := Types.Child(*graph.types, callee.type, signature.value)
+        tuple := Types.Child(*graph.types, signature_type, signature.value)
         results := graph.types.nodes[tuple]
         type := ifx results.count == 0 then Types.Scalar(*graph.types, .Void) else ifx results.count == 1 then Types.Child(*graph.types, tuple, 0) else tuple
         if !Value(graph, result, callee.guard, type, -1, node.span) { return false }
@@ -430,7 +440,7 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         shape := graph.types.nodes[type.target]
         if shape.kind == .Application { shape = graph.types.nodes[Types.Child(*graph.types, type.target, 0)] }
         collection := shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable
-        if !collection && shape.kind != .Nominal { return Fail(graph, node.span, "source compound type must be a record or collection") }
+        if !collection && shape.kind != .Nominal && type.target != Types.Scalar(*graph.types, .SourceLocation) { return Fail(graph, node.span, "source compound type must be a record or collection") }
         next := site; next.guard = type.guard
         if !collection && !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
         if result.pending { return true }

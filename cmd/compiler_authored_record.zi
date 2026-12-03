@@ -2,7 +2,11 @@
 #scope_export
 CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     span: IR.ZirSourceSpan, expression: s32) -> bool {
+    signature: s32; scoped: bool
+    if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+    if signature >= 0 { return Fail(graph, span, "source callable storage is private; use a procedure literal") }
     shape := graph.types.nodes[type]
+    if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation { return true }
     record_type: s32 = 0
     if shape.kind == .Application {
         record_type = type + 1
@@ -64,6 +68,11 @@ RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32
     if shape.kind == .Application {
         record_type = type + 1
         shape = graph.types.nodes[Types.Child(*graph.types, type, 0)]
+    }
+    if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation {
+        field := ifx name != "" then LocationField(name) else ordinal
+        if field < 0 || field >= 3 { return Fail(graph, span, "source location initializer field is missing") }
+        return PutType(graph, result, site.guard, LocationFieldType(graph, field), span)
     }
     if shape.kind != .Nominal { return Fail(graph, span, "source initializer requires a record") }
     source := Source(graph, shape.instance)

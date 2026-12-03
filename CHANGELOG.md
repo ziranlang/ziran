@@ -32,7 +32,12 @@
   obligations retain a consistent module-instance and procedure identity, including
   named procedure values passed as callbacks. Referenced-body flow traversal
   follows those guarded identities without discharging ownership or cleanup work. File-scope
-  using declarations resolve guarded enum members from captured namespaces.
+  using declarations resolve guarded enum members from captured namespaces. Caller-location
+  defaults retain their call-site module and span separately from declaration lookup,
+  with checked builtin fields and inferred location parameter types. Standard callable
+  wrappers check procedure-literal signatures and calls while retaining capture
+  lifetime, layout and cleanup work. Standard vectors support checked indexing
+  and slices while keeping bounds and borrow obligations and private storage.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

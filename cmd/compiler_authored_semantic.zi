@@ -309,6 +309,7 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 }
 
 #load "compiler_authored_bind.zi";
+#load "compiler_authored_application.zi";
 #load "compiler_authored_format.zi";
 #load "compiler_authored_vector.zi";
 #load "compiler_authored_visit.zi";

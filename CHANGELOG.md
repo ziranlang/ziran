@@ -22,6 +22,8 @@
   BuilderAppend check captured vector identities, places and argument types,
   retaining mutation and borrow obligations. Local result destructuring binds
   each captured ordinal, checks discarded results and enforces tuple arity.
+  Record applications check parameter counts, type/value argument kinds and
+  compile-time value ranges before constructing a per-instance type.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

@@ -244,27 +244,14 @@ BindApplication :: (graph: *Graph, result: *Result, site: Site, index: s32) -> b
         argument := source.types[child]
         value: Result
         defer DisposeResult(*value)
-        if argument.kind == .VALUE_ARGUMENT {
-            expression_site := site; expression_site.owner = argument.expression_function
-            raw: Result
-            defer DisposeResult(*raw)
-            if !Visit(graph, *raw, expression_site, argument.expression) { return false }
-            if raw.pending { result.pending = true; return true }
-            for item: raw.values[:] {
-                if item.term < 0 { return Fail(graph, argument.span, "source template argument requires a compile-time value") }
-                children: [1]s32 = .{item.type}
-                type := Types.Add(*graph.types, .ValueArgument, children[:], value = item.term)
-                if !PutType(graph, *value, item.guard, type, argument.span) { return false }
-            }
-        } else if !BindType(graph, *value, site, child) { return false }
+        if !BindApplicationArgument(graph, *value, site, child) { return false }
         if value.pending { result.pending = true; return true }
         if !ExtendProducts(graph, *products, *value, argument.span) { return false }
         child = argument.next; visits += 1
     }
     for product: products.items[:] {
-        type := Types.Add(*graph.types, .Application, products.children[product.first:product.first + cast(s64)product.count])
-        if !Constrain(graph, .Application, site, products.children[product.first], type, index, node.span) ||
-            !PutType(graph, result, product.guard, type, node.span) { return false }
+        if !CompleteRecordApplication(graph, result, *products, product, node.span, *result.pending) { return false }
+        if result.pending { return true }
     }
     return Healthy(graph, node.span)
 }

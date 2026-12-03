@@ -550,12 +550,14 @@ ParseFunctionSignature :: (module: *IR.ZirModule, function_id: s32, header: stri
     body := source.functions[function_id - 1].syntax
     parameters := ParseSourceParameters(module, function_id, body, header[opening + 1:closing], span, false, 0)
     source.functions[function_id - 1].parameters = parameters
-    tail := AuthoredTrim(header[closing + 1:])
+    tail_begin := closing + 1 + AuthoredText.SkipSpace(header[closing + 1:], 0, false)
+    tail := AuthoredTrim(header[tail_begin:])
     modifier := AuthoredAttributeStart(tail)
     body_start := AuthoredTop(tail, "{")
     if modifier >= 0 && (body_start < 0 || modifier < body_start) {
         attributes_end := ifx body_start < 0 then tail.count else body_start
-        attributes := ParseSourceAttributes(module, function_id, body, tail[modifier:attributes_end], span)
+        attribute_span := AuthoredOffsetSpan(header, tail_begin + modifier, span)
+        attributes := ParseSourceAttributes(module, function_id, body, tail[modifier:attributes_end], attribute_span)
         source.functions[function_id - 1].attributes = attributes
     }
     foreign := AuthoredDeclarationSyntax.ParseForeign(header)
@@ -603,6 +605,49 @@ AuthoredAttributeStart :: (text: string) -> s64 {
     return -1
 }
 
+// Keep every assembly variant and its ordered arguments in the source
+// expression pool. Native target selection and constant expansion are separate.
+ParseSourceAssemblyArguments :: (module: *IR.ZirModule, expressions: *IR.ZirFunction,
+    text: string, span: IR.ZirSourceSpan) -> s32 {
+    source := module.authored_source
+    if text.count < 2 || text[0] != #char "(" || AuthoredClose(text, "(", ")") != text.count - 1 {
+        AuthoredProblem(source, span, "source #asm requires parenthesized arguments")
+        return -1
+    }
+    begin: s64 = 1
+    at := begin
+    depth: s32 = 0
+    count: s32 = 0
+    first: s32 = -1
+    previous: s32 = -1
+    while at < text.count {
+        token := AuthoredScan.NextCodeToken(text, at, 1, 1)
+        word := text[token.begin:token.end]
+        if token.kind == .Eof { break }
+        if depth == 0 && (word == "," || word == ")") {
+            item := AuthoredScan.NextCodeToken(text, begin, 1, 1)
+            item_span := AuthoredOffsetSpan(text, item.begin, span)
+            if item.begin >= token.begin {
+                AuthoredProblem(source, item_span, "empty source #asm argument")
+            } else {
+                root := AuthoredParse.ParseAuthoredExpression(expressions, module, text[item.begin:token.begin], item_span)
+                if root < 0 { AuthoredProblem(source, item_span, "source #asm argument has no expression") }
+                else {
+                    if previous < 0 { first = root } else { expressions.exprs[previous].next_sibling = root }
+                    previous = root
+                }
+            }
+            count += 1
+            if word == ")" { break }
+            begin = token.end
+        } else if word == "(" || word == "[" || word == "{" { depth += 1 }
+        else if word == ")" || word == "]" || word == "}" { depth -= 1 }
+        at = token.end
+    }
+    if count < 4 || count > 6 { AuthoredProblem(source, span, "source #asm requires four to six arguments") }
+    return first
+}
+
 ParseSourceAttributes :: (module: *IR.ZirModule, function_id: s32, expressions: *IR.ZirFunction,
     text: string, span: IR.ZirSourceSpan) -> s32 {
     source := Ensure(module)
@@ -614,13 +659,16 @@ ParseSourceAttributes :: (module: *IR.ZirModule, function_id: s32, expressions: 
         name := text[token.begin:token.end]
         following := AuthoredAttributeStart(text[token.end:])
         end := ifx following < 0 then text.count else token.end + following
-        value := AuthoredWithoutSemicolon(text[token.end:end])
+        value_begin := token.end + AuthoredText.SkipSpace(text[token.end:end], 0, false)
+        value := AuthoredWithoutSemicolon(text[value_begin:end])
+        value_span := AuthoredOffsetSpan(text, value_begin, span)
         root: s32 = -1
         if name == "#foreign" {
             // The library identifier and optional symbol have dedicated
             // signature fields; they are not a source expression to replay.
-        } else if value != "" { root = AuthoredParse.ParseAuthoredExpression(expressions, module, value, span) }
-        known := name == "#c" || name == "#note" || name == "#go_tag" || name == "#reads" ||
+        } else if name == "#asm" { root = ParseSourceAssemblyArguments(module, expressions, value, value_span) }
+        else if value != "" { root = AuthoredParse.ParseAuthoredExpression(expressions, module, value, value_span) }
+        known := name == "#asm" || name == "#c" || name == "#note" || name == "#go_tag" || name == "#reads" ||
             name == "#c_call" || name == "#must" || name == "#inline" || name == "#cold" ||
             name == "#target" || name == "#foreign" || name == "#go_method" || name == "#go_results" ||
             name == "#go_field" || name == "#go_defer" || name == "#go_variadic" ||
@@ -634,7 +682,9 @@ ParseSourceAttributes :: (module: *IR.ZirModule, function_id: s32, expressions: 
             expression_function = function_id, next = -1, span = span}
         if previous < 0 { first = index } else { source.attributes[previous].next = index }
         previous = index
-        text = AuthoredTrim(text[end:])
+        next := end + AuthoredText.SkipSpace(text[end:], 0, false)
+        span = AuthoredOffsetSpan(text, next, span)
+        text = AuthoredTrim(text[next:])
     }
     return first
 }
@@ -902,6 +952,10 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
         AuthoredSourceSyntax.StartsWord(line, "#load") || AuthoredSourceSyntax.StartsWord(line, "#insert") ||
         AuthoredSourceSyntax.StartsWord(line, "#module_parameters") || AuthoredSourceSyntax.StartsWord(line, "#program_export") ||
         line == "#checks" || AuthoredSourceSyntax.StartsWord(line, "#import") { return }
+    if AuthoredSourceSyntax.FindUnquoted(line, "#import,", false) == 0 {
+        declaration := AuthoredDeclarationSyntax.ImportDeclaration(line, IR.ZIR_NAME_MAX, IR.ZIR_PATH_MAX)
+        if declaration.present && declaration.error == .None { return }
+    }
     AuthoredProblem(source, span, "unsupported source declaration or directive")
 }
 
@@ -1128,6 +1182,28 @@ AuthoredOffsetSpan :: (text: string, offset: s64, span: IR.ZirSourceSpan) -> IR.
     return span
 }
 
+// Match the ordinary source reader's expression continuations without
+// flattening the physical lines needed for authored spans. Token boundaries
+// exclude comments, quoted bytes and a postfix dereference from operators.
+AuthoredLineContinues :: (before: string, after: string) -> bool {
+    if before.count == 0 { return false }
+    last := before[before.count - 1]
+    previous := ifx before.count > 1 then before[before.count - 2] else cast(u8)0
+    if last == #char "," || last == #char "=" || last == #char "%" ||
+        last == #char "/" && previous != #char ">" { return true }
+    if (last == #char "+" || last == #char "-" || last == #char "*" ||
+        last == #char "<" || last == #char ">") &&
+        (previous == #char " " || previous == #char "\t") { return true }
+    if (last == #char "&" || last == #char "|") &&
+        (previous == last || previous == #char " " || previous == #char "\t") { return true }
+    if after.count == 0 { return false }
+    if after[0] == #char "." || after[0] == #char "," || after[0] == #char "+" ||
+        after[0] == #char "/" || after[0] == #char "%" ||
+        after[0] == #char "-" && after != "->" { return true }
+    return after == "&&" || after == "||" || after == "==" || after == "!=" ||
+        after == "<=" || after == ">="
+}
+
 AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
     at := begin
     depth: s32 = 0
@@ -1135,7 +1211,12 @@ AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
         token := AuthoredScan.NextCodeToken(text, at, 1, 1)
         if depth == 0 {
             for gap: at..token.begin - 1 {
-                if text[gap] == #char "\n" { return gap }
+                if text[gap] == #char "\n" {
+                    // Keep the next scan before skipped comments rather
+                    // than resuming inside a multiline comment.
+                    if !AuthoredLineContinues(text[begin:at], text[token.begin:token.end]) { return at }
+                    break
+                }
             }
         }
         word := text[token.begin:token.end]

@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Optional, headless Ziran image package."><title>AVIF · Ziran package</title><link rel="canonical" href="https://ziran-lang.org/packages/avif"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html" aria-current="page">Modules</a><a href="../docs.html">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../modules.html#packages">Modules</a> / Packages</p><h1>AVIF</h1><p>Optional, headless Ziran image package. Handwritten decoder policy, transforms, API and CLI are .zi. The initial AV1/container decoding engine is a pinned external libavif bridge; this is not an authored AV1 decoder or a speed claim. No Kryon, window system, browser, or GUI library is required.</p><p class="module-meta"><span class="status-badge is-in-progress">In progress</span> No tagged release yet.</p><p><a class="text-link" href="https://github.com/ziranlang/avif">Repository ↗</a></p></div>
-<div class="article-grid"><aside class="page-toc"><strong>Contents</strong><a href="#install">Install</a><a href="#overview">Overview</a><a href="#module-api">api</a><a href="#module-engine">engine</a><a href="#module-bmff">bmff</a><a href="#module-bridge">bridge</a><a href="#module-encode">encode</a><a href="#module-preview">preview</a><a href="#documents">Documents</a></aside><div class="article-body api-body">
+<div class="article-grid"><aside class="page-toc"><strong>Contents</strong><a href="#install">Install</a><a href="#overview">Overview</a><a href="#module-api">api</a><a href="#module-engine">engine</a><a href="#module-bmff">bmff</a><a href="#module-bridge">bridge</a><a href="#module-bridge/static">bridge/static</a><a href="#module-encode">encode</a><a href="#module-preview">preview</a><a href="#documents">Documents</a></aside><div class="article-body api-body">
 <section id="install"><h2>Add the dependency</h2><p>In your project’s <code>ziran.toml</code>; pin <code>ref</code> to a commit for reproducible builds.</p><pre><code>[dependencies.avif]
 git = "https://github.com/ziranlang/avif.git"
 ref = "master"</code></pre></section>
@@ -90,6 +90,18 @@ See <a href="https://github.com/ziranlang/avif/blob/HEAD/docs/VERIFICATION.md">i
 <div><code>ProbeResult :: struct { is_ok: bool; metadata: ImageMetadata; error: DecodeError; }</code></div>
 <div><code>BridgeProbe :: (api: AvifAPI, input: BorrowedBytes, options: DecodeOptions, codec: s32) -&gt; ProbeResult</code><p>Container-only bounded parse: never calls next/defaults/convert and never allocates pixels. DecodeInto re-parses and revalidates all output dimensions.</p></div>
 </div><p><a class="text-link" href="https://github.com/ziranlang/avif/blob/HEAD/src/bridge.zi">Source ↗</a></p></section>
+<section id="module-bridge/static"><p class="eyebrow">avif/src/bridge/static.zi</p><h2>bridge/static</h2><p>Import with <code>#import "avif/bridge/static"</code>.</p><div class="api-list">
+<div><code>WrapCreate :: () -&gt; *RawDecoder</code></div>
+<div><code>WrapDestroy :: (decoder: *RawDecoder)</code></div>
+<div><code>WrapMemory :: (decoder: *RawDecoder, data: *u8, size: usize) -&gt; s32</code></div>
+<div><code>WrapParse :: (decoder: *RawDecoder) -&gt; s32</code></div>
+<div><code>WrapNext :: (decoder: *RawDecoder) -&gt; s32</code></div>
+<div><code>WrapDefaults :: (rgb: *RawRGB, image: *RawImage)</code></div>
+<div><code>WrapConvert :: (image: *RawImage, rgb: *RawRGB) -&gt; s32</code></div>
+<div><code>WrapCrop :: (crop: *RawCrop, aperture: *u32, width: u32, height: u32, format: s32, diagnostics: *void) -&gt; s32</code></div>
+<div><code>WrapVersion :: () -&gt; *u8</code></div>
+<div><code>StaticAPI :: () -&gt; AvifAPI</code></div>
+</div><p><a class="text-link" href="https://github.com/ziranlang/avif/blob/HEAD/src/bridge/static.zi">Source ↗</a></p></section>
 <section id="module-encode"><p class="eyebrow">avif/src/encode.zi</p><h2>encode</h2><p>Optional native encoding; no static links or UI dependency.</p><p>Import with <code>#import "avif/encode"</code>.</p><div class="api-list">
 <div><code>EncodeMetadata :: struct { icc: []u8; exif: []u8; xmp: []u8; orientation: s32; source_bit_depth: s32; frame_count: s32; }</code></div>
 <div><code>DefaultEncodeMetadata :: () -&gt; EncodeMetadata</code></div>

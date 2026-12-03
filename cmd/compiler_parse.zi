@@ -113,6 +113,10 @@ ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s3
     }
     if parts.has_value {
         syntax.expects_value = cast(s32)(Trim(parts.value) != "" && Trim(parts.value) != ";")
+        if kind == .RETURN {
+            statement.expr_root = ParseAuthoredReturnValues(fn, module, IR.CText(statement.text), statement.span, index)
+            return
+        }
         expected := ifx kind == .DECL then parts.type else ""
         statement.expr_root = ParseExpressionMode(fn, module, parts.value,
             statement.span, expected, index, -1, true, false, true)
@@ -152,6 +156,44 @@ ParseAuthoredCaseValues :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: st
         spelling := text[token.begin:token.end]
         if token.kind == .Eof || depth == 0 && (spelling == "," || spelling == ";") {
             root := ParseExpressionMode(fn, module, text[begin:token.begin], span, "", index, -1, true, false, true)
+            if last >= 0 { fn.exprs[last].next_sibling = root } else { first = root }
+            last = root
+            if token.kind == .Eof || spelling == ";" { return first }
+            begin = token.end
+        } else if spelling == "(" || spelling == "[" || spelling == "{" { depth += 1 }
+        else if spelling == ")" || spelling == "]" || spelling == "}" { depth -= 1 }
+        at = token.end
+    }
+}
+
+#scope_file
+// Commas in calls, compounds and quoted tokens belong to the expression.
+// Only top-level separators link independent return roots. Keep an unknown
+// root for an empty element so malformed inactive returns cannot disappear.
+ParseAuthoredReturnValues :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: string,
+    span: IR.ZirSourceSpan, index: s32) -> s32 {
+    keyword := Scan.NextToken(text, 0, 1, 1)
+    if text[keyword.begin:keyword.end] == "defer" {
+        keyword = Scan.NextToken(text, keyword.end, 1, 1)
+    }
+    begin := keyword.end
+    at := begin
+    depth: s32 = 0
+    first: s32 = -1
+    last: s32 = -1
+    positions: Parser = .{source = text, span = span, span_cursor = span}
+    while true {
+        token := Scan.NextToken(text, at, 1, 1)
+        spelling := text[token.begin:token.end]
+        if token.kind == .Eof || depth == 0 && (spelling == "," || spelling == ";") {
+            value := text[begin:token.begin]
+            if first < 0 && Text.SkipSpace(value, 0, false) == value.count && spelling != "," { return -1 }
+            value_span := SpanAt(*positions, begin)
+            root := ParseExpressionMode(fn, module, value, value_span, "", index, -1, true, false, true)
+            if root < 0 {
+                if Services.AddExpr(fn, .UNKNOWN, value, value_span) == null { return -1 }
+                root = fn.expr_count - 1
+            }
             if last >= 0 { fn.exprs[last].next_sibling = root } else { first = root }
             last = root
             if token.kind == .Eof || spelling == ";" { return first }

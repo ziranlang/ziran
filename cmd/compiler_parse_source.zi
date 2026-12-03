@@ -758,9 +758,18 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, ifx active_source != 0 then *uses_resizable_arrays else *authored_arrays, normalizer)
             }
             snprintf(cast(*u8)(*(((buffers).raw).items)), cast(usize)size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)(*(((buffers).line).items)))
-            trimmed: *u8 = trim(cast(*u8)(*(((buffers).raw).items)))
+            raw_length := strlen(cast(*u8)*buffers.raw.items[0])
+            if raw_length > 0 && buffers.raw.items[raw_length - 1] == #char "\n" {
+                raw_length -= 1
+                buffers.raw.items[raw_length] = 0
+                if raw_length > 0 && buffers.raw.items[raw_length - 1] == #char "\r" { buffers.raw.items[raw_length - 1] = 0 }
+            }
+            // Procedure headers retain literal bytes and physical argument
+            // columns. Statement normalization keeps its ordinary indentation.
+            source_header := mode == 0 && looks_like_function_header(buffers.pending) != 0
+            trimmed: *u8 = ifx pending_len > 0 && (in_string != 0 || source_header) then cast(*u8)*buffers.raw.items[0] else trim(cast(*u8)*buffers.raw.items[0])
             trimmed_column: s32 = (ifx (from_queue != 0) then 1 else source_column_for_trimmed(cast(*u8)(*(((buffers).raw).items)), trimmed))
-            if ((cast(s32)(cast(s8)((trimmed)[0])) == 0) || (strncmp(trimmed, ParserCString("//"), cast(usize)(2)) == 0)) {
+            if in_string == 0 && (skip_ws(trimmed)[0] == 0 || strncmp(skip_ws(trimmed), ParserCString("//"), 2) == 0) {
                 if (pending_len == 0) {
                     continue loop_96
                 }
@@ -946,7 +955,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     }
                     lt = trim(cast(*u8)(*(((buffers).la).items)))
                     pending_end_column = source_end_column_for_trimmed(cast(*u8)(*(((buffers).la).items)), lt)
-                    pending_len = append_pending_line(buffers, pending_len, cast(u8)((ifx ((cast(s32)(cast(s8)(last)) == 125) && (starts_word(lt, ParserCString("else")) != 0)) then 32 else 10)), lt, Span(cast(*u8)(*(((buffers).rel).items)), pending_start_line, pending_start_column))
+                    pending_len = append_pending_line(buffers, pending_len, cast(u8)((ifx ((cast(s32)(cast(s8)(last)) == 125) && (starts_word(lt, ParserCString("else")) != 0)) then 32 else 10)), ifx mode == 0 && looks_like_function_header(buffers.pending) != 0 then cast(*u8)*buffers.la.items[0] else lt, Span(cast(*u8)(*(((buffers).rel).items)), pending_start_line, pending_start_column))
                     if !(inserting != 0) {
                         ParserPost0(*(line_no))
                     }

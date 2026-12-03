@@ -536,7 +536,7 @@ ReachableModules :: (graph: *Graph, name: string, use: IR.ZirSourceSpan) -> s64 
 }
 
 ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
-    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, visited: *Vec(s32)) -> bool {
+    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, visited: *Vec(s32), include_open: bool) -> bool {
     inverse := Decisions.Not(*graph.boolean, visited.*[instance])
     remaining := Decisions.All(*graph.boolean, guard, inverse)
     if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
@@ -563,12 +563,14 @@ ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
         symbol := graph.symbols[index]
         if symbol.instance != instance || symbol.kind != .Import { continue }
         imported := graph.modules[instance].module.authored_source.imports[symbol.index].declaration
-        if imported.kind != .OPEN && imported.is_using == 0 { continue }
+        // Ordinary imports open names only inside their own module. Crossing
+        // a module boundary requires a visible using re-export.
+        if imported.is_using == 0 && (!include_open || imported.kind != .OPEN) { continue }
         if graph.reachable_modules[reachable + symbol.target_instance] == 0 { continue }
         active := Visible(graph, symbol, user, use, remaining)
         if active == -2 { query.pending = true; continue }
         if active < 0 { return false }
-        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, reachable, visited) {
+        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, reachable, visited, false) {
             return false
         }
     }
@@ -593,7 +595,7 @@ ResolveModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32
 // query is discarded and retried after another condition binds; its partial
 // candidates are never a successful name resolution.
 TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
-    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    name: string, guard: s32, use: IR.ZirSourceSpan, exported_only: bool = false) -> bool {
     if graph.failed { return false }
     if instance < 0 || cast(s64)instance >= graph.modules.count ||
         user < 0 || cast(s64)user >= graph.modules.count || name == "" ||
@@ -609,7 +611,7 @@ TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording module lookup paths") }
-    return ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited)
+    return ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited, !exported_only)
 }
 
 QueryCovers :: (graph: *Graph, query: *NameQuery, guard: s32) -> bool {
@@ -818,5 +820,5 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
-    return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited)
+    return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited, true)
 }

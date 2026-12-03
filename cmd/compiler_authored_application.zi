@@ -95,7 +95,8 @@ CompleteRecordApplication :: (graph: *Graph, result: *Result, supplied: *Product
     }
     for state: current.items[:] {
         type := Types.Add(*graph.types, .Application, current.children[state.first:state.first + cast(s64)state.count])
-        if !PutType(graph, result, state.guard, type, span) { return false }
+        signature: s32; scoped: bool
+        if !CallableSignature(graph, type, *signature, *scoped, span) || !PutType(graph, result, state.guard, type, span) { return false }
     }
     return Healthy(graph, span)
 }

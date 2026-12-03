@@ -59,6 +59,8 @@
   The identifier `z` follows ordinary binding rules in authored bodies.
   Stored record shapes validate omitted nested fields and default-initialized
   locals, rejecting recursive value layouts while retaining layout obligations.
+  Referenced procedures validate every parameter default in its declaration
+  scope, including defaults bypassed by explicit arguments.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

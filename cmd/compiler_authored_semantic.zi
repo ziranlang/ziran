@@ -48,7 +48,7 @@ WorkKind :: enum s32 { Expression; Type; Symbol; Signature }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
-ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout }
+ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow }
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
 ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Integral; Layout }
 Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }

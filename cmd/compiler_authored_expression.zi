@@ -232,9 +232,88 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
     return Healthy(graph, node.span)
 }
 
+// TextView is a language intrinsic, not an imported procedure. Recognize the
+// standard Text declaration by identity and check its captured storage type.
+OwnedTextArgument :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+    if shape.kind != .Nominal { return true }
+    module := graph.environment.modules[shape.instance].module
+    if IR.BufferText(module.standard_name[:]) != "vec" { return true }
+    source := Source(graph, shape.instance)
+    declaration := source.declarations[shape.identity]
+    if declaration.kind != .RECORD || IR.CText(declaration.name) != "Text" || declaration.parameters >= 0 { return true }
+    field := declaration.first_member
+    if field < 0 || field >= source.declaration_count || source.declarations[field].kind != .FIELD ||
+        IR.CText(source.declarations[field].name) != "bytes" || source.declarations[field].next_member >= 0 {
+        return Fail(graph, span, "source Text storage is malformed")
+    }
+    next := Site.{instance = shape.instance, owner = 0, statement = -1, depth = -1,
+        declaration = shape.identity + 1, guard = site.guard}
+    storage: Result
+    defer DisposeResult(*storage)
+    if !BindType(graph, *storage, next, source.declarations[field].type_root) { return false }
+    if storage.pending { result.pending = true; return true }
+    for value: storage.values[:] {
+        application := graph.types.nodes[value.target]
+        if application.kind != .Application || application.count != 2 { return Fail(graph, span, "source Text requires Vec(u8) storage") }
+        owner := graph.types.nodes[Types.Child(*graph.types, value.target, 0)]
+        if owner.kind != .Nominal || owner.instance != shape.instance ||
+            IR.CText(source.declarations[owner.identity].name) != "Vec" ||
+            Types.Child(*graph.types, value.target, 1) != Types.Scalar(*graph.types, .U8) {
+            return Fail(graph, span, "source Text requires Vec(u8) storage")
+        }
+        if !Value(graph, result, value.guard, type, -1, span) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+TextViewExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
+    syntax := Expressions(graph, site)
+    argument := node.first_child
+    if argument < 0 || argument >= syntax.expr_count || syntax.exprs[argument].next_sibling >= 0 ||
+        IR.CText(syntax.exprs[argument].argument_name) != "" {
+        return Fail(graph, node.span, "TextView requires one positional []u8, Text or string argument")
+    }
+    values: Result
+    defer DisposeResult(*values)
+    if !Visit(graph, *values, site, argument) { return false }
+    if values.pending { result.pending = true; return true }
+    for value: values.values[:] {
+        if value.category != .Value { return Fail(graph, node.span, "TextView requires a value") }
+        string_type := Types.Scalar(*graph.types, .String)
+        if value.type == string_type {
+            if !Value(graph, result, value.guard, string_type, value.term, node.span) { return false }
+            continue
+        }
+        shape := graph.types.nodes[value.type]
+        bytes := shape.kind == .Slice && Types.Child(*graph.types, value.type, 0) == Types.Scalar(*graph.types, .U8)
+        next := site; next.guard = value.guard
+        if !bytes {
+            owned: Result
+            defer DisposeResult(*owned)
+            if !OwnedTextArgument(graph, *owned, next, value.type, node.span) { return false }
+            if owned.pending { result.pending = true; continue }
+            if !RequireCoverage(graph, *owned, value.guard, node.span) { return false }
+            if shape.kind != .Pointer && syntax.exprs[argument].kind == .CALL {
+                return Fail(graph, node.span, "TextView borrows a Text in place; bind the Text to a local first")
+            }
+        }
+        // A typed view still requires the ownership checker to prove the
+        // borrowed storage stays alive and unchanged while this view is live.
+        if !Oblige(graph, .Borrow, next, index, node.span) ||
+            !Value(graph, result, value.guard, string_type, -1, node.span) { return false }
+    }
+    return Healthy(graph, node.span)
+}
+
 // Procedure calls retain quantified obligations rather than unifying binders
 // globally. Execution of a source constant procedure is a separate obligation.
 CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
+    if node.left < 0 && node.is_this == 0 && IR.CText(node.name) == "TextView" {
+        return TextViewExpression(graph, result, site, node, index)
+    }
     callees: Result
     defer DisposeResult(*callees)
     if node.left >= 0 {

@@ -164,6 +164,7 @@ ZirStmt :: struct {
     declared_type_root: s32
     using names: ZirStmtNames #c "union"
     type: *u8 #c "const char *"  // declared or inferred type; KeepName
+    using_filter: *u8 #c "const char *"  // pending using declaration filter; KeepName
     assignment_op: [4]u8 #c "char"
     span: ZirSourceSpan
 }
@@ -498,10 +499,25 @@ ZirAuthoredVisibilityCase :: struct {
     scope: ZirVisibilityKind
 }
 
+ZirAuthoredUsingMode :: enum s32 { ALL; ONLY; EXCEPT; MAP }
+
+ZirAuthoredUsing :: struct {
+    path: *u8 #c "const char *"  // validated binding or enum name, optionally qualified
+    mode: ZirAuthoredUsingMode
+    first: s32
+    count: s32
+}
+
+ZirAuthoredUsingEntry :: struct {
+    name: *u8 #c "const char *"
+    member: *u8 #c "const char *"
+}
+
 // Lexical statements from every arm precede checking and cleanup lowering.
 // Native anchors are diagnostic links; inactive statements have no native
 // counterpart. The checker must bind the source body's own expression pool.
 ZirAuthoredStatement :: struct {
+    activation: ZirAuthoredUsing
     arm: s32
     guard: s32
     lexical_depth: s32
@@ -591,6 +607,7 @@ ZirAuthoredDeclarationKind :: enum s32 {
 }
 
 ZirAuthoredDeclaration :: struct {
+    activation: ZirAuthoredUsing
     kind: ZirAuthoredDeclarationKind
     name: *u8 #c "const char *"
     arm: s32
@@ -656,7 +673,7 @@ ZirAuthoredCapture :: struct {
 }
 
 // Parser-owned until guard bindings and inactive declarations have been checked.
-// This provisional graph is not part of the version-81 serialized format.
+// This provisional graph is not part of the checked ZIR serialized format.
 ZirAuthoredSource :: struct {
     guards: *ZirGuard
     guard_count: s32
@@ -688,6 +705,9 @@ ZirAuthoredSource :: struct {
     declaration_count: s32
     declaration_cap: s32
     declaration_expressions: ZirFunction
+    using_entries: *ZirAuthoredUsingEntry
+    using_entry_count: s32
+    using_entry_cap: s32
     problems: *ZirAuthoredProblem
     problem_count: s32
     problem_cap: s32

@@ -235,6 +235,8 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             return Fail(graph, node.span, "source index requires an array, slice, pointer or string")
         }
         next := site; next.guard = owner.guard
+        index_values: Result
+        defer DisposeResult(*index_values)
         for ordinal: 0..1 {
             root := ifx ordinal == 0 then node.right else node.third
             if ordinal == 1 && node.kind != .SLICE || root < 0 { continue }
@@ -247,8 +249,10 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
                 }
                 if Abstract(graph, value.type) && !Constrain(graph, .Integral, next, value.type, -1, index, node.span) { DisposeResult(*indices); return false }
             }
+            if ordinal == 0 && !Merge(graph, *index_values, *indices, node.span) { DisposeResult(*indices); return false }
             DisposeResult(*indices)
         }
+        if result.pending { continue }
         type := ifx string_type then Types.Scalar(*graph.types, .U8) else ifx vector_element >= 0 then vector_element else Types.Child(*graph.types, owner.type, 0)
         if vector_element >= 0 {
             if node.kind == .SLICE && !owner.writable { return Fail(graph, node.span, "source Vec slice requires persistent mutable storage") }
@@ -258,7 +262,17 @@ IndexExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             if string_type { type = owner.type }
             else { children: [1]s32 = .{type}; type = Types.Add(*graph.types, .Slice, children[:]) }
         }
-        if !Value(graph, result, owner.guard, type, -1, node.span, node.kind == .INDEX && !string_type && (owner.writable || shape.kind == .Pointer)) { return false }
+        if node.kind == .INDEX {
+            for value: index_values.values[:] {
+                guard := Decisions.All(*graph.environment.boolean, owner.guard, value.guard)
+                term: s32 = -1
+                if owner.term >= 0 && value.term >= 0 {
+                    operands: [2]s32 = .{owner.term, value.term}
+                    term = Terms.Add(*graph.terms, .Index, type, operands[:])
+                }
+                if !Value(graph, result, guard, type, term, node.span, !string_type && (owner.writable || shape.kind == .Pointer)) { return false }
+            }
+        } else if !Value(graph, result, owner.guard, type, -1, node.span) { return false }
     }
     return Healthy(graph, node.span)
 }
@@ -481,17 +495,24 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         visits: s32 = 0
         mode: s32 = -1
         used: Vec(s32)
+        initialized: Products
         defer VecFree(used)
+        defer DisposeProducts(*initialized)
+        if !VecPush(initialized.items, Product.{guard = type.guard}) { return Fail(graph, node.span, "cannot begin source initializer values") }
         while child >= 0 {
             if child >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source compound field list") }
             field := syntax.exprs[child]
             if field.kind != .FIELD_INIT { return Fail(graph, field.span, "source compound member is not an initializer") }
             name := IR.CText(field.name)
             members: Result
+            fields: Vec(InitializerField)
+            advanced: Products
             defer DisposeResult(*members)
+            defer VecFree(fields); defer DisposeProducts(*advanced)
             if collection {
                 if name != "" { return Fail(graph, field.span, "source array initializer cannot name a field") }
                 if !PutType(graph, *members, type.guard, Types.Child(*graph.types, type.target, 0), field.span) { return false }
+                if !VecPush(fields, InitializerField.{type.guard, Types.Child(*graph.types, type.target, 0), visits}) { return Fail(graph, field.span, "cannot record source array initializer ordinal") }
             } else {
                 named := cast(s32)(name != "")
                 if mode >= 0 && mode != named { return Fail(graph, field.span, "cannot mix named and positional source record initializers") }
@@ -502,29 +523,39 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
                     }
                     if !VecPush(used, child) { return Fail(graph, field.span, "cannot record source record initializers") }
                 }
-                if !RecordInitializerTypes(graph, *members, next, type.target, name, visits, field.span) { return false }
+                if !RecordInitializerTypes(graph, *members, next, type.target, name, visits, field.span, *fields) { return false }
                 if members.pending { result.pending = true; return true }
             }
-            for member: members.values[:] {
+            for member: fields[:] {
                 active := next; active.guard = member.guard
                 values: Result
                 defer DisposeResult(*values)
-                if !Visit(graph, *values, active, field.right, member.target) { return false }
+                if !Visit(graph, *values, active, field.right, member.type) { return false }
                 if values.pending { result.pending = true; return true }
                 if !RequireUnique(graph, *values, field.span) { return false }
                 for value: values.values[:] {
                     converted: Bound
                     if value.category == .Module || value.category == .Type { return Fail(graph, field.span, "source initializer requires a value") }
-                    if !Coerce(graph, *converted, active, value, member.target, field.span, child) { return false }
+                    if !Coerce(graph, *converted, active, value, member.type, field.span, child) ||
+                        !AppendInitializerValue(graph, *advanced, *initialized, converted, member.identity, !collection, field.span) { return false }
                 }
             }
+            VecSwap(initialized.items, advanced.items); VecSwap(initialized.children, advanced.children)
             child = field.next_sibling; visits += 1
         }
         if collection && shape.kind == .Array {
             capacity := graph.terms.nodes[shape.value]
             if capacity.kind == .Integer && (capacity.negative || cast(u64)visits > capacity.integer) { return Fail(graph, node.span, "source array initializer exceeds its capacity") }
         }
-        if !Value(graph, result, type.guard, type.target, -1, node.span) { return false }
+        for state: initialized.items[:] {
+            term: s32 = -1
+            if !collection || shape.kind == .Array {
+                term = InitializerValue(graph, type.target,
+                    initialized.children[state.first:state.first + cast(s64)state.count], node.span)
+                if !Healthy(graph, node.span) { return false }
+            }
+            if !Value(graph, result, state.guard, type.target, term, node.span) { return false }
+        }
     }
     return Healthy(graph, node.span)
 }

@@ -9,7 +9,7 @@ Generic :: #import "compiler_check_generic"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 81
+ZIR_FORMAT_VERSION :: 82
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -72,7 +72,7 @@ CheckCanonicalProgramsBuffers :: struct {
     right: ParserArray8192_u8
 }
 
-FieldKind :: enum s32 { String; Text; Name; Integer; StatementKind; StatementName; StatementText; FunctionAssembly; AssemblyText; ExpressionText; Unsigned64; Span }
+FieldKind :: enum s32 { String; Text; Name; Integer; StatementKind; StatementName; StatementText; UsingFilter; FunctionAssembly; AssemblyText; ExpressionText; Unsigned64; Span }
 
 Field :: struct {
     offset: usize
@@ -362,7 +362,8 @@ describe_statement_fields :: (input: *void, output: *Field) -> usize {
     output[20] = serial_field(input, cast(*void)*record.authored_part, size_of(type_of(record.authored_part)), .Integer)
     output[21] = serial_field(input, cast(*void)*record.cleanup_kind, size_of(type_of(record.cleanup_kind)), .Integer)
     output[22] = serial_field(input, cast(*void)*record.authored_step, size_of(type_of(record.authored_step)), .Integer)
-    return 23
+    output[23] = serial_field(input, cast(*void)*record.using_filter, 160, .UsingFilter)
+    return 24
 }
 
 
@@ -1406,7 +1407,14 @@ write_described_fields :: (out: *Writer, record: *void, fields: *Field, count: u
                     return 0
                 }
             } else {
-                if ((fields[i].kind == .Name) || (fields[i].kind == .StatementName)) {
+                if fields[i].kind == .UsingFilter {
+                    statement := cast(*IR.ZirStmt)record
+                    if statement.kind != .DECL || statement.is_using == 0 {
+                        PersistencePost0(*i)
+                        continue
+                    }
+                }
+                if fields[i].kind == .Name || fields[i].kind == .StatementName || fields[i].kind == .UsingFilter {
                     name: *u8 = (cast(**u8)(value))[0]
                     if ((fields[i].kind == .StatementName) && (cast(s32)(((cast(*IR.ZirStmt)(record))).kind) == cast(s32)(1))) {
                         name = ParserCString("")
@@ -1480,7 +1488,14 @@ read_described_fields :: (reader: *Reader, record: *void, fields: *Field, count:
                     return 0
                 }
             } else {
-                if ((fields[i].kind == .Name) || (fields[i].kind == .StatementName)) {
+                if fields[i].kind == .UsingFilter {
+                    statement := cast(*IR.ZirStmt)record
+                    if statement.kind != .DECL || statement.is_using == 0 {
+                        PersistencePost0(*i)
+                        continue
+                    }
+                }
+                if fields[i].kind == .Name || fields[i].kind == .StatementName || fields[i].kind == .UsingFilter {
                     name: *u8
                     length: u32
                     index: u32
@@ -2194,6 +2209,9 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                             }
                             if reference_valid(statement.declared_type_root, function.expr_count) == 0 ||
                                statement.declared_type_root >= 0 && statement.kind != .DECL { return 0 }
+                            filter := IR.CText(statement.using_filter)
+                            if filter != "" && (statement.kind != .DECL || statement.is_using == 0 || filter.count < 3 ||
+                                filter[1] != #char ":" || filter[0] != #char "O" && filter[0] != #char "E" && filter[0] != #char "M") { return 0 }
                             PersistencePost3(*(s))
                         }
                     }
@@ -2821,6 +2839,20 @@ describe_authored_visibility_case_fields :: (input: *void, output: *Field) -> us
     return 2
 }
 
+describe_authored_using_fields :: (input: *void, output: *Field, record: *IR.ZirAuthoredUsing) {
+    output[0] = serial_field(input, cast(*void)*record.path, 0, .Text)
+    output[1] = serial_field(input, cast(*void)*record.mode, size_of(type_of(record.mode)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.first, size_of(type_of(record.first)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.count, size_of(type_of(record.count)), .Integer)
+}
+
+describe_authored_using_entry_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredUsingEntry)input
+    output[0] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[1] = serial_field(input, cast(*void)*record.member, 0, .Text)
+    return 2
+}
+
 describe_authored_statement_fields :: (input: *void, output: *Field) -> usize {
     record := cast(*IR.ZirAuthoredStatement)input
     output[0] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
@@ -2846,7 +2878,8 @@ describe_authored_statement_fields :: (input: *void, output: *Field) -> usize {
     output[20] = serial_field(input, cast(*void)*record.body_form, size_of(type_of(record.body_form)), .Integer)
     output[21] = serial_field(input, cast(*void)*record.body_begin, size_of(type_of(record.body_begin)), .Integer)
     output[22] = serial_field(input, cast(*void)*record.body_end, size_of(type_of(record.body_end)), .Integer)
-    return 23
+    describe_authored_using_fields(input, *output[23], *record.activation)
+    return 27
 }
 
 describe_authored_type_fields :: (input: *void, output: *Field) -> usize {
@@ -2897,7 +2930,8 @@ describe_authored_declaration_fields :: (input: *void, output: *Field) -> usize 
     output[15] = serial_field(input, cast(*void)*record.foreign_library, 0, .Text)
     output[16] = serial_field(input, cast(*void)*record.foreign_symbol, 0, .Text)
     output[17] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
-    return 18
+    describe_authored_using_fields(input, *output[18], *record.activation)
+    return 22
 }
 
 describe_authored_problem_fields :: (input: *void, output: *Field) -> usize {
@@ -3072,6 +3106,9 @@ write_authored_source :: (out: *Writer, module: *IR.ZirModule) -> s32 {
     if write_records(out, cast(*void)source.declarations, source.declaration_count,
         size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
 
+    if write_records(out, cast(*void)source.using_entries, source.using_entry_count,
+        size_of(IR.ZirAuthoredUsingEntry), describe_authored_using_entry_fields) == 0 { return 0 }
+
     if write_records(out, cast(*void)source.problems, source.problem_count,
         size_of(IR.ZirAuthoredProblem), describe_authored_problem_fields) == 0 { return 0 }
 
@@ -3128,6 +3165,9 @@ read_authored_source :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
     if read_authored_records(reader, cast(**void)*source.declarations, *source.declaration_count,
         *source.declaration_cap, size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
 
+    if read_authored_records(reader, cast(**void)*source.using_entries, *source.using_entry_count,
+        *source.using_entry_cap, size_of(IR.ZirAuthoredUsingEntry), describe_authored_using_entry_fields) == 0 { return 0 }
+
     if read_authored_records(reader, cast(**void)*source.problems, *source.problem_count,
         *source.problem_cap, size_of(IR.ZirAuthoredProblem), describe_authored_problem_fields) == 0 { return 0 }
 
@@ -3180,6 +3220,7 @@ authored_source_links_valid :: (source: *IR.ZirAuthoredSource) -> bool {
     if !authored_table_valid(cast(*void)source.types, source.type_count) { return false }
     if !authored_table_valid(cast(*void)source.parameters, source.parameter_count) { return false }
     if !authored_table_valid(cast(*void)source.declarations, source.declaration_count) { return false }
+    if !authored_table_valid(cast(*void)source.using_entries, source.using_entry_count) { return false }
     if !authored_table_valid(cast(*void)source.problems, source.problem_count) { return false }
     if !authored_table_valid(cast(*void)source.attributes, source.attribute_count) { return false }
     if !authored_syntax_storage_valid(*source.conditions) ||

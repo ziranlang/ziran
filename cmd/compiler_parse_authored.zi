@@ -134,11 +134,29 @@ AddStatement :: (module: *IR.ZirModule, function_id: s32, arm: s32, lexical_dept
         lexical_depth = lexical_depth, native_anchor = native_anchor,
         loop_first = -1, loop_last = -1, loop_collection = -1, case_values = -1,
         type_root = -1, body_begin = -1, body_end = -1}
+    spelling := IR.CText(text)
+    activation: IR.ZirAuthoredUsing
+    opening := AuthoredIsUsing(spelling)
+    typed := false
+    if opening {
+        spelling = AuthoredUsingClause(source, spelling, span, *activation)
+        if AuthoredTop(spelling, ":") >= 0 || AuthoredTop(spelling, ":=") >= 0 {
+            kind = .DECL
+            typed = true
+            activation.path = AuthoredUsingPath(source, AuthoredSourceParts(spelling).name, span)
+        } else {
+            kind = .EXPR
+            activation.path = AuthoredUsingPath(source, AuthoredWithoutSemicolon(spelling), span)
+        }
+        function.statements[index].activation = activation
+    }
     statement := AuthoredFunctionAddStmt(function.syntax, kind, text, span)
     if statement == null { OutOfMemory() }
     statement.authored_id = index + 1
     statement.checks = checks
-    if kind != .PROCEDURE { AuthoredParse.ParseAuthoredStatement(function.syntax, module, index, *function.statements[index]) }
+    if kind != .PROCEDURE && (!opening || typed) {
+        AuthoredParse.ParseAuthoredStatement(function.syntax, module, index, *function.statements[index], spelling)
+    }
     function = *source.functions[function_id - 1]
     if statement.kind == .DECL && IR.CText(statement.type) != "" {
         root := ParseSourceType(module, function_id, function.syntax, IR.CText(statement.type), span, 0)
@@ -197,6 +215,7 @@ Free :: (source: *IR.ZirAuthoredSource) {
     AuthoredFree(cast(*void)source.types)
     AuthoredFree(cast(*void)source.parameters)
     AuthoredFree(cast(*void)source.declarations)
+    AuthoredFree(cast(*void)source.using_entries)
     AuthoredFree(cast(*void)source.problems)
     AuthoredFree(cast(*void)source.attributes)
     AuthoredFree(cast(*void)source.declaration_expressions.exprs)
@@ -230,6 +249,8 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     copy.types = cast(*IR.ZirAuthoredType)CopyRecords(cast(*void)source.types, source.type_count, size_of(IR.ZirAuthoredType))
     copy.parameters = cast(*IR.ZirAuthoredParameter)CopyRecords(cast(*void)source.parameters, source.parameter_count, size_of(IR.ZirAuthoredParameter))
     copy.declarations = cast(*IR.ZirAuthoredDeclaration)CopyRecords(cast(*void)source.declarations, source.declaration_count, size_of(IR.ZirAuthoredDeclaration))
+    copy.using_entries = cast(*IR.ZirAuthoredUsingEntry)CopyRecords(cast(*void)source.using_entries,
+        source.using_entry_count, size_of(IR.ZirAuthoredUsingEntry))
     copy.problems = cast(*IR.ZirAuthoredProblem)CopyRecords(cast(*void)source.problems, source.problem_count, size_of(IR.ZirAuthoredProblem))
     copy.attributes = cast(*IR.ZirAuthoredAttribute)CopyRecords(cast(*void)source.attributes, source.attribute_count, size_of(IR.ZirAuthoredAttribute))
     copy.declaration_expressions.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*void)source.declaration_expressions.exprs,
@@ -243,6 +264,7 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
         source.type_count > 0 && copy.types == null ||
         source.parameter_count > 0 && copy.parameters == null ||
         source.declaration_count > 0 && copy.declarations == null ||
+        source.using_entry_count > 0 && copy.using_entries == null ||
         source.problem_count > 0 && copy.problems == null ||
         source.attribute_count > 0 && copy.attributes == null ||
         source.declaration_expressions.expr_count > 0 && copy.declaration_expressions.exprs == null {
@@ -261,6 +283,7 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     copy.type_count = source.type_count; copy.type_cap = source.type_count
     copy.parameter_count = source.parameter_count; copy.parameter_cap = source.parameter_count
     copy.declaration_count = source.declaration_count; copy.declaration_cap = source.declaration_count
+    copy.using_entry_count = source.using_entry_count; copy.using_entry_cap = source.using_entry_count
     copy.problem_count = source.problem_count; copy.problem_cap = source.problem_count
     copy.attribute_count = source.attribute_count; copy.attribute_cap = source.attribute_count
     copy.declaration_expressions.expr_count = source.declaration_expressions.expr_count
@@ -832,6 +855,84 @@ AuthoredSourceParts :: (text: string) -> AuthoredVariableParts {
     return .{name = name, type = AuthoredTrim(tail[0:equals]), value = AuthoredTrim(tail[equals + 1:]), has_value = true}
 }
 
+AuthoredIsUsing :: (text: string) -> bool {
+    return AuthoredSourceSyntax.StartsWord(text, "using") ||
+        (text.count >= 6 && text[:6] == "using,")
+}
+
+AuthoredUsingClause :: (source: *IR.ZirAuthoredSource, text: string,
+    span: IR.ZirSourceSpan, activation: *IR.ZirAuthoredUsing) -> string {
+    tail := AuthoredTrim(text[5:])
+    // Use the native grammar and its spelling limit, then capture entries
+    // in lookup order. The compact spelling belongs only to this parse.
+    bytes: [160]u8
+    parsed := AuthoredDeclarationSyntax.UsingModifierClause(tail, bytes[:159], 128)
+    if parsed.error != .None {
+        AuthoredProblem(source, span, AuthoredDeclarationSyntax.ErrorText(parsed.error))
+        return ""
+    }
+    if !parsed.present { return tail }
+    if parsed.count >= bytes.count {
+        AuthoredProblem(source, span, "using modifier list is too long")
+        return ""
+    }
+    activation.mode = ifx bytes[0] == #char "O" then .ONLY else ifx bytes[0] == #char "E" then .EXCEPT else .MAP
+    activation.first = source.using_entry_count
+    bytes[parsed.count] = 0
+    entries := IR.CText(*bytes[2])
+    begin: s64 = 0
+    while begin < entries.count {
+        end := begin
+        while end < entries.count && entries[end] != #char "," { end += 1 }
+        equals := begin
+        while equals < end && entries[equals] != #char "=" { equals += 1 }
+        name := entries[begin:equals]
+        member := ifx activation.mode == .MAP && equals < end then entries[equals + 1:end] else name
+        index := source.using_entry_count
+        source.using_entries = cast(*IR.ZirAuthoredUsingEntry)Grow(cast(*void)source.using_entries,
+            index, *source.using_entry_cap, size_of(IR.ZirAuthoredUsingEntry))
+        source.using_entries[index] = .{AuthoredServices.KeepName(name), AuthoredServices.KeepName(member)}
+        source.using_entry_count += 1
+        activation.count += 1
+        begin = end + 1
+    }
+    return tail[parsed.next:]
+}
+
+AuthoredUsingPath :: (source: *IR.ZirAuthoredSource, path: string, span: IR.ZirSourceSpan) -> *u8 {
+    if path.count >= 128 || !AuthoredSourceSyntax.IdentifierText(path, true) {
+        AuthoredProblem(source, span, "using needs a binding, field path or enum type")
+        return null
+    }
+    return AuthoredServices.KeepName(path)
+}
+
+AuthoredGlobal :: (module: *IR.ZirModule, arm: s32, line: string, span: IR.ZirSourceSpan) -> string {
+    source := module.authored_source
+    parts := AuthoredSourceParts(line)
+    index := AuthoredAddDeclaration(module, arm, 0, .GLOBAL, parts.name, span)
+    if parts.type != "" {
+        root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, span, 0)
+        source.declarations[index].type_root = root
+    } else if !parts.has_value { AuthoredProblem(source, span, "source global has neither type nor initializer") }
+    if parts.has_value {
+        root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, span)
+        source.declarations[index].value_root = root
+    }
+    return parts.name
+}
+
+AuthoredUsingComplete :: (source: *IR.ZirAuthoredSource, activation: IR.ZirAuthoredUsing) -> bool {
+    path := IR.CText(activation.path)
+    if path == "" || activation.mode == .ALL {
+        return activation.mode == .ALL && activation.first == 0 && activation.count == 0 &&
+            (path == "" || AuthoredSourceSyntax.IdentifierText(path, true))
+    }
+    return AuthoredSourceSyntax.IdentifierText(path, true) && cast(s32)activation.mode >= cast(s32)IR.ZirAuthoredUsingMode.ONLY &&
+        cast(s32)activation.mode <= cast(s32)IR.ZirAuthoredUsingMode.MAP && activation.first >= 0 &&
+        activation.count > 0 && activation.first <= source.using_entry_count - activation.count
+}
+
 #scope_export
 #program_export "AuthoredSourceCaptureDeclaration"
 CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
@@ -842,6 +943,18 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
     if <<open_record > 0 {
         FeedRecord(module, line, capture)
         if capture.function == 0 { <<open_record = 0 }
+        return
+    }
+    if AuthoredIsUsing(line) && AuthoredSourceSyntax.FindUnquoted(line, "#import", true) < 0 {
+        activation: IR.ZirAuthoredUsing
+        tail := AuthoredUsingClause(source, line, span, *activation)
+        if tail == "" { AuthoredProblem(source, span, "source using has no target"); return }
+        path := AuthoredWithoutSemicolon(tail)
+        if AuthoredTop(tail, ":") >= 0 || AuthoredTop(tail, ":=") >= 0 { path = AuthoredGlobal(module, arm, tail, span) }
+        else if tail[tail.count - 1] != #char ";" { AuthoredProblem(source, span, "file using requires a terminating semicolon") }
+        activation.path = AuthoredUsingPath(source, path, span)
+        index := AuthoredAddDeclaration(module, arm, 0, .USING, "", span)
+        source.declarations[index].activation = activation
         return
     }
     if AuthoredSourceSyntax.LooksLikeProcedureHeader(line) {
@@ -926,23 +1039,7 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
     }
     colon := AuthoredTop(line, ":")
     if colon > 0 || AuthoredTop(line, ":=") > 0 {
-        parts := AuthoredSourceParts(line)
-        index := AuthoredAddDeclaration(module, arm, 0, .GLOBAL, parts.name, span)
-        if parts.type != "" {
-            root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, span, 0)
-            source.declarations[index].type_root = root
-        } else if !parts.has_value { AuthoredProblem(source, span, "source global has neither type nor initializer") }
-        if parts.has_value {
-            root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, span)
-            source.declarations[index].value_root = root
-        }
-        return
-    }
-    if AuthoredSourceSyntax.StartsWord(line, "using") {
-        index := AuthoredAddDeclaration(module, arm, 0, .USING, "", span)
-        root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module,
-            AuthoredWithoutSemicolon(line[5:]), span)
-        source.declarations[index].value_root = root
+        unused AuthoredGlobal(module, arm, line, span)
         return
     }
     // These directives are represented by guards/imports/visibility or are
@@ -1013,6 +1110,8 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
     for index: 0..source.declaration_count - 1 {
         declaration := *source.declarations[index]
         if declaration.kind == .UNKNOWN || declaration.closed != 1 ||
+            (declaration.kind == .USING) != (IR.CText(declaration.activation.path) != "") ||
+            !AuthoredUsingComplete(source, declaration.activation) ||
             declaration.arm < 0 || declaration.arm > source.arm_count ||
             declaration.guard < 0 || declaration.guard >= source.guard_count ||
             declaration.visibility < 0 || declaration.visibility >= source.visibility_count ||
@@ -1023,7 +1122,7 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
             declaration.parameters < -1 || declaration.parameters >= source.parameter_count ||
             declaration.attributes < -1 || declaration.attributes >= source.attribute_count ||
             (declaration.kind == .FIELD || declaration.kind == .PROCEDURE_TYPE || declaration.kind == .MODULE_PARAMETER) && declaration.type_root < 0 ||
-            (declaration.kind == .BINDING || declaration.kind == .LIBRARY || declaration.kind == .USING || declaration.kind == .ASSERT) && declaration.value_root < 0 ||
+            (declaration.kind == .BINDING || declaration.kind == .LIBRARY || declaration.kind == .ASSERT) && declaration.value_root < 0 ||
             declaration.kind == .GLOBAL && declaration.type_root < 0 && declaration.value_root < 0 ||
             declaration.type_root < -1 || declaration.type_root >= source.type_count ||
             declaration.value_root < -1 || declaration.value_root >= source.declaration_expressions.expr_count {
@@ -1069,7 +1168,8 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
         for stmt_index: 0..function.syntax.stmt_count - 1 {
             statement := *function.syntax.stmts[stmt_index]
             metadata := *function.statements[stmt_index]
-            if statement.kind == .UNKNOWN ||
+            if statement.kind == .UNKNOWN || !AuthoredUsingComplete(source, metadata.activation) ||
+                IR.CText(metadata.activation.path) != "" && statement.kind != .DECL && statement.kind != .EXPR ||
                 statement.expr_root < -1 || statement.expr_root >= function.syntax.expr_count ||
                 statement.lhs_root < -1 || statement.lhs_root >= function.syntax.expr_count ||
                 statement.declared_type_root < -1 || statement.declared_type_root >= function.syntax.expr_count ||

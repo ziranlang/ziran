@@ -1,5 +1,6 @@
 IR :: #import "compiler_ir"
 Decisions :: #import "compiler_authored_guard"
+CodecValidation :: #import "compiler_authored_codec_validation"
 Services :: #import "compiler_services"
 Names :: #import "compiler_source"
 using Vectors :: #import "std/vec"
@@ -79,35 +80,9 @@ Fail :: (graph: *Graph, span: IR.ZirSourceSpan, detail: string) -> bool {
 
 Earlier :: (edge: s32, before: s32) -> bool { return edge >= 0 && edge < before }
 
-Storage :: (memory: *void, count: s32) -> bool { return count >= 0 && (count == 0 || memory != null) }
-
-ExpressionStorage :: (function: *IR.ZirFunction) -> bool {
-    return function != null && Storage(cast(*void)function.exprs, function.expr_count) &&
-        Storage(cast(*void)function.stmts, function.stmt_count) &&
-        Storage(cast(*void)function.authored_stmts, function.authored_count)
-}
-
-SourceStorage :: (source: *IR.ZirAuthoredSource) -> bool {
-    if source == null || !Storage(cast(*void)source.guards, source.guard_count) ||
-        !Storage(cast(*void)source.arms, source.arm_count) || !Storage(cast(*void)source.imports, source.import_count) ||
-        !Storage(cast(*void)source.visibility, source.visibility_count) ||
-        !Storage(cast(*void)source.visibility_cases, source.visibility_case_count) ||
-        !Storage(cast(*void)source.functions, source.function_count) || !Storage(cast(*void)source.types, source.type_count) ||
-        !Storage(cast(*void)source.parameters, source.parameter_count) || !Storage(cast(*void)source.declarations, source.declaration_count) ||
-        !Storage(cast(*void)source.problems, source.problem_count) || !Storage(cast(*void)source.attributes, source.attribute_count) ||
-        !ExpressionStorage(*source.conditions) || !ExpressionStorage(*source.declaration_expressions) { return false }
-    for index: 0..source.function_count - 1 {
-        function := source.functions[index]
-        if !ExpressionStorage(function.syntax) ||
-            !Storage(cast(*void)function.statements, function.syntax.stmt_count) ||
-            function.statement_cap < function.syntax.stmt_count { return false }
-    }
-    return true
-}
-
 GuardShape :: (graph: *Graph, module: *IR.ZirModule) -> bool {
     source := module.authored_source
-    if !SourceStorage(source) || source.guard_count < 2 {
+    if source.guard_count < 2 {
         return Fail(graph, module.span, "source Boolean guard storage is missing")
     }
     for index: 0..source.guard_count - 1 {
@@ -215,6 +190,10 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
             return Fail(graph, empty, "source module identity is missing")
         }
         module := *program.modules[identity.module_index]
+        storage: CodecValidation.Report
+        if !CodecValidation.Validate(module.authored_source, *storage) {
+            return Fail(graph, module.span, storage.detail)
+        }
         if !GuardShape(graph, module) { return false }
         if RequireComplete(module) == 0 { return Fail(graph, module.span, "source syntax must be complete before semantic checking") }
         view := ModuleView.{module, graph.guards.count, module.authored_source.guard_count}
@@ -770,28 +749,10 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
         query.candidates.count != 0 || name == "" || guard < 0 || cast(s64)guard >= graph.boolean.decisions.count {
         return Fail(graph, use, "invalid guarded lexical name query")
     }
-    view := graph.functions[graph.modules[instance].first_function + function - 1]
-    if statement < -1 || statement > view.statement_count ||
-        statement == view.statement_count && lexical_depth < 0 {
-        return Fail(graph, use, "source expression statement position is missing")
-    }
+    scope := LexicalScope(graph, instance, function, statement, lexical_depth, use)
+    if scope < 0 { return false }
     query.coverage = 0
     query.pending = false
-    scope := view.root
-    if statement >= 0 && statement < view.statement_count { scope = graph.statements[view.first_statement + statement] }
-    else if statement == view.statement_count && statement > 0 {
-        scope = graph.statements[view.first_statement + statement - 1]
-        source := graph.modules[instance].module.authored_source
-        if source.functions[function - 1].syntax.stmts[statement - 1].kind == .BLOCK_CLOSE {
-            scope = graph.scopes[scope].parent
-        }
-    }
-    if lexical_depth >= 0 {
-        while scope >= 0 && graph.scopes[scope].depth > lexical_depth { scope = graph.scopes[scope].parent }
-        if scope < 0 || graph.scopes[scope].depth != lexical_depth {
-            return Fail(graph, use, "source condition lexical scope is missing")
-        }
-    }
     before := statement
     remaining := guard
     while scope >= 0 && remaining != 0 {
@@ -822,6 +783,31 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
     return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited, true, overloads)
+}
+
+LexicalScope :: (graph: *Graph, instance: s32, function: s32, statement: s32,
+    lexical_depth: s32, use: IR.ZirSourceSpan) -> s32 {
+    view := graph.functions[graph.modules[instance].first_function + function - 1]
+    if statement < -1 || statement > view.statement_count ||
+        statement == view.statement_count && lexical_depth < 0 {
+        unused Fail(graph, use, "source expression statement position is missing"); return -1
+    }
+    scope := view.root
+    if statement >= 0 && statement < view.statement_count { scope = graph.statements[view.first_statement + statement] }
+    else if statement == view.statement_count && statement > 0 {
+        scope = graph.statements[view.first_statement + statement - 1]
+        source := graph.modules[instance].module.authored_source
+        if source.functions[function - 1].syntax.stmts[statement - 1].kind == .BLOCK_CLOSE {
+            scope = graph.scopes[scope].parent
+        }
+    }
+    if lexical_depth >= 0 {
+        while scope >= 0 && graph.scopes[scope].depth > lexical_depth { scope = graph.scopes[scope].parent }
+        if scope < 0 || graph.scopes[scope].depth != lexical_depth {
+            unused Fail(graph, use, "source condition lexical scope is missing"); return -1
+        }
+    }
+    return scope
 }
 
 // A namespace activation is local to its declaring module. Visibility still

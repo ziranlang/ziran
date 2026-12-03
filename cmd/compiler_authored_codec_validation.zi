@@ -1,0 +1,502 @@
+IR :: #import "compiler_ir"
+Names :: #import "compiler_source"
+using Vectors :: #import "std/vec"
+using Options :: #import "std/option"
+
+// Validate owned source syntax storage before traversing it. This does not
+// check types, configurations, effects, borrows or executable lowering, and
+// never changes the source graph or its selected native counterpart.
+Pool :: enum { None; Storage; Guard; Arm; Visibility; Import; Type; Parameter; Declaration; Using; Attribute; Function; Statement; Expression }
+Report :: struct { pool: Pool; index: s32; function: s32; detail: string }
+
+#scope_file
+Fail :: (report: *Report, pool: Pool, index: s32, function: s32, detail: string) -> bool {
+    if report != null { <<report = .{pool, index, function, detail} }
+    return false
+}
+
+Storage :: (memory: *void, count: s32, capacity: s32) -> bool {
+    return count >= 0 && capacity >= count && (count == 0 || memory != null)
+}
+Optional :: (index: s32, count: s32) -> bool { return index >= -1 && index < count }
+Required :: (index: s32, count: s32) -> bool { return index >= 0 && index < count }
+Boolean :: (value: s32) -> bool { return value == 0 || value == 1 }
+Range :: (first: s32, count: s32, total: s32) -> bool {
+    return first >= 0 && count >= 0 && first <= total && count <= total - first
+}
+Visibility :: (kind: IR.ZirVisibilityKind) -> bool {
+    return cast(s32)kind >= cast(s32)IR.ZirVisibilityKind.EXPORT &&
+        cast(s32)kind <= cast(s32)IR.ZirVisibilityKind.PACKAGE
+}
+Expressions :: (source: *IR.ZirAuthoredSource, function: s32) -> *IR.ZirFunction {
+    if function == -1 { return *source.conditions }
+    if function == 0 { return *source.declaration_expressions }
+    return source.functions[function - 1].syntax
+}
+ExpressionOwner :: (source: *IR.ZirAuthoredSource, function: s32) -> bool {
+    return function >= 0 && function <= source.function_count
+}
+FunctionStorage :: (function: *IR.ZirFunction) -> bool {
+    return function != null && Storage(cast(*void)function.exprs, function.expr_count, function.expr_cap) &&
+        Storage(cast(*void)function.stmts, function.stmt_count, function.stmt_cap) &&
+        function.authored_count >= 0 && (function.authored_count == 0 || function.authored_stmts != null)
+}
+SourceStorage :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    if source == null { return Fail(report, .Storage, -1, 0, "source storage is missing") }
+    if !Storage(cast(*void)source.guards, source.guard_count, source.guard_cap) ||
+        !Storage(cast(*void)source.arms, source.arm_count, source.arm_cap) ||
+        !Storage(cast(*void)source.imports, source.import_count, source.import_cap) ||
+        !Storage(cast(*void)source.visibility, source.visibility_count, source.visibility_cap) ||
+        !Storage(cast(*void)source.visibility_cases, source.visibility_case_count, source.visibility_case_cap) ||
+        !Storage(cast(*void)source.functions, source.function_count, source.function_cap) ||
+        !Storage(cast(*void)source.types, source.type_count, source.type_cap) ||
+        !Storage(cast(*void)source.parameters, source.parameter_count, source.parameter_cap) ||
+        !Storage(cast(*void)source.declarations, source.declaration_count, source.declaration_cap) ||
+        !Storage(cast(*void)source.using_entries, source.using_entry_count, source.using_entry_cap) ||
+        !Storage(cast(*void)source.problems, source.problem_count, source.problem_cap) ||
+        !Storage(cast(*void)source.attributes, source.attribute_count, source.attribute_cap) ||
+        !FunctionStorage(*source.conditions) || !FunctionStorage(*source.declaration_expressions) {
+        return Fail(report, .Storage, -1, 0, "source pool storage is inconsistent")
+    }
+    for index: 0..source.function_count - 1 {
+        function := source.functions[index]
+        if !FunctionStorage(function.syntax) ||
+            !Storage(cast(*void)function.statements, function.syntax.stmt_count, function.statement_cap) {
+            return Fail(report, .Storage, index, index + 1, "source function storage is inconsistent")
+        }
+    }
+    if source.problem_count != 0 { return Fail(report, .Storage, 0, 0, "source capture contains unsupported syntax") }
+    return true
+}
+
+Guards :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    if source.guard_count < 2 || source.guards[0].kind != .ALWAYS || source.guards[1].kind != .NEVER {
+        return Fail(report, .Guard, -1, -1, "source Boolean terminals are missing")
+    }
+    for index: 0..source.guard_count - 1 {
+        node := source.guards[index]
+        if cast(s32)node.kind < cast(s32)IR.ZirGuardKind.ALWAYS ||
+            cast(s32)node.kind > cast(s32)IR.ZirGuardKind.ANY ||
+            node.kind == .ALWAYS && index != 0 || node.kind == .NEVER && index != 1 {
+            return Fail(report, .Guard, index, -1, "source guard kind is invalid")
+        }
+        if node.kind == .CONDITION {
+            if !Required(node.expr_root, source.conditions.expr_count) || !Required(node.evaluation_guard, index) {
+                return Fail(report, .Guard, index, -1, "source condition ownership is invalid")
+            }
+        } else if node.expr_root != -1 || node.evaluation_guard != -1 {
+            return Fail(report, .Guard, index, -1, "non-condition guard has an expression")
+        }
+        if node.kind == .NOT || node.kind == .ALL || node.kind == .ANY {
+            if !Required(node.left, index) { return Fail(report, .Guard, index, -1, "source guard has a cyclic or missing left edge") }
+        } else if node.left != -1 { return Fail(report, .Guard, index, -1, "source guard has an unexpected left edge") }
+        if node.kind == .ALL || node.kind == .ANY {
+            if !Required(node.right, index) { return Fail(report, .Guard, index, -1, "source guard has a cyclic or missing right edge") }
+        } else if node.right != -1 { return Fail(report, .Guard, index, -1, "source guard has an unexpected right edge") }
+    }
+    for index: 0..source.arm_count - 1 {
+        node := source.arms[index]
+        if node.chain < 1 || node.chain > index + 1 || node.parent_arm < 0 || node.parent_arm > index ||
+            node.closed != 1 || node.lexical_depth < 0 || node.selected < -1 || node.selected > 1 ||
+            !Required(node.parent_guard, source.guard_count) || !Required(node.previous_tests, source.guard_count) ||
+            !Required(node.condition, source.guard_count) || !Required(node.guard, source.guard_count) ||
+            node.function_index < -1 || node.authored_function < 0 || node.authored_function > source.function_count ||
+            node.statement_anchor < -1 || node.statement_end < node.statement_anchor {
+            return Fail(report, .Arm, index, node.authored_function, "source arm identity or extent is invalid")
+        }
+        first := source.arms[node.chain - 1]
+        parent_guard := ifx node.parent_arm == 0 then 0 else source.arms[node.parent_arm - 1].guard
+        if first.chain != node.chain || first.parent_arm != node.parent_arm || node.parent_guard != parent_guard {
+            return Fail(report, .Arm, index, node.authored_function, "source arm chain has a different parent")
+        }
+        if node.authored_function > 0 {
+            count := source.functions[node.authored_function - 1].syntax.stmt_count
+            if node.source_anchor < 0 || node.source_end < node.source_anchor || node.source_end > count {
+                return Fail(report, .Arm, index, node.authored_function, "source arm statement range is invalid")
+            }
+        } else if node.source_anchor != -1 || node.source_end != -1 {
+            return Fail(report, .Arm, index, 0, "file-scope arm has a procedure extent")
+        }
+    }
+    if source.visibility_count < 1 || !Required(source.visibility_head, source.visibility_count) {
+        return Fail(report, .Visibility, -1, 0, "source visibility history is missing")
+    }
+    for index: 0..source.visibility_count - 1 {
+        node := source.visibility[index]
+        if !Optional(node.previous, index) || !Required(node.guard, source.guard_count) || !Visibility(node.scope) {
+            return Fail(report, .Visibility, index, 0, "source visibility history is cyclic or invalid")
+        }
+    }
+    for index: 0..source.visibility_case_count - 1 {
+        node := source.visibility_cases[index]
+        if !Required(node.guard, source.guard_count) || !Visibility(node.scope) {
+            return Fail(report, .Visibility, index, 0, "source visibility partition is invalid")
+        }
+    }
+    for index: 0..source.import_count - 1 {
+        node := source.imports[index]
+        if node.declaration_id != index + 1 || node.arm < 0 || node.arm > source.arm_count ||
+            !Required(node.guard, source.guard_count) || !Required(node.visibility, source.visibility_count) ||
+            !Range(node.visibility_first, node.visibility_count, source.visibility_case_count) || node.native_index < -1 ||
+            cast(s32)node.declaration.kind < cast(s32)IR.ZirImportKind.OPEN ||
+            cast(s32)node.declaration.kind > cast(s32)IR.ZirImportKind.EXTERN ||
+            cast(s32)node.declaration.extern_kind < cast(s32)IR.ZirExternKind.NONE ||
+            cast(s32)node.declaration.extern_kind > cast(s32)IR.ZirExternKind.C {
+            return Fail(report, .Import, index, 0, "source import identity is invalid")
+        }
+    }
+    return true
+}
+
+Using :: (source: *IR.ZirAuthoredSource, node: IR.ZirAuthoredUsing) -> bool {
+    path := IR.CText(node.path)
+    if path == "" || node.mode == .ALL {
+        return node.mode == .ALL && node.first == 0 && node.count == 0 &&
+            (path == "" || Names.IdentifierText(path, true))
+    }
+    if !Names.IdentifierText(path, true) || cast(s32)node.mode < cast(s32)IR.ZirAuthoredUsingMode.ONLY ||
+        cast(s32)node.mode > cast(s32)IR.ZirAuthoredUsingMode.MAP || node.count <= 0 ||
+        !Range(node.first, node.count, source.using_entry_count) { return false }
+    for index: node.first..node.first + node.count - 1 {
+        entry := source.using_entries[index]
+        if node.mode != .MAP && IR.CText(entry.name) != IR.CText(entry.member) { return false }
+    }
+    return true
+}
+
+TypesAndParameters :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    for index: 0..source.type_count - 1 {
+        node := source.types[index]
+        if cast(s32)node.kind <= cast(s32)IR.ZirAuthoredTypeKind.UNKNOWN ||
+            cast(s32)node.kind > cast(s32)IR.ZirAuthoredTypeKind.VALUE_ARGUMENT ||
+            !Optional(node.child, source.type_count) || !Optional(node.next, source.type_count) ||
+            !Optional(node.result, source.type_count) || !Optional(node.parameters, source.parameter_count) ||
+            !Optional(node.attributes, source.attribute_count) || !ExpressionOwner(source, node.expression_function) ||
+            (node.kind == .POINTER || node.kind == .SLICE || node.kind == .RESIZABLE || node.kind == .ARRAY ||
+             node.kind == .VARARGS) && node.child < 0 || node.kind == .PROCEDURE && node.result < 0 ||
+            (node.kind == .ARRAY || node.kind == .TYPE_OF || node.kind == .VALUE_ARGUMENT) && node.expression < 0 {
+            return Fail(report, .Type, index, node.expression_function, "source type links are invalid")
+        }
+        if !Optional(node.expression, Expressions(source, node.expression_function).expr_count) ||
+            (node.kind == .NAME || node.kind == .APPLY) && !Names.IdentifierText(IR.CText(node.name), true) ||
+            node.kind == .TEMPLATE && !Names.IdentifierText(IR.CText(node.name), false) {
+            return Fail(report, .Type, index, node.expression_function, "source type operand or name is invalid")
+        }
+    }
+    for index: 0..source.parameter_count - 1 {
+        node := source.parameters[index]
+        if !Required(node.type_root, source.type_count) || !Optional(node.next, source.parameter_count) ||
+            !ExpressionOwner(source, node.expression_function) || !Boolean(node.is_using) || !Boolean(node.is_template) {
+            return Fail(report, .Parameter, index, node.expression_function, "source parameter links are invalid")
+        }
+        if !Optional(node.default_root, Expressions(source, node.expression_function).expr_count) ||
+            source.types[node.type_root].kind == .INFERRED && node.default_root < 0 ||
+            node.next >= 0 && source.parameters[node.next].expression_function != node.expression_function {
+            return Fail(report, .Parameter, index, node.expression_function, "source parameter default or list ownership is invalid")
+        }
+    }
+    for index: 0..source.attribute_count - 1 {
+        node := source.attributes[index]
+        name := IR.CText(node.name)
+        if !Optional(node.next, source.attribute_count) || !ExpressionOwner(source, node.expression_function) ||
+            name.count < 2 || name[0] != #char "#" || !Names.IdentifierText(name[1:], false) {
+            return Fail(report, .Attribute, index, node.expression_function, "source attribute identity is invalid")
+        }
+        if !Optional(node.value, Expressions(source, node.expression_function).expr_count) ||
+            node.next >= 0 && source.attributes[node.next].expression_function != node.expression_function {
+            return Fail(report, .Attribute, index, node.expression_function, "source attribute value or list ownership is invalid")
+        }
+    }
+    for index: 0..source.using_entry_count - 1 {
+        entry := source.using_entries[index]
+        if !Names.IdentifierText(IR.CText(entry.name), false) || !Names.IdentifierText(IR.CText(entry.member), false) {
+            return Fail(report, .Using, index, 0, "source using filter name is invalid")
+        }
+    }
+    return true
+}
+
+Declarations :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    for index: 0..source.declaration_count - 1 {
+        node := source.declarations[index]
+        if cast(s32)node.kind <= cast(s32)IR.ZirAuthoredDeclarationKind.UNKNOWN ||
+            cast(s32)node.kind > cast(s32)IR.ZirAuthoredDeclarationKind.MODULE_PARAMETER || node.closed != 1 ||
+            node.arm < 0 || node.arm > source.arm_count || !Required(node.guard, source.guard_count) ||
+            !Required(node.visibility, source.visibility_count) || node.parent < 0 || node.parent > index ||
+            !Optional(node.first_member, source.declaration_count) || !Optional(node.last_member, source.declaration_count) ||
+            !Optional(node.next_member, source.declaration_count) || !Optional(node.type_root, source.type_count) ||
+            !Optional(node.value_root, source.declaration_expressions.expr_count) ||
+            !Optional(node.parameters, source.parameter_count) || !Optional(node.attributes, source.attribute_count) ||
+            !Boolean(node.is_using) || !Using(source, node.activation) ||
+            (node.kind == .USING) != (IR.CText(node.activation.path) != "") {
+            return Fail(report, .Declaration, index, 0, "source declaration links are invalid")
+        }
+        if (node.kind == .FIELD || node.kind == .PROCEDURE_TYPE || node.kind == .MODULE_PARAMETER) && node.type_root < 0 ||
+            (node.kind == .BINDING || node.kind == .LIBRARY || node.kind == .ASSERT) && node.value_root < 0 ||
+            node.kind == .GLOBAL && node.type_root < 0 && node.value_root < 0 {
+            return Fail(report, .Declaration, index, 0, "source declaration operand is missing")
+        }
+    }
+    owners: Vec(s32)
+    defer VecFree(owners)
+    if !VecResize(owners, cast(s64)source.declaration_count) { return Fail(report, .Storage, -1, 0, "cannot validate source member ownership") }
+    for index: 0..source.declaration_count - 1 {
+        node := source.declarations[index]
+        record := node.kind == .RECORD || node.kind == .UNION
+        enumeration := node.kind == .ENUM || node.kind == .ENUM_FLAGS
+        if (node.first_member < 0) != (node.last_member < 0) ||
+            node.first_member >= 0 && !record && !enumeration || node.parent == 0 && node.next_member != -1 {
+            return Fail(report, .Declaration, index, 0, "source member list has no matching owner")
+        }
+        member := node.first_member
+        last: s32 = -1
+        while member >= 0 {
+            item := source.declarations[member]
+            if owners[member] != 0 || item.parent != index + 1 ||
+                record && item.kind != .FIELD || enumeration && item.kind != .ENUM_VALUE {
+                return Fail(report, .Declaration, member, 0, "source member list is cyclic or has a different owner")
+            }
+            owners[member] = index + 1
+            last = member
+            member = item.next_member
+        }
+        if last != node.last_member { return Fail(report, .Declaration, index, 0, "source member list tail is invalid") }
+    }
+    for index: 0..source.declaration_count - 1 {
+        if owners[index] != source.declarations[index].parent {
+            return Fail(report, .Declaration, index, 0, "source member is absent from its owning declaration")
+        }
+    }
+    return true
+}
+
+ExpressionLinks :: (source: *IR.ZirAuthoredSource, function: s32, report: *Report) -> bool {
+    syntax := Expressions(source, function)
+    for index: 0..syntax.expr_count - 1 {
+        node := syntax.exprs[index]
+        if cast(s32)node.kind <= cast(s32)IR.ZirExprKind.UNKNOWN ||
+            cast(s32)node.kind > cast(s32)IR.ZirExprKind.PROCEDURE_LITERAL || node.kind == .OWNED_LAMBDA ||
+            !Optional(node.left, syntax.expr_count) || !Optional(node.right, syntax.expr_count) ||
+            !Optional(node.third, syntax.expr_count) || !Optional(node.first_child, syntax.expr_count) ||
+            !Optional(node.next_sibling, syntax.expr_count) || !Optional(node.authored_type, source.type_count) ||
+            node.authored_function < 0 || node.authored_function > source.function_count ||
+            (node.kind == .CAST || node.kind == .SIZE_OF || node.kind == .TYPE_INFO) && node.authored_type < 0 {
+            return Fail(report, .Expression, index, function, "source expression links are invalid")
+        }
+        if node.kind == .PROCEDURE_LITERAL {
+            if node.authored_function == 0 || function <= 0 ||
+                source.functions[node.authored_function - 1].parent_function != function {
+                return Fail(report, .Expression, index, function, "source procedure literal has a different lexical owner")
+            }
+        } else if node.authored_function != 0 {
+            return Fail(report, .Expression, index, function, "ordinary expression has a procedure literal identity")
+        }
+    }
+    return true
+}
+
+Body :: (source: *IR.ZirAuthoredSource, function_id: s32, report: *Report) -> bool {
+    function := source.functions[function_id - 1]
+    syntax := function.syntax
+    stack: Vec(s32)
+    defer VecFree(stack)
+    base := ifx syntax.stmt_count == 0 then 0 else function.statements[0].lexical_depth
+    for index: 0..syntax.stmt_count - 1 {
+        node := syntax.stmts[index]
+        metadata := function.statements[index]
+        if cast(s32)node.kind <= cast(s32)IR.ZirStmtKind.UNKNOWN || cast(s32)node.kind > cast(s32)IR.ZirStmtKind.PROCEDURE ||
+            !Optional(node.expr_root, syntax.expr_count) || !Optional(node.lhs_root, syntax.expr_count) ||
+            !Optional(node.declared_type_root, syntax.expr_count) || !Optional(metadata.type_root, source.type_count) ||
+            metadata.arm < 0 || metadata.arm > source.arm_count || !Required(metadata.guard, source.guard_count) ||
+            metadata.lexical_depth < 0 || metadata.native_anchor < -1 || !Using(source, metadata.activation) ||
+            !Boolean(metadata.expects_value) || !Boolean(metadata.expects_lhs) ||
+            metadata.expects_value != 0 && node.expr_root < 0 || metadata.expects_lhs != 0 && node.lhs_root < 0 ||
+            metadata.local_function < 0 || metadata.local_function > source.function_count ||
+            !Optional(metadata.loop_first, syntax.expr_count) || !Optional(metadata.loop_last, syntax.expr_count) ||
+            !Optional(metadata.loop_collection, syntax.expr_count) || !Optional(metadata.case_values, syntax.expr_count) ||
+            !Boolean(metadata.loop_reverse) || !Boolean(metadata.loop_pointer) || !Boolean(metadata.complete_match) ||
+            !Boolean(metadata.case_default) || metadata.loop_kind < 0 || metadata.loop_kind > 2 ||
+            node.kind == .FOR && metadata.loop_kind == 0 || metadata.loop_kind != 0 && node.kind != .FOR ||
+            metadata.loop_kind == 1 && (metadata.loop_first < 0 || metadata.loop_last < 0) ||
+            metadata.loop_kind == 2 && metadata.loop_collection < 0 ||
+            node.kind == .CASE && metadata.case_default == 0 && metadata.case_values < 0 ||
+            IR.CText(metadata.activation.path) != "" && node.kind != .DECL && node.kind != .EXPR {
+            return Fail(report, .Statement, index, function_id, "source statement links are invalid")
+        }
+        if node.kind == .PROCEDURE {
+            if metadata.local_function == 0 || source.functions[metadata.local_function - 1].parent_function != function_id ||
+                source.functions[metadata.local_function - 1].parent_statement != index {
+                return Fail(report, .Statement, index, function_id, "local procedure has a different lexical declaration")
+            }
+        } else if metadata.local_function != 0 {
+            return Fail(report, .Statement, index, function_id, "ordinary statement declares a local procedure")
+        }
+        control := node.kind == .BREAK || node.kind == .CONTINUE
+        body := metadata.body_form != 0
+        can_body := node.kind == .BLOCK_OPEN || node.kind == .IF || node.kind == .WHILE ||
+            node.kind == .FOR || node.kind == .IF_CASE || node.kind == .CASE || node.kind == .DEFER && node.cleanup_kind == .UNKNOWN
+        if metadata.control_target_valid != cast(s32)control || metadata.body_form < 0 || metadata.body_form > 2 ||
+            body && !can_body || can_body && node.kind != .CASE && !body ||
+            metadata.body_form == 2 && node.kind != .IF && node.kind != .WHILE && node.kind != .FOR ||
+            !body && (metadata.body_begin != -1 || metadata.body_end != -1) ||
+            body && (metadata.body_begin != index + 1 || metadata.body_end < metadata.body_begin || metadata.body_end >= syntax.stmt_count) {
+            return Fail(report, .Statement, index, function_id, "source lexical body extent is invalid")
+        }
+        if stack.count > 0 {
+            parent := function.statements[stack[stack.count - 1]]
+            if metadata.lexical_depth != parent.lexical_depth + 1 || index > parent.body_end {
+                return Fail(report, .Statement, index, function_id, "source lexical nesting is inconsistent")
+            }
+        } else if metadata.lexical_depth != base {
+            return Fail(report, .Statement, index, function_id, "source statement escapes its lexical body")
+        }
+        if node.kind == .BLOCK_CLOSE {
+            if stack.count == 0 || function.statements[stack[stack.count - 1]].body_end != index {
+                return Fail(report, .Statement, index, function_id, "source closing statement has no matching body")
+            }
+            unused VecPop(stack)
+        } else {
+            if stack.count > 0 && function.statements[stack[stack.count - 1]].body_end == index {
+                return Fail(report, .Statement, index, function_id, "source body extent misses its closing statement")
+            }
+            if body && !VecPush(stack, index) { return Fail(report, .Storage, index, function_id, "cannot validate lexical body stack") }
+        }
+    }
+    if stack.count != 0 { return Fail(report, .Function, function_id - 1, function_id, "source lexical body is unclosed") }
+    return true
+}
+
+Functions :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    for index: 0..source.function_count - 1 {
+        node := source.functions[index]
+        if node.closed != 1 || node.signature_closed != 1 || node.native_index < -1 ||
+            node.arm < 0 || node.arm > source.arm_count || !Required(node.guard, source.guard_count) ||
+            !Required(node.visibility, source.visibility_count) || !Required(node.result_type, source.type_count) ||
+            !Optional(node.parameters, source.parameter_count) || !Optional(node.attributes, source.attribute_count) ||
+            node.parent_function < 0 || node.parent_function > index || node.parent_statement < -1 {
+            return Fail(report, .Function, index, index + 1, "source procedure identity or signature is invalid")
+        }
+        if node.parent_function == 0 {
+            if node.parent_statement != -1 { return Fail(report, .Function, index, index + 1, "file-scope procedure has a lexical statement") }
+        } else if !Optional(node.parent_statement, source.functions[node.parent_function - 1].syntax.stmt_count) {
+            return Fail(report, .Function, index, index + 1, "source procedure lexical statement is missing")
+        }
+        if !ExpressionLinks(source, index + 1, report) || !Body(source, index + 1, report) { return false }
+    }
+    return true
+}
+
+// Cross-pool edges are included: a corrupt type -> parameter -> type or
+// type -> expression -> explicit type cycle is as invalid as a sibling cycle.
+// The iterative three-colour walk bounds work by the actual pools and avoids
+// consuming the host stack on deeply nested or malicious serialized graphs.
+Node :: struct { pool: Pool; index: s32; function: s32; edge: s32 }
+Walk :: struct {
+    source: *IR.ZirAuthoredSource
+    report: *Report
+    offsets: Vec(s64)
+    colors: Vec(u8)
+    stack: Vec(Node)
+}
+NodeIndex :: (walk: *Walk, node: Node) -> s64 {
+    if node.pool == .Type { return node.index }
+    base := cast(s64)walk.source.type_count
+    if node.pool == .Parameter { return base + node.index }
+    base += walk.source.parameter_count
+    if node.pool == .Attribute { return base + node.index }
+    return walk.offsets[cast(s64)node.function + 1] + node.index
+}
+EdgeCount :: (pool: Pool) -> s32 {
+    if pool == .Type || pool == .Expression { return 6 }
+    return ifx pool == .Parameter then 3 else 2
+}
+Edge :: (source: *IR.ZirAuthoredSource, node: Node) -> Node {
+    if node.pool == .Type {
+        item := source.types[node.index]
+        if node.edge == 0 { return .{pool = .Type, index = item.child} }
+        if node.edge == 1 { return .{pool = .Type, index = item.next} }
+        if node.edge == 2 { return .{pool = .Type, index = item.result} }
+        if node.edge == 3 { return .{pool = .Parameter, index = item.parameters} }
+        if node.edge == 4 { return .{pool = .Attribute, index = item.attributes} }
+        return .{pool = .Expression, index = item.expression, function = item.expression_function}
+    }
+    if node.pool == .Parameter {
+        item := source.parameters[node.index]
+        if node.edge == 0 { return .{pool = .Parameter, index = item.next} }
+        if node.edge == 1 { return .{pool = .Type, index = item.type_root} }
+        return .{pool = .Expression, index = item.default_root, function = item.expression_function}
+    }
+    if node.pool == .Attribute {
+        item := source.attributes[node.index]
+        if node.edge == 0 { return .{pool = .Attribute, index = item.next} }
+        return .{pool = .Expression, index = item.value, function = item.expression_function}
+    }
+    item := Expressions(source, node.function).exprs[node.index]
+    if node.edge == 5 { return .{pool = .Type, index = item.authored_type} }
+    index := item.left
+    if node.edge == 1 { index = item.right }
+    else if node.edge == 2 { index = item.third }
+    else if node.edge == 3 { index = item.first_child }
+    else if node.edge == 4 { index = item.next_sibling }
+    return .{pool = .Expression, index = index, function = node.function}
+}
+Visit :: (walk: *Walk, first: Node) -> bool {
+    if walk.colors[NodeIndex(walk, first)] == 2 { return true }
+    if !VecPush(walk.stack, first) { return Fail(walk.report, .Storage, first.index, first.function, "cannot validate source graph cycles") }
+    walk.colors[NodeIndex(walk, first)] = 1
+    while walk.stack.count > 0 {
+        at := walk.stack.count - 1
+        node := walk.stack[at]
+        if node.edge == EdgeCount(node.pool) {
+            walk.colors[NodeIndex(walk, node)] = 2
+            unused VecPop(walk.stack)
+            continue
+        }
+        walk.stack[at].edge += 1
+        child := Edge(walk.source, node)
+        if child.index < 0 { continue }
+        identity := NodeIndex(walk, child)
+        if walk.colors[identity] == 1 { return Fail(walk.report, child.pool, child.index, child.function, "source syntax graph contains a cycle") }
+        if walk.colors[identity] == 2 { continue }
+        walk.colors[identity] = 1
+        if !VecPush(walk.stack, child) { return Fail(walk.report, .Storage, child.index, child.function, "cannot validate source graph cycles") }
+    }
+    return true
+}
+Cycles :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
+    walk: Walk
+    walk.source = source
+    walk.report = report
+    defer {
+        VecFree(walk.offsets)
+        VecFree(walk.colors)
+        VecFree(walk.stack)
+    }
+    if !VecResize(walk.offsets, cast(s64)source.function_count + 2) { return Fail(report, .Storage, -1, 0, "cannot index source expression pools") }
+    total := cast(s64)source.type_count + source.parameter_count + source.attribute_count
+    for pool: cast(s64)-1..cast(s64)source.function_count {
+        function := cast(s32)pool
+        walk.offsets[pool + 1] = total
+        total += Expressions(source, function).expr_count
+    }
+    if !VecResize(walk.colors, total) { return Fail(report, .Storage, -1, 0, "cannot validate source graph cycles") }
+    for index: 0..source.type_count - 1 { if !Visit(*walk, .{pool = .Type, index = index}) { return false } }
+    for index: 0..source.parameter_count - 1 { if !Visit(*walk, .{pool = .Parameter, index = index}) { return false } }
+    for index: 0..source.attribute_count - 1 { if !Visit(*walk, .{pool = .Attribute, index = index}) { return false } }
+    for pool: cast(s64)-1..cast(s64)source.function_count {
+        function := cast(s32)pool
+        syntax := Expressions(source, function)
+        for index: 0..syntax.expr_count - 1 {
+            if !Visit(*walk, .{pool = .Expression, index = index, function = function}) { return false }
+        }
+    }
+    return true
+}
+
+#scope_export
+Validate :: (source: *IR.ZirAuthoredSource, report: *Report = null) -> bool {
+    if report != null { <<report = .{} }
+    return SourceStorage(source, report) && Guards(source, report) && TypesAndParameters(source, report) &&
+        Declarations(source, report) && ExpressionLinks(source, -1, report) && ExpressionLinks(source, 0, report) &&
+        Functions(source, report) && Cycles(source, report)
+}

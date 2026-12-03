@@ -141,6 +141,18 @@ typedef struct ZirAuthoredVisibility ZirAuthoredVisibility;
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredVisibilityCase
 typedef struct ZirAuthoredVisibilityCase ZirAuthoredVisibilityCase;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredUsingMode
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredUsingMode
+typedef int32_t ZirAuthoredUsingMode;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredUsing
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredUsing
+typedef struct ZirAuthoredUsing ZirAuthoredUsing;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredUsingEntry
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredUsingEntry
+typedef struct ZirAuthoredUsingEntry ZirAuthoredUsingEntry;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredStatement
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredStatement
 typedef struct ZirAuthoredStatement ZirAuthoredStatement;
@@ -393,6 +405,7 @@ struct ZirStmt {
         };
     };
     const char * type;
+    const char * using_filter;
     char assignment_op[4];
     ZirSourceSpan span;
 };
@@ -695,7 +708,27 @@ struct ZirAuthoredVisibilityCase {
     ZirVisibilityKind scope;
 };
 
+enum {
+    ZirAuthoredUsingMode_ALL = 0,
+    ZirAuthoredUsingMode_ONLY = 1,
+    ZirAuthoredUsingMode_EXCEPT = 2,
+    ZirAuthoredUsingMode_MAP = 3,
+};
+
+struct ZirAuthoredUsing {
+    const char * path;
+    ZirAuthoredUsingMode mode;
+    int32_t first;
+    int32_t count;
+};
+
+struct ZirAuthoredUsingEntry {
+    const char * name;
+    const char * member;
+};
+
 struct ZirAuthoredStatement {
+    ZirAuthoredUsing activation;
     int32_t arm;
     int32_t guard;
     int32_t lexical_depth;
@@ -782,6 +815,7 @@ enum {
 };
 
 struct ZirAuthoredDeclaration {
+    ZirAuthoredUsing activation;
     ZirAuthoredDeclarationKind kind;
     const char * name;
     int32_t arm;
@@ -875,6 +909,9 @@ struct ZirAuthoredSource {
     int32_t declaration_count;
     int32_t declaration_cap;
     ZirFunction declaration_expressions;
+    ZirAuthoredUsingEntry* using_entries;
+    int32_t using_entry_count;
+    int32_t using_entry_cap;
     ZirAuthoredProblem* problems;
     int32_t problem_count;
     int32_t problem_cap;

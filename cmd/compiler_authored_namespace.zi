@@ -1,5 +1,5 @@
-// Loaded by compiler_authored_semantic. File-scope using declarations activate
-// captured namespaces only in their declaring module, under their source guards.
+// Loaded by compiler_authored_semantic. Activations use the captured lexical
+// environment at the declaration and the guarded binding visible at each use.
 #scope_export
 EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
     name: string, span: IR.ZirSourceSpan) -> bool {
@@ -82,92 +82,440 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
     return Healthy(graph, span)
 }
 
-// Runtime record values do not carry a constant term. Their opened path
-// must still retain the binding identity, including file-scoped roots.
-UsingSamePath :: (graph: *Graph, instance: s32, left: s32, right: s32, guard: s32, pending: *bool) -> bool {
-    syntax := *Source(graph, instance).declaration_expressions
-    for step: 0..syntax.expr_count - 1 {
-        if left < 0 || right < 0 || left >= syntax.expr_count || right >= syntax.expr_count { return false }
-        a := syntax.exprs[left]; b := syntax.exprs[right]
-        if a.kind != b.kind || IR.CText(a.name) != IR.CText(b.name) { return false }
-        if a.kind == .MEMBER || a.kind == .POINTER_MEMBER { left = a.left; right = b.left; continue }
-        if a.kind != .IDENT { return false }
-        name := IR.CText(a.name)
-        end: s64 = 0
-        while end < name.count && name[end] != #char "." { end += 1 }
-        if end == 0 { return false }
-        qa: Environment.NameQuery; qb: Environment.NameQuery
-        defer Environment.DisposeQuery(*qa); defer Environment.DisposeQuery(*qb)
-        if !Environment.TryModuleName(graph.environment, *qa, instance, instance, name[:end], guard, a.span) ||
-            !Environment.TryModuleName(graph.environment, *qb, instance, instance, name[:end], guard, b.span) { return false }
-        if qa.pending || qb.pending { pending.* = true; return false }
-        if !Environment.QueryCovers(graph.environment, *qa, guard) || !Environment.QueryCovers(graph.environment, *qb, guard) { return false }
-        for x: qa.candidates[:] {
-            for y: qb.candidates[:] {
-                if x.symbol != y.symbol && !Decisions.Disjoint(*graph.environment.boolean, x.guard, y.guard) { return false }
+// The projection identity distinguishes opened places even when the runtime
+// value has no constant term. Root names are checked again at each use.
+UsingPlace :: struct { value: Bound; root: s32; root_name: string; projection: s32 }
+UsingPlaces :: struct { items: Vec(UsingPlace); pending: bool }
+UsingMatch :: struct { value: Bound; owner: s32; member: s32; enum_name: string }
+UsingMatches :: struct { items: Vec(UsingMatch); enum_conflict: s32; pending: bool }
+
+UsingPartEnd :: (path: string, begin: s64) -> s64 {
+    end := begin
+    while end < path.count && path[end] != #char "." { end += 1 }
+    return end
+}
+
+UsingMemberName :: (source: *IR.ZirAuthoredSource, activation: IR.ZirAuthoredUsing, name: string) -> string {
+    if activation.mode == .ALL { return name }
+    for index: activation.first..activation.first + activation.count - 1 {
+        entry := source.using_entries[index]
+        if IR.CText(entry.name) == name {
+            if activation.mode == .EXCEPT { return "" }
+            return IR.CText(entry.member)
+        }
+    }
+    return ifx activation.mode == .EXCEPT then name else ""
+}
+
+UsingRecord :: (graph: *Graph, type: s32, record: *s32, application: *s32) -> bool {
+    if !Types.Valid(*graph.types, type) { return false }
+    shape := graph.types.nodes[type]
+    if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+    if shape.kind == .Application {
+        <<application = type + 1
+        type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type]
+    }
+    if shape.kind != .Nominal { return false }
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    if declaration.kind != .RECORD && declaration.kind != .UNION || declaration.parameters >= 0 && <<application == 0 { return false }
+    <<record = type
+    return true
+}
+
+UsingField :: (graph: *Graph, result: *UsingPlaces, owner: UsingPlace, site: Site,
+    field: IR.ZirAuthoredDeclaration, index: s32) -> bool {
+    types: Result
+    defer DisposeResult(*types)
+    if !BindType(graph, *types, site, field.type_root) { return false }
+    if types.pending { result.pending = true; return true }
+    for type: types.values[:] {
+        place := owner
+        place.value.guard = type.guard
+        place.value.type = type.target
+        place.value.term = -1
+        place.value.symbol = -1
+        path: [1]s32 = .{owner.projection}
+        place.projection = Terms.Add(*graph.terms, .Member, type.target, path[:], identity = index)
+        if place.projection < 0 || !VecPush(result.items, place) {
+            return Fail(graph, field.span, "cannot record source using field path")
+        }
+    }
+    return true
+}
+
+UsingCoverage :: (graph: *Graph, places: *UsingPlaces) -> s32 {
+    guard: s32 = 0
+    for place: places.items[:] { guard = Decisions.Any(*graph.environment.boolean, guard, place.value.guard) }
+    return guard
+}
+
+UsingFields :: (graph: *Graph, result: *UsingPlaces, owner: UsingPlace,
+    name: string, span: IR.ZirSourceSpan, depth: s32 = 0) -> bool {
+    record: s32; application: s32
+    if depth > 16 || !UsingRecord(graph, owner.value.type, *record, *application) {
+        return Fail(graph, span, "source using field requires a concrete record")
+    }
+    shape := graph.types.nodes[record]
+    source := Source(graph, shape.instance)
+    declaration := source.declarations[shape.identity]
+    remaining := owner.value.guard
+    coverage: s32 = 0
+    for promoted: 0..1 {
+        member := declaration.first_member
+        visits: s32 = 0
+        while member >= 0 && remaining != 0 {
+            if member >= source.declaration_count || visits >= source.declaration_count {
+                return Fail(graph, span, "cyclic source record member list")
             }
+            field := source.declarations[member]
+            index := member
+            member = field.next_member; visits += 1
+            if field.kind != .FIELD { continue }
+            direct := promoted == 0
+            if (direct && IR.CText(field.name) != name) || (!direct && field.is_using == 0) { continue }
+            active := Environment.MaskGuard(graph.environment, shape.instance, field.guard, remaining)
+            if active == -2 { result.pending = true; return true }
+            if active < 0 { return false }
+            if active == 0 { continue }
+            fields: UsingPlaces
+            defer VecFree(fields.items)
+            field_site := Site.{instance = shape.instance, statement = -1, depth = -1,
+                declaration = shape.identity + 1, guard = active, record_type = application}
+            if !UsingField(graph, *fields, owner, field_site, field, index) { return false }
+            if fields.pending { result.pending = true; return true }
+            if direct {
+                if !Decisions.Disjoint(*graph.environment.boolean, coverage, active) {
+                    return Fail(graph, span, "ambiguous source using record field")
+                }
+                coverage = Decisions.Any(*graph.environment.boolean, coverage, active)
+                for value: fields.items[:] {
+                    if !VecPush(result.items, value) { return Fail(graph, span, "cannot record source using member") }
+                }
+            } else {
+                for value: fields.items[:] {
+                    nested: UsingPlaces
+                    defer VecFree(nested.items)
+                    if !UsingFields(graph, *nested, value, name, span, depth + 1) { return false }
+                    if nested.pending { result.pending = true; return true }
+                    found := UsingCoverage(graph, *nested)
+                    if !Decisions.Disjoint(*graph.environment.boolean, coverage, found) {
+                        return Fail(graph, span, "ambiguous source using record field")
+                    }
+                    coverage = Decisions.Any(*graph.environment.boolean, coverage, found)
+                    for leaf: nested.items[:] {
+                        if !VecPush(result.items, leaf) { return Fail(graph, span, "cannot record source using member") }
+                    }
+                }
+            }
+        }
+        if promoted == 0 {
+            remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, coverage))
+            coverage = 0
+        }
+    }
+    return Healthy(graph, span)
+}
+
+UsingQuery :: (graph: *Graph, query: *Environment.NameQuery, site: Site,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    if site.function > 0 && !site.module_scope {
+        return Environment.TryLexicalName(graph.environment, query, site.instance, site.function,
+            site.statement, name, site.guard, span, site.depth)
+    }
+    return Environment.TryModuleName(graph.environment, query, site.instance, site.instance, name, site.guard, span)
+}
+
+UsingTarget :: (graph: *Graph, places: *UsingPlaces, site: Site, identity: s32,
+    path: string, end: s64, span: IR.ZirSourceSpan) -> bool {
+    symbol := graph.environment.symbols[identity]
+    if symbol.kind == .Import {
+        if end == path.count { return Fail(graph, span, "source using requires a binding or enum") }
+        begin := end + 1
+        next := UsingPartEnd(path, begin)
+        query: Environment.NameQuery
+        defer Environment.DisposeQuery(*query)
+        if !Environment.TryModuleName(graph.environment, *query, symbol.target_instance, site.instance,
+            path[begin:next], site.guard, span, exported_only = true) { return false }
+        if query.pending { places.pending = true; return true }
+        for candidate: query.candidates[:] {
+            imported := graph.environment.symbols[candidate.symbol]
+            if imported.kind == .Import { return Fail(graph, span, "source using requires a qualified binding or enum") }
+            active := site; active.guard = candidate.guard
+            if !UsingTarget(graph, places, active, candidate.symbol, path, next, span) { return false }
         }
         return true
     }
-    return false
+    owners: Result
+    defer DisposeResult(*owners)
+    if !BindSymbol(graph, *owners, identity, site.guard) { return false }
+    if owners.pending { places.pending = true; return true }
+    for value: owners.values[:] {
+        if value.category == .Type {
+            shape := graph.types.nodes[value.target]
+            if end != path.count || shape.kind != .Nominal { return Fail(graph, span, "source using type requires an enum") }
+            kind := Source(graph, shape.instance).declarations[shape.identity].kind
+            if kind != .ENUM && kind != .ENUM_FLAGS { return Fail(graph, span, "source using type requires an enum") }
+            if !VecPush(places.items, UsingPlace.{value, identity, path[:end], -1}) {
+                return Fail(graph, span, "cannot record source using enum")
+            }
+            continue
+        }
+        if value.category != .Value || symbol.kind == .Declaration &&
+            Source(graph, symbol.instance).declarations[symbol.index].kind != .GLOBAL {
+            return Fail(graph, span, "source using requires a local, parameter or global binding")
+        }
+        empty: []s32
+        projection := Terms.Add(*graph.terms, .Symbol, value.type, empty, identity = identity)
+        current: UsingPlaces
+        defer VecFree(current.items)
+        if projection < 0 || !VecPush(current.items, UsingPlace.{value, identity, path[:end], projection}) {
+            return Fail(graph, span, "cannot record source using binding")
+        }
+        cursor := end
+        while cursor < path.count {
+            begin := cursor + 1
+            cursor = UsingPartEnd(path, begin)
+            fields: UsingPlaces
+            defer VecFree(fields.items)
+            for place: current.items[:] {
+                if !UsingFields(graph, *fields, place, path[begin:cursor], span) { return false }
+                if fields.pending { places.pending = true; return true }
+            }
+            VecSwap(current.items, fields.items)
+        }
+        for place: current.items[:] {
+            record: s32; application: s32
+            if !UsingRecord(graph, place.value.type, *record, *application) {
+                return Fail(graph, span, "source using requires a concrete record binding")
+            }
+            if !VecPush(places.items, place) { return Fail(graph, span, "cannot record source namespace activation") }
+        }
+    }
+    return Healthy(graph, span)
 }
-UsingOwner :: struct { type: s32; term: s32; symbol: s32; root: s32; category: Category; guard: s32 }
-UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
-    span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
+
+UsingTargets :: (graph: *Graph, targets: *UsingPlaces, site: Site,
+    activation: IR.ZirAuthoredUsing, span: IR.ZirSourceSpan) -> bool {
+    path := IR.CText(activation.path)
+    end := UsingPartEnd(path, 0)
+    root: Environment.NameQuery
+    defer Environment.DisposeQuery(*root)
+    if site.guard == 0 { return true }
+    if !UsingQuery(graph, *root, site, path[:end], span) { return false }
+    if root.pending { targets.pending = true; return true }
+    for candidate: root.candidates[:] {
+        active := site; active.guard = candidate.guard
+        if !UsingTarget(graph, targets, active, candidate.symbol, path, end, span) { return false }
+        if targets.pending { return true }
+    }
+    if !Decisions.Implies(*graph.environment.boolean, site.guard, UsingCoverage(graph, targets)) {
+        return Fail(graph, span, "source using target is unavailable under part of its declaration guard")
+    }
+    return Healthy(graph, span)
+}
+
+UsingVisibleRoot :: (graph: *Graph, site: Site, place: UsingPlace,
+    span: IR.ZirSourceSpan, pending: *bool) -> s32 {
+    root: Environment.NameQuery
+    defer Environment.DisposeQuery(*root)
+    name := place.root_name
+    end := UsingPartEnd(name, 0)
+    if !UsingQuery(graph, *root, site, name[:end], span) { return -1 }
+    if root.pending { <<pending = true; return 0 }
+    active: s32 = 0
+    for candidate: root.candidates[:] {
+        if end == name.count {
+            if candidate.symbol == place.root { active = Decisions.Any(*graph.environment.boolean, active, candidate.guard) }
+            continue
+        }
+        symbol := graph.environment.symbols[candidate.symbol]
+        if symbol.kind != .Import { continue }
+        imported: Environment.NameQuery
+        defer Environment.DisposeQuery(*imported)
+        if !Environment.TryModuleName(graph.environment, *imported, symbol.target_instance, site.instance,
+            name[end + 1:], candidate.guard, span, exported_only = true) { return -1 }
+        if imported.pending { <<pending = true; return 0 }
+        for found: imported.candidates[:] {
+            if found.symbol == place.root { active = Decisions.Any(*graph.environment.boolean, active, found.guard) }
+        }
+    }
+    return active
+}
+
+AddUsingMatch :: (graph: *Graph, matches: *UsingMatches, candidate: UsingMatch,
+    in_body: bool, span: IR.ZirSourceSpan) -> bool {
+    for previous: matches.items[:] {
+        same_category := (candidate.enum_name == "") == (previous.enum_name == "")
+        if !same_category { continue }
+        overlap := Decisions.All(*graph.environment.boolean, candidate.value.guard, previous.value.guard)
+        if overlap == 0 { continue }
+        same := candidate.owner == previous.owner
+        if candidate.enum_name != "" { same = same && candidate.enum_name == previous.enum_name }
+        else if !in_body { same = same && candidate.member == previous.member }
+        if !same {
+            if candidate.enum_name == "" { return Fail(graph, span, "ambiguous source using member") }
+            matches.enum_conflict = Decisions.Any(*graph.environment.boolean, matches.enum_conflict, overlap)
+        }
+        candidate.value.guard = Decisions.All(*graph.environment.boolean, candidate.value.guard,
+            Decisions.Not(*graph.environment.boolean, overlap))
+    }
+    return candidate.value.guard == 0 || VecPush(matches.items, candidate) ||
+        Fail(graph, span, "cannot record source using member")
+}
+
+UsingActivation :: (graph: *Graph, matches: *UsingMatches, use: Site, origin: Site,
+    activation: IR.ZirAuthoredUsing, member: string, declaration_span: IR.ZirSourceSpan, span: IR.ZirSourceSpan) -> bool {
+    targets: UsingPlaces
+    defer VecFree(targets.items)
+    if !UsingTargets(graph, *targets, origin, activation, declaration_span) { return false }
+    if targets.pending { matches.pending = true; return true }
+    for place: targets.items[:] {
+        active := use; active.guard = place.value.guard
+        if place.value.category == .Type {
+            members: Result
+            defer DisposeResult(*members)
+            if !EnumMemberLiterals(graph, *members, active, place.value.target, member, span) { return false }
+            if members.pending { matches.pending = true; return true }
+            for value: members.values[:] {
+                if !AddUsingMatch(graph, matches, UsingMatch.{value, place.value.target, -1, member}, use.function > 0, span) { return false }
+            }
+            continue
+        }
+        active.guard = UsingVisibleRoot(graph, active, place, span, *matches.pending)
+        if matches.pending { return true }
+        if active.guard < 0 { return false }
+        if active.guard == 0 { continue }
+        selected := place; selected.value.guard = active.guard
+        fields: UsingPlaces
+        defer VecFree(fields.items)
+        if !UsingFields(graph, *fields, selected, member, span) { return false }
+        if fields.pending { matches.pending = true; return true }
+        for field: fields.items[:] {
+            if !AddUsingMatch(graph, matches, UsingMatch.{field.value, place.projection, field.projection, ""}, use.function > 0, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}
+
+LocalUsingOrigin :: (site: Site, statement: IR.ZirStmt, metadata: IR.ZirAuthoredStatement) -> Site {
+    site.depth = metadata.lexical_depth
+    if statement.kind == .DECL { site.statement += 1 }
+    return site
+}
+
+#scope_export
+CheckLocalUsing :: (graph: *Graph, site: Site, statement: IR.ZirStmt,
+    metadata: IR.ZirAuthoredStatement, pending: *bool) -> bool {
+    targets: UsingPlaces
+    defer VecFree(targets.items)
+    if !UsingTargets(graph, *targets, LocalUsingOrigin(site, statement, metadata), metadata.activation, statement.span) { return false }
+    <<pending = targets.pending
+    return true
+}
+
+CheckFileUsings :: (graph: *Graph, site: Site, use: IR.ZirSourceSpan, pending: *bool) -> bool {
     source := Source(graph, site.instance)
-    seen: Vec(UsingOwner)
-    defer VecFree(seen)
     for declaration, index: source.declarations[:source.declaration_count] {
         if declaration.kind != .USING { continue }
-        guard := Environment.UsingGuard(graph.environment, site.instance, cast(s32)index, site.guard, span)
-        if guard == -2 { result.pending = true; return true }
+        guard := Environment.UsingGuard(graph.environment, site.instance, cast(s32)index, site.guard, use)
+        if guard == -2 { <<pending = true; return true }
+        if guard < 0 { return false }
+        if guard == 0 { continue }
+        targets: UsingPlaces
+        defer VecFree(targets.items)
+        origin := Site.{instance = site.instance, statement = -1, depth = -1, guard = guard}
+        work := Work.{.Namespace, site.instance, 0, 0, cast(s32)index, guard}
+        if !Enter(graph, work, declaration.span) { return false }
+        defer Leave(graph)
+        if !UsingTargets(graph, *targets, origin, declaration.activation, declaration.span) { return false }
+        if targets.pending { <<pending = true; return true }
+    }
+    return true
+}
+
+#scope_file
+LocalUsingMembers :: (graph: *Graph, matches: *UsingMatches, site: Site,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    scope := Environment.LexicalScope(graph.environment, site.instance, site.function, site.statement, site.depth, span)
+    if scope < 0 { return false }
+    before := site.statement
+    source := Source(graph, site.instance)
+    while scope >= 0 {
+        lexical := graph.environment.scopes[scope]
+        function := source.functions[lexical.function - 1]
+        view := graph.environment.functions[graph.environment.modules[site.instance].first_function + lexical.function - 1]
+        index := before - 1
+        while index >= 0 {
+            metadata := function.statements[index]
+            if IR.CText(metadata.activation.path) != "" && graph.environment.statements[view.first_statement + index] == scope {
+                statement := function.syntax.stmts[index]
+                member := UsingMemberName(source, metadata.activation, name)
+                if member == "" { index -= 1; continue }
+                guard := Environment.MaskGuard(graph.environment, site.instance, metadata.guard, site.guard)
+                if guard == -2 { matches.pending = true; return true }
+                if guard < 0 { return false }
+                if guard != 0 {
+                    origin := Site.{instance = site.instance, function = lexical.function, owner = lexical.function,
+                        statement = index, guard = guard}
+                    origin = LocalUsingOrigin(origin, statement, metadata)
+                    if !UsingActivation(graph, matches, site, origin, metadata.activation, member, statement.span, span) { return false }
+                    if matches.pending { return true }
+                }
+            }
+            index -= 1
+        }
+        if lexical.capture_statement >= 0 { before = lexical.capture_statement }
+        scope = lexical.parent
+    }
+    return true
+}
+
+#scope_export
+UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+    matches: UsingMatches
+    defer VecFree(matches.items)
+    if site.function > 0 && !site.module_scope && !LocalUsingMembers(graph, *matches, site, name, span) { return false }
+    source := Source(graph, site.instance)
+    index := source.declaration_count - 1
+    while index >= 0 && !matches.pending {
+        declaration := source.declarations[index]
+        index -= 1
+        if declaration.kind != .USING { continue }
+        member := UsingMemberName(source, declaration.activation, name)
+        if member == "" { continue }
+        guard := Environment.UsingGuard(graph.environment, site.instance, index + 1, site.guard, span)
+        if guard == -2 { matches.pending = true; break }
         if guard < 0 { return false }
         for work: graph.active[:] {
-            if work.kind == .Namespace && work.instance == site.instance && work.index == cast(s32)index {
+            if work.kind == .Namespace && work.instance == site.instance && work.index == index + 1 {
                 guard = Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, work.guard))
             }
         }
         if guard == 0 { continue }
-        owner_site := Site.{instance = site.instance, owner = 0, statement = -1,
-            depth = -1, guard = guard, module_scope = true}
-        work := Work.{.Namespace, site.instance, 0, 0, cast(s32)index, guard}
-        if !Enter(graph, work, declaration.span) { return false }
-        owners: Result
-        defer Leave(graph); defer DisposeResult(*owners)
-        if !Visit(graph, *owners, owner_site, declaration.value_root) { return false }
-        if owners.pending { result.pending = true; return true }
-        for owner: owners.values[:] {
-            members: Result
-            defer DisposeResult(*members)
-            active := owner_site; active.guard = owner.guard
-            if owner.category == .Type {
-                shape := graph.types.nodes[owner.target]
-                if shape.kind != .Nominal { return Fail(graph, declaration.span, "source using type requires an enum") }
-                kind := Source(graph, shape.instance).declarations[shape.identity].kind
-                if kind != .ENUM && kind != .ENUM_FLAGS { return Fail(graph, declaration.span, "source using type requires an enum") }
-                if !EnumMemberLiterals(graph, *members, active, owner.target, name, span) { return false }
-            } else {
-                one: Result
-                defer DisposeResult(*one)
-                if !Put(graph, *one, owner, declaration.span) || !MemberValues(graph, *members, active, *one, name, span, overloads) { return false }
-            }
-            if members.pending { result.pending = true; return true }
-            covered := Coverage(graph, *members)
-            type := ifx owner.category == .Type then owner.target else owner.type
-            for previous: seen[:] {
-                overlap := Decisions.All(*graph.environment.boolean, covered, previous.guard)
-                if overlap == 0 { continue }
-                same := previous.type == type && previous.category == owner.category
-                if same && owner.category != .Type {
-                    if owner.term >= 0 || previous.term >= 0 { same = owner.term >= 0 && owner.term == previous.term }
-                    else if owner.symbol >= 0 || previous.symbol >= 0 { same = owner.symbol >= 0 && owner.symbol == previous.symbol }
-                    else { same = UsingSamePath(graph, site.instance, previous.root, declaration.value_root, overlap, *result.pending) }
-                }
-                if result.pending { return true }
-                if !same { return Fail(graph, span, "ambiguous source using member") }
-            }
-            if !VecPush(seen, UsingOwner.{type, owner.term, owner.symbol, declaration.value_root, owner.category, covered}) || !Merge(graph, result, *members, span) { return false }
+        origin := Site.{instance = site.instance, statement = -1, depth = -1, guard = guard}
+        if !Enter(graph, Work.{.Namespace, site.instance, 0, 0, index + 1, guard}, declaration.span) { return false }
+        defer Leave(graph)
+        if !UsingActivation(graph, *matches, site, origin, declaration.activation, member, declaration.span, span) { return false }
+    }
+    if matches.pending { result.pending = true; return true }
+    records: s32 = 0
+    for found: matches.items[:] {
+        if found.enum_name != "" { continue }
+        records = Decisions.Any(*graph.environment.boolean, records, found.value.guard)
+        if !Put(graph, result, found.value, span) { return false }
+    }
+    available := ifx site.function > 0 then Decisions.Not(*graph.environment.boolean, records) else site.guard
+    if !Decisions.Disjoint(*graph.environment.boolean, matches.enum_conflict, available) {
+        return Fail(graph, span, "ambiguous source using enum member")
+    }
+    for found: matches.items[:] {
+        if found.enum_name == "" { continue }
+        if site.function == 0 && !Decisions.Disjoint(*graph.environment.boolean, records, found.value.guard) {
+            return Fail(graph, span, "ambiguous source using member")
         }
+        value := found.value
+        value.guard = Decisions.All(*graph.environment.boolean, value.guard, available)
+        if !Put(graph, result, value, span) { return false }
     }
     return Healthy(graph, span)
 }

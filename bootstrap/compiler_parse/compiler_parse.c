@@ -1866,10 +1866,9 @@ compiler_parse_ParseAuthoredExpression(ZirFunction* fn, ZirModule* module, Strin
 }
 
 void
-compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_t index, ZirAuthoredStatement* syntax)
+compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_t index, ZirAuthoredStatement* syntax, String text)
 {
     ZirStmt* statement = &(fn->stmts[index]);
-    String text = compiler_ir_CText((uint8_t*)statement->text);
     ZirStmtKind kind = (ZirStmtKind)(statement->kind);
     if (kind == ((ZirStmtKind)(16))) {
         int32_t* value_0 = &(syntax->complete_match);

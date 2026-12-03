@@ -115,7 +115,7 @@ int32_t compiler_parse_ParseExpression(ZirFunction* fn, ZirModule* module, Strin
 int32_t compiler_parse_ParseExpressionFrom(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth, bool plain_source);
 int32_t compiler_parse_ParseAuthoredCondition(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span);
 int32_t compiler_parse_ParseAuthoredExpression(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, bool parameter_default);
-void compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_t index, ZirAuthoredStatement* syntax);
+void compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_t index, ZirAuthoredStatement* syntax, String text);
 
 #ifdef __cplusplus
 }

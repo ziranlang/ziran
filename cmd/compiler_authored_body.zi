@@ -937,3 +937,5 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
 #load "compiler_authored_body_exit.zi";
 
 #load "compiler_authored_discarded.zi";
+
+#load "compiler_authored_procedure_capture.zi";

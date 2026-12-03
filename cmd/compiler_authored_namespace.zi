@@ -391,7 +391,9 @@ UsingActivation :: (graph: *Graph, matches: *UsingMatches, use: Site, origin: Si
         if !UsingFields(graph, *fields, selected, member, span) { return false }
         if fields.pending { matches.pending = true; return true }
         for field: fields.items[:] {
-            if !AddUsingMatch(graph, matches, UsingMatch.{field.value, place.projection, field.projection, ""}, use.function > 0, span) { return false }
+            value := field.value
+            value.symbol = place.root
+            if !AddUsingMatch(graph, matches, UsingMatch.{value, place.projection, field.projection, ""}, use.function > 0, span) { return false }
         }
     }
     return Healthy(graph, span)

@@ -57,6 +57,14 @@ CallTarget :: struct { site: Site; expression: s32; binding: Bound }
 PrimitiveKind :: enum s32 { None; Sqrt; LeadingZeros; TrailingZeros; PopulationCount; ByteSwap }
 PrimitiveCall :: struct { site: Site; expression: s32; kind: PrimitiveKind; argument: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
+RawProcedureUse :: struct {
+    site: Site
+    expression: s32
+    procedure: s32
+    signature: s32
+    slot: s32
+    span: IR.ZirSourceSpan
+}
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
 // Body indexes name graph.procedures; other kinds use their source-pool identity.
@@ -79,6 +87,7 @@ Graph :: struct {
     defaults: Vec(ParameterDefault)
     storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
     procedures: Vec(ProcedureIdentity)
+    raw_procedures: Vec(RawProcedureUse)
     locations: Vec(SourceLocation)
     obligations: Vec(Obligation)
     constraints: Vec(Constraint)
@@ -258,7 +267,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
+    VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 

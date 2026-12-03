@@ -7,7 +7,7 @@ using Vectors :: #import "std/vec"
 // declaration/input identity and operand identities, never expression text.
 // Strings own decoded bytes. A literal decoder only reads a literal token;
 // expressions and types always arrive as the parser's structured nodes.
-Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location }
+Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location; Configuration }
 Operator :: enum s32 { None; Negate; Complement; Not; Add; Subtract; Multiply; Divide; Remainder; ShiftLeft; ShiftRight; BitAnd; BitOr; BitXor; Equal; NotEqual; Less; LessEqual; Greater; GreaterEqual; And; Or; Cast }
 Node :: struct {
     kind: Kind
@@ -159,7 +159,7 @@ BooleanDecision :: (graph: *Graph, value: s32) -> s32 {
     node := graph.nodes[value]
     if node.type != Types.Scalar(graph.types, .Bool) { return Fail(graph, "compile-time condition requires bool") }
     if node.kind == .Boolean { return node.identity }
-    if node.kind != .Input {
+    if node.kind != .Input && node.kind != .Configuration {
         found := false
         for known: graph.relations[:] { if known == value { found = true; break } }
         if !found && !VecPush(graph.relations, value) { return Fail(graph, "cannot record unresolved constant relation") }

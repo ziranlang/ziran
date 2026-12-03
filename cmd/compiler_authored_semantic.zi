@@ -38,6 +38,9 @@ Input :: struct {
     availability: s32  // explicit Boolean identity for #defined
     term: s32
 }
+// Finite compiler configuration values retain every admitted alternative.
+// These do not occupy caller-registered input identities or source symbols.
+ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
 ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
 Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32 }
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature }
@@ -53,6 +56,7 @@ Graph :: struct {
     types: Types.Graph
     terms: Terms.Graph
     inputs: Vec(Input)
+    configuration: Vec(ConfigurationValue)
     module_arguments: Vec(ModuleArgument)
     module_arguments_closed: Vec(s32)
     binders: Vec(Binder)
@@ -180,12 +184,59 @@ Initialize :: (graph: *Graph, environment: *Environment.Graph) -> bool {
     graph.environment = environment
     if !Terms.Initialize(*graph.terms, *graph.types, *environment.boolean) ||
         !VecResize(graph.module_arguments_closed, environment.modules.count) { return Fail(graph, empty, "cannot initialize source semantics") }
-    return true
+    names := string.["OS", "CPU", "TARGET"]
+    kinds := Types.Builtin.[.OperatingSystem, .CpuArchitecture, .TargetBackend]
+    bool_type := Types.Scalar(*graph.types, .Bool)
+    empty_children: []s32
+    for builtin, domain: kinds {
+        type := Types.Scalar(*graph.types, builtin)
+        remaining: s32 = 1
+        count := ConfigurationCount(builtin)
+        for member: 0..count - 1 {
+            guard := remaining
+            if member + 1 < count {
+                // Separate pure choice atoms make the alternatives disjoint
+                // and exhaustive without introducing unchecked relations.
+                atom := Terms.Add(*graph.terms, .Configuration, bool_type, empty_children,
+                    identity = cast(s32)builtin, integer = cast(u64)member)
+                decision := Terms.BooleanDecision(*graph.terms, atom)
+                if decision < 0 { return Healthy(graph, empty) }
+                guard = Decisions.All(*environment.boolean, remaining, decision)
+                remaining = Decisions.All(*environment.boolean, remaining, Decisions.Not(*environment.boolean, decision))
+            }
+            term := Terms.Integer(*graph.terms, type, cast(u64)member)
+            if term < 0 || !VecPush(graph.configuration, ConfigurationValue.{names[domain], type, term, guard}) {
+                return Fail(graph, empty, "cannot initialize symbolic compiler configuration")
+            }
+        }
+    }
+    return Healthy(graph, empty)
+}
+
+ConfigurationCount :: (builtin: Types.Builtin) -> s32 {
+    if builtin == .OperatingSystem { return 6 }
+    if builtin == .CpuArchitecture { return 5 }
+    if builtin == .TargetBackend { return 4 }
+    return 0
+}
+
+ConfigurationMember :: (builtin: Types.Builtin, name: string) -> s32 {
+    os := string.["NONE", "LINUX", "WINDOWS", "MACOS", "ANDROID", "WEB"]
+    cpu := string.["NONE", "X64", "ARM64", "WASM32", "ARMV7"]
+    target := string.["C", "GO", "WASM", "ZX"]
+    if builtin == .OperatingSystem {
+        for member, index: os { if member == name { return cast(s32)index } }
+    } else if builtin == .CpuArchitecture {
+        for member, index: cpu { if member == name { return cast(s32)index } }
+    } else if builtin == .TargetBackend {
+        for member, index: target { if member == name { return cast(s32)index } }
+    }
+    return -1
 }
 
 Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
-    VecFree(graph.inputs); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
+    VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
     VecFree(graph.constraints)
     graph.environment = null; graph.failed = false; graph.detail = ""

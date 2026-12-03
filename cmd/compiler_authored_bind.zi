@@ -305,8 +305,18 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
         if type.kind == .TEMPLATE && type.expression_function == function &&
             IntroduceBinder(graph, site, IR.CText(type.name), type.span) < 0 { return false }
     }
+    required: bool
+    if !ProcedureRequiresResult(graph, instance, function, *required) { return false }
     if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.syntax.span) { return false }
-    return ProcedureType(graph, result, site, node.parameters, node.result_type, node.syntax.span)
+    if !ProcedureType(graph, result, site, node.parameters, node.result_type, node.syntax.span) { return false }
+    if required && !result.pending {
+        for value: result.values[:] {
+            shape := graph.types.nodes[value.target]
+            results := Types.Child(*graph.types, value.target, shape.value)
+            if graph.types.nodes[results].count == 0 { return Fail(graph, node.syntax.span, "source #must requires a return value") }
+        }
+    }
+    return Healthy(graph, node.syntax.span)
 }
 
 #scope_export

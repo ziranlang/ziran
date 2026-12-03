@@ -69,6 +69,9 @@
   values. C and Go preserve ordered comparisons when case values overlap.
   Source constant terms fold defined 8-, 16-, 32- and 64-bit integer operations
   with the native wrapping rules; runtime traps remain typed operations.
+  Source body checks enforce `#must` result use and check both operands and
+  alternatives of runtime expressions. Scalar cases retain ordered comparisons,
+  including overlapping labels and runtime selectors.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

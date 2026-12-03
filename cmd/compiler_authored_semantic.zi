@@ -32,6 +32,7 @@ Site :: struct {
     declaration: s32  // one-based record/enum owner when checking its members
     guard: s32
     record_type: s32  // one-based applied record type, 0 outside an instantiation
+    compile_time_condition: bool  // only compile-time predicates may skip unavailable operands
     module_scope: bool  // defaults resolve in their declaring module, retaining procedure identity
     caller_instance: s32  // one-based call-site module; 0 while binding a default declaration
     caller_span: IR.ZirSourceSpan
@@ -344,3 +345,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_storage.zi";
 
 #load "compiler_authored_default.zi";
+
+#load "compiler_authored_required.zi";

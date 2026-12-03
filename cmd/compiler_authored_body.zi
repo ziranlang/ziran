@@ -244,7 +244,6 @@ BodyCase :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
             for value: values.values[:] {
                 converted: Bound
                 if !Coerce(graph, *converted, next, value, match.type, span, selector) { return false }
-                if converted.term < 0 { return Fail(graph, span, "source case selector requires a compile-time value") }
             }
             selector = syntax.exprs[selector].next_sibling; visits += 1
         }
@@ -347,7 +346,16 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                     if values.pending { report.pending = true; return true }
                     if !RequireUnique(graph, *values, statement.span) { return false }
                     for value: values.values[:] {
-                        if value.category != .Value || !VecPush(matches, BodyMatchType.{index, value.type, value.guard}) {
+                        if value.category != .Value { return Fail(graph, statement.span, "source match requires a typed value") }
+                        allowed := Numeric(graph, value.type) || Abstract(graph, value.type) ||
+                            value.type == Types.Scalar(*graph.types, .Bool) || value.type == Types.Scalar(*graph.types, .String)
+                        shape := graph.types.nodes[value.type]
+                        if shape.kind == .Nominal {
+                            declaration := Source(graph, shape.instance).declarations[shape.identity]
+                            allowed = declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS
+                        }
+                        if !allowed { return Fail(graph, statement.span, "source match requires an enum or scalar value") }
+                        if !VecPush(matches, BodyMatchType.{index, value.type, value.guard}) {
                             return Fail(graph, statement.span, "source match requires a typed value")
                         }
                     }
@@ -391,8 +399,10 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
             } else if kind == .EXPR || kind == .UNUSED || kind == .DEFER && statement.cleanup_kind == .EXPR {
                 values: Result
                 defer DisposeResult(*values)
+                first_call := graph.calls.count
                 if !Visit(graph, *values, site, statement.expr_root) { return false }
                 if values.pending { report.pending = true; return true }
+                if !BodyDiscardedResults(graph, site, statement.expr_root, first_call) { return false }
             } else if kind == .BREAK || kind == .CONTINUE {
                 if !BodyLoopExit(graph, report, site, statement, metadata, controls[:]) { return false }
             } else if kind != .CASE_THROUGH && kind != .UNREACHABLE {
@@ -616,14 +626,20 @@ BodyFlowCompareSelector :: (graph: *Graph, report: *BodyFlowReport, right: s32) 
     value := report.selectors[right]
     source := Source(graph, report.instance).functions[report.function - 1]
     span := source.syntax.stmts[value.statement].span
+    shape := graph.types.nodes[value.type]
+    // Scalar cases are ordered comparisons and may overlap or use runtime
+    // values. Conservative dispatch edges need no pairwise equality proof.
+    if shape.kind != .Nominal { return true }
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    if declaration.kind != .ENUM && declaration.kind != .ENUM_FLAGS { return true }
+    if value.term < 0 { return Fail(graph, span, "source enum case requires a declared member") }
     for left: cast(s32)0..right - 1 {
         known := report.selectors[left]
-        if known.owner != value.owner { continue }
+        if known.owner != value.owner || known.term < 0 { continue }
         guard := Decisions.All(*graph.environment.boolean, known.guard, value.guard)
         if guard == 0 { continue }
         equality: s32 = -1
         kind: BodyFlowComparisonKind = .ValueEquality
-        shape := graph.types.nodes[value.type]
         if known.type == value.type && shape.kind == .Nominal &&
             graph.terms.nodes[known.term].kind == .Symbol && graph.terms.nodes[value.term].kind == .Symbol {
             declaration := Source(graph, shape.instance).declarations[shape.identity]
@@ -690,7 +706,6 @@ BodyFlowMatches :: (graph: *Graph, report: *BodyFlowReport) -> bool {
                         converted: Bound
                         use := next; use.guard = value.guard
                         if !Coerce(graph, *converted, use, value, subject.type, statement.span, selector) { return false }
-                        if converted.term < 0 { return Fail(graph, statement.span, "source selector has no checked value") }
                         right := cast(s32)report.selectors.count
                         if !VecPush(report.selectors, BodyFlowSelector.{index, owner, selector, converted.type, converted.term, value.guard}) {
                             return Fail(graph, statement.span, "cannot record checked source selector")
@@ -909,3 +924,5 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
 #load "compiler_authored_body_closure.zi";
 
 #load "compiler_authored_body_exit.zi";
+
+#load "compiler_authored_discarded.zi";

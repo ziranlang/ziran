@@ -81,6 +81,17 @@ LogicalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirEx
         if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) {
             return Fail(graph, node.span, "source logical operator requires bool")
         }
+        // Runtime short-circuiting changes execution, not type checking.
+        // Compile-time predicates alone may protect unavailable operands.
+        if site.owner != -1 && !site.compile_time_condition {
+            right: Result; single: Result
+            defer DisposeResult(*right); defer DisposeResult(*single)
+            next := site; next.guard = value.guard
+            if !Put(graph, *single, value, node.span) || !Visit(graph, *right, next, node.right) { return false }
+            if right.pending { result.pending = true; continue }
+            if !BinaryValues(graph, result, next, *single, *right, operation, node.span, index, node.left, node.right) { return false }
+            continue
+        }
         evaluated := value.guard
         if value.term >= 0 {
             decision := Terms.BooleanDecision(*graph.terms, value.term)
@@ -106,7 +117,10 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
     index: s32, expected: s32) -> bool {
     conditions: Result
     defer DisposeResult(*conditions)
-    if !Visit(graph, *conditions, site, node.left) { return false }
+    compile_time := IR.BufferText(node.op[:]) == "#ifx"
+    condition_site := site
+    condition_site.compile_time_condition = compile_time || site.compile_time_condition
+    if !Visit(graph, *conditions, condition_site, node.left) { return false }
     if conditions.pending { result.pending = true; return true }
     for condition: conditions.values[:] {
         if condition.category != .Value || condition.type != Types.Scalar(*graph.types, .Bool) {
@@ -114,18 +128,18 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
         }
         yes_site := site; no_site := site
         yes_site.guard = condition.guard; no_site.guard = condition.guard
-        if condition.term >= 0 {
+        if compile_time && condition.term >= 0 {
             decision := Terms.BooleanDecision(*graph.terms, condition.term)
             yes_site.guard = Decisions.All(*graph.environment.boolean, condition.guard, decision)
             no_site.guard = Decisions.All(*graph.environment.boolean, condition.guard, Decisions.Not(*graph.environment.boolean, decision))
-        } else if IR.BufferText(node.op[:]) == "#ifx" {
+        } else if compile_time {
             return Fail(graph, node.span, "source #ifx requires a compile-time condition")
         }
         yes: Result; no: Result
         defer DisposeResult(*yes); defer DisposeResult(*no)
         if !Visit(graph, *yes, yes_site, node.right, expected) || !Visit(graph, *no, no_site, node.third, expected) { return false }
         if yes.pending || no.pending { result.pending = true; continue }
-        if condition.term >= 0 {
+        if compile_time {
             if !Merge(graph, result, *yes, node.span) || !Merge(graph, result, *no, node.span) { return false }
             continue
         }
@@ -144,7 +158,12 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
                     !Coerce(graph, *x, next, left, common, node.span, node.right) || !Coerce(graph, *y, next, right, common, node.span, node.third) {
                     return Fail(graph, node.span, "source runtime conditional has incompatible alternatives")
                 }
-                if !Value(graph, result, guard, common, -1, node.span) { return false }
+                term: s32 = -1
+                if condition.term >= 0 && x.term >= 0 && y.term >= 0 {
+                    decision := Terms.BooleanDecision(*graph.terms, condition.term)
+                    term = Terms.Choice(*graph.terms, common, decision, x.term, y.term)
+                }
+                if !Value(graph, result, guard, common, term, node.span) { return false }
             }
         }
     }

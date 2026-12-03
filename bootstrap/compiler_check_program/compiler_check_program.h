@@ -3,6 +3,38 @@
 #define ZIRAN_COMPILER_CHECK_PROGRAM_H
 
 #include <stdint.h>
+#include <stdbool.h>
+#include "zir_slice.h"
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedHash
+#define ZIRAN_TYPE_FORWARD_CheckedHash
+typedef struct CheckedHash CheckedHash;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedDigest
+#define ZIRAN_TYPE_FORWARD_CheckedDigest
+typedef struct CheckedDigest CheckedDigest;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedCacheKey
+#define ZIRAN_TYPE_FORWARD_CheckedCacheKey
+typedef struct CheckedCacheKey CheckedCacheKey;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedCacheModule
+#define ZIRAN_TYPE_FORWARD_CheckedCacheModule
+typedef struct CheckedCacheModule CheckedCacheModule;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedSpecialization
+#define ZIRAN_TYPE_FORWARD_CheckedSpecialization
+typedef struct CheckedSpecialization CheckedSpecialization;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
 #include "compiler_check_s12_types.h"
@@ -11,6 +43,47 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+
+struct CheckedHash {
+    uint8_t state[128];
+};
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+
+struct CheckedDigest {
+    uint8_t bytes[32];
+};
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+
+struct CheckedCacheKey {
+    uint8_t hex[65];
+};
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+
+struct CheckedCacheModule {
+    ZirModule* module;
+    CheckedDigest interface;
+    CheckedDigest declarations;
+    int32_t visited;
+    int32_t rank;
+    bool available;
+};
+#endif
+#ifdef ZIRAN_COMPILER_CHECK_PROGRAM_H_PRIVATE
+
+struct CheckedSpecialization {
+    int32_t owner;
+    int32_t instance;
+    int32_t template_index;
+    int32_t caller;
+    int32_t expression;
+    CheckArray128_u8 name;
+    CheckArray128_u8 type;
+};
 #endif
 int32_t LintPrograms(ZirProgram** programs, int32_t count);
 int32_t CheckPrograms(ZirProgram** programs, int32_t count);

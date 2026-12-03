@@ -1923,8 +1923,8 @@ The frontend keeps each module's parse in a digest-keyed cache and loads it
 instead of parsing that module again. The key covers the toolchain executable,
 the module text, its source root, the import site's parameter binding, the
 defines, the module paths, the package map and the target; only whole modules
-are reused and checking still runs on the loaded parse. An entry is published
-only when the run ends without a diagnostic, and a module that splices another
+are reused. Loaded parses retain current import linking and checking. An entry
+is published only when the run ends without a diagnostic, and a module that splices another
 file with `#load` or `#insert`, or that consults an imported module while
 parsing (`#if` conditions, `#run`, default parameter inference), is never
 stored. `--lint` needs a fresh parse and never uses the cache. Entries live
@@ -1940,6 +1940,23 @@ older entries toward an 8 GiB disk budget. Use
 `ZIRAN_FRONTEND_CACHE_MAX_BYTES` to set the budget in bytes. A missing or
 damaged entry is parsed again. `tests/frontend_cache.sh` checks hits, misses,
 identical diagnostics and IR, and the exclusions.
+
+The checked-module cache also reuses checked ordinary procedure bodies. Its key
+includes the parse inputs above, checking options and the resolved imported
+interfaces, including generic and default-argument implementations. An ordinary
+body edit rebuilds its provider while retaining eligible consumer entries; a
+signature or generic-body edit invalidates consumers. Imports and specialization
+implementations are rebuilt from the current modules. Global ownership,
+lifetime, effect, law and naming checks still run after body reuse.
+
+Checked entries share the frontend cache directory, expiry and disk budget.
+`ZIRAN_CHECKED_CACHE=0` disables checked-body reuse while retaining parse reuse;
+`ZIRAN_FRONTEND_CACHE=0` disables both. Modules whose parsing consults another
+module, rewritten or spliced source, saved IR and body checks that create
+untracked declarations are checked normally. A provider that adds declarations
+during body checking also prevents later consumers from reusing its earlier
+interface key. Missing or damaged entries are
+checked again and only diagnostic-free runs publish new entries.
 
 A project's GitHub Actions job sets up the Ziran its `ziran.lock` pins with
 `uses: ziranlang/ziran/.github/actions/setup@COMMIT`. It checks out the exact

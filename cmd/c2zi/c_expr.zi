@@ -559,10 +559,57 @@ CSliceSizeElement :: (c: *CTranslation, node: s32) -> string {
     return CType(c, spelling)
 }
 
+CWriteSliceRange :: (c: *CTranslation, node: s32, source: s32) {
+    first := CChild(c, node, 1)
+    width := CSliceSizeElement(c, CChild(c, node, 4))
+    if width == "" || width != CSliceElement(c, node) { CUnsupported(c, node, "c2zi.slice.range-element"); return }
+    if !CArgumentsOrdered(c, first, "SliceRangeAt") { return }
+    CPut(c, "(")
+    CExpr(c, source)
+    CPut(c, ")[")
+    CExpr(c, CChild(c, node, 2))
+    CPut(c, ":")
+    CExpr(c, CChild(c, node, 3))
+    CPut(c, "]")
+}
+
 CCastOpen :: (c: *CTranslation, type_name: string) {
     CPut(c, "cast(")
     CPut(c, type_name)
     CPut(c, ")(")
+}
+
+// C exposes length and bytes through size_t and char. An enclosing cast
+// back to the Ziran type already expresses that ABI conversion.
+CWriteStringScalar :: (c: *CTranslation, node: s32, cast_type: string = "") -> bool {
+    if !c.generated { return false }
+    value := CTransparent(c, node)
+    subject := CStringProperty(c, value, "length")
+    index: s32 = -1
+    ziran_type := "s64"
+    if subject < 0 && CNodeKind(c, value) == "ArraySubscriptExpr" {
+        subject = CStringProperty(c, CChild(c, value), "data")
+        index = CChild(c, value, 1)
+        ziran_type = "u8"
+    }
+    if subject < 0 { return false }
+    c_type := CNodeType(c, value)
+    if cast_type != "" && (cast_type != ziran_type || !CIsInteger(c_type) || CSize(c, c_type) != CSize(c, ziran_type)) { return false }
+    if cast_type != "" {
+        for staged: c.expression_values { if staged.node == value { return false } }
+    }
+    if index >= 0 && CUnsequenced(c, CChild(c, value), index) {
+        CUnsupported(c, value, "c2zi.subscript.evaluation-order")
+        return true
+    }
+    needs_cast := cast_type == "" && c_type != ziran_type
+    if needs_cast { CCastOpen(c, c_type) }
+    CPut(c, "(")
+    CExpr(c, subject)
+    if index < 0 { CPut(c, ").count") }
+    else { CPut(c, ")["); CExpr(c, index); CPut(c, "]") }
+    if needs_cast { CPut(c, ")") }
+    return true
 }
 
 CBoolLiteral :: (c: *CTranslation, node: s32) -> string {
@@ -1139,17 +1186,7 @@ CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
     if !CCheckCallFormat(c, node) { return }
     if CGeneratedString(c, node) { return }
     if CSliceRange(c, node) {
-        first := CChild(c, node, 1)
-        width := CSliceSizeElement(c, CChild(c, node, 4))
-        if width == "" || width != CSliceElement(c, node) { CUnsupported(c, node, "c2zi.slice.range-element"); return }
-        if !CArgumentsOrdered(c, first, "SliceRangeAt") { return }
-        CPut(c, "(")
-        CExpr(c, first)
-        CPut(c, ")[")
-        CExpr(c, CChild(c, node, 2))
-        CPut(c, ":")
-        CExpr(c, CChild(c, node, 3))
-        CPut(c, "]")
+        CWriteSliceRange(c, node, CChild(c, node, 1))
         return
     }
     operation := CGeneratedStringOperation(c, node)
@@ -1747,6 +1784,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             return
         }
         type_name := CNodeType(c, value)
+        if cast_kind == "IntegralCast" && CWriteStringScalar(c, child, type_name) { return }
         if CCheckedFloatCast(c, value, type_name) { return }
         if c.generated && CNodeKind(c, value) == "CStyleCastExpr" &&
             (type_name == "s8" || type_name == "u8" || type_name == "s16" || type_name == "u16") {
@@ -1802,8 +1840,8 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         } else { CFail(c, value, "c2zi.expression.unary", op) }
     } else if kind == "CallExpr" { CWriteCall(c, value) }
     else if kind == "MemberExpr" {
-        subject := CStringProperty(c, value, "length")
-        if subject < 0 { subject = CSliceProperty(c, value, "length") }
+        if CWriteStringScalar(c, value) { return }
+        subject := CSliceProperty(c, value, "length")
         if subject >= 0 {
             CCastOpen(c, CNodeType(c, value))
             CPut(c, "(")
@@ -1820,19 +1858,10 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, CSourceName(c, CField(c, value, "name")))
     }
     else if kind == "ArraySubscriptExpr" {
+        if CWriteStringScalar(c, value) { return }
         base := CChild(c, value)
         index := CChild(c, value, 1)
         if CUnsequenced(c, base, index) { CUnsupported(c, value, "c2zi.subscript.evaluation-order"); return }
-        string_subject := CStringProperty(c, base, "data")
-        if string_subject >= 0 {
-            CCastOpen(c, CNodeType(c, value))
-            CPut(c, "(")
-            CExpr(c, string_subject)
-            CPut(c, ")[")
-            CExpr(c, index)
-            CPut(c, "])")
-            return
-        }
         typed_pointer := CTransparent(c, base)
         if CNodeKind(c, typed_pointer) == "CStyleCastExpr" {
             subject := CSliceProperty(c, CChild(c, typed_pointer), "data")

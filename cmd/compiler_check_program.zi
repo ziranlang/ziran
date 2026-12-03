@@ -100,6 +100,313 @@ type_error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, subject:
 widens_losslessly :: (to: *u8, from: *u8) -> s32 #foreign compiler "private_check_widens_losslessly";
 ScratchKey_CheckPrograms: u8;
 
+CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool) -> bool #foreign compiler;
+CheckedCacheRead :: (key: *u8, requests: **u8, request_bytes: *s32) -> *IR.ZirProgram #foreign compiler;
+CheckedCacheWrite :: (key: *u8, program: *IR.ZirProgram, requests: *u8, request_bytes: s32) #foreign compiler;
+CompilerTargetFacts :: () -> IR.ZirTargetFacts #foreign compiler;
+ProgramFree :: (program: *IR.ZirProgram) #foreign compiler;
+ProfileCount :: (counter: *u8) #foreign compiler;
+Sha256Begin :: (hash: *void) #foreign compiler;
+Sha256Add :: (hash: *void, bytes: *u8, count: usize) #foreign compiler;
+Sha256End :: (hash: *void, output: *u8) #foreign compiler;
+strstr :: (text: *u8, needle: *u8) -> *u8 #foreign libc;
+strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc;
+
+specialization_hash :: (owner: *IR.ZirModule, instance: *IR.ZirModule, function: *IR.ZirFunction, type: *u8) -> u64 #foreign compiler "private_check_specialization_hash";
+SpecializationName :: (owner: *IR.ZirModule, function: *IR.ZirFunction, type: *u8, hash: u64, out: *u8, size: usize) -> bool #foreign compiler "private_check_specialization_name";
+
+CheckedHash :: struct { state: [128]u8 }
+CheckedDigest :: struct { bytes: [32]u8 }
+CheckedCacheKey :: struct { hex: [65]u8 }
+CheckedCacheModule :: struct {
+    module: *IR.ZirModule
+    interface: CheckedDigest
+    declarations: CheckedDigest
+    visited: s32
+    rank: s32
+    available: bool
+}
+
+CheckedCacheModules :: (programs: **IR.ZirProgram, count: s32) -> *CheckedCacheModule {
+    modules := cast(*CheckedCacheModule)CompilerCalloc(cast(usize)count, size_of(CheckedCacheModule))
+    if modules == null { return null }
+    for p: cast(s32)0..count - 1 {
+        program := programs[p]
+        if program.module_count != 1 || program.checked_cache_seed[0] == 0 { continue }
+        entry := *modules[p]
+        entry.module = program.modules
+        entry.available = CheckedInterfaceDigest(entry.module, *entry.interface.bytes[0], false) &&
+            CheckedInterfaceDigest(entry.module, *entry.declarations.bytes[0], true)
+    }
+    return modules
+}
+
+CheckedHashText :: (hash: *CheckedHash, text: string) {
+    length := cast(u64)text.count
+    Sha256Add(cast(*void)hash, cast(*u8)*length, size_of(u64))
+    if length > 0 { Sha256Add(cast(*void)hash, *text[0], cast(usize)length) }
+}
+
+// Encode the visible module graph in resolved import order. A reference to
+// an already visited module carries its identity and closes an import cycle.
+CheckedHashImports :: (hash: *CheckedHash, modules: *CheckedCacheModule, count: s32,
+    entry: *CheckedCacheModule, visit: s32, rank: *s32) -> bool {
+    if !entry.available { return false }
+    module := entry.module
+    CheckedHashText(hash, IR.CText(*module.name[0]))
+    CheckedHashText(hash, IR.CText(*module.package[0]))
+    CheckedHashText(hash, IR.CText(*module.source_path[0]))
+    Sha256Add(cast(*void)hash, *entry.interface.bytes[0], 32)
+    seen := cast(u8)(entry.visited == visit)
+    Sha256Add(cast(*void)hash, *seen, 1)
+    if seen != 0 { return true }
+    entry.visited = visit
+    entry.rank = rank[0]
+    rank[0] += 1
+    for i: cast(s32)0..module.import_count - 1 {
+        import_site := *module.imports[i]
+        target := import_site.resolved_module
+        if target == null { continue }
+        found := false
+        for p: cast(s32)0..count - 1 {
+            if modules[p].module == target {
+                found = CheckedHashImports(hash, modules, count, *modules[p], visit, rank)
+                break
+            }
+        }
+        if !found { return false }
+    }
+    return true
+}
+
+CheckedKey :: (program: *IR.ZirProgram, modules: *CheckedCacheModule, index: s32, count: s32,
+    out: *CheckedCacheKey) -> bool {
+    if modules == null || !modules[index].available { return false }
+    hash: CheckedHash
+    Sha256Begin(cast(*void)*hash)
+    CheckedHashText(*hash, "ziran-checked-module-cache/2")
+    CheckedHashText(*hash, IR.CText(*program.checked_cache_seed[0]))
+    target := CompilerTargetFacts()
+    Sha256Add(cast(*void)*hash, cast(*u8)*target.target, size_of(s32))
+    Sha256Add(cast(*void)*hash, cast(*u8)*target.os, size_of(s32))
+    Sha256Add(cast(*void)*hash, cast(*u8)*target.cpu, size_of(s32))
+    CheckedHashText(*hash, IR.CText(target.options))
+    Sha256Add(cast(*void)*hash, cast(*u8)*program.checks, size_of(s32))
+    Sha256Add(cast(*void)*hash, cast(*u8)*program.modules[0].checks, size_of(s32))
+    rank: s32 = 0
+    if !CheckedHashImports(*hash, modules, count, *modules[index], index + 1, *rank) { return false }
+    digest: CheckedDigest
+    Sha256End(cast(*void)*hash, *digest.bytes[0])
+    hex := "0123456789abcdef"
+    for i: 0..31 {
+        byte := digest.bytes[i]
+        out.hex[i * 2] = hex[byte >> 4]
+        out.hex[i * 2 + 1] = hex[byte & 15]
+    }
+    return true
+}
+
+CheckedBodyTablesMatch :: (module: *IR.ZirModule, entry: *CheckedCacheModule) -> bool {
+    actual: CheckedDigest
+    if !CheckedInterfaceDigest(module, *actual.bytes[0], true) { return false }
+    for i: 0..31 { if actual.bytes[i] != entry.declarations.bytes[i] { return false } }
+    return true
+}
+
+// Ordinals follow the keyed import traversal. They identify the distinct
+// current instances, including multiple bindings of the same source module.
+CheckedSpecialization :: struct {
+    owner: s32
+    instance: s32
+    template_index: s32
+    caller: s32
+    expression: s32
+    name: State.CheckArray128_u8
+    type: State.CheckArray128_u8
+}
+
+CheckedRequestRank :: (modules: []CheckedCacheModule, visit: s32, target: *IR.ZirModule) -> s32 {
+    for entry: modules { if entry.visited == visit && entry.module == target { return entry.rank } }
+    return -1
+}
+
+CheckedRankModule :: (modules: []CheckedCacheModule, visit: s32, rank: s32) -> *IR.ZirModule {
+    for entry: modules { if entry.visited == visit && entry.rank == rank { return entry.module } }
+    return null
+}
+
+CheckedCallName :: (expression: *IR.ZirExpr) -> *u8 {
+    name := expression.name
+    if name == null { return null }
+    dot := strrchr(name, 46)
+    return ifx dot == null then name else cast(*u8)(cast(usize)dot + 1)
+}
+
+CheckedSameSpan :: (a: IR.ZirSourceSpan, b: IR.ZirSourceSpan) -> bool {
+    return a.line == b.line && a.column == b.column && a.end_line == b.end_line &&
+        a.end_column == b.end_column && strcmp(SpanPath(a), SpanPath(b)) == 0
+}
+
+CheckedBodyRequests :: (c: *State.Checker, first: s32, modules: []CheckedCacheModule,
+    visit: s32, records: []CheckedSpecialization) -> bool {
+    for f: cast(s32)0..c.module.function_count - 1 {
+        function := *c.module.functions[f]
+        if function.is_specialization != 0 { return false }
+        for e: cast(s32)0..function.expr_count - 1 {
+            expression := *function.exprs[e]
+            name := CheckedCallName(expression)
+            if name == null { continue }
+            if strstr(name, CheckCString("zi_enum_name_")) != null { return false }
+            if strstr(name, CheckCString("__spec_")) == null { continue }
+            matched := false
+            for r: cast(s32)0..c.specialization_count - 1 {
+                request := *c.specializations[r]
+                if strcmp(*request.name.items[0], name) != 0 { continue }
+                // An already-queued request cannot supply this module's original
+                // first use and diagnostic span when the root order changes.
+                if r < first || matched { return false }
+                matched = true
+                if CheckedSameSpan(request.call_span, expression.span) {
+                    records[r - first].caller = f
+                    records[r - first].expression = e
+                }
+            }
+            if !matched { return false }
+        }
+    }
+    for i: 0..records.count - 1 {
+        request := *c.specializations[first + i]
+        record := *records[i]
+        if record.expression < 0 { return false }
+        record.owner = CheckedRequestRank(modules, visit, request.template_owner)
+        record.instance = CheckedRequestRank(modules, visit, request.instance_owner)
+        if record.owner < 0 || record.instance < 0 { return false }
+        record.template_index = request.template_index
+        template := *request.template_owner.functions[request.template_index]
+        // A modifier can execute a current ordinary procedure. Recheck these
+        // original call sites until the record tracks the predicate inputs.
+        if template.modify_predicate != null && template.modify_predicate[0] != 0 { return false }
+        copy_text(*record.type.items[0], size_of(State.CheckArray128_u8), *request.type.items[0])
+        copy_text(*record.name.items[0], size_of(State.CheckArray128_u8), *request.name.items[0])
+    }
+    return true
+}
+
+CheckedReplaySpecializations :: (c: *State.Checker, saved: *IR.ZirModule, modules: []CheckedCacheModule,
+    visit: s32, records: []CheckedSpecialization) -> bool {
+    if records.count == 0 { return true }
+    additional := cast(s32)records.count
+    if additional > 2147483647 - c.specialization_count { return false }
+    needed := c.specialization_count + additional
+    if needed > c.specialization_capacity {
+        items := cast(*State.SpecializationRequest)CompilerRealloc(cast(*void)c.specializations,
+            cast(usize)needed * size_of(State.SpecializationRequest))
+        if items == null { return false }
+        c.specializations = items
+        c.specialization_capacity = needed
+    }
+    // Validate against the live queue and already decoded entries. Publish
+    // the new queue count only once the entire record has been checked.
+    used := c.specialization_count
+    for record: records {
+        owner := CheckedRankModule(modules, visit, record.owner)
+        instance := CheckedRankModule(modules, visit, record.instance)
+        if owner == null || instance == null || record.owner < 0 || record.instance < 0 ||
+            record.template_index < 0 || record.template_index >= owner.function_count ||
+            record.caller < 0 || record.caller >= saved.function_count ||
+            record.name.items[127] != 0 || record.type.items[127] != 0 { return false }
+        caller := *saved.functions[record.caller]
+        if record.expression < 0 || record.expression >= caller.expr_count { return false }
+        expression := *caller.exprs[record.expression]
+        name := CheckedCallName(expression)
+        if name == null || strcmp(name, *record.name.items[0]) != 0 { return false }
+        template := *owner.functions[record.template_index]
+        if template.is_template == 0 || (template.modify_predicate != null && template.modify_predicate[0] != 0) { return false }
+        concrete := *record.type.items[0]
+        generated: [128]u8
+        hash := specialization_hash(owner, instance, template, concrete)
+        if !SpecializationName(owner, template, concrete, hash, *generated[0], size_of(type_of(generated))) ||
+            strcmp(*generated[0], name) != 0 { return false }
+        for i: cast(s32)0..instance.function_count - 1 {
+            if strcmp(*instance.functions[i].name[0], name) == 0 { return false }
+        }
+        queued := false
+        for i: cast(s32)0..used - 1 {
+            existing := *c.specializations[i]
+            if existing.instance_owner != instance || strcmp(*existing.name.items[0], name) != 0 { continue }
+            if existing.template_owner != owner || existing.template_index != record.template_index ||
+                strcmp(*existing.type.items[0], concrete) != 0 { return false }
+            queued = true
+            break
+        }
+        if queued { continue }
+        c.specializations[used] = .{template_owner = owner, instance_owner = instance,
+            template_index = record.template_index, name = record.name, type = record.type, call_span = expression.span}
+        used += 1
+    }
+    c.specialization_count = used
+    return true
+}
+
+CheckedSaveBodies :: (key: *CheckedCacheKey, program: *IR.ZirProgram, c: *State.Checker,
+    first: s32, modules: []CheckedCacheModule, visit: s32) {
+    count := c.specialization_count - first
+    if count < 0 || cast(usize)count > 16 * 1024 * 1024 / size_of(CheckedSpecialization) { return }
+    items: *CheckedSpecialization = null
+    if count > 0 {
+        items = cast(*CheckedSpecialization)CompilerCalloc(cast(usize)count, size_of(CheckedSpecialization))
+        if items == null { return }
+    }
+    defer CompilerFree(cast(*void)items)
+    records := items[:count]
+    for i: 0..count - 1 { records[i].expression = -1 }
+    if !CheckedBodyRequests(c, first, modules, visit, records) { return }
+    CheckedCacheWrite(*key.hex[0], program, cast(*u8)items, count * cast(s32)size_of(CheckedSpecialization))
+}
+
+CheckedRestoreBodies :: (key: *CheckedCacheKey, c: *State.Checker, modules: []CheckedCacheModule,
+    index: s32) -> bool {
+    bytes: *u8 = null
+    length: s32
+    loaded := CheckedCacheRead(*key.hex[0], *bytes, *length)
+    if loaded == null { return false }
+    defer ProgramFree(loaded)
+    defer CompilerFree(cast(*void)bytes)
+    if length % cast(s32)size_of(CheckedSpecialization) != 0 { return false }
+    items := cast(*CheckedSpecialization)bytes
+    records := items[:length / cast(s32)size_of(CheckedSpecialization)]
+    entry := *modules[index]
+    if loaded.module_count != 1 { return false }
+    saved := loaded.modules
+    live := entry.module
+    if saved.function_count != live.function_count || !CheckedBodyTablesMatch(saved, entry) ||
+        !CheckedBodyTablesMatch(live, entry) {
+        return false
+    }
+    for i: cast(s32)0..live.function_count - 1 {
+        fresh := *live.functions[i]
+        cached := *saved.functions[i]
+        if strcmp(*fresh.name[0], *cached.name[0]) != 0 || fresh.is_template != cached.is_template ||
+            fresh.is_extern != cached.is_extern ||
+            (cached.is_template == 0 && cached.is_extern == 0 && cached.checked == 0) { return false }
+    }
+    if !CheckedReplaySpecializations(c, saved, modules, index + 1, records) { return false }
+    // Transfer checked definitions while retaining the current linked module,
+    // template bodies, extern declarations, lookup state and source document.
+    for i: cast(s32)0..live.function_count - 1 {
+        fresh := *live.functions[i]
+        if fresh.is_template != 0 || fresh.is_extern != 0 { continue }
+        cached := *saved.functions[i]
+        cached.from_ir = fresh.from_ir
+        cached.default_helpers_created = fresh.default_helpers_created
+        displaced := fresh[0]
+        fresh[0] = cached[0]
+        cached[0] = displaced
+    }
+    SymbolLookupsChanged()
+    return true
+}
+
 #scope_file
 native_type :: (type: *u8) -> s32 {
     vector: State.ZirVector
@@ -1066,6 +1373,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
         }
     }
     if declarations { return CheckGenericContracts(programs, count, *((buffers).c), true) }
+    checked_cache := CheckedCacheModules(programs, count)
+    defer CompilerFree(cast(*void)checked_cache)
     {
         p: s32 = 0
         while check_loop_106 := (p < count) {
@@ -1090,6 +1399,13 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             S12Post2(*(i))
                         }
                     }
+                    key: CheckedCacheKey
+                    cacheable := CheckedKey(programs[p], checked_cache, p, count, *key)
+                    hit := cacheable && CheckedRestoreBodies(*key, *buffers.c, checked_cache[:count], p)
+                    if cacheable { ProfileCount(ifx hit then CheckCString("checked_cache_hit") else CheckCString("checked_cache_miss")) }
+                    initial_functions := buffers.c.module.function_count
+                    initial_specializations := buffers.c.specialization_count
+                    initial_enums := buffers.c.enum_name_count
                     {
                         f: s32 = 0
                         while check_loop_109 := (f < (((buffers).c).module).function_count) {
@@ -1109,7 +1425,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 S12Post2(*(f))
                                 continue check_loop_109
                             }
-                            if !(check_function(*((buffers).c), cast(*IR.ZirFunction)(cast(usize)((((buffers).c).module).functions) + cast(usize)(f) * size_of(IR.ZirFunction))) != 0) {
+                            if (!hit || buffers.c.module.functions[f].is_extern != 0) && !(check_function(*((buffers).c), cast(*IR.ZirFunction)(cast(usize)((((buffers).c).module).functions) + cast(usize)(f) * size_of(IR.ZirFunction))) != 0) {
                                 CompilerFree(cast(*void)(((buffers).c).bindings))
                                 CompilerFree(cast(*void)(((buffers).c).specializations))
                                 CompilerFree(cast(*void)(((buffers).c).enum_names))
@@ -1119,6 +1435,18 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                         }
                     }
                     ((((buffers).c).module).lookup_path)[0] = cast(u8)(0)
+                    if checked_cache != null && checked_cache[p].available {
+                        entry := *checked_cache[p]
+                        if buffers.c.module.function_count != initial_functions ||
+                            !CheckedBodyTablesMatch(buffers.c.module, entry) {
+                            // Later importers see the declarations added by this body
+                            // check. The interface captured before bodies cannot key them.
+                            entry.available = false
+                            ProfileCount(CheckCString("checked_cache_late_declarations"))
+                        } else if cacheable && !hit && buffers.c.enum_name_count == initial_enums {
+                            CheckedSaveBodies(*key, programs[p], *buffers.c, initial_specializations, checked_cache[:count], p + 1)
+                        }
+                    }
                     S12Post2(*(m))
                 }
             }

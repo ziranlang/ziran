@@ -54,6 +54,12 @@ typedef struct SerialString SerialString;
 #endif
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_CheckedHashState
+#define ZIRAN_TYPE_FORWARD_CheckedHashState
+typedef struct CheckedHashState CheckedHashState;
+#endif
+#endif
+#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_Writer
 #define ZIRAN_TYPE_FORWARD_Writer
 typedef struct Writer Writer;
@@ -233,6 +239,12 @@ struct SerialString {
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 
+struct CheckedHashState {
+    uint8_t bytes[128];
+};
+#endif
+#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
+
 struct Writer {
     void* out;
     uint8_t* block;
@@ -259,6 +271,7 @@ struct Writer {
     int64_t last_bias;
     ExprStatementCursor cursor;
     bool checked_payload;
+    void* interface_hash;
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -327,6 +340,8 @@ struct SaveSite {
 #endif
 int32_t compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out);
 int32_t ProgramWriteChecked(ZirProgram* program, void* out);
+int32_t compiler_zir_serial_ProgramWriteCheckedQuiet(ZirProgram* program, void* out);
+bool CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only);
 int32_t compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out);
 int32_t compiler_zir_serial_ZirFormatVersion(void);
 int32_t compiler_zir_serial_PathIsIR(uint8_t* path);
@@ -334,6 +349,7 @@ ZirProgram* compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root);
 int32_t compiler_zir_serial_CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths);
 ZirProgram* compiler_zir_serial_ProgramRead(void* in, uint8_t* path);
 ZirProgram* ProgramReadChecked(void* in, uint8_t* path);
+ZirProgram* compiler_zir_serial_ProgramReadCheckedQuiet(void* in, uint8_t* path);
 ZirProgram* compiler_zir_serial_ProgramReadUnvalidated(void* in, uint8_t* path);
 
 /* Small procedures other modules inline; compiler_zir_serial.c defines them. */

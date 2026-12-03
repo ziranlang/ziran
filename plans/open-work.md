@@ -46,15 +46,6 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
-- Checked-module cache: implement reuse on top of the private checked snapshot
-  reader and writer, whose restored C and Go emission matches the direct path.
-  Key each module instance by source bytes, resolved imported interfaces,
-  compiler and private schema, target, effective defines, checking options,
-  module arguments and consulted non-source inputs. Interface changes invalidate
-  consumers; ordinary dependency body edits rebuild the provider while preserving
-  unchanged consumer checking facts. Reassemble current imports, specialization
-  implementations and native names before emitting. Test signature changes,
-  body-only changes, re-exports and each key input before enabling reuse.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,
@@ -174,16 +165,11 @@ runs natively.
   native routes, 15 of them also pass the Go route; the engine route rejects
   libc imports by design. The remaining gaps are ranked in
   `work/c2zi/next-corpus/README.md`. Test: `make check CHECK_FILTER=c_roundtrip`.
-- C converter fixpoint: `tests/roundtrip_ir.zi` holds the gate (second
-  conversion, checked IR and optimized LIR), and 27 of the 38 named
-  `c_roundtrip` fixtures still change on the second `c2zi` pass. Causes found
-  so far: procedures that
-  the first pass inlined are dropped as unreached; generated `c2zi_` names
-  (`c2zi_local_N`, `c2zi_it_index`) are escaped again; `zi2c`'s staged
-  pointer writes (`T* v = &(*p)`) are not folded back; cast and compound
-  assignment forms change between passes (`cast(s64)(cast(s32)(3))`, `+=`);
-  `multi_unit` stops at `c2zi.array.decay`. Test: add `fixpoint = true` to
-  the fixture in `tests/c_roundtrip_cases.zi`, then
+- C converter fixpoint: extend the second-conversion source, checked IR and
+  optimized LIR gate in `tests/roundtrip_ir.zi` to the remaining supported
+  fixtures. Staged pointer writes (`T* v = &(*p)`) and array decay across
+  translation units remain open. Enable `fixpoint = true` only after all three
+  comparisons pass in `tests/c_roundtrip_cases.zi`; test with
   `make check CHECK_FILTER=c_roundtrip`.
 
 ## Rejected research (do not adopt)

@@ -336,6 +336,8 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 
 #load "compiler_authored_namespace.zi";
 
+#load "compiler_authored_parameter_using.zi";
+
 #load "compiler_authored_location.zi";
 
 #load "compiler_authored_callable.zi";

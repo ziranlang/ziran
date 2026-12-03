@@ -464,6 +464,10 @@ LocalUsingMembers :: (graph: *Graph, matches: *UsingMatches, site: Site,
             }
             index -= 1
         }
+        if scope == view.root && lexical.function == site.function {
+            if !ParameterUsingMembers(graph, matches, site, name, span) { return false }
+            if matches.pending { return true }
+        }
         if lexical.capture_statement >= 0 { before = lexical.capture_statement }
         scope = lexical.parent
     }

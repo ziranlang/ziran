@@ -10,13 +10,20 @@ BodyReferenceFact :: struct {
     may_fallthrough_guard: s32
     result_exits_checked: bool
 }
-BodyReferenceReport :: struct { bodies: Vec(BodyReferenceFact); pending: bool; traversal_complete: bool }
+BodyReferenceReport :: struct {
+    bodies: Vec(BodyReferenceFact)
+    attributes: Attributes.Report
+    pending: bool
+    traversal_complete: bool
+}
 DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
-    VecFree(report.bodies); report.pending = false; report.traversal_complete = false
+    VecFree(report.bodies); Attributes.Dispose(*report.attributes)
+    report.pending = false; report.traversal_complete = false
 }
 CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bool {
     empty: IR.ZirSourceSpan
-    if graph.environment == null || report.bodies.count != 0 || report.pending || report.traversal_complete {
+    if graph.environment == null || report.bodies.count != 0 || report.attributes.checked.count != 0 ||
+        report.attributes.pending || report.pending || report.traversal_complete {
         return Fail(graph, empty, "invalid referenced source-body flow request")
     }
     if !Healthy(graph, empty) { return false }
@@ -38,7 +45,11 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
                 Decisions.Not(*graph.environment.boolean, visited[obligation.index]))
             if active != 0 { selected = obligation.index; guard = active; break }
         }
-        if selected < 0 { report.traversal_complete = true; return Healthy(graph, empty) }
+        if selected < 0 {
+            if !Attributes.CheckPending(graph, *report.attributes) { return false }
+            report.traversal_complete = true
+            return Healthy(graph, empty)
+        }
         identity := graph.procedures[selected]
         if identity.instance < 0 || cast(s64)identity.instance >= graph.environment.modules.count ||
             identity.function <= 0 || identity.function > Source(graph, identity.instance).function_count {

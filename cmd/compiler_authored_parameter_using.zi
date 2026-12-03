@@ -1,0 +1,68 @@
+// Loaded by compiler_authored_semantic. Parameter namespaces belong to their
+// procedure root; their binding must remain visible at each member use.
+#scope_file
+ParameterUsingReady :: (graph: *Graph, site: Site, index: s32, pending: *bool) -> bool {
+    types: Result
+    defer DisposeResult(*types)
+    if !BindParameterType(graph, *types, site, index) { return false }
+    if types.pending { <<pending = true; return true }
+    for type: types.values[:] {
+        target := type.target
+        if graph.types.nodes[target].kind == .Pointer { target = Types.Child(*graph.types, target, 0) }
+        // An unknown generic namespace cannot establish which names it opens.
+        if Abstract(graph, target) { <<pending = true; return true }
+    }
+    return true
+}
+
+#scope_export
+CheckParameterUsings :: (graph: *Graph, site: Site, pending: *bool) -> bool {
+    source := Source(graph, site.instance)
+    function := source.functions[site.function - 1]
+    origin := Site.{instance = site.instance, function = site.function, owner = site.function,
+        statement = -1, depth = -1, guard = site.guard}
+    parameter := function.parameters
+    visits: s32 = 0
+    while parameter >= 0 {
+        if parameter >= source.parameter_count || visits >= source.parameter_count {
+            return Fail(graph, function.syntax.span, "cyclic source using parameter list")
+        }
+        node := source.parameters[parameter]
+        if node.is_using != 0 {
+            if !ParameterUsingReady(graph, origin, parameter, pending) { return false }
+            if <<pending { return true }
+            targets: UsingPlaces
+            defer VecFree(targets.items)
+            activation := IR.ZirAuthoredUsing.{path = node.name}
+            if !UsingTargets(graph, *targets, origin, activation, node.span) { return false }
+            if targets.pending { <<pending = true; return true }
+        }
+        parameter = node.next; visits += 1
+    }
+    return Healthy(graph, function.syntax.span)
+}
+
+#scope_export
+ParameterUsingMembers :: (graph: *Graph, matches: *UsingMatches, site: Site,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    source := Source(graph, site.instance)
+    origin := Site.{instance = site.instance, function = site.function, owner = site.function,
+        statement = -1, depth = -1, guard = site.guard}
+    parameter := source.functions[site.function - 1].parameters
+    visits: s32 = 0
+    while parameter >= 0 {
+        if parameter >= source.parameter_count || visits >= source.parameter_count {
+            return Fail(graph, span, "cyclic source using parameter list")
+        }
+        node := source.parameters[parameter]
+        if node.is_using != 0 {
+            if !ParameterUsingReady(graph, origin, parameter, *matches.pending) { return false }
+            if matches.pending { return true }
+            activation := IR.ZirAuthoredUsing.{path = node.name}
+            if !UsingActivation(graph, matches, site, origin, activation, name, node.span, span) { return false }
+            if matches.pending { return true }
+        }
+        parameter = node.next; visits += 1
+    }
+    return Healthy(graph, span)
+}

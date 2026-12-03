@@ -85,6 +85,10 @@
   aliases and aggregate projections; mutable string counts stay runtime values.
   Authored checking validates source pool storage, declaration ownership and
   cross-pool graph cycles before binding names or checking bodies.
+  Concrete `using` parameters open guarded record members in their procedure
+  scope; abstract namespaces keep the requested body pending. Referenced-body
+  reports check ordinary `#must`, `#inline` and `#cold` procedure markers and
+  retain proof for each declaration and guard, leaving other attributes pending.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

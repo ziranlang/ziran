@@ -545,6 +545,7 @@ static void compiler_load_frontend_cache_commit(void) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_frontend_cache_store(CacheHex* key, ZirProgram* program, bool checked, uint8_t* requests, int32_t request_bytes) ZIRAN_MAYBE_UNUSED;
 static bool compiler_load_checked_cache_enabled(void) ZIRAN_MAYBE_UNUSED;
 static void compiler_load_checked_cache_seed(ZirProgram* program, CacheHex* key) ZIRAN_MAYBE_UNUSED;
+static bool compiler_load_cache_document_matches(ZirDocument* document, uint8_t* text) ZIRAN_MAYBE_UNUSED;
 static ZirProgram* compiler_load_frontend_load(LoadContext* context_local, uint8_t* lexical, uint8_t* root, size_t length, uint8_t* canonical) ZIRAN_MAYBE_UNUSED;
 static ZirModule* compiler_load_authored_module(ProgramSet* native, ZirAuthoredLoadGraph* graph, int32_t instance_index) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_load_authored_add_instance(ZirAuthoredLoadGraph* graph, ZirAuthoredModuleKind kind, int32_t program_index, int32_t module_index, ZirImport* site) ZIRAN_MAYBE_UNUSED;
@@ -7284,6 +7285,21 @@ compiler_load_checked_cache_seed(ZirProgram* program, CacheHex* key)
     memmove((*value_3), value_4, sizeof((*value_3)));
 }
 
+static bool
+compiler_load_cache_document_matches(ZirDocument* document, uint8_t* text)
+{
+    if (document == ((void *)0)) {
+        return false;
+    }
+    size_t source_bytes = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_71(text);
+    if (source_bytes != document->bytes) {
+        return false;
+    }
+    CacheHex digest = {0};
+    zir_foreign_compiler_load__DocumentDigest((void*)(text), source_bytes, &(digest.items[0]));
+    return zir_foreign_compiler_load__strcmp(&(digest.items[0]), &(document->sha256.items[0])) == 0;
+}
+
 static ZirProgram*
 compiler_load_frontend_load(LoadContext* context_local, uint8_t* lexical, uint8_t* root, size_t length, uint8_t* canonical)
 {
@@ -7347,58 +7363,53 @@ compiler_load_frontend_load(LoadContext* context_local, uint8_t* lexical, uint8_
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
         return cleanup_return_2;
     }
+    ZirModule* module = program->modules;
+    ZirDocument* document = (ZirDocument*)(((uint8_t*)module->document));
     if (frontend_cache_resolves != resolves) {
+        bool value_13 = compiler_load_checked_cache_enabled();
+        bool value_14 = value_13 && document != ((void *)0) && document->rewritten == 0 && module->using_count == 0;
+        if (value_14 && compiler_load_cache_document_matches(document, text)) {
+            uint8_t* value_15 = &(program->checked_cache_seed[0]);
+            (*value_15) = 33;
+        }
         ZirProgram* cleanup_return_3 = program;
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
         return cleanup_return_3;
     }
-    ZirDocument* document = (ZirDocument*)(((uint8_t*)(program->modules[0]).document));
-    if (document == ((void *)0)) {
+    bool value_16 = compiler_load_cache_document_matches(document, text);
+    if (!value_16) {
         ZirProgram* cleanup_return_4 = program;
         zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
         return cleanup_return_4;
     }
-    size_t source_bytes = zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_71(text);
-    if (source_bytes != document->bytes) {
-        ZirProgram* cleanup_return_5 = program;
-        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
-        return cleanup_return_5;
-    }
-    CacheHex digest = {0};
-    zir_foreign_compiler_load__DocumentDigest((void*)(text), source_bytes, &(digest.items[0]));
-    if (zir_foreign_compiler_load__strcmp(&(digest.items[0]), &(document->sha256.items[0])) != 0) {
-        ZirProgram* cleanup_return_6 = program;
-        zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
-        return cleanup_return_6;
-    }
-    ZirProgram* value_13 = program;
-    CacheHex* value_14 = &(key);
+    ZirProgram* value_17 = program;
+    CacheHex* value_18 = &(key);
     {
-        ZirProgram* value_16 = value_13;
-        CacheHex* value_17 = value_14;
-        bool value_18 = value_16 == ((void *)0) || value_16->module_count != 1;
-        bool value_19 = value_18;
-        if (!value_19) {
-            bool value_20 = compiler_load_checked_cache_enabled();
-            value_19 = !value_20;
+        ZirProgram* value_20 = value_17;
+        CacheHex* value_21 = value_18;
+        bool value_22 = value_20 == ((void *)0) || value_20->module_count != 1;
+        bool value_23 = value_22;
+        if (!value_23) {
+            bool value_24 = compiler_load_checked_cache_enabled();
+            value_23 = !value_24;
         }
-        if (value_19) {
-            goto value_15;
+        if (value_23) {
+            goto value_19;
         }
-        ZirDocument* value_21 = (ZirDocument*)(((uint8_t*)(value_16->modules[0]).document));
-        if (value_21 == ((void *)0) || value_21->rewritten != 0) {
-            goto value_15;
+        ZirDocument* value_25 = (ZirDocument*)(((uint8_t*)(value_20->modules[0]).document));
+        if (value_25 == ((void *)0) || value_25->rewritten != 0) {
+            goto value_19;
         }
-        uint8_t (*value_22)[65] = &(value_16->checked_cache_seed);
-        uint8_t value_23[65] = {0};
-        memmove(value_23, value_17->items, sizeof(value_23));
-        memmove((*value_22), value_23, sizeof((*value_22)));
-    value_15: ;
+        uint8_t (*value_26)[65] = &(value_20->checked_cache_seed);
+        uint8_t value_27[65] = {0};
+        memmove(value_27, value_21->items, sizeof(value_27));
+        memmove((*value_26), value_27, sizeof((*value_26)));
+    value_19: ;
     }
     compiler_load_frontend_cache_store(&(key), program, false, (void *)0, 0);
-    ZirProgram* cleanup_return_7 = program;
+    ZirProgram* cleanup_return_5 = program;
     zir_encoded_foreign_9e03f7cd143abb1d____ziran_foreign_70((void*)(text));
-    return cleanup_return_7;
+    return cleanup_return_5;
 }
 
 static ZirModule*

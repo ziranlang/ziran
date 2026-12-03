@@ -341,7 +341,7 @@ struct SaveSite {
 int32_t compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out);
 int32_t ProgramWriteChecked(ZirProgram* program, void* out);
 int32_t compiler_zir_serial_ProgramWriteCheckedQuiet(ZirProgram* program, void* out);
-bool CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only);
+bool CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only, int32_t imports);
 int32_t compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out);
 int32_t compiler_zir_serial_ZirFormatVersion(void);
 int32_t compiler_zir_serial_PathIsIR(uint8_t* path);

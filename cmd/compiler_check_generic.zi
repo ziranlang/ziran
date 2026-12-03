@@ -832,16 +832,15 @@ CallbackCall :: (graph: *Graph, expression: s32, binding: s32, expected: s32) ->
     return RecordExpression(graph, expression, returns, binding = binding, kind = .Requirement)
 }
 
-// A symbolic argument cannot choose one scalar overload yet. Preserve the
-// checked set of accepted argument types when every overload has one argument
-// and the same result. Other overload relationships need a richer contract.
-OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) -> s32 {
+OverloadMember :: struct { owner: *IR.ZirModule; declaration: s32 }
+
+OverloadMembers :: (graph: *Graph, expression: s32, name: string, members: *Vec(OverloadMember)) -> bool {
     modules: Vec(*IR.ZirModule)
     defer VecFree(modules)
     dot: s64 = -1
     for index: 0..name.count - 1 { if name[index] == #char "." { dot = index; break } }
     base := ifx dot < 0 then name else name[dot + 1:]
-    if dot < 0 { unused VecPush(modules, graph.module) }
+    if dot < 0 && !VecPush(modules, graph.module) { return false }
     for index: 0..graph.module.import_count - 1 {
         imported := *graph.module.imports[index]
         if imported.resolved_module == null { continue }
@@ -850,33 +849,45 @@ OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) 
         if !visible { continue }
         seen := false
         for module: modules[:] { if module == imported.resolved_module { seen = true; break } }
-        if !seen { unused VecPush(modules, imported.resolved_module) }
+        if !seen && !VecPush(modules, imported.resolved_module) { return false }
     }
-    alternatives: Vec(s32)
-    defer VecFree(alternatives)
-    returns: s32 = -1
-    owner: *IR.ZirModule = null
-    first: s32 = -1
     for module: modules[:] {
         for index: 0..module.function_count - 1 {
             function := *module.functions[index]
             if View(*function.overload_name[0]) != base || function.is_specialization != 0 { continue }
             if module != graph.module && !IR.PackageVisible(graph.module, module, function.is_public, function.is_package_private, function.is_file_private) { continue }
             if function.is_file_private != 0 && View(Services.SpanPath(function.span)) != View(Services.SpanPath(graph.function.exprs[expression].span)) { continue }
-            parameters := ParametersOf(function.args_text)
-            if function.is_template != 0 || parameters == null || parameters.count != 1 {
-                return Unsupported(graph, "symbolic overload requires a single non-generic argument", expression)
-            }
-            lookup := EnterLookup(module, function.span)
-            empty: []Substitution
-            argument := ParseType(graph, module, ParameterType(ParameterAt(parameters, 0)), empty)
-            result := ParseType(graph, module, View(*function.return_type[0]), empty)
-            LeaveLookup(*lookup)
-            if argument < 0 || result < 0 { return -1 }
-            if returns < 0 { returns = result; owner = module; first = cast(s32)index }
-            else if !Unify(graph, returns, result, expression) { return -1 }
-            if !VecPush(alternatives, argument) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+            if !VecPush(<<members, OverloadMember.{module, cast(s32)index}) { return false }
         }
+    }
+    return true
+}
+
+// A symbolic argument cannot choose one scalar overload yet. Preserve the
+// checked set of accepted argument types when every overload has one argument
+// and the same result. Other overload relationships need a richer contract.
+OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) -> s32 {
+    members: Vec(OverloadMember)
+    defer VecFree(members)
+    if !OverloadMembers(graph, expression, name, *members) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+    alternatives: Vec(s32)
+    defer VecFree(alternatives)
+    returns: s32 = -1
+    for member: members[:] {
+        function := *member.owner.functions[member.declaration]
+        parameters := ParametersOf(function.args_text)
+        if function.is_template != 0 || parameters == null || parameters.count != 1 {
+            return Unsupported(graph, "symbolic overload requires a single non-generic argument", expression)
+        }
+        lookup := EnterLookup(member.owner, function.span)
+        empty: []Substitution
+        argument := ParseType(graph, member.owner, ParameterType(ParameterAt(parameters, 0)), empty)
+        result := ParseType(graph, member.owner, View(*function.return_type[0]), empty)
+        LeaveLookup(*lookup)
+        if argument < 0 || result < 0 { return -1 }
+        if returns < 0 { returns = result }
+        else if !Unify(graph, returns, result, expression) { return -1 }
+        if !VecPush(alternatives, argument) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
     }
     if alternatives.count == 0 { return -2 }
     children: Vec(s32)
@@ -888,7 +899,7 @@ OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) 
     requirement := AddRequirement(graph, .OneOf, actual, "", accepted, expression)
     if requirement < 0 || expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
     graph.expressions[children[0]].argument = 0
-    return RecordExpression(graph, expression, returns, owner = owner, declaration = first,
+    return RecordExpression(graph, expression, returns, owner = members[0].owner, declaration = members[0].declaration,
         requirement = requirement, kind = .Overload)
 }
 

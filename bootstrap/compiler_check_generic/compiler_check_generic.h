@@ -73,6 +73,10 @@ typedef struct Substitution Substitution;
 #define ZIRAN_TYPE_FORWARD_TextParts
 typedef struct TextParts TextParts;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_OverloadMember
+#define ZIRAN_TYPE_FORWARD_OverloadMember
+typedef struct OverloadMember OverloadMember;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_Lookup
 #define ZIRAN_TYPE_FORWARD_Lookup
 typedef struct Lookup Lookup;
@@ -106,6 +110,10 @@ typedef struct __type_85ce10ed7dcba01b __type_85ce10ed7dcba01b;
 #ifndef ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
 #define ZIRAN_CONCRETE_FORWARD___type_0b8b94a6b7d2072b
 typedef struct __type_0b8b94a6b7d2072b __type_0b8b94a6b7d2072b;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_e11c54e701fa77cb
+#define ZIRAN_CONCRETE_FORWARD___type_e11c54e701fa77cb
+typedef struct __type_e11c54e701fa77cb __type_e11c54e701fa77cb;
 #endif
 #include "compiler_ir.h"
 #include "compiler_services.h"
@@ -291,6 +299,11 @@ struct TextParts {
     int64_t count;
 };
 
+struct OverloadMember {
+    ZirModule* owner;
+    int32_t declaration;
+};
+
 struct Lookup {
     ZirModule* module;
     uint8_t path[1024];
@@ -349,6 +362,15 @@ struct __type_0b8b94a6b7d2072b {
     int64_t capacity;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_e11c54e701fa77cb
+#define ZIRAN_CONCRETE___type_e11c54e701fa77cb
+
+struct __type_e11c54e701fa77cb {
+    OverloadMember* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
 ZirFunction* compiler_check_generic_TemplateDeclaration(ZirModule* module, ZirFunction* instance, ZirModule** owner);
 bool compiler_check_generic_Fail(Graph* graph, String detail, int32_t expression);
 int32_t compiler_check_generic_Unsupported(Graph* graph, String detail, int32_t expression);
@@ -395,6 +417,7 @@ int32_t compiler_check_generic_DeclaredCall(Graph* graph, int32_t expression, Zi
 int32_t compiler_check_generic_VectorElement(Graph* graph, int32_t receiver, int32_t expression);
 int32_t compiler_check_generic_VecCall(Graph* graph, int32_t expression, String name, int32_t expected);
 int32_t compiler_check_generic_CallbackCall(Graph* graph, int32_t expression, int32_t binding, int32_t expected);
+bool compiler_check_generic_OverloadMembers(Graph* graph, int32_t expression, String name, __type_e11c54e701fa77cb* members);
 int32_t compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String name, int32_t expected);
 int32_t compiler_check_generic_Call(Graph* graph, int32_t expression, int32_t expected);
 String compiler_check_generic_QualifiedName(Graph* graph, int32_t expression, Slice buffer, int32_t depth);

@@ -68,6 +68,7 @@ struct CheckedCacheModule {
     ZirModule* module;
     CheckedDigest interface;
     CheckedDigest declarations;
+    int32_t imports;
     int32_t visited;
     int32_t rank;
     bool available;

@@ -46,6 +46,12 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
+- Compiler turnaround: the measured warm `cmd/zi2c.zi` check improved by
+  1.53 times and unchanged engine regeneration by 5.97 times. Neither result
+  establishes the requested tenfold reduction in complete conversion time.
+  Reduce the remaining parsing, cache hashing/restoration and global checking
+  costs without skipping required work; address the measured 5.5% empty-cache
+  regression. Keep cold, warm and full conversion measurements separate.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,
@@ -120,7 +126,9 @@ runs natively.
 - **zi2ts and pair completion.** The pair covers scalars, native-width integers,
   value records, fixed arrays, native pointer storage, and checked generic
   callbacks, mutable field constraints and checked generic scalar arithmetic.
-  Scalar overload dispatch remains open. Preserve authored build
+  Overload groups beyond single-argument, non-generic scalar members remain
+  open, including symbolic groups spanning declaration modules or crossing
+  package boundaries with package-scoped members. Preserve authored build
   conditions and their branches through source export and re-import; a single
   configured checked graph cannot recover its discarded branches. The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete

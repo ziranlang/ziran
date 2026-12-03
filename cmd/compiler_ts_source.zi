@@ -58,6 +58,7 @@ Emitter :: struct {
     loops: Vec(s32)
     contracts: s32
     program_export: bool
+    scalar_overloads: bool
     foreign: bool
     skipped: Vec(s32)
     packages: *Packages.ZirPackageMap
@@ -103,7 +104,8 @@ CONTRACT_BINARY :: 64
 CONTRACT_UNARY :: 128
 CONTRACT_SCALAR_ASSIGN :: 256
 CONTRACT_UNREACHABLE :: 512
-CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign", "nativeUnreachable"]
+CONTRACT_OVERLOAD :: 1024
+CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign", "nativeUnreachable", "nativeOverload"]
 
 FLAVOR_NONE :: 0
 FLAVOR_PTR :: 1
@@ -1325,12 +1327,78 @@ GenericScalarResult :: (out: *Emitter, index: s32) -> bool {
     return at >= 0 && out.generic.types[at].kind == .Binder
 }
 
+OverloadDescriptor :: (function: *IR.ZirFunction) -> string {
+    return GenericTS.Join(Text(*function.name[0]), "Contract")
+}
+
+OverloadScalar :: (type: string) -> bool {
+    return !Untyped(type) && (IntegerType(type) || FloatType(type) || type == "bool" || type == "string")
+}
+
+CheckOverloadMember :: (out: *Emitter, function: *IR.ZirFunction, span: IR.ZirSourceSpan) -> bool {
+    parameters := ParametersOf(function.args_text)
+    if function.is_template != 0 || function.is_extern != 0 || function.is_conversion != 0 ||
+        parameters == null || parameters.count != 1 || function.using_parameters != 0 {
+        Gap(out, span, CString("overload member without a single non-generic scalar parameter")); return false
+    }
+    argument := ParameterType(function, 0)
+    result := Trim(Text(*function.return_type[0]))
+    if !OverloadScalar(argument) || result != "" && result != "void" && !OverloadScalar(result) {
+        Gap(out, span, CString("overload member with a non-scalar parameter or result")); return false
+    }
+    if DefaultValue(function, ParameterNamed(function, 0)) != "" {
+        Gap(out, span, CString("overload member with a default argument")); return false
+    }
+    return true
+}
+
+EmitOverload :: (out: *Emitter, index: s32, checked: Generic.Resolution) {
+    expr := Expr(out, index)
+    name := Text(expr.name)
+    qualified: [IR.ZIR_NAME_MAX]u8
+    if name == "" && expr.left >= 0 { name = Generic.QualifiedName(out.generic, expr.left, qualified[:]) }
+    members: Vec(Generic.OverloadMember)
+    defer VecFree(members)
+    if name == "" || !Generic.OverloadMembers(out.generic, index, name, *members) || members.count == 0 ||
+        members[0].owner != checked.owner || members[0].declaration != checked.declaration {
+        Gap(out, expr.span, CString("symbolic overload without checked declaration identities")); return
+    }
+    argument := expr.first_child
+    if argument < 0 || Expr(out, argument).next_sibling >= 0 || Text(Expr(out, argument).argument_name) != "" {
+        Gap(out, expr.span, CString("symbolic overload requires a single positional argument")); return
+    }
+    for member: members[:] {
+        if member.owner != checked.owner {
+            Gap(out, expr.span, CString("symbolic overload spanning multiple declaration modules")); return
+        }
+        if !CheckOverloadMember(out, *member.owner.functions[member.declaration], expr.span) { return }
+    }
+    if !IR.SamePackage(out.module, checked.owner) {
+        base := Text(*checked.owner.functions[checked.declaration].overload_name[0])
+        for ordinal: 0..checked.owner.function_count - 1 {
+            member := *checked.owner.functions[ordinal]
+            if member.is_package_private != 0 && Text(*member.overload_name[0]) == base {
+                Gap(out, expr.span, CString("symbolic overload crossing a package boundary with package-scoped members")); return
+            }
+        }
+    }
+    out.contracts |= CONTRACT_OVERLOAD
+    Put(out, "nativeOverload([")
+    for member, ordinal: members[:] {
+        if ordinal > 0 { Put(out, ", ") }
+        Put(out, OutName(out, member.owner, OverloadDescriptor(*member.owner.functions[member.declaration])))
+    }
+    Put(out, "], ")
+    Emit(out, argument, "", PREC_CONDITIONAL)
+    Put(out, ")")
+}
+
 Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
     expr := Expr(out, index)
     if out.generic != null {
         checked := out.generic.expressions[index]
-        if checked.kind == .Overload { Gap(out, expr.span, CString("generic scalar overload dispatch")); return }
+        if checked.kind == .Overload { EmitOverload(out, index, checked); return }
         op := Text(cast(*u8)*expr.op[0])
         arithmetic := expr.kind == .BINARY || expr.kind == .UNARY && (op == "+" || op == "-" || op == "~")
         if GenericScalarResult(out, index) && arithmetic {
@@ -2734,13 +2802,7 @@ SourceName :: (out: *Emitter, name: string, callee: *IR.ZirFunction, owner: *IR.
         if declaration == null { Gap(out, callee.span, CString("specialization without its checked generic declaration")); return "" }
         return OutName(out, home, Text(*declaration.name[0]))
     }
-    spelling := Text(*callee.overload_name[0])
-    if spelling.count == 0 { return name }
-    local := LocalName(name)
-    builder: Vec(u8)
-    BuilderAppend(builder, name[:name.count - local.count])
-    BuilderAppend(builder, spelling)
-    return BuilderFinish(builder)
+    return name
 }
 
 INPUT_SUFFIX :: "_input"
@@ -2809,8 +2871,49 @@ AuthoredView :: (out: *Emitter, function: *IR.ZirFunction, body: *IR.ZirStmt) ->
     return true
 }
 
+OverloadScope :: (function: *IR.ZirFunction) -> string {
+    if function.is_file_private != 0 { return "file" }
+    if function.is_package_private != 0 { return "package" }
+    if function.is_public != 0 { return "export" }
+    return "module"
+}
+
+OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
+    base := Text(*function.overload_name[0])
+    name := Text(*function.name[0])
+    descriptor := OverloadDescriptor(function)
+    ordinal: s64 = 0
+    for index: 0..out.module.function_count - 1 {
+        member := *out.module.functions[index]
+        if member.is_specialization != 0 { continue }
+        if Text(*member.name[0]) == descriptor {
+            Gap(out, function.span, CString("overload descriptor collides with a procedure name")); return
+        }
+        if Text(*member.overload_name[0]) != base && Text(*member.name[0]) != base { continue }
+        if member.span.file != function.span.file && (member.is_file_private != 0 || function.is_file_private != 0) {
+            Gap(out, function.span, CString("file-scoped overloads across multiple source files")); return
+        }
+        if Text(*member.overload_name[0]) != base {
+            Gap(out, function.span, CString("overload group shares its name with a separate procedure")); return
+        }
+        ordinal += 1
+        if Text(*member.name[0]) == name && name != GenericTS.Join(base, "__overload_", GenericTS.Number(ordinal)) {
+            Gap(out, function.span, CString("overload member name cannot be reconstructed from declaration order")); return
+        }
+    }
+    if Declares(out.module, descriptor) || ImportAlias(out.module, descriptor) {
+        Gap(out, function.span, CString("overload descriptor collides with a module declaration")); return
+    }
+    out.scalar_overloads = true
+    if function.is_public != 0 || function.is_package_private != 0 { Put(out, "export ") }
+    Put(out, "declare const "); Put(out, descriptor)
+    Put(out, ": ScalarOverload<typeof "); Put(out, name)
+    Put(out, ", \""); Put(out, base); Put(out, "\", \""); Put(out, OverloadScope(function)); Put(out, "\">;\n")
+}
+
 Function :: (out: *Emitter, function: *IR.ZirFunction) {
-    if Text(*function.overload_name[0]).count > 0 { Gap(out, function.span, CString("overloaded procedure")); return }
+    overload := Text(*function.overload_name[0]) != ""
+    if overload && !CheckOverloadMember(out, function, function.span) { return }
     if function.is_extern != 0 { Gap(out, function.span, CString("foreign procedure")); return }
     graph: Generic.Graph
     defer Generic.Dispose(*graph)
@@ -2849,7 +2952,9 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     unused VecResize(out.bounds, 0)
     unused VecResize(out.results, 0)
     PlanRenames(out)
-    if function.is_file_private == 0 { Put(out, "export ") }
+    if ifx overload then function.is_public != 0 || function.is_package_private != 0 else function.is_file_private == 0 {
+        Put(out, "export ")
+    }
     Put(out, "function ")
     Put(out, Text(*function.name[0]))
     if function.is_template != 0 { Put(out, "<"); Put(out, generic_parameters); Put(out, ">") }
@@ -2910,6 +3015,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     Sequence(out, 0, function.stmt_count)
     out.depth = 0
     Put(out, "}\n")
+    if overload { OverloadDeclaration(out, function) }
     if program_export {
         name := Text(*function.name[0])
         symbol := ifx function.export_symbol[0] != 0 then Text(*function.export_symbol[0]) else name
@@ -3413,9 +3519,19 @@ PackageOf :: (name: string) -> string {
 }
 
 Imports :: (out: *Emitter) {
-    if out.program_export && out.foreign { Put(out, "import type { Foreign, ProgramExport } from \"ziran:contracts\";\n") }
-    else if out.program_export { Put(out, "import type { ProgramExport } from \"ziran:contracts\";\n") }
-    else if out.foreign { Put(out, "import type { Foreign } from \"ziran:contracts\";\n") }
+    if out.foreign || out.program_export || out.scalar_overloads {
+        Put(out, "import type { ")
+        if out.foreign { Put(out, "Foreign") }
+        if out.program_export {
+            if out.foreign { Put(out, ", ") }
+            Put(out, "ProgramExport")
+        }
+        if out.scalar_overloads {
+            if out.foreign || out.program_export { Put(out, ", ") }
+            Put(out, "ScalarOverload")
+        }
+        Put(out, " } from \"ziran:contracts\";\n")
+    }
     if out.contracts != 0 {
         Put(out, "import { ")
         first := true
@@ -3546,7 +3662,9 @@ EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
         name := Text(*source.name[0])
         if source.kind == .EXTERN { continue }
         named := source.kind == .MODULE && Converted(name)
-        if source.kind == .MODULE && Hidden(name) && !named { continue }
+        overload_prefix := "__zi_overload_"
+        overload_alias := name.count > overload_prefix.count && name[:overload_prefix.count] == overload_prefix
+        if source.kind == .MODULE && Hidden(name) && !named && !overload_alias { continue }
         use := ImportUse.{source = source, module = cast(*IR.ZirModule)source.resolved_module, open = source.kind == .OPEN, named = named}
         if !VecPush(out.imports, use) { return false }
     }
@@ -3554,7 +3672,7 @@ EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
     if out.failed { return false }
     out.file = file
     Imports(*out)
-    blank := out.contracts != 0 || out.program_export || out.foreign
+    blank := out.contracts != 0 || out.program_export || out.foreign || out.scalar_overloads
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
         if use.module != null && (!use.open && !use.named && !use.synthetic || use.names.count > 0) { blank = true; break }

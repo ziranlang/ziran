@@ -128,10 +128,21 @@
   consumers after dependency body edits. Current imports, specializations and
   global checks remain part of every build. `ZIRAN_CHECKED_CACHE=0` disables
   body reuse separately from the parse cache.
+  Private projected foreign imports survive body restore, and freshly parsed
+  inferred interfaces can key eligible consumers. Modules whose linked `#ifx`
+  expressions change their bodies are checked again, preventing stale branches
+  after dependency body edits. Foreign lookup shares the generation-tracked
+  symbol cache. On Alpha, warm checking of `cmd/zi2c.zi` fell from 296 to
+  193 ms; empty-cache checking rose from 584 to 617 ms. Raw paired samples
+  are retained in `bench/results/checked-cache-alpha-2026-12-03.json`.
 - The local check table no longer counts an unused empty entry as a test.
 - Regenerating unchanged instruction-engine C preserves its renaming header
   and compiled objects. Engine objects track their C and header dependencies
   so source and header changes still rebuild every affected object.
+- Native TypeScript source export and re-import preserve single-argument scalar
+  overload groups and the selected member of concrete calls. Symbolic generic
+  calls preserve the complete visible group with a common result type;
+  incomplete or reordered descriptor lists are rejected.
 - C conversion keeps integral literal casts, generated scalar loop steps,
   named range transfers and generated case chains stable on a second conversion.
   Standalone generated executables omit unreferenced private functions. The loop
@@ -139,6 +150,8 @@
   optimized LIR on both passes. Generated string length and byte accesses and
   single-use slice copies retain that same fixed point for the array, prime
   and text examples, with native integer casts and live aliases preserved.
+  Comparisons between matching narrow integer types retain their operands
+  through generated C promotion, including the case-folded text example.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

@@ -1111,6 +1111,16 @@ CPointerDifference :: (c: *CTranslation, node: s32, left: s32, right: s32) -> bo
     return true
 }
 
+CSmallIntegerPromotion :: (c: *CTranslation, node: s32) -> s32 {
+    conversion := CTransparent(c, node)
+    if CNodeKind(c, conversion) != "ImplicitCastExpr" || CField(c, conversion, "castKind") != "IntegralCast" ||
+        CType(c, CTypeName(c, conversion)) != "s32" { return -1 }
+    operand := CChild(c, conversion)
+    type := CType(c, CTypeName(c, operand))
+    if type == "s8" || type == "u8" || type == "s16" || type == "u16" { return operand }
+    return -1
+}
+
 CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     op := CField(c, node, "opcode")
     if op == "," {
@@ -1145,6 +1155,17 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
         CFail(c, node, "c2zi.pointer.order", op)
         return
     }
+    }
+    if c.generated && comparison && c.expression_values.count == 0 {
+        // C promotes small operands before comparing them. Comparing values
+        // of the same original type preserves their order and the call shape.
+        original_left := CSmallIntegerPromotion(c, left)
+        original_right := CSmallIntegerPromotion(c, right)
+        if original_left >= 0 && original_right >= 0 &&
+            CType(c, CTypeName(c, original_left)) == CType(c, CTypeName(c, original_right)) {
+            left = original_left
+            right = original_right
+        }
     }
     integer_result := (logical || comparison) && !boolean
     if integer_result { CCastOpen(c, "s32") }

@@ -226,6 +226,16 @@ Unary :: (graph: *Graph, type: s32, operation: Operator, value: s32) -> s32 {
         return Boolean(graph, Decisions.Not(graph.boolean, decision))
     }
     node := graph.nodes[value]
+    if operation == .Cast {
+        if node.type == type { return value }
+        if type == Types.Scalar(graph.types, .Bool) && node.kind == .Integer {
+            return Boolean(graph, cast(s32)(node.integer != 0))
+        }
+        if node.kind == .Boolean && node.identity <= 1 {
+            format := FixedIntegerFormat(graph, type)
+            if format.width > 0 { return Integer(graph, type, cast(u64)node.identity) }
+        }
+    }
     if node.kind == .Integer {
         folded := FixedIntegerUnary(graph, type, operation, node)
         if folded != -2 { return folded }

@@ -105,6 +105,10 @@
   owned text results for C and Go emission after restoring the module graph.
   Public `.zir` interchange and parser-cache records keep their existing format;
   checked-module cache reuse remains open work.
+  Referenced source-body reports record validated procedure-type qualifier
+  evidence in its exact lexical context, retaining layout, capture and effect
+  obligations. Known Boolean and integer casts remain concrete in source
+  conditions and constant return values; symbolic numeric casts stay pending.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

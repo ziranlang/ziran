@@ -31,7 +31,8 @@
   from each active layout, and reject mixed named and positional forms. Body
   obligations retain a consistent module-instance and procedure identity, including
   named procedure values passed as callbacks. Referenced-body flow traversal
-  follows those guarded identities without discharging ownership or cleanup work.
+  follows those guarded identities without discharging ownership or cleanup work. File-scope
+  using declarations resolve guarded enum members from captured namespaces.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

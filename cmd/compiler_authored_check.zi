@@ -823,3 +823,21 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
     return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited, true, overloads)
 }
+
+// A namespace activation is local to its declaring module. Visibility still
+// restricts file-scoped activations in a module assembled from loaded files.
+UsingGuard :: (graph: *Graph, instance: s32, declaration: s32, guard: s32,
+    use: IR.ZirSourceSpan) -> s32 {
+    if graph.failed { return -1 }
+    if instance < 0 || cast(s64)instance >= graph.modules.count || guard < 0 || cast(s64)guard >= graph.boolean.decisions.count {
+        unused Fail(graph, use, "invalid source namespace guard request"); return -1
+    }
+    source := graph.modules[instance].module.authored_source
+    if declaration < 0 || declaration >= source.declaration_count || source.declarations[declaration].kind != .USING {
+        unused Fail(graph, use, "source namespace declaration is missing"); return -1
+    }
+    node := source.declarations[declaration]
+    symbol := Symbol.{kind = .Declaration, instance = instance, index = declaration,
+        guard = node.guard, visibility = node.visibility, span = node.span}
+    return Visible(graph, symbol, instance, use, guard)
+}

@@ -313,6 +313,17 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
     matched: bool
     if !RecordParameter(graph, result, site, name, *matched, span) { return false }
     if matched { return true }
+    if site.declaration > 0 {
+        declaration := Source(graph, site.instance).declarations[site.declaration - 1]
+        if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
+            empty: []s32
+            type := Types.Add(*graph.types, .Nominal, empty, instance = site.instance, identity = site.declaration - 1)
+            if !EnumMemberLiterals(graph, result, site, type, name, span) { return false }
+            if result.pending || Coverage(graph, result) == site.guard { return true }
+            site.guard = Decisions.All(*graph.environment.boolean, site.guard,
+                Decisions.Not(*graph.environment.boolean, Coverage(graph, result)))
+        }
+    }
     query: Environment.NameQuery
     defer Environment.DisposeQuery(*query)
     resolved := ifx site.function > 0 && !site.module_scope then Environment.TryLexicalName(graph.environment, *query,
@@ -337,6 +348,12 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
         if configuration.name != name { continue }
         guard := Decisions.All(*graph.environment.boolean, remaining, configuration.guard)
         if !Value(graph, result, guard, configuration.type, configuration.term, span) { return false }
+    }
+    remaining = Decisions.All(*graph.environment.boolean, site.guard,
+        Decisions.Not(*graph.environment.boolean, Coverage(graph, result)))
+    if remaining != 0 {
+        namespace_site := site; namespace_site.guard = remaining
+        if !UsingMembers(graph, result, namespace_site, name, span) { return false }
     }
     return Healthy(graph, span)
 }

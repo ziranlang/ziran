@@ -1,0 +1,92 @@
+// Loaded by compiler_authored_body. Result exits and enum member coverage
+// are independent of the remaining ownership, cleanup and effect obligations.
+#scope_export
+BodyFlowEnumCoverage :: (graph: *Graph, report: *BodyFlowReport, site: Site,
+    subjects: *Result, complete: bool, exhaustive: *s32) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    span := source.syntax.stmts[site.statement].span
+    for subject: subjects.values[:] {
+        active := Decisions.All(*graph.environment.boolean, site.guard, subject.guard)
+        if active == 0 { continue }
+        shape := graph.types.nodes[subject.type]
+        if Abstract(graph, subject.type) {
+            if complete && !BodyFlowGapAt(graph, report, site.statement, active, .EnumCoverage, true) { return false }
+            continue
+        }
+        if shape.kind != .Nominal {
+            if complete { return Fail(graph, span, "source complete match requires an enum") }
+            continue
+        }
+        owner := Source(graph, shape.instance)
+        declaration := owner.declarations[shape.identity]
+        if declaration.kind != .ENUM && declaration.kind != .ENUM_FLAGS {
+            if complete { return Fail(graph, span, "source complete match requires an enum") }
+            continue
+        }
+        // Names identify members even when two members share a backing value.
+        // Backing-value equality remains separate selector work.
+        for selector: report.selectors[:] {
+            guard := Decisions.All(*graph.environment.boolean, active, selector.guard)
+            if selector.owner != site.statement || guard == 0 { continue }
+            term := graph.terms.nodes[selector.term]
+            if selector.type != subject.type || term.kind != .Symbol || term.identity < 0 ||
+                term.identity >= owner.declaration_count ||
+                owner.declarations[term.identity].kind != .ENUM_VALUE ||
+                owner.declarations[term.identity].parent != shape.identity + 1 {
+                return Fail(graph, source.syntax.stmts[selector.statement].span, "source enum case requires a declared member")
+            }
+        }
+        if !complete { continue }
+        member := declaration.first_member
+        visits: s32 = 0
+        while member >= 0 {
+            if member >= owner.declaration_count || visits >= owner.declaration_count { return Fail(graph, span, "cyclic source enum member list") }
+            field := owner.declarations[member]
+            guard := Environment.MaskGuard(graph.environment, shape.instance, field.guard, active)
+            if guard == -2 { report.pending = true; return true }
+            if guard < 0 { return false }
+            covered: s32 = 0
+            for selector: report.selectors[:] {
+                if selector.owner == site.statement && selector.type == subject.type &&
+                    graph.terms.nodes[selector.term].kind == .Symbol && graph.terms.nodes[selector.term].identity == member {
+                    covered = Decisions.Any(*graph.environment.boolean, covered, selector.guard)
+                }
+            }
+            if !Decisions.Implies(*graph.environment.boolean, guard, covered) {
+                return Fail(graph, field.span, "source complete match is missing an enum member")
+            }
+            member = field.next_member; visits += 1
+        }
+        if visits == 0 { return Fail(graph, span, "source complete match has no enum members") }
+        exhaustive.* = Decisions.Any(*graph.environment.boolean, exhaustive.*, active)
+    }
+    return Healthy(graph, span)
+}
+
+CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || report.instance < 0 || cast(s64)report.instance >= graph.environment.modules.count ||
+        report.function <= 0 || report.function > Source(graph, report.instance).function_count {
+        return Fail(graph, empty, "source result-exit procedure is missing")
+    }
+    source := Source(graph, report.instance).functions[report.function - 1]
+    if report.pending || !report.structure_complete || report.incomplete_guard != 0 ||
+        report.nodes.count != source.syntax.stmt_count {
+        return Fail(graph, source.syntax.span, "source result exits require complete control-flow coverage")
+    }
+    signatures: Result
+    defer DisposeResult(*signatures)
+    if !BindSignature(graph, *signatures, report.instance, report.function, report.guard) { return false }
+    if signatures.pending { report.pending = true; return true }
+    if !RequireUnique(graph, *signatures, source.syntax.span) ||
+        !RequireCoverage(graph, *signatures, report.guard, source.syntax.span) { return false }
+    for signature: signatures.values[:] {
+        shape := graph.types.nodes[signature.target]
+        tuple := Types.Child(*graph.types, signature.target, shape.value)
+        if graph.types.nodes[tuple].count == 0 { continue }
+        active := Decisions.All(*graph.environment.boolean, signature.guard,
+            Decisions.Not(*graph.environment.boolean, report.no_fallthrough_guard))
+        if active != 0 { return Fail(graph, source.syntax.span, "source procedure with results may fall through without returning") }
+    }
+    return Healthy(graph, source.syntax.span)
+}

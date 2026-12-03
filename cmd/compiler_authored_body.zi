@@ -417,7 +417,7 @@ BodyFlowKind :: enum s32 {
     Entry; Fallthrough; BranchTrue; BranchFalse; LoopBody; LoopExit; LoopBack;
     Break; Continue; Return; Unreachable; MatchCase; MatchDefault; MatchMiss; Through
 }
-BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality; SuccessorCoverage }
+BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality; SuccessorCoverage; EnumCoverage }
 BodyFlowGap :: struct { statement: s32; guard: s32; kind: BodyFlowGapKind }
 BodyFlowNode :: struct {
     guard: s32
@@ -433,7 +433,7 @@ BodyFlowEdge :: struct { from: s32; to: s32; kind: BodyFlowKind; guard: s32; reg
 BodyFlowCase :: struct { statement: s32; owner: s32; guard: s32; is_default: bool }
 BodyFlowSelector :: struct { statement: s32; owner: s32; expression: s32; type: s32; term: s32; guard: s32 }
 BodyFlowComparison :: struct { left: s32; right: s32; guard: s32; equality: s32; decision: s32 }
-BodyFlowMatch :: struct { statement: s32; guard: s32; default_guard: s32; complete_requested: bool }
+BodyFlowMatch :: struct { statement: s32; guard: s32; default_guard: s32; complete_requested: bool; exhaustive_guard: s32 }
 BodyFlowReport :: struct {
     instance: s32
     function: s32
@@ -692,7 +692,11 @@ BodyFlowMatches :: (graph: *Graph, report: *BodyFlowReport) -> bool {
                 }
             }
         }
-        if !VecPush(report.matches, BodyFlowMatch.{owner, site.guard, defaults, source.statements[owner].complete_match != 0}) {
+        complete := source.statements[owner].complete_match != 0
+        exhaustive: s32 = 0
+        if !BodyFlowEnumCoverage(graph, report, site, *subjects, complete, *exhaustive) { return false }
+        if report.pending { return true }
+        if !VecPush(report.matches, BodyFlowMatch.{owner, site.guard, defaults, complete, exhaustive}) {
             return Fail(graph, source.syntax.stmts[owner].span, "cannot record source match flow")
         }
     }
@@ -783,8 +787,12 @@ BodyFlowEdges :: (graph: *Graph, report: *BodyFlowReport) -> bool {
                 if arm.is_default { defaults = Decisions.Any(*graph.environment.boolean, defaults, arm.guard) }
             }
             missing := Decisions.All(*graph.environment.boolean, node.guard, Decisions.Not(*graph.environment.boolean, defaults))
-            // #complete is retained in matches; enum product/backing coverage
-            // has not discharged this conservative unmatched edge.
+            for match: report.matches[:] {
+                if match.statement == index {
+                    missing = Decisions.All(*graph.environment.boolean, missing,
+                        Decisions.Not(*graph.environment.boolean, match.exhaustive_guard))
+                }
+            }
             if !BodyFlowAddEdge(graph, report, index, node.close, .MatchMiss, missing, node.region) { return false }
         } else if kind == .IF || kind == .WHILE || kind == .FOR {
             if kind == .IF && statement.is_else != 0 && !BodyFlowElse(graph, report, index) { return false }
@@ -890,3 +898,5 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
 }
 
 #load "compiler_authored_body_closure.zi";
+
+#load "compiler_authored_body_exit.zi";

@@ -8,6 +8,7 @@ BodyReferenceFact :: struct {
     structure_complete: bool
     incomplete_guard: s32
     may_fallthrough_guard: s32
+    result_exits_checked: bool
 }
 BodyReferenceReport :: struct { bodies: Vec(BodyReferenceFact); pending: bool; traversal_complete: bool }
 DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
@@ -58,6 +59,11 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             fact.structure_complete = flow.structure_complete
             fact.incomplete_guard = flow.incomplete_guard
             fact.may_fallthrough_guard = flow.may_fallthrough_guard
+            if flow.structure_complete && flow.incomplete_guard == 0 {
+                if !CheckBodyResultExits(graph, *flow) { return false }
+                if flow.pending { report.pending = true; return true }
+                fact.result_exits_checked = true
+            }
             if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced source-body flow") }
             if !flow.structure_complete || flow.gaps.count != 0 { return true }
         } else {

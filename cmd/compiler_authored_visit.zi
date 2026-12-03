@@ -601,8 +601,8 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
         if name == "true" || name == "false" {
             return Value(graph, result, site.guard, Types.Scalar(*graph.types, .Bool), Terms.Boolean(*graph.terms, cast(s32)(name == "true")), node.span)
         }
-        if name == "null" || name == "z" {
-            type := Types.Scalar(*graph.types, ifx name == "null" then Types.Builtin.Null else Types.Builtin.Zero)
+        if name == "null" {
+            type := Types.Scalar(*graph.types, .Null)
             empty: []s32
             return Value(graph, result, site.guard, type, Terms.Add(*graph.terms, .Integer, type, empty), node.span)
         }

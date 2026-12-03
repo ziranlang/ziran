@@ -18,7 +18,7 @@ Numeric :: (graph: *Graph, type: s32) -> bool {
 }
 
 Abstract :: (graph: *Graph, type: s32) -> bool {
-    return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable)
+    return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable || graph.types.nodes[type].kind == .Member)
 }
 
 IntegerWidth :: (builtin: s32) -> s32 {
@@ -205,6 +205,31 @@ BindLocal :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
     return BindLocalDeclaration(graph, result, site, binding.statement, binding.ordinal, symbol)
 }
 
+// Shared by loop headers and their lexical element bindings. Iteration
+// types do not discharge live-view, element-copy or mutation requirements.
+CollectionElement :: (graph: *Graph, site: Site, value: Bound, pointer: bool,
+    expression: s32, span: IR.ZirSourceSpan) -> s32 {
+    if value.category != .Value || !Types.Valid(*graph.types, value.type) {
+        unused Fail(graph, span, "source collection loop requires a typed value"); return -1
+    }
+    shape := graph.types.nodes[value.type]
+    vector := VectorElement(graph, value.type)
+    element: s32 = -1
+    if value.type == Types.Scalar(*graph.types, .String) { element = Types.Scalar(*graph.types, .U8) }
+    else if vector >= 0 {
+        if !value.writable { unused Fail(graph, span, "source Vec iteration requires persistent mutable storage"); return -1 }
+        element = vector
+    } else if shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable {
+        element = Types.Child(*graph.types, value.type, 0)
+    } else { unused Fail(graph, span, "source collection loop requires an array, slice, string or Vec"); return -1 }
+    if vector >= 0 || pointer {
+        next := site; next.guard = value.guard
+        if !Oblige(graph, .Borrow, next, expression, span) { return -1 }
+    }
+    if pointer { child: [1]s32 = .{element}; element = Types.Add(*graph.types, .Pointer, child[:]) }
+    return element
+}
+
 BindLoop :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
     binding := graph.environment.symbols[symbol]
     loop := Source(graph, site.instance).functions[site.function - 1].statements[binding.statement]
@@ -220,10 +245,8 @@ BindLoop :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
             if type == Types.Scalar(*graph.types, .IntegerLiteral) { type = Types.Scalar(*graph.types, .S64) }
             if !Integral(graph, type) { return Fail(graph, binding.span, "source range loop requires integer bounds") }
         } else {
-            shape := graph.types.nodes[type]
-            if shape.kind != .Array && shape.kind != .Slice && shape.kind != .Resizable { return Fail(graph, binding.span, "source collection loop requires an array or slice") }
-            type = Types.Child(*graph.types, type, 0)
-            if loop.loop_pointer != 0 { child: [1]s32 = .{type}; type = Types.Add(*graph.types, .Pointer, child[:]) }
+            type = CollectionElement(graph, site, value, loop.loop_pointer != 0, root, binding.span)
+            if type < 0 { return false }
         }
         if !Value(graph, result, value.guard, type, -1, binding.span) { return false }
     }
@@ -292,6 +315,14 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
             continue
         }
         if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+        if Abstract(graph, type) {
+            if owner.category != .Value { return Fail(graph, span, "source abstract member requires a value") }
+            projection := Types.Member(*graph.types, type, name)
+            next := site; next.guard = owner.guard
+            if projection < 0 || !Constrain(graph, .Member, next, type, projection, -1, span) ||
+                !Value(graph, result, owner.guard, projection, -1, span, owner.writable) { return false }
+            continue
+        }
         if VectorElement(graph, type) >= 0 {
             if owner.category == .Type || name != "count" && name != "capacity" { return Fail(graph, span, "source Vec storage is private") }
             if !Value(graph, result, owner.guard, Types.Scalar(*graph.types, .S64), -1, span) { return false }

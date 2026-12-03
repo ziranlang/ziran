@@ -234,11 +234,7 @@ BodyFor :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
         if !Visit(graph, *first, site, metadata.loop_collection) { return false }
         if first.pending { report.pending = true; return true }
         for value: first.values[:] {
-            if value.category != .Value || !Types.Valid(*graph.types, value.type) { return Fail(graph, span, "source for collection requires a typed value") }
-            shape := graph.types.nodes[value.type]
-            if shape.kind != .Array && shape.kind != .Slice && shape.kind != .Resizable {
-                return Fail(graph, span, "source for collection requires an array or slice")
-            }
+            if CollectionElement(graph, site, value, metadata.loop_pointer != 0, metadata.loop_collection, span) < 0 { return false }
         }
     } else { return Fail(graph, span, "source for loop has no structured iteration form") }
     return Healthy(graph, span)

@@ -933,6 +933,7 @@ static void compiler_parse_source_lower_baked_functions(ZirProgram* program, uin
 static void compiler_parse_source_parse_file_constant(uint8_t* t, uint8_t* path, int32_t line_no, ZirModule* module, ParseSourceBuffers* buffers, ZirConsts* constants, ZirConsts* future_constants, CompileParseContext* context, int32_t scope_public, int32_t scope_file, int32_t scope_package) ZIRAN_MAYBE_UNUSED;
 static void compiler_parse_source_add_open_enum_defines(ZirModule* module, ZirConsts* constants) ZIRAN_MAYBE_UNUSED;
 static bool compiler_parse_source_finish_module_bodies(ZirProgram* program, uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* resolver_context, ZirConsts* constants) ZIRAN_MAYBE_UNUSED;
+static void compiler_parse_source_capture_authored_format_import(ZirModule* module, uint8_t* path) ZIRAN_MAYBE_UNUSED;
 static void compiler_parse_source_ensure_source_import(ZirModule* module, uint8_t* path, uint8_t* target, uint8_t* short_name, uint8_t* declaration) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_source_names_word(uint8_t* text, uint8_t* word, int32_t call) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_source_names_vec_type(uint8_t* text) ZIRAN_MAYBE_UNUSED;
@@ -5342,6 +5343,7 @@ compiler_parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, ui
         uint8_t* value_1090 = compiler_parse_types_ParserCString(StringLiteral("format"));
         compiler_parse_source_ensure_source_import(value_1087, value_1088, value_1089, value_1090, compiler_parse_types_ParserCString(StringLiteral("#import \"std/format\";")));
     }
+    compiler_parse_source_capture_authored_format_import(module, relative_path);
     bool value_1091 = uses_resizable_arrays != 0;
     if (value_1091 || compiler_parse_source_names_vec_types(module) != 0) {
         ZirModule* value_1092 = module;
@@ -7164,6 +7166,77 @@ compiler_parse_source_finish_module_bodies(ZirProgram* program, uint8_t* path, u
         }
     }
     return true;
+}
+
+static void
+compiler_parse_source_capture_authored_format_import(ZirModule* module, uint8_t* path)
+{
+    ZirAuthoredSource* source = module->authored_source;
+    if (source == ((void *)0)) {
+        return;
+    }
+    bool needed = false;
+    {
+        int32_t range_first_5 = 0;
+        int32_t range_last_5 = (int32_t)((uint32_t)(source->function_count) - 1u);
+        int32_t index = range_first_5;
+        if (index <= range_last_5) for (;;) {
+            ZirFunction* syntax = (source->functions[index]).syntax;
+            if (syntax == ((void *)0)) {
+                if (index == range_last_5) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            {
+                int32_t range_first_10 = 0;
+                int32_t range_last_10 = (int32_t)((uint32_t)(syntax->expr_count) - 1u);
+                int32_t expression = range_first_10;
+                if (expression <= range_last_10) for (;;) {
+                    ZirExpr node = syntax->exprs[expression];
+                    if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(5)) && node.left < 0 && node.is_this == 0 && StringEqual(compiler_ir_CText((uint8_t*)node.name), StringLiteral("BuilderPrint"))) {
+                        needed = true;
+                    }
+                    if (expression == range_last_10) {
+                        break;
+                    }
+                    expression = (int32_t)((uint32_t)expression + 1u);
+                }
+            }
+            if (index == range_last_5) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    if (!needed) {
+        return;
+    }
+    {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)(source->import_count) - 1u);
+        int32_t index = range_first_20;
+        if (index <= range_last_20) for (;;) {
+            ZirAuthoredImport imported = source->imports[index];
+            Slice value_0 = {imported.declaration.target, 1024};
+            String target = compiler_ir_BufferText(value_0);
+            if (imported.guard == 0 && ((ZirImportKind)(imported.declaration.kind)) == ((ZirImportKind)(1)) && (StringEqual(target, StringLiteral("std/format")) || StringEqual(target, StringLiteral("format")))) {
+                return;
+            }
+            if (index == range_last_20) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    int32_t index = zir_foreign_compiler_parse_source__parse_authored_import(module, path, 1, compiler_parse_types_ParserCString(StringLiteral("#import \"std/format\";")), 0);
+    if (index < 0) {
+        zir_foreign_compiler_parse_source__die(compiler_parse_types_ParserCString(StringLiteral("cannot capture intrinsic formatting import")));
+        abort();
+    }
+    int32_t* value_1 = &((source->imports[index]).visibility);
+    (*value_1) = 0;
 }
 
 static void

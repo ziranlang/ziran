@@ -1,0 +1,77 @@
+// Loaded by compiler_authored_semantic: owned-vector primitive type checks.
+#scope_export
+VectorElement :: (graph: *Graph, type: s32) -> s32 {
+    shape := graph.types.nodes[type]
+    if shape.kind != .Application || shape.count != 2 { return -1 }
+    head := graph.types.nodes[Types.Child(*graph.types, type, 0)]
+    if head.kind != .Nominal || IR.BufferText(graph.environment.modules[head.instance].module.standard_name[:]) != "vec" { return -1 }
+    declaration := Source(graph, head.instance).declarations[head.identity]
+    if declaration.kind != .RECORD || IR.CText(declaration.name) != "Vec" { return -1 }
+    element := Types.Child(*graph.types, type, 1)
+    return ifx graph.types.nodes[element].kind == .ValueArgument then -1 else element
+}
+
+VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
+    name := IR.CText(node.name)
+    slice := name == "VecSlice"
+    append := name == "BuilderAppend"
+    if !slice && !append && name != "VecFree" { return Fail(graph, node.span, "unknown source vector primitive") }
+    syntax := Expressions(graph, site)
+    arguments: Vec(s32)
+    defer VecFree(arguments)
+    child := node.first_child
+    while child >= 0 {
+        if child >= syntax.expr_count || arguments.count >= syntax.expr_count { return Fail(graph, node.span, "cyclic source vector argument list") }
+        if IR.CText(syntax.exprs[child].argument_name) != "" { return Fail(graph, node.span, "Vec operations require positional arguments") }
+        if !VecPush(arguments, child) { return Fail(graph, node.span, "cannot record source vector arguments") }
+        child = syntax.exprs[child].next_sibling
+    }
+    required: s64 = ifx slice then 3 else ifx append then 2 else 1
+    if arguments.count != required { return Fail(graph, node.span, "Vec operation argument count mismatch") }
+    storage: Result
+    defer DisposeResult(*storage)
+    if !Visit(graph, *storage, site, arguments[0]) { return false }
+    if storage.pending { result.pending = true; return true }
+    if !RequireUnique(graph, *storage, node.span) { return false }
+    for vector: storage.values[:] {
+        if vector.category != .Value || !vector.writable { return Fail(graph, node.span, "Vec operation requires mutable Vec storage") }
+        element := VectorElement(graph, vector.type)
+        if element < 0 { return Fail(graph, node.span, "Vec operation requires the standard Vec type") }
+        next := site; next.guard = vector.guard
+        type := Types.Scalar(*graph.types, .Void)
+        if slice {
+            for ordinal: 1..2 {
+                bounds: Result
+                defer DisposeResult(*bounds)
+                if !Visit(graph, *bounds, next, arguments[ordinal]) { return false }
+                if bounds.pending { result.pending = true; continue }
+                if !RequireUnique(graph, *bounds, node.span) { return false }
+                for bound: bounds.values[:] {
+                    if bound.category != .Value || !Integral(graph, bound.type) && !Abstract(graph, bound.type) { return Fail(graph, node.span, "VecSlice requires integer bounds") }
+                    if Abstract(graph, bound.type) && !Constrain(graph, .Integral, next, bound.type, -1, index, node.span) { return false }
+                }
+            }
+            if result.pending { continue }
+            children: [1]s32 = .{element}
+            type = Types.Add(*graph.types, .Slice, children[:])
+        }
+        if append {
+            if element != Types.Scalar(*graph.types, .U8) { return Fail(graph, node.span, "BuilderAppend requires standard Vec(u8) storage") }
+            text: Result
+            defer DisposeResult(*text)
+            string_type := Types.Scalar(*graph.types, .String)
+            if !Visit(graph, *text, next, arguments[1], string_type) { return false }
+            if text.pending { result.pending = true; continue }
+            if !RequireUnique(graph, *text, node.span) { return false }
+            for value: text.values[:] {
+                converted: Bound
+                if value.category != .Value || !Coerce(graph, *converted, next, value, string_type, node.span, index) { return Fail(graph, node.span, "BuilderAppend requires string text") }
+            }
+            type = Types.Scalar(*graph.types, .Bool)
+        }
+        // Typed access does not discharge the live-view and drop rules.
+        kind := ifx slice then ObligationKind.Borrow else ObligationKind.Mutation
+        if !Oblige(graph, kind, next, index, node.span) || !Value(graph, result, vector.guard, type, -1, node.span) { return false }
+    }
+    return Healthy(graph, node.span)
+}

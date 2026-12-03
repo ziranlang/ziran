@@ -309,14 +309,14 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
 }
 
 #scope_export
-ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
     matched: bool
     if !RecordParameter(graph, result, site, name, *matched, span) { return false }
     if matched { return true }
     query: Environment.NameQuery
     defer Environment.DisposeQuery(*query)
     resolved := ifx site.function > 0 then Environment.TryLexicalName(graph.environment, *query,
-        site.instance, site.function, site.statement, name, site.guard, span, site.depth) else Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span)
+        site.instance, site.function, site.statement, name, site.guard, span, site.depth, overloads) else Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span, overloads = overloads)
     if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
     if query.pending { result.pending = true; return true }
     for candidate: query.candidates[:] {
@@ -341,13 +341,13 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
     return Healthy(graph, span)
 }
 
-ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
     end: s64 = 0
     while end < name.count && name[end] != #char "." { end += 1 }
     if end == 0 { return Fail(graph, span, "source qualified name has no owner") }
     current: Result
     defer DisposeResult(*current)
-    if !ResolveName(graph, *current, site, name[0:end], span) { return false }
+    if !ResolveName(graph, *current, site, name[0:end], span, overloads) { return false }
     if current.pending { result.pending = true; return true }
     while end < name.count {
         begin := end + 1

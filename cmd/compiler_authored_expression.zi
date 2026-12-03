@@ -314,6 +314,12 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
     if node.left < 0 && node.is_this == 0 && IR.CText(node.name) == "TextView" {
         return TextViewExpression(graph, result, site, node, index)
     }
+    if node.left < 0 && node.is_this == 0 && IR.CText(node.name) == "BuilderPrint" {
+        return BuilderPrintExpression(graph, result, site, node, index)
+    }
+    if node.left < 0 && node.is_this == 0 && (IR.CText(node.name) == "VecFree" || IR.CText(node.name) == "VecSlice" || IR.CText(node.name) == "BuilderAppend") {
+        return VectorExpression(graph, result, site, node, index)
+    }
     callees: Result
     defer DisposeResult(*callees)
     if node.left >= 0 {

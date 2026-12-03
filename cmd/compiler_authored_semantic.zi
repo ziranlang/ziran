@@ -46,7 +46,7 @@ Input :: struct {
 ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
 ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
 Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32 }
-WorkKind :: enum s32 { Expression; Type; Symbol; Signature }
+WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
@@ -321,3 +321,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_visit.zi";
 
 #load "compiler_authored_condition.zi";
+
+#load "compiler_authored_namespace.zi";

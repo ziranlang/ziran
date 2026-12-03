@@ -1,0 +1,137 @@
+// Loaded by compiler_authored_semantic. File-scope using declarations activate
+// captured namespaces only in their declaring module, under their source guards.
+#scope_export
+EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    source := Source(graph, shape.instance)
+    declaration := source.declarations[shape.identity]
+    member := declaration.first_member
+    visits: s32 = 0
+    available: s32 = 0
+    while member >= 0 {
+        if member >= source.declaration_count || visits >= source.declaration_count { return Fail(graph, span, "cyclic source enum member list") }
+        field := source.declarations[member]
+        if IR.CText(field.name) == name {
+            active := Environment.MaskGuard(graph.environment, shape.instance, field.guard, site.guard)
+            if active == -2 { result.pending = true; return true }
+            if active < 0 { return false }
+            if !Decisions.Disjoint(*graph.environment.boolean, available, active) { return Fail(graph, field.span, "source enum member has overlapping declarations") }
+            available = Decisions.Any(*graph.environment.boolean, available, active)
+        }
+        member = source.declarations[member].next_member; visits += 1
+    }
+    if available == 0 { return true }
+    site.guard = available
+    integer := Types.Scalar(*graph.types, .IntegerLiteral)
+    next: Result
+    defer DisposeResult(*next)
+    if !Value(graph, *next, site.guard, integer,
+        Terms.Integer(*graph.terms, integer, cast(u64)(declaration.kind == .ENUM_FLAGS)), span) { return false }
+    member = declaration.first_member; visits = 0
+    while member >= 0 {
+        field := source.declarations[member]
+        active := Environment.MaskGuard(graph.environment, shape.instance, field.guard, site.guard)
+        if active == -2 { result.pending = true; return true }
+        if active < 0 { return false }
+        values: Result; advanced: Result
+        defer DisposeResult(*values); defer DisposeResult(*advanced)
+        owner := Site.{instance = shape.instance, owner = 0, statement = -1,
+            depth = -1, declaration = shape.identity + 1, guard = active}
+        if active != 0 && field.value_root >= 0 {
+            explicit: Result
+            defer DisposeResult(*explicit)
+            if !Visit(graph, *explicit, owner, field.value_root) { return false }
+            if explicit.pending { result.pending = true; return true }
+            if !RequireUnique(graph, *explicit, field.span) { return false }
+            for value: explicit.values[:] {
+                if value.category != .Value || !Integral(graph, value.type) || value.term < 0 {
+                    return Fail(graph, field.span, "source enum member requires an integer constant")
+                }
+                term := graph.terms.nodes[value.term]
+                literal := ifx term.kind == .Integer then Terms.Integer(*graph.terms, integer, term.integer, term.negative) else Terms.Unary(*graph.terms, integer, .Cast, value.term)
+                if term.kind != .Integer && !Oblige(graph, .Constraint, owner, field.value_root, field.span) { return false }
+                if !Value(graph, *values, value.guard, integer, literal, field.span) { return false }
+            }
+        } else {
+            for value: next.values[:] {
+                guard := Decisions.All(*graph.environment.boolean, active, value.guard)
+                if !Value(graph, *values, guard, integer, value.term, field.span) { return false }
+            }
+        }
+        if IR.CText(field.name) == name {
+            if !Decisions.Disjoint(*graph.environment.boolean, Coverage(graph, result), Coverage(graph, *values)) {
+                return Fail(graph, field.span, "source enum member has overlapping declarations")
+            }
+            if !Merge(graph, result, *values, field.span) { return false }
+            if Coverage(graph, result) == available { return Healthy(graph, span) }
+        }
+        absent := Decisions.Not(*graph.environment.boolean, active)
+        for value: next.values[:] {
+            guard := Decisions.All(*graph.environment.boolean, absent, value.guard)
+            if !Value(graph, *advanced, guard, integer, value.term, field.span) { return false }
+        }
+        for value: values.values[:] {
+            step := Terms.Integer(*graph.terms, integer, ifx declaration.kind == .ENUM_FLAGS then cast(u64)2 else 1)
+            term := Terms.Binary(*graph.terms, integer, ifx declaration.kind == .ENUM_FLAGS then Terms.Operator.Multiply else Terms.Operator.Add, value.term, step)
+            if !Value(graph, *advanced, value.guard, integer, term, field.span) { return false }
+        }
+        VecSwap(next.values, advanced.values)
+        member = field.next_member; visits += 1
+    }
+    return Healthy(graph, span)
+}
+
+UsingOwner :: struct { type: s32; term: s32; guard: s32 }
+UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
+    span: IR.ZirSourceSpan) -> bool {
+    source := Source(graph, site.instance)
+    seen: Vec(UsingOwner)
+    defer VecFree(seen)
+    for declaration, index: source.declarations[:source.declaration_count] {
+        if declaration.kind != .USING { continue }
+        guard := Environment.UsingGuard(graph.environment, site.instance, cast(s32)index, site.guard, span)
+        if guard == -2 { result.pending = true; return true }
+        if guard < 0 { return false }
+        for work: graph.active[:] {
+            if work.kind == .Namespace && work.instance == site.instance && work.index == cast(s32)index {
+                guard = Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, work.guard))
+            }
+        }
+        if guard == 0 { continue }
+        owner_site := Site.{instance = site.instance, owner = 0, statement = -1,
+            depth = -1, guard = guard, module_scope = true}
+        work := Work.{.Namespace, site.instance, 0, 0, cast(s32)index, guard}
+        if !Enter(graph, work, declaration.span) { return false }
+        owners: Result
+        defer Leave(graph); defer DisposeResult(*owners)
+        if !Visit(graph, *owners, owner_site, declaration.value_root) { return false }
+        if owners.pending { result.pending = true; return true }
+        for owner: owners.values[:] {
+            members: Result
+            defer DisposeResult(*members)
+            active := owner_site; active.guard = owner.guard
+            if owner.category == .Type {
+                shape := graph.types.nodes[owner.target]
+                if shape.kind != .Nominal { return Fail(graph, declaration.span, "source using type requires an enum") }
+                kind := Source(graph, shape.instance).declarations[shape.identity].kind
+                if kind != .ENUM && kind != .ENUM_FLAGS { return Fail(graph, declaration.span, "source using type requires an enum") }
+                if !EnumMemberLiterals(graph, *members, active, owner.target, name, span) { return false }
+            } else {
+                one: Result
+                defer DisposeResult(*one)
+                if !Put(graph, *one, owner, declaration.span) || !MemberValues(graph, *members, active, *one, name, span) { return false }
+            }
+            if members.pending { result.pending = true; return true }
+            covered := Coverage(graph, *members)
+            type := ifx owner.category == .Type then owner.target else owner.type
+            for previous: seen[:] {
+                if (previous.type != type || previous.term != owner.term) && !Decisions.Disjoint(*graph.environment.boolean, covered, previous.guard) {
+                    return Fail(graph, span, "ambiguous source using member")
+                }
+            }
+            if !VecPush(seen, UsingOwner.{type, owner.term, covered}) || !Merge(graph, result, *members, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}

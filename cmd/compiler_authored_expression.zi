@@ -226,11 +226,20 @@ TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
         if !Visit(graph, *values, next, node.right, type.target) { return false }
         if values.pending { result.pending = true; continue }
         for value: values.values[:] {
+            if graph.types.nodes[type.target].kind == .Procedure {
+                converted: Bound
+                use := next; use.guard = value.guard
+                if !Coerce(graph, *converted, use, value, type.target, node.span, node.right) || !Put(graph, result, converted, node.span) { return false }
+                continue
+            }
             if value.category != .Value { return Fail(graph, node.span, "source cast requires a value") }
             a := graph.types.nodes[value.type]; b := graph.types.nodes[type.target]
             enum_checked: bool
             if !EnumCast(graph, type.target, value.type, node.span, *enum_checked) { return false }
-            if !enum_checked && value.type != type.target && !(Numeric(graph, value.type) && Numeric(graph, type.target)) &&
+            boolean := Types.Scalar(*graph.types, .Bool)
+            boolean_cast := value.type == boolean && Numeric(graph, type.target) ||
+                type.target == boolean && Numeric(graph, value.type)
+            if !enum_checked && !boolean_cast && value.type != type.target && !(Numeric(graph, value.type) && Numeric(graph, type.target)) &&
                 !(a.kind == .Pointer && (b.kind == .Pointer || Integral(graph, type.target))) &&
                 !(b.kind == .Pointer && (a.kind == .Pointer || Integral(graph, value.type) || value.type == Types.Scalar(*graph.types, .Null))) {
                 if Abstract(graph, value.type) || Abstract(graph, type.target) || a.kind == .Nominal || b.kind == .Nominal {

@@ -47,7 +47,7 @@ CoerceCallable :: (graph: *Graph, output: *Bound, site: Site, value: Bound,
     if function.parent_function <= 0 || IR.BufferText(function.syntax.name[:]) != "" {
         return Fail(graph, span, "source callable requires a procedure literal")
     }
-    if value.type != signature && !Abstract(graph, signature) {
+    if value.type != signature && !Abstract(graph, signature) && ProcedureSlotFit(graph, signature, value) == 0 {
         return Fail(graph, span, "source callable procedure signature does not match")
     }
     // Neither a matching signature nor a scoped wrapper proves the captures

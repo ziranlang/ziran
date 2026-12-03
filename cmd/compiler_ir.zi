@@ -174,9 +174,9 @@ ZirExpr :: struct {
     is_function_value: s32  // declaration bound to an expected slot signature
     is_this: s32  // #this resolves to the enclosing procedure despite shadowing
     checked: s32  // parsed under `#checks`: its accesses keep their checks
-    is_global_value: s32  // in-memory only: identifier/call bound to a global
-    is_move: s32  // in-memory only: a checked owned binding is consumed here
-    text_owned: s32  // in-memory only: a Text call result its owner keeps
+    is_global_value: s32  // derived global binding; private checked snapshots retain it
+    is_move: s32  // derived owned-binding consumption; private snapshots retain it
+    text_owned: s32  // derived owned Text result; private snapshots retain it
     slot_type: *u8 #c "const char *"  // lexical callable signature, empty for ordinary calls; KeepName
     text: *u8 #c "const char *"  // shared and immutable: assign KeepText(...)
     name: *u8 #c "const char *"  // KeepName

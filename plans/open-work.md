@@ -46,10 +46,15 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
-- Checked-module cache: first prove that serializing after checking and
-  reloading before emission preserves C and Go output. Then specify keys for
-  source, imported interfaces, compiler, target and defines, with exact
-  dependency invalidation, before implementing the cache.
+- Checked-module cache: implement reuse on top of the private checked snapshot
+  reader and writer, whose restored C and Go emission matches the direct path.
+  Key each module instance by source bytes, resolved imported interfaces,
+  compiler and private schema, target, effective defines, checking options,
+  module arguments and consulted non-source inputs. Interface changes invalidate
+  consumers; ordinary dependency body edits rebuild the provider while preserving
+  unchanged consumer checking facts. Reassemble current imports, specialization
+  implementations and native names before emitting. Test signature changes,
+  body-only changes, re-exports and each key input before enabling reuse.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,

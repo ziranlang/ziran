@@ -68,6 +68,10 @@ CallOverloadSet :: (graph: *Graph, result: *Result, candidates: *Result,
 }
 
 OverloadFit :: (graph: *Graph, wanted: s32, value: Bound) -> s32 {
+    if value.category == .Procedure && Types.Valid(*graph.types, wanted) && graph.types.nodes[wanted].kind == .Procedure {
+        fit := ProcedureSlotFit(graph, wanted, value)
+        return ifx fit == 0 then -1 else (ifx wanted == value.type then 0 else 400)
+    }
     if wanted == value.type { return 0 }
     if GenericShape(graph, wanted, value.type) { return 400 }
     found := Builtin(graph, value.type); target := Builtin(graph, wanted)
@@ -90,7 +94,7 @@ OverloadFit :: (graph: *Graph, wanted: s32, value: Bound) -> s32 {
         signature: s32; scoped: bool
         empty: IR.ZirSourceSpan
         if !CallableSignature(graph, wanted, *signature, *scoped, empty) { return -1 }
-        if signature >= 0 && (signature == value.type || Abstract(graph, signature)) { return 400 }
+        if signature >= 0 && (signature == value.type || Abstract(graph, signature) || ProcedureSlotFit(graph, signature, value) != 0) { return 400 }
     }
     return -1
 }

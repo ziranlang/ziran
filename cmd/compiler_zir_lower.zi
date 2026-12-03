@@ -2644,11 +2644,17 @@ Convert :: (program: *AssemblyProgram, function: *AssemblyFunction, value: s32, 
     if actual == type { return value }
     from := TypeAt(program, actual)
     to := TypeAt(program, type)
-    if from.kind == LirTypeKind.Integer && to.kind == LirTypeKind.Bool {
-        // A Boolean conversion tests the whole integer, including an enum's
-        // backing value; truncating to one bit would turn even values false.
+    if (from.kind == LirTypeKind.Integer || from.kind == LirTypeKind.Float) && to.kind == LirTypeKind.Bool {
+        // Boolean conversions test the entire scalar against zero. Floating
+        // comparisons also make both signed zeros false and NaNs true.
         operands := s32.[value, Constant(program, function, actual, 0, span)]
         return Emit(program, function, LirOp.NotEqual, type, *operands[0], 2, -1, span)
+    }
+    if from.kind == LirTypeKind.Bool && to.kind == LirTypeKind.Float {
+        // Bool-to-integer conversion produces 0 or 1 before the numeric float
+        // conversion. LIR keeps Boolean and numeric arithmetic distinct.
+        integer := Emit(program, function, LirOp.Convert, 3, *value, 1, -1, span)
+        return Emit(program, function, LirOp.Convert, type, *integer, 1, -1, span)
     }
     from_address := from.kind == LirTypeKind.Pointer || from.kind == LirTypeKind.Function
     to_address := to.kind == LirTypeKind.Pointer || to.kind == LirTypeKind.Function

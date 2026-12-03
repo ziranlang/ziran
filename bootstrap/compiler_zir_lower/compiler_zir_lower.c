@@ -7362,80 +7362,85 @@ compiler_zir_lower_Convert(AssemblyProgram* program, AssemblyFunction* function,
         value_6 = &(value_8->types.data[value_9]);
     }
     LirType* to = value_6;
-    if (((LirTypeKind)(from->kind)) == ((LirTypeKind)(3)) && ((LirTypeKind)(to->kind)) == ((LirTypeKind)(2))) {
-        int32_t value_10[2] = {0};
-        value_10[0] = value;
-        int32_t value_11 = compiler_zir_lower_Constant(program, function, actual, 0ULL, span);
-        value_10[1] = value_11;
+    bool value_10 = ((LirTypeKind)(from->kind)) == ((LirTypeKind)(3)) || ((LirTypeKind)(from->kind)) == ((LirTypeKind)(4));
+    if (value_10 && ((LirTypeKind)(to->kind)) == ((LirTypeKind)(2))) {
+        int32_t value_11[2] = {0};
+        value_11[0] = value;
+        int32_t value_12 = compiler_zir_lower_Constant(program, function, actual, 0ULL, span);
+        value_11[1] = value_12;
         int32_t operands[2] = {0};
-        memmove(operands, value_10, sizeof(operands));
+        memmove(operands, value_11, sizeof(operands));
         return compiler_zir_lower_Emit(program, function, (LirOp)(18), type, &(operands[0]), 2, -1, span);
+    }
+    if (((LirTypeKind)(from->kind)) == ((LirTypeKind)(2)) && ((LirTypeKind)(to->kind)) == ((LirTypeKind)(4))) {
+        int32_t integer = compiler_zir_lower_Emit(program, function, (LirOp)(23), 3, &(value), 1, -1, span);
+        return compiler_zir_lower_Emit(program, function, (LirOp)(23), type, &(integer), 1, -1, span);
     }
     bool from_address = ((LirTypeKind)(from->kind)) == ((LirTypeKind)(5)) || ((LirTypeKind)(from->kind)) == ((LirTypeKind)(9));
     bool to_address = ((LirTypeKind)(to->kind)) == ((LirTypeKind)(5)) || ((LirTypeKind)(to->kind)) == ((LirTypeKind)(9));
-    bool value_12 = from_address && (to_address || (((LirTypeKind)(to->kind)) == ((LirTypeKind)(3)) && to->bits == 64));
-    if (value_12 || (to_address && ((LirTypeKind)(from->kind)) == ((LirTypeKind)(3)) && from->bits == 64)) {
+    bool value_13 = from_address && (to_address || (((LirTypeKind)(to->kind)) == ((LirTypeKind)(3)) && to->bits == 64));
+    if (value_13 || (to_address && ((LirTypeKind)(from->kind)) == ((LirTypeKind)(3)) && from->bits == 64)) {
         return compiler_zir_lower_Emit(program, function, (LirOp)(24), type, &(value), 1, -1, span);
     }
-    bool value_13 = ((LirTypeKind)(from->kind)) == ((LirTypeKind)(7)) && ((LirTypeKind)(to->kind)) == ((LirTypeKind)(7));
-    bool value_14 = value_13;
-    if (value_14) {
-        int64_t value_15 = (int64_t)(from->fields).length;
-        int64_t value_16 = (int64_t)(to->fields).length;
-        value_14 = (value_15 == value_16);
+    bool value_14 = ((LirTypeKind)(from->kind)) == ((LirTypeKind)(7)) && ((LirTypeKind)(to->kind)) == ((LirTypeKind)(7));
+    bool value_15 = value_14;
+    if (value_15) {
+        int64_t value_16 = (int64_t)(from->fields).length;
+        int64_t value_17 = (int64_t)(to->fields).length;
+        value_15 = (value_16 == value_17);
     }
-    bool value_17 = value_14;
-    if (value_17) {
-        int64_t value_18 = (int64_t)(to->fields).length;
-        value_17 = (value_18 <= 64LL);
+    bool value_18 = value_15;
+    if (value_18) {
+        int64_t value_19 = (int64_t)(to->fields).length;
+        value_18 = (value_19 <= 64LL);
     }
-    if (value_17) {
-        void* value_19 = compiler_zir_lower_Allocate(program, 64, sizeof(int32_t));
-        int32_t* fields = (int32_t*)(value_19);
+    if (value_18) {
+        void* value_20 = compiler_zir_lower_Allocate(program, 64, sizeof(int32_t));
+        int32_t* fields = (int32_t*)(value_20);
         if (fields == ((void *)0)) {
             return -1;
         }
         int32_t index = 0;
         while (true) {
-            int64_t value_20 = (int64_t)(index);
-            int64_t value_21 = (int64_t)(to->fields).length;
-            if (!(value_20 < value_21 && program->failed == 0)) { break; }
-            int32_t* value_22 = &(fields[index]);
-            AssemblyProgram* value_23 = program;
-            AssemblyFunction* value_24 = function;
-            LirOp value_25 = (LirOp)((LirOp)(26));
-            int32_t value_26 = ((int32_t *)(from->fields).data)[index];
-            int32_t* value_27 = &(value);
-            uint64_t value_28 = (uint64_t)(index);
-            ZirSourceSpan value_29 = span;
-            int32_t value_30 = 0;
+            int64_t value_21 = (int64_t)(index);
+            int64_t value_22 = (int64_t)(to->fields).length;
+            if (!(value_21 < value_22 && program->failed == 0)) { break; }
+            int32_t* value_23 = &(fields[index]);
+            AssemblyProgram* value_24 = program;
+            AssemblyFunction* value_25 = function;
+            LirOp value_26 = (LirOp)((LirOp)(26));
+            int32_t value_27 = ((int32_t *)(from->fields).data)[index];
+            int32_t* value_28 = &(value);
+            uint64_t value_29 = (uint64_t)(index);
+            ZirSourceSpan value_30 = span;
+            int32_t value_31 = 0;
             {
-                AssemblyProgram* value_32 = value_23;
-                AssemblyFunction* value_33 = value_24;
-                LirOp value_34 = (LirOp)(value_25);
-                int32_t value_35 = value_26;
-                int32_t* value_36 = value_27;
-                int32_t value_37 = 1;
-                uint64_t value_38 = value_28;
-                ZirSourceSpan value_39 = value_29;
-                int32_t value_40 = compiler_zir_lower_Emit(value_32, value_33, value_34, value_35, value_36, value_37, -1, value_39);
-                if (value_32->failed == 0 && value_33->current >= 0) {
-                    int32_t value_41 = value_33->current;
-                    AssemblyBlock* value_42 = (void *)0;
+                AssemblyProgram* value_33 = value_24;
+                AssemblyFunction* value_34 = value_25;
+                LirOp value_35 = (LirOp)(value_26);
+                int32_t value_36 = value_27;
+                int32_t* value_37 = value_28;
+                int32_t value_38 = 1;
+                uint64_t value_39 = value_29;
+                ZirSourceSpan value_40 = value_30;
+                int32_t value_41 = compiler_zir_lower_Emit(value_33, value_34, value_35, value_36, value_37, value_38, -1, value_40);
+                if (value_33->failed == 0 && value_34->current >= 0) {
+                    int32_t value_42 = value_34->current;
+                    AssemblyBlock* value_43 = (void *)0;
                     {
-                        AssemblyFunction* value_44 = value_33;
-                        int32_t value_45 = value_41;
-                        value_42 = &(value_44->blocks.data[value_45]);
+                        AssemblyFunction* value_45 = value_34;
+                        int32_t value_46 = value_42;
+                        value_43 = &(value_45->blocks.data[value_46]);
                     }
-                    AssemblyBlock* value_46 = value_42;
-                    LirInstruction* value_47 = value_46->instructions.data;
-                    uint64_t* value_48 = &((value_47[((int32_t)((uint32_t)(value_46->instructions.count) - 1u))]).immediate);
-                    (*value_48) = value_38;
+                    AssemblyBlock* value_47 = value_43;
+                    LirInstruction* value_48 = value_47->instructions.data;
+                    uint64_t* value_49 = &((value_48[((int32_t)((uint32_t)(value_47->instructions.count) - 1u))]).immediate);
+                    (*value_49) = value_39;
                 }
-                value_30 = value_40;
+                value_31 = value_41;
             }
-            int32_t value_49 = compiler_zir_lower_Convert(program, function, value_30, ((int32_t *)(to->fields).data)[index], span);
-            (*value_22) = value_49;
+            int32_t value_50 = compiler_zir_lower_Convert(program, function, value_31, ((int32_t *)(to->fields).data)[index], span);
+            (*value_23) = value_50;
             index = (int32_t)((uint32_t)index + 1u);
         }
         return compiler_zir_lower_Emit(program, function, (LirOp)(25), type, fields, (int32_t)((int64_t)(to->fields).length), -1, span);

@@ -19,6 +19,7 @@ Node :: struct {
     value: s32
     first: s64
     count: s32
+    procedure_flags: s32  // bit0 reads arguments, bit1 C calling convention
 }
 Graph :: struct {
     nodes: Vec(Node)
@@ -49,7 +50,10 @@ Child :: (graph: *Graph, identity: s32, index: s32) -> s32 {
 
 #scope_file
 Shape :: (graph: *Graph, kind: Kind, children: []s32,
-    instance: s32, function: s32, identity: s32, value: s32) -> bool {
+    instance: s32, function: s32, identity: s32, value: s32, procedure_flags: s32) -> bool {
+    if procedure_flags < 0 || procedure_flags > 3 || kind != .Procedure && procedure_flags != 0 {
+        unused Fail(graph, "invalid source procedure qualifiers"); return false
+    }
     if cast(s32)kind < cast(s32)Kind.Builtin || cast(s32)kind > cast(s32)Kind.Ordinal ||
         children.count > 2147483647 || instance < -1 || function < -1 || identity < -1 || value < -1 {
         unused Fail(graph, "invalid source type shape")
@@ -121,11 +125,11 @@ Shape :: (graph: *Graph, kind: Kind, children: []s32,
 
 #scope_export
 Add :: (graph: *Graph, kind: Kind, children: []s32,
-    instance: s32 = -1, function: s32 = -1, identity: s32 = -1, value: s32 = -1) -> s32 {
-    if graph.failed || !Shape(graph, kind, children, instance, function, identity, value) { return -1 }
+    instance: s32 = -1, function: s32 = -1, identity: s32 = -1, value: s32 = -1, procedure_flags: s32 = 0) -> s32 {
+    if graph.failed || !Shape(graph, kind, children, instance, function, identity, value, procedure_flags) { return -1 }
     for node, index: graph.nodes {
         if node.kind != kind || node.instance != instance || node.function != function ||
-            node.identity != identity || node.value != value || node.count != children.count { continue }
+            node.identity != identity || node.value != value || node.count != children.count || node.procedure_flags != procedure_flags { continue }
         equal := true
         for child, position: children {
             if graph.edges[node.first + position] != child { equal = false; break }
@@ -149,7 +153,7 @@ Add :: (graph: *Graph, kind: Kind, children: []s32,
     }
     result := cast(s32)graph.nodes.count
     if !VecPush(graph.nodes, Node.{kind = kind, instance = instance, function = function,
-        identity = identity, value = value, first = first, count = cast(s32)pending.count}) {
+        identity = identity, value = value, first = first, count = cast(s32)pending.count, procedure_flags = procedure_flags}) {
         return Fail(graph, "cannot allocate source type identities")
     }
     return result

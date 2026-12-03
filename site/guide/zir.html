@@ -79,6 +79,11 @@ prove an obligation. See <a href="laws.html">laws</a>.</p>
 Builds recheck saved modules. Use the same toolchain to write and consume a
 module; ZIR is a compiler interchange format. Linked <a href="zx.html">ZX</a> executables
 are the portable distribution format.</p>
+<p>Private compiler snapshots use the separate <code>ZIRC</code> version 1 schema. They retain
+the checked expression flags for moves, global bindings and owned text results.
+Restoring a checked graph also requires its current import links, checking
+options and graph-wide native symbol names before emission. Public <code>.zir</code>
+inputs continue through the ordinary reader and semantic checker.</p>
 <p>Process pointers, context identities and scratch storage are never serialized.
 Source spans remain available for diagnostics. See <a href="compiler-api.html">compiler embedding</a>
 for context ownership and <a href="implementation-status.html">current support</a> for target limits.</p></section>

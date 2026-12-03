@@ -22,6 +22,7 @@ BodyReferenceReport :: struct {
     foreign_contracts: ForeignContracts.Report
     procedure_attributes: ProcedureAttributes.Report
     raw_captures: RawCaptureReport
+    raw_reads: RawReadsReport
     pending: bool
     traversal_complete: bool
 }
@@ -29,7 +30,7 @@ DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
     VecFree(report.bodies); Attributes.Dispose(*report.attributes)
     ForeignContracts.Dispose(*report.foreign_contracts)
     ProcedureAttributes.Dispose(*report.procedure_attributes)
-    DisposeRawCaptureReport(*report.raw_captures)
+    DisposeRawCaptureReport(*report.raw_captures); DisposeRawReadsReport(*report.raw_reads)
     report.graph = null; report.pending = false; report.traversal_complete = false
 }
 CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bool {
@@ -38,7 +39,8 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
         report.attributes.pending || report.foreign_contracts.checked.count != 0 ||
         report.foreign_contracts.pending || report.procedure_attributes.checked.count != 0 ||
         report.procedure_attributes.pending || report.raw_captures.uses.count != 0 ||
-        report.raw_captures.witnesses.count != 0 || report.pending || report.traversal_complete {
+        report.raw_captures.witnesses.count != 0 || report.raw_reads.uses.count != 0 ||
+        report.raw_reads.witnesses.count != 0 || report.pending || report.traversal_complete {
         return Fail(graph, empty, "invalid referenced source-body flow request")
     }
     if !Healthy(graph, empty) { return false }
@@ -70,6 +72,7 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             if !Attributes.CheckPending(graph, *report.attributes) { return false }
             if graph.obligations.count != before { continue }
             if !CheckRawProcedureCaptures(graph, report, *report.raw_captures) { return false }
+            if !CheckRawProcedureReads(graph, report, *report.raw_reads) { return false }
             report.traversal_complete = true
             return Healthy(graph, empty)
         }

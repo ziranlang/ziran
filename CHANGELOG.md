@@ -115,6 +115,10 @@
   Referenced source bodies check raw procedure values for outer runtime
   captures, retaining the construction site and availability guard. Indirect,
   nested and generic cases keep their unresolved capture and effect work.
+  Source `#reads` callback reports follow guarded lexical aliases and check
+  protected string and byte inputs for retention and writes. Aggregate, call,
+  ABI, generic and unsupported flow cases retain their unresolved effect work.
+- The local check table no longer counts an unused empty entry as a test.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

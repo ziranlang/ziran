@@ -3166,6 +3166,16 @@ checked_cache_seed :: (program: *IR.ZirProgram, key: *CacheHex) {
     program.checked_cache_seed = key.items
 }
 
+#scope_file
+cache_document_matches :: (document: *Check.ZirDocument, text: *u8) -> bool {
+    if document == null { return false }
+    source_bytes := strlen(text)
+    if source_bytes != document.bytes { return false }
+    digest: CacheHex
+    DocumentDigest(cast(*void)text, source_bytes, *digest.items[0])
+    return strcmp(*digest.items[0], *document.sha256.items[0]) == 0
+}
+
 // The module loader: saved IR loads as before; source either comes back
 // from the cache or is parsed and, when the parse was clean and
 // self-contained, stored for the next build.
@@ -3202,14 +3212,18 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
     // default parameter inference) depends on that module's content, which
     // this module's own digest does not cover. Every consult goes through the
     // import resolver, so its invocation count is the signal.
-    if frontend_cache_resolves != resolves { return program }
-    document := cast(*Check.ZirDocument)program.modules[0].document
-    if document == null { return program }
-    source_bytes := strlen(text)
-    if source_bytes != document.bytes { return program }
-    digest: CacheHex
-    DocumentDigest(cast(*void)text, source_bytes, *digest.items[0])
-    if strcmp(*digest.items[0], *document.sha256.items[0]) != 0 { return program }
+    module := program.modules
+    document := cast(*Check.ZirDocument)module.document
+    if frontend_cache_resolves != resolves {
+        // A freshly parsed interface can contribute to its callers' keys.
+        // Keep file-scope using state out until the interface hash covers it.
+        if checked_cache_enabled() && document != null && document.rewritten == 0 &&
+            module.using_count == 0 && cache_document_matches(document, text) {
+            program.checked_cache_seed[0] = IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY
+        }
+        return program
+    }
+    if !cache_document_matches(document, text) { return program }
     checked_cache_seed(program, *key)
     frontend_cache_store(*key, program)
     return program

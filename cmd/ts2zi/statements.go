@@ -61,6 +61,9 @@ func (l *lowerer) function(node *ast.Node) {
 	if l.managed == nil {
 		l.preservePointerViews(node, bodyName)
 	}
+	if member, ok := l.scalarOverloads[node]; ok {
+		bodyName = member.name
+	}
 	l.line(node, l.procedureName(node, bodyName)+" :: "+l.completionSignature(node, signature)+modification+" {")
 	prior := l.result
 	l.result = l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node))

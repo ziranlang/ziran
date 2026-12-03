@@ -193,9 +193,13 @@ arrow functions and procedure type signatures are currently rejected.
   rechecks that contract before export. A body whose symbolic operations cannot
   be represented reports an error at the operation. Native API declarations
   also retain numeric operand constraints and scalar overload argument sets.
-  Source export of scalar overload dispatch, generic defaults,
-  optional or readonly constraint fields,
-  and generic callback signatures remain unsupported.
+  Source export and re-import preserve overload groups whose members are
+  non-generic procedures with one native scalar parameter and a scalar or void
+  result. Symbolic generic calls retain the complete visible group and require
+  a common result type. Concrete calls retain the selected member. Groups
+  spanning declaration modules, and cross-package symbolic groups containing
+  package-scoped members, remain unsupported. Generic defaults, optional or
+  readonly constraint fields, and generic callback signatures remain unsupported.
 - Checked exhaustive matches preserve their invalid-value trap through
   `nativeUnreachable()` from `ziran:contracts`. This statement takes no arguments
   and lowers to native `unreachable`; its TypeScript `never` result marks the

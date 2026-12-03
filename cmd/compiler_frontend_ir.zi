@@ -341,7 +341,8 @@ CompilerThreadLeave :: (thread: *Support.CompilerThread, scope: CompilerScope) {
     thread.context_local = cast(*Support.CompilerContext)scope.context_local
 }
 
-lookup_kind_names: [4]string = .{"type", "procedure", "constant", "global"};
+lookup_kind_names: [5]string = .{"type", "procedure", "constant", "global", "foreign import"};
+ForeignLookupKind :: 4
 bit_builtins: [5]string = .{"", "zi_clz", "zi_ctz", "zi_popcount", "zi_bswap"};
 
 builtin_types: [4]IR.ZirType;
@@ -988,7 +989,14 @@ ResolveForeignDepth :: (module: *IR.ZirModule, name: *u8, source_path: *u8,
 #program_export "ResolveForeignImportAt"
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8,
                           owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 {
-    return ResolveForeignDepth(module, name, source_path, owner, declaration)
+    if module.import_count == 0 {
+        owner[0] = null
+        declaration[0] = null
+        return 0
+    }
+    status: s32
+    declaration[0] = cast(*IR.ZirImport)lookup_symbol(module, name, source_path, ForeignLookupKind, owner, *status, null)
+    return status
 }
 
 
@@ -1799,6 +1807,12 @@ symbol_lookup_slot :: (items: *SymbolLookup, slots: usize, module: *IR.ZirModule
 #scope_file
 fresh_symbol_lookup :: (lookups: *SymbolLookups, module: *IR.ZirModule, name: *u8, path: *u8, kind: s32) -> SymbolLookup {
     answer: SymbolLookup = .{module, name, path, (lookups).generation, kind}
+    if kind == ForeignLookupKind {
+        declaration: *IR.ZirImport = null
+        answer.status = ResolveForeignDepth(module, name, path, *answer.owner, *declaration)
+        answer.symbol = cast(*void)declaration
+        return answer
+    }
     if (cast(u32)(kind) == cast(u32)(0)) {
         (answer).symbol = cast(*void)(find_type(module, name, *((answer).owner)))
         (answer).status = cast(s32)((answer).symbol != (null))
@@ -1877,7 +1891,7 @@ lookup_symbol_persistent :: (thread: *Support.CompilerThread, module: *IR.ZirMod
     slot: usize = symbol_lookup_slot((lookups).items, (lookups).slots, module, kept_name, kept_path, kind)
     lookup: *SymbolLookup = cast(*SymbolLookup)(cast(usize)((lookups).items) + cast(usize)(slot) * size_of(SymbolLookup))
     if (((lookup).name != cast(*u8)((null))) && ((lookup).generation == (lookups).generation)) {
-        ProfileCount((ifx (cast(u32)(kind) == cast(u32)(0)) then ParserCString("type_lookup_hit") else (ifx (cast(u32)(kind) == cast(u32)(1)) then ParserCString("function_lookup_hit") else (ifx (cast(u32)(kind) == cast(u32)(2)) then ParserCString("define_lookup_hit") else ParserCString("global_lookup_hit")))))
+        ProfileCount((ifx (cast(u32)(kind) == cast(u32)(0)) then ParserCString("type_lookup_hit") else (ifx (cast(u32)(kind) == cast(u32)(1)) then ParserCString("function_lookup_hit") else (ifx (cast(u32)(kind) == cast(u32)(2)) then ParserCString("define_lookup_hit") else (ifx kind == ForeignLookupKind then ParserCString("foreign_lookup_hit") else ParserCString("global_lookup_hit"))))))
         if ((lookups).verify != 0) {
             fresh: SymbolLookup = fresh_symbol_lookup(lookups, module, name, path, kind)
             if (((((fresh).symbol != (lookup).symbol) || ((fresh).owner != (lookup).owner)) || ((fresh).status != (lookup).status)) || ((fresh).via != (lookup).via)) {
@@ -1886,7 +1900,7 @@ lookup_symbol_persistent :: (thread: *Support.CompilerThread, module: *IR.ZirMod
             }
         }
     } else {
-        ProfileCount((ifx (cast(u32)(kind) == cast(u32)(0)) then ParserCString("type_lookup_miss") else (ifx (cast(u32)(kind) == cast(u32)(1)) then ParserCString("function_lookup_miss") else (ifx (cast(u32)(kind) == cast(u32)(2)) then ParserCString("define_lookup_miss") else ParserCString("global_lookup_miss")))))
+        ProfileCount((ifx (cast(u32)(kind) == cast(u32)(0)) then ParserCString("type_lookup_miss") else (ifx (cast(u32)(kind) == cast(u32)(1)) then ParserCString("function_lookup_miss") else (ifx (cast(u32)(kind) == cast(u32)(2)) then ParserCString("define_lookup_miss") else (ifx kind == ForeignLookupKind then ParserCString("foreign_lookup_miss") else ParserCString("global_lookup_miss"))))))
         if ((lookup).name == cast(*u8)((null))) {
             ParserPost9(*((lookups).count))
         }

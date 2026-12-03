@@ -58,6 +58,7 @@ type lowerer struct {
 	imports              map[*ast.Symbol]string
 	bindings             map[*ast.Symbol]string
 	programExports       map[*ast.Node]programExport
+	scalarOverloads      map[*ast.Node]scalarOverload
 	zeroFactories        map[string]string
 	used                 map[string]bool
 	globals              string
@@ -325,6 +326,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.emitPlainContextPrelude()
 	}
 	l.collectProgramExports()
+	l.collectScalarOverloads()
 	l.emitClassEntries()
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration || l.roundTrip && (roundTripDeclaration(node) || roundTripIntegerAlias(node)) {
@@ -343,6 +345,9 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		scope := "#scope_file"
 		if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
 			scope = "#scope_export"
+		}
+		if member, ok := l.scalarOverloads[node]; ok {
+			scope = "#scope_" + member.scope
 		}
 		if l.closureValues {
 			l.routeClosureDeclaration(node, scope)

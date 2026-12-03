@@ -100,7 +100,7 @@ type_error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, subject:
 widens_losslessly :: (to: *u8, from: *u8) -> s32 #foreign compiler "private_check_widens_losslessly";
 ScratchKey_CheckPrograms: u8;
 
-CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool) -> bool #foreign compiler;
+CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool, imports: s32) -> bool #foreign compiler;
 CheckedCacheRead :: (key: *u8, requests: **u8, request_bytes: *s32) -> *IR.ZirProgram #foreign compiler;
 CheckedCacheWrite :: (key: *u8, program: *IR.ZirProgram, requests: *u8, request_bytes: s32) #foreign compiler;
 CompilerTargetFacts :: () -> IR.ZirTargetFacts #foreign compiler;
@@ -122,9 +122,23 @@ CheckedCacheModule :: struct {
     module: *IR.ZirModule
     interface: CheckedDigest
     declarations: CheckedDigest
+    imports: s32
     visited: s32
     rank: s32
     available: bool
+}
+
+// Linked #ifx can select a new function body after a dependency body edit.
+// The fresh declarations can still key callers, but this module needs its
+// current lowered body checked before it can contribute to the output.
+CheckedLowerLinkedCompileExpressions :: (program: *IR.ZirProgram, module: *IR.ZirModule, allow_deferred: s32) -> s32 {
+    changed := LowerLinkedCompileExpressions(module, allow_deferred)
+    seed := program.checked_cache_seed[0]
+    if changed > 0 && seed != 0 && seed != IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY {
+        program.checked_cache_seed[0] = ifx module.using_count == 0 then IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY else 0
+        ProfileCount(CheckCString("checked_cache_linked_compile_expressions"))
+    }
+    return changed
 }
 
 CheckedCacheModules :: (programs: **IR.ZirProgram, count: s32) -> *CheckedCacheModule {
@@ -135,8 +149,12 @@ CheckedCacheModules :: (programs: **IR.ZirProgram, count: s32) -> *CheckedCacheM
         if program.module_count != 1 || program.checked_cache_seed[0] == 0 { continue }
         entry := *modules[p]
         entry.module = program.modules
-        entry.available = CheckedInterfaceDigest(entry.module, *entry.interface.bytes[0], false) &&
-            CheckedInterfaceDigest(entry.module, *entry.declarations.bytes[0], true)
+        entry.imports = entry.module.import_count
+        entry.available = CheckedInterfaceDigest(entry.module, *entry.interface.bytes[0], false, entry.imports) &&
+            CheckedInterfaceDigest(entry.module, *entry.declarations.bytes[0], true, entry.imports)
+        if entry.available && program.checked_cache_seed[0] == IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY {
+            ProfileCount(CheckCString("checked_cache_fresh_interfaces"))
+        }
     }
     return modules
 }
@@ -181,10 +199,11 @@ CheckedHashImports :: (hash: *CheckedHash, modules: *CheckedCacheModule, count: 
 
 CheckedKey :: (program: *IR.ZirProgram, modules: *CheckedCacheModule, index: s32, count: s32,
     out: *CheckedCacheKey) -> bool {
-    if modules == null || !modules[index].available { return false }
+    seed := program.checked_cache_seed[0]
+    if seed == 0 || seed == IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY || modules == null || !modules[index].available { return false }
     hash: CheckedHash
     Sha256Begin(cast(*void)*hash)
-    CheckedHashText(*hash, "ziran-checked-module-cache/2")
+    CheckedHashText(*hash, "ziran-checked-module-cache/5")
     CheckedHashText(*hash, IR.CText(*program.checked_cache_seed[0]))
     target := CompilerTargetFacts()
     Sha256Add(cast(*void)*hash, cast(*u8)*target.target, size_of(s32))
@@ -206,9 +225,29 @@ CheckedKey :: (program: *IR.ZirProgram, modules: *CheckedCacheModule, index: s32
     return true
 }
 
+// Imported foreign calls can add local projected declarations after the
+// declared import prefix. They carry no linked module or exported name.
+CheckedForeignBodyImport :: (imported: *IR.ZirImport) -> bool {
+    if imported.kind != .EXTERN || imported.is_public != 0 || imported.is_package_private != 0 ||
+        imported.is_file_private != 0 || imported.is_using != 0 || imported.is_data != 0 ||
+        imported.resolved_module != null || imported.declaration_module[0] == 0 ||
+        (imported.parameters != null && imported.parameters[0] != 0) { return false }
+    name := IR.CText(*imported.name[0])
+    prefix := "__ziran_foreign_"
+    if name.count <= prefix.count || name[0:prefix.count] != prefix { return false }
+    for byte: name[prefix.count:] {
+        if byte < #char "0" || byte > #char "9" { return false }
+    }
+    return true
+}
+
 CheckedBodyTablesMatch :: (module: *IR.ZirModule, entry: *CheckedCacheModule) -> bool {
+    if module.import_count < entry.imports { return false }
+    for i: entry.imports..module.import_count - 1 {
+        if !CheckedForeignBodyImport(*module.imports[i]) { return false }
+    }
     actual: CheckedDigest
-    if !CheckedInterfaceDigest(module, *actual.bytes[0], true) { return false }
+    if !CheckedInterfaceDigest(module, *actual.bytes[0], true, entry.imports) { return false }
     for i: 0..31 { if actual.bytes[i] != entry.declarations.bytes[i] { return false } }
     return true
 }
@@ -379,8 +418,8 @@ CheckedRestoreBodies :: (key: *CheckedCacheKey, c: *State.Checker, modules: []Ch
     if loaded.module_count != 1 { return false }
     saved := loaded.modules
     live := entry.module
-    if saved.function_count != live.function_count || !CheckedBodyTablesMatch(saved, entry) ||
-        !CheckedBodyTablesMatch(live, entry) {
+    if saved.function_count != live.function_count || live.import_count != entry.imports ||
+        !CheckedBodyTablesMatch(saved, entry) || !CheckedBodyTablesMatch(live, entry) {
         return false
     }
     for i: cast(s32)0..live.function_count - 1 {
@@ -391,6 +430,21 @@ CheckedRestoreBodies :: (key: *CheckedCacheKey, c: *State.Checker, modules: []Ch
             (cached.is_template == 0 && cached.is_extern == 0 && cached.checked == 0) { return false }
     }
     if !CheckedReplaySpecializations(c, saved, modules, index + 1, records) { return false }
+    if saved.import_count > live.import_count {
+        // The serialized prefix has no linked pointers. Move the checked
+        // suffix with its storage, backed by the current linked prefix.
+        for i: cast(s32)0..live.import_count - 1 { saved.imports[i] = live.imports[i] }
+        displaced := live.imports
+        displaced_count := live.import_count
+        displaced_capacity := live.import_cap
+        live.imports = saved.imports
+        live.import_count = saved.import_count
+        live.import_cap = saved.import_count
+        saved.imports = displaced
+        saved.import_count = displaced_count
+        saved.import_cap = displaced_capacity
+        ProfileCount(CheckCString("checked_cache_foreign_imports_restored"))
+    }
     // Transfer checked definitions while retaining the current linked module,
     // template bodies, extern declarations, lookup state and source document.
     for i: cast(s32)0..live.function_count - 1 {
@@ -739,7 +793,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                     {
                         m: s32 = 0
                         while check_loop_56 := (m < ((programs)[p]).module_count) {
-                            progress += LowerLinkedCompileExpressions(cast(*IR.ZirModule)(cast(usize)(((programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule)), 1)
+                            progress += CheckedLowerLinkedCompileExpressions(programs[p], *programs[p].modules[m], 1)
                             S12Post2(*(m))
                         }
                     }
@@ -828,7 +882,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
             {
                 m: s32 = 0
                 while check_loop_64 := (m < ((programs)[p]).module_count) {
-                    LowerLinkedCompileExpressions(cast(*IR.ZirModule)(cast(usize)(((programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule)), 0)
+                    CheckedLowerLinkedCompileExpressions(programs[p], *programs[p].modules[m], 0)
                     S12Post2(*(m))
                 }
             }
@@ -1443,8 +1497,14 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             // check. The interface captured before bodies cannot key them.
                             entry.available = false
                             ProfileCount(CheckCString("checked_cache_late_declarations"))
-                        } else if cacheable && !hit && buffers.c.enum_name_count == initial_enums {
-                            CheckedSaveBodies(*key, programs[p], *buffers.c, initial_specializations, checked_cache[:count], p + 1)
+                        } else {
+                            if cacheable && !hit && buffers.c.enum_name_count == initial_enums {
+                                CheckedSaveBodies(*key, programs[p], *buffers.c, initial_specializations, checked_cache[:count], p + 1)
+                            }
+                            if buffers.c.module.import_count > entry.imports {
+                                // Later module checks observe the current interface.
+                                entry.available = CheckedInterfaceDigest(entry.module, *entry.interface.bytes[0], false, entry.module.import_count)
+                            }
                         }
                     }
                     S12Post2(*(m))

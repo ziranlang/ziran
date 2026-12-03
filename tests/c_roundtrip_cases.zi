@@ -1619,7 +1619,7 @@ main :: () -> s32 {
 ZIRAN
         },
         .{name = "score", pipeline = true, directory = "examples", entry = "Answer", code = 42},
-        .{name = "text_demo", pipeline = true, directory = "examples", entry = "Answer", code = 1, exact = true},
+        .{name = "text_demo", pipeline = true, fixpoint = true, directory = "examples", entry = "Answer", code = 1, exact = true},
         .{name = "native_float_branches", pipeline = true, directory = "tests/spec", returns_value = true},
         .{name = "floating_conversions", pipeline = true, code = 42, ziran_source = #string ZIRAN
 Signed :: (value: float32) -> s8 { return cast(s8)value }

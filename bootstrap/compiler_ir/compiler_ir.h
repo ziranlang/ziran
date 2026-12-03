@@ -244,6 +244,7 @@ extern "C" {
 #define ZIR_PATH_MAX 1024
 #define ZIR_NAME_MAX 128
 #define ZIR_TEXT_MAX 4096
+#define ZIR_CHECKED_CACHE_INTERFACE_ONLY 33
 
 enum {
     ZIR_IMPORT_OPEN = 1,

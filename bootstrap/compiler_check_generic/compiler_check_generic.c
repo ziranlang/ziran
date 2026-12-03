@@ -4169,8 +4169,8 @@ compiler_check_generic_CallbackCall(Graph* graph, int32_t expression, int32_t bi
     return value_41;
 }
 
-int32_t
-compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String name, int32_t expected)
+bool
+compiler_check_generic_OverloadMembers(Graph* graph, int32_t expression, String name, __type_e11c54e701fa77cb* members)
 {
     __type_85ce10ed7dcba01b modules = {0};
     __type_85ce10ed7dcba01b* value_0 = &modules;
@@ -4197,74 +4197,89 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
         value_1 = StringRangeAt(name, (int64_t)((int64_t)((uint64_t)dot + UINT64_C(1))), (int64_t)name.length);
     }
     String base = value_1;
-    if (dot < 0LL) {
-        ZirModule* value_2 = graph->module;
-        bool value_3 = false;
-        void *value_4 = ZirVecGrow((void *)(modules).data, &(modules).capacity, (modules).count, sizeof(*(modules).data));
-        if (value_4 != NULL) {
-            (modules).data = value_4;
-            (modules).data[(modules).count++] = value_2;
-            value_3 = true;
+    bool value_2 = dot < 0LL;
+    bool value_3 = value_2;
+    if (value_3) {
+        ZirModule* value_4 = graph->module;
+        bool value_5 = false;
+        void *value_6 = ZirVecGrow((void *)(modules).data, &(modules).capacity, (modules).count, sizeof(*(modules).data));
+        if (value_6 != NULL) {
+            (modules).data = value_6;
+            (modules).data[(modules).count++] = value_4;
+            value_5 = true;
         }
-        (void)value_3;
+        value_3 = !value_5;
+    }
+    if (value_3) {
+        bool cleanup_return_0 = false;
+        free((modules).data);
+        (modules).data = NULL;
+        modules.capacity = 0;
+        modules.count = 0;
+        bool value_7 = cleanup_return_0;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_7;
     }
     {
-        int32_t range_first_12 = 0;
-        int32_t range_last_12 = (int32_t)((uint32_t)(graph->module->import_count) - 1u);
-        int32_t index = range_first_12;
-        if (index <= range_last_12) for (;;) {
+        int32_t range_first_14 = 0;
+        int32_t range_last_14 = (int32_t)((uint32_t)(graph->module->import_count) - 1u);
+        int32_t index = range_first_14;
+        if (index <= range_last_14) for (;;) {
             ZirImport* imported = &(graph->module->imports[index]);
             if (((ZirModule*)imported->resolved_module) == ((void *)0)) {
-                if (index == range_last_12) {
+                if (index == range_last_14) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_5 = imported->is_file_private != 0;
-            bool value_6 = value_5;
-            if (value_6) {
-                uint8_t* value_7 = compiler_services_SpanPath(imported->span);
-                String value_8 = StringView(NULL, 0);
+            bool value_8 = imported->is_file_private != 0;
+            bool value_9 = value_8;
+            if (value_9) {
+                uint8_t* value_10 = compiler_services_SpanPath(imported->span);
+                String value_11 = StringView(NULL, 0);
                 {
-                    uint8_t* value_10 = value_7;
-                    value_8 = compiler_ir_CText(value_10);
+                    uint8_t* value_13 = value_10;
+                    value_11 = compiler_ir_CText(value_13);
                 }
-                uint8_t* value_11 = compiler_services_SpanPath((graph->function->exprs[expression]).span);
-                String value_12 = StringView(NULL, 0);
+                uint8_t* value_14 = compiler_services_SpanPath((graph->function->exprs[expression]).span);
+                String value_15 = StringView(NULL, 0);
                 {
-                    uint8_t* value_14 = value_11;
-                    value_12 = compiler_ir_CText(value_14);
+                    uint8_t* value_17 = value_14;
+                    value_15 = compiler_ir_CText(value_17);
                 }
-                value_6 = (!StringEqual(value_8, value_12));
+                value_9 = (!StringEqual(value_11, value_15));
             }
-            if (value_6) {
-                if (index == range_last_12) {
+            if (value_9) {
+                if (index == range_last_14) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_15 = false;
+            bool value_18 = false;
             if (dot >= 0LL) {
-                bool value_16 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
-                bool value_17 = value_16;
-                if (value_17) {
-                    uint8_t* value_18 = &(imported->name[0]);
-                    String value_19 = StringView(NULL, 0);
+                bool value_19 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                bool value_20 = value_19;
+                if (value_20) {
+                    uint8_t* value_21 = &(imported->name[0]);
+                    String value_22 = StringView(NULL, 0);
                     {
-                        uint8_t* value_21 = value_18;
-                        value_19 = compiler_ir_CText(value_21);
+                        uint8_t* value_24 = value_21;
+                        value_22 = compiler_ir_CText(value_24);
                     }
-                    value_17 = (StringEqual(value_19, StringRangeAt(name, (int64_t)0, (int64_t)dot)));
+                    value_20 = (StringEqual(value_22, StringRangeAt(name, (int64_t)0, (int64_t)dot)));
                 }
-                value_15 = value_17;
+                value_18 = value_20;
             } else {
-                value_15 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || imported->is_using != 0;
+                value_18 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || imported->is_using != 0;
             }
-            bool visible = value_15;
+            bool visible = value_18;
             if (!visible) {
-                if (index == range_last_12) {
+                if (index == range_last_14) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
@@ -4272,47 +4287,57 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
             }
             bool seen = false;
             {
-                Slice value_22 = {(modules).data, (modules).count};
-                Slice value_23 = SliceRangeAt(value_22, 0LL, modules.count, sizeof(*(modules).data));
-                Slice loop_view_25 = value_23;
-                int64_t loop_count_25 = (int64_t)(loop_view_25).length;
-                int64_t loop_cursor_25 = 0LL;
-                while (loop_cursor_25 < loop_count_25) {
-                    int64_t loop_index_25 = loop_cursor_25;
-                    ZirModule* module = ((ZirModule* *)(loop_view_25).data)[loop_index_25];
+                Slice value_25 = {(modules).data, (modules).count};
+                Slice value_26 = SliceRangeAt(value_25, 0LL, modules.count, sizeof(*(modules).data));
+                Slice loop_view_27 = value_26;
+                int64_t loop_count_27 = (int64_t)(loop_view_27).length;
+                int64_t loop_cursor_27 = 0LL;
+                while (loop_cursor_27 < loop_count_27) {
+                    int64_t loop_index_27 = loop_cursor_27;
+                    ZirModule* module = ((ZirModule* *)(loop_view_27).data)[loop_index_27];
                     if (module == ((ZirModule*)imported->resolved_module)) {
                         seen = true;
                         break;
                     }
-                    loop_cursor_25 = (int64_t)((uint64_t)loop_cursor_25 + UINT64_C(1));
+                    loop_cursor_27 = (int64_t)((uint64_t)loop_cursor_27 + UINT64_C(1));
                 }
             }
-            if (!seen) {
-                ZirModule* value_24 = (ZirModule*)imported->resolved_module;
-                bool value_25 = false;
-                void *value_26 = ZirVecGrow((void *)(modules).data, &(modules).capacity, (modules).count, sizeof(*(modules).data));
-                if (value_26 != NULL) {
-                    (modules).data = value_26;
-                    (modules).data[(modules).count++] = value_24;
-                    value_25 = true;
+            bool value_27 = !seen;
+            bool value_28 = value_27;
+            if (value_28) {
+                ZirModule* value_29 = (ZirModule*)imported->resolved_module;
+                bool value_30 = false;
+                void *value_31 = ZirVecGrow((void *)(modules).data, &(modules).capacity, (modules).count, sizeof(*(modules).data));
+                if (value_31 != NULL) {
+                    (modules).data = value_31;
+                    (modules).data[(modules).count++] = value_29;
+                    value_30 = true;
                 }
-                (void)value_25;
+                value_28 = !value_30;
             }
-            if (index == range_last_12) {
+            if (value_28) {
+                bool cleanup_return_1 = false;
+                free((modules).data);
+                (modules).data = NULL;
+                modules.capacity = 0;
+                modules.count = 0;
+                bool value_32 = cleanup_return_1;
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return value_32;
+            }
+            if (index == range_last_14) {
                 break;
             }
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
-    __type_03dabf6e228fe315 alternatives = {0};
-    __type_03dabf6e228fe315* value_27 = &alternatives;
-    int32_t returns = -1;
-    ZirModule* owner = (void *)0;
-    int32_t first = -1;
     {
-        Slice value_28 = {(modules).data, (modules).count};
-        Slice value_29 = SliceRangeAt(value_28, 0LL, modules.count, sizeof(*(modules).data));
-        Slice loop_view_39 = value_29;
+        Slice value_33 = {(modules).data, (modules).count};
+        Slice value_34 = SliceRangeAt(value_33, 0LL, modules.count, sizeof(*(modules).data));
+        Slice loop_view_39 = value_34;
         int64_t loop_count_39 = (int64_t)(loop_view_39).length;
         int64_t loop_cursor_39 = 0LL;
         while (loop_cursor_39 < loop_count_39) {
@@ -4324,197 +4349,76 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
                 int32_t index = range_first_40;
                 if (index <= range_last_40) for (;;) {
                     ZirFunction* function = &(module->functions[index]);
-                    uint8_t* value_30 = &(function->overload_name[0]);
-                    String value_31 = StringView(NULL, 0);
+                    uint8_t* value_35 = &(function->overload_name[0]);
+                    String value_36 = StringView(NULL, 0);
                     {
-                        uint8_t* value_33 = value_30;
-                        value_31 = compiler_ir_CText(value_33);
+                        uint8_t* value_38 = value_35;
+                        value_36 = compiler_ir_CText(value_38);
                     }
-                    if (!StringEqual(value_31, base) || function->is_specialization != 0) {
+                    if (!StringEqual(value_36, base) || function->is_specialization != 0) {
                         if (index == range_last_40) {
                             break;
                         }
                         index = (int32_t)((uint32_t)index + 1u);
                         continue;
                     }
-                    bool value_34 = module != graph->module;
-                    bool value_35 = value_34;
-                    if (value_35) {
-                        bool value_36 = compiler_ir_PackageVisible(graph->module, module, function->is_public, function->is_package_private, function->is_file_private);
-                        value_35 = !value_36;
+                    bool value_39 = module != graph->module;
+                    bool value_40 = value_39;
+                    if (value_40) {
+                        bool value_41 = compiler_ir_PackageVisible(graph->module, module, function->is_public, function->is_package_private, function->is_file_private);
+                        value_40 = !value_41;
                     }
-                    if (value_35) {
+                    if (value_40) {
                         if (index == range_last_40) {
                             break;
                         }
                         index = (int32_t)((uint32_t)index + 1u);
                         continue;
                     }
-                    bool value_37 = function->is_file_private != 0;
-                    bool value_38 = value_37;
-                    if (value_38) {
-                        uint8_t* value_39 = compiler_services_SpanPath(function->span);
-                        String value_40 = StringView(NULL, 0);
+                    bool value_42 = function->is_file_private != 0;
+                    bool value_43 = value_42;
+                    if (value_43) {
+                        uint8_t* value_44 = compiler_services_SpanPath(function->span);
+                        String value_45 = StringView(NULL, 0);
                         {
-                            uint8_t* value_42 = value_39;
-                            value_40 = compiler_ir_CText(value_42);
+                            uint8_t* value_47 = value_44;
+                            value_45 = compiler_ir_CText(value_47);
                         }
-                        uint8_t* value_43 = compiler_services_SpanPath((graph->function->exprs[expression]).span);
-                        String value_44 = StringView(NULL, 0);
+                        uint8_t* value_48 = compiler_services_SpanPath((graph->function->exprs[expression]).span);
+                        String value_49 = StringView(NULL, 0);
                         {
-                            uint8_t* value_46 = value_43;
-                            value_44 = compiler_ir_CText(value_46);
+                            uint8_t* value_51 = value_48;
+                            value_49 = compiler_ir_CText(value_51);
                         }
-                        value_38 = (!StringEqual(value_40, value_44));
+                        value_43 = (!StringEqual(value_45, value_49));
                     }
-                    if (value_38) {
+                    if (value_43) {
                         if (index == range_last_40) {
                             break;
                         }
                         index = (int32_t)((uint32_t)index + 1u);
                         continue;
                     }
-                    ZirParameters* parameters = zir_foreign_compiler_check_generic__ParametersOf((uint8_t*)function->args_text);
-                    if (function->is_template != 0 || parameters == ((void *)0) || parameters->count != 1) {
-                        int32_t cleanup_return_0 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic overload requires a single non-generic argument"), expression);
-                        free((alternatives).data);
-                        (alternatives).data = NULL;
-                        alternatives.capacity = 0;
-                        alternatives.count = 0;
+                    OverloadMember value_52 = (OverloadMember){.owner = module, .declaration = index};
+                    bool value_53 = false;
+                    void *value_54 = ZirVecGrow((void *)((*(members))).data, &((*(members))).capacity, ((*(members))).count, sizeof(*((*(members))).data));
+                    if (value_54 != NULL) {
+                        ((*(members))).data = value_54;
+                        ((*(members))).data[((*(members))).count++] = value_52;
+                        value_53 = true;
+                    }
+                    if (!value_53) {
+                        bool cleanup_return_2 = false;
                         free((modules).data);
                         (modules).data = NULL;
                         modules.capacity = 0;
                         modules.count = 0;
-                        int32_t value_47 = cleanup_return_0;
-                        free((*value_27).data);
-                        (*value_27).data = NULL;
-                        (*value_27).capacity = 0;
-                        (*value_27).count = 0;
+                        bool value_55 = cleanup_return_2;
                         free((*value_0).data);
                         (*value_0).data = NULL;
                         (*value_0).capacity = 0;
                         (*value_0).count = 0;
-                        return value_47;
-                    }
-                    Lookup lookup = compiler_check_generic_EnterLookup(module, function->span);
-                    Slice empty = {0};
-                    Graph* value_48 = graph;
-                    ZirModule* value_49 = module;
-                    ZirParameter* value_50 = (void *)0;
-                    {
-                        ZirParameters* value_52 = parameters;
-                        int32_t value_53 = 0;
-                        if (value_52 == ((void *)0) || value_53 < 0 || value_53 >= value_52->count) {
-                            value_50 = (void *)0;
-                            goto value_51;
-                        }
-                        value_50 = (ZirParameter*)(((size_t)(&(value_52->items.items[0])) + ((size_t)(value_53) * sizeof(ZirParameter))));
-                    value_51: ;
-                    }
-                    String value_54 = StringView(NULL, 0);
-                    {
-                        ZirParameter* value_56 = value_50;
-                        uint8_t* value_57 = (void *)0;
-                        if (value_56->value_type == ((void *)0)) {
-                            value_57 = value_56->text;
-                        } else {
-                            value_57 = value_56->value_type;
-                        }
-                        String value_58 = StringView(NULL, 0);
-                        {
-                            uint8_t* value_60 = value_57;
-                            value_58 = compiler_ir_CText(value_60);
-                        }
-                        value_54 = value_58;
-                    }
-                    int32_t argument = compiler_check_generic_ParseType(value_48, value_49, value_54, empty, 0);
-                    Graph* value_61 = graph;
-                    ZirModule* value_62 = module;
-                    uint8_t* value_63 = &(function->return_type[0]);
-                    String value_64 = StringView(NULL, 0);
-                    {
-                        uint8_t* value_66 = value_63;
-                        value_64 = compiler_ir_CText(value_66);
-                    }
-                    int32_t result = compiler_check_generic_ParseType(value_61, value_62, value_64, empty, 0);
-                    compiler_check_generic_LeaveLookup(&(lookup));
-                    if (argument < 0 || result < 0) {
-                        int32_t cleanup_return_1 = -1;
-                        free((alternatives).data);
-                        (alternatives).data = NULL;
-                        alternatives.capacity = 0;
-                        alternatives.count = 0;
-                        free((modules).data);
-                        (modules).data = NULL;
-                        modules.capacity = 0;
-                        modules.count = 0;
-                        int32_t value_67 = cleanup_return_1;
-                        free((*value_27).data);
-                        (*value_27).data = NULL;
-                        (*value_27).capacity = 0;
-                        (*value_27).count = 0;
-                        free((*value_0).data);
-                        (*value_0).data = NULL;
-                        (*value_0).capacity = 0;
-                        (*value_0).count = 0;
-                        return value_67;
-                    }
-                    if (returns < 0) {
-                        returns = result;
-                        owner = module;
-                        first = index;
-                    } else {
-                        bool value_68 = compiler_check_generic_Unify(graph, returns, result, expression);
-                        if (!value_68) {
-                            int32_t cleanup_return_2 = -1;
-                            free((alternatives).data);
-                            (alternatives).data = NULL;
-                            alternatives.capacity = 0;
-                            alternatives.count = 0;
-                            free((modules).data);
-                            (modules).data = NULL;
-                            modules.capacity = 0;
-                            modules.count = 0;
-                            int32_t value_69 = cleanup_return_2;
-                            free((*value_27).data);
-                            (*value_27).data = NULL;
-                            (*value_27).capacity = 0;
-                            (*value_27).count = 0;
-                            free((*value_0).data);
-                            (*value_0).data = NULL;
-                            (*value_0).capacity = 0;
-                            (*value_0).count = 0;
-                            return value_69;
-                        }
-                    }
-                    int32_t value_70 = argument;
-                    bool value_71 = false;
-                    void *value_72 = ZirVecGrow((void *)(alternatives).data, &(alternatives).capacity, (alternatives).count, sizeof(*(alternatives).data));
-                    if (value_72 != NULL) {
-                        (alternatives).data = value_72;
-                        (alternatives).data[(alternatives).count++] = value_70;
-                        value_71 = true;
-                    }
-                    if (!value_71) {
-                        int32_t cleanup_return_3 = compiler_check_generic_Unsupported(graph, StringLiteral("out of memory recording symbolic overload"), expression);
-                        free((alternatives).data);
-                        (alternatives).data = NULL;
-                        alternatives.capacity = 0;
-                        alternatives.count = 0;
-                        free((modules).data);
-                        (modules).data = NULL;
-                        modules.capacity = 0;
-                        modules.count = 0;
-                        int32_t value_73 = cleanup_return_3;
-                        free((*value_27).data);
-                        (*value_27).data = NULL;
-                        (*value_27).capacity = 0;
-                        (*value_27).count = 0;
-                        free((*value_0).data);
-                        (*value_0).data = NULL;
-                        (*value_0).capacity = 0;
-                        (*value_0).count = 0;
-                        return value_73;
+                        return value_55;
                     }
                     if (index == range_last_40) {
                         break;
@@ -4525,32 +4429,220 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
             loop_cursor_39 = (int64_t)((uint64_t)loop_cursor_39 + UINT64_C(1));
         }
     }
-    if (alternatives.count == 0LL) {
-        int32_t cleanup_return_4 = -2;
-        free((alternatives).data);
-        (alternatives).data = NULL;
-        alternatives.capacity = 0;
-        alternatives.count = 0;
-        free((modules).data);
-        (modules).data = NULL;
-        modules.capacity = 0;
-        modules.count = 0;
-        int32_t value_74 = cleanup_return_4;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
+    bool cleanup_return_3 = true;
+    free((modules).data);
+    (modules).data = NULL;
+    modules.capacity = 0;
+    modules.count = 0;
+    bool value_56 = cleanup_return_3;
+    free((*value_0).data);
+    (*value_0).data = NULL;
+    (*value_0).capacity = 0;
+    (*value_0).count = 0;
+    return value_56;
+}
+
+int32_t
+compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String name, int32_t expected)
+{
+    __type_e11c54e701fa77cb members = {0};
+    __type_e11c54e701fa77cb* value_0 = &members;
+    bool value_1 = compiler_check_generic_OverloadMembers(graph, expression, name, &(members));
+    if (!value_1) {
+        int32_t cleanup_return_0 = compiler_check_generic_Unsupported(graph, StringLiteral("out of memory recording symbolic overload"), expression);
+        free((members).data);
+        (members).data = NULL;
+        members.capacity = 0;
+        members.count = 0;
+        int32_t value_2 = cleanup_return_0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_74;
+        return value_2;
+    }
+    __type_03dabf6e228fe315 alternatives = {0};
+    __type_03dabf6e228fe315* value_3 = &alternatives;
+    int32_t returns = -1;
+    {
+        Slice value_4 = {(members).data, (members).count};
+        Slice value_5 = SliceRangeAt(value_4, 0LL, members.count, sizeof(*(members).data));
+        Slice loop_view_8 = value_5;
+        int64_t loop_count_8 = (int64_t)(loop_view_8).length;
+        int64_t loop_cursor_8 = 0LL;
+        while (loop_cursor_8 < loop_count_8) {
+            int64_t loop_index_8 = loop_cursor_8;
+            OverloadMember member = ((OverloadMember *)(loop_view_8).data)[loop_index_8];
+            ZirFunction* function = &(member.owner->functions[member.declaration]);
+            ZirParameters* parameters = zir_foreign_compiler_check_generic__ParametersOf((uint8_t*)function->args_text);
+            if (function->is_template != 0 || parameters == ((void *)0) || parameters->count != 1) {
+                int32_t cleanup_return_1 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic overload requires a single non-generic argument"), expression);
+                free((alternatives).data);
+                (alternatives).data = NULL;
+                alternatives.capacity = 0;
+                alternatives.count = 0;
+                free((members).data);
+                (members).data = NULL;
+                members.capacity = 0;
+                members.count = 0;
+                int32_t value_6 = cleanup_return_1;
+                free((*value_3).data);
+                (*value_3).data = NULL;
+                (*value_3).capacity = 0;
+                (*value_3).count = 0;
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return value_6;
+            }
+            Lookup lookup = compiler_check_generic_EnterLookup(member.owner, function->span);
+            Slice empty = {0};
+            Graph* value_7 = graph;
+            ZirModule* value_8 = member.owner;
+            ZirParameter* value_9 = (void *)0;
+            {
+                ZirParameters* value_11 = parameters;
+                int32_t value_12 = 0;
+                if (value_11 == ((void *)0) || value_12 < 0 || value_12 >= value_11->count) {
+                    value_9 = (void *)0;
+                    goto value_10;
+                }
+                value_9 = (ZirParameter*)(((size_t)(&(value_11->items.items[0])) + ((size_t)(value_12) * sizeof(ZirParameter))));
+            value_10: ;
+            }
+            String value_13 = StringView(NULL, 0);
+            {
+                ZirParameter* value_15 = value_9;
+                uint8_t* value_16 = (void *)0;
+                if (value_15->value_type == ((void *)0)) {
+                    value_16 = value_15->text;
+                } else {
+                    value_16 = value_15->value_type;
+                }
+                String value_17 = StringView(NULL, 0);
+                {
+                    uint8_t* value_19 = value_16;
+                    value_17 = compiler_ir_CText(value_19);
+                }
+                value_13 = value_17;
+            }
+            int32_t argument = compiler_check_generic_ParseType(value_7, value_8, value_13, empty, 0);
+            Graph* value_20 = graph;
+            ZirModule* value_21 = member.owner;
+            uint8_t* value_22 = &(function->return_type[0]);
+            String value_23 = StringView(NULL, 0);
+            {
+                uint8_t* value_25 = value_22;
+                value_23 = compiler_ir_CText(value_25);
+            }
+            int32_t result = compiler_check_generic_ParseType(value_20, value_21, value_23, empty, 0);
+            compiler_check_generic_LeaveLookup(&(lookup));
+            if (argument < 0 || result < 0) {
+                int32_t cleanup_return_2 = -1;
+                free((alternatives).data);
+                (alternatives).data = NULL;
+                alternatives.capacity = 0;
+                alternatives.count = 0;
+                free((members).data);
+                (members).data = NULL;
+                members.capacity = 0;
+                members.count = 0;
+                int32_t value_26 = cleanup_return_2;
+                free((*value_3).data);
+                (*value_3).data = NULL;
+                (*value_3).capacity = 0;
+                (*value_3).count = 0;
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return value_26;
+            }
+            if (returns < 0) {
+                returns = result;
+            } else {
+                bool value_27 = compiler_check_generic_Unify(graph, returns, result, expression);
+                if (!value_27) {
+                    int32_t cleanup_return_3 = -1;
+                    free((alternatives).data);
+                    (alternatives).data = NULL;
+                    alternatives.capacity = 0;
+                    alternatives.count = 0;
+                    free((members).data);
+                    (members).data = NULL;
+                    members.capacity = 0;
+                    members.count = 0;
+                    int32_t value_28 = cleanup_return_3;
+                    free((*value_3).data);
+                    (*value_3).data = NULL;
+                    (*value_3).capacity = 0;
+                    (*value_3).count = 0;
+                    free((*value_0).data);
+                    (*value_0).data = NULL;
+                    (*value_0).capacity = 0;
+                    (*value_0).count = 0;
+                    return value_28;
+                }
+            }
+            int32_t value_29 = argument;
+            bool value_30 = false;
+            void *value_31 = ZirVecGrow((void *)(alternatives).data, &(alternatives).capacity, (alternatives).count, sizeof(*(alternatives).data));
+            if (value_31 != NULL) {
+                (alternatives).data = value_31;
+                (alternatives).data[(alternatives).count++] = value_29;
+                value_30 = true;
+            }
+            if (!value_30) {
+                int32_t cleanup_return_4 = compiler_check_generic_Unsupported(graph, StringLiteral("out of memory recording symbolic overload"), expression);
+                free((alternatives).data);
+                (alternatives).data = NULL;
+                alternatives.capacity = 0;
+                alternatives.count = 0;
+                free((members).data);
+                (members).data = NULL;
+                members.capacity = 0;
+                members.count = 0;
+                int32_t value_32 = cleanup_return_4;
+                free((*value_3).data);
+                (*value_3).data = NULL;
+                (*value_3).capacity = 0;
+                (*value_3).count = 0;
+                free((*value_0).data);
+                (*value_0).data = NULL;
+                (*value_0).capacity = 0;
+                (*value_0).count = 0;
+                return value_32;
+            }
+            loop_cursor_8 = (int64_t)((uint64_t)loop_cursor_8 + UINT64_C(1));
+        }
+    }
+    if (alternatives.count == 0LL) {
+        int32_t cleanup_return_5 = -2;
+        free((alternatives).data);
+        (alternatives).data = NULL;
+        alternatives.capacity = 0;
+        alternatives.count = 0;
+        free((members).data);
+        (members).data = NULL;
+        members.capacity = 0;
+        members.count = 0;
+        int32_t value_33 = cleanup_return_5;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
+        free((*value_0).data);
+        (*value_0).data = NULL;
+        (*value_0).capacity = 0;
+        (*value_0).count = 0;
+        return value_33;
     }
     __type_03dabf6e228fe315 children = {0};
-    __type_03dabf6e228fe315* value_75 = &children;
-    bool value_76 = compiler_check_generic_Arguments(graph, expression, &(children));
-    if (!value_76) {
-        int32_t cleanup_return_5 = -1;
+    __type_03dabf6e228fe315* value_34 = &children;
+    bool value_35 = compiler_check_generic_Arguments(graph, expression, &(children));
+    if (!value_35) {
+        int32_t cleanup_return_6 = -1;
         free((children).data);
         (children).data = NULL;
         children.capacity = 0;
@@ -4559,27 +4651,27 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
         (alternatives).data = NULL;
         alternatives.capacity = 0;
         alternatives.count = 0;
-        free((modules).data);
-        (modules).data = NULL;
-        modules.capacity = 0;
-        modules.count = 0;
-        int32_t value_77 = cleanup_return_5;
-        free((*value_75).data);
-        (*value_75).data = NULL;
-        (*value_75).capacity = 0;
-        (*value_75).count = 0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
+        free((members).data);
+        (members).data = NULL;
+        members.capacity = 0;
+        members.count = 0;
+        int32_t value_36 = cleanup_return_6;
+        free((*value_34).data);
+        (*value_34).data = NULL;
+        (*value_34).capacity = 0;
+        (*value_34).count = 0;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_77;
+        return value_36;
     }
     if (children.count != 1LL) {
-        int32_t cleanup_return_6 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic overload argument count mismatch"), expression);
+        int32_t cleanup_return_7 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic overload argument count mismatch"), expression);
         free((children).data);
         (children).data = NULL;
         children.capacity = 0;
@@ -4588,44 +4680,44 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
         (alternatives).data = NULL;
         alternatives.capacity = 0;
         alternatives.count = 0;
-        free((modules).data);
-        (modules).data = NULL;
-        modules.capacity = 0;
-        modules.count = 0;
-        int32_t value_78 = cleanup_return_6;
-        free((*value_75).data);
-        (*value_75).data = NULL;
-        (*value_75).capacity = 0;
-        (*value_75).count = 0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
+        free((members).data);
+        (members).data = NULL;
+        members.capacity = 0;
+        members.count = 0;
+        int32_t value_37 = cleanup_return_7;
+        free((*value_34).data);
+        (*value_34).data = NULL;
+        (*value_34).capacity = 0;
+        (*value_34).count = 0;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_78;
+        return value_37;
     }
     int32_t actual = compiler_check_generic_Infer(graph, (children).data[0], -1, 0);
-    Graph* value_79 = graph;
-    Slice value_80 = {(alternatives).data, (alternatives).count};
-    Slice value_81 = SliceRangeAt(value_80, 0LL, alternatives.count, sizeof(*(alternatives).data));
-    int32_t accepted = compiler_check_generic_AddChildren(value_79, Kind_Alternatives, value_81, (void *)0, StringLiteral(""), -1, 0LL);
+    Graph* value_38 = graph;
+    Slice value_39 = {(alternatives).data, (alternatives).count};
+    Slice value_40 = SliceRangeAt(value_39, 0LL, alternatives.count, sizeof(*(alternatives).data));
+    int32_t accepted = compiler_check_generic_AddChildren(value_38, Kind_Alternatives, value_40, (void *)0, StringLiteral(""), -1, 0LL);
     int32_t requirement = compiler_check_generic_AddRequirement(graph, RequirementKind_OneOf, actual, StringLiteral(""), accepted, expression);
-    bool value_82 = requirement < 0;
-    bool value_83 = value_82;
-    if (!value_83) {
-        bool value_84 = expected >= 0;
-        bool value_85 = value_84;
-        if (value_85) {
-            bool value_86 = compiler_check_generic_Unify(graph, returns, expected, expression);
-            value_85 = !value_86;
+    bool value_41 = requirement < 0;
+    bool value_42 = value_41;
+    if (!value_42) {
+        bool value_43 = expected >= 0;
+        bool value_44 = value_43;
+        if (value_44) {
+            bool value_45 = compiler_check_generic_Unify(graph, returns, expected, expression);
+            value_44 = !value_45;
         }
-        value_83 = value_85;
+        value_42 = value_44;
     }
-    if (value_83) {
-        int32_t cleanup_return_7 = -1;
+    if (value_42) {
+        int32_t cleanup_return_8 = -1;
         free((children).data);
         (children).data = NULL;
         children.capacity = 0;
@@ -4634,57 +4726,58 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
         (alternatives).data = NULL;
         alternatives.capacity = 0;
         alternatives.count = 0;
-        free((modules).data);
-        (modules).data = NULL;
-        modules.capacity = 0;
-        modules.count = 0;
-        int32_t value_87 = cleanup_return_7;
-        free((*value_75).data);
-        (*value_75).data = NULL;
-        (*value_75).capacity = 0;
-        (*value_75).count = 0;
-        free((*value_27).data);
-        (*value_27).data = NULL;
-        (*value_27).capacity = 0;
-        (*value_27).count = 0;
+        free((members).data);
+        (members).data = NULL;
+        members.capacity = 0;
+        members.count = 0;
+        int32_t value_46 = cleanup_return_8;
+        free((*value_34).data);
+        (*value_34).data = NULL;
+        (*value_34).capacity = 0;
+        (*value_34).count = 0;
+        free((*value_3).data);
+        (*value_3).data = NULL;
+        (*value_3).capacity = 0;
+        (*value_3).count = 0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_87;
+        return value_46;
     }
-    int32_t* value_88 = &((ZIRAN_VEC_INDEX((graph->expressions).data, (graph->expressions).count, (children).data[0])).argument);
-    (*value_88) = 0;
-    Graph* value_89 = graph;
-    int32_t value_90 = expression;
-    ZirModule* value_91 = owner;
-    int32_t value_92 = requirement;
-    int32_t value_93 = 0;
+    int32_t* value_47 = &((ZIRAN_VEC_INDEX((graph->expressions).data, (graph->expressions).count, (children).data[0])).argument);
+    (*value_47) = 0;
+    Graph* value_48 = graph;
+    int32_t value_49 = expression;
+    ZirModule* value_50 = ((members).data[0]).owner;
+    int32_t value_51 = ((members).data[0]).declaration;
+    int32_t value_52 = requirement;
+    int32_t value_53 = 0;
     {
-        Graph* value_95 = value_89;
-        int32_t value_96 = value_90;
-        int32_t value_97 = returns;
-        int32_t value_98 = -1;
-        ZirModule* value_99 = value_91;
-        int32_t value_100 = first;
-        int32_t value_101 = value_92;
-        ResolutionKind value_102 = (ResolutionKind)(ResolutionKind_Overload);
-        bool value_103 = value_96 < 0;
-        if (!value_103) {
-            int64_t value_104 = (int64_t)(value_96);
-            int64_t value_105 = value_95->expressions.count;
-            value_103 = (value_104 >= value_105);
+        Graph* value_55 = value_48;
+        int32_t value_56 = value_49;
+        int32_t value_57 = returns;
+        int32_t value_58 = -1;
+        ZirModule* value_59 = value_50;
+        int32_t value_60 = value_51;
+        int32_t value_61 = value_52;
+        ResolutionKind value_62 = (ResolutionKind)(ResolutionKind_Overload);
+        bool value_63 = value_56 < 0;
+        if (!value_63) {
+            int64_t value_64 = (int64_t)(value_56);
+            int64_t value_65 = value_55->expressions.count;
+            value_63 = (value_64 >= value_65);
         }
-        if (value_103) {
-            value_93 = compiler_check_generic_Unsupported(value_95, StringLiteral("invalid symbolic expression identity"), -1);
-            goto value_94;
+        if (value_63) {
+            value_53 = compiler_check_generic_Unsupported(value_55, StringLiteral("invalid symbolic expression identity"), -1);
+            goto value_54;
         }
-        Resolution* value_106 = &(ZIRAN_VEC_INDEX((value_95->expressions).data, (value_95->expressions).count, value_96));
-        (*value_106) = (Resolution){.kind = value_102, .argument = -1, .type = value_97, .binding = value_98, .owner = value_99, .declaration = value_100, .requirement = value_101};
-        value_93 = value_97;
-    value_94: ;
+        Resolution* value_66 = &(ZIRAN_VEC_INDEX((value_55->expressions).data, (value_55->expressions).count, value_56));
+        (*value_66) = (Resolution){.kind = value_62, .argument = -1, .type = value_57, .binding = value_58, .owner = value_59, .declaration = value_60, .requirement = value_61};
+        value_53 = value_57;
+    value_54: ;
     }
-    int32_t cleanup_return_8 = value_93;
+    int32_t cleanup_return_9 = value_53;
     free((children).data);
     (children).data = NULL;
     children.capacity = 0;
@@ -4693,24 +4786,24 @@ compiler_check_generic_OverloadedCall(Graph* graph, int32_t expression, String n
     (alternatives).data = NULL;
     alternatives.capacity = 0;
     alternatives.count = 0;
-    free((modules).data);
-    (modules).data = NULL;
-    modules.capacity = 0;
-    modules.count = 0;
-    int32_t value_107 = cleanup_return_8;
-    free((*value_75).data);
-    (*value_75).data = NULL;
-    (*value_75).capacity = 0;
-    (*value_75).count = 0;
-    free((*value_27).data);
-    (*value_27).data = NULL;
-    (*value_27).capacity = 0;
-    (*value_27).count = 0;
+    free((members).data);
+    (members).data = NULL;
+    members.capacity = 0;
+    members.count = 0;
+    int32_t value_67 = cleanup_return_9;
+    free((*value_34).data);
+    (*value_34).data = NULL;
+    (*value_34).capacity = 0;
+    (*value_34).count = 0;
+    free((*value_3).data);
+    (*value_3).data = NULL;
+    (*value_3).capacity = 0;
+    (*value_3).count = 0;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_107;
+    return value_67;
 }
 
 int32_t

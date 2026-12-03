@@ -253,6 +253,9 @@ typedef void (*CoreCallback0)(void*);
 extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
+#define ForeignLookupKind 4
+#endif
+#ifdef ZIRAN_COMPILER_FRONTEND_IR_H_PRIVATE
 
 struct CompilerScope {
     uint8_t* context_local;

@@ -90,9 +90,9 @@ func (l *lowerer) lowerContractDeclaration(node *ast.Node) bool {
 			l.lowerTheorem(declaration)
 		case l.contractType(typ, "Proof"):
 			l.lowerProof(declaration)
-		case l.contractType(typ, "ProgramExport"):
+		case l.contractType(typ, "ProgramExport"), l.contractType(typ, "ScalarOverload"):
 		default:
-			l.fail(declaration, "contract.declaration", "ambient constants require a checked Foreign, Law, Theorem, Proof or ProgramExport descriptor")
+			l.fail(declaration, "contract.declaration", "ambient constants require a checked Foreign, Law, Theorem, Proof, ProgramExport or ScalarOverload descriptor")
 		}
 	}
 	return true
@@ -291,6 +291,8 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 		return l.fail(node, "contract.unreachable", "nativeUnreachable requires a standalone statement")
 	case "nativeZero":
 		return l.nativeZero(node)
+	case "nativeOverload":
+		return l.lowerScalarOverloadCall(node)
 	case "nativeBinary":
 		return l.nativeScalarOperation(node, false)
 	case "nativeUnary":

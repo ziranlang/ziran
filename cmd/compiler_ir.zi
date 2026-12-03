@@ -777,6 +777,9 @@ ZirModule :: struct {
     bundle_shared_functions: s32
 }
 
+// This marker cannot begin the hexadecimal checked-body seed.
+ZIR_CHECKED_CACHE_INTERFACE_ONLY :: 33;  // ASCII !
+
 ZirProgram :: struct {
     context: *u8 #c "struct CompilerContext *"
     context_retained: s32
@@ -787,7 +790,7 @@ ZirProgram :: struct {
     module_count: s32
     module_cap: s32
     checks: s32  // the build's --checks; a build option, never serialized
-    checked_cache_seed: [65]u8  // source and load inputs; never serialized
+    checked_cache_seed: [65]u8  // source and load key or fresh-interface marker; never serialized
 }
 
 // An owned load result retains its context and the canonical path and root

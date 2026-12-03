@@ -8364,19 +8364,24 @@ compiler_zir_serial_ProgramWriteCheckedQuiet(ZirProgram* program, void* out)
 }
 
 bool
-CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only)
+CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_only, int32_t imports)
 {
     (void)sizeof("ziran.c.export-root");
+    if (imports < 0 || imports > module->import_count) {
+        return false;
+    }
     CheckedHashState hash = {0};
     zir_foreign_compiler_zir_serial__Sha256Begin((void*)(&(hash)));
     Writer writer = {.checked_payload = true, .interface_hash = (void*)(&(hash))};
     ZirModule projection = module[0];
+    int32_t* value_0 = &(projection.import_count);
+    (*value_0) = imports;
     if (declarations_only) {
-        int32_t* value_0 = &(projection.function_count);
-        (*value_0) = 0;
+        int32_t* value_1 = &(projection.function_count);
+        (*value_1) = 0;
     }
-    bool value_1 = compiler_zir_serial_write_version(&(writer), 1) != 0;
-    bool result = value_1 && compiler_zir_serial_write_module(&(writer), &(projection)) != 0;
+    bool value_2 = compiler_zir_serial_write_version(&(writer), 1) != 0;
+    bool result = value_2 && compiler_zir_serial_write_module(&(writer), &(projection)) != 0;
     compiler_zir_serial_writer_free_strings(&(writer));
     if (result) {
         zir_foreign_compiler_zir_serial__Sha256End((void*)(&(hash)), digest);

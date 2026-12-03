@@ -2360,11 +2360,13 @@ ProgramWriteCheckedQuiet :: (program: *IR.ZirProgram, out: *void) -> s32 {
 
 #scope_export
 #program_export "CheckedInterfaceDigest"
-CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool) -> bool {
+CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only: bool, imports: s32) -> bool {
+    if imports < 0 || imports > module.import_count { return false }
     hash: CheckedHashState
     Sha256Begin(cast(*void)*hash)
     writer: Writer = .{checked_payload = true, interface_hash = cast(*void)*hash}
     projection := module[0]
+    projection.import_count = imports
     if declarations_only { projection.function_count = 0 }
     result := write_version(*writer, cast(u32)ZIR_CHECKED_FORMAT_VERSION) != 0 &&
         write_module(*writer, *projection) != 0

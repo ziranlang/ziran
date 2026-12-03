@@ -968,6 +968,14 @@ declare module "ziran:contracts" {
         Signature & { readonly [nativeContract]?: [Library, Symbol] };
     export type ProgramExport<Procedure extends NativeProcedure, Name extends string = never> =
         { readonly [nativeContract]: [Procedure, Name] };
+    const scalarOverload: unique symbol;
+    type ScalarProcedure = (value: never) => number | bigint | boolean | string | void;
+    type OverloadScope = "file" | "module" | "package" | "export";
+    export type ScalarOverload<Procedure extends ScalarProcedure, Name extends string, Scope extends OverloadScope> =
+        { readonly [scalarOverload]: [Procedure, Name, Scope] };
+    export function nativeOverload<const Members extends readonly ScalarOverload<ScalarProcedure, string, OverloadScope>[]>(
+        members: Members, value: NoInfer<Parameters<Members[number][typeof scalarOverload][0]>[0]>):
+        ReturnType<Members[number][typeof scalarOverload][0]>;
     export function checks<T>(value: T): T;
     export function run<T>(value: T): T;
     export function modify(predicate: boolean): void;

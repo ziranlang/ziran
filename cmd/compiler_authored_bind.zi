@@ -315,7 +315,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
     if matched { return true }
     query: Environment.NameQuery
     defer Environment.DisposeQuery(*query)
-    resolved := ifx site.function > 0 then Environment.TryLexicalName(graph.environment, *query,
+    resolved := ifx site.function > 0 && !site.module_scope then Environment.TryLexicalName(graph.environment, *query,
         site.instance, site.function, site.statement, name, site.guard, span, site.depth, overloads) else Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span, overloads = overloads)
     if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
     if query.pending { result.pending = true; return true }

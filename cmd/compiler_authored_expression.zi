@@ -386,17 +386,20 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
                 }
                 identity := graph.procedures[callee.target]
                 default_site := Site.{instance = identity.instance, function = identity.function,
-                    owner = source.parameters[at].expression_function, statement = -1, depth = -1, guard = callee.guard}
+                    owner = source.parameters[at].expression_function, statement = -1, depth = -1, guard = callee.guard, module_scope = true}
                 defaults: Result
                 parameter_type := Types.Child(*graph.types, callee.type, parameter)
                 if !Visit(graph, *defaults, default_site, source.parameters[at].default_root, parameter_type) { DisposeResult(*defaults); return false }
                 if defaults.pending { result.pending = true; DisposeResult(*defaults); return true }
+                if !RequireUnique(graph, *defaults, node.span) { DisposeResult(*defaults); return false }
                 for value: defaults.values[:] {
                     converted: Bound
+                    if value.category == .Module || value.category == .Type {
+                        DisposeResult(*defaults); return Fail(graph, node.span, "source parameter default requires a value")
+                    }
                     if !Coerce(graph, *converted, default_site, value, parameter_type, node.span, index) { DisposeResult(*defaults); return false }
                 }
                 DisposeResult(*defaults)
-                if !Oblige(graph, .Constraint, next, index, node.span) { return false }
             }
             if source != null && at >= 0 { at = source.parameters[at].next }
         }
@@ -424,7 +427,6 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         if shape.kind == .Application { shape = graph.types.nodes[Types.Child(*graph.types, type.target, 0)] }
         collection := shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable
         if !collection && shape.kind != .Nominal { return Fail(graph, node.span, "source compound type must be a record or collection") }
-        if !collection && !Oblige(graph, .Constraint, site, index, node.span) { return false }
         next := site; next.guard = type.guard
         child := node.first_child
         visits: s32 = 0
@@ -478,6 +480,8 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
             DisposeResult(*values)
             child = field.next_sibling; visits += 1
         }
+        if !collection && !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
+        if result.pending { return true }
         if collection && shape.kind == .Array {
             capacity := graph.terms.nodes[shape.value]
             if capacity.kind == .Integer && (capacity.negative || cast(u64)visits > capacity.integer) { return Fail(graph, node.span, "source array initializer exceeds its capacity") }

@@ -455,7 +455,9 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         collection := shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable
         if !collection && shape.kind != .Nominal && type.target != Types.Scalar(*graph.types, .SourceLocation) { return Fail(graph, node.span, "source compound type must be a record or collection") }
         next := site; next.guard = type.guard
-        if !collection && !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
+        if collection {
+            if !CheckStoredShape(graph, result, next, type.target, node.span) { return false }
+        } else if !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
         if result.pending { return true }
         child := node.first_child
         visits: s32 = 0

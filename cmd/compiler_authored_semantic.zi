@@ -48,7 +48,7 @@ Input :: struct {
 ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
 ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
 Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32 }
-WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace }
+WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 CallTarget :: struct { site: Site; expression: s32; binding: Bound }
@@ -74,6 +74,7 @@ Graph :: struct {
     facts: Vec(Fact)
     calls: Vec(CallTarget)
     primitives: Vec(PrimitiveCall)
+    storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
     procedures: Vec(ProcedureIdentity)
     locations: Vec(SourceLocation)
     obligations: Vec(Obligation)
@@ -254,7 +255,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives)
+    VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 
@@ -338,3 +339,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_callable.zi";
 
 #load "compiler_authored_primitive.zi";
+
+#load "compiler_authored_storage.zi";

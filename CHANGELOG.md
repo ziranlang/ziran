@@ -57,6 +57,8 @@
   Scalar intrinsics preserve checked operation identities, enforce exact operand
   kinds and respect guarded source declarations that shadow their short names.
   The identifier `z` follows ordinary binding rules in authored bodies.
+  Stored record shapes validate omitted nested fields and default-initialized
+  locals, rejecting recursive value layouts while retaining layout obligations.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

@@ -82,7 +82,36 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
     return Healthy(graph, span)
 }
 
-UsingOwner :: struct { type: s32; term: s32; guard: s32 }
+// Runtime record values do not carry a constant term. Their opened path
+// must still retain the binding identity, including file-scoped roots.
+UsingSamePath :: (graph: *Graph, instance: s32, left: s32, right: s32, guard: s32, pending: *bool) -> bool {
+    syntax := *Source(graph, instance).declaration_expressions
+    for step: 0..syntax.expr_count - 1 {
+        if left < 0 || right < 0 || left >= syntax.expr_count || right >= syntax.expr_count { return false }
+        a := syntax.exprs[left]; b := syntax.exprs[right]
+        if a.kind != b.kind || IR.CText(a.name) != IR.CText(b.name) { return false }
+        if a.kind == .MEMBER || a.kind == .POINTER_MEMBER { left = a.left; right = b.left; continue }
+        if a.kind != .IDENT { return false }
+        name := IR.CText(a.name)
+        end: s64 = 0
+        while end < name.count && name[end] != #char "." { end += 1 }
+        if end == 0 { return false }
+        qa: Environment.NameQuery; qb: Environment.NameQuery
+        defer Environment.DisposeQuery(*qa); defer Environment.DisposeQuery(*qb)
+        if !Environment.TryModuleName(graph.environment, *qa, instance, instance, name[:end], guard, a.span) ||
+            !Environment.TryModuleName(graph.environment, *qb, instance, instance, name[:end], guard, b.span) { return false }
+        if qa.pending || qb.pending { pending.* = true; return false }
+        if !Environment.QueryCovers(graph.environment, *qa, guard) || !Environment.QueryCovers(graph.environment, *qb, guard) { return false }
+        for x: qa.candidates[:] {
+            for y: qb.candidates[:] {
+                if x.symbol != y.symbol && !Decisions.Disjoint(*graph.environment.boolean, x.guard, y.guard) { return false }
+            }
+        }
+        return true
+    }
+    return false
+}
+UsingOwner :: struct { type: s32; term: s32; symbol: s32; root: s32; category: Category; guard: s32 }
 UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
     span: IR.ZirSourceSpan) -> bool {
     source := Source(graph, site.instance)
@@ -126,11 +155,18 @@ UsingMembers :: (graph: *Graph, result: *Result, site: Site, name: string,
             covered := Coverage(graph, *members)
             type := ifx owner.category == .Type then owner.target else owner.type
             for previous: seen[:] {
-                if (previous.type != type || previous.term != owner.term) && !Decisions.Disjoint(*graph.environment.boolean, covered, previous.guard) {
-                    return Fail(graph, span, "ambiguous source using member")
+                overlap := Decisions.All(*graph.environment.boolean, covered, previous.guard)
+                if overlap == 0 { continue }
+                same := previous.type == type && previous.category == owner.category
+                if same && owner.category != .Type {
+                    if owner.term >= 0 || previous.term >= 0 { same = owner.term >= 0 && owner.term == previous.term }
+                    else if owner.symbol >= 0 || previous.symbol >= 0 { same = owner.symbol >= 0 && owner.symbol == previous.symbol }
+                    else { same = UsingSamePath(graph, site.instance, previous.root, declaration.value_root, overlap, *result.pending) }
                 }
+                if result.pending { return true }
+                if !same { return Fail(graph, span, "ambiguous source using member") }
             }
-            if !VecPush(seen, UsingOwner.{type, owner.term, covered}) || !Merge(graph, result, *members, span) { return false }
+            if !VecPush(seen, UsingOwner.{type, owner.term, owner.symbol, declaration.value_root, owner.category, covered}) || !Merge(graph, result, *members, span) { return false }
         }
     }
     return Healthy(graph, span)

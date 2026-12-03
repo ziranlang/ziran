@@ -37,7 +37,13 @@
   with checked builtin fields and inferred location parameter types. Standard callable
   wrappers check procedure-literal signatures and calls while retaining capture
   lifetime, layout and cleanup work. Standard vectors support checked indexing
-  and slices while keeping bounds and borrow obligations and private storage.
+  and slices while keeping bounds and borrow obligations and private storage. Vector
+  push, capacity, resize, clear and swap operations check element and place types
+  while retaining mutation and element-default work. Opened record namespaces
+  distinguish different runtime bindings and nested paths. Generic member accesses
+  retain named field type projections and explicit requirements for later checking.
+  Collection loops share element typing for arrays, slices, string bytes and vectors,
+  with vector and pointer iteration retaining borrow work.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

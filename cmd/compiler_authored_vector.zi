@@ -11,11 +11,20 @@ VectorElement :: (graph: *Graph, type: s32) -> s32 {
     return ifx graph.types.nodes[element].kind == .ValueArgument then -1 else element
 }
 
+VectorPrimitive :: (name: string) -> bool {
+    return name == "VecFree" || name == "VecClear" || name == "VecPush" ||
+        name == "VecReserve" || name == "VecResize" || name == "VecResizeBounded" ||
+        name == "VecSwap" || name == "VecSlice" || name == "BuilderAppend"
+}
+
 VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr, index: s32) -> bool {
     name := IR.CText(node.name)
     slice := name == "VecSlice"
     append := name == "BuilderAppend"
-    if !slice && !append && name != "VecFree" { return Fail(graph, node.span, "unknown source vector primitive") }
+    push := name == "VecPush"
+    capacity := name == "VecReserve" || name == "VecResize" || name == "VecResizeBounded"
+    swap := name == "VecSwap"
+    if !VectorPrimitive(name) { return Fail(graph, node.span, "unknown source vector primitive") }
     syntax := Expressions(graph, site)
     arguments: Vec(s32)
     defer VecFree(arguments)
@@ -26,7 +35,7 @@ VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
         if !VecPush(arguments, child) { return Fail(graph, node.span, "cannot record source vector arguments") }
         child = syntax.exprs[child].next_sibling
     }
-    required: s64 = ifx slice then 3 else ifx append then 2 else 1
+    required: s64 = ifx slice || name == "VecResizeBounded" then 3 else ifx append || push || capacity || swap then 2 else 1
     if arguments.count != required { return Fail(graph, node.span, "Vec operation argument count mismatch") }
     storage: Result
     defer DisposeResult(*storage)
@@ -54,6 +63,56 @@ VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
             if result.pending { continue }
             children: [1]s32 = .{element}
             type = Types.Add(*graph.types, .Slice, children[:])
+        }
+        if push {
+            values: Result
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, next, arguments[1], element) { return false }
+            if values.pending { result.pending = true; continue }
+            if !RequireUnique(graph, *values, node.span) { return false }
+            for value: values.values[:] {
+                converted: Bound
+                if value.category != .Value && value.category != .Procedure ||
+                    !Coerce(graph, *converted, next, value, element, node.span, index) {
+                    return Fail(graph, node.span, "VecPush requires an element value")
+                }
+            }
+            type = Types.Scalar(*graph.types, .Bool)
+        }
+        if capacity {
+            size_type := Types.Scalar(*graph.types, .S64)
+            for ordinal: cast(s64)1..arguments.count - 1 {
+                sizes: Result
+                defer DisposeResult(*sizes)
+                if !Visit(graph, *sizes, next, arguments[ordinal]) { return false }
+                if sizes.pending { result.pending = true; continue }
+                if !RequireUnique(graph, *sizes, node.span) { return false }
+                for size: sizes.values[:] {
+                    converted: Bound
+                    if size.category != .Value || size.type != size_type &&
+                        size.type != Types.Scalar(*graph.types, .IntegerLiteral) && !Abstract(graph, size.type) {
+                        return Fail(graph, node.span, "Vec capacity operation requires s64 sizes")
+                    }
+                    if !Coerce(graph, *converted, next, size, size_type, node.span, index) { return false }
+                }
+            }
+            if result.pending { continue }
+            // Growing initialized length still requires checking recursive
+            // element defaults and drop behavior before this work is complete.
+            if name != "VecReserve" && !Oblige(graph, .Layout, next, element, node.span) { return false }
+            type = Types.Scalar(*graph.types, .Bool)
+        }
+        if swap {
+            other: Result
+            defer DisposeResult(*other)
+            if !Visit(graph, *other, next, arguments[1]) { return false }
+            if other.pending { result.pending = true; continue }
+            if !RequireUnique(graph, *other, node.span) { return false }
+            for value: other.values[:] {
+                if value.category != .Value || !value.writable || value.type != vector.type {
+                    return Fail(graph, node.span, "VecSwap requires matching mutable Vec storage")
+                }
+            }
         }
         if append {
             if element != Types.Scalar(*graph.types, .U8) { return Fail(graph, node.span, "BuilderAppend requires standard Vec(u8) storage") }

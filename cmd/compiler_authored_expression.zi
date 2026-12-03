@@ -194,8 +194,7 @@ TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             }
             term: s32 = -1
             if value.term >= 0 {
-                operands: [1]s32 = .{value.term}
-                term = Terms.Add(*graph.terms, .Unary, type.target, operands[:], .Cast)
+                term = Terms.Unary(*graph.terms, type.target, .Cast, value.term)
             }
             if !Value(graph, result, value.guard, type.target, term, node.span) { return false }
         }

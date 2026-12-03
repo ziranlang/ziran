@@ -177,7 +177,13 @@ Unary :: (graph: *Graph, type: s32, operation: Operator, value: s32) -> s32 {
         return Boolean(graph, Decisions.Not(graph.boolean, decision))
     }
     node := graph.nodes[value]
-    if operation == .Negate && node.kind == .Integer { return Integer(graph, type, node.integer, !node.negative) }
+    if node.kind == .Integer {
+        folded := FixedIntegerUnary(graph, type, operation, node)
+        if folded != -2 { return folded }
+        if operation == .Negate && type == Types.Scalar(graph.types, .IntegerLiteral) {
+            return Integer(graph, type, node.integer, !node.negative)
+        }
+    }
     operands: [1]s32 = .{value}
     return Add(graph, .Unary, type, operands[:], operation)
 }
@@ -219,9 +225,11 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
         if operation == .LessEqual { return Boolean(graph, cast(s32)(less || a.integer == b.integer && a.negative == b.negative)) }
         if operation == .Greater { return Boolean(graph, cast(s32)(!less && !(a.integer == b.integer && a.negative == b.negative))) }
         if operation == .GreaterEqual { return Boolean(graph, cast(s32)!less) }
+        folded := FixedIntegerBinary(graph, type, operation, a, b)
+        if folded != -2 { return folded }
         // Literal arithmetic is exact within the parser's integer domain.
-        // Fixed-width arithmetic needs the target integer rules and is kept
-        // as a typed term until that evaluator checks its width/overflow.
+        // Target-sized and wider integers remain typed terms until their
+        // value domain and width are checked.
         if type == Types.Scalar(graph.types, .IntegerLiteral) {
             negative := a.negative
             magnitude: u64 = 0
@@ -239,9 +247,10 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
                 return Integer(graph, type, a.integer * b.integer, a.negative != b.negative)
             }
             if operation == .Divide || operation == .Remainder {
-                if b.integer == 0 { return Fail(graph, "source integer constant divides by zero") }
-                if operation == .Divide { return Integer(graph, type, a.integer / b.integer, a.negative != b.negative) }
-                return Integer(graph, type, a.integer % b.integer, a.negative)
+                if b.integer != 0 {
+                    if operation == .Divide { return Integer(graph, type, a.integer / b.integer, a.negative != b.negative) }
+                    return Integer(graph, type, a.integer % b.integer, a.negative)
+                }
             }
         }
     }
@@ -276,6 +285,8 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
     operands: [2]s32 = .{left, right}
     return Add(graph, .Binary, type, operands[:], operation)
 }
+
+#load "compiler_authored_integer.zi";
 
 Choice :: (graph: *Graph, type: s32, decision: s32, yes: s32, no: s32) -> s32 {
     if !Valid(graph, yes) || !Valid(graph, no) { return Fail(graph, "checked conditional alternative is missing") }

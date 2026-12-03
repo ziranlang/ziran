@@ -4,29 +4,50 @@
 #scope_export
 BodyStatementFact :: struct { statement: s32; guard: s32 }
 BodyExitFact :: struct { statement: s32; kind: IR.ZirStmtKind; target: s32; guard: s32 }
+BodyConditionFact :: struct { statement: s32; root: s32; guard: s32; possible_true: s32; possible_false: s32 }
 BodyExpressionReport :: struct {
     instance: s32
     function: s32
     guard: s32
     statements: Vec(BodyStatementFact)
     exits: Vec(BodyExitFact)
+    conditions: Vec(BodyConditionFact)
     pending: bool
 }
 BodyControl :: struct { statement: s32; depth: s32; kind: IR.ZirStmtKind; guard: s32; close: s32 }
 BodyMatchType :: struct { statement: s32; type: s32; guard: s32 }
 
-DisposeBodyExpressionReport :: (report: *BodyExpressionReport) { VecFree(report.statements); VecFree(report.exits); report.pending = false }
+DisposeBodyExpressionReport :: (report: *BodyExpressionReport) {
+    VecFree(report.statements); VecFree(report.exits); VecFree(report.conditions); report.pending = false
+}
 
 BodyRuntimeBool :: (graph: *Graph, report: *BodyExpressionReport, site: Site, root: s32, span: IR.ZirSourceSpan) -> bool {
     values: Result
     defer DisposeResult(*values)
     if !Visit(graph, *values, site, root, Types.Scalar(*graph.types, .Bool)) { return false }
     if values.pending { report.pending = true; return true }
-    if !RequireUnique(graph, *values, span) { return false }
+    if !RequireUnique(graph, *values, span) || !RequireCoverage(graph, *values, site.guard, span) { return false }
+    possible_true: s32 = 0
+    possible_false: s32 = 0
     for value: values.values[:] {
         if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) {
             return Fail(graph, span, "source runtime condition requires bool")
         }
+        yes := value.guard
+        no := value.guard
+        // Only immutable, checked Boolean terms restrict an edge. A mutable
+        // binding has no constant term even when its initializer is literal.
+        // Runtime values retain both possibilities without a BDD identity.
+        if value.term >= 0 && graph.terms.nodes[value.term].kind == .Boolean {
+            decision := graph.terms.nodes[value.term].identity
+            yes = Decisions.All(*graph.environment.boolean, yes, decision)
+            no = Decisions.All(*graph.environment.boolean, no, Decisions.Not(*graph.environment.boolean, decision))
+        }
+        possible_true = Decisions.Any(*graph.environment.boolean, possible_true, yes)
+        possible_false = Decisions.Any(*graph.environment.boolean, possible_false, no)
+    }
+    if !VecPush(report.conditions, BodyConditionFact.{site.statement, root, site.guard, possible_true, possible_false}) {
+        return Fail(graph, span, "cannot record checked source condition alternatives")
     }
     return Healthy(graph, span)
 }
@@ -196,7 +217,7 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
         return Fail(graph, empty, "source body module instance is missing")
     }
     source := Source(graph, instance)
-    if function <= 0 || function > source.function_count || report.statements.count != 0 || report.exits.count != 0 {
+    if function <= 0 || function > source.function_count || report.statements.count != 0 || report.exits.count != 0 || report.conditions.count != 0 {
         return Fail(graph, graph.environment.modules[instance].module.span, "invalid source body expression request")
     }
     node := source.functions[function - 1]
@@ -309,18 +330,21 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
 
 // Control-flow facts remain separate from whole-body validity. Guards describe
 // authored availability; runtime branch/dispatch edges are possible alternatives.
-// May-return/fallthrough facts never establish guaranteed return across runtime
-// paths. Unreachable facts only use paths whose structure has no recorded gap.
+// Checked immutable Boolean conditions can remove impossible alternatives.
+// No-fallthrough includes divergence; it does not promise eventual return.
+// Unreachable/no-fallthrough facts require complete successor coverage.
 // A deferred block has its own region entry, never a registration-time edge into
 // its body. These regions do not model cleanup scheduling or prove its effects.
 BodyFlowKind :: enum s32 {
     Entry; Fallthrough; BranchTrue; BranchFalse; LoopBody; LoopExit; LoopBack;
     Break; Continue; Return; Unreachable; MatchCase; MatchDefault; MatchMiss; Through
 }
-BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality }
+BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality; SuccessorCoverage }
 BodyFlowGap :: struct { statement: s32; guard: s32; kind: BodyFlowGapKind }
 BodyFlowNode :: struct {
     guard: s32
+    possible_true: s32
+    possible_false: s32
     parent: s32
     close: s32
     region: s32  // -1 procedure; otherwise the enclosing deferred-block statement
@@ -349,6 +373,7 @@ BodyFlowReport :: struct {
     may_return_guard: s32
     may_fallthrough_guard: s32
     may_unreachable_exit_guard: s32
+    no_fallthrough_guard: s32
 }
 
 DisposeBodyFlowReport :: (report: *BodyFlowReport) {
@@ -356,6 +381,7 @@ DisposeBodyFlowReport :: (report: *BodyFlowReport) {
     VecFree(report.comparisons); VecFree(report.matches); VecFree(report.gaps)
     report.structure_complete = false; report.incomplete_guard = 0; report.pending = false
     report.may_return_guard = 0; report.may_fallthrough_guard = 0; report.may_unreachable_exit_guard = 0
+    report.no_fallthrough_guard = 0
 }
 
 BodyFlowGapAt :: (graph: *Graph, report: *BodyFlowReport, statement: s32, guard: s32,
@@ -363,8 +389,10 @@ BodyFlowGapAt :: (graph: *Graph, report: *BodyFlowReport, statement: s32, guard:
     if guard == 0 { return true }
     if blocks_flow { report.incomplete_guard = Decisions.Any(*graph.environment.boolean, report.incomplete_guard, guard) }
     source := Source(graph, report.instance).functions[report.function - 1]
+    span := source.syntax.span
+    if statement >= 0 { span = source.syntax.stmts[statement].span }
     return VecPush(report.gaps, BodyFlowGap.{statement, guard, kind}) ||
-        Fail(graph, source.syntax.stmts[statement].span, "cannot record missing source control-flow metadata")
+        Fail(graph, span, "cannot record missing source control-flow metadata")
 }
 
 BodyFlowAddEdge :: (graph: *Graph, report: *BodyFlowReport, from: s32, to: s32,
@@ -386,18 +414,35 @@ BodyFlowAddEdge :: (graph: *Graph, report: *BodyFlowReport, from: s32, to: s32,
         Fail(graph, span, "cannot record source control-flow edge")
 }
 
-BodyFlowShape :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+BodyFlowShape :: (graph: *Graph, report: *BodyFlowReport, conditions: []BodyConditionFact) -> bool {
     source := Source(graph, report.instance).functions[report.function - 1]
     stack: Vec(s32)
     defer VecFree(stack)
+    condition: s64 = 0
     for index: 0..source.syntax.stmt_count - 1 {
         active := Environment.MaskGuard(graph.environment, report.instance, source.statements[index].guard, report.guard)
         if active == -2 { report.pending = true; return true }
         if active < 0 { return Healthy(graph, source.syntax.stmts[index].span) }
-        if !VecPush(report.nodes, BodyFlowNode.{guard = active, parent = -1, close = -1, region = -1}) {
+        yes := active
+        no := active
+        statement := source.syntax.stmts[index]
+        if active != 0 && (statement.kind == .IF && statement.expr_root >= 0 || statement.kind == .WHILE) {
+            if condition >= conditions.count { return Fail(graph, statement.span, "source control-flow condition has no checked alternatives") }
+            fact := conditions[condition]
+            if fact.statement != index || fact.root != statement.expr_root || fact.guard != active ||
+                !Decisions.Implies(*graph.environment.boolean, fact.possible_true, active) ||
+                !Decisions.Implies(*graph.environment.boolean, fact.possible_false, active) ||
+                Decisions.Any(*graph.environment.boolean, fact.possible_true, fact.possible_false) != active {
+                return Fail(graph, statement.span, "source control-flow condition alternatives disagree with their checked use")
+            }
+            yes = fact.possible_true; no = fact.possible_false; condition += 1
+        }
+        if !VecPush(report.nodes, BodyFlowNode.{guard = active, possible_true = yes, possible_false = no,
+            parent = -1, close = -1, region = -1}) {
             return Fail(graph, source.syntax.stmts[index].span, "cannot record source control-flow nodes")
         }
     }
+    if condition != conditions.count { return Fail(graph, source.syntax.span, "source control-flow has unused checked conditions") }
     for index: 0..source.syntax.stmt_count - 1 {
         statement := source.syntax.stmts[index]
         depth := source.statements[index].lexical_depth
@@ -666,10 +711,10 @@ BodyFlowEdges :: (graph: *Graph, report: *BodyFlowReport) -> bool {
         } else if kind == .IF || kind == .WHILE || kind == .FOR {
             if kind == .IF && statement.is_else != 0 && !BodyFlowElse(graph, report, index) { return false }
             enters := ifx kind == .IF then BodyFlowKind.BranchTrue else BodyFlowKind.LoopBody
-            if !BodyFlowNext(graph, report, index, index + 1, index, node.guard, enters, node.region) { return false }
+            if !BodyFlowNext(graph, report, index, index + 1, index, node.possible_true, enters, node.region) { return false }
             if kind != .IF || statement.expr_root >= 0 {
                 leaves := ifx kind == .IF then BodyFlowKind.BranchFalse else BodyFlowKind.LoopExit
-                if !BodyFlowNext(graph, report, index, node.close + 1, node.parent, node.guard, leaves, node.region) { return false }
+                if !BodyFlowNext(graph, report, index, node.close + 1, node.parent, node.possible_false, leaves, node.region) { return false }
             }
         } else if kind == .DEFER && statement.cleanup_kind == .UNKNOWN {
             if !BodyFlowNext(graph, report, -1, index + 1, index, node.guard, .Entry, index) ||
@@ -696,6 +741,27 @@ BodyFlowEdges :: (graph: *Graph, report: *BodyFlowReport) -> bool {
     return Healthy(graph, source.syntax.span)
 }
 
+BodyFlowSuccessorCoverage :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    outgoing: Vec(s32)
+    defer VecFree(outgoing)
+    span := Source(graph, report.instance).functions[report.function - 1].syntax.span
+    if !VecResize(outgoing, report.nodes.count) { return Fail(graph, span, "cannot record source successor coverage") }
+    entry: s32 = 0
+    for edge: report.edges[:] {
+        if edge.from >= 0 {
+            outgoing[edge.from] = Decisions.Any(*graph.environment.boolean, outgoing[edge.from], edge.guard)
+        } else if edge.region < 0 { entry = Decisions.Any(*graph.environment.boolean, entry, edge.guard) }
+    }
+    missing := Decisions.All(*graph.environment.boolean, report.guard, Decisions.Not(*graph.environment.boolean, entry))
+    if !BodyFlowGapAt(graph, report, -1, missing, .SuccessorCoverage, true) { return false }
+    for index: cast(s32)0..cast(s32)report.nodes.count - 1 {
+        missing = Decisions.All(*graph.environment.boolean, report.nodes[index].reached,
+            Decisions.Not(*graph.environment.boolean, outgoing[index]))
+        if !BodyFlowGapAt(graph, report, index, missing, .SuccessorCoverage, true) { return false }
+    }
+    return Healthy(graph, span)
+}
+
 BodyFlowReachability :: (graph: *Graph, report: *BodyFlowReport) -> bool {
     changed := true
     while changed {
@@ -707,6 +773,7 @@ BodyFlowReachability :: (graph: *Graph, report: *BodyFlowReport) -> bool {
             if next != report.nodes[edge.to].reached { report.nodes[edge.to].reached = next; changed = true }
         }
     }
+    if !BodyFlowSuccessorCoverage(graph, report) { return false }
     for index: cast(s32)0..cast(s32)report.nodes.count - 1 {
         node := report.nodes[index]
         missing := Decisions.All(*graph.environment.boolean, node.guard, Decisions.Not(*graph.environment.boolean, node.reached))
@@ -719,6 +786,9 @@ BodyFlowReachability :: (graph: *Graph, report: *BodyFlowReport) -> bool {
         else if edge.kind == .Unreachable { report.may_unreachable_exit_guard = Decisions.Any(*graph.environment.boolean, report.may_unreachable_exit_guard, reach) }
         else { report.may_fallthrough_guard = Decisions.Any(*graph.environment.boolean, report.may_fallthrough_guard, reach) }
     }
+    report.no_fallthrough_guard = Decisions.All(*graph.environment.boolean, report.guard,
+        Decisions.Not(*graph.environment.boolean, Decisions.Any(*graph.environment.boolean,
+            report.incomplete_guard, report.may_fallthrough_guard)))
     return Healthy(graph, Source(graph, report.instance).functions[report.function - 1].syntax.span)
 }
 
@@ -734,7 +804,7 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
     if !CheckBodyExpressions(graph, *expressions, instance, function, guard) { return false }
     report.instance = instance; report.function = function; report.guard = expressions.guard
     if expressions.pending { report.pending = true; return true }
-    if !BodyFlowShape(graph, report) { return false }
+    if !BodyFlowShape(graph, report, expressions.conditions[:]) { return false }
     if report.pending || !report.structure_complete { return true }
     if !BodyFlowMatches(graph, report) { return false }
     if report.pending { return true }

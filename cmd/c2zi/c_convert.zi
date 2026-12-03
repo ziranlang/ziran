@@ -654,7 +654,32 @@ CFunction :: (c: *CTranslation, node: s32, body: s32) {
     CPut(c, "\n")
 }
 
-CConvert :: (c: *CTranslation) {
+CFunctionReferenced :: (c: *CTranslation, node: s32, name: string) -> bool {
+    if CNodeKind(c, node) == "DeclRefExpr" {
+        reference := CRef(c, node)
+        return CNodeKind(c, reference) == "FunctionDecl" && CField(c, reference, "name") == name
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CFunctionReferenced(c, child, name) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CUnusedGeneratedFunction :: (c: *CTranslation, declaration: s32, body: s32) -> bool {
+    name := CField(c, declaration, "name")
+    if !COwnDeclaration(c, declaration) || CFunctionName(c, name) == name ||
+        CExportRootMarker(c, CChild(c, body)) || CFlag(c, declaration, "isUsed") { return false }
+    child := CChild(c, declaration)
+    while child >= 0 {
+        if TextHasSuffix(CNodeKind(c, child), "Attr") { return false }
+        child = CNext(c, child)
+    }
+    return !CFunctionReferenced(c, c.tree.root, name)
+}
+
+CConvert :: (c: *CTranslation, single_unit: bool) {
     root := c.tree.root
     source := c.source
     if CNodeKind(c, root) != "TranslationUnitDecl" { CUnsupported(c, root, "c2zi.frontend.root"); return }
@@ -691,13 +716,17 @@ CConvert :: (c: *CTranslation) {
     }
     CInferSlices(c, root)
     CReadGeneratedStartup(c)
+    // In a generated standalone executable, unreferenced private definitions can be left over from inlining.
+    closed := c.generated && single_unit && CGlobalName(c, "main") != ""
     declaration = CChild(c, root)
     emitted := false
     while declaration >= 0 && c.diagnostic.code == "" {
         c.declaration = declaration
         CDeclarationSource(c, declaration, source)
         CMarkDeclaration(c, declaration)
-        if CStartupSkipped(c, CField(c, declaration, "id")) {
+        if CStartupSkipped(c, CField(c, declaration, "id")) ||
+            (closed && CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 &&
+            CUnusedGeneratedFunction(c, declaration, CBody(c, declaration))) {
             declaration = CNext(c, declaration)
             continue
         }

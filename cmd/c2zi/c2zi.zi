@@ -393,7 +393,7 @@ CRun :: (options: COptions, inputs: []string) -> s32 {
         enums := CResolveEnumTypes(each, stage, *c)
         if enums != 0 { return enums }
         if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
-        CConvert(*c)
+        CConvert(*c, units.count == 1)
         if c.diagnostic.code != "" { return CReport(each, unit.source, c.diagnostic) }
         written := CWriteUnit(each, stage, unit.file, *c, *source_map)
         if written != 0 { return written }

@@ -244,6 +244,7 @@ static int32_t compiler_parse_condition_AuthoredTypeNode(ZirAuthoredSource* sour
 static int32_t compiler_parse_condition_ParseSourceType(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_condition_ParseSourceTypeCore(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_condition_ParseProcedureType(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, int32_t depth) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_parse_condition_ParseSourceResults(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_condition_ParseSourceParameters(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, bool unnamed, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static void compiler_parse_condition_ParseFunctionSignature(ZirModule* module, int32_t function_id, String header, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_parse_condition_AuthoredAttributeStart(String text) ZIRAN_MAYBE_UNUSED;
@@ -2532,6 +2533,81 @@ compiler_parse_condition_ParseProcedureType(ZirModule* module, int32_t function_
 }
 
 static int32_t
+compiler_parse_condition_ParseSourceResults(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, int32_t depth)
+{
+    int64_t value_0 = compiler_parse_condition_AuthoredTop(text, StringLiteral(","));
+    if (value_0 < 0LL || depth > 128) {
+        ZirModule* value_1 = module;
+        int32_t value_2 = function_id;
+        ZirFunction* value_3 = expressions;
+        String value_4 = text;
+        ZirSourceSpan value_5 = span;
+        int32_t value_6 = depth;
+        int32_t value_7 = 0;
+        {
+            ZirModule* value_9 = value_1;
+            int32_t value_10 = value_2;
+            ZirFunction* value_11 = value_3;
+            String value_12 = value_4;
+            ZirSourceSpan value_13 = value_5;
+            int32_t value_14 = value_6;
+            int64_t value_15 = compiler_parse_condition_AuthoredAttributeStart(value_12);
+            if (value_15 < 0LL) {
+                value_7 = compiler_parse_condition_ParseSourceTypeCore(value_9, value_10, value_11, value_12, value_13, value_14);
+                goto value_8;
+            }
+            int32_t value_16 = compiler_parse_condition_ParseSourceTypeCore(value_9, value_10, value_11, StringRangeAt(value_12, (int64_t)0LL, (int64_t)value_15), value_13, value_14);
+            int32_t value_17 = compiler_parse_condition_ParseSourceAttributes(value_9, value_10, value_11, StringRangeAt(value_12, (int64_t)value_15, (int64_t)value_12.length), value_13);
+            int32_t* value_18 = &((value_9->authored_source->types[value_16]).attributes);
+            (*value_18) = value_17;
+            value_7 = value_16;
+        value_8: ;
+        }
+        return value_7;
+    }
+    ZirAuthoredSource* source = AuthoredSourceEnsure(module);
+    ZirAuthoredSource* value_19 = source;
+    ZirAuthoredTypeKind value_20 = (ZirAuthoredTypeKind)((ZirAuthoredTypeKind)(13));
+    String value_21 = StringLiteral("");
+    ZirSourceSpan value_22 = span;
+    int32_t value_23 = function_id;
+    int32_t value_24 = 0;
+    {
+        ZirAuthoredSource* value_26 = value_19;
+        ZirAuthoredTypeKind value_27 = (ZirAuthoredTypeKind)(value_20);
+        String value_28 = value_21;
+        ZirSourceSpan value_29 = value_22;
+        int32_t value_30 = value_23;
+        ZirAuthoredType** value_31 = &(value_26->types);
+        void* value_32 = compiler_parse_condition_Grow((void*)(value_26->types), value_26->type_count, &(value_26->type_cap), sizeof(ZirAuthoredType));
+        (*value_31) = (ZirAuthoredType*)(value_32);
+        int32_t value_33 = value_26->type_count;
+        int32_t* value_34 = &(value_26->type_count);
+        (*value_34) = (int32_t)((uint32_t)((*value_34)) + 1u);
+        ZirAuthoredType* value_35 = &(value_26->types[value_33]);
+        ZirAuthoredType value_36 = {0};
+        value_36.kind = value_27;
+        uint8_t* value_37 = compiler_services_KeepName(value_28);
+        value_36.name = (const char *)(value_37);
+        value_36.child = -1;
+        value_36.next = -1;
+        value_36.expression = -1;
+        value_36.parameters = -1;
+        value_36.result = -1;
+        value_36.attributes = -1;
+        value_36.expression_function = value_30;
+        value_36.span = value_29;
+        (*value_35) = value_36;
+        value_24 = value_33;
+    }
+    int32_t index = value_24;
+    int32_t parameters = compiler_parse_condition_ParseSourceParameters(module, function_id, expressions, text, span, true, (int32_t)((uint32_t)depth + 1u));
+    int32_t* value_38 = &((source->types[index]).parameters);
+    (*value_38) = parameters;
+    return index;
+}
+
+static int32_t
 compiler_parse_condition_ParseSourceParameters(ZirModule* module, int32_t function_id, ZirFunction* expressions, String text, ZirSourceSpan span, bool unnamed, int32_t depth)
 {
     ZirAuthoredSource* source = AuthoredSourceEnsure(module);
@@ -3009,23 +3085,75 @@ compiler_parse_condition_ParseFunctionSignature(ZirModule* module, int32_t funct
         String value_80 = result;
         ZirSourceSpan value_81 = value_74;
         int32_t value_82 = 0;
-        int64_t value_83 = compiler_parse_condition_AuthoredAttributeStart(value_80);
-        if (value_83 < 0LL) {
-            value_75 = compiler_parse_condition_ParseSourceTypeCore(value_77, value_78, value_79, value_80, value_81, value_82);
+        int64_t value_83 = compiler_parse_condition_AuthoredTop(value_80, StringLiteral(","));
+        if (value_83 < 0LL || value_82 > 128) {
+            int32_t value_84 = 0;
+            {
+                ZirModule* value_86 = value_77;
+                int32_t value_87 = value_78;
+                ZirFunction* value_88 = value_79;
+                String value_89 = value_80;
+                ZirSourceSpan value_90 = value_81;
+                int32_t value_91 = value_82;
+                int64_t value_92 = compiler_parse_condition_AuthoredAttributeStart(value_89);
+                if (value_92 < 0LL) {
+                    value_84 = compiler_parse_condition_ParseSourceTypeCore(value_86, value_87, value_88, value_89, value_90, value_91);
+                    goto value_85;
+                }
+                int32_t value_93 = compiler_parse_condition_ParseSourceTypeCore(value_86, value_87, value_88, StringRangeAt(value_89, (int64_t)0LL, (int64_t)value_92), value_90, value_91);
+                int32_t value_94 = compiler_parse_condition_ParseSourceAttributes(value_86, value_87, value_88, StringRangeAt(value_89, (int64_t)value_92, (int64_t)value_89.length), value_90);
+                int32_t* value_95 = &((value_86->authored_source->types[value_93]).attributes);
+                (*value_95) = value_94;
+                value_84 = value_93;
+            value_85: ;
+            }
+            value_75 = value_84;
             goto value_76;
         }
-        int32_t value_84 = compiler_parse_condition_ParseSourceTypeCore(value_77, value_78, value_79, StringRangeAt(value_80, (int64_t)0LL, (int64_t)value_83), value_81, value_82);
-        int32_t value_85 = compiler_parse_condition_ParseSourceAttributes(value_77, value_78, value_79, StringRangeAt(value_80, (int64_t)value_83, (int64_t)value_80.length), value_81);
-        int32_t* value_86 = &((value_77->authored_source->types[value_84]).attributes);
-        (*value_86) = value_85;
-        value_75 = value_84;
+        ZirAuthoredSource* value_96 = AuthoredSourceEnsure(value_77);
+        ZirAuthoredTypeKind value_97 = (ZirAuthoredTypeKind)((ZirAuthoredTypeKind)(13));
+        String value_98 = StringLiteral("");
+        int32_t value_99 = 0;
+        {
+            ZirAuthoredSource* value_101 = value_96;
+            ZirAuthoredTypeKind value_102 = (ZirAuthoredTypeKind)(value_97);
+            String value_103 = value_98;
+            ZirSourceSpan value_104 = value_81;
+            int32_t value_105 = value_78;
+            ZirAuthoredType** value_106 = &(value_101->types);
+            void* value_107 = compiler_parse_condition_Grow((void*)(value_101->types), value_101->type_count, &(value_101->type_cap), sizeof(ZirAuthoredType));
+            (*value_106) = (ZirAuthoredType*)(value_107);
+            int32_t value_108 = value_101->type_count;
+            int32_t* value_109 = &(value_101->type_count);
+            (*value_109) = (int32_t)((uint32_t)((*value_109)) + 1u);
+            ZirAuthoredType* value_110 = &(value_101->types[value_108]);
+            ZirAuthoredType value_111 = {0};
+            value_111.kind = value_102;
+            uint8_t* value_112 = compiler_services_KeepName(value_103);
+            value_111.name = (const char *)(value_112);
+            value_111.child = -1;
+            value_111.next = -1;
+            value_111.expression = -1;
+            value_111.parameters = -1;
+            value_111.result = -1;
+            value_111.attributes = -1;
+            value_111.expression_function = value_105;
+            value_111.span = value_104;
+            (*value_110) = value_111;
+            value_99 = value_108;
+        }
+        int32_t value_113 = value_99;
+        int32_t value_114 = compiler_parse_condition_ParseSourceParameters(value_77, value_78, value_79, value_80, value_81, true, (int32_t)((uint32_t)value_82 + 1u));
+        int32_t* value_115 = &((value_96->types[value_113]).parameters);
+        (*value_115) = value_114;
+        value_75 = value_113;
     value_76: ;
     }
     int32_t result_type = value_75;
-    int32_t* value_87 = &((source->functions[((int32_t)((uint32_t)function_id - 1u))]).result_type);
-    (*value_87) = result_type;
-    int32_t* value_88 = &((source->functions[((int32_t)((uint32_t)function_id - 1u))]).signature_closed);
-    (*value_88) = 1;
+    int32_t* value_116 = &((source->functions[((int32_t)((uint32_t)function_id - 1u))]).result_type);
+    (*value_116) = result_type;
+    int32_t* value_117 = &((source->functions[((int32_t)((uint32_t)function_id - 1u))]).signature_closed);
+    (*value_117) = 1;
 }
 
 static int64_t

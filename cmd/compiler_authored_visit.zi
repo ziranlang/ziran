@@ -107,6 +107,37 @@ ContextualIntegerExpression :: (graph: *Graph, site: Site, index: s32, type: s32
     return Fail(graph, span, "integer literal has no checked value")
 }
 
+// A guarded choice keeps its symbolic identity while each available literal
+// alternative is checked against the required integer range. Unknown leaves
+// and target-dependent widths retain the original narrowing constraint.
+IntegerLiteralRange :: (graph: *Graph, term: s32, builtin: s32, guard: s32,
+    complete: *bool, span: IR.ZirSourceSpan) -> bool {
+    if guard == 0 { return true }
+    literal := graph.terms.nodes[term]
+    if literal.kind == .Choice {
+        boolean := *graph.environment.boolean
+        if literal.count != 2 || literal.identity < 0 || cast(s64)literal.identity >= boolean.decisions.count {
+            return Fail(graph, span, "invalid source integer choice")
+        }
+        yes := Decisions.All(boolean, guard, literal.identity)
+        no := Decisions.All(boolean, guard, Decisions.Not(boolean, literal.identity))
+        return IntegerLiteralRange(graph, graph.terms.edges[literal.first], builtin, yes, complete, span) &&
+            IntegerLiteralRange(graph, graph.terms.edges[literal.first + 1], builtin, no, complete, span)
+    }
+    if literal.kind != .Integer { complete.* = false; return true }
+    if literal.negative && literal.integer != 0 && !Signed(builtin) {
+        return Fail(graph, span, "source integer literal does not fit its required type")
+    }
+    width := IntegerWidth(builtin)
+    if width == 0 { complete.* = false; return true }
+    if width <= 64 {
+        maximum := ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
+        if Signed(builtin) { maximum = (maximum >> 1) + cast(u64)literal.negative }
+        if literal.integer > maximum { return Fail(graph, span, "source integer literal does not fit its required type") }
+    }
+    return Healthy(graph, span)
+}
+
 Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
     output.* = value
@@ -128,24 +159,10 @@ Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
             output.type = type
             return Healthy(graph, span)
         }
-        literal := graph.terms.nodes[value.term]
-        width := IntegerWidth(Builtin(graph, type))
-        // Unsigned targets reject a known negative value at every width,
-        // including u128 and target-dependent usize.
-        if literal.kind == .Integer && literal.negative && literal.integer != 0 && !Signed(Builtin(graph, type)) {
-            return Fail(graph, span, "source integer literal does not fit its required type")
-        }
-        if width == 0 || literal.kind != .Integer {
-            // A typed symbolic literal has no proven magnitude. Keep its
-            // narrowing obligation until the value/range checker discharges it.
-            if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
-        } else if width <= 64 {
-            maximum := ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
-            if Signed(Builtin(graph, type)) { maximum = (maximum >> 1) + cast(u64)literal.negative }
-            if literal.integer > maximum {
-                return Fail(graph, span, "source integer literal does not fit its required type")
-            }
-        }
+        complete := true
+        guard := Decisions.All(*graph.environment.boolean, site.guard, value.guard)
+        if !IntegerLiteralRange(graph, value.term, Builtin(graph, type), guard, *complete, span) { return false }
+        if !complete && !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
     } else if (Builtin(graph, value.type) == cast(s32)Types.Builtin.RealLiteral ||
         Builtin(graph, value.type) == cast(s32)Types.Builtin.IntegerLiteral) &&
         (Builtin(graph, type) == cast(s32)Types.Builtin.Float32 || Builtin(graph, type) == cast(s32)Types.Builtin.Float64) {

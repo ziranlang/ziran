@@ -38,7 +38,8 @@ PkgProjectTypeScript :: (directory: string, generated: string, sources: *Vec(str
 }
 
 PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directory: string,
-    cache: string, names: []string, values: []string, temporary: *string, requested: string) -> s32 {
+    cache: string, names: []string, values: []string, temporary: *string, requested: string,
+    native_context: bool = false) -> s32 {
     sources := PkgStrings(arguments.count)
     settings := PkgStrings(arguments.count)
     if sources.count != arguments.count || settings.count != arguments.count {
@@ -129,7 +130,8 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
     output := PkgJoin(stage, "/source")
     checker := PkgJoin(tool_directory, "/zi2zir")
     globals := PkgJoin(declarations, "/native.d.ts")
-    convert_count := 15 + setting_count + source_count + discovered_count + (ifx entry.count != 0 then 2 else 0)
+    convert_count := 15 + setting_count + source_count + discovered_count + (ifx entry.count != 0 then 2 else 0) +
+        (ifx native_context then 1 else 0)
     convert := PkgStrings(convert_count)
     if convert.count != convert_count { return PkgFail("cannot allocate converter arguments") }
     initial := string.[converter, "--out", output, "--check-tool", checker, "--native-globals", globals, "--api-tool", api,
@@ -137,6 +139,7 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
         ifx configured then configuration else root]
     at: s64 = 0
     for value: initial { convert[at] = value; at += 1 }
+    if native_context { convert[at] = "--native-context"; at += 1 }
     if entry.count != 0 {
         convert[at] = "--entry"; at += 1
         convert[at] = entry; at += 1
@@ -156,7 +159,7 @@ PkgPrepareTypeScript :: (arguments: []string, project_root: string, tool_directo
 }
 
 PkgRunCompiler :: (arguments: []string, project_root: string, tool_directory: string, cache: string,
-    names: []string, values: []string, converted: *string) -> s32 {
+    names: []string, values: []string, converted: *string, native_context: bool = false) -> s32 {
     if !PkgMkdirs(cache) { return PkgFailCode("ts2zi.output", "cannot create the compiler cache") }
     request := PkgTemporarySibling(PkgJoin(cache, "/typescript-request"), "")
     if request.count == 0 { return PkgFailCode("ts2zi.request", "cannot name a TypeScript conversion request") }
@@ -197,7 +200,7 @@ PkgRunCompiler :: (arguments: []string, project_root: string, tool_directory: st
     }
     if package_map_index >= 0 { run_values[package_map_index] = input_package_map }
     if (<<converted).count > 0 { unused RemoveTree(<<converted); <<converted = "" }
-    prepared := PkgPrepareTypeScript(arguments, project_root, tool_directory, cache, run_names[:base], run_values[:base], converted, listed.text)
+    prepared := PkgPrepareTypeScript(arguments, project_root, tool_directory, cache, run_names[:base], run_values[:base], converted, listed.text, native_context)
     if prepared != 0 { return prepared }
     if (<<converted).count == 0 { return PkgFailCode("ts2zi.request", "TypeScript conversion produced no converted sources") }
     count = base

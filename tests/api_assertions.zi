@@ -259,6 +259,105 @@ ApiTypeScriptProject :: (test: *NativeTest, root: string) -> bool {
         "a failed project API check retained obsolete TypeScript configuration")
 }
 
+ApiTypeScriptContexts :: (test: *NativeTest, root: string) -> bool {
+    if !FixtureIsolation(test, test.work) { return false }
+    output := CheckPath(root, "build/.ziran/types")
+    manifest := CheckPath(root, "ziran.toml")
+    entry := CheckPath(root, "src/desktop.ts")
+    web := CheckPath(root, "src/web.ts")
+    common := CheckPath(root, "src/common.ts")
+    package := string.["[package]\nname = \"ApiContexts\"\nentry = \"src/desktop.ts\"\nmodule_roots = [\"src\"]\n[toolchain]\ngit = ",
+        FixtureQuote(FixtureUri(test.repo)), "\nref = \"master\"\n"]
+    base := TextDetach(TextJoin(package[:], ""))
+    desktop := "[typescript.contexts.desktop]\ntarget = \"c\"\ntarget_os = \"linux\"\ntarget_cpu = \"x64\"\nsources = [\"src/desktop.ts\", \"src/types.ts\", \"src/runner.ts\"]\n"
+    complete := "[typescript.contexts.desktop]\ntarget = \"c\"\ntarget_os = \"linux\"\ntarget_cpu = \"x64\"\nsources = [\"src/desktop.ts\", \"src/local.ts\", \"src/types.ts\", \"src/runner.ts\"]\n"
+    browser := "[typescript.contexts.web]\ntarget = \"c\"\ntarget_os = \"web\"\ntarget_cpu = \"wasm32\"\ndefines = [\"CONTEXT_WEB\"]\nsources = [\"src/web.ts\"]\n"
+    native := #string ZI
+Pair :: struct { left: s32; right: s32 }
+Consume :: (value: Pair) -> s32 { return value.left + value.right }
+#if #defined(CONTEXT_WEB) {
+WebOnly :: (value: float64) -> float64 { return value }
+} else {
+DesktopOnly :: (value: s32) -> s32 {
+    result := Consume(Pair.{left = value,
+        right = 2})
+    // This remains inside the inactive procedure in the web context.
+    if result > 0 { return result }
+    return value
+}
+}
+Read :: () -> float64 { return 42 }
+ZI;
+    web_source := "import { WebOnly } from \"./platform.zi\";\nimport { Shared } from \"./common\";\nexport function StartWeb(): number { return WebOnly(Shared()); }\n"
+    configuration := "{\"compilerOptions\":{\"strict\":true,\"noEmit\":true,\"target\":\"ES2022\",\"module\":\"ESNext\",\"moduleResolution\":\"Bundler\",\"allowImportingTsExtensions\":true,\"allowArbitraryExtensions\":true},\"files\":[],\"references\":[{\"path\":\"./build/.ziran/types/tsconfig.ziran.json\"}]}\n"
+    aliases := string.["ziran"]; paths := string.[test.repo]
+    if !NativeWrite(test, manifest, CheckConcat(base, CheckConcat(desktop, browser))) ||
+        !NativeWrite(test, CheckPath(root, "tsconfig.json"), configuration) ||
+        !FixtureOverrides(test, root, aliases[:], paths[:]) ||
+        !NativeWrite(test, CheckPath(root, "src/platform.zi"), native) ||
+        !NativeWrite(test, entry, "import { DesktopOnly } from \"./platform.zi\";\nimport { Shared } from \"./common\";\nexport function StartDesktop(): number { DesktopOnly(s32(1)); return Shared(); }\n") ||
+        !NativeWrite(test, web, web_source) ||
+        !NativeWrite(test, common, "import { Read } from \"./platform.zi\";\nexport function Shared(): number { return Read(); }\n") ||
+        !NativeWrite(test, CheckPath(root, "src/runner.ts"), "export function main(): s32 { return 0n; }\n") ||
+        !NativeWrite(test, CheckPath(root, "src/local.ts"), "export function Detached(): number { return 7; }\n") ||
+        !NativeWrite(test, CheckPath(root, "src/types.ts"), "export interface Size { count: s32; }\n") { return false }
+    lock := string.["lock", "--offline"]; unused PackageCommand(test, root, lock[:])
+    args := string.["api", "--typescript", "--project", "--offline", "--current-toolchain", "--out", output, "src/desktop.ts"]
+    rejected := PackageCommand(test, root, args[:], false)
+    if test.failed || !NativeAssert(test, TextContains(rejected, "not checked by any declared context") &&
+        !PathExists(CheckPath(output, "manifest.json")) && !PathExists(CheckPath(output, "tsconfig.ziran.json")),
+        CheckConcat("context coverage accepted a disconnected implementation or advertised partial output:\n", rejected)) { return false }
+    if !NativeWrite(test, manifest, CheckConcat(base, CheckConcat(complete, browser))) { return false }
+    unused PackageCommand(test, root, args[:]); if test.failed { return false }
+    native_check := string.["check", "--project", "--offline", "--current-toolchain", "--target=c", "src/desktop.ts"]
+    unused PackageCommand(test, root, native_check[:]); if test.failed { return false }
+    native_run := string.["run", "--target=c", "--project", "--offline", "--current-toolchain", "--no-cache", "--root", "src", "src/runner.ts"]
+    unused PackageCommand(test, root, native_run[:]); if test.failed { return false }
+    document: JsonDocument; solution: JsonDocument
+    defer JsonReset(*document); defer JsonReset(*solution)
+    if !NativeAssert(test, JsonRead(*document, NativeRead(test, CheckPath(output, "manifest.json"))) &&
+        CheckInteger(*document, document.root, "schema_version") == 2 &&
+        JsonCount(*document, JsonMember(*document, document.root, "contexts")) == 2 &&
+        JsonRead(*solution, NativeRead(test, CheckPath(output, "tsconfig.ziran.json"))) &&
+        JsonCount(*solution, JsonMember(*solution, solution.root, "references")) == 2,
+        "context output did not publish a complete manifest and TypeScript solution") { return false }
+    names := string.["desktop", "web"]
+    for name: names {
+        directory := CheckPath(CheckPath(output, "contexts"), name)
+        projection := ApiImportFile(test, directory, common, "./platform.zi")
+        if !NativeAssert(test, projection != "", "shared source lost a context-specific native projection") { return false }
+        declaration := NativeRead(test, CheckPath(directory, projection))
+        present := ifx name == "desktop" then "function DesktopOnly" else "function WebOnly"
+        absent := ifx name == "desktop" then "function WebOnly" else "function DesktopOnly"
+        config := NativeRead(test, CheckPath(directory, "tsconfig.ziran.json"))
+        if !NativeAssert(test, TextContains(declaration, present) && !TextContains(declaration, absent) &&
+            TextContains(config, "\"composite\":true") && TextContains(config, common),
+            "context declarations merged incompatible native graphs or lost shared source configuration") { return false }
+    }
+    if !NativeWrite(test, web, CheckConcat(web_source, "export function Broken(): number { return false; }\n")) { return false }
+    unused PackageCommand(test, root, args[:], false)
+    if test.failed || !NativeAssert(test, !PathExists(CheckPath(output, "manifest.json")) &&
+        !PathExists(CheckPath(output, "tsconfig.ziran.json")), "a failed child context retained advertised bindings") { return false }
+    if !NativeWrite(test, web, web_source) { return false }
+    unused PackageCommand(test, root, args[:]); if test.failed { return false }
+    conflict := string.["api", "--typescript", "--project", "--offline", "--current-toolchain", "--target", "c", "--out", output]
+    unused PackageCommand(test, root, conflict[:], false)
+    if test.failed || !NativeAssert(test, !PathExists(CheckPath(output, "manifest.json")) &&
+        !PathExists(CheckPath(output, "tsconfig.ziran.json")), "conflicting CLI target retained advertised context bindings") { return false }
+    unused PackageCommand(test, root, args[:]); if test.failed { return false }
+    if !NativeWrite(test, CheckPath(root, "tsconfig.json"), "{\"compilerOptions\":{\"noCheck\":true},\"files\":[],\"references\":[{\"path\":\"./build/.ziran/types/tsconfig.ziran.json\"}]}\n") { return false }
+    rejected = PackageCommand(test, root, args[:], false)
+    if test.failed || !NativeAssert(test, TextContains(rejected, "noCheck") &&
+        !PathExists(CheckPath(output, "manifest.json")) && !PathExists(CheckPath(output, "tsconfig.ziran.json")),
+        "explicit native context ignored authored compilerOptions.noCheck or retained stale bindings") { return false }
+    if !NativeWrite(test, CheckPath(root, "tsconfig.json"), configuration) { return false }
+    unused PackageCommand(test, root, args[:]); if test.failed { return false }
+    if !NativeWrite(test, manifest, CheckConcat(base, "[typescript.contexts.bad]\ntarget = \"invalid\"\nsources = [\"src/desktop.ts\"]\n")) { return false }
+    unused PackageCommand(test, root, args[:], false)
+    return !test.failed && NativeAssert(test, !PathExists(CheckPath(output, "manifest.json")) &&
+        !PathExists(CheckPath(output, "tsconfig.ziran.json")), "invalid context configuration retained advertised bindings")
+}
+
 ApiTypeScript :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "typescript"); output := CheckPath(root, "build/.ziran/types")
     source := CheckPath(root, "main.tsx")
@@ -358,7 +457,8 @@ TSX
     if !NativeWrite(test, source, CheckConcat(authored, "\nexport function Invalid(): number { return false; }\n")) { return false }
     rejected := NativeInvoke(test, args[:])
     return NativeAssert(test, rejected.code != 0 && !PathExists(manifest_path), "failed source check left a valid-looking stale manifest") &&
-        ApiRequesterScope(test, CheckPath(root, "visibility")) && ApiTypeScriptProject(test, CheckPath(root, "project"))
+        ApiRequesterScope(test, CheckPath(root, "visibility")) && ApiTypeScriptProject(test, CheckPath(root, "project")) &&
+        ApiTypeScriptContexts(test, CheckPath(root, "contexts"))
 }
 
 ApiMetadata :: (test: *NativeTest) -> bool {

@@ -87,9 +87,9 @@ func browserConvert(this js.Value, args []js.Value) any {
 		if path, err := preludeDirectoryPath(); err == nil && path != "" {
 			defer os.RemoveAll(path)
 		}
-		globals, imports, sources, err = discoverNativeAPI(ctx, fs, request.Project, request.Root, sources, request.Output, request.Globals, nativeModules, host, preludeSeeds(preludeRoots, fs, nil))
+		globals, imports, sources, err = discoverNativeAPI(ctx, fs, request.Project, request.Root, sources, request.Output, request.Globals, nativeModules, host, preludeSeeds(preludeRoots, fs, nil), false)
 	} else {
-		globals, imports, sources, err = discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host, nil)
+		globals, imports, sources, err = discoverNativeAPI(ctx, filesystem, request.Project, request.Root, request.Sources, request.Output, request.Globals, nativeModules, host, nil, false)
 	}
 	if err != nil {
 		return map[string]any{"error": err.Error()}
@@ -97,7 +97,7 @@ func browserConvert(this js.Value, args []js.Value) any {
 	if globals == "" {
 		globals = request.Globals
 	}
-	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, preludeRoots, request.Entries...)
+	modules, err := convertModules(ctx, filesystem, request.Project, request.Root, sources, globals, imports, nativeModules, preludeRoots, false, request.Entries...)
 	if err != nil {
 		return map[string]any{"error": err.Error()}
 	}

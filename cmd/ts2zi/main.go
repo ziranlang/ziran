@@ -20,6 +20,7 @@ import (
 )
 
 type nativeOptions struct {
+	context     bool
 	modulePaths []string
 	defines     []string
 	packageMap  string
@@ -105,6 +106,7 @@ func cliMain() {
 		return nil
 	})
 	var native nativeOptions
+	flag.BoolVar(&native.context, "native-context", false, "check explicit native context roots without editor solution references")
 	flag.StringVar(&native.target, "native-target", "", "Ziran output target")
 	flag.StringVar(&native.targetOS, "target-os", "", "Ziran target operating system")
 	flag.StringVar(&native.targetCPU, "target-cpu", "", "Ziran target CPU")
@@ -118,7 +120,7 @@ func cliMain() {
 		return nil
 	})
 	flag.Parse()
-	if (!*fix && (*write || *editRoot != "" || *out == "")) || (*fix && *out != "") || (*project != "" && *root != "") || (*root != "" && flag.NArg() == 0) || (*root == "" && *project == "" && flag.NArg() != 0) {
+	if (native.context && (*fix || flag.NArg() == 0)) || (!*fix && (*write || *editRoot != "" || *out == "")) || (*fix && *out != "") || (*project != "" && *root != "") || (*root != "" && flag.NArg() == 0) || (*root == "" && *project == "" && flag.NArg() != 0) {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -226,7 +228,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 				}
 			}
 		}
-		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, host, seeded)
+		projected, imports, sources, err = discoverNativeAPI(ctx, fs, project, root, sources, directory, globals, nativeModules, host, seeded, native.context)
 		if err != nil {
 			return err
 		}
@@ -247,7 +249,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	if fixes.enabled {
 		return fixProject(ctx, fs, project, root, sources, globals, imports, nativeModules, fixes)
 	}
-	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules, preludeRoots, native.entry)
+	modules, err := convertModules(ctx, fs, project, root, sources, globals, imports, nativeModules, preludeRoots, native.context, native.entry)
 	if err != nil {
 		return err
 	}
@@ -314,7 +316,7 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 	return checkModules(ctx, checker, stage, output, modules, native)
 }
 
-func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, preludeRoots []tspath.RootedFilePath, entries ...string) ([]moduleOutput, error) {
+func convertModules(ctx context.Context, fs vfs.FS, project, root string, sources []string, globals string, imports nativeImportTable, nativeModules map[string]string, preludeRoots []tspath.RootedFilePath, nativeContext bool, entries ...string) ([]moduleOutput, error) {
 	if preludeRoots == nil && globals != "" {
 		base, err := preludeBase(project, root)
 		if err != nil {
@@ -335,7 +337,7 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 			}
 		}
 	}
-	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports, preludeRoots)
+	program, rewrites, err := openProject(ctx, fs, project, root, sources, globals, imports, preludeRoots, nativeContext)
 	if err != nil {
 		return nil, err
 	}

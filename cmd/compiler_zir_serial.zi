@@ -2842,7 +2842,11 @@ describe_authored_statement_fields :: (input: *void, output: *Field) -> usize {
     output[16] = serial_field(input, cast(*void)*record.local_function, size_of(type_of(record.local_function)), .Integer)
     output[17] = serial_field(input, cast(*void)*record.expects_value, size_of(type_of(record.expects_value)), .Integer)
     output[18] = serial_field(input, cast(*void)*record.expects_lhs, size_of(type_of(record.expects_lhs)), .Integer)
-    return 19
+    output[19] = serial_field(input, cast(*void)*record.control_target_valid, size_of(type_of(record.control_target_valid)), .Integer)
+    output[20] = serial_field(input, cast(*void)*record.body_form, size_of(type_of(record.body_form)), .Integer)
+    output[21] = serial_field(input, cast(*void)*record.body_begin, size_of(type_of(record.body_begin)), .Integer)
+    output[22] = serial_field(input, cast(*void)*record.body_end, size_of(type_of(record.body_end)), .Integer)
+    return 23
 }
 
 describe_authored_type_fields :: (input: *void, output: *Field) -> usize {

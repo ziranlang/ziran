@@ -11,6 +11,12 @@
 typedef struct AuthoredVariableParts AuthoredVariableParts;
 #endif
 #endif
+#ifdef ZIRAN_COMPILER_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AuthoredControlBody
+#define ZIRAN_TYPE_FORWARD_AuthoredControlBody
+typedef struct AuthoredControlBody AuthoredControlBody;
+#endif
+#endif
 #include "compiler_ir.h"
 #include "compiler_parse_types.h"
 #include "compiler_source.h"
@@ -19,6 +25,7 @@ typedef struct AuthoredVariableParts AuthoredVariableParts;
 #include "compiler_services.h"
 #include "compiler_scan.h"
 #include "compiler_declaration.h"
+#include "compiler_statement.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +37,17 @@ struct AuthoredVariableParts {
     String type;
     String value;
     bool has_value;
+};
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_CONDITION_H_PRIVATE
+
+struct AuthoredControlBody {
+    bool valid;
+    int64_t header_end;
+    int64_t body_begin;
+    int64_t body_end;
+    int64_t end;
+    int32_t form;
 };
 #endif
 ZirAuthoredSource* AuthoredSourceEnsure(ZirModule* module);

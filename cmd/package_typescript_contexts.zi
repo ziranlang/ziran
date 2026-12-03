@@ -1,0 +1,266 @@
+// A project may check several explicit native configurations. Each keeps its
+// own checked declarations; declarations from different graphs never merge.
+#import "package_common"
+#import "package_manifest"
+#import "package_lock"
+#import "package_typescript"
+#import "file_linux"
+#import "file_tree_linux"
+#import "json_document"
+#import "text_tools"
+#import "vec"
+Paths :: #import "path"
+
+#scope_file
+ContextFailure :: (message: string) -> s32 { return PkgFailCode("ts2zi.context", message) }
+
+ContextCovered :: (sources: *Vec(string), source: string) -> bool {
+    for index: 0..sources.count - 1 { if (<<sources)[index] == source { return true } }
+    return false
+}
+
+ContextCollect :: (directory: string, sources: *Vec(string)) -> bool {
+    content := PkgRead(PkgJoin(directory, "/manifest.json"))
+    document: JsonDocument
+    if !content.valid || !JsonRead(*document, content.text) { return false }
+    defer JsonReset(*document)
+    version, valid := JsonInteger(*document, JsonMember(*document, document.root, "schema_version"))
+    rows := JsonMember(*document, document.root, "resolutions")
+    if !valid || version != 1 || JsonKindOf(*document, rows) != .Array { return false }
+    row := JsonFirst(*document, rows)
+    while row >= 0 {
+        path := JsonString(*document, JsonMember(*document, row, "source"))
+        source := PkgCanonical(TextView(path))
+        if source.count == 0 { return false }
+        if !ContextCovered(sources, source) && !VecPush(<<sources, PkgJoin(source, "")) { return false }
+        row = JsonNext(*document, row)
+    }
+    // Native entry roots are recorded by their actual checked projections.
+    rows = JsonMember(*document, document.root, "declarations")
+    if JsonKindOf(*document, rows) != .Array { return false }
+    row = JsonFirst(*document, rows)
+    while row >= 0 {
+        path := JsonString(*document, JsonMember(*document, row, "source"))
+        if PkgEndsWith(TextView(path), ".zi") {
+            source := PkgCanonical(TextView(path))
+            if source.count > 0 && !ContextCovered(sources, source) && !VecPush(<<sources, source) { return false }
+        }
+        row = JsonNext(*document, row)
+    }
+    return true
+}
+
+ContextRun :: (arguments: []string, root: string, tools: string, names: []string, values: []string) -> s32 {
+    converted := ""
+    defer { if converted.count != 0 { unused RemoveTree(converted) } }
+    result := PkgPrepareTypeScript(arguments, root, tools, PkgCacheRoot(), names, values, *converted, "", true)
+    if result != 0 { return result }
+    child := PkgStrings(cast(s64)arguments.count + 2)
+    if child.count != arguments.count + 2 { return ContextFailure("cannot allocate check context arguments") }
+    argument_count: s64 = 0
+    for argument: arguments { child[argument_count] = argument; argument_count += 1 }
+    if converted.count > 0 {
+        child[argument_count] = "--module-path"; child[argument_count + 1] = PkgJoin(converted, "/source"); argument_count += 2
+    }
+    return PkgRunCompiler(child[:argument_count], root, tools, PkgCacheRoot(), names, values, *converted, true)
+}
+
+ContextArguments :: (arguments: []string, forwarded: []string, requested: *Vec(string), output: *string) -> s64 {
+    count: s64 = 0
+    at: s64 = 0
+    while at < arguments.count {
+        part := arguments[at]; at += 1
+        if part == "--out" {
+            if at >= arguments.count || (<<output).count != 0 { return -1 }
+            <<output = arguments[at]; at += 1
+        } else if part == "--root" || part == "--module-path" {
+            if at >= arguments.count { return -1 }
+            forwarded[count] = part; forwarded[count + 1] = arguments[at]; count += 2; at += 1
+        } else if part == "--typescript" || part == "--diagnostics=json" || part == "--diagnostics=text" {
+            forwarded[count] = part; count += 1
+        } else if PkgTypeScriptSource(part) || PkgEndsWith(part, ".zi") {
+            if !VecPush(<<requested, PkgCanonical(part)) { return -1 }
+        } else { return -1 }
+    }
+    return count
+}
+
+ContextSource :: (manifest: *PkgManifest, root: string, source: string) -> string {
+    path := PkgCanonical(PkgJoin3(root, "/", source))
+    if path.count == 0 || !Paths.WithinDirectory(path, root) || !IsFile(path) ||
+        !(PkgTypeScriptSource(path) || PkgEndsWith(path, ".zi")) { return "" }
+    for folder: manifest.roots[:manifest.root_count] {
+        directory := PkgCanonical(PkgJoin3(root, "/", folder))
+        if directory.count > 0 && Paths.WithinDirectory(path, directory) { return path }
+    }
+    return ""
+}
+
+ContextWrite :: (document: *JsonDocument, node: s32, path: string) -> bool {
+    text := TextDetach(JsonWrite(document, node, JsonCompactStyle()))
+    return text.count > 0 && PkgWriteAtomic(path, PkgJoin(text, "\n"))
+}
+
+ContextComposite :: (directory: string) -> bool {
+    path := PkgJoin(directory, "/tsconfig.ziran.json")
+    content := PkgRead(path)
+    document: JsonDocument
+    if !content.valid || !JsonRead(*document, content.text) { return false }
+    defer JsonReset(*document)
+    options := JsonMember(*document, document.root, "compilerOptions")
+    if JsonKindOf(*document, options) != .Object { return false }
+    return JsonSet(*document, options, "composite", JsonNewBool(*document, true)) &&
+        ContextWrite(*document, document.root, path)
+}
+
+ContextConfiguration :: (document: *JsonDocument, context: *PkgTypeScriptContext, rows: s32, references: s32) {
+    row := JsonNewObject(document)
+    base := PkgJoin3("contexts/", context.name, "/")
+    unused JsonSet(document, row, "name", JsonNewString(document, context.name))
+    unused JsonSet(document, row, "manifest", JsonNewString(document, PkgJoin(base, "manifest.json")))
+    unused JsonSet(document, row, "config", JsonNewString(document, PkgJoin(base, "tsconfig.ziran.json")))
+    unused JsonSet(document, row, "target", JsonNewString(document, context.target))
+    unused JsonSet(document, row, "target_os", JsonNewString(document, context.target_os))
+    unused JsonSet(document, row, "target_cpu", JsonNewString(document, context.target_cpu))
+    defines := JsonNewArray(document)
+    for define: context.defines { unused JsonAppend(document, defines, JsonNewString(document, define)) }
+    unused JsonSet(document, row, "defines", defines)
+    unused JsonAppend(document, rows, row)
+    reference := JsonNewObject(document)
+    unused JsonSet(document, reference, "path", JsonNewString(document, PkgJoin3("./", base, "tsconfig.ziran.json")))
+    unused JsonAppend(document, references, reference)
+}
+
+ContextCheck :: (context: *PkgTypeScriptContext, root: string, manifest: *PkgManifest,
+    tools: string, binary: string, forwarded: []string, stage: string,
+    names: []string, values: []string, covered: *Vec(string)) -> bool {
+    arguments := PkgStrings(cast(s64)(forwarded.count + context.sources.count + context.defines.count * 2) + 14)
+    if arguments.count == 0 { unused ContextFailure("cannot allocate context arguments"); return false }
+    count: s64 = 0
+    arguments[count] = binary; count += 1
+    for part: forwarded { arguments[count] = part; count += 1 }
+    has_root := false
+    for part: forwarded { if part == "--root" { has_root = true } }
+    if !has_root {
+        arguments[count] = "--root"; arguments[count + 1] = PkgJoin3(root, "/", manifest.roots[0]); count += 2
+    }
+    directory := PkgJoin3(stage, "/", context.name)
+    arguments[count] = "--out"; arguments[count + 1] = directory; count += 2
+    arguments[count] = "--typescript-project-root"; arguments[count + 1] = root; count += 2
+    arguments[count] = "--target"; arguments[count + 1] = context.target; count += 2
+    if context.target_os.count > 0 {
+        arguments[count] = "--target-os"; arguments[count + 1] = context.target_os; count += 2
+    }
+    if context.target_cpu.count > 0 {
+        arguments[count] = "--target-cpu"; arguments[count + 1] = context.target_cpu; count += 2
+    }
+    for define: context.defines {
+        if !PkgIdentifier(define) { unused ContextFailure(PkgJoin("invalid context define: ", define)); return false }
+        arguments[count] = "--define"; arguments[count + 1] = define; count += 2
+    }
+    for source: context.sources {
+        path := ContextSource(manifest, root, source)
+        if path.count == 0 { unused ContextFailure(PkgJoin("context source is not an implementation inside a module root: ", source)); return false }
+        arguments[count] = path; count += 1
+    }
+    if ContextRun(arguments[:count], root, tools, names, values) != 0 { return false }
+    checked: Vec(string)
+    defer VecFree(checked)
+    if !ContextCollect(directory, *checked) || !ContextComposite(directory) {
+        unused ContextFailure("invalid checked context manifest or checker configuration"); return false
+    }
+    for source: context.sources {
+        path := ContextSource(manifest, root, source)
+        if !ContextCovered(*checked, path) {
+            unused ContextFailure(PkgJoin("declared source is absent from the checked context manifest: ", path))
+            return false
+        }
+    }
+    for source: checked {
+        if !ContextCovered(covered, source) && !VecPush(<<covered, source) { return false }
+    }
+    return true
+}
+
+#scope_export
+// Called after help handling, before package parsing/resolution can fail.
+// A failed refresh must not advertise declarations from an older manifest.
+PkgInvalidateTypeScriptOutputs :: (arguments: []string) -> bool {
+    if arguments.count == 0 || arguments[0] != "api" { return true }
+    typescript := false
+    for part: arguments {
+        if part == "--" { break }
+        if part == "--typescript" { typescript = true }
+    }
+    if !typescript { return true }
+    for at: 1..cast(s64)arguments.count - 2 {
+        if arguments[at] == "--" { break }
+        if arguments[at] != "--out" { continue }
+        directory := arguments[at + 1]
+        files := string.["/manifest.json", "/tsconfig.ziran.json"]
+        for file: files {
+            path := PkgJoin(directory, file)
+            if PathExists(path) && !RemoveFile(path) {
+                unused ContextFailure(PkgJoin("cannot invalidate TypeScript declarations: ", path))
+                return false
+            }
+        }
+    }
+    return true
+}
+
+PkgRunTypeScriptContexts :: (arguments: []string, root: string, manifest: *PkgManifest,
+    inventory: []string, tools: string, names: []string, values: []string) -> s32 {
+    binary := PkgJoin(tools, "/zi-api")
+    // Invalidate the advertised result even when later arguments conflict.
+    for at: 0..cast(s64)arguments.count - 2 {
+        if arguments[at] != "--out" { continue }
+        invalidate := string.[binary, "--invalidate-typescript", arguments[at + 1]]
+        status := PkgRun(invalidate[:], "", names, values)
+        if status != 0 { return status }
+    }
+    forwarded := PkgStrings(cast(s64)arguments.count)
+    requested: Vec(string)
+    defer VecFree(requested)
+    output := ""
+    count := ContextArguments(arguments, forwarded, *requested, *output)
+    if count < 0 || output.count == 0 {
+        return ContextFailure("context API accepts --out, diagnostics, source files and module paths; target and defines belong in each declared context")
+    }
+    if !PkgMkdirs(output) { return ContextFailure("cannot create TypeScript context output") }
+    output = PkgCanonical(output)
+    stage := PkgTemporarySibling(PkgJoin(output, "/contexts"), "")
+    if stage.count == 0 || !CreatePrivateDirectory(stage) { return ContextFailure("cannot stage TypeScript contexts") }
+    defer { unused RemoveTree(stage) }
+    document: JsonDocument
+    defer JsonReset(*document)
+    result := JsonNewObject(*document)
+    unused JsonSet(*document, result, "schema_version", JsonNewInteger(*document, 2))
+    contexts := JsonNewArray(*document)
+    unused JsonSet(*document, result, "contexts", contexts)
+    solution := JsonNewObject(*document)
+    unused JsonSet(*document, solution, "files", JsonNewArray(*document))
+    references := JsonNewArray(*document)
+    unused JsonSet(*document, solution, "references", references)
+    covered: Vec(string)
+    defer VecFree(covered)
+    // Each check below owns its conversion stage and compiler context.
+    for context: manifest.typescript_contexts {
+        if !ContextCheck(*context, root, manifest, tools, binary, forwarded[:count], stage, names, values, *covered) { return 1 }
+        ContextConfiguration(*document, *context, contexts, references)
+    }
+    for source: inventory {
+        if !ContextCovered(*covered, source) { return ContextFailure(PkgJoin("TypeScript source is not checked by any declared context: ", source)) }
+    }
+    for source: requested {
+        if source.count == 0 || !ContextCovered(*covered, source) { return ContextFailure(PkgJoin("requested source is not checked by any declared context: ", source)) }
+    }
+    target := PkgJoin(output, "/contexts")
+    if !RemoveTree(target) || !RenamePath(stage, target) { return ContextFailure("cannot publish checked context declarations") }
+    if !ContextWrite(*document, solution, PkgJoin(output, "/tsconfig.ziran.json")) ||
+        !ContextWrite(*document, result, PkgJoin(output, "/manifest.json")) {
+        unused RemoveFile(PkgJoin(output, "/tsconfig.ziran.json"))
+        return ContextFailure("cannot publish checked context index")
+    }
+    return 0
+}

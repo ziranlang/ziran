@@ -40,6 +40,7 @@ type nativeProjection struct {
 }
 
 type nativeProjectionSession struct {
+	context bool
 	fs      vfs.FS
 	host    nativeDiscoveryHost
 	config  string
@@ -114,9 +115,9 @@ func nativeSource(path string) bool {
 	return false
 }
 
-func discoverNativeAPI(ctx context.Context, fs vfs.FS, config, root string, sources []string, output, globals string, modules map[string]string, host nativeDiscoveryHost, seeded map[discoveredImport]tspath.RootedFilePath) (string, nativeImportTable, []string, error) {
+func discoverNativeAPI(ctx context.Context, fs vfs.FS, config, root string, sources []string, output, globals string, modules map[string]string, host nativeDiscoveryHost, seeded map[discoveredImport]tspath.RootedFilePath, nativeContext bool) (string, nativeImportTable, []string, error) {
 	session := &nativeProjectionSession{
-		fs: fs, host: host, config: config, globals: globals, output: output, seeded: seeded,
+		fs: fs, host: host, config: config, globals: globals, output: output, seeded: seeded, context: nativeContext,
 		active: make(map[string]bool), modules: make(map[string]moduleOutput),
 	}
 	return session.discover(ctx, root, sources, modules)
@@ -124,7 +125,7 @@ func discoverNativeAPI(ctx context.Context, fs vfs.FS, config, root string, sour
 
 func (session *nativeProjectionSession) discover(ctx context.Context, root string, sources []string, modules map[string]string) (string, nativeImportTable, []string, error) {
 	fs := bundled.WrapFS(session.fs)
-	parsed, err := projectConfig(fs, session.config, root, sources)
+	parsed, err := projectConfig(fs, session.config, root, sources, session.context)
 	if err != nil {
 		return "", nil, nil, err
 	}
@@ -316,7 +317,7 @@ func (session *nativeProjectionSession) convertStorageDependency(ctx context.Con
 	if globals == "" {
 		globals = session.globals
 	}
-	modules, err := convertModules(ctx, session.fs, session.config, root, sources, globals, imports, nativeModules, []tspath.RootedFilePath{})
+	modules, err := convertModules(ctx, session.fs, session.config, root, sources, globals, imports, nativeModules, []tspath.RootedFilePath{}, session.context)
 	if err != nil {
 		return err
 	}

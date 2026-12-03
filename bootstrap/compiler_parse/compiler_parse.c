@@ -96,6 +96,16 @@ int32_t zir_foreign_compiler_parse__ExprFclose(void* file) __asm__("_fclose");
 int32_t zir_foreign_compiler_parse__ExprFclose(void* file) __asm__("fclose");
 #endif
 #ifdef __APPLE__
+void* zir_foreign_compiler_parse__AuthoredHeaderAllocate(size_t size) __asm__("_AllocateOrExit");
+#else
+void* zir_foreign_compiler_parse__AuthoredHeaderAllocate(size_t size) __asm__("AllocateOrExit");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse__AuthoredHeaderFree(void* pointer) __asm__("_CompilerFree");
+#else
+void zir_foreign_compiler_parse__AuthoredHeaderFree(void* pointer) __asm__("CompilerFree");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_parse__ParseLiteralSource(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span) __asm__("_AuthoredSourceParseLiteral");
 #else
 int32_t zir_foreign_compiler_parse__ParseLiteralSource(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span) __asm__("AuthoredSourceParseLiteral");
@@ -130,6 +140,7 @@ static int64_t compiler_parse_SplitParameterText(String text, Slice output) ZIRA
 static bool compiler_parse_CallNameShadowed(ZirFunction* fn, int32_t stmt_index, String name) ZIRAN_MAYBE_UNUSED;
 static bool compiler_parse_QualifiedFieldDefault(String value, String helper, String target, int64_t dot, Slice output) ZIRAN_MAYBE_UNUSED;
 static PreparedDefault compiler_parse_PrepareDefault(ZirModule* module, ZirSourceSpan span, ZirFunction* function, ZirModule* owner, String target, int32_t index, String value, Slice output) ZIRAN_MAYBE_UNUSED;
+static String compiler_parse_AuthoredLoopHeader(String source) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_ParseAuthoredCaseValues(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, int32_t index) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_ParseExpressionMode(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth, bool plain_source, bool authored_condition, bool symbolic_source, bool parameter_default) ZIRAN_MAYBE_UNUSED;
 static String compiler_parse_Token(Parser* p) ZIRAN_MAYBE_UNUSED;
@@ -1911,148 +1922,195 @@ compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_
     }
     if (kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(12))) {
         LoopControl control = compiler_statement_ControlTarget(text, kind == ((ZirStmtKind)(12)), 128LL);
+        int32_t* value_22 = &(syntax->control_target_valid);
+        int32_t value_23 = 0;
         if (control.valid) {
-            const char ** value_22 = &(syntax->loop_value);
-            uint8_t* value_23 = compiler_services_KeepSourceName(text, control.name);
-            (*value_22) = (const char *)(value_23);
+            value_23 = 1;
+        }
+        (*value_22) = value_23;
+        if (control.valid) {
+            const char ** value_24 = &(syntax->loop_value);
+            uint8_t* value_25 = compiler_services_KeepSourceName(text, control.name);
+            (*value_24) = (const char *)(value_25);
         }
         return;
     }
     if (kind == ((ZirStmtKind)(8))) {
-        LoopHeader loop = compiler_statement_ForHeader(text, 128LL, 4096LL);
-        int32_t* value_24 = &(syntax->loop_kind);
-        (*value_24) = (int32_t)(((LoopKind)(loop.kind)));
-        const char ** value_25 = &(syntax->loop_value);
-        uint8_t* value_26 = compiler_services_KeepSourceName(text, loop.value_name);
-        (*value_25) = (const char *)(value_26);
-        const char ** value_27 = &(syntax->loop_index);
-        uint8_t* value_28 = compiler_services_KeepSourceName(text, loop.index_name);
+        String header = compiler_parse_AuthoredLoopHeader(text);
+        LoopHeader loop = compiler_statement_ForHeader(header, 128LL, 4096LL);
+        int32_t* value_26 = &(syntax->loop_kind);
+        (*value_26) = (int32_t)(((LoopKind)(loop.kind)));
+        const char ** value_27 = &(syntax->loop_value);
+        uint8_t* value_28 = compiler_services_KeepSourceName(header, loop.value_name);
         (*value_27) = (const char *)(value_28);
-        int32_t* value_29 = &(syntax->loop_reverse);
-        int32_t value_30 = 0;
-        if (loop.reverse) {
-            value_30 = 1;
-        }
-        (*value_29) = value_30;
-        int32_t* value_31 = &(syntax->loop_pointer);
+        const char ** value_29 = &(syntax->loop_index);
+        uint8_t* value_30 = compiler_services_KeepSourceName(header, loop.index_name);
+        (*value_29) = (const char *)(value_30);
+        int32_t* value_31 = &(syntax->loop_reverse);
         int32_t value_32 = 0;
-        if (loop.pointer) {
+        if (loop.reverse) {
             value_32 = 1;
         }
         (*value_31) = value_32;
+        int32_t* value_33 = &(syntax->loop_pointer);
+        int32_t value_34 = 0;
+        if (loop.pointer) {
+            value_34 = 1;
+        }
+        (*value_33) = value_34;
         if (((LoopKind)(loop.kind)) == ((LoopKind)(1))) {
-            int32_t* value_33 = &(syntax->loop_first);
-            int32_t value_34 = compiler_parse_ParseExpressionMode(fn, module, loop.first, statement->span, StringLiteral(""), index, -1, true, false, true, false);
-            (*value_33) = value_34;
-            int32_t* value_35 = &(syntax->loop_last);
-            int32_t value_36 = compiler_parse_ParseExpressionMode(fn, module, loop.last, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+            int32_t* value_35 = &(syntax->loop_first);
+            int32_t value_36 = compiler_parse_ParseExpressionMode(fn, module, loop.first, statement->span, StringLiteral(""), index, -1, true, false, true, false);
             (*value_35) = value_36;
-        } else if (((LoopKind)(loop.kind)) == ((LoopKind)(2))) {
-            int32_t* value_37 = &(syntax->loop_collection);
-            int32_t value_38 = compiler_parse_ParseExpressionMode(fn, module, loop.collection, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+            int32_t* value_37 = &(syntax->loop_last);
+            int32_t value_38 = compiler_parse_ParseExpressionMode(fn, module, loop.last, statement->span, StringLiteral(""), index, -1, true, false, true, false);
             (*value_37) = value_38;
+        } else if (((LoopKind)(loop.kind)) == ((LoopKind)(2))) {
+            int32_t* value_39 = &(syntax->loop_collection);
+            int32_t value_40 = compiler_parse_ParseExpressionMode(fn, module, loop.collection, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+            (*value_39) = value_40;
         }
         return;
     }
     if (kind == ((ZirStmtKind)(13))) {
-        String value_39 = StringRangeAt(text, (int64_t)5LL, (int64_t)text.length);
-        String value_40 = StringView(NULL, 0);
+        String value_41 = StringRangeAt(text, (int64_t)5LL, (int64_t)text.length);
+        String value_42 = StringView(NULL, 0);
         {
-            String value_42 = value_39;
-            SourceRange value_43 = compiler_text_TrimRange(value_42);
-            value_40 = StringRangeAt(value_42, (int64_t)value_43.begin, (int64_t)value_43.end);
+            String value_44 = value_41;
+            SourceRange value_45 = compiler_text_TrimRange(value_44);
+            value_42 = StringRangeAt(value_44, (int64_t)value_45.begin, (int64_t)value_45.end);
         }
-        text = value_40;
+        text = value_42;
         if (StringEqual(text, StringLiteral("{"))) {
-            ZirStmtKind* value_44 = &(statement->cleanup_kind);
-            (*value_44) = (ZirStmtKind)(0);
+            ZirStmtKind* value_46 = &(statement->cleanup_kind);
+            (*value_46) = (ZirStmtKind)(0);
             return;
         }
-        StatementKind value_45 = (StatementKind)(compiler_source_ClassifyStatement(text));
-        kind = (ZirStmtKind)((int32_t)(value_45));
-        ZirStmtKind* value_46 = &(statement->cleanup_kind);
-        (*value_46) = kind;
+        StatementKind value_47 = (StatementKind)(compiler_source_ClassifyStatement(text));
+        kind = (ZirStmtKind)((int32_t)(value_47));
+        ZirStmtKind* value_48 = &(statement->cleanup_kind);
+        (*value_48) = kind;
     }
     StatementExpression parts = compiler_expression_StatementParts(text, (StatementKind)((int32_t)(kind)));
-    int32_t* value_47 = &(statement->is_else);
-    int32_t value_48 = 0;
+    int32_t* value_49 = &(statement->is_else);
+    int32_t value_50 = 0;
     if (parts.is_else) {
-        value_48 = 1;
+        value_50 = 1;
     }
-    (*value_47) = value_48;
+    (*value_49) = value_50;
     if (kind == ((ZirStmtKind)(7))) {
-        NamedWhile loop = compiler_statement_WhileHeader(text, 128LL, 4096LL);
+        String header = compiler_parse_AuthoredLoopHeader(text);
+        NamedWhile loop = compiler_statement_WhileHeader(header, 128LL, 4096LL);
         if (loop.valid) {
-            const char ** value_49 = &(syntax->loop_value);
-            uint8_t* value_50 = compiler_services_KeepSourceName(text, loop.name);
-            (*value_49) = (const char *)(value_50);
-            String* value_51 = &(parts.value);
-            (*value_51) = loop.condition;
-            bool* value_52 = &(parts.has_value);
-            (*value_52) = true;
+            const char ** value_51 = &(syntax->loop_value);
+            uint8_t* value_52 = compiler_services_KeepSourceName(header, loop.name);
+            (*value_51) = (const char *)(value_52);
+            String* value_53 = &(parts.value);
+            (*value_53) = loop.condition;
+            bool* value_54 = &(parts.has_value);
+            (*value_54) = true;
         }
     }
     if (parts.has_declaration) {
-        ZirStmtNames* value_53 = &(statement->names);
-        ZirStmtNames value_54 = {0};
-        uint8_t* value_55 = compiler_services_KeepSourceName(text, parts.name);
-        value_54.name = (const char *)(value_55);
-        (*value_53) = value_54;
-        const char ** value_56 = &(statement->type);
-        uint8_t* value_57 = compiler_services_KeepSourceName(text, parts.type);
-        (*value_56) = (const char *)(value_57);
+        ZirStmtNames* value_55 = &(statement->names);
+        ZirStmtNames value_56 = {0};
+        uint8_t* value_57 = compiler_services_KeepSourceName(text, parts.name);
+        value_56.name = (const char *)(value_57);
+        (*value_55) = value_56;
+        const char ** value_58 = &(statement->type);
+        uint8_t* value_59 = compiler_services_KeepSourceName(text, parts.type);
+        (*value_58) = (const char *)(value_59);
         String operand = compiler_type_TypeOfOperand(parts.type);
         if ((int64_t)(operand).length > 0LL) {
-            int32_t* value_58 = &(statement->declared_type_root);
-            int32_t value_59 = compiler_parse_ParseExpressionMode(fn, module, operand, statement->span, StringLiteral(""), index, -1, true, false, true, false);
-            (*value_58) = value_59;
+            int32_t* value_60 = &(statement->declared_type_root);
+            int32_t value_61 = compiler_parse_ParseExpressionMode(fn, module, operand, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+            (*value_60) = value_61;
         }
     }
     if ((int64_t)(parts.assignment).length > 0LL) {
-        int32_t* value_60 = &(syntax->expects_lhs);
-        (*value_60) = 1;
-        Slice value_61 = {statement->assignment_op, 4};
-        compiler_ir_CopyText(value_61, parts.assignment);
-        int32_t* value_62 = &(statement->lhs_root);
-        int32_t value_63 = compiler_parse_ParseExpressionMode(fn, module, parts.lhs, statement->span, StringLiteral(""), index, -1, true, false, true, false);
-        (*value_62) = value_63;
+        int32_t* value_62 = &(syntax->expects_lhs);
+        (*value_62) = 1;
+        Slice value_63 = {statement->assignment_op, 4};
+        compiler_ir_CopyText(value_63, parts.assignment);
+        int32_t* value_64 = &(statement->lhs_root);
+        int32_t value_65 = compiler_parse_ParseExpressionMode(fn, module, parts.lhs, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+        (*value_64) = value_65;
     }
     if (parts.has_value) {
-        int32_t* value_64 = &(syntax->expects_value);
-        String value_65 = parts.value;
-        String value_66 = StringView(NULL, 0);
+        int32_t* value_66 = &(syntax->expects_value);
+        String value_67 = parts.value;
+        String value_68 = StringView(NULL, 0);
         {
-            String value_68 = value_65;
-            SourceRange value_69 = compiler_text_TrimRange(value_68);
-            value_66 = StringRangeAt(value_68, (int64_t)value_69.begin, (int64_t)value_69.end);
+            String value_70 = value_67;
+            SourceRange value_71 = compiler_text_TrimRange(value_70);
+            value_68 = StringRangeAt(value_70, (int64_t)value_71.begin, (int64_t)value_71.end);
         }
-        bool value_70 = !StringEqual(value_66, StringLiteral(""));
-        if (value_70) {
-            String value_71 = parts.value;
-            String value_72 = StringView(NULL, 0);
+        bool value_72 = !StringEqual(value_68, StringLiteral(""));
+        if (value_72) {
+            String value_73 = parts.value;
+            String value_74 = StringView(NULL, 0);
             {
-                String value_74 = value_71;
-                SourceRange value_75 = compiler_text_TrimRange(value_74);
-                value_72 = StringRangeAt(value_74, (int64_t)value_75.begin, (int64_t)value_75.end);
+                String value_76 = value_73;
+                SourceRange value_77 = compiler_text_TrimRange(value_76);
+                value_74 = StringRangeAt(value_76, (int64_t)value_77.begin, (int64_t)value_77.end);
             }
-            value_70 = (!StringEqual(value_72, StringLiteral(";")));
+            value_72 = (!StringEqual(value_74, StringLiteral(";")));
         }
-        int32_t value_76 = 0;
-        if (value_70) {
-            value_76 = 1;
+        int32_t value_78 = 0;
+        if (value_72) {
+            value_78 = 1;
         }
-        (*value_64) = value_76;
-        String value_77 = StringView(NULL, 0);
+        (*value_66) = value_78;
+        String value_79 = StringView(NULL, 0);
         if (kind == ((ZirStmtKind)(3))) {
-            value_77 = parts.type;
+            value_79 = parts.type;
         } else {
-            value_77 = StringLiteral("");
+            value_79 = StringLiteral("");
         }
-        String expected = value_77;
-        int32_t* value_78 = &(statement->expr_root);
-        int32_t value_79 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
-        (*value_78) = value_79;
+        String expected = value_79;
+        int32_t* value_80 = &(statement->expr_root);
+        int32_t value_81 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
+        (*value_80) = value_81;
     }
+}
+
+static String
+compiler_parse_AuthoredLoopHeader(String source)
+{
+    String value_0 = source;
+    String value_1 = StringView(NULL, 0);
+    {
+        String value_3 = value_0;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
+    }
+    source = value_1;
+    if ((int64_t)(source).length > 0LL && (uint8_t)source.data[((int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(1)))] == 123) {
+        return source;
+    }
+    void* value_5 = zir_foreign_compiler_parse__AuthoredHeaderAllocate((size_t)((int64_t)(source).length) + 2);
+    uint8_t* bytes = (uint8_t*)(value_5);
+    {
+        int64_t range_first_5 = 0LL;
+        int64_t range_last_5 = (int64_t)((uint64_t)((int64_t)(source).length) - UINT64_C(1));
+        int64_t index = range_first_5;
+        if (index <= range_last_5) for (;;) {
+            uint8_t* value_6 = &(bytes[index]);
+            (*value_6) = (uint8_t)source.data[index];
+            if (index == range_last_5) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    uint8_t* value_7 = &(bytes[(int64_t)(source).length]);
+    (*value_7) = 123;
+    uint8_t* value_8 = &(bytes[((int64_t)((uint64_t)((int64_t)(source).length) + UINT64_C(1)))]);
+    (*value_8) = 0;
+    String header = compiler_ir_CText(bytes);
+    uint8_t* kept = compiler_services_KeepSourceText(header, header);
+    zir_foreign_compiler_parse__AuthoredHeaderFree((void*)(bytes));
+    return compiler_ir_CText(kept);
 }
 
 static int32_t

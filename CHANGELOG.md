@@ -129,6 +129,9 @@
   global checks remain part of every build. `ZIRAN_CHECKED_CACHE=0` disables
   body reuse separately from the parse cache.
 - The local check table no longer counts an unused empty entry as a test.
+- Regenerating unchanged instruction-engine C preserves its renaming header
+  and compiled objects. Engine objects track their C and header dependencies
+  so source and header changes still rebuild every affected object.
 - C conversion keeps integral literal casts, generated scalar loop steps,
   named range transfers and generated case chains stable on a second conversion.
   Standalone generated executables omit unreferenced private functions. The loop

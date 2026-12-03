@@ -1,6 +1,10 @@
 // Loaded by compiler_authored_semantic. All operands come from captured roots.
 #scope_export
 ProcedureIdentityFor :: (graph: *Graph, instance: s32, function: s32, span: IR.ZirSourceSpan) -> s32 {
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        function <= 0 || function > Source(graph, instance).function_count {
+        unused Fail(graph, span, "source body procedure identity is missing"); return -1
+    }
     for index: cast(s64)0..graph.procedures.count - 1 {
         known := graph.procedures[index]
         if known.instance == instance && known.function == function { return cast(s32)index }
@@ -18,7 +22,7 @@ ProcedureValue :: (graph: *Graph, result: *Result, site: Site, function: s32, sp
     if !BindSignature(graph, *signature, site.instance, function, site.guard) { return false }
     if signature.pending { result.pending = true; return true }
     identity := ProcedureIdentityFor(graph, site.instance, function, span)
-    if identity < 0 || !Oblige(graph, .Body, site, function, span) { return false }
+    if identity < 0 || !Oblige(graph, .Body, site, identity, span) { return false }
     for type: signature.values[:] {
         empty: []s32
         term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = identity)

@@ -1,4 +1,12 @@
-// Disconnected statement/flow visitor, currently loaded by temporary adapters.
+// Provisional statement and flow reports for authored procedure bodies.
+using Semantic :: #import "compiler_authored_semantic"
+IR :: #import "compiler_ir"
+Types :: #import "compiler_authored_type"
+Terms :: #import "compiler_authored_value"
+Environment :: #import "compiler_authored_check"
+Decisions :: #import "compiler_authored_guard"
+using Vectors :: #import "std/vec"
+
 // These reports retain a whole-body obligation: expression coverage and
 // conservative flow facts never establish ownership, effects or cleanup.
 ReturnSyntax :: #import "compiler_source"
@@ -314,7 +322,10 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
     // This is intentionally retained: expression coverage cannot discharge
     // flow, cleanup, ownership or effect checks for a whole body.
-    if guard != 0 && !Oblige(graph, .Body, site, function, node.syntax.span) { return false }
+    if guard != 0 {
+        identity := ProcedureIdentityFor(graph, instance, function, node.syntax.span)
+        if identity < 0 || !Oblige(graph, .Body, site, identity, node.syntax.span) { return false }
+    }
     controls: Vec(BodyControl)
     matches: Vec(BodyMatchType)
     defer VecFree(controls); defer VecFree(matches)
@@ -895,3 +906,5 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
     if report.pending { return true }
     return BodyFlowEdges(graph, report) && BodyFlowReachability(graph, report)
 }
+
+#load "compiler_authored_body_closure.zi";

@@ -381,6 +381,9 @@ BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32) -> boo
         if signature.pending { result.pending = true; return true }
         for type: signature.values[:] {
             procedure := ProcedureIdentityFor(graph, symbol.instance, symbol.index + 1, symbol.span)
+            body_site := Site.{instance = symbol.instance, function = symbol.index + 1,
+                owner = symbol.index + 1, statement = -1, depth = -1, guard = type.guard}
+            if procedure < 0 || !Oblige(graph, .Body, body_site, procedure, symbol.span) { return false }
             empty: []s32
             term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = procedure)
             if !Put(graph, result, Bound.{guard = type.guard, type = type.target, term = term,

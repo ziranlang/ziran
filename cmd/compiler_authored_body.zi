@@ -1,6 +1,9 @@
 // Disconnected statement/flow visitor, currently loaded by temporary adapters.
 // These reports retain a whole-body obligation: expression coverage and
 // conservative flow facts never establish ownership, effects or cleanup.
+ReturnSyntax :: #import "compiler_source"
+ReturnDeclarations :: #import "compiler_declaration"
+
 #scope_export
 BodyStatementFact :: struct { statement: s32; guard: s32 }
 BodyExitFact :: struct { statement: s32; kind: IR.ZirStmtKind; target: s32; guard: s32 }
@@ -90,28 +93,105 @@ BodyAssignment :: (graph: *Graph, report: *BodyExpressionReport, site: Site, sta
 
 BodyReturn :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
     signatures: *Result, statement: IR.ZirStmt) -> bool {
+    syntax := Expressions(graph, site)
+    if syntax == null { return Fail(graph, statement.span, "source return expression pool is missing") }
+    count: s32 = 0
+    root := statement.expr_root
+    while root >= 0 {
+        if root >= syntax.expr_count || count >= syntax.expr_count {
+            return Fail(graph, statement.span, "source return value chain is malformed")
+        }
+        count += 1
+        root = syntax.exprs[root].next_sibling
+    }
+    if root != -1 { return Fail(graph, statement.span, "source return value chain is malformed") }
     for signature: signatures.values[:] {
         guard := Decisions.All(*graph.environment.boolean, site.guard, signature.guard)
         if guard == 0 { continue }
         shape := graph.types.nodes[signature.target]
         tuple := Types.Child(*graph.types, signature.target, shape.value)
         results := graph.types.nodes[tuple]
-        if results.count == 0 {
-            if statement.expr_root >= 0 { return Fail(graph, statement.span, "source void procedure returns a value") }
+        next := site; next.guard = guard
+        if count == 1 && results.count > 1 && syntax.exprs[statement.expr_root].kind == .CALL {
+            // Native multiple results use a module-local record named from
+            // the original result type spellings. Structural type equality
+            // alone must not accept a different module's result record.
+            node := syntax.exprs[statement.expr_root]
+            values: Result; callees: Result
+            defer DisposeResult(*values); defer DisposeResult(*callees)
+            if !Visit(graph, *values, next, statement.expr_root, tuple) { return false }
+            if values.pending { report.pending = true; continue }
+            if node.left >= 0 {
+                if !Visit(graph, *callees, next, node.left) { return false }
+            } else if node.is_this != 0 {
+                if !ProcedureValue(graph, *callees, next, site.function, node.span) { return false }
+            } else if !ResolveQualified(graph, *callees, next, IR.CText(node.name), node.span) { return false }
+            if callees.pending { report.pending = true; continue }
+            if !RequireUnique(graph, *callees, node.span) || !RequireCoverage(graph, *callees, guard, node.span) ||
+                !RequireUnique(graph, *values, node.span) { return false }
+            source := Source(graph, site.instance)
+            header := ReturnSyntax.ProcedureHeaderParts(IR.CText(source.functions[site.function - 1].declaration))
+            declared := ReturnDeclarations.ParseResults(header.result, "")
+            empty: []u8
+            record: Vec(u8)
+            defer VecFree(record)
+            if declared.error != .None || declared.count != results.count ||
+                !VecResize(record, ReturnDeclarations.ResultsRecord(declared, empty)) {
+                return Fail(graph, node.span, "source return result constructor is malformed")
+            }
+            unused ReturnDeclarations.ResultsRecord(declared, record[:])
+            for callee: callees.values[:] {
+                if callee.category != .Procedure || callee.target < 0 || cast(s64)callee.target >= graph.procedures.count {
+                    return Fail(graph, node.span, "source multiple-result forwarding requires a bound procedure")
+                }
+                identity := graph.procedures[callee.target]
+                if identity.instance != site.instance {
+                    return Fail(graph, node.span, "results from another module must be bound before they are returned")
+                }
+                called_header := ReturnSyntax.ProcedureHeaderParts(IR.CText(source.functions[identity.function - 1].declaration))
+                called := ReturnDeclarations.ParseResults(called_header.result, "")
+                called_record: Vec(u8)
+                defer VecFree(called_record)
+                if called.error != .None || called.count != results.count ||
+                    !VecResize(called_record, ReturnDeclarations.ResultsRecord(called, empty)) {
+                    return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                }
+                unused ReturnDeclarations.ResultsRecord(called, called_record[:])
+                if record.count != called_record.count {
+                    return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                }
+                for byte: 0..record.count - 1 {
+                    if record[byte] != called_record[byte] {
+                        return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                    }
+                }
+            }
+            for value: values.values[:] {
+                converted: Bound
+                alternative := next; alternative.guard = Decisions.All(*graph.environment.boolean, guard, value.guard)
+                if value.category != .Value { return Fail(graph, node.span, "source return requires a value") }
+                if !Coerce(graph, *converted, alternative, value, tuple, node.span, statement.expr_root) { return false }
+            }
             continue
         }
-        if statement.expr_root < 0 { return Fail(graph, statement.span, "source procedure return value is missing") }
-        if results.count != 1 { return Fail(graph, statement.span, "source multiple-result return requires tuple binding") }
-        expected := Types.Child(*graph.types, tuple, 0)
-        next := site; next.guard = guard
-        values: Result
-        defer DisposeResult(*values)
-        if !Visit(graph, *values, next, statement.expr_root, expected) { return false }
-        if values.pending { report.pending = true; continue }
-        if !RequireUnique(graph, *values, statement.span) { return false }
-        for value: values.values[:] {
-            converted: Bound
-            if !Coerce(graph, *converted, next, value, expected, statement.span, statement.expr_root) { return false }
+        if count != results.count { return Fail(graph, statement.span, "source return value count does not match the procedure signature") }
+        root = statement.expr_root
+        for index: 0..results.count - 1 {
+            expected := Types.Child(*graph.types, tuple, index)
+            values: Result
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, next, root, expected) { return false }
+            if values.pending { report.pending = true; root = syntax.exprs[root].next_sibling; continue }
+            if !RequireUnique(graph, *values, syntax.exprs[root].span) { return false }
+            for value: values.values[:] {
+                converted: Bound
+                alternative := next; alternative.guard = Decisions.All(*graph.environment.boolean, guard, value.guard)
+                if value.category == .Module || value.category == .Type {
+                    return Fail(graph, syntax.exprs[root].span, "source return requires a value")
+                }
+                if !Coerce(graph, *converted, alternative, value, expected, syntax.exprs[root].span, root) { return false }
+            }
+            root = syntax.exprs[root].next_sibling
         }
     }
     return Healthy(graph, statement.span)

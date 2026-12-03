@@ -142,6 +142,7 @@ static bool compiler_parse_QualifiedFieldDefault(String value, String helper, St
 static PreparedDefault compiler_parse_PrepareDefault(ZirModule* module, ZirSourceSpan span, ZirFunction* function, ZirModule* owner, String target, int32_t index, String value, Slice output) ZIRAN_MAYBE_UNUSED;
 static String compiler_parse_AuthoredLoopHeader(String source) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_ParseAuthoredCaseValues(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, int32_t index) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_parse_ParseAuthoredReturnValues(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, int32_t index) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_ParseExpressionMode(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, String expected_type, int32_t stmt_index, int32_t default_depth, bool plain_source, bool authored_condition, bool symbolic_source, bool parameter_default) ZIRAN_MAYBE_UNUSED;
 static String compiler_parse_Token(Parser* p) ZIRAN_MAYBE_UNUSED;
 static void compiler_parse_Advance(Parser* p) ZIRAN_MAYBE_UNUSED;
@@ -2061,16 +2062,25 @@ compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_
             value_78 = 1;
         }
         (*value_66) = value_78;
-        String value_79 = StringView(NULL, 0);
-        if (kind == ((ZirStmtKind)(3))) {
-            value_79 = parts.type;
-        } else {
-            value_79 = StringLiteral("");
+        if (kind == ((ZirStmtKind)(10))) {
+            int32_t* value_79 = &(statement->expr_root);
+            ZirFunction* value_80 = fn;
+            ZirModule* value_81 = module;
+            String value_82 = compiler_ir_CText((uint8_t*)statement->text);
+            int32_t value_83 = compiler_parse_ParseAuthoredReturnValues(value_80, value_81, value_82, statement->span, index);
+            (*value_79) = value_83;
+            return;
         }
-        String expected = value_79;
-        int32_t* value_80 = &(statement->expr_root);
-        int32_t value_81 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
-        (*value_80) = value_81;
+        String value_84 = StringView(NULL, 0);
+        if (kind == ((ZirStmtKind)(3))) {
+            value_84 = parts.type;
+        } else {
+            value_84 = StringLiteral("");
+        }
+        String expected = value_84;
+        int32_t* value_85 = &(statement->expr_root);
+        int32_t value_86 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
+        (*value_85) = value_86;
     }
 }
 
@@ -2129,6 +2139,63 @@ compiler_parse_ParseAuthoredCaseValues(ZirFunction* fn, ZirModule* module, Strin
             if (last >= 0) {
                 int32_t* value_0 = &((fn->exprs[last]).next_sibling);
                 (*value_0) = root;
+            } else {
+                first = root;
+            }
+            last = root;
+            if (((TokenKind)(token.kind)) == ((TokenKind)(0)) || StringEqual(spelling, StringLiteral(";"))) {
+                return first;
+            }
+            begin = token.end;
+        } else if ((((StringEqual(spelling, StringLiteral("("))) || StringEqual(spelling, StringLiteral("["))) || StringEqual(spelling, StringLiteral("{")))) {
+            depth = (int32_t)((uint32_t)depth + 1u);
+        } else if ((((StringEqual(spelling, StringLiteral(")"))) || StringEqual(spelling, StringLiteral("]"))) || StringEqual(spelling, StringLiteral("}")))) {
+            depth = (int32_t)((uint32_t)depth - 1u);
+        }
+        at = token.end;
+    }
+    abort();
+}
+
+static int32_t
+compiler_parse_ParseAuthoredReturnValues(ZirFunction* fn, ZirModule* module, String text, ZirSourceSpan span, int32_t index)
+{
+    Scan keyword = compiler_scan_NextToken(text, 0LL, 1, 1);
+    if (StringEqual(StringRangeAt(text, (int64_t)keyword.begin, (int64_t)keyword.end), StringLiteral("defer"))) {
+        keyword = compiler_scan_NextToken(text, keyword.end, 1, 1);
+    }
+    int64_t begin = keyword.end;
+    int64_t at = begin;
+    int32_t depth = 0;
+    int32_t first = -1;
+    int32_t last = -1;
+    Parser positions = {.source = text, .span = span, .span_cursor = span};
+    while (true) {
+        Scan token = compiler_scan_NextToken(text, at, 1, 1);
+        String spelling = StringRangeAt(text, (int64_t)token.begin, (int64_t)token.end);
+        if (((TokenKind)(token.kind)) == ((TokenKind)(0)) || (depth == 0 && (StringEqual(spelling, StringLiteral(",")) || StringEqual(spelling, StringLiteral(";"))))) {
+            String value = StringRangeAt(text, (int64_t)begin, (int64_t)token.begin);
+            bool value_0 = first < 0;
+            if (value_0) {
+                int64_t value_1 = compiler_text_SkipSpace(value, 0LL, false);
+                int64_t value_2 = (int64_t)(value).length;
+                value_0 = (value_1 == value_2);
+            }
+            if (value_0 && !StringEqual(spelling, StringLiteral(","))) {
+                return -1;
+            }
+            ZirSourceSpan value_span = compiler_parse_SpanAt(&(positions), begin);
+            int32_t root = compiler_parse_ParseExpressionMode(fn, module, value, value_span, StringLiteral(""), index, -1, true, false, true, false);
+            if (root < 0) {
+                ZirExpr* value_3 = compiler_services_AddExpr(fn, (ZirExprKind)(0), value, value_span);
+                if (value_3 == ((void *)0)) {
+                    return -1;
+                }
+                root = (int32_t)((uint32_t)(fn->expr_count) - 1u);
+            }
+            if (last >= 0) {
+                int32_t* value_4 = &((fn->exprs[last]).next_sibling);
+                (*value_4) = root;
             } else {
                 first = root;
             }

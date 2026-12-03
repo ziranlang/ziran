@@ -254,8 +254,9 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
             continue
         }
         if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+        record_type: s32 = 0
         if shape.kind == .Application {
-            if !Constrain(graph, .Member, site, type, -1, owner.symbol, span) { return false }
+            record_type = type + 1
             type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type]
         }
         if shape.kind != .Nominal { return Fail(graph, span, "source member owner is not a record, enum or module") }
@@ -271,7 +272,7 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
                 if guard == -2 { result.pending = true; break }
                 if guard < 0 { return false }
                 field_site := Site.{instance = shape.instance, owner = 0, statement = -1,
-                    depth = -1, declaration = shape.identity + 1, guard = guard}
+                    depth = -1, declaration = shape.identity + 1, guard = guard, record_type = record_type}
                 if field.kind == .FIELD {
                     if owner.category == .Type { return Fail(graph, span, "source instance field requires a record value") }
                     bound: Result

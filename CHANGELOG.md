@@ -10,6 +10,8 @@
 - Authored source capture preserves multiline procedure and assembly-attribute
   text, top-level return value lists and open comma imports. The provisional
   body checker checks guarded multiple returns and same-module result forwarding.
+  Generic record fields and compound values bind their captured arguments per
+  instantiation, including nested types and compile-time value parameters.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

@@ -30,6 +30,7 @@ Site :: struct {
     depth: s32  // condition headers have a boundary rather than a statement
     declaration: s32  // one-based record/enum owner when checking its members
     guard: s32
+    record_type: s32  // one-based applied record type, 0 outside an instantiation
 }
 Input :: struct {
     instance: s32  // -1 for a shared configuration symbol

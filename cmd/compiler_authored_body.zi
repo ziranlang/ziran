@@ -432,7 +432,8 @@ BodyFlowNode :: struct {
 BodyFlowEdge :: struct { from: s32; to: s32; kind: BodyFlowKind; guard: s32; region: s32 }
 BodyFlowCase :: struct { statement: s32; owner: s32; guard: s32; is_default: bool }
 BodyFlowSelector :: struct { statement: s32; owner: s32; expression: s32; type: s32; term: s32; guard: s32 }
-BodyFlowComparison :: struct { left: s32; right: s32; guard: s32; equality: s32; decision: s32 }
+BodyFlowComparisonKind :: enum s32 { ValueEquality; EnumMemberIdentity }
+BodyFlowComparison :: struct { left: s32; right: s32; guard: s32; equality: s32; decision: s32; kind: BodyFlowComparisonKind }
 BodyFlowMatch :: struct { statement: s32; guard: s32; default_guard: s32; complete_requested: bool; exhaustive_guard: s32 }
 BodyFlowReport :: struct {
     instance: s32
@@ -621,14 +622,22 @@ BodyFlowCompareSelector :: (graph: *Graph, report: *BodyFlowReport, right: s32) 
         guard := Decisions.All(*graph.environment.boolean, known.guard, value.guard)
         if guard == 0 { continue }
         equality: s32 = -1
-        // An identical enum declaration identity is the same member. Distinct
-        // members may share a backing value; that missing evaluation stays work.
-        if known.term == value.term && graph.terms.nodes[value.term].kind == .Symbol {
-            equality = Terms.Boolean(*graph.terms, 1)
-        } else { equality = Terms.Binary(*graph.terms, Types.Scalar(*graph.types, .Bool), .Equal, known.term, value.term) }
+        kind: BodyFlowComparisonKind = .ValueEquality
+        shape := graph.types.nodes[value.type]
+        if known.type == value.type && shape.kind == .Nominal &&
+            graph.terms.nodes[known.term].kind == .Symbol && graph.terms.nodes[value.term].kind == .Symbol {
+            declaration := Source(graph, shape.instance).declarations[shape.identity]
+            if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
+                // Enum duplicate labels are declared member identities. This
+                // is not a claim that their runtime backing values differ.
+                kind = .EnumMemberIdentity
+                equality = Terms.Boolean(*graph.terms, cast(s32)(graph.terms.nodes[known.term].identity == graph.terms.nodes[value.term].identity))
+            }
+        }
+        if equality < 0 { equality = Terms.Binary(*graph.terms, Types.Scalar(*graph.types, .Bool), .Equal, known.term, value.term) }
         decision := Terms.BooleanDecision(*graph.terms, equality)
         if decision < 0 { return Healthy(graph, span) }
-        if !VecPush(report.comparisons, BodyFlowComparison.{left, right, guard, equality, decision}) {
+        if !VecPush(report.comparisons, BodyFlowComparison.{left, right, guard, equality, decision, kind}) {
             return Fail(graph, span, "cannot record guarded source selector equality")
         }
         if graph.terms.nodes[equality].kind == .Boolean {

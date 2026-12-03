@@ -19,7 +19,8 @@ Numeric :: (graph: *Graph, type: s32) -> bool {
 
 Abstract :: (graph: *Graph, type: s32) -> bool {
     return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable ||
-        graph.types.nodes[type].kind == .Member || graph.types.nodes[type].kind == .CallResult)
+        graph.types.nodes[type].kind == .Member || graph.types.nodes[type].kind == .CallResult ||
+        graph.types.nodes[type].kind == .Ordinal)
 }
 
 // Generic substitution preserves the surrounding constructor and nominal

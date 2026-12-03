@@ -453,7 +453,7 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         shape := graph.types.nodes[type.target]
         if shape.kind == .Application { shape = graph.types.nodes[Types.Child(*graph.types, type.target, 0)] }
         collection := shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable
-        if !collection && shape.kind != .Nominal && type.target != Types.Scalar(*graph.types, .SourceLocation) { return Fail(graph, node.span, "source compound type must be a record or collection") }
+        if !collection && !Abstract(graph, type.target) && shape.kind != .Nominal && type.target != Types.Scalar(*graph.types, .SourceLocation) { return Fail(graph, node.span, "source compound type must be a record or collection") }
         next := site; next.guard = type.guard
         if collection {
             if !CheckStoredShape(graph, result, next, type.target, node.span) { return false }

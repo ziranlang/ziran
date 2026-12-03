@@ -1,5 +1,45 @@
 // Loaded by compiler_authored_semantic: source declaration and type binding.
 #scope_export
+// A field is bound in its declaring module, with the immutable application
+// supplying that record's parameters. No source declaration or global binder
+// changes when the same generic record is used with another argument list.
+RecordParameter :: (graph: *Graph, result: *Result, site: Site, name: string,
+    matched: *bool, span: IR.ZirSourceSpan) -> bool {
+    matched.* = false
+    if site.record_type == 0 { return true }
+    applied := site.record_type - 1
+    if !Types.Valid(*graph.types, applied) || graph.types.nodes[applied].kind != .Application {
+        return Fail(graph, span, "source record argument context is missing")
+    }
+    application := graph.types.nodes[applied]
+    head := graph.types.nodes[Types.Child(*graph.types, applied, 0)]
+    if head.kind != .Nominal || head.instance != site.instance || head.identity + 1 != site.declaration {
+        return Fail(graph, span, "source record argument context belongs to another declaration")
+    }
+    source := Source(graph, head.instance)
+    parameter := source.declarations[head.identity].parameters
+    ordinal: s32 = 1
+    visits: s32 = 0
+    while parameter >= 0 {
+        if parameter >= source.parameter_count || visits >= source.parameter_count {
+            return Fail(graph, span, "cyclic source record parameter list")
+        }
+        node := source.parameters[parameter]
+        if IR.CText(node.name) == name {
+            matched.* = true
+            if ordinal >= application.count { return Fail(graph, span, "source record parameter has no argument") }
+            argument := Types.Child(*graph.types, applied, ordinal)
+            shape := graph.types.nodes[argument]
+            if shape.kind == .ValueArgument {
+                return Value(graph, result, site.guard, Types.Child(*graph.types, argument, 0), shape.value, span)
+            }
+            return PutType(graph, result, site.guard, argument, span)
+        }
+        parameter = node.next; ordinal += 1; visits += 1
+    }
+    return true
+}
+
 ScalarName :: (graph: *Graph, name: string) -> s32 {
     builtin: Types.Builtin
     if name == "void" { builtin = .Void } else if name == "bool" { builtin = .Bool }
@@ -149,6 +189,14 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
     if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.span) { return false }
     if node.kind == .NAME || node.kind == .TEMPLATE {
         name := IR.CText(node.name)
+        matched: bool
+        if !RecordParameter(graph, result, site, name, *matched, node.span) { return false }
+        if matched {
+            for value: result.values[:] {
+                if value.category != .Type { return Fail(graph, node.span, "source value parameter cannot name a type") }
+            }
+            return true
+        }
         type := ScalarName(graph, name)
         if type < 0 { type = FindBinder(graph, site, name) }
         if type < 0 && node.kind == .TEMPLATE { type = IntroduceBinder(graph, site, name, node.span) }
@@ -162,6 +210,7 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
     }
     if node.kind == .THIS {
         if site.declaration <= 0 || site.declaration > source.declaration_count { return Fail(graph, node.span, "#this type requires a source declaration scope") }
+        if site.record_type > 0 { return PutType(graph, result, site.guard, site.record_type - 1, node.span) }
         empty: []s32
         type := Types.Add(*graph.types, .Nominal, empty, instance = site.instance, identity = site.declaration - 1)
         return PutType(graph, result, site.guard, type, node.span)
@@ -261,6 +310,9 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
 
 #scope_export
 ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+    matched: bool
+    if !RecordParameter(graph, result, site, name, *matched, span) { return false }
+    if matched { return true }
     query: Environment.NameQuery
     defer Environment.DisposeQuery(*query)
     resolved := ifx site.function > 0 then Environment.TryLexicalName(graph.environment, *query,

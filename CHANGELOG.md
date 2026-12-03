@@ -20,7 +20,8 @@
   declarations without adding an implicit module alias. Typed array literals
   capture their final element count in the authored type. VecFree, VecSlice and
   BuilderAppend check captured vector identities, places and argument types,
-  retaining mutation and borrow obligations.
+  retaining mutation and borrow obligations. Local result destructuring binds
+  each captured ordinal, checks discarded results and enforces tuple arity.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

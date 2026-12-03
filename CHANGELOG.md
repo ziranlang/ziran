@@ -112,6 +112,9 @@
   Runtime integer expressions check their operands in the required numeric
   context without retaining a duplicate result constraint. Overflow and
   unsigned-negative diagnostics, plus unresolved generic constraints, remain.
+  Referenced source bodies check raw procedure values for outer runtime
+  captures, retaining the construction site and availability guard. Indirect,
+  nested and generic cases keep their unresolved capture and effect work.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

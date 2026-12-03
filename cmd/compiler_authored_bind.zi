@@ -406,7 +406,21 @@ ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, s
         if begin == end { return Fail(graph, span, "source qualified name has an empty member") }
         next: Result
         defer DisposeResult(*next)
-        if !MemberValues(graph, *next, site, *current, name[begin:end], span, overloads) { DisposeResult(*next); return false }
+        for owner: current.values[:] {
+            base: Result; members: Result
+            defer DisposeResult(*base); defer DisposeResult(*members)
+            if !Put(graph, *base, owner, span) ||
+                !MemberValues(graph, *members, site, *base, name[begin:end], span, overloads) { return false }
+            if members.pending { next.pending = true; break }
+            for member: members.values[:] {
+                // A dotted value path keeps the lexical binding consumed by
+                // its runtime projection. Module and type lookup bind their own names.
+                if owner.category == .Value && member.category == .Value && member.term < 0 {
+                    member.symbol = owner.symbol
+                }
+                if !Put(graph, *next, member, span) { return false }
+            }
+        }
         current.pending = next.pending
         VecSwap(current.values, next.values)
         if current.pending { result.pending = true; return true }
@@ -464,7 +478,17 @@ BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_
         return true
     }
     if symbol.kind == .Local { return BindLocal(graph, result, site, identity) }
-    if symbol.kind == .LoopValue || symbol.kind == .LoopIndex { return BindLoop(graph, result, site, identity) }
+    if symbol.kind == .LoopValue || symbol.kind == .LoopIndex {
+        binding: Result
+        defer DisposeResult(*binding)
+        if !BindLoop(graph, *binding, site, identity) { return false }
+        if binding.pending { result.pending = true; return true }
+        for value: binding.values[:] {
+            value.symbol = identity
+            if !Put(graph, result, value, symbol.span) { return false }
+        }
+        return true
+    }
     if symbol.kind != .Declaration { return Fail(graph, symbol.span, "unknown source symbol category") }
     declaration := source.declarations[symbol.index]
     site.owner = 0

@@ -72,6 +72,19 @@
   Source body checks enforce `#must` result use and check both operands and
   alternatives of runtime expressions. Scalar cases retain ordered comparisons,
   including overlapping labels and runtime selectors.
+  Record and fixed-array constants retain typed aggregate values, guarded field
+  identities and zero-filled suffixes; safe field and index projections fold
+  without treating mutable values or out-of-bounds accesses as constants.
+- Native generic record constants validate their initializer operands separately
+  from parser nodes left by the type application.
+- Typed local `using` declarations preserve `only`, `except` and `map` filters
+  through checking and saved-IR generic specialization. Authored capture retains
+  local and file-scope filters and checks their guarded namespace bindings.
+  The checked `.zir` format is now 82.
+  Captured constant strings retain their decoded byte counts through guarded
+  aliases and aggregate projections; mutable string counts stay runtime values.
+  Authored checking validates source pool storage, declaration ownership and
+  cross-pool graph cycles before binding names or checking bodies.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

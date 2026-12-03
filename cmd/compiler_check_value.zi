@@ -45,6 +45,7 @@ VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size:
 ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
 type_application_hash :: (owner: *IR.ZirModule, generic: *IR.ZirType, identity: *u8) -> u64 #foreign compiler "private_check_type_application_hash";
 canonical_type_arguments :: (source: *u8, output: *u8, capacity: usize) -> s32 #foreign compiler "private_check_canonical_type_arguments";
+canonical_field :: (module: *IR.ZirModule, field: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_canonical_field";
 type_application_identity :: (module: *IR.ZirModule, canonical: *u8, output: *u8, capacity: usize) -> s32 #foreign compiler "private_check_type_application_identity";
 contains_vec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "private_check_contains_vec";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
@@ -770,41 +771,49 @@ bound_real_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *
 }
 
 #scope_file
-literal_compound_graph :: (expression: *IR.ZirFunction) -> s32 {
-    {
-        i: s32 = 0
-        while check_loop_85 := (i < (expression).expr_count) {
-            node: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((expression).exprs) + cast(usize)(i) * size_of(IR.ZirExpr))
-            check_choice_86 := (node).kind
-            while check_switch_86 := true {
-                if check_choice_86 == cast(IR.ZirExprKind)((12)) || check_choice_86 == cast(IR.ZirExprKind)((15)) || check_choice_86 == cast(IR.ZirExprKind)((2)) || check_choice_86 == cast(IR.ZirExprKind)((3)) || check_choice_86 == cast(IR.ZirExprKind)((4)) {
-                    break check_switch_86
-                }
-                else if check_choice_86 == cast(IR.ZirExprKind)((7)) {
-                    if ((strcmp(cast(*u8)(*((node).op)), CheckCString("+")) != 0) && (strcmp(cast(*u8)(*((node).op)), CheckCString("-")) != 0)) {
-                        return 0
-                    }
-                    break check_switch_86
-                }
-                else if check_choice_86 == cast(IR.ZirExprKind)((1)) {
-                    if ((strcmp((node).name, CheckCString("true")) != 0) && (strcmp((node).name, CheckCString("false")) != 0)) {
-                        return 0
-                    }
-                    break check_switch_86
-                }
-                else {
-                    return 0
-                }
-                break
-            }
-            CheckPost0(*(i))
-        }
+literal_compound_graph :: (expression: *IR.ZirFunction, index: s32, depth: s32 = 0) -> s32 {
+    if index < 0 || index >= expression.expr_count || depth > 128 { return 0 }
+    node := *expression.exprs[index]
+    if node.kind == .INT || node.kind == .FLOAT || node.kind == .STRING { return 1 }
+    if node.kind == .IDENT {
+        return cast(s32)(strcmp(node.name, CheckCString("true")) == 0 ||
+            strcmp(node.name, CheckCString("false")) == 0)
+    }
+    if node.kind == .UNARY {
+        if strcmp(*node.op[0], CheckCString("+")) != 0 &&
+            strcmp(*node.op[0], CheckCString("-")) != 0 { return 0 }
+        return literal_compound_graph(expression, node.right, depth + 1)
+    }
+    if node.kind != .COMPOUND { return 0 }
+    // Parsing Type(Arguments).{...} leaves the type expression in the pool.
+    // Only initializer operands belong to the value, so validate its rooted
+    // graph rather than rejecting unrelated parser nodes.
+    child := node.first_child
+    visited: s32 = 0
+    while child >= 0 {
+        if child >= expression.expr_count || visited >= expression.expr_count { return 0 }
+        field := *expression.exprs[child]
+        if field.kind != .FIELD_INIT ||
+            literal_compound_graph(expression, field.right, depth + 1) == 0 { return 0 }
+        child = field.next_sibling
+        visited += 1
     }
     return 1
 }
 
 #scope_file
 compound_type_at_use :: (module: *IR.ZirModule, compound: *CompoundConstant, source: *u8, target: *u8, size: usize) -> s32 {
+    if strchr(source, 40) != null {
+        // A constant is parsed in its declaring module after ordinary body
+        // type normalization. Instantiate its type application there before
+        // mapping that exact type identity into the use module.
+        canonical: [IR.ZIR_NAME_MAX]u8
+        if strlen(source) >= cast(usize)IR.ZIR_NAME_MAX { return 0 }
+        copy_text(*canonical[0], size_of(type_of(canonical)), source)
+        if canonical_field(compound.owner, *canonical[0], size_of(type_of(canonical)), compound.owner.span) == 0 ||
+            strcmp(*canonical[0], source) == 0 { return 0 }
+        return compound_type_at_use(module, compound, *canonical[0], target, size)
+    }
     element_storage_0_value: CheckArray128_u8
     element_storage_0 := *element_storage_0_value
     if ((cast(s32)(cast(s8)((source)[0])) == 42) || ((cast(s32)(cast(s8)((source)[0])) == 91) && (cast(s32)(cast(s8)((source)[1])) == 93))) {
@@ -1071,13 +1080,15 @@ render_compound_at_use :: (expression: *IR.ZirFunction, index: s32, out: *Compou
 #scope_export
 #program_export "private_check_lower_compound_global"
 lower_compound_global :: (module: *IR.ZirModule, global: *IR.ZirGlobal, compound: *CompoundConstant) -> *u8 {
+    if strchr(*global.type[0], 40) != null &&
+        canonical_field(module, *global.type[0], size_of(type_of(global.type)), global.span) == 0 { return null }
     expression_storage_0 := cast(*IR.ZirFunction)AllocateOrExit(size_of(IR.ZirFunction))
     defer CompilerFree(cast(*void)expression_storage_0)
     memset(cast(*void)expression_storage_0, 0, size_of(IR.ZirFunction))
     expression_storage_0[0] = .{}
     root: s32 = ParseExpr(*(expression_storage_0[0]), (compound).owner, (compound).literal, (global).span)
     result: *u8 = null
-    if (((root >= 0) && (cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 12)) && (literal_compound_graph(*(expression_storage_0[0])) != 0)) {
+    if (((root >= 0) && (cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 12)) && (literal_compound_graph(*(expression_storage_0[0]), root) != 0)) {
         actual_storage_1_value: CheckArray128_u8
         actual_storage_1 := *actual_storage_1_value
         text_storage_2 := cast(*CompoundText)AllocateOrExit(size_of(CompoundText))
@@ -1134,7 +1145,7 @@ bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result
     if (root < 0) {
         status = (-1)
     } else {
-        if ((cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 12) && (literal_compound_graph(*(expression_storage_0[0])) != 0)) {
+        if ((cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 12) && (literal_compound_graph(*(expression_storage_0[0]), root) != 0)) {
             (result).literal = (definition).value
             (result).owner = owner
             ((result).qualifier).items[0] = cast(u8)(0)

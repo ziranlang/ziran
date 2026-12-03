@@ -254,6 +254,11 @@ static int64_t compiler_parse_condition_AuthoredMemberSeparator(String text, boo
 static void compiler_parse_condition_CaptureSourceMembers(ZirModule* module, int32_t owner, String text, ZirSourceSpan span, int32_t arm) ZIRAN_MAYBE_UNUSED;
 static int64_t compiler_parse_condition_CaptureConditionalMembers(ZirModule* module, int32_t owner, int32_t parent, String text, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static AuthoredVariableParts compiler_parse_condition_AuthoredSourceParts(String text) ZIRAN_MAYBE_UNUSED;
+static bool compiler_parse_condition_AuthoredIsUsing(String text) ZIRAN_MAYBE_UNUSED;
+static String compiler_parse_condition_AuthoredUsingClause(ZirAuthoredSource* source, String text, ZirSourceSpan span, ZirAuthoredUsing* activation) ZIRAN_MAYBE_UNUSED;
+static uint8_t* compiler_parse_condition_AuthoredUsingPath(ZirAuthoredSource* source, String path, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static String compiler_parse_condition_AuthoredGlobal(ZirModule* module, int32_t arm, String line, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
+static bool compiler_parse_condition_AuthoredUsingComplete(ZirAuthoredSource* source, ZirAuthoredUsing activation) ZIRAN_MAYBE_UNUSED;
 static bool compiler_parse_condition_AuthoredBodyComplete(ZirAuthoredFunction* function) ZIRAN_MAYBE_UNUSED;
 static bool compiler_parse_condition_AuthoredExpressionsComplete(ZirAuthoredSource* source, ZirFunction* function) ZIRAN_MAYBE_UNUSED;
 static ZirSourceSpan compiler_parse_condition_AuthoredOffsetSpan(String text, int64_t offset, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
@@ -924,48 +929,254 @@ AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, 
         value_3 = function->guard;
     }
     (*value_2) = (ZirAuthoredStatement){.arm = arm, .guard = value_3, .lexical_depth = lexical_depth, .native_anchor = native_anchor, .loop_first = -1, .loop_last = -1, .loop_collection = -1, .case_values = -1, .type_root = -1, .body_begin = -1, .body_end = -1};
+    String spelling = compiler_ir_CText(text);
+    ZirAuthoredUsing activation = {0};
+    bool value_4 = false;
+    {
+        String value_6 = spelling;
+        bool value_7 = compiler_source_StartsWord(value_6, StringLiteral("using"));
+        value_4 = value_7 || ((int64_t)(value_6).length >= 6LL && StringEqual(StringRangeAt(value_6, (int64_t)0, (int64_t)6LL), StringLiteral("using,")));
+    }
+    bool opening = value_4;
+    bool typed = false;
+    if (opening) {
+        spelling = compiler_parse_condition_AuthoredUsingClause(source, spelling, span, &(activation));
+        int64_t value_8 = compiler_parse_condition_AuthoredTop(spelling, StringLiteral(":"));
+        bool value_9 = value_8 >= 0LL;
+        if (!value_9) {
+            int64_t value_10 = compiler_parse_condition_AuthoredTop(spelling, StringLiteral(":="));
+            value_9 = (value_10 >= 0LL);
+        }
+        if (value_9) {
+            kind = (ZirStmtKind)(3);
+            typed = true;
+            const char ** value_11 = &(activation.path);
+            ZirAuthoredSource* value_12 = source;
+            AuthoredVariableParts value_13 = {0};
+            {
+                String value_15 = spelling;
+                int64_t value_16 = compiler_parse_condition_AuthoredTop(value_15, StringLiteral(":="));
+                if (value_16 >= 0LL) {
+                    AuthoredVariableParts value_17 = {0};
+                    String value_18 = StringRangeAt(value_15, (int64_t)0LL, (int64_t)value_16);
+                    String value_19 = StringView(NULL, 0);
+                    {
+                        String value_21 = value_18;
+                        SourceRange value_22 = compiler_text_TrimRange(value_21);
+                        value_19 = StringRangeAt(value_21, (int64_t)value_22.begin, (int64_t)value_22.end);
+                    }
+                    value_17.name = value_19;
+                    String value_23 = StringRangeAt(value_15, (int64_t)((int64_t)((uint64_t)value_16 + UINT64_C(2))), (int64_t)value_15.length);
+                    String value_24 = StringView(NULL, 0);
+                    {
+                        String value_26 = value_23;
+                        value_26 = compiler_parse_condition_AuthoredTrim(value_26);
+                        if ((int64_t)(value_26).length > 0LL && (uint8_t)value_26.data[((int64_t)((uint64_t)((int64_t)(value_26).length) - UINT64_C(1)))] == 59) {
+                            value_26 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_26, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_26).length) - UINT64_C(1)))));
+                        }
+                        value_24 = value_26;
+                    }
+                    value_17.value = value_24;
+                    value_17.has_value = true;
+                    value_13 = value_17;
+                    goto value_14;
+                }
+                int64_t value_27 = compiler_parse_condition_AuthoredTop(value_15, StringLiteral(":"));
+                if (value_27 < 0LL) {
+                    value_13 = (AuthoredVariableParts){.name = value_15};
+                    goto value_14;
+                }
+                String value_28 = StringRangeAt(value_15, (int64_t)0LL, (int64_t)value_27);
+                String value_29 = StringView(NULL, 0);
+                {
+                    String value_31 = value_28;
+                    SourceRange value_32 = compiler_text_TrimRange(value_31);
+                    value_29 = StringRangeAt(value_31, (int64_t)value_32.begin, (int64_t)value_32.end);
+                }
+                String value_33 = value_29;
+                String value_34 = StringRangeAt(value_15, (int64_t)((int64_t)((uint64_t)value_27 + UINT64_C(1))), (int64_t)value_15.length);
+                String value_35 = StringView(NULL, 0);
+                {
+                    String value_37 = value_34;
+                    value_37 = compiler_parse_condition_AuthoredTrim(value_37);
+                    if ((int64_t)(value_37).length > 0LL && (uint8_t)value_37.data[((int64_t)((uint64_t)((int64_t)(value_37).length) - UINT64_C(1)))] == 59) {
+                        value_37 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_37, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_37).length) - UINT64_C(1)))));
+                    }
+                    value_35 = value_37;
+                }
+                String value_38 = value_35;
+                int64_t value_39 = compiler_parse_condition_AuthoredTop(value_38, StringLiteral("="));
+                if (value_39 < 0LL) {
+                    value_13 = (AuthoredVariableParts){.name = value_33, .type = value_38};
+                    goto value_14;
+                }
+                AuthoredVariableParts value_40 = {0};
+                value_40.name = value_33;
+                String value_41 = StringRangeAt(value_38, (int64_t)0LL, (int64_t)value_39);
+                String value_42 = StringView(NULL, 0);
+                {
+                    String value_44 = value_41;
+                    SourceRange value_45 = compiler_text_TrimRange(value_44);
+                    value_42 = StringRangeAt(value_44, (int64_t)value_45.begin, (int64_t)value_45.end);
+                }
+                value_40.type = value_42;
+                String value_46 = StringRangeAt(value_38, (int64_t)((int64_t)((uint64_t)value_39 + UINT64_C(1))), (int64_t)value_38.length);
+                String value_47 = StringView(NULL, 0);
+                {
+                    String value_49 = value_46;
+                    SourceRange value_50 = compiler_text_TrimRange(value_49);
+                    value_47 = StringRangeAt(value_49, (int64_t)value_50.begin, (int64_t)value_50.end);
+                }
+                value_40.value = value_47;
+                value_40.has_value = true;
+                value_13 = value_40;
+            value_14: ;
+            }
+            String value_51 = value_13.name;
+            ZirSourceSpan value_52 = span;
+            uint8_t* value_53 = (void *)0;
+            {
+                ZirAuthoredSource* value_55 = value_12;
+                String value_56 = value_51;
+                ZirSourceSpan value_57 = value_52;
+                bool value_58 = (int64_t)(value_56).length >= 128LL;
+                if (!value_58) {
+                    bool value_59 = compiler_source_IdentifierText(value_56, true);
+                    value_58 = !value_59;
+                }
+                if (value_58) {
+                    String value_60 = StringLiteral("using needs a binding, field path or enum type");
+                    {
+                        ZirAuthoredSource* value_62 = value_55;
+                        ZirSourceSpan value_63 = value_57;
+                        String value_64 = value_60;
+                        ZirAuthoredProblem** value_65 = &(value_62->problems);
+                        void* value_66 = compiler_parse_condition_Grow((void*)(value_62->problems), value_62->problem_count, &(value_62->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_65) = (ZirAuthoredProblem*)(value_66);
+                        ZirAuthoredProblem* value_67 = &(value_62->problems[value_62->problem_count]);
+                        ZirAuthoredProblem value_68 = {0};
+                        value_68.span = value_63;
+                        uint8_t* value_69 = compiler_services_Keep(value_64);
+                        value_68.detail = (const char *)(value_69);
+                        (*value_67) = value_68;
+                        int32_t* value_70 = &(value_62->problem_count);
+                        (*value_70) = (int32_t)((uint32_t)((*value_70)) + 1u);
+                    }
+                    value_53 = (void *)0;
+                    goto value_54;
+                }
+                value_53 = compiler_services_KeepName(value_56);
+            value_54: ;
+            }
+            (*value_11) = (const char *)(value_53);
+        } else {
+            kind = (ZirStmtKind)(5);
+            const char ** value_71 = &(activation.path);
+            ZirAuthoredSource* value_72 = source;
+            String value_73 = StringView(NULL, 0);
+            {
+                String value_75 = spelling;
+                String value_76 = StringView(NULL, 0);
+                {
+                    String value_78 = value_75;
+                    SourceRange value_79 = compiler_text_TrimRange(value_78);
+                    value_76 = StringRangeAt(value_78, (int64_t)value_79.begin, (int64_t)value_79.end);
+                }
+                value_75 = value_76;
+                if ((int64_t)(value_75).length > 0LL && (uint8_t)value_75.data[((int64_t)((uint64_t)((int64_t)(value_75).length) - UINT64_C(1)))] == 59) {
+                    String value_80 = StringRangeAt(value_75, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_75).length) - UINT64_C(1))));
+                    String value_81 = StringView(NULL, 0);
+                    {
+                        String value_83 = value_80;
+                        SourceRange value_84 = compiler_text_TrimRange(value_83);
+                        value_81 = StringRangeAt(value_83, (int64_t)value_84.begin, (int64_t)value_84.end);
+                    }
+                    value_75 = value_81;
+                }
+                value_73 = value_75;
+            }
+            ZirSourceSpan value_85 = span;
+            uint8_t* value_86 = (void *)0;
+            {
+                ZirAuthoredSource* value_88 = value_72;
+                String value_89 = value_73;
+                ZirSourceSpan value_90 = value_85;
+                bool value_91 = (int64_t)(value_89).length >= 128LL;
+                if (!value_91) {
+                    bool value_92 = compiler_source_IdentifierText(value_89, true);
+                    value_91 = !value_92;
+                }
+                if (value_91) {
+                    String value_93 = StringLiteral("using needs a binding, field path or enum type");
+                    {
+                        ZirAuthoredSource* value_95 = value_88;
+                        ZirSourceSpan value_96 = value_90;
+                        String value_97 = value_93;
+                        ZirAuthoredProblem** value_98 = &(value_95->problems);
+                        void* value_99 = compiler_parse_condition_Grow((void*)(value_95->problems), value_95->problem_count, &(value_95->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_98) = (ZirAuthoredProblem*)(value_99);
+                        ZirAuthoredProblem* value_100 = &(value_95->problems[value_95->problem_count]);
+                        ZirAuthoredProblem value_101 = {0};
+                        value_101.span = value_96;
+                        uint8_t* value_102 = compiler_services_Keep(value_97);
+                        value_101.detail = (const char *)(value_102);
+                        (*value_100) = value_101;
+                        int32_t* value_103 = &(value_95->problem_count);
+                        (*value_103) = (int32_t)((uint32_t)((*value_103)) + 1u);
+                    }
+                    value_86 = (void *)0;
+                    goto value_87;
+                }
+                value_86 = compiler_services_KeepName(value_89);
+            value_87: ;
+            }
+            (*value_71) = (const char *)(value_86);
+        }
+        ZirAuthoredUsing* value_104 = &((function->statements[index]).activation);
+        (*value_104) = activation;
+    }
     ZirStmt* statement = zir_foreign_compiler_parse_condition__AuthoredFunctionAddStmt(function->syntax, kind, text, span);
     if (statement == ((void *)0)) {
         compiler_parse_condition_OutOfMemory();
     }
-    int32_t* value_4 = &(statement->authored_id);
-    (*value_4) = (int32_t)((uint32_t)index + 1u);
-    int32_t* value_5 = &(statement->checks);
-    (*value_5) = checks;
-    if (kind != ((ZirStmtKind)(18))) {
-        compiler_parse_ParseAuthoredStatement(function->syntax, module, index, &(function->statements[index]));
+    int32_t* value_105 = &(statement->authored_id);
+    (*value_105) = (int32_t)((uint32_t)index + 1u);
+    int32_t* value_106 = &(statement->checks);
+    (*value_106) = checks;
+    if (kind != ((ZirStmtKind)(18)) && (!opening || typed)) {
+        compiler_parse_ParseAuthoredStatement(function->syntax, module, index, &(function->statements[index]), spelling);
     }
     function = &(source->functions[((int32_t)((uint32_t)function_id - 1u))]);
-    bool value_6 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3));
-    if (value_6 && !StringEqual(compiler_ir_CText((uint8_t*)statement->type), StringLiteral(""))) {
-        ZirModule* value_7 = module;
-        int32_t value_8 = function_id;
-        ZirFunction* value_9 = function->syntax;
-        String value_10 = compiler_ir_CText((uint8_t*)statement->type);
-        ZirSourceSpan value_11 = span;
-        int32_t value_12 = 0;
+    bool value_107 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3));
+    if (value_107 && !StringEqual(compiler_ir_CText((uint8_t*)statement->type), StringLiteral(""))) {
+        ZirModule* value_108 = module;
+        int32_t value_109 = function_id;
+        ZirFunction* value_110 = function->syntax;
+        String value_111 = compiler_ir_CText((uint8_t*)statement->type);
+        ZirSourceSpan value_112 = span;
+        int32_t value_113 = 0;
         {
-            ZirModule* value_14 = value_7;
-            int32_t value_15 = value_8;
-            ZirFunction* value_16 = value_9;
-            String value_17 = value_10;
-            ZirSourceSpan value_18 = value_11;
-            int32_t value_19 = 0;
-            int64_t value_20 = compiler_parse_condition_AuthoredAttributeStart(value_17);
-            if (value_20 < 0LL) {
-                value_12 = compiler_parse_condition_ParseSourceTypeCore(value_14, value_15, value_16, value_17, value_18, value_19);
-                goto value_13;
+            ZirModule* value_115 = value_108;
+            int32_t value_116 = value_109;
+            ZirFunction* value_117 = value_110;
+            String value_118 = value_111;
+            ZirSourceSpan value_119 = value_112;
+            int32_t value_120 = 0;
+            int64_t value_121 = compiler_parse_condition_AuthoredAttributeStart(value_118);
+            if (value_121 < 0LL) {
+                value_113 = compiler_parse_condition_ParseSourceTypeCore(value_115, value_116, value_117, value_118, value_119, value_120);
+                goto value_114;
             }
-            int32_t value_21 = compiler_parse_condition_ParseSourceTypeCore(value_14, value_15, value_16, StringRangeAt(value_17, (int64_t)0LL, (int64_t)value_20), value_18, value_19);
-            int32_t value_22 = compiler_parse_condition_ParseSourceAttributes(value_14, value_15, value_16, StringRangeAt(value_17, (int64_t)value_20, (int64_t)value_17.length), value_18);
-            int32_t* value_23 = &((value_14->authored_source->types[value_21]).attributes);
-            (*value_23) = value_22;
-            value_12 = value_21;
-        value_13: ;
+            int32_t value_122 = compiler_parse_condition_ParseSourceTypeCore(value_115, value_116, value_117, StringRangeAt(value_118, (int64_t)0LL, (int64_t)value_121), value_119, value_120);
+            int32_t value_123 = compiler_parse_condition_ParseSourceAttributes(value_115, value_116, value_117, StringRangeAt(value_118, (int64_t)value_121, (int64_t)value_118.length), value_119);
+            int32_t* value_124 = &((value_115->authored_source->types[value_122]).attributes);
+            (*value_124) = value_123;
+            value_113 = value_122;
+        value_114: ;
         }
-        int32_t root = value_12;
-        int32_t* value_24 = &((((source->functions[((int32_t)((uint32_t)function_id - 1u))]).statements)[index]).type_root);
-        (*value_24) = root;
+        int32_t root = value_113;
+        int32_t* value_125 = &((((source->functions[((int32_t)((uint32_t)function_id - 1u))]).statements)[index]).type_root);
+        (*value_125) = root;
     }
     return statement;
 }
@@ -1045,20 +1256,21 @@ AuthoredSourceFree(ZirAuthoredSource* source)
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->types));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->parameters));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->declarations));
+    zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->using_entries));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->problems));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->attributes));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->declaration_expressions.exprs));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->declaration_expressions.stmts));
     zir_foreign_compiler_parse_condition__AuthoredFree((void*)(source->declaration_expressions.authored_stmts));
     {
-        int32_t range_first_19 = 0;
-        int32_t range_last_19 = (int32_t)((uint32_t)(source->function_count) - 1u);
-        int32_t index = range_first_19;
-        if (index <= range_last_19) for (;;) {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)(source->function_count) - 1u);
+        int32_t index = range_first_20;
+        if (index <= range_last_20) for (;;) {
             ZirAuthoredFunction* function = &(source->functions[index]);
             zir_foreign_compiler_parse_condition__AuthoredFree((void*)(function->statements));
             if (function->syntax == ((void *)0)) {
-                if (index == range_last_19) {
+                if (index == range_last_20) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
@@ -1068,7 +1280,7 @@ AuthoredSourceFree(ZirAuthoredSource* source)
             zir_foreign_compiler_parse_condition__AuthoredFree((void*)(function->syntax->exprs));
             zir_foreign_compiler_parse_condition__AuthoredFree((void*)(function->syntax->authored_stmts));
             zir_foreign_compiler_parse_condition__AuthoredFree((void*)(function->syntax));
-            if (index == range_last_19) {
+            if (index == range_last_20) {
                 break;
             }
             index = (int32_t)((uint32_t)index + 1u);
@@ -1117,142 +1329,150 @@ AuthoredSourceCopy(ZirAuthoredSource* source)
     ZirAuthoredDeclaration** value_17 = &(copy->declarations);
     void* value_18 = compiler_parse_condition_CopyRecords((void*)(source->declarations), source->declaration_count, sizeof(ZirAuthoredDeclaration));
     (*value_17) = (ZirAuthoredDeclaration*)(value_18);
-    ZirAuthoredProblem** value_19 = &(copy->problems);
-    void* value_20 = compiler_parse_condition_CopyRecords((void*)(source->problems), source->problem_count, sizeof(ZirAuthoredProblem));
-    (*value_19) = (ZirAuthoredProblem*)(value_20);
-    ZirAuthoredAttribute** value_21 = &(copy->attributes);
-    void* value_22 = compiler_parse_condition_CopyRecords((void*)(source->attributes), source->attribute_count, sizeof(ZirAuthoredAttribute));
-    (*value_21) = (ZirAuthoredAttribute*)(value_22);
-    ZirExpr** value_23 = &(copy->declaration_expressions.exprs);
-    void* value_24 = compiler_parse_condition_CopyRecords((void*)(source->declaration_expressions.exprs), source->declaration_expressions.expr_count, sizeof(ZirExpr));
-    (*value_23) = (ZirExpr*)(value_24);
-    bool value_25 = (source->guard_count > 0 && copy->guards == ((void *)0)) || (source->arm_count > 0 && copy->arms == ((void *)0));
-    bool value_26 = value_25 || (source->import_count > 0 && copy->imports == ((void *)0)) || (source->visibility_count > 0 && copy->visibility == ((void *)0));
-    bool value_27 = value_26 || (source->visibility_case_count > 0 && copy->visibility_cases == ((void *)0)) || (source->conditions.expr_count > 0 && copy->conditions.exprs == ((void *)0));
-    bool value_28 = value_27 || (source->type_count > 0 && copy->types == ((void *)0)) || (source->parameter_count > 0 && copy->parameters == ((void *)0));
-    bool value_29 = value_28 || (source->declaration_count > 0 && copy->declarations == ((void *)0)) || (source->problem_count > 0 && copy->problems == ((void *)0));
-    if (value_29 || (source->attribute_count > 0 && copy->attributes == ((void *)0)) || (source->declaration_expressions.expr_count > 0 && copy->declaration_expressions.exprs == ((void *)0))) {
+    ZirAuthoredUsingEntry** value_19 = &(copy->using_entries);
+    void* value_20 = compiler_parse_condition_CopyRecords((void*)(source->using_entries), source->using_entry_count, sizeof(ZirAuthoredUsingEntry));
+    (*value_19) = (ZirAuthoredUsingEntry*)(value_20);
+    ZirAuthoredProblem** value_21 = &(copy->problems);
+    void* value_22 = compiler_parse_condition_CopyRecords((void*)(source->problems), source->problem_count, sizeof(ZirAuthoredProblem));
+    (*value_21) = (ZirAuthoredProblem*)(value_22);
+    ZirAuthoredAttribute** value_23 = &(copy->attributes);
+    void* value_24 = compiler_parse_condition_CopyRecords((void*)(source->attributes), source->attribute_count, sizeof(ZirAuthoredAttribute));
+    (*value_23) = (ZirAuthoredAttribute*)(value_24);
+    ZirExpr** value_25 = &(copy->declaration_expressions.exprs);
+    void* value_26 = compiler_parse_condition_CopyRecords((void*)(source->declaration_expressions.exprs), source->declaration_expressions.expr_count, sizeof(ZirExpr));
+    (*value_25) = (ZirExpr*)(value_26);
+    bool value_27 = (source->guard_count > 0 && copy->guards == ((void *)0)) || (source->arm_count > 0 && copy->arms == ((void *)0));
+    bool value_28 = value_27 || (source->import_count > 0 && copy->imports == ((void *)0)) || (source->visibility_count > 0 && copy->visibility == ((void *)0));
+    bool value_29 = value_28 || (source->visibility_case_count > 0 && copy->visibility_cases == ((void *)0)) || (source->conditions.expr_count > 0 && copy->conditions.exprs == ((void *)0));
+    bool value_30 = value_29 || (source->type_count > 0 && copy->types == ((void *)0)) || (source->parameter_count > 0 && copy->parameters == ((void *)0));
+    bool value_31 = value_30 || (source->declaration_count > 0 && copy->declarations == ((void *)0)) || (source->using_entry_count > 0 && copy->using_entries == ((void *)0));
+    bool value_32 = value_31 || (source->problem_count > 0 && copy->problems == ((void *)0)) || (source->attribute_count > 0 && copy->attributes == ((void *)0));
+    if (value_32 || (source->declaration_expressions.expr_count > 0 && copy->declaration_expressions.exprs == ((void *)0))) {
         AuthoredSourceFree(copy);
         return (void *)0;
     }
-    int32_t* value_30 = &(copy->guard_count);
-    (*value_30) = source->guard_count;
-    int32_t* value_31 = &(copy->guard_cap);
-    (*value_31) = source->guard_count;
-    int32_t* value_32 = &(copy->arm_count);
-    (*value_32) = source->arm_count;
-    int32_t* value_33 = &(copy->arm_cap);
-    (*value_33) = source->arm_count;
-    int32_t* value_34 = &(copy->import_count);
-    (*value_34) = source->import_count;
-    int32_t* value_35 = &(copy->import_cap);
-    (*value_35) = source->import_count;
-    int32_t* value_36 = &(copy->visibility_count);
-    (*value_36) = source->visibility_count;
-    int32_t* value_37 = &(copy->visibility_cap);
-    (*value_37) = source->visibility_count;
-    int32_t* value_38 = &(copy->visibility_head);
-    (*value_38) = source->visibility_head;
-    int32_t* value_39 = &(copy->visibility_case_count);
-    (*value_39) = source->visibility_case_count;
-    int32_t* value_40 = &(copy->visibility_case_cap);
-    (*value_40) = source->visibility_case_count;
-    int32_t* value_41 = &(copy->conditions.expr_count);
-    (*value_41) = source->conditions.expr_count;
-    int32_t* value_42 = &(copy->conditions.expr_cap);
-    (*value_42) = source->conditions.expr_count;
-    int32_t* value_43 = &(copy->type_count);
-    (*value_43) = source->type_count;
-    int32_t* value_44 = &(copy->type_cap);
-    (*value_44) = source->type_count;
-    int32_t* value_45 = &(copy->parameter_count);
-    (*value_45) = source->parameter_count;
-    int32_t* value_46 = &(copy->parameter_cap);
-    (*value_46) = source->parameter_count;
-    int32_t* value_47 = &(copy->declaration_count);
-    (*value_47) = source->declaration_count;
-    int32_t* value_48 = &(copy->declaration_cap);
-    (*value_48) = source->declaration_count;
-    int32_t* value_49 = &(copy->problem_count);
-    (*value_49) = source->problem_count;
-    int32_t* value_50 = &(copy->problem_cap);
-    (*value_50) = source->problem_count;
-    int32_t* value_51 = &(copy->attribute_count);
-    (*value_51) = source->attribute_count;
-    int32_t* value_52 = &(copy->attribute_cap);
-    (*value_52) = source->attribute_count;
-    int32_t* value_53 = &(copy->declaration_expressions.expr_count);
-    (*value_53) = source->declaration_expressions.expr_count;
-    int32_t* value_54 = &(copy->declaration_expressions.expr_cap);
-    (*value_54) = source->declaration_expressions.expr_count;
+    int32_t* value_33 = &(copy->guard_count);
+    (*value_33) = source->guard_count;
+    int32_t* value_34 = &(copy->guard_cap);
+    (*value_34) = source->guard_count;
+    int32_t* value_35 = &(copy->arm_count);
+    (*value_35) = source->arm_count;
+    int32_t* value_36 = &(copy->arm_cap);
+    (*value_36) = source->arm_count;
+    int32_t* value_37 = &(copy->import_count);
+    (*value_37) = source->import_count;
+    int32_t* value_38 = &(copy->import_cap);
+    (*value_38) = source->import_count;
+    int32_t* value_39 = &(copy->visibility_count);
+    (*value_39) = source->visibility_count;
+    int32_t* value_40 = &(copy->visibility_cap);
+    (*value_40) = source->visibility_count;
+    int32_t* value_41 = &(copy->visibility_head);
+    (*value_41) = source->visibility_head;
+    int32_t* value_42 = &(copy->visibility_case_count);
+    (*value_42) = source->visibility_case_count;
+    int32_t* value_43 = &(copy->visibility_case_cap);
+    (*value_43) = source->visibility_case_count;
+    int32_t* value_44 = &(copy->conditions.expr_count);
+    (*value_44) = source->conditions.expr_count;
+    int32_t* value_45 = &(copy->conditions.expr_cap);
+    (*value_45) = source->conditions.expr_count;
+    int32_t* value_46 = &(copy->type_count);
+    (*value_46) = source->type_count;
+    int32_t* value_47 = &(copy->type_cap);
+    (*value_47) = source->type_count;
+    int32_t* value_48 = &(copy->parameter_count);
+    (*value_48) = source->parameter_count;
+    int32_t* value_49 = &(copy->parameter_cap);
+    (*value_49) = source->parameter_count;
+    int32_t* value_50 = &(copy->declaration_count);
+    (*value_50) = source->declaration_count;
+    int32_t* value_51 = &(copy->declaration_cap);
+    (*value_51) = source->declaration_count;
+    int32_t* value_52 = &(copy->using_entry_count);
+    (*value_52) = source->using_entry_count;
+    int32_t* value_53 = &(copy->using_entry_cap);
+    (*value_53) = source->using_entry_count;
+    int32_t* value_54 = &(copy->problem_count);
+    (*value_54) = source->problem_count;
+    int32_t* value_55 = &(copy->problem_cap);
+    (*value_55) = source->problem_count;
+    int32_t* value_56 = &(copy->attribute_count);
+    (*value_56) = source->attribute_count;
+    int32_t* value_57 = &(copy->attribute_cap);
+    (*value_57) = source->attribute_count;
+    int32_t* value_58 = &(copy->declaration_expressions.expr_count);
+    (*value_58) = source->declaration_expressions.expr_count;
+    int32_t* value_59 = &(copy->declaration_expressions.expr_cap);
+    (*value_59) = source->declaration_expressions.expr_count;
     if (source->function_count > 0) {
-        ZirAuthoredFunction** value_55 = &(copy->functions);
-        void* value_56 = zir_foreign_compiler_parse_condition__AuthoredCalloc((size_t)(source->function_count), sizeof(ZirAuthoredFunction));
-        (*value_55) = (ZirAuthoredFunction*)(value_56);
+        ZirAuthoredFunction** value_60 = &(copy->functions);
+        void* value_61 = zir_foreign_compiler_parse_condition__AuthoredCalloc((size_t)(source->function_count), sizeof(ZirAuthoredFunction));
+        (*value_60) = (ZirAuthoredFunction*)(value_61);
         if (copy->functions == ((void *)0)) {
             AuthoredSourceFree(copy);
             return (void *)0;
         }
-        int32_t* value_57 = &(copy->function_count);
-        (*value_57) = source->function_count;
-        int32_t* value_58 = &(copy->function_cap);
-        (*value_58) = source->function_count;
+        int32_t* value_62 = &(copy->function_count);
+        (*value_62) = source->function_count;
+        int32_t* value_63 = &(copy->function_cap);
+        (*value_63) = source->function_count;
         {
-            int32_t range_first_56 = 0;
-            int32_t range_last_56 = (int32_t)((uint32_t)(source->function_count) - 1u);
-            int32_t index = range_first_56;
-            if (index <= range_last_56) for (;;) {
+            int32_t range_first_59 = 0;
+            int32_t range_last_59 = (int32_t)((uint32_t)(source->function_count) - 1u);
+            int32_t index = range_first_59;
+            if (index <= range_last_59) for (;;) {
                 ZirAuthoredFunction* original = &(source->functions[index]);
                 if (original->syntax == ((void *)0)) {
                     AuthoredSourceFree(copy);
                     return (void *)0;
                 }
                 ZirAuthoredFunction* function = &(copy->functions[index]);
-                ZirAuthoredFunction* value_59 = &((*(function)));
-                (*value_59) = *(original);
-                ZirFunction** value_60 = &(function->syntax);
-                void* value_61 = zir_foreign_compiler_parse_condition__AuthoredCalloc(1, sizeof(ZirFunction));
-                (*value_60) = (ZirFunction*)(value_61);
-                ZirAuthoredStatement** value_62 = &(function->statements);
-                (*value_62) = (void *)0;
+                ZirAuthoredFunction* value_64 = &((*(function)));
+                (*value_64) = *(original);
+                ZirFunction** value_65 = &(function->syntax);
+                void* value_66 = zir_foreign_compiler_parse_condition__AuthoredCalloc(1, sizeof(ZirFunction));
+                (*value_65) = (ZirFunction*)(value_66);
+                ZirAuthoredStatement** value_67 = &(function->statements);
+                (*value_67) = (void *)0;
                 if (function->syntax == ((void *)0)) {
                     AuthoredSourceFree(copy);
                     return (void *)0;
                 }
-                ZirFunction* value_63 = &((*(function->syntax)));
-                (*value_63) = *(original->syntax);
-                ZirStmt** value_64 = &(function->syntax->stmts);
-                (*value_64) = (void *)0;
-                ZirExpr** value_65 = &(function->syntax->exprs);
-                (*value_65) = (void *)0;
-                ZirStmt** value_66 = &(function->syntax->authored_stmts);
-                (*value_66) = (void *)0;
-                ZirAuthoredStatement** value_67 = &(function->statements);
-                (*value_67) = (void *)0;
-                ZirStmt** value_68 = &(function->syntax->stmts);
-                void* value_69 = compiler_parse_condition_CopyRecords((void*)(original->syntax->stmts), original->syntax->stmt_count, sizeof(ZirStmt));
-                (*value_68) = (ZirStmt*)(value_69);
+                ZirFunction* value_68 = &((*(function->syntax)));
+                (*value_68) = *(original->syntax);
+                ZirStmt** value_69 = &(function->syntax->stmts);
+                (*value_69) = (void *)0;
                 ZirExpr** value_70 = &(function->syntax->exprs);
-                void* value_71 = compiler_parse_condition_CopyRecords((void*)(original->syntax->exprs), original->syntax->expr_count, sizeof(ZirExpr));
-                (*value_70) = (ZirExpr*)(value_71);
-                ZirStmt** value_72 = &(function->syntax->authored_stmts);
-                void* value_73 = compiler_parse_condition_CopyRecords((void*)(original->syntax->authored_stmts), original->syntax->authored_count, sizeof(ZirStmt));
-                (*value_72) = (ZirStmt*)(value_73);
-                ZirAuthoredStatement** value_74 = &(function->statements);
-                void* value_75 = compiler_parse_condition_CopyRecords((void*)(original->statements), original->syntax->stmt_count, sizeof(ZirAuthoredStatement));
-                (*value_74) = (ZirAuthoredStatement*)(value_75);
-                bool value_76 = original->syntax->stmt_count > 0 && (function->syntax->stmts == ((void *)0) || function->statements == ((void *)0));
-                if (value_76 || (original->syntax->expr_count > 0 && function->syntax->exprs == ((void *)0)) || (original->syntax->authored_count > 0 && function->syntax->authored_stmts == ((void *)0))) {
+                (*value_70) = (void *)0;
+                ZirStmt** value_71 = &(function->syntax->authored_stmts);
+                (*value_71) = (void *)0;
+                ZirAuthoredStatement** value_72 = &(function->statements);
+                (*value_72) = (void *)0;
+                ZirStmt** value_73 = &(function->syntax->stmts);
+                void* value_74 = compiler_parse_condition_CopyRecords((void*)(original->syntax->stmts), original->syntax->stmt_count, sizeof(ZirStmt));
+                (*value_73) = (ZirStmt*)(value_74);
+                ZirExpr** value_75 = &(function->syntax->exprs);
+                void* value_76 = compiler_parse_condition_CopyRecords((void*)(original->syntax->exprs), original->syntax->expr_count, sizeof(ZirExpr));
+                (*value_75) = (ZirExpr*)(value_76);
+                ZirStmt** value_77 = &(function->syntax->authored_stmts);
+                void* value_78 = compiler_parse_condition_CopyRecords((void*)(original->syntax->authored_stmts), original->syntax->authored_count, sizeof(ZirStmt));
+                (*value_77) = (ZirStmt*)(value_78);
+                ZirAuthoredStatement** value_79 = &(function->statements);
+                void* value_80 = compiler_parse_condition_CopyRecords((void*)(original->statements), original->syntax->stmt_count, sizeof(ZirAuthoredStatement));
+                (*value_79) = (ZirAuthoredStatement*)(value_80);
+                bool value_81 = original->syntax->stmt_count > 0 && (function->syntax->stmts == ((void *)0) || function->statements == ((void *)0));
+                if (value_81 || (original->syntax->expr_count > 0 && function->syntax->exprs == ((void *)0)) || (original->syntax->authored_count > 0 && function->syntax->authored_stmts == ((void *)0))) {
                     AuthoredSourceFree(copy);
                     return (void *)0;
                 }
-                int32_t* value_77 = &(function->syntax->stmt_cap);
-                (*value_77) = original->syntax->stmt_count;
-                int32_t* value_78 = &(function->syntax->expr_cap);
-                (*value_78) = original->syntax->expr_count;
-                int32_t* value_79 = &(function->statement_cap);
-                (*value_79) = original->syntax->stmt_count;
-                if (index == range_last_56) {
+                int32_t* value_82 = &(function->syntax->stmt_cap);
+                (*value_82) = original->syntax->stmt_count;
+                int32_t* value_83 = &(function->syntax->expr_cap);
+                (*value_83) = original->syntax->expr_count;
+                int32_t* value_84 = &(function->statement_cap);
+                (*value_84) = original->syntax->stmt_count;
+                if (index == range_last_59) {
                     break;
                 }
                 index = (int32_t)((uint32_t)index + 1u);
@@ -3737,6 +3957,321 @@ compiler_parse_condition_AuthoredSourceParts(String text)
     return value_37;
 }
 
+static bool
+compiler_parse_condition_AuthoredIsUsing(String text)
+{
+    bool value_0 = compiler_source_StartsWord(text, StringLiteral("using"));
+    return value_0 || ((int64_t)(text).length >= 6LL && StringEqual(StringRangeAt(text, (int64_t)0, (int64_t)6LL), StringLiteral("using,")));
+}
+
+static String
+compiler_parse_condition_AuthoredUsingClause(ZirAuthoredSource* source, String text, ZirSourceSpan span, ZirAuthoredUsing* activation)
+{
+    String value_0 = StringRangeAt(text, (int64_t)5LL, (int64_t)text.length);
+    String value_1 = StringView(NULL, 0);
+    {
+        String value_3 = value_0;
+        SourceRange value_4 = compiler_text_TrimRange(value_3);
+        value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
+    }
+    String tail = value_1;
+    uint8_t bytes[160] = {0};
+    Slice value_5 = {bytes, 160};
+    UsingFilter parsed = compiler_declaration_UsingModifierClause(tail, SliceRangeAt(value_5, (int64_t)0, (int64_t)159LL, sizeof(uint8_t)), 128LL);
+    if (((DeclarationError)(parsed.error)) != ((DeclarationError)(0))) {
+        ZirAuthoredSource* value_6 = source;
+        ZirSourceSpan value_7 = span;
+        String value_8 = compiler_declaration_ErrorText((DeclarationError)(parsed.error));
+        {
+            ZirAuthoredSource* value_10 = value_6;
+            ZirSourceSpan value_11 = value_7;
+            String value_12 = value_8;
+            ZirAuthoredProblem** value_13 = &(value_10->problems);
+            void* value_14 = compiler_parse_condition_Grow((void*)(value_10->problems), value_10->problem_count, &(value_10->problem_cap), sizeof(ZirAuthoredProblem));
+            (*value_13) = (ZirAuthoredProblem*)(value_14);
+            ZirAuthoredProblem* value_15 = &(value_10->problems[value_10->problem_count]);
+            ZirAuthoredProblem value_16 = {0};
+            value_16.span = value_11;
+            uint8_t* value_17 = compiler_services_Keep(value_12);
+            value_16.detail = (const char *)(value_17);
+            (*value_15) = value_16;
+            int32_t* value_18 = &(value_10->problem_count);
+            (*value_18) = (int32_t)((uint32_t)((*value_18)) + 1u);
+        }
+        return StringLiteral("");
+    }
+    if (!parsed.present) {
+        return tail;
+    }
+    if (parsed.count >= 160) {
+        ZirAuthoredSource* value_19 = source;
+        ZirSourceSpan value_20 = span;
+        String value_21 = StringLiteral("using modifier list is too long");
+        {
+            ZirAuthoredSource* value_23 = value_19;
+            ZirSourceSpan value_24 = value_20;
+            String value_25 = value_21;
+            ZirAuthoredProblem** value_26 = &(value_23->problems);
+            void* value_27 = compiler_parse_condition_Grow((void*)(value_23->problems), value_23->problem_count, &(value_23->problem_cap), sizeof(ZirAuthoredProblem));
+            (*value_26) = (ZirAuthoredProblem*)(value_27);
+            ZirAuthoredProblem* value_28 = &(value_23->problems[value_23->problem_count]);
+            ZirAuthoredProblem value_29 = {0};
+            value_29.span = value_24;
+            uint8_t* value_30 = compiler_services_Keep(value_25);
+            value_29.detail = (const char *)(value_30);
+            (*value_28) = value_29;
+            int32_t* value_31 = &(value_23->problem_count);
+            (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
+        }
+        return StringLiteral("");
+    }
+    ZirAuthoredUsingMode* value_32 = &(activation->mode);
+    ZirAuthoredUsingMode value_33 = (ZirAuthoredUsingMode)(0);
+    if ((bytes)[0] == 79) {
+        value_33 = (ZirAuthoredUsingMode)(1);
+    } else {
+        ZirAuthoredUsingMode value_34 = (ZirAuthoredUsingMode)(0);
+        if ((bytes)[0] == 69) {
+            value_34 = (ZirAuthoredUsingMode)(2);
+        } else {
+            value_34 = (ZirAuthoredUsingMode)(3);
+        }
+        value_33 = value_34;
+    }
+    (*value_32) = value_33;
+    int32_t* value_35 = &(activation->first);
+    (*value_35) = source->using_entry_count;
+    uint8_t* value_36 = &(bytes[parsed.count]);
+    (*value_36) = 0;
+    String entries = compiler_ir_CText(&(bytes[2]));
+    int64_t begin = 0LL;
+    while (begin < (int64_t)(entries).length) {
+        int64_t end = begin;
+        while (end < (int64_t)(entries).length && (uint8_t)entries.data[end] != 44) {
+            end = (int64_t)((uint64_t)end + UINT64_C(1));
+        }
+        int64_t equals = begin;
+        while (equals < end && (uint8_t)entries.data[equals] != 61) {
+            equals = (int64_t)((uint64_t)equals + UINT64_C(1));
+        }
+        String name = StringRangeAt(entries, (int64_t)begin, (int64_t)equals);
+        String value_37 = StringView(NULL, 0);
+        if (((ZirAuthoredUsingMode)(activation->mode)) == ((ZirAuthoredUsingMode)(3)) && equals < end) {
+            value_37 = StringRangeAt(entries, (int64_t)((int64_t)((uint64_t)equals + UINT64_C(1))), (int64_t)end);
+        } else {
+            value_37 = name;
+        }
+        String member = value_37;
+        int32_t index = source->using_entry_count;
+        ZirAuthoredUsingEntry** value_38 = &(source->using_entries);
+        void* value_39 = compiler_parse_condition_Grow((void*)(source->using_entries), index, &(source->using_entry_cap), sizeof(ZirAuthoredUsingEntry));
+        (*value_38) = (ZirAuthoredUsingEntry*)(value_39);
+        ZirAuthoredUsingEntry* value_40 = &(source->using_entries[index]);
+        ZirAuthoredUsingEntry value_41 = {0};
+        uint8_t* value_42 = compiler_services_KeepName(name);
+        value_41.name = (const char *)(value_42);
+        uint8_t* value_43 = compiler_services_KeepName(member);
+        value_41.member = (const char *)(value_43);
+        (*value_40) = value_41;
+        int32_t* value_44 = &(source->using_entry_count);
+        (*value_44) = (int32_t)((uint32_t)((*value_44)) + 1u);
+        int32_t* value_45 = &(activation->count);
+        (*value_45) = (int32_t)((uint32_t)((*value_45)) + 1u);
+        begin = (int64_t)((uint64_t)end + UINT64_C(1));
+    }
+    return StringRangeAt(tail, (int64_t)parsed.next, (int64_t)tail.length);
+}
+
+static uint8_t*
+compiler_parse_condition_AuthoredUsingPath(ZirAuthoredSource* source, String path, ZirSourceSpan span)
+{
+    bool value_0 = (int64_t)(path).length >= 128LL;
+    if (!value_0) {
+        bool value_1 = compiler_source_IdentifierText(path, true);
+        value_0 = !value_1;
+    }
+    if (value_0) {
+        ZirAuthoredSource* value_2 = source;
+        ZirSourceSpan value_3 = span;
+        String value_4 = StringLiteral("using needs a binding, field path or enum type");
+        {
+            ZirAuthoredSource* value_6 = value_2;
+            ZirSourceSpan value_7 = value_3;
+            String value_8 = value_4;
+            ZirAuthoredProblem** value_9 = &(value_6->problems);
+            void* value_10 = compiler_parse_condition_Grow((void*)(value_6->problems), value_6->problem_count, &(value_6->problem_cap), sizeof(ZirAuthoredProblem));
+            (*value_9) = (ZirAuthoredProblem*)(value_10);
+            ZirAuthoredProblem* value_11 = &(value_6->problems[value_6->problem_count]);
+            ZirAuthoredProblem value_12 = {0};
+            value_12.span = value_7;
+            uint8_t* value_13 = compiler_services_Keep(value_8);
+            value_12.detail = (const char *)(value_13);
+            (*value_11) = value_12;
+            int32_t* value_14 = &(value_6->problem_count);
+            (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
+        }
+        return (void *)0;
+    }
+    return compiler_services_KeepName(path);
+}
+
+static String
+compiler_parse_condition_AuthoredGlobal(ZirModule* module, int32_t arm, String line, ZirSourceSpan span)
+{
+    ZirAuthoredSource* source = module->authored_source;
+    AuthoredVariableParts value_0 = {0};
+    {
+        String value_2 = line;
+        int64_t value_3 = compiler_parse_condition_AuthoredTop(value_2, StringLiteral(":="));
+        if (value_3 >= 0LL) {
+            AuthoredVariableParts value_4 = {0};
+            String value_5 = StringRangeAt(value_2, (int64_t)0LL, (int64_t)value_3);
+            String value_6 = StringView(NULL, 0);
+            {
+                String value_8 = value_5;
+                SourceRange value_9 = compiler_text_TrimRange(value_8);
+                value_6 = StringRangeAt(value_8, (int64_t)value_9.begin, (int64_t)value_9.end);
+            }
+            value_4.name = value_6;
+            String value_10 = StringRangeAt(value_2, (int64_t)((int64_t)((uint64_t)value_3 + UINT64_C(2))), (int64_t)value_2.length);
+            String value_11 = StringView(NULL, 0);
+            {
+                String value_13 = value_10;
+                value_13 = compiler_parse_condition_AuthoredTrim(value_13);
+                if ((int64_t)(value_13).length > 0LL && (uint8_t)value_13.data[((int64_t)((uint64_t)((int64_t)(value_13).length) - UINT64_C(1)))] == 59) {
+                    value_13 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_13, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_13).length) - UINT64_C(1)))));
+                }
+                value_11 = value_13;
+            }
+            value_4.value = value_11;
+            value_4.has_value = true;
+            value_0 = value_4;
+            goto value_1;
+        }
+        int64_t value_14 = compiler_parse_condition_AuthoredTop(value_2, StringLiteral(":"));
+        if (value_14 < 0LL) {
+            value_0 = (AuthoredVariableParts){.name = value_2};
+            goto value_1;
+        }
+        String value_15 = StringRangeAt(value_2, (int64_t)0LL, (int64_t)value_14);
+        String value_16 = StringView(NULL, 0);
+        {
+            String value_18 = value_15;
+            SourceRange value_19 = compiler_text_TrimRange(value_18);
+            value_16 = StringRangeAt(value_18, (int64_t)value_19.begin, (int64_t)value_19.end);
+        }
+        String value_20 = value_16;
+        String value_21 = StringRangeAt(value_2, (int64_t)((int64_t)((uint64_t)value_14 + UINT64_C(1))), (int64_t)value_2.length);
+        String value_22 = StringView(NULL, 0);
+        {
+            String value_24 = value_21;
+            value_24 = compiler_parse_condition_AuthoredTrim(value_24);
+            if ((int64_t)(value_24).length > 0LL && (uint8_t)value_24.data[((int64_t)((uint64_t)((int64_t)(value_24).length) - UINT64_C(1)))] == 59) {
+                value_24 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_24, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_24).length) - UINT64_C(1)))));
+            }
+            value_22 = value_24;
+        }
+        String value_25 = value_22;
+        int64_t value_26 = compiler_parse_condition_AuthoredTop(value_25, StringLiteral("="));
+        if (value_26 < 0LL) {
+            value_0 = (AuthoredVariableParts){.name = value_20, .type = value_25};
+            goto value_1;
+        }
+        AuthoredVariableParts value_27 = {0};
+        value_27.name = value_20;
+        String value_28 = StringRangeAt(value_25, (int64_t)0LL, (int64_t)value_26);
+        String value_29 = StringView(NULL, 0);
+        {
+            String value_31 = value_28;
+            SourceRange value_32 = compiler_text_TrimRange(value_31);
+            value_29 = StringRangeAt(value_31, (int64_t)value_32.begin, (int64_t)value_32.end);
+        }
+        value_27.type = value_29;
+        String value_33 = StringRangeAt(value_25, (int64_t)((int64_t)((uint64_t)value_26 + UINT64_C(1))), (int64_t)value_25.length);
+        String value_34 = StringView(NULL, 0);
+        {
+            String value_36 = value_33;
+            SourceRange value_37 = compiler_text_TrimRange(value_36);
+            value_34 = StringRangeAt(value_36, (int64_t)value_37.begin, (int64_t)value_37.end);
+        }
+        value_27.value = value_34;
+        value_27.has_value = true;
+        value_0 = value_27;
+    value_1: ;
+    }
+    AuthoredVariableParts parts = value_0;
+    int32_t index = compiler_parse_condition_AuthoredAddDeclaration(module, arm, 0, (ZirAuthoredDeclarationKind)(1), parts.name, span);
+    if (!StringEqual(parts.type, StringLiteral(""))) {
+        ZirModule* value_38 = module;
+        ZirFunction* value_39 = &(source->declaration_expressions);
+        String value_40 = parts.type;
+        ZirSourceSpan value_41 = span;
+        int32_t value_42 = 0;
+        {
+            ZirModule* value_44 = value_38;
+            int32_t value_45 = 0;
+            ZirFunction* value_46 = value_39;
+            String value_47 = value_40;
+            ZirSourceSpan value_48 = value_41;
+            int32_t value_49 = 0;
+            int64_t value_50 = compiler_parse_condition_AuthoredAttributeStart(value_47);
+            if (value_50 < 0LL) {
+                value_42 = compiler_parse_condition_ParseSourceTypeCore(value_44, value_45, value_46, value_47, value_48, value_49);
+                goto value_43;
+            }
+            int32_t value_51 = compiler_parse_condition_ParseSourceTypeCore(value_44, value_45, value_46, StringRangeAt(value_47, (int64_t)0LL, (int64_t)value_50), value_48, value_49);
+            int32_t value_52 = compiler_parse_condition_ParseSourceAttributes(value_44, value_45, value_46, StringRangeAt(value_47, (int64_t)value_50, (int64_t)value_47.length), value_48);
+            int32_t* value_53 = &((value_44->authored_source->types[value_51]).attributes);
+            (*value_53) = value_52;
+            value_42 = value_51;
+        value_43: ;
+        }
+        int32_t root = value_42;
+        int32_t* value_54 = &((source->declarations[index]).type_root);
+        (*value_54) = root;
+    } else if (!parts.has_value) {
+        ZirAuthoredSource* value_55 = source;
+        ZirSourceSpan value_56 = span;
+        String value_57 = StringLiteral("source global has neither type nor initializer");
+        {
+            ZirAuthoredSource* value_59 = value_55;
+            ZirSourceSpan value_60 = value_56;
+            String value_61 = value_57;
+            ZirAuthoredProblem** value_62 = &(value_59->problems);
+            void* value_63 = compiler_parse_condition_Grow((void*)(value_59->problems), value_59->problem_count, &(value_59->problem_cap), sizeof(ZirAuthoredProblem));
+            (*value_62) = (ZirAuthoredProblem*)(value_63);
+            ZirAuthoredProblem* value_64 = &(value_59->problems[value_59->problem_count]);
+            ZirAuthoredProblem value_65 = {0};
+            value_65.span = value_60;
+            uint8_t* value_66 = compiler_services_Keep(value_61);
+            value_65.detail = (const char *)(value_66);
+            (*value_64) = value_65;
+            int32_t* value_67 = &(value_59->problem_count);
+            (*value_67) = (int32_t)((uint32_t)((*value_67)) + 1u);
+        }
+    }
+    if (parts.has_value) {
+        int32_t root = compiler_parse_ParseAuthoredExpression(&(source->declaration_expressions), module, parts.value, span, false);
+        int32_t* value_68 = &((source->declarations[index]).value_root);
+        (*value_68) = root;
+    }
+    return parts.name;
+}
+
+static bool
+compiler_parse_condition_AuthoredUsingComplete(ZirAuthoredSource* source, ZirAuthoredUsing activation)
+{
+    String path = compiler_ir_CText((uint8_t*)activation.path);
+    if (StringEqual(path, StringLiteral("")) || ((ZirAuthoredUsingMode)(activation.mode)) == ((ZirAuthoredUsingMode)(0))) {
+        bool value_0 = ((ZirAuthoredUsingMode)(activation.mode)) == ((ZirAuthoredUsingMode)(0)) && activation.first == 0;
+        return value_0 && activation.count == 0 && (StringEqual(path, StringLiteral("")) || compiler_source_IdentifierText(path, true));
+    }
+    bool value_1 = compiler_source_IdentifierText(path, true);
+    bool value_2 = value_1 && (int32_t)(((ZirAuthoredUsingMode)(activation.mode))) >= (int32_t)(((ZirAuthoredUsingMode)(1)));
+    bool value_3 = value_2 && (int32_t)(((ZirAuthoredUsingMode)(activation.mode))) <= (int32_t)(((ZirAuthoredUsingMode)(3)));
+    return value_3 && activation.first >= 0 && activation.count > 0 && activation.first <= (int32_t)((uint32_t)(source->using_entry_count) - (uint32_t)(activation.count));
+}
+
 void
 AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, ZirSourceSpan span, int32_t* open_record, ZirAuthoredCapture* capture)
 {
@@ -3760,64 +4295,296 @@ AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, Zi
         }
         return;
     }
+    bool value_5 = false;
+    {
+        String value_7 = line;
+        bool value_8 = compiler_source_StartsWord(value_7, StringLiteral("using"));
+        value_5 = value_8 || ((int64_t)(value_7).length >= 6LL && StringEqual(StringRangeAt(value_7, (int64_t)0, (int64_t)6LL), StringLiteral("using,")));
+    }
+    bool value_9 = value_5;
+    if (value_9) {
+        int64_t value_10 = compiler_source_FindUnquoted(line, StringLiteral("#import"), true);
+        value_9 = (value_10 < 0LL);
+    }
+    if (value_9) {
+        ZirAuthoredUsing activation = {0};
+        String tail = compiler_parse_condition_AuthoredUsingClause(source, line, span, &(activation));
+        if (StringEqual(tail, StringLiteral(""))) {
+            ZirAuthoredSource* value_11 = source;
+            ZirSourceSpan value_12 = span;
+            String value_13 = StringLiteral("source using has no target");
+            {
+                ZirAuthoredSource* value_15 = value_11;
+                ZirSourceSpan value_16 = value_12;
+                String value_17 = value_13;
+                ZirAuthoredProblem** value_18 = &(value_15->problems);
+                void* value_19 = compiler_parse_condition_Grow((void*)(value_15->problems), value_15->problem_count, &(value_15->problem_cap), sizeof(ZirAuthoredProblem));
+                (*value_18) = (ZirAuthoredProblem*)(value_19);
+                ZirAuthoredProblem* value_20 = &(value_15->problems[value_15->problem_count]);
+                ZirAuthoredProblem value_21 = {0};
+                value_21.span = value_16;
+                uint8_t* value_22 = compiler_services_Keep(value_17);
+                value_21.detail = (const char *)(value_22);
+                (*value_20) = value_21;
+                int32_t* value_23 = &(value_15->problem_count);
+                (*value_23) = (int32_t)((uint32_t)((*value_23)) + 1u);
+            }
+            return;
+        }
+        String value_24 = StringView(NULL, 0);
+        {
+            String value_26 = tail;
+            String value_27 = StringView(NULL, 0);
+            {
+                String value_29 = value_26;
+                SourceRange value_30 = compiler_text_TrimRange(value_29);
+                value_27 = StringRangeAt(value_29, (int64_t)value_30.begin, (int64_t)value_30.end);
+            }
+            value_26 = value_27;
+            if ((int64_t)(value_26).length > 0LL && (uint8_t)value_26.data[((int64_t)((uint64_t)((int64_t)(value_26).length) - UINT64_C(1)))] == 59) {
+                String value_31 = StringRangeAt(value_26, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_26).length) - UINT64_C(1))));
+                String value_32 = StringView(NULL, 0);
+                {
+                    String value_34 = value_31;
+                    SourceRange value_35 = compiler_text_TrimRange(value_34);
+                    value_32 = StringRangeAt(value_34, (int64_t)value_35.begin, (int64_t)value_35.end);
+                }
+                value_26 = value_32;
+            }
+            value_24 = value_26;
+        }
+        String path = value_24;
+        int64_t value_36 = compiler_parse_condition_AuthoredTop(tail, StringLiteral(":"));
+        bool value_37 = value_36 >= 0LL;
+        if (!value_37) {
+            int64_t value_38 = compiler_parse_condition_AuthoredTop(tail, StringLiteral(":="));
+            value_37 = (value_38 >= 0LL);
+        }
+        if (value_37) {
+            ZirModule* value_39 = module;
+            int32_t value_40 = arm;
+            ZirSourceSpan value_41 = span;
+            String value_42 = StringView(NULL, 0);
+            {
+                ZirModule* value_44 = value_39;
+                int32_t value_45 = value_40;
+                String value_46 = tail;
+                ZirSourceSpan value_47 = value_41;
+                ZirAuthoredSource* value_48 = value_44->authored_source;
+                AuthoredVariableParts value_49 = {0};
+                {
+                    String value_51 = value_46;
+                    int64_t value_52 = compiler_parse_condition_AuthoredTop(value_51, StringLiteral(":="));
+                    if (value_52 >= 0LL) {
+                        AuthoredVariableParts value_53 = {0};
+                        String value_54 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_51, (int64_t)0LL, (int64_t)value_52));
+                        value_53.name = value_54;
+                        String value_55 = compiler_parse_condition_AuthoredWithoutSemicolon(StringRangeAt(value_51, (int64_t)((int64_t)((uint64_t)value_52 + UINT64_C(2))), (int64_t)value_51.length));
+                        value_53.value = value_55;
+                        value_53.has_value = true;
+                        value_49 = value_53;
+                        goto value_50;
+                    }
+                    int64_t value_56 = compiler_parse_condition_AuthoredTop(value_51, StringLiteral(":"));
+                    if (value_56 < 0LL) {
+                        value_49 = (AuthoredVariableParts){.name = value_51};
+                        goto value_50;
+                    }
+                    String value_57 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_51, (int64_t)0LL, (int64_t)value_56));
+                    String value_58 = compiler_parse_condition_AuthoredWithoutSemicolon(StringRangeAt(value_51, (int64_t)((int64_t)((uint64_t)value_56 + UINT64_C(1))), (int64_t)value_51.length));
+                    int64_t value_59 = compiler_parse_condition_AuthoredTop(value_58, StringLiteral("="));
+                    if (value_59 < 0LL) {
+                        value_49 = (AuthoredVariableParts){.name = value_57, .type = value_58};
+                        goto value_50;
+                    }
+                    AuthoredVariableParts value_60 = {0};
+                    value_60.name = value_57;
+                    String value_61 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_58, (int64_t)0LL, (int64_t)value_59));
+                    value_60.type = value_61;
+                    String value_62 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_58, (int64_t)((int64_t)((uint64_t)value_59 + UINT64_C(1))), (int64_t)value_58.length));
+                    value_60.value = value_62;
+                    value_60.has_value = true;
+                    value_49 = value_60;
+                value_50: ;
+                }
+                AuthoredVariableParts value_63 = value_49;
+                int32_t value_64 = compiler_parse_condition_AuthoredAddDeclaration(value_44, value_45, 0, (ZirAuthoredDeclarationKind)(1), value_63.name, value_47);
+                if (!StringEqual(value_63.type, StringLiteral(""))) {
+                    ZirFunction* value_65 = &(value_48->declaration_expressions);
+                    String value_66 = value_63.type;
+                    int32_t value_67 = 0;
+                    {
+                        ZirModule* value_69 = value_44;
+                        int32_t value_70 = 0;
+                        ZirFunction* value_71 = value_65;
+                        String value_72 = value_66;
+                        ZirSourceSpan value_73 = value_47;
+                        int32_t value_74 = 0;
+                        int64_t value_75 = compiler_parse_condition_AuthoredAttributeStart(value_72);
+                        if (value_75 < 0LL) {
+                            value_67 = compiler_parse_condition_ParseSourceTypeCore(value_69, value_70, value_71, value_72, value_73, value_74);
+                            goto value_68;
+                        }
+                        int32_t value_76 = compiler_parse_condition_ParseSourceTypeCore(value_69, value_70, value_71, StringRangeAt(value_72, (int64_t)0LL, (int64_t)value_75), value_73, value_74);
+                        int32_t value_77 = compiler_parse_condition_ParseSourceAttributes(value_69, value_70, value_71, StringRangeAt(value_72, (int64_t)value_75, (int64_t)value_72.length), value_73);
+                        int32_t* value_78 = &((value_69->authored_source->types[value_76]).attributes);
+                        (*value_78) = value_77;
+                        value_67 = value_76;
+                    value_68: ;
+                    }
+                    int32_t value_79 = value_67;
+                    int32_t* value_80 = &((value_48->declarations[value_64]).type_root);
+                    (*value_80) = value_79;
+                } else if (!value_63.has_value) {
+                    String value_81 = StringLiteral("source global has neither type nor initializer");
+                    {
+                        ZirAuthoredSource* value_83 = value_48;
+                        ZirSourceSpan value_84 = value_47;
+                        String value_85 = value_81;
+                        ZirAuthoredProblem** value_86 = &(value_83->problems);
+                        void* value_87 = compiler_parse_condition_Grow((void*)(value_83->problems), value_83->problem_count, &(value_83->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_86) = (ZirAuthoredProblem*)(value_87);
+                        ZirAuthoredProblem* value_88 = &(value_83->problems[value_83->problem_count]);
+                        ZirAuthoredProblem value_89 = {0};
+                        value_89.span = value_84;
+                        uint8_t* value_90 = compiler_services_Keep(value_85);
+                        value_89.detail = (const char *)(value_90);
+                        (*value_88) = value_89;
+                        int32_t* value_91 = &(value_83->problem_count);
+                        (*value_91) = (int32_t)((uint32_t)((*value_91)) + 1u);
+                    }
+                }
+                if (value_63.has_value) {
+                    int32_t value_92 = compiler_parse_ParseAuthoredExpression(&(value_48->declaration_expressions), value_44, value_63.value, value_47, false);
+                    int32_t* value_93 = &((value_48->declarations[value_64]).value_root);
+                    (*value_93) = value_92;
+                }
+                value_42 = value_63.name;
+            }
+            path = value_42;
+        } else if ((uint8_t)tail.data[((int64_t)((uint64_t)((int64_t)(tail).length) - UINT64_C(1)))] != 59) {
+            ZirAuthoredSource* value_94 = source;
+            ZirSourceSpan value_95 = span;
+            String value_96 = StringLiteral("file using requires a terminating semicolon");
+            {
+                ZirAuthoredSource* value_98 = value_94;
+                ZirSourceSpan value_99 = value_95;
+                String value_100 = value_96;
+                ZirAuthoredProblem** value_101 = &(value_98->problems);
+                void* value_102 = compiler_parse_condition_Grow((void*)(value_98->problems), value_98->problem_count, &(value_98->problem_cap), sizeof(ZirAuthoredProblem));
+                (*value_101) = (ZirAuthoredProblem*)(value_102);
+                ZirAuthoredProblem* value_103 = &(value_98->problems[value_98->problem_count]);
+                ZirAuthoredProblem value_104 = {0};
+                value_104.span = value_99;
+                uint8_t* value_105 = compiler_services_Keep(value_100);
+                value_104.detail = (const char *)(value_105);
+                (*value_103) = value_104;
+                int32_t* value_106 = &(value_98->problem_count);
+                (*value_106) = (int32_t)((uint32_t)((*value_106)) + 1u);
+            }
+        }
+        const char ** value_107 = &(activation.path);
+        ZirAuthoredSource* value_108 = source;
+        String value_109 = path;
+        ZirSourceSpan value_110 = span;
+        uint8_t* value_111 = (void *)0;
+        {
+            ZirAuthoredSource* value_113 = value_108;
+            String value_114 = value_109;
+            ZirSourceSpan value_115 = value_110;
+            bool value_116 = (int64_t)(value_114).length >= 128LL;
+            if (!value_116) {
+                bool value_117 = compiler_source_IdentifierText(value_114, true);
+                value_116 = !value_117;
+            }
+            if (value_116) {
+                String value_118 = StringLiteral("using needs a binding, field path or enum type");
+                {
+                    ZirAuthoredSource* value_120 = value_113;
+                    ZirSourceSpan value_121 = value_115;
+                    String value_122 = value_118;
+                    ZirAuthoredProblem** value_123 = &(value_120->problems);
+                    void* value_124 = compiler_parse_condition_Grow((void*)(value_120->problems), value_120->problem_count, &(value_120->problem_cap), sizeof(ZirAuthoredProblem));
+                    (*value_123) = (ZirAuthoredProblem*)(value_124);
+                    ZirAuthoredProblem* value_125 = &(value_120->problems[value_120->problem_count]);
+                    ZirAuthoredProblem value_126 = {0};
+                    value_126.span = value_121;
+                    uint8_t* value_127 = compiler_services_Keep(value_122);
+                    value_126.detail = (const char *)(value_127);
+                    (*value_125) = value_126;
+                    int32_t* value_128 = &(value_120->problem_count);
+                    (*value_128) = (int32_t)((uint32_t)((*value_128)) + 1u);
+                }
+                value_111 = (void *)0;
+                goto value_112;
+            }
+            value_111 = compiler_services_KeepName(value_114);
+        value_112: ;
+        }
+        (*value_107) = (const char *)(value_111);
+        int32_t index = compiler_parse_condition_AuthoredAddDeclaration(module, arm, 0, (ZirAuthoredDeclarationKind)(12), StringLiteral(""), span);
+        ZirAuthoredUsing* value_129 = &((source->declarations[index]).activation);
+        (*value_129) = activation;
+        return;
+    }
     if (compiler_source_LooksLikeProcedureHeader(line)) {
         ForeignDeclaration foreign = compiler_declaration_ParseForeign(line, 128LL);
         if (foreign.present) {
             ZirFunction signature = {0};
             ProcedureHeader parts = compiler_source_ProcedureHeaderParts(line);
-            Slice value_5 = {signature.name, 128};
-            compiler_ir_CopyText(value_5, parts.name);
-            ZirSourceSpan* value_6 = &(signature.span);
-            (*value_6) = span;
-            ZirModule* value_7 = module;
-            int32_t value_8 = arm;
-            int32_t id = AuthoredSourceAddFunction(value_7, value_8, &(signature), compiler_services_Keep(line), -1);
-            int32_t* value_9 = &((source->functions[((int32_t)((uint32_t)id - 1u))]).closed);
-            (*value_9) = 1;
+            Slice value_130 = {signature.name, 128};
+            compiler_ir_CopyText(value_130, parts.name);
+            ZirSourceSpan* value_131 = &(signature.span);
+            (*value_131) = span;
+            ZirModule* value_132 = module;
+            int32_t value_133 = arm;
+            int32_t id = AuthoredSourceAddFunction(value_132, value_133, &(signature), compiler_services_Keep(line), -1);
+            int32_t* value_134 = &((source->functions[((int32_t)((uint32_t)id - 1u))]).closed);
+            (*value_134) = 1;
         }
         return;
     }
     int64_t colons = compiler_parse_condition_AuthoredTop(line, StringLiteral("::"));
     if (colons >= 0LL) {
-        String value_10 = StringRangeAt(line, (int64_t)0LL, (int64_t)colons);
-        String value_11 = StringView(NULL, 0);
+        String value_135 = StringRangeAt(line, (int64_t)0LL, (int64_t)colons);
+        String value_136 = StringView(NULL, 0);
         {
-            String value_13 = value_10;
-            SourceRange value_14 = compiler_text_TrimRange(value_13);
-            value_11 = StringRangeAt(value_13, (int64_t)value_14.begin, (int64_t)value_14.end);
+            String value_138 = value_135;
+            SourceRange value_139 = compiler_text_TrimRange(value_138);
+            value_136 = StringRangeAt(value_138, (int64_t)value_139.begin, (int64_t)value_139.end);
         }
-        String name = value_11;
-        String value_15 = StringRangeAt(line, (int64_t)((int64_t)((uint64_t)colons + UINT64_C(2))), (int64_t)line.length);
-        String value_16 = StringView(NULL, 0);
+        String name = value_136;
+        String value_140 = StringRangeAt(line, (int64_t)((int64_t)((uint64_t)colons + UINT64_C(2))), (int64_t)line.length);
+        String value_141 = StringView(NULL, 0);
         {
-            String value_18 = value_15;
-            String value_19 = StringView(NULL, 0);
+            String value_143 = value_140;
+            String value_144 = StringView(NULL, 0);
             {
-                String value_21 = value_18;
-                SourceRange value_22 = compiler_text_TrimRange(value_21);
-                value_19 = StringRangeAt(value_21, (int64_t)value_22.begin, (int64_t)value_22.end);
+                String value_146 = value_143;
+                SourceRange value_147 = compiler_text_TrimRange(value_146);
+                value_144 = StringRangeAt(value_146, (int64_t)value_147.begin, (int64_t)value_147.end);
             }
-            value_18 = value_19;
-            if ((int64_t)(value_18).length > 0LL && (uint8_t)value_18.data[((int64_t)((uint64_t)((int64_t)(value_18).length) - UINT64_C(1)))] == 59) {
-                String value_23 = StringRangeAt(value_18, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_18).length) - UINT64_C(1))));
-                String value_24 = StringView(NULL, 0);
+            value_143 = value_144;
+            if ((int64_t)(value_143).length > 0LL && (uint8_t)value_143.data[((int64_t)((uint64_t)((int64_t)(value_143).length) - UINT64_C(1)))] == 59) {
+                String value_148 = StringRangeAt(value_143, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_143).length) - UINT64_C(1))));
+                String value_149 = StringView(NULL, 0);
                 {
-                    String value_26 = value_23;
-                    SourceRange value_27 = compiler_text_TrimRange(value_26);
-                    value_24 = StringRangeAt(value_26, (int64_t)value_27.begin, (int64_t)value_27.end);
+                    String value_151 = value_148;
+                    SourceRange value_152 = compiler_text_TrimRange(value_151);
+                    value_149 = StringRangeAt(value_151, (int64_t)value_152.begin, (int64_t)value_152.end);
                 }
-                value_18 = value_24;
+                value_143 = value_149;
             }
-            value_16 = value_18;
+            value_141 = value_143;
         }
-        String tail = value_16;
-        bool value_28 = compiler_source_StartsWord(tail, StringLiteral("#import"));
-        bool value_29 = value_28;
-        if (!value_29) {
-            int64_t value_30 = compiler_source_FindUnquoted(tail, StringLiteral("#import"), false);
-            value_29 = (value_30 == 0LL);
+        String tail = value_141;
+        bool value_153 = compiler_source_StartsWord(tail, StringLiteral("#import"));
+        bool value_154 = value_153;
+        if (!value_154) {
+            int64_t value_155 = compiler_source_FindUnquoted(tail, StringLiteral("#import"), false);
+            value_154 = (value_155 == 0LL);
         }
-        if (value_29) {
+        if (value_154) {
             return;
         }
         Scan token = compiler_scan_NextToken(tail, 0LL, 1, 1);
@@ -3837,501 +4604,436 @@ AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, Zi
             kind = (ZirAuthoredDeclarationKind)(11);
         }
         int32_t index = compiler_parse_condition_AuthoredAddDeclaration(module, arm, 0, kind, name, span);
-        bool value_31 = compiler_source_IdentifierText(name, false);
-        if (!value_31) {
-            ZirAuthoredSource* value_32 = source;
-            ZirSourceSpan value_33 = span;
-            String value_34 = StringLiteral("unsupported source declaration name");
+        bool value_156 = compiler_source_IdentifierText(name, false);
+        if (!value_156) {
+            ZirAuthoredSource* value_157 = source;
+            ZirSourceSpan value_158 = span;
+            String value_159 = StringLiteral("unsupported source declaration name");
             {
-                ZirAuthoredSource* value_36 = value_32;
-                ZirSourceSpan value_37 = value_33;
-                String value_38 = value_34;
-                ZirAuthoredProblem** value_39 = &(value_36->problems);
-                void* value_40 = compiler_parse_condition_Grow((void*)(value_36->problems), value_36->problem_count, &(value_36->problem_cap), sizeof(ZirAuthoredProblem));
-                (*value_39) = (ZirAuthoredProblem*)(value_40);
-                ZirAuthoredProblem* value_41 = &(value_36->problems[value_36->problem_count]);
-                ZirAuthoredProblem value_42 = {0};
-                value_42.span = value_37;
-                uint8_t* value_43 = compiler_services_Keep(value_38);
-                value_42.detail = (const char *)(value_43);
-                (*value_41) = value_42;
-                int32_t* value_44 = &(value_36->problem_count);
-                (*value_44) = (int32_t)((uint32_t)((*value_44)) + 1u);
+                ZirAuthoredSource* value_161 = value_157;
+                ZirSourceSpan value_162 = value_158;
+                String value_163 = value_159;
+                ZirAuthoredProblem** value_164 = &(value_161->problems);
+                void* value_165 = compiler_parse_condition_Grow((void*)(value_161->problems), value_161->problem_count, &(value_161->problem_cap), sizeof(ZirAuthoredProblem));
+                (*value_164) = (ZirAuthoredProblem*)(value_165);
+                ZirAuthoredProblem* value_166 = &(value_161->problems[value_161->problem_count]);
+                ZirAuthoredProblem value_167 = {0};
+                value_167.span = value_162;
+                uint8_t* value_168 = compiler_services_Keep(value_163);
+                value_167.detail = (const char *)(value_168);
+                (*value_166) = value_167;
+                int32_t* value_169 = &(value_161->problem_count);
+                (*value_169) = (int32_t)((uint32_t)((*value_169)) + 1u);
             }
         }
-        bool value_45 = kind == ((ZirAuthoredDeclarationKind)(3)) || kind == ((ZirAuthoredDeclarationKind)(4)) || kind == ((ZirAuthoredDeclarationKind)(5));
-        if (value_45 || kind == ((ZirAuthoredDeclarationKind)(6))) {
+        bool value_170 = kind == ((ZirAuthoredDeclarationKind)(3)) || kind == ((ZirAuthoredDeclarationKind)(4)) || kind == ((ZirAuthoredDeclarationKind)(5));
+        if (value_170 || kind == ((ZirAuthoredDeclarationKind)(6))) {
             int64_t opening = compiler_parse_condition_AuthoredTop(tail, StringLiteral("{"));
             if (opening < 0LL) {
-                int32_t* value_46 = &((source->declarations[index]).closed);
-                (*value_46) = 0;
-                ZirAuthoredSource* value_47 = source;
-                ZirSourceSpan value_48 = span;
-                String value_49 = StringLiteral("source record has no body");
+                int32_t* value_171 = &((source->declarations[index]).closed);
+                (*value_171) = 0;
+                ZirAuthoredSource* value_172 = source;
+                ZirSourceSpan value_173 = span;
+                String value_174 = StringLiteral("source record has no body");
                 {
-                    ZirAuthoredSource* value_51 = value_47;
-                    ZirSourceSpan value_52 = value_48;
-                    String value_53 = value_49;
-                    ZirAuthoredProblem** value_54 = &(value_51->problems);
-                    void* value_55 = compiler_parse_condition_Grow((void*)(value_51->problems), value_51->problem_count, &(value_51->problem_cap), sizeof(ZirAuthoredProblem));
-                    (*value_54) = (ZirAuthoredProblem*)(value_55);
-                    ZirAuthoredProblem* value_56 = &(value_51->problems[value_51->problem_count]);
-                    ZirAuthoredProblem value_57 = {0};
-                    value_57.span = value_52;
-                    uint8_t* value_58 = compiler_services_Keep(value_53);
-                    value_57.detail = (const char *)(value_58);
-                    (*value_56) = value_57;
-                    int32_t* value_59 = &(value_51->problem_count);
-                    (*value_59) = (int32_t)((uint32_t)((*value_59)) + 1u);
+                    ZirAuthoredSource* value_176 = value_172;
+                    ZirSourceSpan value_177 = value_173;
+                    String value_178 = value_174;
+                    ZirAuthoredProblem** value_179 = &(value_176->problems);
+                    void* value_180 = compiler_parse_condition_Grow((void*)(value_176->problems), value_176->problem_count, &(value_176->problem_cap), sizeof(ZirAuthoredProblem));
+                    (*value_179) = (ZirAuthoredProblem*)(value_180);
+                    ZirAuthoredProblem* value_181 = &(value_176->problems[value_176->problem_count]);
+                    ZirAuthoredProblem value_182 = {0};
+                    value_182.span = value_177;
+                    uint8_t* value_183 = compiler_services_Keep(value_178);
+                    value_182.detail = (const char *)(value_183);
+                    (*value_181) = value_182;
+                    int32_t* value_184 = &(value_176->problem_count);
+                    (*value_184) = (int32_t)((uint32_t)((*value_184)) + 1u);
                 }
                 return;
             }
-            String value_60 = StringRangeAt(tail, (int64_t)token.end, (int64_t)opening);
-            String value_61 = StringView(NULL, 0);
+            String value_185 = StringRangeAt(tail, (int64_t)token.end, (int64_t)opening);
+            String value_186 = StringView(NULL, 0);
             {
-                String value_63 = value_60;
-                SourceRange value_64 = compiler_text_TrimRange(value_63);
-                value_61 = StringRangeAt(value_63, (int64_t)value_64.begin, (int64_t)value_64.end);
+                String value_188 = value_185;
+                SourceRange value_189 = compiler_text_TrimRange(value_188);
+                value_186 = StringRangeAt(value_188, (int64_t)value_189.begin, (int64_t)value_189.end);
             }
-            String header = value_61;
+            String header = value_186;
             if (!StringEqual(header, StringLiteral("")) && (uint8_t)header.data[0] == 40) {
                 int64_t close = compiler_parse_condition_AuthoredClose(header, StringLiteral("("), StringLiteral(")"));
                 if (close < 0LL) {
-                    ZirAuthoredSource* value_65 = source;
-                    ZirSourceSpan value_66 = span;
-                    String value_67 = StringLiteral("source record template list is unclosed");
+                    ZirAuthoredSource* value_190 = source;
+                    ZirSourceSpan value_191 = span;
+                    String value_192 = StringLiteral("source record template list is unclosed");
                     {
-                        ZirAuthoredSource* value_69 = value_65;
-                        ZirSourceSpan value_70 = value_66;
-                        String value_71 = value_67;
-                        ZirAuthoredProblem** value_72 = &(value_69->problems);
-                        void* value_73 = compiler_parse_condition_Grow((void*)(value_69->problems), value_69->problem_count, &(value_69->problem_cap), sizeof(ZirAuthoredProblem));
-                        (*value_72) = (ZirAuthoredProblem*)(value_73);
-                        ZirAuthoredProblem* value_74 = &(value_69->problems[value_69->problem_count]);
-                        ZirAuthoredProblem value_75 = {0};
-                        value_75.span = value_70;
-                        uint8_t* value_76 = compiler_services_Keep(value_71);
-                        value_75.detail = (const char *)(value_76);
-                        (*value_74) = value_75;
-                        int32_t* value_77 = &(value_69->problem_count);
-                        (*value_77) = (int32_t)((uint32_t)((*value_77)) + 1u);
+                        ZirAuthoredSource* value_194 = value_190;
+                        ZirSourceSpan value_195 = value_191;
+                        String value_196 = value_192;
+                        ZirAuthoredProblem** value_197 = &(value_194->problems);
+                        void* value_198 = compiler_parse_condition_Grow((void*)(value_194->problems), value_194->problem_count, &(value_194->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_197) = (ZirAuthoredProblem*)(value_198);
+                        ZirAuthoredProblem* value_199 = &(value_194->problems[value_194->problem_count]);
+                        ZirAuthoredProblem value_200 = {0};
+                        value_200.span = value_195;
+                        uint8_t* value_201 = compiler_services_Keep(value_196);
+                        value_200.detail = (const char *)(value_201);
+                        (*value_199) = value_200;
+                        int32_t* value_202 = &(value_194->problem_count);
+                        (*value_202) = (int32_t)((uint32_t)((*value_202)) + 1u);
                     }
                 } else {
                     int32_t parameters = compiler_parse_condition_ParseSourceParameters(module, 0, &(source->declaration_expressions), StringRangeAt(header, (int64_t)1LL, (int64_t)close), span, false, 0);
-                    int32_t* value_78 = &((source->declarations[index]).parameters);
-                    (*value_78) = parameters;
-                    String value_79 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)header.length);
-                    String value_80 = StringView(NULL, 0);
+                    int32_t* value_203 = &((source->declarations[index]).parameters);
+                    (*value_203) = parameters;
+                    String value_204 = StringRangeAt(header, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)header.length);
+                    String value_205 = StringView(NULL, 0);
                     {
-                        String value_82 = value_79;
-                        SourceRange value_83 = compiler_text_TrimRange(value_82);
-                        value_80 = StringRangeAt(value_82, (int64_t)value_83.begin, (int64_t)value_83.end);
+                        String value_207 = value_204;
+                        SourceRange value_208 = compiler_text_TrimRange(value_207);
+                        value_205 = StringRangeAt(value_207, (int64_t)value_208.begin, (int64_t)value_208.end);
                     }
-                    header = value_80;
+                    header = value_205;
                 }
             }
             int64_t modifier = compiler_parse_condition_AuthoredAttributeStart(header);
-            String value_84 = StringView(NULL, 0);
+            String value_209 = StringView(NULL, 0);
             if (modifier < 0LL) {
-                value_84 = header;
+                value_209 = header;
             } else {
-                String value_85 = StringRangeAt(header, (int64_t)0LL, (int64_t)modifier);
-                String value_86 = StringView(NULL, 0);
+                String value_210 = StringRangeAt(header, (int64_t)0LL, (int64_t)modifier);
+                String value_211 = StringView(NULL, 0);
                 {
-                    String value_88 = value_85;
-                    SourceRange value_89 = compiler_text_TrimRange(value_88);
-                    value_86 = StringRangeAt(value_88, (int64_t)value_89.begin, (int64_t)value_89.end);
+                    String value_213 = value_210;
+                    SourceRange value_214 = compiler_text_TrimRange(value_213);
+                    value_211 = StringRangeAt(value_213, (int64_t)value_214.begin, (int64_t)value_214.end);
                 }
-                value_84 = value_86;
+                value_209 = value_211;
             }
-            String backing = value_84;
+            String backing = value_209;
             if (!StringEqual(backing, StringLiteral(""))) {
-                ZirModule* value_90 = module;
-                ZirFunction* value_91 = &(source->declaration_expressions);
-                ZirSourceSpan value_92 = span;
-                int32_t value_93 = 0;
+                ZirModule* value_215 = module;
+                ZirFunction* value_216 = &(source->declaration_expressions);
+                ZirSourceSpan value_217 = span;
+                int32_t value_218 = 0;
                 {
-                    ZirModule* value_95 = value_90;
-                    int32_t value_96 = 0;
-                    ZirFunction* value_97 = value_91;
-                    String value_98 = backing;
-                    ZirSourceSpan value_99 = value_92;
-                    int32_t value_100 = 0;
-                    int64_t value_101 = compiler_parse_condition_AuthoredAttributeStart(value_98);
-                    if (value_101 < 0LL) {
-                        value_93 = compiler_parse_condition_ParseSourceTypeCore(value_95, value_96, value_97, value_98, value_99, value_100);
-                        goto value_94;
+                    ZirModule* value_220 = value_215;
+                    int32_t value_221 = 0;
+                    ZirFunction* value_222 = value_216;
+                    String value_223 = backing;
+                    ZirSourceSpan value_224 = value_217;
+                    int32_t value_225 = 0;
+                    int64_t value_226 = compiler_parse_condition_AuthoredAttributeStart(value_223);
+                    if (value_226 < 0LL) {
+                        value_218 = compiler_parse_condition_ParseSourceTypeCore(value_220, value_221, value_222, value_223, value_224, value_225);
+                        goto value_219;
                     }
-                    int32_t value_102 = compiler_parse_condition_ParseSourceTypeCore(value_95, value_96, value_97, StringRangeAt(value_98, (int64_t)0LL, (int64_t)value_101), value_99, value_100);
-                    int32_t value_103 = compiler_parse_condition_ParseSourceAttributes(value_95, value_96, value_97, StringRangeAt(value_98, (int64_t)value_101, (int64_t)value_98.length), value_99);
-                    int32_t* value_104 = &((value_95->authored_source->types[value_102]).attributes);
-                    (*value_104) = value_103;
-                    value_93 = value_102;
-                value_94: ;
+                    int32_t value_227 = compiler_parse_condition_ParseSourceTypeCore(value_220, value_221, value_222, StringRangeAt(value_223, (int64_t)0LL, (int64_t)value_226), value_224, value_225);
+                    int32_t value_228 = compiler_parse_condition_ParseSourceAttributes(value_220, value_221, value_222, StringRangeAt(value_223, (int64_t)value_226, (int64_t)value_223.length), value_224);
+                    int32_t* value_229 = &((value_220->authored_source->types[value_227]).attributes);
+                    (*value_229) = value_228;
+                    value_218 = value_227;
+                value_219: ;
                 }
-                int32_t root = value_93;
-                int32_t* value_105 = &((source->declarations[index]).type_root);
-                (*value_105) = root;
+                int32_t root = value_218;
+                int32_t* value_230 = &((source->declarations[index]).type_root);
+                (*value_230) = root;
             }
             if (modifier >= 0LL) {
                 int32_t attributes = compiler_parse_condition_ParseSourceAttributes(module, 0, &(source->declaration_expressions), StringRangeAt(header, (int64_t)modifier, (int64_t)header.length), span);
-                int32_t* value_106 = &((source->declarations[index]).attributes);
-                (*value_106) = attributes;
+                int32_t* value_231 = &((source->declarations[index]).attributes);
+                (*value_231) = attributes;
             }
-            int32_t* value_107 = &((source->declarations[index]).closed);
-            (*value_107) = 0;
-            int32_t* value_108 = &((*(open_record)));
-            (*value_108) = (int32_t)((uint32_t)index + 1u);
-            int32_t* value_109 = &(capture->function);
-            (*value_109) = (int32_t)((uint32_t)index + 1u);
-            int32_t* value_110 = &(capture->depth);
-            (*value_110) = 1;
-            ZirSourceSpan* value_111 = &(capture->span);
-            ZirSourceSpan value_112 = compiler_parse_condition_AuthoredOffsetSpan(line, (int64_t)((uint64_t)(((uint64_t)colons + UINT64_C(2)) + (uint64_t)opening) + UINT64_C(1)), span);
-            (*value_111) = value_112;
+            int32_t* value_232 = &((source->declarations[index]).closed);
+            (*value_232) = 0;
+            int32_t* value_233 = &((*(open_record)));
+            (*value_233) = (int32_t)((uint32_t)index + 1u);
+            int32_t* value_234 = &(capture->function);
+            (*value_234) = (int32_t)((uint32_t)index + 1u);
+            int32_t* value_235 = &(capture->depth);
+            (*value_235) = 1;
+            ZirSourceSpan* value_236 = &(capture->span);
+            ZirSourceSpan value_237 = compiler_parse_condition_AuthoredOffsetSpan(line, (int64_t)((uint64_t)(((uint64_t)colons + UINT64_C(2)) + (uint64_t)opening) + UINT64_C(1)), span);
+            (*value_236) = value_237;
             compiler_parse_condition_FeedRecord(module, StringRangeAt(tail, (int64_t)((int64_t)((uint64_t)opening + UINT64_C(1))), (int64_t)tail.length), capture);
             if (capture->function == 0) {
-                int32_t* value_113 = &((*(open_record)));
-                (*value_113) = 0;
+                int32_t* value_238 = &((*(open_record)));
+                (*value_238) = 0;
             }
         } else {
-            bool value_114 = kind == ((ZirAuthoredDeclarationKind)(9));
-            bool value_115 = value_114;
-            if (value_115) {
-                String value_116 = StringRangeAt(tail, (int64_t)5LL, (int64_t)tail.length);
-                String value_117 = StringView(NULL, 0);
+            bool value_239 = kind == ((ZirAuthoredDeclarationKind)(9));
+            bool value_240 = value_239;
+            if (value_240) {
+                String value_241 = StringRangeAt(tail, (int64_t)5LL, (int64_t)tail.length);
+                String value_242 = StringView(NULL, 0);
                 {
-                    String value_119 = value_116;
-                    SourceRange value_120 = compiler_text_TrimRange(value_119);
-                    value_117 = StringRangeAt(value_119, (int64_t)value_120.begin, (int64_t)value_120.end);
+                    String value_244 = value_241;
+                    SourceRange value_245 = compiler_text_TrimRange(value_244);
+                    value_242 = StringRangeAt(value_244, (int64_t)value_245.begin, (int64_t)value_245.end);
                 }
-                bool value_121 = compiler_source_StartsWord(value_117, StringLiteral("#foreign"));
-                value_115 = value_121;
+                bool value_246 = compiler_source_StartsWord(value_242, StringLiteral("#foreign"));
+                value_240 = value_246;
             }
-            if (value_115) {
+            if (value_240) {
                 ForeignDeclaration foreign = compiler_declaration_ParseForeign(line, 128LL);
-                ZirAuthoredDeclarationKind* value_122 = &((source->declarations[index]).kind);
-                (*value_122) = (ZirAuthoredDeclarationKind)(10);
-                const char ** value_123 = &((source->declarations[index]).foreign_library);
-                uint8_t* value_124 = compiler_services_KeepName(foreign.library);
-                (*value_123) = (const char *)(value_124);
-                const char ** value_125 = &((source->declarations[index]).foreign_symbol);
-                uint8_t* value_126 = compiler_services_KeepName(foreign.symbol);
-                (*value_125) = (const char *)(value_126);
+                ZirAuthoredDeclarationKind* value_247 = &((source->declarations[index]).kind);
+                (*value_247) = (ZirAuthoredDeclarationKind)(10);
+                const char ** value_248 = &((source->declarations[index]).foreign_library);
+                uint8_t* value_249 = compiler_services_KeepName(foreign.library);
+                (*value_248) = (const char *)(value_249);
+                const char ** value_250 = &((source->declarations[index]).foreign_symbol);
+                uint8_t* value_251 = compiler_services_KeepName(foreign.symbol);
+                (*value_250) = (const char *)(value_251);
                 if (!foreign.present || !foreign.is_type || ((DeclarationError)(foreign.error)) != ((DeclarationError)(0))) {
-                    ZirAuthoredSource* value_127 = source;
-                    ZirSourceSpan value_128 = span;
-                    String value_129 = StringLiteral("unsupported opaque source type declaration");
+                    ZirAuthoredSource* value_252 = source;
+                    ZirSourceSpan value_253 = span;
+                    String value_254 = StringLiteral("unsupported opaque source type declaration");
                     {
-                        ZirAuthoredSource* value_131 = value_127;
-                        ZirSourceSpan value_132 = value_128;
-                        String value_133 = value_129;
-                        ZirAuthoredProblem** value_134 = &(value_131->problems);
-                        void* value_135 = compiler_parse_condition_Grow((void*)(value_131->problems), value_131->problem_count, &(value_131->problem_cap), sizeof(ZirAuthoredProblem));
-                        (*value_134) = (ZirAuthoredProblem*)(value_135);
-                        ZirAuthoredProblem* value_136 = &(value_131->problems[value_131->problem_count]);
-                        ZirAuthoredProblem value_137 = {0};
-                        value_137.span = value_132;
-                        uint8_t* value_138 = compiler_services_Keep(value_133);
-                        value_137.detail = (const char *)(value_138);
-                        (*value_136) = value_137;
-                        int32_t* value_139 = &(value_131->problem_count);
-                        (*value_139) = (int32_t)((uint32_t)((*value_139)) + 1u);
+                        ZirAuthoredSource* value_256 = value_252;
+                        ZirSourceSpan value_257 = value_253;
+                        String value_258 = value_254;
+                        ZirAuthoredProblem** value_259 = &(value_256->problems);
+                        void* value_260 = compiler_parse_condition_Grow((void*)(value_256->problems), value_256->problem_count, &(value_256->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_259) = (ZirAuthoredProblem*)(value_260);
+                        ZirAuthoredProblem* value_261 = &(value_256->problems[value_256->problem_count]);
+                        ZirAuthoredProblem value_262 = {0};
+                        value_262.span = value_257;
+                        uint8_t* value_263 = compiler_services_Keep(value_258);
+                        value_262.detail = (const char *)(value_263);
+                        (*value_261) = value_262;
+                        int32_t* value_264 = &(value_256->problem_count);
+                        (*value_264) = (int32_t)((uint32_t)((*value_264)) + 1u);
                     }
                 }
             } else if (kind == ((ZirAuthoredDeclarationKind)(9))) {
                 ForeignDeclaration foreign = compiler_declaration_ParseForeign(line, 128LL);
                 if (foreign.present) {
-                    const char ** value_140 = &((source->declarations[index]).foreign_library);
-                    uint8_t* value_141 = compiler_services_KeepName(foreign.library);
-                    (*value_140) = (const char *)(value_141);
-                    const char ** value_142 = &((source->declarations[index]).foreign_symbol);
-                    uint8_t* value_143 = compiler_services_KeepName(foreign.symbol);
-                    (*value_142) = (const char *)(value_143);
+                    const char ** value_265 = &((source->declarations[index]).foreign_library);
+                    uint8_t* value_266 = compiler_services_KeepName(foreign.library);
+                    (*value_265) = (const char *)(value_266);
+                    const char ** value_267 = &((source->declarations[index]).foreign_symbol);
+                    uint8_t* value_268 = compiler_services_KeepName(foreign.symbol);
+                    (*value_267) = (const char *)(value_268);
                     if (((DeclarationError)(foreign.error)) != ((DeclarationError)(0))) {
-                        ZirAuthoredSource* value_144 = source;
-                        ZirSourceSpan value_145 = span;
-                        String value_146 = StringLiteral("unsupported foreign source type");
+                        ZirAuthoredSource* value_269 = source;
+                        ZirSourceSpan value_270 = span;
+                        String value_271 = StringLiteral("unsupported foreign source type");
                         {
-                            ZirAuthoredSource* value_148 = value_144;
-                            ZirSourceSpan value_149 = value_145;
-                            String value_150 = value_146;
-                            ZirAuthoredProblem** value_151 = &(value_148->problems);
-                            void* value_152 = compiler_parse_condition_Grow((void*)(value_148->problems), value_148->problem_count, &(value_148->problem_cap), sizeof(ZirAuthoredProblem));
-                            (*value_151) = (ZirAuthoredProblem*)(value_152);
-                            ZirAuthoredProblem* value_153 = &(value_148->problems[value_148->problem_count]);
-                            ZirAuthoredProblem value_154 = {0};
-                            value_154.span = value_149;
-                            uint8_t* value_155 = compiler_services_Keep(value_150);
-                            value_154.detail = (const char *)(value_155);
-                            (*value_153) = value_154;
-                            int32_t* value_156 = &(value_148->problem_count);
-                            (*value_156) = (int32_t)((uint32_t)((*value_156)) + 1u);
+                            ZirAuthoredSource* value_273 = value_269;
+                            ZirSourceSpan value_274 = value_270;
+                            String value_275 = value_271;
+                            ZirAuthoredProblem** value_276 = &(value_273->problems);
+                            void* value_277 = compiler_parse_condition_Grow((void*)(value_273->problems), value_273->problem_count, &(value_273->problem_cap), sizeof(ZirAuthoredProblem));
+                            (*value_276) = (ZirAuthoredProblem*)(value_277);
+                            ZirAuthoredProblem* value_278 = &(value_273->problems[value_273->problem_count]);
+                            ZirAuthoredProblem value_279 = {0};
+                            value_279.span = value_274;
+                            uint8_t* value_280 = compiler_services_Keep(value_275);
+                            value_279.detail = (const char *)(value_280);
+                            (*value_278) = value_279;
+                            int32_t* value_281 = &(value_273->problem_count);
+                            (*value_281) = (int32_t)((uint32_t)((*value_281)) + 1u);
                         }
                     }
                 }
-                ZirModule* value_157 = module;
-                ZirFunction* value_158 = &(source->declaration_expressions);
-                ZirSourceSpan value_159 = span;
-                int32_t value_160 = 0;
+                ZirModule* value_282 = module;
+                ZirFunction* value_283 = &(source->declaration_expressions);
+                ZirSourceSpan value_284 = span;
+                int32_t value_285 = 0;
                 {
-                    ZirModule* value_162 = value_157;
-                    int32_t value_163 = 0;
-                    ZirFunction* value_164 = value_158;
-                    String value_165 = tail;
-                    ZirSourceSpan value_166 = value_159;
-                    int32_t value_167 = 0;
-                    int64_t value_168 = compiler_parse_condition_AuthoredAttributeStart(value_165);
-                    if (value_168 < 0LL) {
-                        value_160 = compiler_parse_condition_ParseSourceTypeCore(value_162, value_163, value_164, value_165, value_166, value_167);
-                        goto value_161;
+                    ZirModule* value_287 = value_282;
+                    int32_t value_288 = 0;
+                    ZirFunction* value_289 = value_283;
+                    String value_290 = tail;
+                    ZirSourceSpan value_291 = value_284;
+                    int32_t value_292 = 0;
+                    int64_t value_293 = compiler_parse_condition_AuthoredAttributeStart(value_290);
+                    if (value_293 < 0LL) {
+                        value_285 = compiler_parse_condition_ParseSourceTypeCore(value_287, value_288, value_289, value_290, value_291, value_292);
+                        goto value_286;
                     }
-                    int32_t value_169 = compiler_parse_condition_ParseSourceTypeCore(value_162, value_163, value_164, StringRangeAt(value_165, (int64_t)0LL, (int64_t)value_168), value_166, value_167);
-                    int32_t value_170 = compiler_parse_condition_ParseSourceAttributes(value_162, value_163, value_164, StringRangeAt(value_165, (int64_t)value_168, (int64_t)value_165.length), value_166);
-                    int32_t* value_171 = &((value_162->authored_source->types[value_169]).attributes);
-                    (*value_171) = value_170;
-                    value_160 = value_169;
-                value_161: ;
+                    int32_t value_294 = compiler_parse_condition_ParseSourceTypeCore(value_287, value_288, value_289, StringRangeAt(value_290, (int64_t)0LL, (int64_t)value_293), value_291, value_292);
+                    int32_t value_295 = compiler_parse_condition_ParseSourceAttributes(value_287, value_288, value_289, StringRangeAt(value_290, (int64_t)value_293, (int64_t)value_290.length), value_291);
+                    int32_t* value_296 = &((value_287->authored_source->types[value_294]).attributes);
+                    (*value_296) = value_295;
+                    value_285 = value_294;
+                value_286: ;
                 }
-                int32_t root = value_160;
-                int32_t* value_172 = &((source->declarations[index]).type_root);
-                (*value_172) = root;
+                int32_t root = value_285;
+                int32_t* value_297 = &((source->declarations[index]).type_root);
+                (*value_297) = root;
             } else {
-                String value_173 = StringView(NULL, 0);
+                String value_298 = StringView(NULL, 0);
                 if (kind == ((ZirAuthoredDeclarationKind)(11))) {
-                    String value_174 = StringRangeAt(tail, (int64_t)token.end, (int64_t)tail.length);
-                    String value_175 = StringView(NULL, 0);
+                    String value_299 = StringRangeAt(tail, (int64_t)token.end, (int64_t)tail.length);
+                    String value_300 = StringView(NULL, 0);
                     {
-                        String value_177 = value_174;
-                        SourceRange value_178 = compiler_text_TrimRange(value_177);
-                        value_175 = StringRangeAt(value_177, (int64_t)value_178.begin, (int64_t)value_178.end);
+                        String value_302 = value_299;
+                        SourceRange value_303 = compiler_text_TrimRange(value_302);
+                        value_300 = StringRangeAt(value_302, (int64_t)value_303.begin, (int64_t)value_303.end);
                     }
-                    value_173 = value_175;
+                    value_298 = value_300;
                 } else {
-                    value_173 = tail;
+                    value_298 = tail;
                 }
-                String value = value_173;
+                String value = value_298;
                 int32_t root = compiler_parse_ParseAuthoredExpression(&(source->declaration_expressions), module, value, span, false);
-                int32_t* value_179 = &((source->declarations[index]).value_root);
-                (*value_179) = root;
+                int32_t* value_304 = &((source->declarations[index]).value_root);
+                (*value_304) = root;
             }
         }
         return;
     }
     int64_t colon = compiler_parse_condition_AuthoredTop(line, StringLiteral(":"));
-    bool value_180 = colon > 0LL;
-    bool value_181 = value_180;
-    if (!value_181) {
-        int64_t value_182 = compiler_parse_condition_AuthoredTop(line, StringLiteral(":="));
-        value_181 = (value_182 > 0LL);
+    bool value_305 = colon > 0LL;
+    bool value_306 = value_305;
+    if (!value_306) {
+        int64_t value_307 = compiler_parse_condition_AuthoredTop(line, StringLiteral(":="));
+        value_306 = (value_307 > 0LL);
     }
-    if (value_181) {
-        AuthoredVariableParts value_183 = {0};
+    if (value_306) {
+        ZirModule* value_308 = module;
+        int32_t value_309 = arm;
+        String value_310 = line;
+        ZirSourceSpan value_311 = span;
+        String value_312 = StringView(NULL, 0);
         {
-            String value_185 = line;
-            int64_t value_186 = compiler_parse_condition_AuthoredTop(value_185, StringLiteral(":="));
-            if (value_186 >= 0LL) {
-                AuthoredVariableParts value_187 = {0};
-                String value_188 = StringRangeAt(value_185, (int64_t)0LL, (int64_t)value_186);
-                String value_189 = StringView(NULL, 0);
-                {
-                    String value_191 = value_188;
-                    SourceRange value_192 = compiler_text_TrimRange(value_191);
-                    value_189 = StringRangeAt(value_191, (int64_t)value_192.begin, (int64_t)value_192.end);
+            ZirModule* value_314 = value_308;
+            int32_t value_315 = value_309;
+            String value_316 = value_310;
+            ZirSourceSpan value_317 = value_311;
+            ZirAuthoredSource* value_318 = value_314->authored_source;
+            AuthoredVariableParts value_319 = {0};
+            {
+                String value_321 = value_316;
+                int64_t value_322 = compiler_parse_condition_AuthoredTop(value_321, StringLiteral(":="));
+                if (value_322 >= 0LL) {
+                    AuthoredVariableParts value_323 = {0};
+                    String value_324 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_321, (int64_t)0LL, (int64_t)value_322));
+                    value_323.name = value_324;
+                    String value_325 = compiler_parse_condition_AuthoredWithoutSemicolon(StringRangeAt(value_321, (int64_t)((int64_t)((uint64_t)value_322 + UINT64_C(2))), (int64_t)value_321.length));
+                    value_323.value = value_325;
+                    value_323.has_value = true;
+                    value_319 = value_323;
+                    goto value_320;
                 }
-                value_187.name = value_189;
-                String value_193 = StringRangeAt(value_185, (int64_t)((int64_t)((uint64_t)value_186 + UINT64_C(2))), (int64_t)value_185.length);
-                String value_194 = StringView(NULL, 0);
+                int64_t value_326 = compiler_parse_condition_AuthoredTop(value_321, StringLiteral(":"));
+                if (value_326 < 0LL) {
+                    value_319 = (AuthoredVariableParts){.name = value_321};
+                    goto value_320;
+                }
+                String value_327 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_321, (int64_t)0LL, (int64_t)value_326));
+                String value_328 = compiler_parse_condition_AuthoredWithoutSemicolon(StringRangeAt(value_321, (int64_t)((int64_t)((uint64_t)value_326 + UINT64_C(1))), (int64_t)value_321.length));
+                int64_t value_329 = compiler_parse_condition_AuthoredTop(value_328, StringLiteral("="));
+                if (value_329 < 0LL) {
+                    value_319 = (AuthoredVariableParts){.name = value_327, .type = value_328};
+                    goto value_320;
+                }
+                AuthoredVariableParts value_330 = {0};
+                value_330.name = value_327;
+                String value_331 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_328, (int64_t)0LL, (int64_t)value_329));
+                value_330.type = value_331;
+                String value_332 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_328, (int64_t)((int64_t)((uint64_t)value_329 + UINT64_C(1))), (int64_t)value_328.length));
+                value_330.value = value_332;
+                value_330.has_value = true;
+                value_319 = value_330;
+            value_320: ;
+            }
+            AuthoredVariableParts value_333 = value_319;
+            int32_t value_334 = compiler_parse_condition_AuthoredAddDeclaration(value_314, value_315, 0, (ZirAuthoredDeclarationKind)(1), value_333.name, value_317);
+            if (!StringEqual(value_333.type, StringLiteral(""))) {
+                ZirFunction* value_335 = &(value_318->declaration_expressions);
+                String value_336 = value_333.type;
+                int32_t value_337 = 0;
                 {
-                    String value_196 = value_193;
-                    value_196 = compiler_parse_condition_AuthoredTrim(value_196);
-                    if ((int64_t)(value_196).length > 0LL && (uint8_t)value_196.data[((int64_t)((uint64_t)((int64_t)(value_196).length) - UINT64_C(1)))] == 59) {
-                        value_196 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_196, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_196).length) - UINT64_C(1)))));
+                    ZirModule* value_339 = value_314;
+                    int32_t value_340 = 0;
+                    ZirFunction* value_341 = value_335;
+                    String value_342 = value_336;
+                    ZirSourceSpan value_343 = value_317;
+                    int32_t value_344 = 0;
+                    int64_t value_345 = compiler_parse_condition_AuthoredAttributeStart(value_342);
+                    if (value_345 < 0LL) {
+                        value_337 = compiler_parse_condition_ParseSourceTypeCore(value_339, value_340, value_341, value_342, value_343, value_344);
+                        goto value_338;
                     }
-                    value_194 = value_196;
+                    int32_t value_346 = compiler_parse_condition_ParseSourceTypeCore(value_339, value_340, value_341, StringRangeAt(value_342, (int64_t)0LL, (int64_t)value_345), value_343, value_344);
+                    int32_t value_347 = compiler_parse_condition_ParseSourceAttributes(value_339, value_340, value_341, StringRangeAt(value_342, (int64_t)value_345, (int64_t)value_342.length), value_343);
+                    int32_t* value_348 = &((value_339->authored_source->types[value_346]).attributes);
+                    (*value_348) = value_347;
+                    value_337 = value_346;
+                value_338: ;
                 }
-                value_187.value = value_194;
-                value_187.has_value = true;
-                value_183 = value_187;
-                goto value_184;
-            }
-            int64_t value_197 = compiler_parse_condition_AuthoredTop(value_185, StringLiteral(":"));
-            if (value_197 < 0LL) {
-                value_183 = (AuthoredVariableParts){.name = value_185};
-                goto value_184;
-            }
-            String value_198 = StringRangeAt(value_185, (int64_t)0LL, (int64_t)value_197);
-            String value_199 = StringView(NULL, 0);
-            {
-                String value_201 = value_198;
-                SourceRange value_202 = compiler_text_TrimRange(value_201);
-                value_199 = StringRangeAt(value_201, (int64_t)value_202.begin, (int64_t)value_202.end);
-            }
-            String value_203 = value_199;
-            String value_204 = StringRangeAt(value_185, (int64_t)((int64_t)((uint64_t)value_197 + UINT64_C(1))), (int64_t)value_185.length);
-            String value_205 = StringView(NULL, 0);
-            {
-                String value_207 = value_204;
-                value_207 = compiler_parse_condition_AuthoredTrim(value_207);
-                if ((int64_t)(value_207).length > 0LL && (uint8_t)value_207.data[((int64_t)((uint64_t)((int64_t)(value_207).length) - UINT64_C(1)))] == 59) {
-                    value_207 = compiler_parse_condition_AuthoredTrim(StringRangeAt(value_207, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_207).length) - UINT64_C(1)))));
-                }
-                value_205 = value_207;
-            }
-            String value_208 = value_205;
-            int64_t value_209 = compiler_parse_condition_AuthoredTop(value_208, StringLiteral("="));
-            if (value_209 < 0LL) {
-                value_183 = (AuthoredVariableParts){.name = value_203, .type = value_208};
-                goto value_184;
-            }
-            AuthoredVariableParts value_210 = {0};
-            value_210.name = value_203;
-            String value_211 = StringRangeAt(value_208, (int64_t)0LL, (int64_t)value_209);
-            String value_212 = StringView(NULL, 0);
-            {
-                String value_214 = value_211;
-                SourceRange value_215 = compiler_text_TrimRange(value_214);
-                value_212 = StringRangeAt(value_214, (int64_t)value_215.begin, (int64_t)value_215.end);
-            }
-            value_210.type = value_212;
-            String value_216 = StringRangeAt(value_208, (int64_t)((int64_t)((uint64_t)value_209 + UINT64_C(1))), (int64_t)value_208.length);
-            String value_217 = StringView(NULL, 0);
-            {
-                String value_219 = value_216;
-                SourceRange value_220 = compiler_text_TrimRange(value_219);
-                value_217 = StringRangeAt(value_219, (int64_t)value_220.begin, (int64_t)value_220.end);
-            }
-            value_210.value = value_217;
-            value_210.has_value = true;
-            value_183 = value_210;
-        value_184: ;
-        }
-        AuthoredVariableParts parts = value_183;
-        int32_t index = compiler_parse_condition_AuthoredAddDeclaration(module, arm, 0, (ZirAuthoredDeclarationKind)(1), parts.name, span);
-        if (!StringEqual(parts.type, StringLiteral(""))) {
-            ZirModule* value_221 = module;
-            ZirFunction* value_222 = &(source->declaration_expressions);
-            String value_223 = parts.type;
-            ZirSourceSpan value_224 = span;
-            int32_t value_225 = 0;
-            {
-                ZirModule* value_227 = value_221;
-                int32_t value_228 = 0;
-                ZirFunction* value_229 = value_222;
-                String value_230 = value_223;
-                ZirSourceSpan value_231 = value_224;
-                int32_t value_232 = 0;
-                int64_t value_233 = compiler_parse_condition_AuthoredAttributeStart(value_230);
-                if (value_233 < 0LL) {
-                    value_225 = compiler_parse_condition_ParseSourceTypeCore(value_227, value_228, value_229, value_230, value_231, value_232);
-                    goto value_226;
-                }
-                int32_t value_234 = compiler_parse_condition_ParseSourceTypeCore(value_227, value_228, value_229, StringRangeAt(value_230, (int64_t)0LL, (int64_t)value_233), value_231, value_232);
-                int32_t value_235 = compiler_parse_condition_ParseSourceAttributes(value_227, value_228, value_229, StringRangeAt(value_230, (int64_t)value_233, (int64_t)value_230.length), value_231);
-                int32_t* value_236 = &((value_227->authored_source->types[value_234]).attributes);
-                (*value_236) = value_235;
-                value_225 = value_234;
-            value_226: ;
-            }
-            int32_t root = value_225;
-            int32_t* value_237 = &((source->declarations[index]).type_root);
-            (*value_237) = root;
-        } else if (!parts.has_value) {
-            ZirAuthoredSource* value_238 = source;
-            ZirSourceSpan value_239 = span;
-            String value_240 = StringLiteral("source global has neither type nor initializer");
-            {
-                ZirAuthoredSource* value_242 = value_238;
-                ZirSourceSpan value_243 = value_239;
-                String value_244 = value_240;
-                ZirAuthoredProblem** value_245 = &(value_242->problems);
-                void* value_246 = compiler_parse_condition_Grow((void*)(value_242->problems), value_242->problem_count, &(value_242->problem_cap), sizeof(ZirAuthoredProblem));
-                (*value_245) = (ZirAuthoredProblem*)(value_246);
-                ZirAuthoredProblem* value_247 = &(value_242->problems[value_242->problem_count]);
-                ZirAuthoredProblem value_248 = {0};
-                value_248.span = value_243;
-                uint8_t* value_249 = compiler_services_Keep(value_244);
-                value_248.detail = (const char *)(value_249);
-                (*value_247) = value_248;
-                int32_t* value_250 = &(value_242->problem_count);
-                (*value_250) = (int32_t)((uint32_t)((*value_250)) + 1u);
-            }
-        }
-        if (parts.has_value) {
-            int32_t root = compiler_parse_ParseAuthoredExpression(&(source->declaration_expressions), module, parts.value, span, false);
-            int32_t* value_251 = &((source->declarations[index]).value_root);
-            (*value_251) = root;
-        }
-        return;
-    }
-    if (compiler_source_StartsWord(line, StringLiteral("using"))) {
-        int32_t index = compiler_parse_condition_AuthoredAddDeclaration(module, arm, 0, (ZirAuthoredDeclarationKind)(12), StringLiteral(""), span);
-        ZirModule* value_252 = module;
-        String value_253 = StringRangeAt(line, (int64_t)5LL, (int64_t)line.length);
-        String value_254 = StringView(NULL, 0);
-        {
-            String value_256 = value_253;
-            String value_257 = StringView(NULL, 0);
-            {
-                String value_259 = value_256;
-                SourceRange value_260 = compiler_text_TrimRange(value_259);
-                value_257 = StringRangeAt(value_259, (int64_t)value_260.begin, (int64_t)value_260.end);
-            }
-            value_256 = value_257;
-            if ((int64_t)(value_256).length > 0LL && (uint8_t)value_256.data[((int64_t)((uint64_t)((int64_t)(value_256).length) - UINT64_C(1)))] == 59) {
-                String value_261 = StringRangeAt(value_256, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_256).length) - UINT64_C(1))));
-                String value_262 = StringView(NULL, 0);
+                int32_t value_349 = value_337;
+                int32_t* value_350 = &((value_318->declarations[value_334]).type_root);
+                (*value_350) = value_349;
+            } else if (!value_333.has_value) {
+                String value_351 = StringLiteral("source global has neither type nor initializer");
                 {
-                    String value_264 = value_261;
-                    SourceRange value_265 = compiler_text_TrimRange(value_264);
-                    value_262 = StringRangeAt(value_264, (int64_t)value_265.begin, (int64_t)value_265.end);
+                    ZirAuthoredSource* value_353 = value_318;
+                    ZirSourceSpan value_354 = value_317;
+                    String value_355 = value_351;
+                    ZirAuthoredProblem** value_356 = &(value_353->problems);
+                    void* value_357 = compiler_parse_condition_Grow((void*)(value_353->problems), value_353->problem_count, &(value_353->problem_cap), sizeof(ZirAuthoredProblem));
+                    (*value_356) = (ZirAuthoredProblem*)(value_357);
+                    ZirAuthoredProblem* value_358 = &(value_353->problems[value_353->problem_count]);
+                    ZirAuthoredProblem value_359 = {0};
+                    value_359.span = value_354;
+                    uint8_t* value_360 = compiler_services_Keep(value_355);
+                    value_359.detail = (const char *)(value_360);
+                    (*value_358) = value_359;
+                    int32_t* value_361 = &(value_353->problem_count);
+                    (*value_361) = (int32_t)((uint32_t)((*value_361)) + 1u);
                 }
-                value_256 = value_262;
             }
-            value_254 = value_256;
+            if (value_333.has_value) {
+                int32_t value_362 = compiler_parse_ParseAuthoredExpression(&(value_318->declaration_expressions), value_314, value_333.value, value_317, false);
+                int32_t* value_363 = &((value_318->declarations[value_334]).value_root);
+                (*value_363) = value_362;
+            }
+            value_312 = value_333.name;
         }
-        int32_t root = compiler_parse_ParseAuthoredExpression(&(source->declaration_expressions), value_252, value_254, span, false);
-        int32_t* value_266 = &((source->declarations[index]).value_root);
-        (*value_266) = root;
+        (void)value_312;
         return;
     }
-    bool value_267 = compiler_source_StartsWord(line, StringLiteral("#scope_export"));
-    bool value_268 = value_267 || compiler_source_StartsWord(line, StringLiteral("#scope_file"));
-    bool value_269 = value_268 || compiler_source_StartsWord(line, StringLiteral("#scope_module"));
-    bool value_270 = value_269 || compiler_source_StartsWord(line, StringLiteral("#scope_package"));
-    bool value_271 = value_270 || compiler_source_StartsWord(line, StringLiteral("#load"));
-    bool value_272 = value_271 || compiler_source_StartsWord(line, StringLiteral("#insert"));
-    bool value_273 = value_272 || compiler_source_StartsWord(line, StringLiteral("#module_parameters"));
-    bool value_274 = value_273 || compiler_source_StartsWord(line, StringLiteral("#program_export"));
-    bool value_275 = value_274 || StringEqual(line, StringLiteral("#checks"));
-    if (value_275 || compiler_source_StartsWord(line, StringLiteral("#import"))) {
+    bool value_364 = compiler_source_StartsWord(line, StringLiteral("#scope_export"));
+    bool value_365 = value_364 || compiler_source_StartsWord(line, StringLiteral("#scope_file"));
+    bool value_366 = value_365 || compiler_source_StartsWord(line, StringLiteral("#scope_module"));
+    bool value_367 = value_366 || compiler_source_StartsWord(line, StringLiteral("#scope_package"));
+    bool value_368 = value_367 || compiler_source_StartsWord(line, StringLiteral("#load"));
+    bool value_369 = value_368 || compiler_source_StartsWord(line, StringLiteral("#insert"));
+    bool value_370 = value_369 || compiler_source_StartsWord(line, StringLiteral("#module_parameters"));
+    bool value_371 = value_370 || compiler_source_StartsWord(line, StringLiteral("#program_export"));
+    bool value_372 = value_371 || StringEqual(line, StringLiteral("#checks"));
+    if (value_372 || compiler_source_StartsWord(line, StringLiteral("#import"))) {
         return;
     }
-    int64_t value_276 = compiler_source_FindUnquoted(line, StringLiteral("#import,"), false);
-    if (value_276 == 0LL) {
+    int64_t value_373 = compiler_source_FindUnquoted(line, StringLiteral("#import,"), false);
+    if (value_373 == 0LL) {
         ModuleImport declaration = compiler_declaration_ImportDeclaration(line, 128LL, 1024LL);
         if (declaration.present && ((DeclarationError)(declaration.error)) == ((DeclarationError)(0))) {
             return;
         }
     }
-    ZirAuthoredSource* value_277 = source;
-    ZirSourceSpan value_278 = span;
-    String value_279 = StringLiteral("unsupported source declaration or directive");
+    ZirAuthoredSource* value_374 = source;
+    ZirSourceSpan value_375 = span;
+    String value_376 = StringLiteral("unsupported source declaration or directive");
     {
-        ZirAuthoredSource* value_281 = value_277;
-        ZirSourceSpan value_282 = value_278;
-        String value_283 = value_279;
-        ZirAuthoredProblem** value_284 = &(value_281->problems);
-        void* value_285 = compiler_parse_condition_Grow((void*)(value_281->problems), value_281->problem_count, &(value_281->problem_cap), sizeof(ZirAuthoredProblem));
-        (*value_284) = (ZirAuthoredProblem*)(value_285);
-        ZirAuthoredProblem* value_286 = &(value_281->problems[value_281->problem_count]);
-        ZirAuthoredProblem value_287 = {0};
-        value_287.span = value_282;
-        uint8_t* value_288 = compiler_services_Keep(value_283);
-        value_287.detail = (const char *)(value_288);
-        (*value_286) = value_287;
-        int32_t* value_289 = &(value_281->problem_count);
-        (*value_289) = (int32_t)((uint32_t)((*value_289)) + 1u);
+        ZirAuthoredSource* value_378 = value_374;
+        ZirSourceSpan value_379 = value_375;
+        String value_380 = value_376;
+        ZirAuthoredProblem** value_381 = &(value_378->problems);
+        void* value_382 = compiler_parse_condition_Grow((void*)(value_378->problems), value_378->problem_count, &(value_378->problem_cap), sizeof(ZirAuthoredProblem));
+        (*value_381) = (ZirAuthoredProblem*)(value_382);
+        ZirAuthoredProblem* value_383 = &(value_378->problems[value_378->problem_count]);
+        ZirAuthoredProblem value_384 = {0};
+        value_384.span = value_379;
+        uint8_t* value_385 = compiler_services_Keep(value_380);
+        value_384.detail = (const char *)(value_385);
+        (*value_383) = value_384;
+        int32_t* value_386 = &(value_378->problem_count);
+        (*value_386) = (int32_t)((uint32_t)((*value_386)) + 1u);
     }
 }
 
@@ -4456,33 +5158,62 @@ AuthoredSourceRequireComplete(ZirModule* module)
         if (index <= range_last_46) for (;;) {
             ZirAuthoredDeclaration* declaration = &(source->declarations[index]);
             bool value_20 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(0)) || declaration->closed != 1;
-            bool value_21 = value_20 || declaration->arm < 0 || declaration->arm > source->arm_count || declaration->guard < 0;
-            bool value_22 = value_21 || declaration->guard >= source->guard_count || declaration->visibility < 0 || declaration->visibility >= source->visibility_count;
-            bool value_23 = value_22 || declaration->parent < 0 || declaration->parent > source->declaration_count || declaration->parent == (int32_t)((uint32_t)index + 1u);
-            bool value_24 = value_23 || declaration->first_member < -1 || declaration->first_member >= source->declaration_count;
-            bool value_25 = value_24 || declaration->last_member < -1 || declaration->last_member >= source->declaration_count;
-            bool value_26 = value_25 || declaration->next_member < -1 || declaration->next_member >= source->declaration_count;
-            bool value_27 = value_26 || declaration->parameters < -1 || declaration->parameters >= source->parameter_count || declaration->attributes < -1;
-            bool value_28 = value_27 || declaration->attributes >= source->attribute_count;
-            if (!value_28) {
-                bool value_29 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(7)) || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(9));
-                bool value_30 = value_29 || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(14));
-                value_28 = (value_30 && declaration->type_root < 0);
+            bool value_21 = value_20;
+            bool value_22 = value_21;
+            if (!value_22) {
+                bool value_23 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(12));
+                bool value_24 = value_23 != (!StringEqual(compiler_ir_CText((uint8_t*)declaration->activation.path), StringLiteral("")));
+                value_22 = value_24;
             }
-            bool value_31 = value_28;
-            if (!value_31) {
-                bool value_32 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(2)) || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(11));
-                bool value_33 = value_32 || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(12));
-                bool value_34 = value_33 || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(13));
-                value_31 = (value_34 && declaration->value_root < 0);
+            bool value_25 = value_22;
+            bool value_26 = value_25;
+            if (!value_26) {
+                ZirAuthoredSource* value_27 = source;
+                ZirAuthoredUsing value_28 = declaration->activation;
+                bool value_29 = false;
+                {
+                    ZirAuthoredSource* value_31 = value_27;
+                    ZirAuthoredUsing value_32 = value_28;
+                    String value_33 = compiler_ir_CText((uint8_t*)value_32.path);
+                    if (StringEqual(value_33, StringLiteral("")) || ((ZirAuthoredUsingMode)(value_32.mode)) == ((ZirAuthoredUsingMode)(0))) {
+                        bool value_34 = ((ZirAuthoredUsingMode)(value_32.mode)) == ((ZirAuthoredUsingMode)(0)) && value_32.first == 0 && value_32.count == 0;
+                        value_29 = value_34 && (StringEqual(value_33, StringLiteral("")) || compiler_source_IdentifierText(value_33, true));
+                        goto value_30;
+                    }
+                    bool value_35 = compiler_source_IdentifierText(value_33, true);
+                    bool value_36 = value_35 && (int32_t)(((ZirAuthoredUsingMode)(value_32.mode))) >= (int32_t)(((ZirAuthoredUsingMode)(1)));
+                    bool value_37 = value_36 && (int32_t)(((ZirAuthoredUsingMode)(value_32.mode))) <= (int32_t)(((ZirAuthoredUsingMode)(3)));
+                    value_29 = value_37 && value_32.first >= 0 && value_32.count > 0 && value_32.first <= (int32_t)((uint32_t)(value_31->using_entry_count) - (uint32_t)(value_32.count));
+                value_30: ;
+                }
+                value_26 = !value_29;
             }
-            bool value_35 = value_31;
-            if (!value_35) {
-                bool value_36 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(1)) && declaration->type_root < 0;
-                value_35 = (value_36 && declaration->value_root < 0);
+            bool value_38 = value_26 || declaration->arm < 0 || declaration->arm > source->arm_count || declaration->guard < 0;
+            bool value_39 = value_38 || declaration->guard >= source->guard_count || declaration->visibility < 0 || declaration->visibility >= source->visibility_count;
+            bool value_40 = value_39 || declaration->parent < 0 || declaration->parent > source->declaration_count || declaration->parent == (int32_t)((uint32_t)index + 1u);
+            bool value_41 = value_40 || declaration->first_member < -1 || declaration->first_member >= source->declaration_count;
+            bool value_42 = value_41 || declaration->last_member < -1 || declaration->last_member >= source->declaration_count;
+            bool value_43 = value_42 || declaration->next_member < -1 || declaration->next_member >= source->declaration_count;
+            bool value_44 = value_43 || declaration->parameters < -1 || declaration->parameters >= source->parameter_count || declaration->attributes < -1;
+            bool value_45 = value_44 || declaration->attributes >= source->attribute_count;
+            if (!value_45) {
+                bool value_46 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(7)) || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(9));
+                bool value_47 = value_46 || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(14));
+                value_45 = (value_47 && declaration->type_root < 0);
             }
-            bool value_37 = value_35 || declaration->type_root < -1 || declaration->type_root >= source->type_count || declaration->value_root < -1;
-            if (value_37 || declaration->value_root >= source->declaration_expressions.expr_count) {
+            bool value_48 = value_45;
+            if (!value_48) {
+                bool value_49 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(2)) || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(11));
+                bool value_50 = value_49 || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(13));
+                value_48 = (value_50 && declaration->value_root < 0);
+            }
+            bool value_51 = value_48;
+            if (!value_51) {
+                bool value_52 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ((ZirAuthoredDeclarationKind)(1)) && declaration->type_root < 0;
+                value_51 = (value_52 && declaration->value_root < 0);
+            }
+            bool value_53 = value_51 || declaration->type_root < -1 || declaration->type_root >= source->type_count || declaration->value_root < -1;
+            if (value_53 || declaration->value_root >= source->declaration_expressions.expr_count) {
                 compiler_services_Diagnose__overload_1(declaration->span, StringLiteral("authored.declaration_syntax"), StringLiteral("source declaration syntax is incomplete"));
                 valid = false;
             }
@@ -4498,18 +5229,18 @@ AuthoredSourceRequireComplete(ZirModule* module)
         int32_t index = range_first_53;
         if (index <= range_last_53) for (;;) {
             ZirAuthoredAttribute attribute = source->attributes[index];
-            bool value_38 = attribute.expression_function < 0 || attribute.expression_function > source->function_count || attribute.next < -1;
-            if (value_38 || attribute.next >= source->attribute_count || attribute.next == index) {
+            bool value_54 = attribute.expression_function < 0 || attribute.expression_function > source->function_count || attribute.next < -1;
+            if (value_54 || attribute.next >= source->attribute_count || attribute.next == index) {
                 compiler_services_Diagnose__overload_1(attribute.span, StringLiteral("authored.attribute_syntax"), StringLiteral("source attribute ownership is incomplete"));
                 valid = false;
             } else {
-                ZirFunction* value_39 = (void *)0;
+                ZirFunction* value_55 = (void *)0;
                 if (attribute.expression_function == 0) {
-                    value_39 = &(source->declaration_expressions);
+                    value_55 = &(source->declaration_expressions);
                 } else {
-                    value_39 = (source->functions[((int32_t)((uint32_t)(attribute.expression_function) - 1u))]).syntax;
+                    value_55 = (source->functions[((int32_t)((uint32_t)(attribute.expression_function) - 1u))]).syntax;
                 }
-                ZirFunction* expressions = value_39;
+                ZirFunction* expressions = value_55;
                 if (expressions == ((void *)0) || attribute.value < -1 || attribute.value >= expressions->expr_count) {
                     compiler_services_Diagnose__overload_1(attribute.span, StringLiteral("authored.attribute_syntax"), StringLiteral("source attribute expression root is missing"));
                     valid = false;
@@ -4536,17 +5267,17 @@ AuthoredSourceRequireComplete(ZirModule* module)
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_40 = function->closed != 1 || function->signature_closed != 1 || function->parameters < -1 || function->parameters >= source->parameter_count;
-            bool value_41 = value_40 || function->attributes < -1 || function->attributes >= source->attribute_count || function->parent_function < 0;
-            bool value_42 = value_41 || function->parent_function > source->function_count || function->parent_function == (int32_t)((uint32_t)index + 1u);
-            bool value_43 = value_42 || function->arm < 0 || function->arm > source->arm_count || function->guard < 0 || function->guard >= source->guard_count;
-            bool value_44 = value_43 || (function->syntax->stmt_count > 0 && function->statements == ((void *)0)) || function->result_type < 0;
-            if (value_44 || function->result_type >= source->type_count) {
+            bool value_56 = function->closed != 1 || function->signature_closed != 1 || function->parameters < -1 || function->parameters >= source->parameter_count;
+            bool value_57 = value_56 || function->attributes < -1 || function->attributes >= source->attribute_count || function->parent_function < 0;
+            bool value_58 = value_57 || function->parent_function > source->function_count || function->parent_function == (int32_t)((uint32_t)index + 1u);
+            bool value_59 = value_58 || function->arm < 0 || function->arm > source->arm_count || function->guard < 0 || function->guard >= source->guard_count;
+            bool value_60 = value_59 || (function->syntax->stmt_count > 0 && function->statements == ((void *)0)) || function->result_type < 0;
+            if (value_60 || function->result_type >= source->type_count) {
                 compiler_services_Diagnose__overload_1(function->syntax->span, StringLiteral("authored.procedure_syntax"), StringLiteral("source procedure or signature is incomplete"));
                 valid = false;
             }
-            bool value_45 = compiler_parse_condition_AuthoredExpressionsComplete(source, function->syntax);
-            if (!value_45) {
+            bool value_61 = compiler_parse_condition_AuthoredExpressionsComplete(source, function->syntax);
+            if (!value_61) {
                 valid = false;
             }
             if (function->syntax->stmt_count > 0 && function->statements == ((void *)0)) {
@@ -4556,8 +5287,8 @@ AuthoredSourceRequireComplete(ZirModule* module)
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_46 = compiler_parse_condition_AuthoredBodyComplete(function);
-            if (!value_46) {
+            bool value_62 = compiler_parse_condition_AuthoredBodyComplete(function);
+            if (!value_62) {
                 valid = false;
             }
             {
@@ -4567,18 +5298,48 @@ AuthoredSourceRequireComplete(ZirModule* module)
                 if (stmt_index <= range_last_87) for (;;) {
                     ZirStmt* statement = &(function->syntax->stmts[stmt_index]);
                     ZirAuthoredStatement* metadata = &(function->statements[stmt_index]);
-                    bool value_47 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(0)) || statement->expr_root < -1 || statement->expr_root >= function->syntax->expr_count;
-                    bool value_48 = value_47 || statement->lhs_root < -1 || statement->lhs_root >= function->syntax->expr_count || statement->declared_type_root < -1;
-                    bool value_49 = value_48 || statement->declared_type_root >= function->syntax->expr_count || (metadata->expects_value != 0 && statement->expr_root < 0);
-                    bool value_50 = value_49 || (metadata->expects_lhs != 0 && statement->lhs_root < 0) || metadata->local_function < 0;
-                    bool value_51 = value_50 || metadata->local_function > source->function_count || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(18)) && metadata->local_function == 0);
-                    bool value_52 = value_51 || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(8)) && (metadata->loop_kind < 1 || metadata->loop_kind > 2));
-                    bool value_53 = value_52 || (metadata->loop_kind == 1 && (metadata->loop_first < 0 || metadata->loop_last < 0)) || (metadata->loop_kind == 2 && metadata->loop_collection < 0);
-                    bool value_54 = value_53 || metadata->loop_first < -1 || metadata->loop_first >= function->syntax->expr_count || metadata->loop_last < -1;
-                    bool value_55 = value_54 || metadata->loop_last >= function->syntax->expr_count || metadata->loop_collection < -1;
-                    bool value_56 = value_55 || metadata->loop_collection >= function->syntax->expr_count || metadata->case_values < -1;
-                    bool value_57 = value_56 || metadata->case_values >= function->syntax->expr_count || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(9)) && metadata->case_default == 0 && metadata->case_values < 0);
-                    if (value_57 || metadata->type_root < -1 || metadata->type_root >= source->type_count) {
+                    bool value_63 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(0));
+                    bool value_64 = value_63;
+                    if (!value_64) {
+                        ZirAuthoredSource* value_65 = source;
+                        ZirAuthoredUsing value_66 = metadata->activation;
+                        bool value_67 = false;
+                        {
+                            ZirAuthoredSource* value_69 = value_65;
+                            ZirAuthoredUsing value_70 = value_66;
+                            String value_71 = compiler_ir_CText((uint8_t*)value_70.path);
+                            if (StringEqual(value_71, StringLiteral("")) || ((ZirAuthoredUsingMode)(value_70.mode)) == ((ZirAuthoredUsingMode)(0))) {
+                                bool value_72 = ((ZirAuthoredUsingMode)(value_70.mode)) == ((ZirAuthoredUsingMode)(0)) && value_70.first == 0 && value_70.count == 0;
+                                value_67 = value_72 && (StringEqual(value_71, StringLiteral("")) || compiler_source_IdentifierText(value_71, true));
+                                goto value_68;
+                            }
+                            bool value_73 = compiler_source_IdentifierText(value_71, true);
+                            bool value_74 = value_73 && (int32_t)(((ZirAuthoredUsingMode)(value_70.mode))) >= (int32_t)(((ZirAuthoredUsingMode)(1)));
+                            bool value_75 = value_74 && (int32_t)(((ZirAuthoredUsingMode)(value_70.mode))) <= (int32_t)(((ZirAuthoredUsingMode)(3)));
+                            value_67 = value_75 && value_70.first >= 0 && value_70.count > 0 && value_70.first <= (int32_t)((uint32_t)(value_69->using_entry_count) - (uint32_t)(value_70.count));
+                        value_68: ;
+                        }
+                        value_64 = !value_67;
+                    }
+                    bool value_76 = value_64;
+                    bool value_77 = value_76;
+                    if (!value_77) {
+                        bool value_78 = !StringEqual(compiler_ir_CText((uint8_t*)metadata->activation.path), StringLiteral(""));
+                        bool value_79 = value_78 && ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(3)) && ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(5));
+                        value_77 = value_79;
+                    }
+                    bool value_80 = value_77 || statement->expr_root < -1 || statement->expr_root >= function->syntax->expr_count || statement->lhs_root < -1;
+                    bool value_81 = value_80 || statement->lhs_root >= function->syntax->expr_count || statement->declared_type_root < -1;
+                    bool value_82 = value_81 || statement->declared_type_root >= function->syntax->expr_count || (metadata->expects_value != 0 && statement->expr_root < 0);
+                    bool value_83 = value_82 || (metadata->expects_lhs != 0 && statement->lhs_root < 0) || metadata->local_function < 0;
+                    bool value_84 = value_83 || metadata->local_function > source->function_count || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(18)) && metadata->local_function == 0);
+                    bool value_85 = value_84 || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(8)) && (metadata->loop_kind < 1 || metadata->loop_kind > 2));
+                    bool value_86 = value_85 || (metadata->loop_kind == 1 && (metadata->loop_first < 0 || metadata->loop_last < 0)) || (metadata->loop_kind == 2 && metadata->loop_collection < 0);
+                    bool value_87 = value_86 || metadata->loop_first < -1 || metadata->loop_first >= function->syntax->expr_count || metadata->loop_last < -1;
+                    bool value_88 = value_87 || metadata->loop_last >= function->syntax->expr_count || metadata->loop_collection < -1;
+                    bool value_89 = value_88 || metadata->loop_collection >= function->syntax->expr_count || metadata->case_values < -1;
+                    bool value_90 = value_89 || metadata->case_values >= function->syntax->expr_count || (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(9)) && metadata->case_default == 0 && metadata->case_values < 0);
+                    if (value_90 || metadata->type_root < -1 || metadata->type_root >= source->type_count) {
                         compiler_services_Diagnose__overload_1(statement->span, StringLiteral("authored.statement_syntax"), StringLiteral("unsupported or incomplete source statement"));
                         valid = false;
                     }
@@ -4594,11 +5355,11 @@ AuthoredSourceRequireComplete(ZirModule* module)
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
-    int32_t value_58 = 0;
+    int32_t value_91 = 0;
     if (valid) {
-        value_58 = 1;
+        value_91 = 1;
     }
-    return value_58;
+    return value_91;
 }
 
 static bool

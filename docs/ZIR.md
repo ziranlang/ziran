@@ -69,6 +69,10 @@ Checked match lowering mirrors its generated headers around those retained arm
 bodies. Their identities preserve per-arm cleanup and `#through` sequencing in
 TypeScript source export, including nested matches.
 
+Format 82 retains filters on pending local `using` declarations in generic
+procedures. Specialization applies those filters before lowering promoted field
+references.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).

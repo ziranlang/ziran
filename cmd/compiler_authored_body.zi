@@ -301,6 +301,8 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     defer DisposeResult(*defaults)
     if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
     if defaults.pending { report.pending = true; return true }
+    if !CheckFileUsings(graph, site, node.syntax.span, *report.pending) { return false }
+    if report.pending { return true }
     // This is intentionally retained: expression coverage cannot discharge
     // flow, cleanup, ownership or effect checks for a whole body.
     if guard != 0 {
@@ -392,6 +394,10 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                     if !BindLocalDeclaration(graph, *values, site, index) { return false }
                     if values.pending { report.pending = true; return true }
                 }
+                if IR.CText(metadata.activation.path) != "" &&
+                    !CheckLocalUsing(graph, site, statement, metadata, *report.pending) { return false }
+            } else if IR.CText(metadata.activation.path) != "" {
+                if !CheckLocalUsing(graph, site, statement, metadata, *report.pending) { return false }
             } else if kind == .ASSIGN || kind == .DEFER && statement.cleanup_kind == .ASSIGN {
                 if !BodyAssignment(graph, report, site, statement) { return false }
             } else if kind == .RETURN {

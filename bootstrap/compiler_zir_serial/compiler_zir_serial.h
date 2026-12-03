@@ -136,7 +136,7 @@ typedef size_t (*DescribeFields)(void*, Field*);
 extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
-#define ZIR_FORMAT_VERSION 81
+#define ZIR_FORMAT_VERSION 82
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64
@@ -164,11 +164,12 @@ enum {
     FieldKind_StatementKind = 4,
     FieldKind_StatementName = 5,
     FieldKind_StatementText = 6,
-    FieldKind_FunctionAssembly = 7,
-    FieldKind_AssemblyText = 8,
-    FieldKind_ExpressionText = 9,
-    FieldKind_Unsigned64 = 10,
-    FieldKind_Span = 11,
+    FieldKind_UsingFilter = 7,
+    FieldKind_FunctionAssembly = 8,
+    FieldKind_AssemblyText = 9,
+    FieldKind_ExpressionText = 10,
+    FieldKind_Unsigned64 = 11,
+    FieldKind_Span = 12,
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -336,7 +337,7 @@ static inline int32_t compiler_zir_serial_ZirFormatVersion_ziran_inline(void);
 static inline int32_t
 compiler_zir_serial_ZirFormatVersion_ziran_inline(void)
 {
-    return 81;
+    return 82;
 }
 #endif
 

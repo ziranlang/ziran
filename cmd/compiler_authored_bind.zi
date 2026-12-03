@@ -364,7 +364,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
         Decisions.Not(*graph.environment.boolean, Coverage(graph, result)))
     if remaining != 0 {
         namespace_site := site; namespace_site.guard = remaining
-        if !UsingMembers(graph, result, namespace_site, name, span, overloads) { return false }
+        if !UsingMembers(graph, result, namespace_site, name, span) { return false }
     }
     return Healthy(graph, span)
 }

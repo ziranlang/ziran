@@ -413,6 +413,9 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
             if shape.kind == .Array {
                 operand: [1]s32 = .{shape.value}
                 term = Terms.Add(*graph.terms, .Unary, Types.Scalar(*graph.types, .S64), operand[:], .Cast)
+            } else if owner.term >= 0 && graph.terms.nodes[owner.term].kind == .String {
+                term = Terms.Integer(*graph.terms, Types.Scalar(*graph.types, .S64),
+                    cast(u64)graph.terms.nodes[owner.term].byte_count)
             }
             if !Value(graph, result, owner.guard, Types.Scalar(*graph.types, .S64), term, span) { return false }
             continue

@@ -7,7 +7,7 @@ using Vectors :: #import "std/vec"
 // declaration/input identity and operand identities, never expression text.
 // Strings own decoded bytes. A literal decoder only reads a literal token;
 // expressions and types always arrive as the parser's structured nodes.
-Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location; Configuration }
+Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location; Configuration; Field; Zero }
 Operator :: enum s32 { None; Negate; Complement; Not; Add; Subtract; Multiply; Divide; Remainder; ShiftLeft; ShiftRight; BitAnd; BitOr; BitXor; Equal; NotEqual; Less; LessEqual; Greater; GreaterEqual; And; Or; Cast }
 Node :: struct {
     kind: Kind
@@ -102,8 +102,57 @@ AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
 
 Add :: (graph: *Graph, kind: Kind, type: s32, children: []s32,
     operation: Operator = .None, identity: s32 = -1, integer: u64 = 0, negative: bool = false) -> s32 {
+    if kind == .Member && children.count == 1 && Valid(graph, children[0]) {
+        owner := graph.nodes[children[0]]
+        if owner.kind == .Zero { return Zero(graph, type) }
+        if owner.kind == .Compound && owner.identity == 0 {
+            for at: owner.first..owner.first + cast(s64)owner.count - 1 {
+                field := graph.nodes[graph.edges[at]]
+                if field.kind != .Field || field.identity != identity { continue }
+                if field.count != 1 || field.type != type { return Fail(graph, "checked aggregate field type disagrees with its projection") }
+                return graph.edges[field.first]
+            }
+            return Zero(graph, type)
+        }
+    }
+    if kind == .Unary && operation == .Cast && children.count == 1 && Valid(graph, children[0]) && graph.nodes[children[0]].kind == .Integer {
+        folded := FixedIntegerUnary(graph, type, operation, graph.nodes[children[0]])
+        if folded != -2 { return folded }
+    }
+    if kind == .Index && children.count == 2 && Valid(graph, children[0]) && Valid(graph, children[1]) {
+        owner := graph.nodes[children[0]]; index := graph.nodes[children[1]]
+        if index.kind == .Integer && !index.negative {
+            if owner.kind == .String && index.integer < cast(u64)owner.byte_count {
+                return Integer(graph, type, cast(u64)graph.bytes[owner.first_byte + cast(s64)index.integer])
+            }
+            if owner.kind == .Compound && owner.identity == 1 || owner.kind == .Zero {
+                shape := graph.types.nodes[owner.type]
+                if shape.kind == .Array && Valid(graph, shape.value) {
+                    capacity := graph.nodes[shape.value]
+                    if capacity.kind == .Integer && !capacity.negative && index.integer < capacity.integer {
+                        if owner.kind == .Compound && index.integer < cast(u64)owner.count { return graph.edges[owner.first + cast(s64)index.integer] }
+                        return Zero(graph, type)
+                    }
+                }
+            }
+        }
+    }
     empty: []u8
     return AddBytes(graph, kind, type, children, empty, operation, identity, integer, negative)
+}
+
+Zero :: (graph: *Graph, type: s32) -> s32 {
+    if !Types.Valid(graph.types, type) { return Fail(graph, "checked zero type is missing") }
+    shape := graph.types.nodes[type]
+    empty: []s32
+    if shape.kind == .Builtin {
+        builtin := cast(Types.Builtin)shape.identity
+        if builtin == .Bool { return Boolean(graph, 0) }
+        if builtin >= .S8 && builtin <= .Usize || builtin == .IntegerLiteral { return Integer(graph, type, 0) }
+        if builtin == .Float32 || builtin == .Float64 || builtin == .RealLiteral { return Add(graph, .Real, type, empty) }
+        if builtin == .String { bytes: []u8; return StringBytes(graph, bytes) }
+    }
+    return Add(graph, .Zero, type, empty)
 }
 
 Integer :: (graph: *Graph, type: s32, value: u64, negative: bool = false) -> s32 {

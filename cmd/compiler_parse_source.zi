@@ -508,6 +508,28 @@ balance_inactive_procedure_line :: (buffers: *ParseSourceBuffers, depth: s32, on
     return closing.depth
 }
 
+finish_source_using :: (statement: *IR.ZirStmt, kind: IR.ZirStmtKind, text: *u8, filter: *u8, span: IR.ZirSourceSpan) {
+    statement.is_using = 1
+    if statement.kind == .DECL { statement.using_filter = KeepName(filter) }
+    if kind != .EXPR { return }
+    name := cast(*u8)AllocateOrExit(size_of(ParserArray128_u8))
+    defer CompilerFree(cast(*void)name)
+    if strlen(text) >= size_of(ParserArray128_u8) {
+        die_at(span, ParserCString("using field path is too long"))
+        unreachable
+    }
+    copy_text(name, size_of(ParserArray128_u8), text)
+    length := strlen(name)
+    if length > 0 && name[length - 1] == #char ";" { length -= 1; name[length] = 0 }
+    trim_in_place(name)
+    if is_member_path_text(name) == 0 {
+        die_at(span, ParserCString("using needs a record binding or field path"))
+        unreachable
+    }
+    statement.names.name = KeepName(name)
+    statement.type = KeepName(filter)
+}
+
 parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
     normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*source_normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
     defer ParserScratchRelease(*source_normalize_scratch, cast(*void)normalizer)
@@ -2251,29 +2273,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                                                         (statement).is_parallel = 1
                                                                                                                                                         (statement).is_gpu = parallel_gpu
                                                                                                                                                     }
-                                                                                                                                                    if ((statement != cast(*IR.ZirStmt)((null))) && (using_binding != 0)) {
-                                                                                                                                                        (statement).is_using = 1
-                                                                                                                                                        if (cast(s32)(kind) == 5) {
-                                                                                                                                                            name_storage_47 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                                                                                                                                                            defer CompilerFree(cast(*void)name_storage_47)
-                                                                                                                                                            memset(cast(*void)name_storage_47, 0, size_of(ParserArray128_u8))
-                                                                                                                                                            if (strlen(t) >= cast(usize)size_of(ParserArray128_u8)) {
-                                                                                                                                                                die_at(span, ParserCString("using field path is too long"))
-                                                                                                                                                                unreachable
-                                                                                                                                                            }
-                                                                                                                                                            copy_text(cast(*u8)(*((name_storage_47[0]).items)), cast(usize)size_of(ParserArray128_u8), t)
-                                                                                                                                                            length: usize = strlen(cast(*u8)(*((name_storage_47[0]).items)))
-                                                                                                                                                            if ((length > cast(usize)(0)) && (cast(s32)(cast(s8)((name_storage_47[0]).items[(length - cast(usize)(1))])) == 59)) {
-                                                                                                                                                                (name_storage_47[0]).items[ParserPre15(*(length))] = cast(u8)(0)
-                                                                                                                                                            }
-                                                                                                                                                            trim_in_place(cast(*u8)(*((name_storage_47[0]).items)))
-                                                                                                                                                            if !(is_member_path_text(cast(*u8)(*((name_storage_47[0]).items))) != 0) {
-                                                                                                                                                                die_at(span, ParserCString("using needs a record binding or field path"))
-                                                                                                                                                                unreachable
-                                                                                                                                                            }
-                                                                                                                                                            ((statement).names).name = KeepName(cast(*u8)(*((name_storage_47[0]).items)))
-                                                                                                                                                            (statement).type = KeepName(cast(*u8)(*((using_filter_storage_42[0]).items)))
-                                                                                                                                                        }
+                                                                                                                                                    if statement != null && using_binding != 0 {
+                                                                                                                                                        finish_source_using(statement, kind, t, *using_filter_storage_42[0].items[0], span)
                                                                                                                                                     }
                                                                                                                                                     depth += brace_delta
                                                                                                                                                     if (depth < 0) {

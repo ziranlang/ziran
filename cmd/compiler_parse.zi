@@ -40,9 +40,8 @@ ParseAuthoredExpression :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: st
 // declarations or expanding defaults through the configured native imports.
 // Binding and type checking run later in the statement's guarded environment.
 ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32,
-    syntax: *IR.ZirAuthoredStatement) {
+    syntax: *IR.ZirAuthoredStatement, text: string) {
     statement := *fn.stmts[index]
-    text := IR.CText(statement.text)
     kind := statement.kind
     if kind == .IF_CASE {
         syntax.complete_match = cast(s32)Source.StartsWord(Trim(text[2:]), "#complete")

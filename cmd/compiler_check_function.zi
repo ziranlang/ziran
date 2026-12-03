@@ -754,7 +754,8 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                         }
                     }
                     if ((!((fn).from_ir != 0) || ((fn).is_specialization != 0)) && ((st).is_using != 0)) {
-                        activate_using_filtered(c, ((st).names).name, (st).type, (st).span)
+                        filter := ifx st.using_filter == null then CheckCString("") else st.using_filter
+                        activate_using_filtered(c, st.names.name, filter, st.span)
                     }
                 } else {
                     if (cast(s32)((st).kind) == 4) {
@@ -889,6 +890,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                 i: s32 = 0
                 while check_loop_23 := (i < (fn).stmt_count) {
                     (((fn).stmts)[i]).is_using = 0
+                    fn.stmts[i].using_filter = null
                     S12Post2(*(i))
                 }
             }

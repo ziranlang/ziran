@@ -80,12 +80,15 @@ CheckRecordFields :: (graph: *Graph, result: *Result, site: Site, type: s32,
 
 // Resolve one initializer against every guarded layout, counting only fields
 // present on each path. The ordinal distribution never selects a native layout.
+InitializerField :: struct { guard: s32; type: s32; identity: s32 }
 RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32,
-    name: string, ordinal: s32, span: IR.ZirSourceSpan) -> bool {
+    name: string, ordinal: s32, span: IR.ZirSourceSpan, fields: *Vec(InitializerField) = null) -> bool {
     if Abstract(graph, type) {
         projection := ifx name != "" then Types.Member(*graph.types, type, name) else Types.Ordinal(*graph.types, type, ordinal)
         return projection >= 0 && Constrain(graph, .Member, site, type, projection, -1, span) &&
-            PutType(graph, result, site.guard, projection, span)
+            PutType(graph, result, site.guard, projection, span) &&
+            (fields == null || VecPush(fields.*, InitializerField.{site.guard, projection, -1}) ||
+                Fail(graph, span, "cannot record source initializer field identities"))
     }
     shape := graph.types.nodes[type]
     record_type: s32 = 0
@@ -96,7 +99,9 @@ RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32
     if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation {
         field := ifx name != "" then LocationField(name) else ordinal
         if field < 0 || field >= 3 { return Fail(graph, span, "source location initializer field is missing") }
-        return PutType(graph, result, site.guard, LocationFieldType(graph, field), span)
+        return PutType(graph, result, site.guard, LocationFieldType(graph, field), span) &&
+            (fields == null || VecPush(fields.*, InitializerField.{site.guard, LocationFieldType(graph, field), field}) ||
+                Fail(graph, span, "cannot record source initializer field identities"))
     }
     if shape.kind != .Nominal { return Fail(graph, span, "source initializer requires a record") }
     source := Source(graph, shape.instance)
@@ -142,6 +147,9 @@ RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32
                 if !RequireUnique(graph, *declared, span) || !RequireCoverage(graph, *declared, selected, span) { return false }
                 for value: declared.values[:] {
                     if !PutType(graph, result, value.guard, value.target, span) { return false }
+                    if fields != null && !VecPush(fields.*, InitializerField.{value.guard, value.target, member}) {
+                        return Fail(graph, span, "cannot record source initializer field identities")
+                    }
                 }
             }
         }
@@ -149,3 +157,5 @@ RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32
     }
     return RequireUnique(graph, result, span) && RequireCoverage(graph, result, site.guard, span)
 }
+
+#load "compiler_authored_initializer.zi";

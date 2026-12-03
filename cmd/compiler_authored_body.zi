@@ -5,6 +5,7 @@ Types :: #import "compiler_authored_type"
 Terms :: #import "compiler_authored_value"
 Environment :: #import "compiler_authored_check"
 Decisions :: #import "compiler_authored_guard"
+Attributes :: #import "compiler_authored_attribute"
 using Vectors :: #import "std/vec"
 
 // These reports retain a whole-body obligation: expression coverage and
@@ -292,23 +293,25 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     if cast(s64)guard >= graph.environment.boolean.decisions.count { return Fail(graph, node.syntax.span, "source body use guard is missing") }
     guard = Decisions.All(*graph.environment.boolean, guard, declared)
     report.instance = instance; report.function = function; report.guard = guard
+    site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
+    // A deferred signature or namespace still leaves the requested body
+    // unchecked, just as expression coverage cannot prove cleanup or effects.
+    if guard != 0 {
+        identity := ProcedureIdentityFor(graph, instance, function, node.syntax.span)
+        if identity < 0 || !Oblige(graph, .Body, site, identity, node.syntax.span) { return false }
+    }
     signatures: Result
     defer DisposeResult(*signatures)
     if !BindSignature(graph, *signatures, instance, function, guard) { return false }
     if signatures.pending { report.pending = true; return true }
-    site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
     defaults: Result
     defer DisposeResult(*defaults)
     if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
     if defaults.pending { report.pending = true; return true }
     if !CheckFileUsings(graph, site, node.syntax.span, *report.pending) { return false }
     if report.pending { return true }
-    // This is intentionally retained: expression coverage cannot discharge
-    // flow, cleanup, ownership or effect checks for a whole body.
-    if guard != 0 {
-        identity := ProcedureIdentityFor(graph, instance, function, node.syntax.span)
-        if identity < 0 || !Oblige(graph, .Body, site, identity, node.syntax.span) { return false }
-    }
+    if !CheckParameterUsings(graph, site, *report.pending) { return false }
+    if report.pending { return true }
     controls: Vec(BodyControl)
     matches: Vec(BodyMatchType)
     defer VecFree(controls); defer VecFree(matches)

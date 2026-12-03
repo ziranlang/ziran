@@ -28,6 +28,7 @@ BodyFlowEnumCoverage :: (graph: *Graph, report: *BodyFlowReport, site: Site,
         for selector: report.selectors[:] {
             guard := Decisions.All(*graph.environment.boolean, active, selector.guard)
             if selector.owner != site.statement || guard == 0 { continue }
+            if selector.term < 0 { return Fail(graph, source.syntax.stmts[selector.statement].span, "source enum case requires a declared member") }
             term := graph.terms.nodes[selector.term]
             if selector.type != subject.type || term.kind != .Symbol || term.identity < 0 ||
                 term.identity >= owner.declaration_count ||

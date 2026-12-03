@@ -109,6 +109,9 @@
   evidence in its exact lexical context, retaining layout, capture and effect
   obligations. Known Boolean and integer casts remain concrete in source
   conditions and constant return values; symbolic numeric casts stay pending.
+  Runtime integer expressions check their operands in the required numeric
+  context without retaining a duplicate result constraint. Overflow and
+  unsigned-negative diagnostics, plus unresolved generic constraints, remain.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

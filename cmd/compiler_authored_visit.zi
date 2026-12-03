@@ -93,10 +93,16 @@ ContextualIntegerExpression :: (graph: *Graph, site: Site, index: s32, type: s32
     }
     if node.kind == .BINARY {
         op := BinaryOperator(IR.BufferText(node.op[:]))
+        if op != .Add && op != .Subtract && op != .Multiply && op != .Divide &&
+            op != .Remainder && op != .BitAnd && op != .BitOr && op != .BitXor &&
+            op != .ShiftLeft && op != .ShiftRight {
+            return Fail(graph, span, "source integer context requires an arithmetic expression")
+        }
         right := ifx op == .ShiftLeft || op == .ShiftRight then Types.Scalar(*graph.types, .S32) else type
+        // The original visit checked the operator. Operand context checks
+        // complete its runtime typing without inventing a constant result.
         return ContextualIntegerOperand(graph, site, node.left, type, span) &&
-            ContextualIntegerOperand(graph, site, node.right, right, span) &&
-            Constrain(graph, .Assignable, site, type, Types.Scalar(*graph.types, .IntegerLiteral), index, span)
+            ContextualIntegerOperand(graph, site, node.right, right, span)
     }
     return Fail(graph, span, "integer literal has no checked value")
 }

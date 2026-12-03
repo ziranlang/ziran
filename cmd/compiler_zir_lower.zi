@@ -26,9 +26,9 @@ memmove :: (destination: *void, source: *void, count: usize) -> *void #foreign l
 strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
 
-Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, subject: *u8) #foreign compiler "Diagnostic";
+Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8,
-                     format: *u8, subject: *u8) #foreign compiler "DiagnosticTarget";
+                     format: *u8, arguments: ..any) #foreign compiler "DiagnosticTarget";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 
 CheckedAssemblyOperand :: struct { constraint: *u8; alias: *u8; binding: *u8; type: *u8 }

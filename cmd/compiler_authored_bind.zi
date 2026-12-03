@@ -1,0 +1,389 @@
+// Loaded by compiler_authored_semantic: source declaration and type binding.
+#scope_export
+ScalarName :: (graph: *Graph, name: string) -> s32 {
+    builtin: Types.Builtin
+    if name == "void" { builtin = .Void } else if name == "bool" { builtin = .Bool }
+    else if name == "s8" { builtin = .S8 } else if name == "u8" { builtin = .U8 }
+    else if name == "s16" { builtin = .S16 } else if name == "u16" { builtin = .U16 }
+    else if name == "s32" { builtin = .S32 } else if name == "u32" { builtin = .U32 }
+    else if name == "s64" { builtin = .S64 } else if name == "u64" { builtin = .U64 }
+    else if name == "s128" { builtin = .S128 } else if name == "u128" { builtin = .U128 }
+    else if name == "isize" { builtin = .Isize } else if name == "usize" { builtin = .Usize }
+    else if name == "float32" { builtin = .Float32 } else if name == "float64" { builtin = .Float64 }
+    else if name == "string" { builtin = .String } else if name == "any" { builtin = .Any }
+    else if name == "Type" { builtin = .Type } else { return -1 }
+    return Types.Scalar(*graph.types, builtin)
+}
+
+PutType :: (graph: *Graph, result: *Result, guard: s32, type: s32, span: IR.ZirSourceSpan) -> bool {
+    empty: []s32
+    value_type := Types.Scalar(*graph.types, .Type)
+    term := Terms.Add(*graph.terms, .TypeValue, value_type, empty, identity = type)
+    return type >= 0 && term >= 0 && Put(graph, result,
+        Bound.{guard = guard, type = value_type, term = term, category = .Type, target = type, symbol = -1}, span)
+}
+
+FindBinder :: (graph: *Graph, site: Site, name: string) -> s32 {
+    function := site.function
+    source := Source(graph, site.instance)
+    while true {
+        for index: cast(s64)0..graph.binders.count - 1 {
+            binder := graph.binders[index]
+            if binder.instance == site.instance && binder.function == function && binder.name == name &&
+                (function != 0 || binder.declaration == site.declaration) { return binder.type }
+        }
+        if function == 0 { return -1 }
+        function = source.functions[function - 1].parent_function
+    }
+}
+
+IntroduceBinder :: (graph: *Graph, site: Site, name: string, span: IR.ZirSourceSpan) -> s32 {
+    for binder: graph.binders[:] {
+        if binder.instance == site.instance && binder.function == site.function &&
+            binder.declaration == site.declaration && binder.name == name { return binder.type }
+    }
+    if graph.binders.count >= 2147483647 {
+        unused Fail(graph, span, "source type binder identity exceeds the index domain")
+        return -1
+    }
+    empty: []s32
+    type := Types.Add(*graph.types, .Binder, empty, instance = site.instance,
+        function = ifx site.function > 0 then site.function else -1, identity = cast(s32)graph.binders.count)
+    if type < 0 || !VecPush(graph.binders, Binder.{site.instance, site.function, site.declaration, name, type}) {
+        unused Fail(graph, span, "cannot record a source type binder")
+        return -1
+    }
+    return type
+}
+
+DisposeProducts :: (products: *Products) { VecFree(products.items); VecFree(products.children) }
+
+ExtendProducts :: (graph: *Graph, products: *Products, types: *Result, span: IR.ZirSourceSpan) -> bool {
+    next: Products
+    defer DisposeProducts(*next)
+    for old: products.items[:] {
+        for type: types.values[:] {
+            if type.category != .Type { return Fail(graph, span, "source type expression does not name a type") }
+            guard := Decisions.All(*graph.environment.boolean, old.guard, type.guard)
+            if guard == 0 { continue }
+            item := Product.{guard = guard, first = next.children.count, count = old.count + 1}
+            for at: old.first..old.first + cast(s64)old.count - 1 {
+                if !VecPush(next.children, products.children[at]) { return Fail(graph, span, "cannot extend guarded type arguments") }
+            }
+            if !VecPush(next.children, type.target) || !VecPush(next.items, item) {
+                return Fail(graph, span, "cannot record guarded type arguments")
+            }
+        }
+    }
+    VecSwap(products.items, next.items); VecSwap(products.children, next.children)
+    return Healthy(graph, span)
+}
+
+ResultTuple :: (graph: *Graph, type: s32) -> s32 {
+    if !Types.Valid(*graph.types, type) { return -1 }
+    if graph.types.nodes[type].kind == .Results { return type }
+    empty: []s32
+    if type == Types.Scalar(*graph.types, .Void) { return Types.Add(*graph.types, .Results, empty) }
+    element: [1]s32 = .{type}
+    return Types.Add(*graph.types, .Results, element[:])
+}
+
+ParameterProducts :: (graph: *Graph, site: Site, first: s32, products: *Products, pending: *bool) -> bool {
+    source := Source(graph, site.instance)
+    parameter := first
+    visits: s32 = 0
+    while parameter >= 0 {
+        if parameter >= source.parameter_count || visits >= source.parameter_count {
+            return Fail(graph, graph.environment.modules[site.instance].module.span, "cyclic source parameter list")
+        }
+        node := source.parameters[parameter]
+        type: Result
+        if !BindType(graph, *type, site, node.type_root) { DisposeResult(*type); return false }
+        if type.pending { pending.* = true; DisposeResult(*type); return true }
+        if !ExtendProducts(graph, products, *type, node.span) { DisposeResult(*type); return false }
+        DisposeResult(*type)
+        parameter = node.next
+        visits += 1
+    }
+    return true
+}
+
+ProcedureType :: (graph: *Graph, result: *Result, site: Site, parameters: s32, result_root: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    products: Products
+    defer DisposeProducts(*products)
+    if !VecPush(products.items, Product.{guard = site.guard}) { return Fail(graph, span, "cannot begin source signature binding") }
+    if !ParameterProducts(graph, site, parameters, *products, *result.pending) { return false }
+    if result.pending { return true }
+    returns: Result
+    defer DisposeResult(*returns)
+    if !BindType(graph, *returns, site, result_root) { return false }
+    if returns.pending { result.pending = true; return true }
+    for parameters: products.items[:] {
+        for value: returns.values[:] {
+            if value.category != .Type { return Fail(graph, span, "source result does not name a type") }
+            guard := Decisions.All(*graph.environment.boolean, parameters.guard, value.guard)
+            if guard == 0 { continue }
+            children: Vec(s32)
+            for parameter: products.children[parameters.first:parameters.first + cast(s64)parameters.count] { if !VecPush(children, parameter) { VecFree(children); return Fail(graph, span, "cannot record source signature") } }
+            tuple := ResultTuple(graph, value.target)
+            if tuple < 0 || !VecPush(children, tuple) { VecFree(children); return Fail(graph, span, "cannot record source results") }
+            type := Types.Add(*graph.types, .Procedure, children[:], value = cast(s32)parameters.count)
+            VecFree(children)
+            if !PutType(graph, result, guard, type, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}
+
+#scope_export
+BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
+    source := Source(graph, site.instance)
+    if index < 0 || index >= source.type_count { return Fail(graph, graph.environment.modules[site.instance].module.span, "source type root is missing") }
+    node := source.types[index]
+    if !Enter(graph, Work.{.Type, site.instance, site.function, site.owner, index, site.guard}, node.span) { return false }
+    defer Leave(graph)
+    if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.span) { return false }
+    if node.kind == .NAME || node.kind == .TEMPLATE {
+        name := IR.CText(node.name)
+        type := ScalarName(graph, name)
+        if type < 0 { type = FindBinder(graph, site, name) }
+        if type < 0 && node.kind == .TEMPLATE { type = IntroduceBinder(graph, site, name, node.span) }
+        if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
+        if !ResolveQualified(graph, result, site, name, node.span) { return false }
+        if result.pending { return true }
+        for value: result.values[:] {
+            if value.category != .Type { return Fail(graph, node.span, "source type name binds to a value") }
+        }
+        return RequireUnique(graph, result, node.span) && RequireCoverage(graph, result, site.guard, node.span)
+    }
+    if node.kind == .THIS {
+        if site.declaration <= 0 || site.declaration > source.declaration_count { return Fail(graph, node.span, "#this type requires a source declaration scope") }
+        empty: []s32
+        type := Types.Add(*graph.types, .Nominal, empty, instance = site.instance, identity = site.declaration - 1)
+        return PutType(graph, result, site.guard, type, node.span)
+    }
+    if node.kind == .INFERRED {
+        empty: []s32
+        type := Types.Add(*graph.types, .Variable, empty, instance = site.instance,
+            function = ifx site.function > 0 then site.function else -1, identity = index)
+        return Oblige(graph, .Constraint, site, index, node.span) && PutType(graph, result, site.guard, type, node.span)
+    }
+    if node.kind == .POINTER || node.kind == .SLICE || node.kind == .RESIZABLE || node.kind == .ARRAY || node.kind == .VARARGS {
+        child: Result
+        defer DisposeResult(*child)
+        if !BindType(graph, *child, site, node.child) { return false }
+        if child.pending { result.pending = true; return true }
+        bound: Result
+        defer DisposeResult(*bound)
+        if node.kind == .ARRAY {
+            expression_site := site
+            expression_site.owner = node.expression_function
+            if !Visit(graph, *bound, expression_site, node.expression) { return false }
+            if bound.pending { result.pending = true; return true }
+            if !RequireUnique(graph, *bound, node.span) { return false }
+        }
+        kind: Types.Kind = .Pointer
+        if node.kind == .SLICE { kind = .Slice } else if node.kind == .RESIZABLE { kind = .Resizable }
+        else if node.kind == .ARRAY { kind = .Array } else if node.kind == .VARARGS { kind = .Varargs }
+        for value: child.values[:] {
+            if value.category != .Type { return Fail(graph, node.span, "source type constructor operand is not a type") }
+            children: [1]s32 = .{value.target}
+            if kind != .Array {
+                type := Types.Add(*graph.types, kind, children[:])
+                if !PutType(graph, result, value.guard, type, node.span) { return false }
+            } else {
+                for capacity: bound.values[:] {
+                    guard := Decisions.All(*graph.environment.boolean, value.guard, capacity.guard)
+                    if guard == 0 { continue }
+                    if capacity.category != .Value || capacity.term < 0 || !Integral(graph, capacity.type) {
+                        return Fail(graph, node.span, "source array capacity requires a compile-time integer")
+                    }
+                    term := graph.terms.nodes[capacity.term]
+                    if term.kind == .Integer && term.negative { return Fail(graph, node.span, "source array capacity is negative") }
+                    type := Types.Add(*graph.types, .Array, children[:], value = capacity.term)
+                    if !PutType(graph, result, guard, type, node.span) { return false }
+                }
+            }
+        }
+        return Healthy(graph, node.span)
+    }
+    if node.kind == .RESULTS {
+        products: Products
+        defer DisposeProducts(*products)
+        if !VecPush(products.items, Product.{guard = site.guard}) { return Fail(graph, node.span, "cannot begin source result binding") }
+        if !ParameterProducts(graph, site, node.parameters, *products, *result.pending) { return false }
+        if result.pending { return true }
+        for product: products.items[:] {
+            type := Types.Add(*graph.types, .Results, products.children[product.first:product.first + cast(s64)product.count])
+            if !PutType(graph, result, product.guard, type, node.span) { return false }
+        }
+        return Healthy(graph, node.span)
+    }
+    if node.kind == .PROCEDURE { return ProcedureType(graph, result, site, node.parameters, node.result, node.span) }
+    if node.kind == .TYPE_OF {
+        value: Result
+        defer DisposeResult(*value)
+        expression_site := site
+        expression_site.owner = node.expression_function
+        if !Visit(graph, *value, expression_site, node.expression) { return false }
+        if value.pending { result.pending = true; return true }
+        for alternative: value.values[:] {
+            if alternative.category == .Module || !PutType(graph, result, alternative.guard, alternative.type, node.span) { return Fail(graph, node.span, "type_of requires a typed value") }
+        }
+        return RequireUnique(graph, result, node.span)
+    }
+    if node.kind == .APPLY { return BindApplication(graph, result, site, index) }
+    return Fail(graph, node.span, "source type syntax has no semantic binding")
+}
+
+BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, guard: s32) -> bool {
+    source := Source(graph, instance)
+    if function <= 0 || function > source.function_count { return Fail(graph, graph.environment.modules[instance].module.span, "source procedure identity is missing") }
+    node := source.functions[function - 1]
+    site := Site.{instance = instance, function = function, owner = function,
+        statement = -1, depth = -1, guard = guard}
+    if !Enter(graph, Work.{.Signature, instance, function, function, function, guard}, node.syntax.span) { return false }
+    defer Leave(graph)
+    // Introduce type binders in the whole signature before resolving names
+    // in later parameter and result types. Ordinary NAME nodes cannot create one.
+    for index: 0..source.type_count - 1 {
+        type := source.types[index]
+        if type.kind == .TEMPLATE && type.expression_function == function &&
+            IntroduceBinder(graph, site, IR.CText(type.name), type.span) < 0 { return false }
+    }
+    if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.syntax.span) { return false }
+    return ProcedureType(graph, result, site, node.parameters, node.result_type, node.syntax.span)
+}
+
+#scope_export
+ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+    query: Environment.NameQuery
+    defer Environment.DisposeQuery(*query)
+    resolved := ifx site.function > 0 then Environment.TryLexicalName(graph.environment, *query,
+        site.instance, site.function, site.statement, name, site.guard, span, site.depth) else Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span)
+    if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
+    if query.pending { result.pending = true; return true }
+    for candidate: query.candidates[:] {
+        if !BindSymbol(graph, result, candidate.symbol, candidate.guard) { return false }
+    }
+    if result.pending { return true }
+    remaining := Decisions.All(*graph.environment.boolean, site.guard,
+        Decisions.Not(*graph.environment.boolean, query.coverage))
+    for input: graph.inputs[:] {
+        if input.name != name || input.instance != -1 && input.instance != site.instance { continue }
+        active := Decisions.All(*graph.environment.boolean, remaining, input.availability)
+        if !Put(graph, result, Bound.{guard = active, type = input.type, term = input.term, target = -1, symbol = -1}, span) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+    end: s64 = 0
+    while end < name.count && name[end] != #char "." { end += 1 }
+    if end == 0 { return Fail(graph, span, "source qualified name has no owner") }
+    current: Result
+    defer DisposeResult(*current)
+    if !ResolveName(graph, *current, site, name[0:end], span) { return false }
+    if current.pending { result.pending = true; return true }
+    while end < name.count {
+        begin := end + 1
+        end = begin
+        while end < name.count && name[end] != #char "." { end += 1 }
+        if begin == end { return Fail(graph, span, "source qualified name has an empty member") }
+        next: Result
+        defer DisposeResult(*next)
+        if !MemberValues(graph, *next, site, *current, name[begin:end], span) { DisposeResult(*next); return false }
+        current.pending = next.pending
+        VecSwap(current.values, next.values)
+        if current.pending { result.pending = true; return true }
+    }
+    for value: current.values[:] { if !Put(graph, result, value, span) { return false } }
+    return true
+}
+
+BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32) -> bool {
+    symbol := graph.environment.symbols[identity]
+    source := Source(graph, symbol.instance)
+    if !Enter(graph, Work.{.Symbol, symbol.instance, symbol.parent_function, 0, identity, guard}, symbol.span) { return false }
+    defer Leave(graph)
+    if symbol.kind == .Import {
+        return Put(graph, result, Bound.{guard = guard, type = -1, term = -1, category = .Module,
+            target = symbol.target_instance, symbol = identity}, symbol.span)
+    }
+    if symbol.kind == .Procedure {
+        signature: Result
+        defer DisposeResult(*signature)
+        if !BindSignature(graph, *signature, symbol.instance, symbol.index + 1, guard) { return false }
+        if signature.pending { result.pending = true; return true }
+        for type: signature.values[:] {
+            procedure := ProcedureIdentityFor(graph, symbol.instance, symbol.index + 1, symbol.span)
+            empty: []s32
+            term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = procedure)
+            if !Put(graph, result, Bound.{guard = type.guard, type = type.target, term = term,
+                category = .Procedure, target = procedure, symbol = identity}, symbol.span) { return false }
+        }
+        return true
+    }
+    site := Site.{instance = symbol.instance, function = symbol.parent_function,
+        owner = symbol.parent_function, statement = symbol.statement, depth = -1, guard = guard}
+    if symbol.kind == .Parameter {
+        parameter := source.parameters[symbol.index]
+        type: Result
+        defer DisposeResult(*type)
+        if !BindType(graph, *type, site, parameter.type_root) { return false }
+        if type.pending { result.pending = true; return true }
+        empty: []s32
+        for alternative: type.values[:] {
+            if parameter.is_template != 0 && alternative.target == Types.Scalar(*graph.types, .Type) {
+                binder := IntroduceBinder(graph, site, IR.CText(parameter.name), parameter.span)
+                if !PutType(graph, result, alternative.guard, binder, parameter.span) { return false }
+            } else {
+                term: s32 = -1
+                if parameter.is_template != 0 { term = Terms.Add(*graph.terms, .Symbol, alternative.target, empty, identity = identity) }
+                if !Put(graph, result, Bound.{guard = alternative.guard, type = alternative.target,
+                    term = term, target = -1, symbol = identity, writable = parameter.is_template == 0}, symbol.span) { return false }
+            }
+        }
+        return true
+    }
+    if symbol.kind == .Local { return BindLocal(graph, result, site, identity) }
+    if symbol.kind == .LoopValue || symbol.kind == .LoopIndex { return BindLoop(graph, result, site, identity) }
+    if symbol.kind != .Declaration { return Fail(graph, symbol.span, "unknown source symbol category") }
+    declaration := source.declarations[symbol.index]
+    site.owner = 0
+    site.function = 0
+    site.declaration = declaration.parent
+    if declaration.kind == .RECORD || declaration.kind == .UNION || declaration.kind == .ENUM ||
+        declaration.kind == .ENUM_FLAGS || declaration.kind == .OPAQUE {
+        empty: []s32
+        type := Types.Add(*graph.types, .Nominal, empty, instance = symbol.instance, identity = symbol.index)
+        return PutType(graph, result, guard, type, symbol.span)
+    }
+    if declaration.kind == .PROCEDURE_TYPE { return BindType(graph, result, site, declaration.type_root) }
+    if declaration.kind == .MODULE_PARAMETER {
+        for argument: graph.module_arguments[:] {
+            if argument.instance == symbol.instance && argument.declaration == symbol.index {
+                term := graph.terms.nodes[argument.term]
+                return Put(graph, result, Bound.{guard = guard, type = term.type, term = argument.term, target = -1, symbol = identity}, symbol.span)
+            }
+        }
+        result.pending = true
+        return true
+    }
+    if declaration.kind == .BINDING {
+        bound: Result
+        defer DisposeResult(*bound)
+        if !Visit(graph, *bound, site, declaration.value_root) { return false }
+        if bound.pending { result.pending = true; return true }
+        for value: bound.values[:] {
+            value.symbol = identity
+            value.writable = false
+            if value.category == .Value && value.term < 0 { return Fail(graph, symbol.span, "source constant requires a compile-time value") }
+            if !Put(graph, result, value, symbol.span) { return false }
+        }
+        return RequireUnique(graph, result, symbol.span)
+    }
+    if declaration.kind == .GLOBAL { return BindVariable(graph, result, site, identity, declaration.type_root, declaration.value_root, true) }
+    return Fail(graph, symbol.span, "source declaration cannot be used as an expression")
+}

@@ -32,6 +32,16 @@ assembly.native-import.engine
 assembly.optimize
 assembly.output
 assembly.verify
+authored.attribute_syntax
+authored.check
+authored.declaration_syntax
+authored.expression_syntax
+authored.parameter_syntax
+authored.procedure_syntax
+authored.semantic
+authored.statement_syntax
+authored.syntax
+authored.type_syntax
 build.argument
 build.arguments
 build.entry
@@ -308,6 +318,7 @@ PkgPrintExplanation :: (code: string, json: bool) -> void {
         .{prefix="zir_go.", summary="The native Go emitter cannot lower this import, type, signature, or construct.", action="Use a Go-compatible import or API shape, or target C and the host interface for native ABI code."}
     ]
     items := PkgExplanation.[
+        .{prefix="authored.", summary="The authored source graph has invalid syntax, bindings, or type constraints.", action="Inspect the reported source span and detail. Correct invalid source; report a compiler bug if valid source has missing or unsupported graph information."},
         .{prefix="build.argument", summary="A build program supplied an invalid compiler argument or invocation.", action="Select engine or native, and pass each compiler argument as a separate string without NUL bytes."},
         .{prefix="build.entry", summary="A build program's main has an invalid return type.", action="Declare main with an s32 result and return a process status from 0 to 255."},
         .{prefix="build.status", summary="A build program returned an invalid process status.", action="Return an s32 status from 0 to 255; zero indicates success."},

@@ -57,7 +57,7 @@ CollectNativeSimdUses :: (text: *u8, uses: *Runtime.ZirSimdUses) #foreign compil
 SimdUsesFree :: (uses: *Runtime.ZirSimdUses) #foreign compiler "SimdUsesFree";
 WorkerLimit :: () -> s32 #foreign compiler "compiler_backend_process_WorkerLimit";
 BuildLock :: (directory: string) -> s32 #foreign compiler "compiler_backend_process_BuildLock";
-CompileExecutable :: (out: string, name: string, threads: s32, release: s32) -> bool #foreign compiler "compiler_backend_process_CompileExecutable";
+CompileExecutable :: (out: string, name: string, threads: bool, release: bool) -> bool #foreign compiler "compiler_backend_process_CompileExecutable";
 CompilerContextOpen :: () -> *void #foreign compiler "CompilerContextOpen";
 CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerContextSelect";
 CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";
@@ -721,7 +721,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         leaf := cast(*u8)*entry_module[0]
         if name != null { leaf = cast(*u8)(cast(usize)name + 1) }
         if !CompileExecutable(IR.CText(out_dir), IR.CText(leaf),
-                              cast(s32)posix_threads, release) {
+                              posix_threads, release != 0) {
             result = 1
         }
     }

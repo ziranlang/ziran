@@ -5,6 +5,7 @@ Modify :: #import "compiler_modify"
 Scan :: #import "compiler_scan"
 Source :: #import "compiler_source"
 Text :: #import "compiler_text"
+#load "compiler_authored_source.zi";
 
 #scope_file
 record_body_close :: (opening: *u8) -> *u8 {
@@ -162,6 +163,10 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
 parse_function_header :: (name: *u8, name_size: usize, args: *u8, args_size: usize, ret: *u8, ret_size: usize, line: *u8) #foreign compiler "private_parse_parse_function_header";
 parse_go_method :: (line: *u8, function: *IR.ZirFunction, span: IR.ZirSourceSpan) #foreign compiler "private_parse_parse_go_method";
 parse_import_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32) -> s32 #foreign compiler "private_parse_parse_import_line";
+parse_authored_import :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8,
+    arm: s32) -> s32 #foreign compiler "private_parse_parse_authored_import";
+publish_authored_import :: (module: *IR.ZirModule, index: s32, scope_public: s32,
+    scope_file: s32, scope_package: s32) -> s32 #foreign compiler "private_parse_publish_authored_import";
 parse_insert_line :: (line: *u8, name: *u8, size: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_parse_parse_insert_line";
 parse_procedure_type_parameters :: (args: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan) #foreign compiler "private_parse_parse_procedure_type_parameters";
 parse_symbol_before_colons :: (s: *u8, out: *u8, out_size: usize) -> s32 #foreign compiler "private_parse_parse_symbol_before_colons";
@@ -283,6 +288,48 @@ free_parse_source_buffers :: (value: *void) {
 }
 
 #scope_file
+free_authored_capture :: (capture: *IR.ZirAuthoredCapture) {
+    CompilerFree(cast(*void)capture.text)
+}
+
+#scope_file
+InactiveFunctionCapture :: struct {
+    name: ParserArray128_u8
+    arguments: ParserArray4096_u8
+    defaults: ParserArray4096_u8
+    result: ParserArray128_u8
+    function: IR.ZirFunction
+}
+
+#scope_file
+capture_inactive_function :: (module: *IR.ZirModule, arm: s32, text: *u8,
+    span: IR.ZirSourceSpan, buffers: *InactiveFunctionCapture) -> s32 {
+    memset(cast(*void)buffers, 0, size_of(InactiveFunctionCapture))
+    parse_function_header(*buffers.name.items[0], size_of(ParserArray128_u8),
+        *buffers.arguments.items[0], size_of(ParserArray4096_u8),
+        *buffers.result.items[0], size_of(ParserArray128_u8), text)
+    separate_parameter_defaults(*buffers.arguments.items[0], size_of(ParserArray4096_u8),
+        *buffers.defaults.items[0], size_of(ParserArray4096_u8), span)
+    unused IR.CopyText(buffers.function.name[:], IR.CText(*buffers.name.items[0]))
+    unused IR.CopyText(buffers.function.return_type[:], IR.CText(*buffers.result.items[0]))
+    buffers.function.using_parameters = strip_using_parameters(*buffers.arguments.items[0], size_of(ParserArray4096_u8), span)
+    if buffers.defaults.items[0] != 0 {
+        unused strip_using_parameters(*buffers.defaults.items[0], size_of(ParserArray4096_u8), span)
+    }
+    buffers.function.args_text = KeepParameters(*buffers.arguments.items[0])
+    buffers.function.default_args_text = KeepParameters(*buffers.defaults.items[0])
+    buffers.function.must_use = function_must_use(text, *buffers.result.items[0], span)
+    buffers.function.inlining = function_inlining(text, span)
+    buffers.function.simd_target = function_target(text, span)
+    buffers.function.is_template = cast(s32)(strchr(*buffers.arguments.items[0], #char "$") != null)
+    buffers.function.is_conversion = cast(s32)(contains_source_directive(text, ParserCString("#as")) != 0)
+    buffers.function.span = span
+    parse_go_method(text, *buffers.function, span)
+    return AuthoredSourceAddFunction(module, arm, *buffers.function, KeepText(text), -1)
+}
+
+
+#scope_file
 plain_number_array :: (text: *u8) -> s32 {
     p: *u8 = text
     if (!(isalpha(cast(s32)(((cast(u8)((p)[0]))))) != 0) && (cast(s32)(cast(s8)((p)[0])) != 95)) {
@@ -348,6 +395,9 @@ parse_modify_clause :: (t: *u8, file: *u8, line: s32) -> *u8 {
 }
 
 ParseSourceTables :: struct {
+    inactive_function: InactiveFunctionCapture
+    authored_capture: IR.ZirAuthoredCapture
+    authored_record_capture: IR.ZirAuthoredCapture
     compile_context: CompileParseContext
     module_name: ParserArray128_u8
     deferred: DeferredLines
@@ -368,6 +418,79 @@ ParseSourceTables :: struct {
     program_export_symbol: ParserArray128_u8
     foreign_library_file_private: ParserArray32_s32
     inserts: ZirInserts
+}
+
+#scope_file
+validate_source_modifiers :: (t: *u8, mode: s32, assembly_text: *u8,
+    path: *u8, line_no: s32, tables: *ParseSourceTables,
+    scope_public: s32, scope_file: s32, scope_package: s32) {
+    if ((assembly_text != null) && (contains_source_directive(t, ParserCString("#foreign")) != 0)) {
+        die_at(Span(path, line_no, 1), ParserCString("#asm requires an ordinary procedure with a portable body"))
+        unreachable
+    }
+    if (((cast(u32)(mode) != cast(u32)(2)) && (contains_source_directive(t, ParserCString("#procedure_name")) != 0)) && !((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0))) {
+        die_at(Span(path, line_no, 1), ParserCString("#procedure_name() requires a procedure scope"))
+        unreachable
+    }
+    if (((cast(u32)(mode) != cast(u32)(2)) && (contains_source_directive(t, ParserCString("#caller_location")) != 0)) && !((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0))) {
+        die_at(Span(path, line_no, 1), ParserCString("#caller_location is only valid as a parameter default"))
+        unreachable
+    }
+    if (contains_source_directive(t, ParserCString("#slot")) != 0) {
+        die_at(Span(path, line_no, 1), ParserCString("#slot is not Jai syntax; use a procedure type and a named function"))
+        unreachable
+    }
+    if ((cast(u32)(mode) == cast(u32)(0)) && (contains_source_directive(t, ParserCString("#private")) != 0)) {
+        die_at(Span(path, line_no, 1), ParserCString("#private is not Jai syntax; use #scope_file"))
+        unreachable
+    }
+    if cast(u32)mode == 0 && contains_source_directive(t, ParserCString("#go_variadic")) != 0 && contains_source_directive(t, ParserCString("#foreign")) == 0 && looks_like_function_header(t) == 0 {
+        die_at(Span(path, line_no, 1), ParserCString("#go_variadic requires an ordinary procedure body"))
+        unreachable
+    }
+    if (((cast(u32)(mode) == cast(u32)(0)) && (contains_source_directive(t, ParserCString("#go_method")) != 0)) && !(looks_like_function_header(t) != 0)) {
+        die_at(Span(path, line_no, 1), ParserCString("#go_method requires an ordinary procedure body"))
+        unreachable
+    }
+    if ((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0)) {
+        parse_go_method(t, null, Span(path, line_no, 1))
+        if (contains_source_directive(t, ParserCString("#symmetric")) != 0) {
+            wrapper: *u8 = cast(*u8)(AllocateOrExit(cast(usize)(16384)))
+            if (symmetric_operator_wrapper(t, wrapper, cast(usize)(16384), Span(path, line_no, 1)) != 0) {
+                defer_line(*(tables.deferred), wrapper, path, line_no, scope_public, scope_file, scope_package)
+            }
+            CompilerFree(cast(*void)(wrapper))
+        }
+        if (((contains_source_directive(t, ParserCString("#go_results")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) && !(contains_source_directive(t, ParserCString("#go_method")) != 0)) {
+            die_at(Span(path, line_no, 1), ParserCString("#go_results requires a foreign procedure"))
+            unreachable
+        }
+        if ((contains_source_directive(t, ParserCString("#go_field")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
+            die_at(Span(path, line_no, 1), ParserCString("#go_field requires a foreign procedure"))
+            unreachable
+        }
+        if ((contains_source_directive(t, ParserCString("#go_defer")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
+            die_at(Span(path, line_no, 1), ParserCString("#go_defer requires a foreign procedure"))
+            unreachable
+        }
+        if ((contains_source_directive(t, ParserCString("#reads")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
+            die_at(Span(path, line_no, 1), ParserCString("#reads requires a foreign procedure; a Ziran body's reads are found from the body"))
+            unreachable
+        }
+        parameters: *u8 = strchr(t, 40)
+        closing: *u8 = closing_parenthesis(parameters)
+        body_open: *u8 = (ifx (closing == cast(*u8)((null))) then null else strchr(cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8)), 123))
+        {
+            modifier: *u8 = strchr((ifx (closing == cast(*u8)((null))) then t else cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8))), 35)
+            while loop_104 := ((modifier != cast(*u8)((null))) && ((body_open == cast(*u8)((null))) || (modifier < body_open))) {
+                if ((((((((((!(starts_word(modifier, ParserCString("#foreign")) != 0) && !(starts_word(modifier, ParserCString("#go_method")) != 0)) && !(starts_word(modifier, ParserCString("#go_results")) != 0)) && !(starts_word(modifier, ParserCString("#go_field")) != 0)) && !(starts_word(modifier, ParserCString("#go_defer")) != 0)) && !(starts_word(modifier, ParserCString("#go_variadic")) != 0)) && !(starts_word(modifier, ParserCString("#reads")) != 0)) && !(starts_word(modifier, ParserCString("#must")) != 0)) && !(starts_word(modifier, ParserCString("#inline")) != 0)) && !(starts_word(modifier, ParserCString("#cold")) != 0)) && !(starts_word(modifier, ParserCString("#target")) != 0)) {
+                    die_at(Span(path, line_no, 1), ParserCString("unknown function modifier: %s"), modifier)
+                    unreachable
+                }
+                modifier = strchr(cast(*u8)(cast(usize)(modifier) + cast(usize)(1) * size_of(u8)), 35)
+            }
+        }
+    }
 }
 
 parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
@@ -413,6 +536,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
     closure_depth: s32 = 0
     closure_count: s32 = 0
     body_mcount: s32 = 0
+    authored_function: s32 = 0
+    authored_arrays: s32 = 0
+    authored_record: s32 = 0
+    defer free_authored_capture(*tables.authored_capture)
+    defer free_authored_capture(*tables.authored_record_capture)
     checks_count: s32 = 0
     in_block_comment: s32 = 0
     program_export: s32 = 0
@@ -496,6 +624,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         CompilerFree(cast(*void)(canonical_root))
     }
     module_parameters_line = apply_module_parameters(module, source, cast(*u8)(*(((buffers).rel).items)), site, *(tables.consts))
+    unused AuthoredSourceEnsure(module)
     discover_file_scope(source, path, cast(*u8)(*(((buffers).rel).items)), root, *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.inserts), 0, *uses_resizable_arrays)
     evaluate_inserts(*(tables.inserts), module, *(tables.consts), *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.compile_context), path, root, *uses_resizable_arrays)
     discover_conditional_types(*(tables.deferred_types), module, *(tables.consts), *(tables.compile_context), *(tables.future_types), *uses_resizable_arrays)
@@ -554,6 +683,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 scope_public = (frame).scope_public
                 scope_file = (frame).scope_file
                 scope_package = (frame).scope_package
+                module.authored_source.visibility_head = frame.authored_visibility
                 in_block_comment = (frame).in_block_comment
                 inserting = (frame).inserting
                 continue loop_96
@@ -589,10 +719,28 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else"))
                 unreachable
             }
+            if from_queue == 0 && tables.authored_capture.function > 0 {
+                AuthoredSourceFeedBody(module, IR.CText(cast(*u8)*buffers.line.items[0]), *tables.authored_capture)
+            }
+            // Inactive procedures have no native body to assemble. The
+            // independent reader has already consumed their original bytes;
+            // only balance physical/queued braces here, before hoisting or
+            // native expression continuation tracking can rewrite them.
+            if mode == 2 && authored_function > 0 &&
+                module.authored_source.functions[authored_function - 1].native_index < 0 {
+                depth += net_block_braces(cast(*u8)*buffers.line.items[0])
+                if depth <= 0 {
+                    mode = 0
+                    cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count)
+                    fn = null; authored_function = 0; local_count = 0
+                }
+                continue loop_96
+            }
             compile_condition_line: s32 = line_starts_compile_condition(cast(*u8)(*(((buffers).line).items)))
             active_source: s32 = cast(s32)((((tframe_count == 0) || ((((buffers).tframes).items[(tframe_count - 1)]).active != 0)) && ((type_frame_count == 0) || ((((buffers).type_frames).items[(type_frame_count - 1)]).active != 0))) && ((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0)))
-            if ((!(from_queue != 0) && (active_source != 0)) && !(compile_condition_line != 0)) {
-                normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, *uses_resizable_arrays, normalizer)
+            if from_queue == 0 && compile_condition_line == 0 &&
+                (active_source != 0 || mode == 2 && authored_function > 0) {
+                normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, ifx active_source != 0 then *uses_resizable_arrays else *authored_arrays, normalizer)
             }
             snprintf(cast(*u8)(*(((buffers).raw).items)), cast(usize)size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)(*(((buffers).line).items)))
             trimmed: *u8 = trim(cast(*u8)(*(((buffers).raw).items)))
@@ -775,8 +923,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                         have_look = 1
                         break loop_101
                     }
-                    if ((active_source != 0) && !(compile_condition_line != 0)) {
-                        normalize_jai_source_tokens(cast(*u8)(*(((buffers).la).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, *uses_resizable_arrays)
+                    if tables.authored_capture.function > 0 {
+                        AuthoredSourceFeedBody(module, IR.CText(cast(*u8)*buffers.la.items[0]), *tables.authored_capture)
+                    }
+                    if compile_condition_line == 0 && (active_source != 0 || mode == 2 && authored_function > 0) {
+                        normalize_jai_source_tokens(cast(*u8)(*(((buffers).la).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, ifx active_source != 0 then *uses_resizable_arrays else *authored_arrays)
                     }
                     lt = trim(cast(*u8)(*(((buffers).la).items)))
                     pending_end_column = source_end_column_for_trimmed(cast(*u8)(*(((buffers).la).items)), lt)
@@ -814,6 +965,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 export_directive = strip_program_export((buffers).logical, cast(*u8)(*((export_directive_symbol_storage_23[0]).items)), cast(usize)size_of(ParserArray128_u8), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
                 t = (buffers).logical
             }
+            authored_full_declaration := KeepText(t)
             if (cast(u32)(mode) == cast(u32)(0)) {
                 if (split_oneline_function(t, cast(*u8)(*(((buffers).head).items)), cast(usize)size_of(ParserArray32768_u8), cast(*u8)(*(((buffers).body).items)), cast(usize)size_of(ParserArray32768_u8)) != 0) {
                     prepend_logical_line(cast(*ParserArray32768_u8)(*(((buffers).onelineq).items)), *(onelineq_count), ParserCString("}"), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
@@ -887,6 +1039,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             if ((cast(u32)(mode) == cast(u32)(2)) && (local_count > 0)) {
                 rename_local_procedures(t, logical_room(buffers, t), local_names, local_count, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
             }
+            authored_header := KeepText(t)
             modify_predicate: *u8
             if mode == 0 && contains_source_directive(t, ParserCString("#modify")) != 0 {
                 modify_predicate = parse_modify_clause(t, cast(*u8)*buffers.rel.items[0], line_no)
@@ -896,77 +1049,53 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             if ((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0)) {
                 assembly_text = ExtractAssemblyModifiers(t, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
             }
-            if ((assembly_text != null) && (contains_source_directive(t, ParserCString("#foreign")) != 0)) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#asm requires an ordinary procedure with a portable body"))
-                unreachable
+            validate_source_modifiers(t, mode, assembly_text,
+                cast(*u8)*buffers.rel.items[0], line_no, tables, scope_public, scope_file, scope_package)
+            authored_import: s32 = -1
+            was_authored_record := authored_record > 0
+            if was_authored_record {
+                record_arm := module.authored_source.declarations[authored_record - 1].arm
+                AuthoredSourceCaptureDeclaration(module, record_arm, IR.CText(authored_header),
+                    Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column),
+                    *authored_record, *tables.authored_record_capture)
             }
-            if (((cast(u32)(mode) != cast(u32)(2)) && (contains_source_directive(t, ParserCString("#procedure_name")) != 0)) && !((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0))) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#procedure_name() requires a procedure scope"))
-                unreachable
-            }
-            if (((cast(u32)(mode) != cast(u32)(2)) && (contains_source_directive(t, ParserCString("#caller_location")) != 0)) && !((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0))) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#caller_location is only valid as a parameter default"))
-                unreachable
-            }
-            if (contains_source_directive(t, ParserCString("#slot")) != 0) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#slot is not Jai syntax; use a procedure type and a named function"))
-                unreachable
-            }
-            if ((cast(u32)(mode) == cast(u32)(0)) && (contains_source_directive(t, ParserCString("#private")) != 0)) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#private is not Jai syntax; use #scope_file"))
-                unreachable
-            }
-            if cast(u32)mode == 0 && contains_source_directive(t, ParserCString("#go_variadic")) != 0 && contains_source_directive(t, ParserCString("#foreign")) == 0 && looks_like_function_header(t) == 0 {
-                die_at(Span(cast(*u8)(*buffers.rel.items), line_no, 1), ParserCString("#go_variadic requires an ordinary procedure body"))
-                unreachable
-            }
-            if (((cast(u32)(mode) == cast(u32)(0)) && (contains_source_directive(t, ParserCString("#go_method")) != 0)) && !(looks_like_function_header(t) != 0)) {
-                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_method requires an ordinary procedure body"))
-                unreachable
-            }
-            if ((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0)) {
-                parse_go_method(t, null, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
-                if (contains_source_directive(t, ParserCString("#symmetric")) != 0) {
-                    wrapper: *u8 = cast(*u8)(AllocateOrExit(cast(usize)(16384)))
-                    if (symmetric_operator_wrapper(t, wrapper, cast(usize)(16384), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1)) != 0) {
-                        defer_line(*(tables.deferred), wrapper, cast(*u8)(*(((buffers).rel).items)), line_no, scope_public, scope_file, scope_package)
+            if mode == 0 {
+                tables.compile_context.capture_authored_conditions = cast(s32)(deferred_next == 0)
+                consumed := cond_top_step(t, cast(*ZirCondFrame)*buffers.tframes.items[0],
+                    *tframe_count, module, *tables.consts, *tables.compile_context, path,
+                    cast(*u8)*buffers.rel.items[0], line_no, null)
+                tables.compile_context.capture_authored_conditions = 0
+                if consumed != 0 { continue loop_96 }
+                arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                if deferred_next == 0 && !was_authored_record && (tframe_count == 0 ||
+                    arm > 0 && buffers.tframes.items[tframe_count - 1].braces <= 2) {
+                    AuthoredSourceCaptureDeclaration(module, arm, IR.CText(authored_header),
+                        Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column),
+                        *authored_record, *tables.authored_record_capture)
+                }
+                if deferred_next == 0 && (tframe_count == 0 || arm > 0 && buffers.tframes.items[tframe_count - 1].braces == 1) {
+                    directive := IR.CText(t)
+                    visibility: IR.ZirVisibilityKind
+                    is_visibility := true
+                    if directive == "#scope_export" { visibility = .EXPORT }
+                    else if directive == "#scope_module" { visibility = .MODULE }
+                    else if directive == "#scope_file" { visibility = .FILE }
+                    else if directive == "#scope_package" { visibility = .PACKAGE }
+                    else { is_visibility = false }
+                    if is_visibility {
+                        AuthoredSourceSetVisibility(module, arm, visibility, Span(cast(*u8)*buffers.rel.items[0], line_no, 1))
+                    } else { authored_import = parse_authored_import(module, cast(*u8)*buffers.rel.items[0], line_no, t, arm) }
+                }
+                if tframe_count > 0 && buffers.tframes.items[tframe_count - 1].active == 0 {
+                    if arm > 0 && buffers.tframes.items[tframe_count - 1].braces == 2 &&
+                        looks_like_function_header(t) != 0 && strchr(t, #char "{") != null {
+                        authored_function = capture_inactive_function(module, arm, authored_header,
+                            Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column), *tables.inactive_function)
+                        fn = module.authored_source.functions[authored_function - 1].syntax
+                        AuthoredSourceBeginBody(module, authored_function, IR.CText(authored_full_declaration),
+                            Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column), *tables.authored_capture)
+                        mode = 2; depth = 1
                     }
-                    CompilerFree(cast(*void)(wrapper))
-                }
-                if (((contains_source_directive(t, ParserCString("#go_results")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) && !(contains_source_directive(t, ParserCString("#go_method")) != 0)) {
-                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_results requires a foreign procedure"))
-                    unreachable
-                }
-                if ((contains_source_directive(t, ParserCString("#go_field")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
-                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_field requires a foreign procedure"))
-                    unreachable
-                }
-                if ((contains_source_directive(t, ParserCString("#go_defer")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
-                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#go_defer requires a foreign procedure"))
-                    unreachable
-                }
-                if ((contains_source_directive(t, ParserCString("#reads")) != 0) && !(contains_source_directive(t, ParserCString("#foreign")) != 0)) {
-                    die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#reads requires a foreign procedure; a Ziran body's reads are found from the body"))
-                    unreachable
-                }
-                parameters: *u8 = strchr(t, 40)
-                closing: *u8 = closing_parenthesis(parameters)
-                body_open: *u8 = (ifx (closing == cast(*u8)((null))) then null else strchr(cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8)), 123))
-                {
-                    modifier: *u8 = strchr((ifx (closing == cast(*u8)((null))) then t else cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8))), 35)
-                    while loop_104 := ((modifier != cast(*u8)((null))) && ((body_open == cast(*u8)((null))) || (modifier < body_open))) {
-                        if ((((((((((!(starts_word(modifier, ParserCString("#foreign")) != 0) && !(starts_word(modifier, ParserCString("#go_method")) != 0)) && !(starts_word(modifier, ParserCString("#go_results")) != 0)) && !(starts_word(modifier, ParserCString("#go_field")) != 0)) && !(starts_word(modifier, ParserCString("#go_defer")) != 0)) && !(starts_word(modifier, ParserCString("#go_variadic")) != 0)) && !(starts_word(modifier, ParserCString("#reads")) != 0)) && !(starts_word(modifier, ParserCString("#must")) != 0)) && !(starts_word(modifier, ParserCString("#inline")) != 0)) && !(starts_word(modifier, ParserCString("#cold")) != 0)) && !(starts_word(modifier, ParserCString("#target")) != 0)) {
-                            die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unknown function modifier: %s"), modifier)
-                            unreachable
-                        }
-                        modifier = strchr(cast(*u8)(cast(usize)(modifier) + cast(usize)(1) * size_of(u8)), 35)
-                    }
-                }
-            }
-            if ((cast(u32)(mode) == cast(u32)(0)) && (cond_top_step(t, cast(*ZirCondFrame)(*(((buffers).tframes).items)), *(tframe_count), module, *(tables.consts), *(tables.compile_context), path, cast(*u8)(*(((buffers).rel).items)), line_no, null) != 0)) {
-                continue loop_96
-            } else {
-                if (((cast(u32)(mode) == cast(u32)(0)) && (tframe_count > 0)) && !((((buffers).tframes).items[(tframe_count - 1)]).active != 0)) {
                     continue loop_96
                 }
             }
@@ -1174,6 +1303,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                         (frame).scope_public = scope_public
                                         (frame).scope_file = scope_file
                                         (frame).scope_package = scope_package
+                                        frame.authored_visibility = module.authored_source.visibility_head
                                         (frame).in_block_comment = in_block_comment
                                         (frame).conditional_depth = tframe_count
                                         (frame).inserting = inserting
@@ -1190,6 +1320,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                         scope_public = 1
                                         scope_file = 0
                                         scope_package = 0
+                                        module.authored_source.visibility_head = 0
                                         in_block_comment = 0
                                         continue loop_96
                                     } else {
@@ -1322,6 +1453,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                 (frame).scope_public = scope_public
                                                 (frame).scope_file = scope_file
                                                 (frame).scope_package = scope_package
+                                        frame.authored_visibility = module.authored_source.visibility_head
                                                 (frame).in_block_comment = in_block_comment
                                                 (frame).conditional_depth = tframe_count
                                                 (frame).inserting = inserting
@@ -1352,7 +1484,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                             (tables.foreign_library_file_private).items[(foreign_library_count - 1)] = scope_file
                                                             continue loop_96
                                                         } else {
-                                                            if ((cast(u32)(mode) == cast(u32)(0)) && (record_count(*(type_count_before), (module).type_count) && record_count(*(import_count_before), (module).import_count) && ((parse_import_line(module, cast(*u8)(*(((buffers).rel).items)), line_no, t, scope_public, scope_package) != 0) || (parse_foreign_line(module, cast(*u8)(*(((buffers).rel).items)), line_no, t, scope_public, scope_package, cast(*ParserArray128_u8)(*(((buffers).foreign_library_names).items)), cast(*ParserArray1024_u8)(*(((buffers).foreign_library_targets).items)), cast(*ParserArray1024_u8)(*(((buffers).foreign_library_paths).items)), cast(*s32)(*((tables.foreign_library_file_private).items)), foreign_library_count) != 0)))) {
+                                                            if ((cast(u32)(mode) == cast(u32)(0)) && (record_count(*(type_count_before), (module).type_count) && record_count(*(import_count_before), (module).import_count) && (((ifx authored_import >= 0 then publish_authored_import(module, authored_import, scope_public, scope_file, scope_package) else parse_import_line(module, cast(*u8)(*(((buffers).rel).items)), line_no, t, scope_public, scope_package)) != 0) || (parse_foreign_line(module, cast(*u8)(*(((buffers).rel).items)), line_no, t, scope_public, scope_package, cast(*ParserArray128_u8)(*(((buffers).foreign_library_names).items)), cast(*ParserArray1024_u8)(*(((buffers).foreign_library_targets).items)), cast(*ParserArray1024_u8)(*(((buffers).foreign_library_paths).items)), cast(*s32)(*((tables.foreign_library_file_private).items)), foreign_library_count) != 0)))) {
                                                                 program_export = 0
                                                                 if ((module).type_count > type_count_before) {
                                                                     (((module).types)[((module).type_count - 1)]).is_file_private = scope_file
@@ -1614,6 +1746,13 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                 (fn).is_public = scope_public
                                                                                 (fn).is_file_private = scope_file
                                                                                 (fn).is_package_private = scope_package
+                                                                                authored_function = 0
+                                                                                if deferred_next == 0 {
+                                                                                    source_arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                                                                                    authored_function = AuthoredSourceAddFunction(module, source_arm, fn, authored_header, module.function_count - 1)
+                                                                                    AuthoredSourceBeginBody(module, authored_function, IR.CText(authored_full_declaration),
+                                                                                        Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column), *tables.authored_capture)
+                                                                                }
                                                                                 SymbolLookupsChanged()
                                                                                 mode = 2
                                                                                 depth = 1
@@ -1853,7 +1992,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                 compile_else: s32 = cast(s32)(((!(from_queue != 0) && (body_mcount > 0)) && (depth == (tables.body_mdepth).items[(body_mcount - 1)])) && (line_is_compile_else(t) != 0))
                                                                                                                 compile_else_if: s32 = cast(s32)(((bck == 2) && (body_mcount > 0)) && (depth == (tables.body_mdepth).items[(body_mcount - 1)]))
                                                                                                                 if (bck == 1) {
-                                                                                                                    parent_active: s32 = cast(s32)((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0))
+                                                                                                                    parent_active: s32 = cast(s32)(((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0)) &&
+                                                                                                                        (tframe_count == 0 || buffers.tframes.items[tframe_count - 1].active != 0))
                                                                                                                     chosen: s32 = cast(s32)((parent_active != 0) && (select_compile_condition(module, *(tables.consts), bcnd, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), *(tables.compile_context), path, null) != 0))
                                                                                                                     if (body_mcount >= 8) {
                                                                                                                         die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("too many nested #if blocks"))
@@ -1883,8 +2023,14 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                                 if (((cast(s32)(cast(s8)((t)[0])) == 125) && (body_mcount > 0)) && (depth == (tables.body_mdepth).items[(body_mcount - 1)])) {
                                                                                                                                     ParserPost3(*(body_mcount))
                                                                                                                                 } else {
-                                                                                                                                    if ((body_mcount > 0) && !((tables.body_mactive).items[(body_mcount - 1)] != 0)) {
+                                                                                                                                    inactive_source_function := authored_function > 0 && module.authored_source.functions[authored_function - 1].native_index < 0
+                                                                                                                                    if inactive_source_function || ((body_mcount > 0) && !((tables.body_mactive).items[(body_mcount - 1)] != 0)) {
                                                                                                                                         depth += net_block_braces(t)
+                                                                                                                                        if inactive_source_function && depth == 0 && body_mcount == 0 {
+                                                                                                                                            mode = 0
+                                                                                                                                            cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count)
+                                                                                                                                            fn = null; authored_function = 0; local_count = 0
+                                                                                                                                        }
                                                                                                                                     } else {
                                                                                                                                         if (starts_word(t, ParserCString("#insert")) != 0) {
                                                                                                                                             FunctionAddStmt(fn, .EXPR, t, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
@@ -1912,6 +2058,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                                                                                             mode = 0
                                                                                                                                                             cond_frame_settle(cast(*ZirCondFrame)(*(((buffers).tframes).items)), tframe_count)
                                                                                                                                                             fn = null
+                                                                                                                                                            authored_function = 0
                                                                                                                                                             local_count = 0
                                                                                                                                                         } else {
                                                                                                                                                             FunctionAddStmt(fn, cast(IR.ZirStmtKind)(2), t, Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))

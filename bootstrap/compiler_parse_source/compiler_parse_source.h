@@ -4,6 +4,13 @@
 
 #include <stdbool.h>
 #include "zir_string_types.h"
+#include "zir_slice.h"
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_InactiveFunctionCapture
+#define ZIRAN_TYPE_FORWARD_InactiveFunctionCapture
+typedef struct InactiveFunctionCapture InactiveFunctionCapture;
+#endif
+#endif
 #ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ParseSourceTables
 #define ZIRAN_TYPE_FORWARD_ParseSourceTables
@@ -40,7 +47,20 @@ extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
 
+struct InactiveFunctionCapture {
+    ParserArray128_u8 name;
+    ParserArray4096_u8 arguments;
+    ParserArray4096_u8 defaults;
+    ParserArray128_u8 result;
+    ZirFunction function;
+};
+#endif
+#ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE
+
 struct ParseSourceTables {
+    InactiveFunctionCapture inactive_function;
+    ZirAuthoredCapture authored_capture;
+    ZirAuthoredCapture authored_record_capture;
     CompileParseContext compile_context;
     ParserArray128_u8 module_name;
     DeferredLines deferred;

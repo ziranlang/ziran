@@ -1,0 +1,147 @@
+using Vectors :: #import "std/vec"
+
+// Immutable type identities for the source checker. Guards, constant terms,
+// overloads and constraints belong to the visitor that constructs these nodes.
+Kind :: enum s32 {
+    Builtin; Nominal; Binder; Variable; Pointer; Slice; Resizable; Array;
+    Application; Procedure; Results; Varargs; ValueArgument
+}
+Builtin :: enum s32 {
+    Void; Bool; S8; U8; S16; U16; S32; U32; S64; U64; S128; U128;
+    Isize; Usize; Float32; Float64; String; Any; Type;
+    IntegerLiteral; RealLiteral; Null; Zero
+}
+Node :: struct {
+    kind: Kind
+    instance: s32
+    function: s32
+    identity: s32
+    value: s32
+    first: s64
+    count: s32
+}
+Graph :: struct {
+    nodes: Vec(Node)
+    edges: Vec(s32)
+    failed: bool
+    detail: string
+}
+
+#scope_file
+Fail :: (graph: *Graph, detail: string) -> s32 {
+    if !graph.failed { graph.detail = detail }
+    graph.failed = true
+    return -1
+}
+
+#scope_export
+Valid :: (graph: *Graph, identity: s32) -> bool {
+    return identity >= 0 && cast(s64)identity < graph.nodes.count
+}
+
+Child :: (graph: *Graph, identity: s32, index: s32) -> s32 {
+    if !Valid(graph, identity) { return Fail(graph, "source type identity is missing") }
+    node := graph.nodes[identity]
+    if index < 0 || index >= node.count { return Fail(graph, "source type child is missing") }
+    return graph.edges[node.first + index]
+}
+
+#scope_file
+Shape :: (graph: *Graph, kind: Kind, children: []s32,
+    instance: s32, function: s32, identity: s32, value: s32) -> bool {
+    if cast(s32)kind < cast(s32)Kind.Builtin || cast(s32)kind > cast(s32)Kind.ValueArgument ||
+        children.count > 2147483647 || instance < -1 || function < -1 || identity < -1 || value < -1 {
+        unused Fail(graph, "invalid source type shape")
+        return false
+    }
+    for child: children {
+        if !Valid(graph, child) { unused Fail(graph, "source type child is not constructed"); return false }
+    }
+    owner := kind == .Nominal || kind == .Binder || kind == .Variable
+    if owner {
+        if children.count != 0 || instance < 0 || identity < 0 || value != -1 ||
+            kind == .Nominal && function != -1 {
+            unused Fail(graph, "invalid source type owner")
+            return false
+        }
+        return true
+    }
+    if instance != -1 || function != -1 {
+        unused Fail(graph, "source type constructor has an owner")
+        return false
+    }
+    if kind == .Builtin {
+        if children.count != 0 || value != -1 || identity < cast(s32)Builtin.Void ||
+            identity > cast(s32)Builtin.Zero {
+            unused Fail(graph, "invalid source scalar type")
+            return false
+        }
+        return true
+    }
+    if identity != -1 { unused Fail(graph, "source type constructor has a declaration identity"); return false }
+    if kind == .Array || kind == .ValueArgument {
+        if children.count != 1 || value < 0 { unused Fail(graph, "invalid source array or constant type argument"); return false }
+    } else if kind == .Procedure {
+        if value < 0 || children.count != cast(s64)value + 1 ||
+            graph.nodes[children[children.count - 1]].kind != .Results {
+            unused Fail(graph, "invalid source procedure type")
+            return false
+        }
+    } else {
+        if value != -1 { unused Fail(graph, "source type constructor has a constant term"); return false }
+        if (kind == .Pointer || kind == .Slice || kind == .Resizable || kind == .Varargs) && children.count != 1 ||
+            kind == .Application && children.count == 0 {
+            unused Fail(graph, "invalid source type child count")
+            return false
+        }
+    }
+    return true
+}
+
+#scope_export
+Add :: (graph: *Graph, kind: Kind, children: []s32,
+    instance: s32 = -1, function: s32 = -1, identity: s32 = -1, value: s32 = -1) -> s32 {
+    if graph.failed || !Shape(graph, kind, children, instance, function, identity, value) { return -1 }
+    for node, index: graph.nodes {
+        if node.kind != kind || node.instance != instance || node.function != function ||
+            node.identity != identity || node.value != value || node.count != children.count { continue }
+        equal := true
+        for child, position: children {
+            if graph.edges[node.first + position] != child { equal = false; break }
+        }
+        if equal { return cast(s32)index }
+    }
+    if graph.nodes.count >= 2147483647 ||
+        graph.edges.count > cast(s64)9223372036854775807 - children.count {
+        return Fail(graph, "source type identities exceed the index domain")
+    }
+    // The caller may pass a slice of graph.edges. Copy before growing that
+    // storage so canonicalization never borrows an invalidated child list.
+    pending: Vec(s32)
+    defer VecFree(pending)
+    for child: children {
+        if !VecPush(pending, child) { return Fail(graph, "cannot allocate source type children") }
+    }
+    first := graph.edges.count
+    for child: pending {
+        if !VecPush(graph.edges, child) { return Fail(graph, "cannot allocate source type edges") }
+    }
+    result := cast(s32)graph.nodes.count
+    if !VecPush(graph.nodes, Node.{kind = kind, instance = instance, function = function,
+        identity = identity, value = value, first = first, count = cast(s32)pending.count}) {
+        return Fail(graph, "cannot allocate source type identities")
+    }
+    return result
+}
+
+Scalar :: (graph: *Graph, builtin: Builtin) -> s32 {
+    empty: []s32
+    return Add(graph, .Builtin, empty, identity = cast(s32)builtin)
+}
+
+Dispose :: (graph: *Graph) {
+    VecFree(graph.nodes)
+    VecFree(graph.edges)
+    graph.failed = false
+    graph.detail = ""
+}

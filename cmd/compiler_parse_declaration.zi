@@ -5,6 +5,7 @@ using S14 :: #import "compiler_parse_s14_types"
 Statement :: #import "compiler_statement"
 Source :: #import "compiler_source"
 Declaration :: #import "compiler_declaration"
+#load "compiler_authored_source.zi";
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -693,10 +694,64 @@ canonical_parameters :: (list: string) -> *u8 {
 #scope_export
 #program_export "private_parse_parse_import_line"
 parse_import_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32) -> s32 {
-    declaration: Declaration.ModuleImport = Declaration.ImportDeclaration(declaration_text(line), cast(s64)(128), cast(s64)(1024))
-    if !((declaration).present != false) {
-        return 0
+    declaration := Declaration.ImportDeclaration(declaration_text(line), 128, 1024)
+    if !declaration.present { return 0 }
+    record := cast(*IR.ZirImport)AllocateOrExit(size_of(IR.ZirImport))
+    defer CompilerFree(cast(*void)record)
+    parse_import_record(record, path, line_no, declaration, scope_public, scope_package)
+    imported := ModuleAddImport(module, record.kind, cast(*u8)*record.name,
+        cast(*u8)*record.target, cast(*u8)*record.signature, record.required, record.span)
+    if imported != null { <<imported = <<record }
+    return 1
+}
+
+#scope_export
+#program_export "private_parse_parse_authored_import"
+parse_authored_import :: (module: *IR.ZirModule, path: *u8, line_no: s32,
+    line: *u8, arm: s32) -> s32 {
+    text := declaration_text(line)
+    directive := Source.FindUnquoted(text, "#import", false)
+    if directive >= 0 {
+        mode := skip_ws(cast(*u8)(cast(usize)line + cast(usize)(directive + 7)))
+        if mode[0] == #char "," {
+            mode = skip_ws(cast(*u8)(cast(usize)mode + 1))
+            // Inline module source is decoded by import_string_source, rather
+            // than interpreted as a file or module include path.
+            if strncmp(mode, ParserCString("string"), 6) == 0 &&
+                isspace(cast(s32)mode[6]) != 0 { return -1 }
+        }
     }
+    declaration := Declaration.ImportDeclaration(text, 128, 1024)
+    if !declaration.present { return -1 }
+    record := cast(*IR.ZirImport)AllocateOrExit(size_of(IR.ZirImport))
+    defer CompilerFree(cast(*void)record)
+    // Visibility is symbolic here; bind it from the guarded directive history.
+    parse_import_record(record, path, line_no, declaration, 0, 0)
+    return AuthoredSourceAddImport(module, arm, record)
+}
+
+#scope_export
+#program_export "private_parse_publish_authored_import"
+publish_authored_import :: (module: *IR.ZirModule, index: s32,
+    scope_public: s32, scope_file: s32, scope_package: s32) -> s32 {
+    if index < 0 { return 0 }
+    record := *module.authored_source.imports[index].declaration
+    imported := ModuleAddImport(module, record.kind, cast(*u8)*record.name,
+        cast(*u8)*record.target, cast(*u8)*record.signature, scope_public, record.span)
+    if imported != null {
+        <<imported = <<record
+        imported.required = scope_public
+        imported.is_public = scope_public
+        imported.is_file_private = scope_file
+        imported.is_package_private = scope_package
+        module.authored_source.imports[index].native_index = module.import_count - 1
+    }
+    return 1
+}
+
+#scope_file
+parse_import_record :: (record: *IR.ZirImport, path: *u8, line_no: s32,
+    declaration: Declaration.ModuleImport, scope_public: s32, scope_package: s32) {
     span: IR.ZirSourceSpan = Span(path, line_no, 1)
     if declaration.error == Declaration.DeclarationError.ImportMode {
         message: string = Declaration.ErrorText(cast(Declaration.DeclarationError)((declaration).error))
@@ -719,16 +774,15 @@ parse_import_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8,
         snprintf(cast(*u8)(*((signature_storage_2[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s:%.*s"), (ifx (cast(s32)(cast(Declaration.ImportMode)((declaration).mode)) == cast(s32)(2)) then ParserCString("dir") else ParserCString("file")), cast(s32)(cast(usize)(((declaration).path).count)), S14StringData((declaration).path))
     }
     kind: IR.ZirImportKind = cast(IR.ZirImportKind)((ifx ((declaration).named != false) then 2 else 1))
-    imported: *IR.ZirImport = ModuleAddImport(module, kind, cast(*u8)(*((name_storage_0[0]).items)), cast(*u8)(*((target_storage_1[0]).items)), cast(*u8)(*((signature_storage_2[0]).items)), scope_public, span)
-    if (imported != cast(*IR.ZirImport)((null))) {
-        (imported).is_public = scope_public
-        (imported).is_package_private = scope_package
-        (imported).is_using = cast(s32)((declaration).using_import)
-        if ((declaration).parameterized != false) {
-            (imported).parameters = canonical_parameters((declaration).parameters)
-        }
+    <<record = .{kind = kind, required = scope_public, span = span,
+        is_public = scope_public, is_package_private = scope_package,
+        is_using = cast(s32)declaration.using_import}
+    copy_text(cast(*u8)*record.name, IR.ZIR_NAME_MAX, cast(*u8)name_storage_0)
+    copy_text(cast(*u8)*record.target, IR.ZIR_PATH_MAX, cast(*u8)target_storage_1)
+    copy_text(cast(*u8)*record.signature, IR.ZIR_TEXT_MAX, cast(*u8)signature_storage_2)
+    if declaration.parameterized {
+        record.parameters = canonical_parameters(declaration.parameters)
     }
-    return 1
 }
 
 #scope_file

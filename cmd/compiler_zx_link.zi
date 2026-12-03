@@ -6,6 +6,7 @@
 // entry points. compiler_zx_link_prune.zi removes dead statements and unused
 // record fields; compiler_zx_link_reach.zi decides what an entry keeps.
 IR :: #import "compiler_ir"
+#load "compiler_authored_source.zi";
 using Vectors :: #import "std/vec";
 
 #load "compiler_zx_link_prune.zi";
@@ -532,6 +533,7 @@ CopyLaws :: (to: *IR.ZirModule, from: *IR.ZirModule) -> bool {
 ClearModuleCopy :: (to: *IR.ZirModule, from: *IR.ZirModule, context: *u8) {
     <<to = <<from
     to.context = context
+    to.authored_source = null
     to.bundle_library = null
     to.bundle_shared_functions = 0
     to.globals = null
@@ -572,6 +574,8 @@ ClearModuleCopy :: (to: *IR.ZirModule, from: *IR.ZirModule, context: *u8) {
 
 CopyModule :: (to: *IR.ZirModule, from: *IR.ZirModule, context: *u8) -> bool {
     ClearModuleCopy(to, from, context)
+    to.authored_source = AuthoredSourceCopy(from.authored_source)
+    if from.authored_source != null && to.authored_source == null { return false }
     if !CopyLaws(to, from) { return false }
     failed := false
     to.globals = cast(*IR.ZirGlobal)CopyRecords(cast(*u8)from.globals, from.global_count, size_of(IR.ZirGlobal), *failed)

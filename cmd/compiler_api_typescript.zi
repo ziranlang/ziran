@@ -972,6 +972,7 @@ declare module "ziran:contracts" {
     export function run<T>(value: T): T;
     export function modify(predicate: boolean): void;
     export function nativeDefined(name: string): boolean;
+    export function nativeUnreachable(): never;
     export function nativeZero<T = never>(): T;
     export function nativeBinary<T extends number | bigint>(operator: "+" | "-" | "*" | "/", left: T, right: NoInfer<T>): T;
     export function nativeBinary<T extends bigint>(operator: "%" | "&" | "|" | "^", left: T, right: NoInfer<T>): T;

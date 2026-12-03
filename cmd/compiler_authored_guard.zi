@@ -1,0 +1,148 @@
+using Vectors :: #import "std/vec"
+
+// Checker-owned Boolean decisions. Predicate identities come from bound
+// conditions, never from source spellings or a native build configuration.
+// 0 is false, 1 is true; -1 reports failure and must never become a guard.
+Decision :: struct {
+    predicate: s32
+    when_false: s32
+    when_true: s32
+}
+
+Operation :: enum s32 { All; Any; Different }
+Memo :: struct { operation: Operation; left: s32; right: s32; result: s32 }
+Graph :: struct {
+    decisions: Vec(Decision)
+    memo: Vec(Memo)
+    failed: bool
+    detail: string
+}
+
+#scope_file
+Fail :: (graph: *Graph, detail: string) -> s32 {
+    if !graph.failed { graph.detail = detail }
+    graph.failed = true
+    return -1
+}
+
+Initialize :: (graph: *Graph) -> bool {
+    if graph.failed { return false }
+    if graph.decisions.count == 0 {
+        if !VecPush(graph.decisions, Decision.{predicate = -1}) ||
+            !VecPush(graph.decisions, Decision.{predicate = -1}) {
+            unused Fail(graph, "out of memory recording Boolean terminals")
+            return false
+        }
+    }
+    return true
+}
+
+Valid :: (graph: *Graph, decision: s32) -> bool {
+    return !graph.failed && decision >= 0 && cast(s64)decision < graph.decisions.count
+}
+
+Make :: (graph: *Graph, predicate: s32, when_false: s32, when_true: s32) -> s32 {
+    if !Valid(graph, when_false) || !Valid(graph, when_true) || predicate < 0 {
+        return Fail(graph, "invalid Boolean decision edge")
+    }
+    if when_false == when_true { return when_false }
+    if when_false > 1 && graph.decisions[when_false].predicate <= predicate ||
+        when_true > 1 && graph.decisions[when_true].predicate <= predicate {
+        return Fail(graph, "unordered Boolean decision edge")
+    }
+    for index: cast(s64)2..graph.decisions.count - 1 {
+        node := graph.decisions[index]
+        if node.predicate == predicate && node.when_false == when_false && node.when_true == when_true {
+            return cast(s32)index
+        }
+    }
+    if graph.decisions.count >= 2147483647 {
+        return Fail(graph, "Boolean decision identity exceeds the IR index range")
+    }
+    id := cast(s32)graph.decisions.count
+    if !VecPush(graph.decisions, Decision.{predicate, when_false, when_true}) {
+        return Fail(graph, "out of memory recording Boolean decisions")
+    }
+    return id
+}
+
+#scope_export
+Dispose :: (graph: *Graph) {
+    VecFree(graph.decisions)
+    VecFree(graph.memo)
+    graph.failed = false
+    graph.detail = ""
+}
+
+Predicate :: (graph: *Graph, identity: s32) -> s32 {
+    if !Initialize(graph) { return -1 }
+    return Make(graph, identity, 0, 1)
+}
+
+Constant :: (graph: *Graph, value: bool) -> s32 {
+    if !Initialize(graph) { return -1 }
+    return ifx value then 1 else 0
+}
+
+// Apply uses a fixed predicate ordering and records canonical reduced nodes.
+// It never samples truth profiles. Memo entries own only integer identities.
+Apply :: (graph: *Graph, operation: Operation, left: s32, right: s32) -> s32 {
+    if !Initialize(graph) { return -1 }
+    if !Valid(graph, left) || !Valid(graph, right) {
+        return Fail(graph, "missing Boolean operand")
+    }
+    if left > right { swap := left; left = right; right = swap }
+    if operation == .All {
+        if left == 0 || right == 0 { return 0 }
+        if left == 1 { return right }
+        if left == right { return left }
+    } else if operation == .Any {
+        if left == 1 || right == 1 { return 1 }
+        if left == 0 { return right }
+        if left == right { return left }
+    } else if operation == .Different {
+        if left == 0 { return right }
+        if left == right { return 0 }
+    } else { return Fail(graph, "unknown Boolean operation") }
+    for entry: graph.memo[:] {
+        if entry.operation == operation && entry.left == left && entry.right == right { return entry.result }
+    }
+    predicate := ifx left > 1 then graph.decisions[left].predicate else -1
+    if right > 1 && (predicate < 0 || graph.decisions[right].predicate < predicate) { predicate = graph.decisions[right].predicate }
+    if predicate < 0 { return Fail(graph, "unreduced Boolean terminal operation") }
+    left_false := left
+    left_true := left
+    right_false := right
+    right_true := right
+    if left > 1 && graph.decisions[left].predicate == predicate {
+        left_false = graph.decisions[left].when_false
+        left_true = graph.decisions[left].when_true
+    }
+    if right > 1 && graph.decisions[right].predicate == predicate {
+        right_false = graph.decisions[right].when_false
+        right_true = graph.decisions[right].when_true
+    }
+    when_false := Apply(graph, operation, left_false, right_false)
+    if when_false < 0 { return -1 }
+    when_true := Apply(graph, operation, left_true, right_true)
+    if when_true < 0 { return -1 }
+    result := Make(graph, predicate, when_false, when_true)
+    if result < 0 { return -1 }
+    if !VecPush(graph.memo, Memo.{operation, left, right, result}) {
+        return Fail(graph, "out of memory recording Boolean operations")
+    }
+    return result
+}
+
+All :: (graph: *Graph, left: s32, right: s32) -> s32 { return Apply(graph, .All, left, right) }
+Any :: (graph: *Graph, left: s32, right: s32) -> s32 { return Apply(graph, .Any, left, right) }
+Not :: (graph: *Graph, value: s32) -> s32 { return Apply(graph, .Different, value, 1) }
+
+Implies :: (graph: *Graph, premise: s32, conclusion: s32) -> bool {
+    inverse := Not(graph, conclusion)
+    return inverse >= 0 && All(graph, premise, inverse) == 0 && !graph.failed
+}
+
+Disjoint :: (graph: *Graph, left: s32, right: s32) -> bool {
+    return All(graph, left, right) == 0 && !graph.failed
+}

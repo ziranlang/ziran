@@ -113,6 +113,78 @@ typedef struct ZirType ZirType;
 #define ZIRAN_TYPE_FORWARD_ZirTypeField
 typedef struct ZirTypeField ZirTypeField;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirGuardKind
+#define ZIRAN_TYPE_FORWARD_ZirGuardKind
+typedef int32_t ZirGuardKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirGuard
+#define ZIRAN_TYPE_FORWARD_ZirGuard
+typedef struct ZirGuard ZirGuard;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredArm
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredArm
+typedef struct ZirAuthoredArm ZirAuthoredArm;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredImport
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredImport
+typedef struct ZirAuthoredImport ZirAuthoredImport;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirVisibilityKind
+#define ZIRAN_TYPE_FORWARD_ZirVisibilityKind
+typedef int32_t ZirVisibilityKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredVisibility
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredVisibility
+typedef struct ZirAuthoredVisibility ZirAuthoredVisibility;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredVisibilityCase
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredVisibilityCase
+typedef struct ZirAuthoredVisibilityCase ZirAuthoredVisibilityCase;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredStatement
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredStatement
+typedef struct ZirAuthoredStatement ZirAuthoredStatement;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredTypeKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredTypeKind
+typedef int32_t ZirAuthoredTypeKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredType
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredType
+typedef struct ZirAuthoredType ZirAuthoredType;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredParameter
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredParameter
+typedef struct ZirAuthoredParameter ZirAuthoredParameter;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredDeclarationKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredDeclarationKind
+typedef int32_t ZirAuthoredDeclarationKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredDeclaration
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredDeclaration
+typedef struct ZirAuthoredDeclaration ZirAuthoredDeclaration;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredProblem
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredProblem
+typedef struct ZirAuthoredProblem ZirAuthoredProblem;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredAttribute
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredAttribute
+typedef struct ZirAuthoredAttribute ZirAuthoredAttribute;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredFunction
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredFunction
+typedef struct ZirAuthoredFunction ZirAuthoredFunction;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredCapture
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredCapture
+typedef struct ZirAuthoredCapture ZirAuthoredCapture;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredSource
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredSource
+typedef struct ZirAuthoredSource ZirAuthoredSource;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirModule
 #define ZIRAN_TYPE_FORWARD_ZirModule
 typedef struct ZirModule ZirModule;
@@ -124,6 +196,22 @@ typedef struct ZirProgram ZirProgram;
 #ifndef ZIRAN_TYPE_FORWARD_ProgramSet
 #define ZIRAN_TYPE_FORWARD_ProgramSet
 typedef struct ProgramSet ProgramSet;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredModuleKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredModuleKind
+typedef int32_t ZirAuthoredModuleKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredModuleInstance
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredModuleInstance
+typedef struct ZirAuthoredModuleInstance ZirAuthoredModuleInstance;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredImportBinding
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredImportBinding
+typedef struct ZirAuthoredImportBinding ZirAuthoredImportBinding;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLoadGraph
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLoadGraph
+typedef struct ZirAuthoredLoadGraph ZirAuthoredLoadGraph;
 #endif
 #ifdef ZIRAN_COMPILER_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_TextDescriptor
@@ -177,6 +265,7 @@ enum {
     ZIR_STMT_UNREACHABLE = 15,
     ZIR_STMT_IF_CASE = 16,
     ZIR_STMT_CASE_THROUGH = 17,
+    ZIR_STMT_PROCEDURE = 18,
 };
 
 enum {
@@ -204,6 +293,10 @@ enum {
     ZIR_EXPR_JSX_CHILDREN = 21,
     ZIR_EXPR_SCOPED_CLOSURE = 22,
     ZIR_EXPR_TYPE_INFO = 23,
+    ZIR_EXPR_DEFINED = 24,
+    ZIR_EXPR_PROCEDURE_NAME = 25,
+    ZIR_EXPR_CALLER_LOCATION = 26,
+    ZIR_EXPR_PROCEDURE_LITERAL = 27,
 };
 
 struct ZirTargetFacts {
@@ -317,6 +410,8 @@ struct ZirExpr {
     const char * name;
     const char * argument_name;
     int32_t argument_index;
+    int32_t authored_function;
+    int32_t authored_type;
     char op[8];
     int32_t left;
     int32_t right;
@@ -533,11 +628,263 @@ struct ZirTypeField {
     int32_t is_using;
 };
 
+enum {
+    ZIR_GUARD_ALWAYS = 0,
+    ZIR_GUARD_NEVER = 1,
+    ZIR_GUARD_CONDITION = 2,
+    ZIR_GUARD_NOT = 3,
+    ZIR_GUARD_ALL = 4,
+    ZIR_GUARD_ANY = 5,
+};
+
+struct ZirGuard {
+    ZirGuardKind kind;
+    int32_t left;
+    int32_t right;
+    int32_t expr_root;
+    int32_t evaluation_guard;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredArm {
+    int32_t chain;
+    int32_t parent_arm;
+    int32_t parent_guard;
+    int32_t previous_tests;
+    int32_t condition;
+    int32_t guard;
+    int32_t function_index;
+    int32_t authored_function;
+    int32_t source_anchor;
+    int32_t source_end;
+    int32_t statement_anchor;
+    int32_t statement_end;
+    int32_t closed;
+    int32_t lexical_depth;
+    int32_t selected;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredImport {
+    int32_t declaration_id;
+    int32_t arm;
+    int32_t guard;
+    int32_t native_index;
+    int32_t visibility;
+    int32_t visibility_first;
+    int32_t visibility_count;
+    ZirImport declaration;
+};
+
+enum {
+    ZIR_VISIBILITY_EXPORT = 0,
+    ZIR_VISIBILITY_MODULE = 1,
+    ZIR_VISIBILITY_FILE = 2,
+    ZIR_VISIBILITY_PACKAGE = 3,
+};
+
+struct ZirAuthoredVisibility {
+    int32_t previous;
+    int32_t guard;
+    ZirVisibilityKind scope;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredVisibilityCase {
+    int32_t guard;
+    ZirVisibilityKind scope;
+};
+
+struct ZirAuthoredStatement {
+    int32_t arm;
+    int32_t guard;
+    int32_t lexical_depth;
+    int32_t native_anchor;
+    int32_t loop_kind;
+    const char * loop_value;
+    const char * loop_index;
+    int32_t loop_first;
+    int32_t loop_last;
+    int32_t loop_collection;
+    int32_t loop_reverse;
+    int32_t loop_pointer;
+    int32_t complete_match;
+    int32_t case_values;
+    int32_t case_default;
+    int32_t type_root;
+    int32_t local_function;
+    int32_t expects_value;
+    int32_t expects_lhs;
+};
+
+enum {
+    ZirAuthoredTypeKind_UNKNOWN = 0,
+    ZirAuthoredTypeKind_INFERRED = 1,
+    ZirAuthoredTypeKind_NAME = 2,
+    ZirAuthoredTypeKind_THIS = 3,
+    ZirAuthoredTypeKind_TEMPLATE = 4,
+    ZirAuthoredTypeKind_POINTER = 5,
+    ZirAuthoredTypeKind_SLICE = 6,
+    ZirAuthoredTypeKind_RESIZABLE = 7,
+    ZirAuthoredTypeKind_ARRAY = 8,
+    ZirAuthoredTypeKind_APPLY = 9,
+    ZirAuthoredTypeKind_TYPE_OF = 10,
+    ZirAuthoredTypeKind_PROCEDURE = 11,
+    ZirAuthoredTypeKind_VARARGS = 12,
+    ZirAuthoredTypeKind_RESULTS = 13,
+    ZirAuthoredTypeKind_VALUE_ARGUMENT = 14,
+};
+
+struct ZirAuthoredType {
+    ZirAuthoredTypeKind kind;
+    const char * name;
+    int32_t child;
+    int32_t next;
+    int32_t expression;
+    int32_t expression_function;
+    int32_t parameters;
+    int32_t result;
+    int32_t attributes;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredParameter {
+    const char * name;
+    int32_t type_root;
+    int32_t default_root;
+    int32_t expression_function;
+    int32_t next;
+    int32_t is_using;
+    int32_t is_template;
+    ZirSourceSpan span;
+};
+
+enum {
+    ZirAuthoredDeclarationKind_UNKNOWN = 0,
+    ZirAuthoredDeclarationKind_GLOBAL = 1,
+    ZirAuthoredDeclarationKind_BINDING = 2,
+    ZirAuthoredDeclarationKind_RECORD = 3,
+    ZirAuthoredDeclarationKind_UNION = 4,
+    ZirAuthoredDeclarationKind_ENUM = 5,
+    ZirAuthoredDeclarationKind_ENUM_FLAGS = 6,
+    ZirAuthoredDeclarationKind_FIELD = 7,
+    ZirAuthoredDeclarationKind_ENUM_VALUE = 8,
+    ZirAuthoredDeclarationKind_PROCEDURE_TYPE = 9,
+    ZirAuthoredDeclarationKind_OPAQUE = 10,
+    ZirAuthoredDeclarationKind_LIBRARY = 11,
+    ZirAuthoredDeclarationKind_USING = 12,
+    ZirAuthoredDeclarationKind_ASSERT = 13,
+    ZirAuthoredDeclarationKind_MODULE_PARAMETER = 14,
+};
+
+struct ZirAuthoredDeclaration {
+    ZirAuthoredDeclarationKind kind;
+    const char * name;
+    int32_t arm;
+    int32_t guard;
+    int32_t visibility;
+    int32_t parent;
+    int32_t first_member;
+    int32_t last_member;
+    int32_t next_member;
+    int32_t type_root;
+    int32_t value_root;
+    int32_t parameters;
+    int32_t closed;
+    int32_t is_using;
+    int32_t attributes;
+    const char * foreign_library;
+    const char * foreign_symbol;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredProblem {
+    ZirSourceSpan span;
+    const char * detail;
+};
+
+struct ZirAuthoredAttribute {
+    const char * name;
+    int32_t value;
+    int32_t expression_function;
+    int32_t next;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredFunction {
+    int32_t arm;
+    int32_t guard;
+    int32_t native_index;
+    int32_t visibility;
+    int32_t closed;
+    const char * declaration;
+    int32_t parameters;
+    int32_t result_type;
+    int32_t signature_closed;
+    int32_t parent_function;
+    int32_t parent_statement;
+    int32_t attributes;
+    const char * foreign_library;
+    const char * foreign_symbol;
+    ZirFunction* syntax;
+    ZirAuthoredStatement* statements;
+    int32_t statement_cap;
+};
+
+struct ZirAuthoredCapture {
+    uint8_t* text;
+    size_t count;
+    size_t capacity;
+    int32_t function;
+    int32_t depth;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredSource {
+    ZirGuard* guards;
+    int32_t guard_count;
+    int32_t guard_cap;
+    ZirFunction conditions;
+    ZirAuthoredArm* arms;
+    int32_t arm_count;
+    int32_t arm_cap;
+    ZirAuthoredImport* imports;
+    int32_t import_count;
+    int32_t import_cap;
+    ZirAuthoredVisibility* visibility;
+    int32_t visibility_count;
+    int32_t visibility_cap;
+    int32_t visibility_head;
+    ZirAuthoredVisibilityCase* visibility_cases;
+    int32_t visibility_case_count;
+    int32_t visibility_case_cap;
+    ZirAuthoredFunction* functions;
+    int32_t function_count;
+    int32_t function_cap;
+    ZirAuthoredType* types;
+    int32_t type_count;
+    int32_t type_cap;
+    ZirAuthoredParameter* parameters;
+    int32_t parameter_count;
+    int32_t parameter_cap;
+    ZirAuthoredDeclaration* declarations;
+    int32_t declaration_count;
+    int32_t declaration_cap;
+    ZirFunction declaration_expressions;
+    ZirAuthoredProblem* problems;
+    int32_t problem_count;
+    int32_t problem_cap;
+    ZirAuthoredAttribute* attributes;
+    int32_t attribute_count;
+    int32_t attribute_cap;
+};
+
 struct ZirModule {
     struct CompilerContext * context;
     char name[128];
     char source_path[1024];
     const struct ZirDocument * document;
+    ZirAuthoredSource* authored_source;
     char source_root[1024];
     char lookup_path[1024];
     char standard_name[128];
@@ -599,10 +946,41 @@ struct ZirProgram {
 struct ProgramSet {
     struct CompilerContext * context;
     int32_t owns_context;
+    ZirAuthoredLoadGraph* authored;
     ZirProgram** programs;
     char ** paths;
     char ** roots;
     int32_t count;
+};
+
+enum {
+    ZIR_AUTHORED_MODULE_NATIVE = 0,
+    ZIR_AUTHORED_MODULE_SOURCE = 1,
+};
+
+struct ZirAuthoredModuleInstance {
+    ZirAuthoredModuleKind kind;
+    int32_t program_index;
+    int32_t module_index;
+    int32_t has_site;
+    ZirImport site;
+};
+
+struct ZirAuthoredImportBinding {
+    int32_t owner_instance;
+    int32_t declaration_id;
+    int32_t guard;
+    int32_t target_instance;
+};
+
+struct ZirAuthoredLoadGraph {
+    ProgramSet sources;
+    ZirAuthoredModuleInstance* instances;
+    int32_t instance_count;
+    int32_t instance_cap;
+    ZirAuthoredImportBinding* imports;
+    int32_t import_count;
+    int32_t import_cap;
 };
 #ifdef ZIRAN_COMPILER_IR_H_PRIVATE
 

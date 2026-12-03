@@ -120,8 +120,6 @@ NativeJson :: () -> s32 #foreign compiler "ZiranEditJsonEnabled";
 NativePlatformBackend :: () -> s32 #foreign compiler "BundleNativePlatformBackend";
 OpenEdit :: (root: string, path: string, hash: string) -> *u8 #foreign compiler "ZiranEditOpen";
 OpenLock :: (path: *u8, flags: s32, mode: ..any) -> s32 #foreign libc "open";
-OpenLockRaw :: (path: *u8, flags: s32, mode: u32) -> s32 #foreign libc "open";
-OpenReadFile :: (path: *u8) -> s32 #foreign libc "open";
 OutputError :: () -> s32 #foreign compiler "ZiranInspectOutputError";
 OwnProcessId :: () -> s32 #foreign libc "getpid";
 PipeRaw :: (fds: *s32) -> s32 #foreign libc "pipe";

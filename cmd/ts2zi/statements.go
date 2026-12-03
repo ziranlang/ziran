@@ -624,6 +624,14 @@ func (l *lowerer) expressionStatement(node *ast.Node) {
 	}
 	if node.Kind == ast.KindCallExpression {
 		callee := node.Expression()
+		if l.contractName(callee) == "nativeUnreachable" {
+			if len(node.Arguments()) != 0 || len(node.TypeArguments()) != 0 {
+				l.fail(node, "contract.unreachable", "nativeUnreachable takes no arguments or type arguments")
+				return
+			}
+			l.line(node, "unreachable")
+			return
+		}
 		if l.contractName(callee) == "nativeScalarAssign" {
 			l.scalarAssignment(node)
 			return

@@ -85,11 +85,27 @@ LoadContext :: struct {
     active_count: s32
     packages: *Packages.ZirPackageMap
     converted: Converted.SourceMap
+    // Resolve-only subcontexts borrow this map without copying owned vectors.
+    converted_view: *Converted.SourceMap
     declaration_graph: bool
     site: *IR.ZirImport
     typescript_request: *u8
     typescript_inputs: *u8
     typescript_inputs_length: usize
+    // Symbolic source loading resolves paths through the ordinary resolver,
+    // then loads each exact module-parameter environment in a separate graph.
+    resolve_only: bool
+    resolved_path: *u8
+    resolved_root: *u8
+    resolved_identity: *u8
+    authored: *IR.ZirAuthoredLoadGraph
+    authored_native: *IR.ProgramSet
+    authored_last: s32
+}
+
+load_converted :: (context: *LoadContext) -> *Converted.SourceMap {
+    if context.converted_view != null { return context.converted_view }
+    return *context.converted
 }
 
 ParserArray2048_u8 :: struct {
@@ -230,6 +246,11 @@ ToolchainIncludeDirectory :: () -> *u8 {
 #scope_export
 #program_export "ProgramsFree"
 ProgramsFree :: (set: *IR.ProgramSet) {
+    if set.authored != null {
+        ProgramsFreeAuthored(set.authored)
+        CompilerFree(cast(*void)set.authored)
+        set.authored = null
+    }
     {
         i: s32 = 0
         while check_loop_2 := (i < (set).count) {
@@ -389,7 +410,7 @@ import_loaded :: (context_local: *LoadContext, import_local: *IR.ZirImport, path
     canonical: *u8 = CanonicalPath(path)
     set: *IR.ProgramSet = (context_local).set
     if (canonical != cast(*u8)((null))) {
-        mapped := Converted.Find(*context_local.converted, canonical)
+        mapped := Converted.Find(load_converted(context_local), canonical)
         authored := ifx mapped != null then mapped.authored else canonical
         {
             i: s32 = 0
@@ -550,7 +571,7 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         Diagnostic(Span(path, 1, 1), ParserCString("module.input"), ParserCString("cannot open module input: %s"), path)
         return 0
     }
-    mapped := Converted.Find(*context_local.converted, canonical)
+    mapped := Converted.Find(load_converted(context_local), canonical)
     if mapped != null && strcmp(canonical, mapped.authored) != 0 {
         CompilerFree(cast(*void)canonical)
         canonical = CompilerStrdup(mapped.authored)
@@ -561,9 +582,28 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         CompilerFree(cast(*void)(canonical))
         return 0
     }
+    if context_local.resolve_only {
+        CompilerFree(cast(*void)context_local.resolved_path)
+        CompilerFree(cast(*void)context_local.resolved_root)
+        CompilerFree(cast(*void)context_local.resolved_identity)
+        context_local.resolved_path = canonical
+        context_local.resolved_root = CompilerStrdup(root)
+        context_local.resolved_identity = ifx identity != null then CompilerStrdup(identity) else null
+        return cast(s32)(context_local.resolved_root != null &&
+            (identity == null || context_local.resolved_identity != null))
+    }
+    if context_local.authored != null {
+        existing := authored_find_instance(context_local, canonical, context_local.site)
+        if existing == -2 { CompilerFree(cast(*void)canonical); return 0 }
+        if existing >= 0 {
+            context_local.authored_last = existing
+            CompilerFree(cast(*void)canonical)
+            return 1
+        }
+    }
     {
         i: s32 = 0
-        while check_loop_11 := (i < (set).count) {
+        while check_loop_11 := (context_local.authored == null && i < (set).count) {
             if (strcmp((cast(**u8)set.paths)[i], canonical) == 0) {
                 CompilerFree(cast(*void)(canonical))
                 return 1
@@ -732,7 +772,7 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     {
         m: s32 = 0
         while check_loop_13 := (m < (program).module_count) {
-            if (module_named(set, cast(*u8)(*((((program).modules)[m]).name))) != 0) {
+            if context_local.authored == null && (module_named(set, cast(*u8)(*((((program).modules)[m]).name))) != 0) {
                 Diagnostic((((program).modules)[m]).span, ParserCString("module.duplicate"), ParserCString("duplicate module identity: %s"), cast(*u8)(*((((program).modules)[m]).name)))
                 ProgramFree(program)
                 CompilerFree(cast(*void)(canonical))
@@ -778,6 +818,9 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     paths[set.count] = canonical
     roots[set.count] = saved_root
     PersistencePost1(*((set).count))
+    if context_local.authored != null {
+        return authored_record_program(context_local, set.count - 1)
+    }
     return 1
 }
 
@@ -1130,7 +1173,7 @@ package_file_allowed :: (context_local: *LoadContext, owner_source: *u8, import_
     canonical: *u8 = CanonicalPath(path)
     owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
     defer CompilerFree(cast(*void)canonical)
-    mapped := ifx canonical != null then Converted.Find(*context_local.converted, canonical) else null
+    mapped := ifx canonical != null then Converted.Find(load_converted(context_local), canonical) else null
     authored := ifx mapped != null then mapped.authored else canonical
     target_owner := ifx authored != null then Packages.PackageOwner(context_local.packages, authored) else null
     allowed: s32 = cast(s32)(((owner != cast(*u8)((null))) && (target_owner != cast(*u8)((null)))) && (strcmp(owner, target_owner) == 0))
@@ -1292,7 +1335,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
         }
     }
     if explicit_path != 0 {
-        converted_owner := Converted.Find(*context_local.converted, owner_source)
+        converted_owner := Converted.Find(load_converted(context_local), owner_source)
         if converted_owner != null { owner_path = converted_owner.authored }
     }
     slash: *u8 = strrchr(owner_path, 47)
@@ -1768,6 +1811,9 @@ condition_needs_import :: (condition: *u8, import_local: *IR.ZirImport, need_ope
 early_resolve_imports :: (opaque: *void, program: *IR.ZirProgram, module: *IR.ZirModule, source_path: *u8, root: *u8, condition: *u8) -> s32 {
     context_local: *LoadContext = cast(*LoadContext)(opaque)
     frontend_cache_resolves += 1
+    if context_local.authored != null {
+        return authored_early_imports(context_local, module, source_path, root, condition)
+    }
     load_all: s32 = cast(s32)(condition == cast(*u8)((null)))
     need_open_layout: s32 = cast(s32)(!(load_all != 0) && (condition_needs_open_layout(module, condition) != 0))
     {
@@ -1809,7 +1855,7 @@ promote_input :: (context_local: *LoadContext, path: *u8, position: s32) -> s32 
         return 0
     }
     defer CompilerFree(cast(*void)canonical)
-    mapped := Converted.Find(*context_local.converted, canonical)
+    mapped := Converted.Find(load_converted(context_local), canonical)
     authored := ifx mapped != null then mapped.authored else canonical
     set := context_local.set
     programs := set.programs
@@ -3029,6 +3075,11 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
         Diagnostic(Span(lexical, 1, 1), ParserCString("module.source_format"), ParserCString("module input requires Ziran source, checked IR or a converted source entry: %s"), lexical)
         return null
     }
+    // A provisional symbolic source graph cannot be recovered from format81.
+    if context_local.authored != null {
+        return parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)(early_resolve_imports),
+            cast(*void)context_local, context_local.defines, context_local.define_count, context_local.site)
+    }
     text: *u8 = cache_source_text(lexical, canonical)
     defer CompilerFree(cast(*void)text)
     key: CacheHex
@@ -3052,6 +3103,262 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
     if frontend_cache_resolves != resolves { return program }
     frontend_cache_store(*key, program)
     return program
+}
+
+// Symbolic imports keep their declaration identities and module-parameter
+// environments independently of the native program's selected import table.
+#scope_file
+
+authored_module :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLoadGraph,
+    instance_index: s32) -> *IR.ZirModule {
+    if instance_index < 0 || instance_index >= graph.instance_count { return null }
+    instance := graph.instances[instance_index]
+    set := ifx instance.kind == .NATIVE then native else *graph.sources
+    if instance.program_index < 0 || instance.program_index >= set.count { return null }
+    program := set.programs[instance.program_index]
+    if instance.module_index < 0 || instance.module_index >= program.module_count { return null }
+    return *program.modules[instance.module_index]
+}
+
+authored_add_instance :: (graph: *IR.ZirAuthoredLoadGraph, kind: IR.ZirAuthoredModuleKind,
+    program_index: s32, module_index: s32, site: *IR.ZirImport) -> s32 {
+    if graph.instance_count == graph.instance_cap {
+        if graph.instance_cap > 1073741823 { DiagnosticOutOfMemory(); return -1 }
+        capacity := ifx graph.instance_cap == 0 then 16 else graph.instance_cap * 2
+        if cast(usize)capacity > cast(usize)-1 / size_of(IR.ZirAuthoredModuleInstance) {
+            DiagnosticOutOfMemory(); return -1
+        }
+        items := cast(*IR.ZirAuthoredModuleInstance)CompilerRealloc(cast(*void)graph.instances,
+            cast(usize)capacity * size_of(IR.ZirAuthoredModuleInstance))
+        if items == null { DiagnosticOutOfMemory(); return -1 }
+        graph.instances = items
+        graph.instance_cap = capacity
+    }
+    index := graph.instance_count
+    instance := *graph.instances[index]
+    unused ClearBytes(cast(*void)instance, 0, size_of(IR.ZirAuthoredModuleInstance))
+    instance.kind = kind
+    instance.program_index = program_index
+    instance.module_index = module_index
+    if site != null {
+        instance.has_site = 1
+        instance.site = site[0]
+        instance.site.resolved_module = null
+    }
+    graph.instance_count += 1
+    return index
+}
+
+authored_add_binding :: (graph: *IR.ZirAuthoredLoadGraph,
+    binding: IR.ZirAuthoredImportBinding) -> bool {
+    if graph.import_count == graph.import_cap {
+        if graph.import_cap > 1073741823 { DiagnosticOutOfMemory(); return false }
+        capacity := ifx graph.import_cap == 0 then 32 else graph.import_cap * 2
+        if cast(usize)capacity > cast(usize)-1 / size_of(IR.ZirAuthoredImportBinding) {
+            DiagnosticOutOfMemory(); return false
+        }
+        items := cast(*IR.ZirAuthoredImportBinding)CompilerRealloc(cast(*void)graph.imports,
+            cast(usize)capacity * size_of(IR.ZirAuthoredImportBinding))
+        if items == null { DiagnosticOutOfMemory(); return false }
+        graph.imports = items
+        graph.import_cap = capacity
+    }
+    graph.imports[graph.import_count] = binding
+    graph.import_count += 1
+    return true
+}
+
+authored_find_instance :: (context: *LoadContext, path: *u8, site: *IR.ZirImport) -> s32 {
+    graph := context.authored
+    for index: 0..graph.instance_count - 1 {
+        instance := graph.instances[index]
+        set := ifx instance.kind == .NATIVE then context.authored_native else *graph.sources
+        if strcmp(set.paths[instance.program_index], path) != 0 { continue }
+        module := authored_module(context.authored_native, graph, index)
+        if module == null { continue }
+        // A saved program may contain several modules at the same file path.
+        if set.programs[instance.program_index].module_count != 1 &&
+            (site == null || strcmp(*site.target[0], *module.name[0]) != 0) { continue }
+        parameters := ifx site != null && site.parameters != null then site.parameters else ParserCString("")
+        span := ifx site != null then site.span else module.span
+        values := cast(**u8)CompilerCalloc(cast(usize)module.parameter_count + 1, size_of(*u8))
+        if values == null { DiagnosticOutOfMemory(); return -2 }
+        same := ModuleParametersBind(module, parameters, span, values, 0) != 0 &&
+            same_parameters(module, values) != 0
+        CompilerFree(cast(*void)values)
+        if same { return index }
+    }
+    return -1
+}
+
+authored_record_program :: (context: *LoadContext, program_index: s32) -> s32 {
+    graph := context.authored
+    program := graph.sources.programs[program_index]
+    selected: s32 = -1
+    for index: 0..program.module_count - 1 {
+        ordinal := authored_add_instance(graph, .SOURCE, program_index, index, context.site)
+        if ordinal < 0 { return 0 }
+        if program.module_count == 1 || (context.site != null &&
+            strcmp(*context.site.target[0], *program.modules[index].name[0]) == 0) {
+            selected = ordinal
+        }
+    }
+    context.authored_last = selected
+    return cast(s32)(selected >= 0)
+}
+
+authored_load_import :: (context: *LoadContext, source_path: *u8, root: *u8,
+    declaration: *IR.ZirImport) -> s32 {
+    // The ordinary resolver writes a local declaration and captures the exact
+    // canonical file, root and directory-module identity. Its empty set keeps
+    // unrelated module names from satisfying this edge by spelling alone.
+    empty: IR.ProgramSet
+    resolver := LoadContext.{set = *empty, root = context.root,
+        module_paths = context.module_paths, module_path_names = context.module_path_names,
+        module_path_count = context.module_path_count, defines = context.defines,
+        define_count = context.define_count, packages = context.packages,
+        converted_view = load_converted(context), resolve_only = true}
+    defer {
+        CompilerFree(cast(*void)resolver.resolved_path)
+        CompilerFree(cast(*void)resolver.resolved_root)
+        CompilerFree(cast(*void)resolver.resolved_identity)
+    }
+    local := declaration[0]
+    local.resolved_module = null
+    if load_import(*resolver, source_path, root, *local) == 0 || resolver.resolved_path == null { return -1 }
+    previous := context.site
+    context.site = declaration
+    defer { context.site = previous }
+    context.authored_last = -1
+    if add_program_named(context, resolver.resolved_path, resolver.resolved_root,
+        resolver.resolved_identity) == 0 { return -1 }
+    return context.authored_last
+}
+
+authored_early_imports :: (context: *LoadContext, module: *IR.ZirModule,
+    source_path: *u8, root: *u8, condition: *u8) -> s32 {
+    all := condition == null
+    open_layout := cast(s32)(!all && condition_needs_open_layout(module, condition) != 0)
+    for index: 0..module.import_count - 1 {
+        item := *module.imports[index]
+        if item.kind != .OPEN && item.kind != .MODULE { continue }
+        if !all && condition_needs_import(condition, item, open_layout) == 0 { continue }
+        target := authored_load_import(context, source_path, root, item)
+        if target < 0 { return 0 }
+        item.resolved_module = authored_module(context.authored_native, context.authored, target)
+        if item.resolved_module == null { return 0 }
+        SymbolLookupsChanged()
+    }
+    return 1
+}
+
+authored_load_all :: (context: *LoadContext) -> s32 {
+    graph := context.authored
+    cursor: s32 = 0
+    while cursor < graph.instance_count {
+        owner := cursor
+        instance := graph.instances[owner]
+        cursor += 1
+        set := ifx instance.kind == .NATIVE then context.authored_native else *graph.sources
+        module := authored_module(context.authored_native, graph, owner)
+        if module == null { return 0 }
+        source := module.authored_source
+        if source == null { continue }
+        for index: 0..source.import_count - 1 {
+            // Parsing another instance can grow all graph buffers. Keep only
+            // stable module-owned source entries across that call.
+            item := *source.imports[index]
+            if item.declaration.kind != .OPEN && item.declaration.kind != .MODULE { continue }
+            target := authored_load_import(context, set.paths[instance.program_index],
+                set.roots[instance.program_index], *item.declaration)
+            if target < 0 || !authored_add_binding(graph, .{owner_instance = owner,
+                declaration_id = item.declaration_id, guard = item.guard, target_instance = target}) { return 0 }
+        }
+    }
+    return 1
+}
+
+#scope_export
+#program_export "ProgramsFreeAuthored"
+ProgramsFreeAuthored :: (graph: *IR.ZirAuthoredLoadGraph) {
+    if graph == null { return }
+    ProgramsFree(*graph.sources)
+    CompilerFree(cast(*void)graph.instances)
+    CompilerFree(cast(*void)graph.imports)
+    graph[0] = .{}
+}
+
+// Explicit and deliberately uncalled until the checker can bind all authored
+// roots. The native set and its context must outlive this borrowed graph.
+#program_export "ProgramsLoadAuthoredImports"
+ProgramsLoadAuthoredImports :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLoadGraph,
+    root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32) -> s32 {
+    if native == null || graph == null || graph.sources.count != 0 || graph.instance_count != 0 ||
+        graph.import_count != 0 || module_path_count < 0 || define_count < 0 ||
+        (module_path_count > 0 && module_paths == null) || (define_count > 0 && defines == null) { return 0 }
+    previous := CompilerContextCurrent()
+    if native.context == null { return 0 }
+    CompilerContextSelect(native.context)
+    defer { CompilerContextSelect(previous) }
+    context := LoadContext.{set = *graph.sources, defines = defines, define_count = define_count,
+        authored = graph, authored_native = native, authored_last = -1}
+    canonical := CanonicalPath(root)
+    if canonical == null { return 0 }
+    context.root = canonical
+    defer { CompilerFree(cast(*void)canonical) }
+    paths := cast(**u8)CompilerCalloc(cast(usize)module_path_count, size_of(*u8))
+    names := cast(**u8)CompilerCalloc(cast(usize)module_path_count, size_of(*u8))
+    defer {
+        for cleanup_index: 0..module_path_count - 1 {
+            if paths != null { CompilerFree(cast(*void)paths[cleanup_index]) }
+            if names != null { CompilerFree(cast(*void)names[cleanup_index]) }
+        }
+        CompilerFree(cast(*void)paths)
+        CompilerFree(cast(*void)names)
+        Converted.Free(*context.converted)
+        Packages.PackageMapFree(context.packages)
+    }
+    if module_path_count > 0 && (paths == null || names == null) { DiagnosticOutOfMemory(); return 0 }
+    for index: 0..module_path_count - 1 {
+        directory := module_paths[index]
+        equals := strchr(directory, #char "=")
+        if equals != null && equals > directory &&
+            memchr(cast(*void)directory, #char "/", cast(usize)equals - cast(usize)directory) == null &&
+            module_target_part(directory, cast(usize)equals - cast(usize)directory) != 0 {
+            names[index] = DuplicatePrefix(directory, cast(usize)equals - cast(usize)directory)
+            if names[index] == null { DiagnosticOutOfMemory(); return 0 }
+            directory = cast(*u8)(cast(usize)equals + 1)
+        }
+        paths[index] = CanonicalPath(directory)
+        if paths[index] == null { return 0 }
+    }
+    context.module_paths = paths
+    context.module_path_names = names
+    context.module_path_count = module_path_count
+    package_path := getenv(ParserCString("ZIRAN_PACKAGE_MAP"))
+    if package_path != null && package_path[0] != 0 {
+        context.packages = Packages.PackageMapLoad(package_path)
+        if context.packages == null { return 0 }
+    }
+    source_map := getenv(ParserCString("ZIRAN_CONVERTED_SOURCES"))
+    if source_map != null && source_map[0] != 0 {
+        bytes := cache_read_text(source_map, cast(usize)64 * 1024 * 1024)
+        parsed := bytes != null && Converted.Read(*context.converted, source_map, bytes) &&
+            Converted.Activate(source_map, bytes)
+        CompilerFree(cast(*void)bytes)
+        if !parsed { return 0 }
+    }
+    graph.sources.context = native.context
+    // Seed every native ordinal once, before appending source-only instances.
+    for p: 0..native.count - 1 {
+        for m: 0..native.programs[p].module_count - 1 {
+            if authored_add_instance(graph, .NATIVE, p, m, null) < 0 {
+                ProgramsFreeAuthored(graph); return 0
+            }
+        }
+    }
+    if authored_load_all(*context) == 0 { ProgramsFreeAuthored(graph); return 0 }
+    return 1
 }
 
 #scope_export

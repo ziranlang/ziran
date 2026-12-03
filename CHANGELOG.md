@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Project inspection uses the pinned saved-IR tool without adding source-root
+  arguments that its command does not accept.
+- Native TypeScript source export preserves exhaustive-match traps and per-arm
+  cleanup, including nested matches and `#through` sequencing.
+- Native compiler tool calls use matching boolean, integer and variadic host
+  signatures; memory-budget reads pass the required file-open flags.
 - Saved IR retains original defer registration scopes and checked statement
   identities. Native TypeScript source export emits lexical `try`/`finally`
   with LIFO cleanup, return evaluation before cleanup and per-iteration cleanup

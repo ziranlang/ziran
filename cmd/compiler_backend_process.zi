@@ -8,6 +8,7 @@ using Sorting :: #import "std/sort"
 using Timing :: #import "std/timer_linux"
 using CStrings :: #import "std/c_string"
 using Cache :: #import "compiler_backend_cache"
+IR :: #import "compiler_ir"
 #import "compiler_foreign"
 
 WorkerMemory :: 512
@@ -428,7 +429,7 @@ CompileExecutable :: (out: string, name: string, threads: bool, release: bool) -
     return FinishCompile(out, name, forced_language, *base, *tail, *files, *objects, *log)
 }
 FinishCompile :: (out: string, name: string, forced_language: bool, base: *Vectors.Vec(*u8), tail: *Vectors.Vec(*u8), files: *Vectors.Vec(*u8), objects: *Vectors.Vec(*u8), log: *Vectors.Vec(u8)) -> bool {
-    index: s64 = 0
+    index: s32 = 0
     added := false
     while true {
         generated := GeneratedOutputPath(index)
@@ -891,15 +892,6 @@ Report :: (ok: bool, code: string, message: string) {
 }
 ToolLogMaximum :: 4095
 
-DiagnosticSpan :: struct {
-    context: *u8
-    file: s32
-    line: s32
-    column: s32
-    end_line: s32
-    end_column: s32
-}
-
 AffinityCpus :: () -> s64 {
     online := SysconfByName(ProcessorsOnline)
     // Darwin has no CPU affinity masks.
@@ -921,7 +913,7 @@ AffinityCpus :: () -> s64 {
 AvailableMemory :: () -> s64 {
     name: [64]u8
     if !CStrings.CopyCString("/proc/meminfo", name[:]) { return -1 }
-    descriptor := OpenReadFile(*name[0])
+    descriptor := OpenLock(*name[0], 0)
     if descriptor < 0 { return -1 }
     bytes: [4096]u8
     count := ReadDescriptor(descriptor, *bytes[0], 4095)
@@ -986,7 +978,7 @@ WaitRaw :: (process: s32, status: *s32, options: s32) -> s32 #foreign libc "wait
 }
 FreeRaw :: (memory: *void) #foreign libc "free";
 DiagnosticJsonEnabled :: () -> s32 #foreign compiler "DiagnosticJsonEnabled";
-GeneratedOutputPath :: (index: s64) -> *u8 #foreign compiler "GeneratedOutputPath";
+GeneratedOutputPath :: (index: s32) -> *u8 #foreign compiler "GeneratedOutputPath";
 ToolchainIncludeDirectory :: () -> *u8 #foreign compiler "ToolchainIncludeDirectory";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 
@@ -1038,8 +1030,8 @@ ExecChild :: (path: *u8, arguments: *CapturePointer, report_error: bool) {
 CapturePointer :: struct { value: *u8 }
 WriteDescriptor :: (descriptor: s32, output: *u8, count: usize) -> s64 #foreign libc "write";
 ExecRaw :: (path: *u8, arguments: *CapturePointer) -> s32 #foreign libc "execvp";
-WarningForeign :: (span: DiagnosticSpan, code: *u8, format: *u8, value: *u8) #foreign compiler "Warning";
-DiagnosticTargetForeign :: (span: DiagnosticSpan, code: *u8, target: *u8, capability: *u8, format: *u8, first: *u8, second: *u8) #foreign compiler "DiagnosticTarget";
+WarningForeign :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Warning";
+DiagnosticTargetForeign :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8, format: *u8, arguments: ..any) #foreign compiler "DiagnosticTarget";
 ProfileCount :: (counter: string) {
     value := ProfileName(counter)
     if value != null { ProfileCountForeign(value) }

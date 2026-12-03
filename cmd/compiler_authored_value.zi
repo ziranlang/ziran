@@ -1,0 +1,294 @@
+Types :: #import "compiler_authored_type"
+Decisions :: #import "compiler_authored_guard"
+Text :: #import "compiler_text"
+using Vectors :: #import "std/vec"
+
+// Immutable checked compile-time terms. Their identity contains bound type,
+// declaration/input identity and operand identities, never expression text.
+// Strings own decoded bytes. A literal decoder only reads a literal token;
+// expressions and types always arrive as the parser's structured nodes.
+Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location }
+Operator :: enum s32 { None; Negate; Complement; Not; Add; Subtract; Multiply; Divide; Remainder; ShiftLeft; ShiftRight; BitAnd; BitOr; BitXor; Equal; NotEqual; Less; LessEqual; Greater; GreaterEqual; And; Or; Cast }
+Node :: struct {
+    kind: Kind
+    type: s32
+    operation: Operator
+    identity: s32
+    integer: u64
+    negative: bool
+    first: s64
+    count: s32
+    first_byte: s64
+    byte_count: s64
+}
+Graph :: struct {
+    types: *Types.Graph
+    boolean: *Decisions.Graph
+    nodes: Vec(Node)
+    edges: Vec(s32)
+    bytes: Vec(u8)
+    relations: Vec(s32)  // predicates whose value theory still needs checking
+    failed: bool
+    detail: string
+}
+
+#scope_file
+libc :: #system_library "libc";
+strtod :: (text: *u8, end: **u8) -> float64 #foreign libc "strtod";
+
+Fail :: (graph: *Graph, detail: string) -> s32 {
+    if !graph.failed { graph.detail = detail }
+    graph.failed = true
+    return -1
+}
+
+#scope_export
+Dispose :: (graph: *Graph) {
+    VecFree(graph.nodes); VecFree(graph.edges); VecFree(graph.bytes); VecFree(graph.relations)
+    graph.types = null; graph.boolean = null
+    graph.failed = false; graph.detail = ""
+}
+
+Initialize :: (graph: *Graph, types: *Types.Graph, boolean: *Decisions.Graph) -> bool {
+    if graph.failed || graph.types != null || graph.boolean != null || graph.nodes.count != 0 ||
+        types == null || boolean == null || types.failed || boolean.failed {
+        unused Fail(graph, "invalid checked constant storage")
+        return false
+    }
+    graph.types = types; graph.boolean = boolean
+    return Decisions.Constant(boolean, false) >= 0
+}
+
+Valid :: (graph: *Graph, value: s32) -> bool {
+    return !graph.failed && value >= 0 && cast(s64)value < graph.nodes.count
+}
+
+AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
+    operation: Operator = .None, identity: s32 = -1, integer: u64 = 0,
+    negative: bool = false) -> s32 {
+    if graph.failed { return -1 }
+    if graph.types == null || graph.boolean == null || !Types.Valid(graph.types, type) ||
+        children.count > 2147483647 || graph.nodes.count >= 2147483647 {
+        return Fail(graph, "invalid checked constant identity")
+    }
+    for child: children { if !Valid(graph, child) { return Fail(graph, "checked constant operand is missing") } }
+    for index: cast(s32)0..cast(s32)graph.nodes.count - 1 {
+        node := graph.nodes[index]
+        if node.kind != kind || node.type != type || node.operation != operation ||
+            node.identity != identity || node.integer != integer || node.negative != negative ||
+            cast(s64)node.count != children.count || node.byte_count != bytes.count { continue }
+        equal := true
+        for at: cast(s64)0..children.count - 1 { if graph.edges[node.first + at] != children[at] { equal = false; break } }
+        if !equal { continue }
+        for at: cast(s64)0..bytes.count - 1 { if graph.bytes[node.first_byte + at] != bytes[at] { equal = false; break } }
+        if equal { return index }
+    }
+    // Both arguments may be views into this graph. Copy before either pool
+    // grows so canonicalization never retains a view invalidated by realloc.
+    operands: Vec(s32)
+    data: Vec(u8)
+    defer VecFree(operands); defer VecFree(data)
+    for child: children { if !VecPush(operands, child) { return Fail(graph, "out of memory copying checked operands") } }
+    for byte: bytes { if !VecPush(data, byte) { return Fail(graph, "out of memory copying checked bytes") } }
+    node := Node.{kind = kind, type = type, operation = operation, identity = identity,
+        integer = integer, negative = negative, first = graph.edges.count,
+        count = cast(s32)operands.count, first_byte = graph.bytes.count, byte_count = data.count}
+    for child: operands[:] { if !VecPush(graph.edges, child) { return Fail(graph, "out of memory recording checked operands") } }
+    for byte: data[:] { if !VecPush(graph.bytes, byte) { return Fail(graph, "out of memory recording checked bytes") } }
+    result := cast(s32)graph.nodes.count
+    if !VecPush(graph.nodes, node) { return Fail(graph, "out of memory recording checked constants") }
+    return result
+}
+
+Add :: (graph: *Graph, kind: Kind, type: s32, children: []s32,
+    operation: Operator = .None, identity: s32 = -1, integer: u64 = 0, negative: bool = false) -> s32 {
+    empty: []u8
+    return AddBytes(graph, kind, type, children, empty, operation, identity, integer, negative)
+}
+
+Integer :: (graph: *Graph, type: s32, value: u64, negative: bool = false) -> s32 {
+    empty: []s32
+    return Add(graph, .Integer, type, empty, integer = value, negative = negative && value != 0)
+}
+
+IntegerLiteral :: (graph: *Graph, token: string) -> s32 {
+    value := Text.IntegerLiteral(token)
+    if !value.valid { return Fail(graph, "invalid integer literal in source syntax") }
+    return Integer(graph, Types.Scalar(graph.types, .IntegerLiteral), value.value)
+}
+
+RealLiteral :: (graph: *Graph, token: string) -> s32 {
+    bytes: Vec(u8)
+    defer VecFree(bytes)
+    for byte: token {
+        if byte != #char "_" && !VecPush(bytes, byte) { return Fail(graph, "out of memory decoding a real literal") }
+    }
+    if bytes.count == 0 || !VecPush(bytes, cast(u8)0) { return Fail(graph, "invalid real literal") }
+    end: *u8
+    value := strtod(*bytes[0], *end)
+    if end != *bytes[bytes.count - 1] { return Fail(graph, "invalid real literal in source syntax") }
+    bits := (cast(*u64)*value).*
+    empty: []s32
+    return Add(graph, .Real, Types.Scalar(graph.types, .RealLiteral), empty, integer = bits)
+}
+
+StringBytes :: (graph: *Graph, bytes: []u8) -> s32 {
+    empty: []s32
+    return AddBytes(graph, .String, Types.Scalar(graph.types, .String), empty, bytes)
+}
+
+StringLiteral :: (graph: *Graph, token: string) -> s32 {
+    bytes: Vec(u8)
+    defer VecFree(bytes)
+    if !VecResize(bytes, token.count) { return Fail(graph, "out of memory decoding a string literal") }
+    decoded := Text.DecodeString(token, bytes[:])
+    if !decoded.valid { return Fail(graph, "invalid string literal in source syntax") }
+    return StringBytes(graph, bytes[0:decoded.count])
+}
+
+Boolean :: (graph: *Graph, decision: s32) -> s32 {
+    if graph.boolean == null || decision < 0 || cast(s64)decision >= graph.boolean.decisions.count {
+        return Fail(graph, "checked Boolean decision is missing")
+    }
+    empty: []s32
+    return Add(graph, .Boolean, Types.Scalar(graph.types, .Bool), empty, identity = decision)
+}
+
+BooleanDecision :: (graph: *Graph, value: s32) -> s32 {
+    if !Valid(graph, value) { return Fail(graph, "checked Boolean value is missing") }
+    node := graph.nodes[value]
+    if node.type != Types.Scalar(graph.types, .Bool) { return Fail(graph, "compile-time condition requires bool") }
+    if node.kind == .Boolean { return node.identity }
+    if node.kind != .Input {
+        found := false
+        for known: graph.relations[:] { if known == value { found = true; break } }
+        if !found && !VecPush(graph.relations, value) { return Fail(graph, "cannot record unresolved constant relation") }
+    }
+    decision := Decisions.Predicate(graph.boolean, value)
+    if decision < 0 { return Fail(graph, graph.boolean.detail) }
+    return decision
+}
+
+Unary :: (graph: *Graph, type: s32, operation: Operator, value: s32) -> s32 {
+    if !Valid(graph, value) { return Fail(graph, "checked unary operand is missing") }
+    if operation == .Not {
+        decision := BooleanDecision(graph, value)
+        if decision < 0 { return -1 }
+        return Boolean(graph, Decisions.Not(graph.boolean, decision))
+    }
+    node := graph.nodes[value]
+    if operation == .Negate && node.kind == .Integer { return Integer(graph, type, node.integer, !node.negative) }
+    operands: [1]s32 = .{value}
+    return Add(graph, .Unary, type, operands[:], operation)
+}
+
+ClosedType :: (graph: *Graph, type: s32) -> bool {
+    if !Types.Valid(graph.types, type) { return false }
+    closed: Vec(s32)
+    defer VecFree(closed)
+    for index: 0..type {
+        node := graph.types.nodes[index]
+        known := node.kind != .Binder && node.kind != .Variable && node.kind != .Application
+        for edge: node.first..node.first + cast(s64)node.count - 1 {
+            if closed[graph.types.edges[edge]] == 0 { known = false }
+        }
+        if !VecPush(closed, cast(s32)known) { unused Fail(graph, "cannot inspect a checked type relation"); return false }
+    }
+    return closed[type] != 0
+}
+
+Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32) -> s32 {
+    if !Valid(graph, left) || !Valid(graph, right) { return Fail(graph, "checked binary operand is missing") }
+    if operation == .And || operation == .Or {
+        a := BooleanDecision(graph, left)
+        b := BooleanDecision(graph, right)
+        if a < 0 || b < 0 { return -1 }
+        result := ifx operation == .And then Decisions.All(graph.boolean, a, b) else Decisions.Any(graph.boolean, a, b)
+        return Boolean(graph, result)
+    }
+    if operation == .NotEqual {
+        equal := Binary(graph, type, .Equal, left, right)
+        return Unary(graph, type, .Not, equal)
+    }
+    a := graph.nodes[left]
+    b := graph.nodes[right]
+    if a.kind == .Integer && b.kind == .Integer {
+        less := ifx a.negative != b.negative then a.negative else ifx a.negative then a.integer > b.integer else a.integer < b.integer
+        if operation == .Less { return Boolean(graph, cast(s32)less) }
+        if operation == .LessEqual { return Boolean(graph, cast(s32)(less || a.integer == b.integer && a.negative == b.negative)) }
+        if operation == .Greater { return Boolean(graph, cast(s32)(!less && !(a.integer == b.integer && a.negative == b.negative))) }
+        if operation == .GreaterEqual { return Boolean(graph, cast(s32)!less) }
+        // Literal arithmetic is exact within the parser's integer domain.
+        // Fixed-width arithmetic needs the target integer rules and is kept
+        // as a typed term until that evaluator checks its width/overflow.
+        if type == Types.Scalar(graph.types, .IntegerLiteral) {
+            negative := a.negative
+            magnitude: u64 = 0
+            if operation == .Add || operation == .Subtract {
+                other_negative := ifx operation == .Subtract then !b.negative else b.negative
+                if negative == other_negative {
+                    if b.integer > ~cast(u64)0 - a.integer { return Fail(graph, "source integer constant exceeds the literal domain") }
+                    magnitude = a.integer + b.integer
+                } else if a.integer >= b.integer { magnitude = a.integer - b.integer }
+                else { magnitude = b.integer - a.integer; negative = other_negative }
+                return Integer(graph, type, magnitude, negative)
+            }
+            if operation == .Multiply {
+                if b.integer != 0 && a.integer > ~cast(u64)0 / b.integer { return Fail(graph, "source integer constant exceeds the literal domain") }
+                return Integer(graph, type, a.integer * b.integer, a.negative != b.negative)
+            }
+            if operation == .Divide || operation == .Remainder {
+                if b.integer == 0 { return Fail(graph, "source integer constant divides by zero") }
+                if operation == .Divide { return Integer(graph, type, a.integer / b.integer, a.negative != b.negative) }
+                return Integer(graph, type, a.integer % b.integer, a.negative)
+            }
+        }
+    }
+    if operation == .Equal {
+        bool_type := Types.Scalar(graph.types, .Bool)
+        if graph.nodes[left].type == bool_type && graph.nodes[right].type == bool_type {
+            a := BooleanDecision(graph, left)
+            b := BooleanDecision(graph, right)
+            if a < 0 || b < 0 { return -1 }
+            return Boolean(graph, Decisions.Not(graph.boolean, Decisions.Apply(graph.boolean, .Different, a, b)))
+        }
+        a := graph.nodes[left]
+        b := graph.nodes[right]
+        if a.kind == .Integer && b.kind == .Integer {
+            return Boolean(graph, cast(s32)(a.integer == b.integer && a.negative == b.negative))
+        }
+        if a.kind == .TypeValue && b.kind == .TypeValue && (a.identity == b.identity || ClosedType(graph, a.identity) && ClosedType(graph, b.identity)) {
+            return Boolean(graph, cast(s32)(a.identity == b.identity))
+        }
+        if a.kind == .String && b.kind == .String {
+            equal := a.byte_count == b.byte_count
+            if equal {
+                for index: cast(s64)0..a.byte_count - 1 {
+                    if graph.bytes[a.first_byte + index] != graph.bytes[b.first_byte + index] { equal = false; break }
+                }
+            }
+            return Boolean(graph, cast(s32)equal)
+        }
+        // Equality is symmetric even when IEEE NaNs prevent reflexivity.
+        if left > right { swap := left; left = right; right = swap }
+    }
+    operands: [2]s32 = .{left, right}
+    return Add(graph, .Binary, type, operands[:], operation)
+}
+
+Choice :: (graph: *Graph, type: s32, decision: s32, yes: s32, no: s32) -> s32 {
+    if !Valid(graph, yes) || !Valid(graph, no) { return Fail(graph, "checked conditional alternative is missing") }
+    if decision == 1 { return yes }
+    if decision == 0 { return no }
+    if yes == no { return yes }
+    if type == Types.Scalar(graph.types, .Bool) {
+        a := BooleanDecision(graph, yes)
+        b := BooleanDecision(graph, no)
+        if a < 0 || b < 0 { return -1 }
+        a = Decisions.All(graph.boolean, decision, a)
+        b = Decisions.All(graph.boolean, Decisions.Not(graph.boolean, decision), b)
+        return Boolean(graph, Decisions.Any(graph.boolean, a, b))
+    }
+    operands: [2]s32 = .{yes, no}
+    return Add(graph, .Choice, type, operands[:], identity = decision)
+}

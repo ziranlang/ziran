@@ -445,8 +445,8 @@ PkgDispatch :: (command: string, arguments: []string, project: bool,
     // not forward a removed `bundle` subcommand.
     if command == "run" || transport { child[count] = command; count += 1 }
     // `ziran run --project FILE.zx` runs a bundle with the pinned toolchain
-    // that built it; a bundle takes no source root.
-    if project && command != "run" && !transport && !zx_inspect && !PkgHasArgument(arguments, "--root") {
+    // that built it; bundles and saved-IR inspection take no source root.
+    if project && command != "run" && command != "inspect" && !transport && !PkgHasArgument(arguments, "--root") {
         child[count] = "--root"
         count += 1
         child[count] = PkgJoin3(root, "/", current.roots[0])

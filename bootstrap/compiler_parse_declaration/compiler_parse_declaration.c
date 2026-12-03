@@ -3,6 +3,81 @@
 #include "zir_string.h"
 #include "compiler_parse_declaration.h"
 #ifdef __APPLE__
+ZirAuthoredSource* zir_foreign_compiler_parse_declaration__AuthoredSourceEnsure(ZirModule* module) __asm__("_AuthoredSourceEnsure");
+#else
+ZirAuthoredSource* zir_foreign_compiler_parse_declaration__AuthoredSourceEnsure(ZirModule* module) __asm__("AuthoredSourceEnsure");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceBeginArm(ZirModule* module, int32_t parent_arm, String condition, ZirSourceSpan span, int32_t function_index, int32_t statement_anchor, int32_t lexical_depth, int32_t selected) __asm__("_AuthoredSourceBeginArm");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceBeginArm(ZirModule* module, int32_t parent_arm, String condition, ZirSourceSpan span, int32_t function_index, int32_t statement_anchor, int32_t lexical_depth, int32_t selected) __asm__("AuthoredSourceBeginArm");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceNextArm(ZirModule* module, int32_t previous_arm, String condition, bool is_else, ZirSourceSpan span, int32_t statement_anchor, int32_t selected) __asm__("_AuthoredSourceNextArm");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceNextArm(ZirModule* module, int32_t previous_arm, String condition, bool is_else, ZirSourceSpan span, int32_t statement_anchor, int32_t selected) __asm__("AuthoredSourceNextArm");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceCloseArm(ZirModule* module, int32_t arm, int32_t statement_end) __asm__("_AuthoredSourceCloseArm");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceCloseArm(ZirModule* module, int32_t arm, int32_t statement_end) __asm__("AuthoredSourceCloseArm");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceBindArmBody(ZirModule* module, int32_t arm, int32_t function_id) __asm__("_AuthoredSourceBindArmBody");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceBindArmBody(ZirModule* module, int32_t arm, int32_t function_id) __asm__("AuthoredSourceBindArmBody");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index) __asm__("_AuthoredSourceAddFunction");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index) __asm__("AuthoredSourceAddFunction");
+#endif
+#ifdef __APPLE__
+ZirStmt* zir_foreign_compiler_parse_declaration__AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks) __asm__("_AuthoredSourceAddStatement");
+#else
+ZirStmt* zir_foreign_compiler_parse_declaration__AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks) __asm__("AuthoredSourceAddStatement");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration) __asm__("_AuthoredSourceAddImport");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration) __asm__("AuthoredSourceAddImport");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("_AuthoredSourceSetVisibility");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("AuthoredSourceSetVisibility");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, ZirSourceSpan span, int32_t* open_record, ZirAuthoredCapture* capture) __asm__("_AuthoredSourceCaptureDeclaration");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceCaptureDeclaration(ZirModule* module, int32_t arm, String line, ZirSourceSpan span, int32_t* open_record, ZirAuthoredCapture* capture) __asm__("AuthoredSourceCaptureDeclaration");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceBeginBody(ZirModule* module, int32_t function_id, String text, ZirSourceSpan span, ZirAuthoredCapture* capture) __asm__("_AuthoredSourceBeginBody");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceBeginBody(ZirModule* module, int32_t function_id, String text, ZirSourceSpan span, ZirAuthoredCapture* capture) __asm__("AuthoredSourceBeginBody");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceFeedBody(ZirModule* module, String text, ZirAuthoredCapture* capture) __asm__("_AuthoredSourceFeedBody");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceFeedBody(ZirModule* module, String text, ZirAuthoredCapture* capture) __asm__("AuthoredSourceFeedBody");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceRequireComplete(ZirModule* module) __asm__("_AuthoredSourceRequireComplete");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceRequireComplete(ZirModule* module) __asm__("AuthoredSourceRequireComplete");
+#endif
+#ifdef __APPLE__
+void zir_foreign_compiler_parse_declaration__AuthoredSourceFree(ZirAuthoredSource* source) __asm__("_AuthoredSourceFree");
+#else
+void zir_foreign_compiler_parse_declaration__AuthoredSourceFree(ZirAuthoredSource* source) __asm__("AuthoredSourceFree");
+#endif
+#ifdef __APPLE__
+ZirAuthoredSource* zir_foreign_compiler_parse_declaration__AuthoredSourceCopy(ZirAuthoredSource* source) __asm__("_AuthoredSourceCopy");
+#else
+ZirAuthoredSource* zir_foreign_compiler_parse_declaration__AuthoredSourceCopy(ZirAuthoredSource* source) __asm__("AuthoredSourceCopy");
+#endif
+#ifdef __APPLE__
 int32_t* zir_foreign_compiler_parse_declaration__ZirLawEvaluationAddress(void) __asm__("_ZirLawEvaluationAddress");
 #else
 int32_t* zir_foreign_compiler_parse_declaration__ZirLawEvaluationAddress(void) __asm__("ZirLawEvaluationAddress");
@@ -243,6 +318,7 @@ static int32_t compiler_parse_declaration_lower_template_record_default(ZirModul
 static void compiler_parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModule* module, uint8_t* source_path, uint8_t* root, ZirCompileImportResolver resolver, void* resolver_context, AddDefaultHelpersBuffers* buffers) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_parse_declaration_kept_parameter_value(String value) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_parse_declaration_canonical_parameters(String list) ZIRAN_MAYBE_UNUSED;
+static void compiler_parse_declaration_parse_import_record(ZirImport* record, uint8_t* path, int32_t line_no, ModuleImport declaration, int32_t scope_public, int32_t scope_package) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_declaration_parameter_named(ZirModule* module, String name) ZIRAN_MAYBE_UNUSED;
 static uint8_t* compiler_parse_declaration_parameter_names(ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_parse_declaration_canonical_value(String value) ZIRAN_MAYBE_UNUSED;
@@ -1364,90 +1440,158 @@ private_parse_parse_import_line(ZirModule* module, uint8_t* path, int32_t line_n
 {
     (void)sizeof("ziran.c.export-root");
     ModuleImport declaration = compiler_declaration_ImportDeclaration(compiler_parse_declaration_declaration_text(line), 128LL, 1024LL);
-    if (!(declaration.present != false)) {
+    if (!declaration.present) {
         return 0;
     }
+    void* value_0 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ZirImport));
+    ZirImport* record = (ZirImport*)(value_0);
+    compiler_parse_declaration_parse_import_record(record, path, line_no, declaration, scope_public, scope_package);
+    ZirImport* imported = zir_foreign_compiler_parse_declaration__ModuleAddImport(module, (ZirImportKind)(record->kind), (uint8_t*)(&(record->name)), (uint8_t*)(&(record->target)), (uint8_t*)(&(record->signature)), record->required, record->span);
+    if (imported != ((void *)0)) {
+        ZirImport* value_1 = &((*(imported)));
+        (*value_1) = *(record);
+    }
+    int32_t cleanup_return_0 = 1;
+    zir_foreign_compiler_parse_declaration__CompilerFree((void*)(record));
+    return cleanup_return_0;
+}
+
+int32_t
+private_parse_parse_authored_import(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t arm)
+{
+    (void)sizeof("ziran.c.export-root");
+    String text = compiler_parse_declaration_declaration_text(line);
+    int64_t directive = compiler_source_FindUnquoted(text, StringLiteral("#import"), false);
+    if (directive >= 0LL) {
+        uint8_t* mode = zir_foreign_compiler_parse_declaration__skip_ws((uint8_t*)(((size_t)(line) + (size_t)(((int64_t)((uint64_t)directive + UINT64_C(7)))))));
+        if (mode[0] == 44) {
+            mode = zir_foreign_compiler_parse_declaration__skip_ws((uint8_t*)(((size_t)(mode) + 1)));
+            bool value_0 = zir_foreign_compiler_parse_declaration__strncmp(mode, compiler_parse_types_ParserCString(StringLiteral("string")), 6) == 0;
+            if (value_0 && zir_foreign_compiler_parse_declaration__isspace((int32_t)(mode[6])) != 0) {
+                return -1;
+            }
+        }
+    }
+    ModuleImport declaration = compiler_declaration_ImportDeclaration(text, 128LL, 1024LL);
+    if (!declaration.present) {
+        return -1;
+    }
+    void* value_1 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ZirImport));
+    ZirImport* record = (ZirImport*)(value_1);
+    compiler_parse_declaration_parse_import_record(record, path, line_no, declaration, 0, 0);
+    int32_t cleanup_return_0 = zir_foreign_compiler_parse_declaration__AuthoredSourceAddImport(module, arm, record);
+    zir_foreign_compiler_parse_declaration__CompilerFree((void*)(record));
+    return cleanup_return_0;
+}
+
+int32_t
+private_parse_publish_authored_import(ZirModule* module, int32_t index, int32_t scope_public, int32_t scope_file, int32_t scope_package)
+{
+    (void)sizeof("ziran.c.export-root");
+    if (index < 0) {
+        return 0;
+    }
+    ZirImport* record = &((module->authored_source->imports[index]).declaration);
+    ZirImport* imported = zir_foreign_compiler_parse_declaration__ModuleAddImport(module, (ZirImportKind)(record->kind), (uint8_t*)(&(record->name)), (uint8_t*)(&(record->target)), (uint8_t*)(&(record->signature)), scope_public, record->span);
+    if (imported != ((void *)0)) {
+        ZirImport* value_0 = &((*(imported)));
+        (*value_0) = *(record);
+        int32_t* value_1 = &(imported->required);
+        (*value_1) = scope_public;
+        int32_t* value_2 = &(imported->is_public);
+        (*value_2) = scope_public;
+        int32_t* value_3 = &(imported->is_file_private);
+        (*value_3) = scope_file;
+        int32_t* value_4 = &(imported->is_package_private);
+        (*value_4) = scope_package;
+        int32_t* value_5 = &((module->authored_source->imports[index]).native_index);
+        (*value_5) = (int32_t)((uint32_t)(module->import_count) - 1u);
+    }
+    return 1;
+}
+
+static void
+compiler_parse_declaration_parse_import_record(ZirImport* record, uint8_t* path, int32_t line_no, ModuleImport declaration, int32_t scope_public, int32_t scope_package)
+{
     ZirSourceSpan span = zir_foreign_compiler_parse_declaration__Span(path, line_no, 1);
     if (((DeclarationError)(declaration.error)) == ((DeclarationError)(10))) {
         String message = compiler_declaration_ErrorText((DeclarationError)(declaration.error));
-        uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("%.*s: %.*s"));
-        uint8_t* value_1 = compiler_parse_s14_types_S14StringData(message);
-        zir_foreign_compiler_parse_declaration__die_at(span, value_0, (int32_t)((size_t)((int64_t)(message).length)), value_1, (int32_t)((size_t)((int64_t)(declaration.detail).length)), compiler_parse_s14_types_S14StringData(declaration.detail));
+        ZirSourceSpan value_0 = span;
+        uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("%.*s: %.*s"));
+        int32_t value_2 = (int32_t)((size_t)((int64_t)(message).length));
+        uint8_t* value_3 = compiler_parse_s14_types_S14StringData(message);
+        int32_t value_4 = (int32_t)((size_t)((int64_t)(declaration.detail).length));
+        zir_foreign_compiler_parse_declaration__die_at(value_0, value_1, value_2, value_3, value_4, compiler_parse_s14_types_S14StringData(declaration.detail));
         abort();
     }
     compiler_parse_declaration_check_declaration_error((DeclarationError)(declaration.error), span);
     ParserArray128_u8 name_storage_0_value = {0};
     ParserArray128_u8* name_storage_0 = &(name_storage_0_value);
-    void* value_2 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray1024_u8));
-    ParserArray1024_u8* target_storage_1 = (ParserArray1024_u8*)(value_2);
+    void* value_5 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray1024_u8));
+    ParserArray1024_u8* target_storage_1 = (ParserArray1024_u8*)(value_5);
     zir_foreign_compiler_parse_declaration__memset((void*)(target_storage_1), 0, sizeof(ParserArray1024_u8));
-    void* value_3 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray4096_u8));
-    ParserArray4096_u8* signature_storage_2 = (ParserArray4096_u8*)(value_3);
+    void* value_6 = zir_foreign_compiler_parse_declaration__AllocateOrExit(sizeof(ParserArray4096_u8));
+    ParserArray4096_u8* signature_storage_2 = (ParserArray4096_u8*)(value_6);
     zir_foreign_compiler_parse_declaration__memset((void*)(signature_storage_2), 0, sizeof(ParserArray4096_u8));
-    uint8_t* value_4 = (uint8_t*)(signature_storage_2);
-    zir_foreign_compiler_parse_declaration__copy_text(value_4, sizeof(ParserArray4096_u8), compiler_parse_types_ParserCString(StringLiteral("")));
-    uint8_t* value_5 = (uint8_t*)(&((name_storage_0[0]).items));
-    size_t value_6 = (size_t)(sizeof(ParserArray128_u8));
-    String value_7 = declaration.name;
+    uint8_t* value_7 = (uint8_t*)(signature_storage_2);
+    zir_foreign_compiler_parse_declaration__copy_text(value_7, sizeof(ParserArray4096_u8), compiler_parse_types_ParserCString(StringLiteral("")));
+    uint8_t* value_8 = (uint8_t*)(&((name_storage_0[0]).items));
+    size_t value_9 = (size_t)(sizeof(ParserArray128_u8));
+    String value_10 = declaration.name;
     {
-        uint8_t* value_9 = value_5;
-        size_t value_10 = value_6;
-        String value_11 = value_7;
-        int32_t value_12 = 0;
-        compiler_source_CopyProcedureText(value_11, compiler_parse_declaration_compiler_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_9)), (int64_t)(value_10)), value_12 != 0);
+        uint8_t* value_12 = value_8;
+        size_t value_13 = value_9;
+        String value_14 = value_10;
+        int32_t value_15 = 0;
+        compiler_source_CopyProcedureText(value_14, compiler_parse_declaration_compiler_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_12)), (int64_t)(value_13)), value_15 != 0);
     }
-    uint8_t* value_13 = (uint8_t*)(&((target_storage_1[0]).items));
-    size_t value_14 = (size_t)(sizeof(ParserArray1024_u8));
-    String value_15 = declaration.target;
+    uint8_t* value_16 = (uint8_t*)(&((target_storage_1[0]).items));
+    size_t value_17 = (size_t)(sizeof(ParserArray1024_u8));
+    String value_18 = declaration.target;
     {
-        uint8_t* value_17 = value_13;
-        size_t value_18 = value_14;
-        String value_19 = value_15;
-        int32_t value_20 = 0;
-        compiler_source_CopyProcedureText(value_19, compiler_parse_declaration_compiler_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_17)), (int64_t)(value_18)), value_20 != 0);
+        uint8_t* value_20 = value_16;
+        size_t value_21 = value_17;
+        String value_22 = value_18;
+        int32_t value_23 = 0;
+        compiler_source_CopyProcedureText(value_22, compiler_parse_declaration_compiler_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_20)), (int64_t)(value_21)), value_23 != 0);
     }
     if ((int32_t)(((ImportMode)(declaration.mode))) != 0) {
-        uint8_t* value_21 = compiler_parse_types_ParserCString(StringLiteral("%s:%.*s"));
-        uint8_t* value_22 = (void *)0;
+        uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("%s:%.*s"));
+        uint8_t* value_25 = (void *)0;
         if ((int32_t)(((ImportMode)(declaration.mode))) == 2) {
-            uint8_t* value_23 = compiler_parse_types_ParserCString(StringLiteral("dir"));
-            value_22 = value_23;
+            uint8_t* value_26 = compiler_parse_types_ParserCString(StringLiteral("dir"));
+            value_25 = value_26;
         } else {
-            uint8_t* value_24 = compiler_parse_types_ParserCString(StringLiteral("file"));
-            value_22 = value_24;
+            uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral("file"));
+            value_25 = value_27;
         }
-        uint8_t* value_25 = value_22;
-        zir_foreign_compiler_parse_declaration__snprintf((uint8_t*)(&((signature_storage_2[0]).items)), (size_t)(sizeof(ParserArray4096_u8)), value_21, value_25, (int32_t)((size_t)((int64_t)(declaration.path).length)), compiler_parse_s14_types_S14StringData(declaration.path));
+        uint8_t* value_28 = value_25;
+        int32_t value_29 = (int32_t)((size_t)((int64_t)(declaration.path).length));
+        zir_foreign_compiler_parse_declaration__snprintf((uint8_t*)(&((signature_storage_2[0]).items)), (size_t)(sizeof(ParserArray4096_u8)), value_24, value_28, value_29, compiler_parse_s14_types_S14StringData(declaration.path));
     }
-    int64_t value_26 = 0;
+    int64_t value_30 = 0;
     if (declaration.named != false) {
-        value_26 = 2LL;
+        value_30 = 2LL;
     } else {
-        value_26 = 1LL;
+        value_30 = 1LL;
     }
-    ZirImportKind kind = (ZirImportKind)((int32_t)(value_26));
-    ZirImport* imported = zir_foreign_compiler_parse_declaration__ModuleAddImport(module, kind, (uint8_t*)(&((name_storage_0[0]).items)), (uint8_t*)(&((target_storage_1[0]).items)), (uint8_t*)(&((signature_storage_2[0]).items)), scope_public, span);
-    if (imported != (ZirImport*)(((void *)0))) {
-        int32_t* value_27 = &(imported->is_public);
-        (*value_27) = scope_public;
-        int32_t* value_28 = &(imported->is_package_private);
-        (*value_28) = scope_package;
-        int32_t* value_29 = &(imported->is_using);
-        int32_t value_30 = 0;
-        if (declaration.using_import) {
-            value_30 = 1;
-        }
-        (*value_29) = value_30;
-        if (declaration.parameterized != false) {
-            const char ** value_31 = &(imported->parameters);
-            uint8_t* value_32 = compiler_parse_declaration_canonical_parameters(declaration.parameters);
-            (*value_31) = (const char *)(value_32);
-        }
+    ZirImportKind kind = (ZirImportKind)((int32_t)(value_30));
+    ZirImport* value_31 = &((*(record)));
+    int32_t value_32 = 0;
+    if (declaration.using_import) {
+        value_32 = 1;
     }
-    int32_t cleanup_return_0 = 1;
+    (*value_31) = (ZirImport){.kind = kind, .required = scope_public, .span = span, .is_public = scope_public, .is_package_private = scope_package, .is_using = value_32};
+    zir_foreign_compiler_parse_declaration__copy_text((uint8_t*)(&(record->name)), 128, (uint8_t*)(name_storage_0));
+    zir_foreign_compiler_parse_declaration__copy_text((uint8_t*)(&(record->target)), 1024, (uint8_t*)(target_storage_1));
+    zir_foreign_compiler_parse_declaration__copy_text((uint8_t*)(&(record->signature)), 4096, (uint8_t*)(signature_storage_2));
+    if (declaration.parameterized) {
+        const char ** value_33 = &(record->parameters);
+        uint8_t* value_34 = compiler_parse_declaration_canonical_parameters(declaration.parameters);
+        (*value_33) = (const char *)(value_34);
+    }
     zir_foreign_compiler_parse_declaration__CompilerFree((void*)(signature_storage_2));
     zir_foreign_compiler_parse_declaration__CompilerFree((void*)(target_storage_1));
-    return cleanup_return_0;
 }
 
 static int32_t

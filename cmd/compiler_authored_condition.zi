@@ -1,0 +1,52 @@
+// Loaded by compiler_authored_semantic. Guard evaluation visits syntax in its
+// captured lexical environment and retries only unresolved dependencies.
+#scope_export
+CheckConditions :: (graph: *Graph) -> bool {
+    if graph.failed { return false }
+    while true {
+        progressed := false
+        after: s64 = -1
+        while true {
+            at := Environment.NextCondition(graph.environment, after)
+            if at < 0 { break }
+            after = at
+            state := graph.environment.guards[at]
+            source := Source(graph, state.instance)
+            condition := source.guards[state.source_index]
+            guard := Environment.Guard(graph.environment, state.instance, condition.evaluation_guard)
+            if guard < 0 { return Healthy(graph, condition.span) }
+            site := Site.{instance = state.instance, owner = -1, statement = -1, depth = -1, guard = guard}
+            found := false
+            for arm: 0..source.arm_count - 1 {
+                if source.arms[arm].condition != state.source_index { continue }
+                site.function = source.arms[arm].authored_function
+                site.statement = source.arms[arm].source_anchor
+                site.depth = source.arms[arm].lexical_depth
+                found = true
+                break
+            }
+            if !found { return Fail(graph, condition.span, "source condition has no captured lexical owner") }
+            values: Result
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, site, condition.expr_root) { return false }
+            if values.pending { continue }
+            if !RequireUnique(graph, *values, condition.span) { return false }
+            decision: s32 = 0
+            for value: values.values[:] {
+                if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) || value.term < 0 {
+                    return Fail(graph, condition.span, "source #if requires a checked compile-time bool")
+                }
+                truth := Terms.BooleanDecision(*graph.terms, value.term)
+                decision = Decisions.Any(*graph.environment.boolean, decision,
+                    Decisions.All(*graph.environment.boolean, value.guard, truth))
+            }
+            if !Healthy(graph, condition.span) || !Environment.BindCondition(graph.environment, at, decision) { return false }
+            progressed = true
+        }
+        if Environment.ConditionsComplete(graph.environment) { return true }
+        if !progressed {
+            empty: IR.ZirSourceSpan
+            return Fail(graph, empty, "source conditions have unresolved semantic or module argument dependencies")
+        }
+    }
+}

@@ -1,0 +1,763 @@
+IR :: #import "compiler_ir"
+Decisions :: #import "compiler_authored_guard"
+Services :: #import "compiler_services"
+Names :: #import "compiler_source"
+using Vectors :: #import "std/vec"
+
+// Source checking owns every mutable decision and resolution. Modules and
+// the loader graph are borrowed; native declaration/statement/expr arrays
+// are never targets for checking this representation.
+ModuleView :: struct {
+    module: *IR.ZirModule
+    first_guard: s64
+    guard_count: s32
+    first_function: s64
+}
+GuardState :: struct {
+    instance: s32
+    source_index: s32
+    decision: s32
+}
+SymbolKind :: enum s32 { Declaration; Procedure; Import; Parameter; Local; LoopValue; LoopIndex }
+Symbol :: struct {
+    kind: SymbolKind
+    instance: s32
+    index: s32
+    name: string
+    guard: s32  // source guard; converted only after its condition is bound
+    visibility: s32
+    parent_function: s32
+    target_instance: s32  // imports only, -1 otherwise
+    scope: s32  // lexical scope, -1 for module declarations
+    statement: s32  // lexical declaration position, -1 for parameters
+    ordinal: s32  // structured result position of a local name
+    span: IR.ZirSourceSpan
+}
+Scope :: struct {
+    instance: s32
+    function: s32  // one-based source function
+    parent: s32
+    depth: s32
+    capture_statement: s32  // outer lookup cutoff when leaving a function root
+}
+FunctionView :: struct { root: s32; first_statement: s64; statement_count: s32 }
+Candidate :: struct { symbol: s32; guard: s32 }
+NameQuery :: struct {
+    candidates: Vec(Candidate)
+    coverage: s32  // Boolean decision, not a native configuration
+    pending: bool  // relevant declaration/visibility guards still need binding
+}
+Graph :: struct {
+    native: *IR.ProgramSet
+    loaded: *IR.ZirAuthoredLoadGraph
+    modules: Vec(ModuleView)
+    guards: Vec(GuardState)
+    symbols: Vec(Symbol)
+    scopes: Vec(Scope)
+    functions: Vec(FunctionView)
+    statements: Vec(s32)
+    boolean: Decisions.Graph
+    failed: bool
+    detail: string
+}
+
+#scope_file
+compiler :: #system_library "ziran";
+RequireComplete :: (module: *IR.ZirModule) -> s32 #foreign compiler "AuthoredSourceRequireComplete";
+
+Fail :: (graph: *Graph, span: IR.ZirSourceSpan, detail: string) -> bool {
+    if !graph.failed {
+        graph.detail = detail
+        Services.Diagnose(span, "authored.check", detail)
+    }
+    graph.failed = true
+    return false
+}
+
+Earlier :: (edge: s32, before: s32) -> bool { return edge >= 0 && edge < before }
+
+Storage :: (memory: *void, count: s32) -> bool { return count >= 0 && (count == 0 || memory != null) }
+
+ExpressionStorage :: (function: *IR.ZirFunction) -> bool {
+    return function != null && Storage(cast(*void)function.exprs, function.expr_count) &&
+        Storage(cast(*void)function.stmts, function.stmt_count) &&
+        Storage(cast(*void)function.authored_stmts, function.authored_count)
+}
+
+SourceStorage :: (source: *IR.ZirAuthoredSource) -> bool {
+    if source == null || !Storage(cast(*void)source.guards, source.guard_count) ||
+        !Storage(cast(*void)source.arms, source.arm_count) || !Storage(cast(*void)source.imports, source.import_count) ||
+        !Storage(cast(*void)source.visibility, source.visibility_count) ||
+        !Storage(cast(*void)source.visibility_cases, source.visibility_case_count) ||
+        !Storage(cast(*void)source.functions, source.function_count) || !Storage(cast(*void)source.types, source.type_count) ||
+        !Storage(cast(*void)source.parameters, source.parameter_count) || !Storage(cast(*void)source.declarations, source.declaration_count) ||
+        !Storage(cast(*void)source.problems, source.problem_count) || !Storage(cast(*void)source.attributes, source.attribute_count) ||
+        !ExpressionStorage(*source.conditions) || !ExpressionStorage(*source.declaration_expressions) { return false }
+    for index: 0..source.function_count - 1 {
+        function := source.functions[index]
+        if !ExpressionStorage(function.syntax) ||
+            !Storage(cast(*void)function.statements, function.syntax.stmt_count) ||
+            function.statement_cap < function.syntax.stmt_count { return false }
+    }
+    return true
+}
+
+GuardShape :: (graph: *Graph, module: *IR.ZirModule) -> bool {
+    source := module.authored_source
+    if !SourceStorage(source) || source.guard_count < 2 {
+        return Fail(graph, module.span, "source Boolean guard storage is missing")
+    }
+    for index: 0..source.guard_count - 1 {
+        node := source.guards[index]
+        if node.kind == .ALWAYS || node.kind == .NEVER {
+            if (node.kind == .ALWAYS && index != 0) || (node.kind == .NEVER && index != 1) ||
+                node.left != -1 || node.right != -1 || node.expr_root != -1 || node.evaluation_guard != -1 {
+                return Fail(graph, node.span, "source Boolean terminal is malformed")
+            }
+        } else if node.kind == .CONDITION {
+            if !Earlier(node.evaluation_guard, index) || node.expr_root < 0 ||
+                node.expr_root >= source.conditions.expr_count || node.left != -1 || node.right != -1 {
+                return Fail(graph, node.span, "source condition ownership is malformed")
+            }
+        } else if node.kind == .NOT {
+            if !Earlier(node.left, index) || node.right != -1 || node.expr_root != -1 || node.evaluation_guard != -1 {
+                return Fail(graph, node.span, "source guard negation is malformed")
+            }
+        } else if node.kind == .ALL || node.kind == .ANY {
+            if !Earlier(node.left, index) || !Earlier(node.right, index) ||
+                node.expr_root != -1 || node.evaluation_guard != -1 {
+                return Fail(graph, node.span, "source guard combination is malformed")
+            }
+        } else { return Fail(graph, node.span, "unknown source guard kind") }
+    }
+    if source.guards[0].kind != .ALWAYS || source.guards[1].kind != .NEVER {
+        return Fail(graph, module.span, "source Boolean terminal identities are malformed")
+    }
+    return true
+}
+
+// Refresh only composes conditions already bound by the semantic visitor.
+// An unresolved condition stays unresolved; it is never selected, guessed,
+// interned by text, or treated as either Boolean terminal.
+Refresh :: (graph: *Graph, instance: s32) -> bool {
+    view := graph.modules[instance]
+    source := view.module.authored_source
+    for index: 0..view.guard_count - 1 {
+        at := view.first_guard + index
+        if graph.guards[at].decision >= 0 { continue }
+        node := source.guards[index]
+        result: s32 = -1
+        if node.kind == .NOT {
+            left := graph.guards[view.first_guard + node.left].decision
+            if left >= 0 { result = Decisions.Not(*graph.boolean, left) }
+        } else if node.kind == .ALL || node.kind == .ANY {
+            left := graph.guards[view.first_guard + node.left].decision
+            right := graph.guards[view.first_guard + node.right].decision
+            if left >= 0 && right >= 0 {
+                result = ifx node.kind == .ALL then Decisions.All(*graph.boolean, left, right) else Decisions.Any(*graph.boolean, left, right)
+            } else if node.kind == .ALL && (left == 0 || right == 0) {
+                result = 0
+            } else if node.kind == .ANY && (left == 1 || right == 1) {
+                result = 1
+            }
+        }
+        if graph.boolean.failed { return Fail(graph, node.span, graph.boolean.detail) }
+        if result >= 0 { graph.guards[at].decision = result }
+    }
+    return true
+}
+
+#scope_export
+Dispose :: (graph: *Graph) {
+    VecFree(graph.modules)
+    VecFree(graph.guards)
+    VecFree(graph.symbols)
+    VecFree(graph.scopes)
+    VecFree(graph.functions)
+    VecFree(graph.statements)
+    Decisions.Dispose(*graph.boolean)
+    graph.native = null
+    graph.loaded = null
+    graph.failed = false
+    graph.detail = ""
+}
+
+// Construct the guarded checking environment, not a completed type-check.
+// No production CheckAuthoredSource entry point exists until the semantic
+// visitor checks all conditions, declarations, defaults and lexical bodies.
+Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoadGraph) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed || graph.modules.count != 0 || graph.guards.count != 0 || graph.symbols.count != 0 || graph.native != null || graph.loaded != null {
+        return Fail(graph, empty, "source checker storage is already initialized")
+    }
+    if native == null || loaded == null || loaded.instance_count <= 0 ||
+        loaded.instances == null || loaded.import_count < 0 || loaded.import_count > 0 && loaded.imports == null {
+        return Fail(graph, empty, "source loader graph is missing")
+    }
+    graph.native = native
+    graph.loaded = loaded
+    if Decisions.Constant(*graph.boolean, false) < 0 { return Fail(graph, empty, graph.boolean.detail) }
+    for instance: 0..loaded.instance_count - 1 {
+        identity := loaded.instances[instance]
+        set := native
+        if identity.kind == .SOURCE { set = *loaded.sources }
+        else if identity.kind != .NATIVE { return Fail(graph, empty, "unknown source module instance kind") }
+        if identity.program_index < 0 || identity.program_index >= set.count || set.programs == null {
+            return Fail(graph, empty, "source module program identity is missing")
+        }
+        program := set.programs[identity.program_index]
+        if program == null || identity.module_index < 0 || identity.module_index >= program.module_count || program.modules == null {
+            return Fail(graph, empty, "source module identity is missing")
+        }
+        module := *program.modules[identity.module_index]
+        if !GuardShape(graph, module) { return false }
+        if RequireComplete(module) == 0 { return Fail(graph, module.span, "source syntax must be complete before semantic checking") }
+        view := ModuleView.{module, graph.guards.count, module.authored_source.guard_count}
+        if !VecPush(graph.modules, view) { return Fail(graph, module.span, "out of memory recording source module instances") }
+        for index: 0..view.guard_count - 1 {
+            decision: s32 = ifx index == 0 then 1 else ifx index == 1 then 0 else -1
+            if !VecPush(graph.guards, GuardState.{instance, index, decision}) {
+                return Fail(graph, module.span, "out of memory recording checked source guards")
+            }
+        }
+        if !Refresh(graph, instance) { return false }
+    }
+    return BuildSymbols(graph) && BuildScopes(graph)
+}
+
+// Return an unbound condition whose evaluation environment is already bound.
+// The caller resolves its AST in that environment before supplying its
+// canonical predicate/Boolean identity to BindCondition.
+NextCondition :: (graph: *Graph, after: s64 = -1) -> s64 {
+    if graph.failed { return -1 }
+    for at: after + 1..graph.guards.count - 1 {
+        state := graph.guards[at]
+        if state.decision >= 0 { continue }
+        view := graph.modules[state.instance]
+        condition := view.module.authored_source.guards[state.source_index]
+        if condition.kind == .CONDITION && graph.guards[view.first_guard + condition.evaluation_guard].decision >= 0 {
+            return at
+        }
+    }
+    return -1
+}
+
+BindCondition :: (graph: *Graph, condition: s64, decision: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return false }
+    if condition < 0 || condition >= graph.guards.count || decision < 0 || cast(s64)decision >= graph.boolean.decisions.count {
+        return Fail(graph, empty, "checked source condition identity is missing")
+    }
+    state := graph.guards[condition]
+    view := graph.modules[state.instance]
+    node := view.module.authored_source.guards[state.source_index]
+    if node.kind != .CONDITION || state.decision >= 0 ||
+        graph.guards[view.first_guard + node.evaluation_guard].decision < 0 {
+        return Fail(graph, node.span, "source condition was bound outside its guarded environment")
+    }
+    graph.guards[condition].decision = decision
+    return Refresh(graph, state.instance)
+}
+
+Guard :: (graph: *Graph, instance: s32, source_guard: s32) -> s32 {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return -1 }
+    if instance < 0 || cast(s64)instance >= graph.modules.count {
+        unused Fail(graph, empty, "checked source module instance is missing")
+        return -1
+    }
+    view := graph.modules[instance]
+    if source_guard < 0 || source_guard >= view.guard_count {
+        unused Fail(graph, view.module.span, "checked source guard identity is missing")
+        return -1
+    }
+    result := graph.guards[view.first_guard + source_guard].decision
+    if result < 0 { unused Fail(graph, view.module.span, "source condition has not been semantically bound") }
+    return result
+}
+
+// Resolve only the part relevant to a known use guard. -2 means that this
+// lookup must wait for a condition dependency; it is never a Boolean value.
+// Earlier-edge storage makes this iterative even for a long else-if chain.
+MaskGuard :: (graph: *Graph, instance: s32, source_guard: s32, under: s32) -> s32 {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return -1 }
+    if instance < 0 || cast(s64)instance >= graph.modules.count || under < 0 ||
+        cast(s64)under >= graph.boolean.decisions.count {
+        unused Fail(graph, empty, "invalid source guard environment")
+        return -1
+    }
+    view := graph.modules[instance]
+    if source_guard < 0 || source_guard >= view.guard_count {
+        unused Fail(graph, view.module.span, "source guard dependency is missing")
+        return -1
+    }
+    if under == 0 { return 0 }
+    known := graph.guards[view.first_guard + source_guard].decision
+    if known >= 0 { return Decisions.All(*graph.boolean, under, known) }
+    values: Vec(s32)
+    defer VecFree(values)
+    if !VecResize(values, cast(s64)source_guard + 1) {
+        unused Fail(graph, view.module.span, "out of memory resolving source guard dependencies")
+        return -1
+    }
+    source := view.module.authored_source
+    for index: 0..source_guard {
+        value: s32 = -2
+        bound := graph.guards[view.first_guard + index].decision
+        node := source.guards[index]
+        if bound >= 0 { value = Decisions.All(*graph.boolean, under, bound) }
+        else if node.kind == .NOT {
+            child := values[node.left]
+            if child >= 0 { value = Decisions.All(*graph.boolean, under, Decisions.Not(*graph.boolean, child)) }
+        } else if node.kind == .ALL || node.kind == .ANY {
+            left := values[node.left]
+            right := values[node.right]
+            if node.kind == .ALL && (left == 0 || right == 0) { value = 0 }
+            else if node.kind == .ANY && (left == under || right == under) { value = under }
+            else if left >= 0 && right >= 0 {
+                value = ifx node.kind == .ALL then Decisions.All(*graph.boolean, left, right) else Decisions.Any(*graph.boolean, left, right)
+            }
+        }
+        if graph.boolean.failed {
+            unused Fail(graph, node.span, graph.boolean.detail)
+            return -1
+        }
+        values[index] = value
+    }
+    return values[source_guard]
+}
+
+ConditionsComplete :: (graph: *Graph) -> bool {
+    if graph.failed || graph.boolean.failed { return false }
+    for guard: graph.guards[:] { if guard.decision < 0 { return false } }
+    return true
+}
+
+
+#scope_file
+AddSymbol :: (graph: *Graph, symbol: Symbol) -> bool {
+    if graph.symbols.count >= 2147483647 || !VecPush(graph.symbols, symbol) { return Fail(graph, symbol.span, "cannot record guarded declaration identity") }
+    return true
+}
+
+BuildSymbols :: (graph: *Graph) -> bool {
+    for instance: cast(s32)0..cast(s32)graph.modules.count - 1 {
+        source := graph.modules[instance].module.authored_source
+        for index: 0..source.declaration_count - 1 {
+            declaration := source.declarations[index]
+            if declaration.parent != 0 || IR.CText(declaration.name) == "" { continue }
+            if !AddSymbol(graph, Symbol.{kind = .Declaration, instance = instance, index = index,
+                name = IR.CText(declaration.name), guard = declaration.guard, visibility = declaration.visibility,
+                target_instance = -1, scope = -1, statement = -1, span = declaration.span}) { return false }
+        }
+        for index: 0..source.function_count - 1 {
+            function := source.functions[index]
+            name := IR.BufferText(function.syntax.name[:])
+            if name == "" { continue }  // procedure literals have expression identities
+            if !AddSymbol(graph, Symbol.{kind = .Procedure, instance = instance, index = index,
+                name = name, guard = function.guard, visibility = function.visibility,
+                parent_function = function.parent_function, target_instance = -1, scope = -1, statement = -1,
+                span = function.syntax.span}) { return false }
+        }
+        for index: 0..source.import_count - 1 {
+            // The alias is stored inline in this record. Keep its name view
+            // in source-owned storage rather than a temporary record copy.
+            declaration := *source.imports[index]
+            if declaration.declaration_id != index + 1 ||
+                declaration.declaration.kind != .OPEN && declaration.declaration.kind != .MODULE {
+                return Fail(graph, declaration.declaration.span, "source import declaration identity is malformed")
+            }
+            target: s32 = -1
+            for edge: 0..graph.loaded.import_count - 1 {
+                binding := graph.loaded.imports[edge]
+                if binding.owner_instance != instance || binding.declaration_id != declaration.declaration_id { continue }
+                if target >= 0 || binding.guard != declaration.guard ||
+                    binding.target_instance < 0 || cast(s64)binding.target_instance >= graph.modules.count {
+                    return Fail(graph, declaration.declaration.span, "source import binding is ambiguous or malformed")
+                }
+                target = binding.target_instance
+            }
+            if target < 0 { return Fail(graph, declaration.declaration.span, "source import has no module-instance binding") }
+            if !AddSymbol(graph, Symbol.{kind = .Import, instance = instance, index = index,
+                name = IR.BufferText(declaration.declaration.name[:]), guard = declaration.guard,
+                visibility = declaration.visibility, target_instance = target, scope = -1, statement = -1,
+                span = declaration.declaration.span}) { return false }
+        }
+    }
+    for edge: 0..graph.loaded.import_count - 1 {
+        binding := graph.loaded.imports[edge]
+        if binding.owner_instance < 0 || cast(s64)binding.owner_instance >= graph.modules.count {
+            empty: IR.ZirSourceSpan
+            return Fail(graph, empty, "source import owner instance is missing")
+        }
+        source := graph.modules[binding.owner_instance].module.authored_source
+        if binding.declaration_id <= 0 || binding.declaration_id > source.import_count {
+            return Fail(graph, graph.modules[binding.owner_instance].module.span, "source import declaration is missing")
+        }
+    }
+    return true
+}
+
+ScopeAllows :: (graph: *Graph, owner: s32, user: s32, scope: IR.ZirVisibilityKind,
+    declaration: IR.ZirSourceSpan, use: IR.ZirSourceSpan) -> bool {
+    if scope == .EXPORT { return true }
+    if scope == .MODULE { return owner == user }
+    if scope == .FILE {
+        return owner == user && IR.CText(Services.SpanPath(declaration)) == IR.CText(Services.SpanPath(use))
+    }
+    if scope == .PACKAGE {
+        package := IR.BufferText(graph.modules[owner].module.package[:])
+        return package == IR.BufferText(graph.modules[user].module.package[:])
+    }
+    return false
+}
+
+Visible :: (graph: *Graph, symbol: Symbol, user: s32, use: IR.ZirSourceSpan, under: s32) -> s32 {
+    source := graph.modules[symbol.instance].module.authored_source
+    remaining := MaskGuard(graph, symbol.instance, symbol.guard, under)
+    if remaining < 0 { return remaining }
+    // If every scope in this history grants the same visibility, their
+    // conditions cannot affect this query. This also permits a condition to
+    // read its own module's constants through a conditional scope directive.
+    head := symbol.visibility
+    visits: s32 = 0
+    uniform: s32 = -1
+    while head >= 0 {
+        if head >= source.visibility_count || visits >= source.visibility_count {
+            unused Fail(graph, symbol.span, "source visibility history is malformed")
+            return -1
+        }
+        event := source.visibility[head]
+        if event.guard < 0 || event.guard >= source.guard_count ||
+            event.previous >= head || event.previous < -1 || event.previous == -1 && event.guard != 0 ||
+            event.scope != .EXPORT && event.scope != .MODULE && event.scope != .FILE && event.scope != .PACKAGE {
+            unused Fail(graph, event.span, "source visibility event is malformed")
+            return -1
+        }
+        allowed := cast(s32)ScopeAllows(graph, symbol.instance, user, event.scope, symbol.span, use)
+        if uniform == -1 { uniform = allowed }
+        else if uniform != allowed { uniform = -2 }
+        head = event.previous
+        visits += 1
+    }
+    if uniform == 1 { return remaining }
+    if uniform == 0 { return 0 }
+    result: s32 = 0
+    head = symbol.visibility
+    visits = 0
+    while head >= 0 && remaining != 0 {
+        if head >= source.visibility_count || visits >= source.visibility_count {
+            unused Fail(graph, symbol.span, "source visibility history is malformed")
+            return -1
+        }
+        event := source.visibility[head]
+        event_guard := MaskGuard(graph, symbol.instance, event.guard, remaining)
+        if event_guard < 0 { return event_guard }
+        if ScopeAllows(graph, symbol.instance, user, event.scope, symbol.span, use) {
+            result = Decisions.Any(*graph.boolean, result, event_guard)
+        }
+        inverse := Decisions.Not(*graph.boolean, event_guard)
+        remaining = Decisions.All(*graph.boolean, remaining, inverse)
+        head = event.previous
+        visits += 1
+    }
+    if remaining != 0 || graph.boolean.failed {
+        unused Fail(graph, symbol.span, "source visibility does not cover its declaration guard")
+        return -1
+    }
+    return result
+}
+
+AddCandidate :: (graph: *Graph, query: *NameQuery, symbol: s32, guard: s32) -> bool {
+    if guard == 0 { return true }
+    for index: cast(s64)0..query.candidates.count - 1 {
+        if query.candidates[index].symbol == symbol {
+            merged := Decisions.Any(*graph.boolean, query.candidates[index].guard, guard)
+            if merged < 0 { return false }
+            query.candidates[index].guard = merged
+            query.coverage = Decisions.Any(*graph.boolean, query.coverage, guard)
+            return !graph.boolean.failed
+        }
+    }
+    if !VecPush(query.candidates, Candidate.{symbol, guard}) { return false }
+    query.coverage = Decisions.Any(*graph.boolean, query.coverage, guard)
+    return !graph.boolean.failed
+}
+
+ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan, visited: *Vec(s32)) -> bool {
+    inverse := Decisions.Not(*graph.boolean, visited.*[instance])
+    remaining := Decisions.All(*graph.boolean, guard, inverse)
+    if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
+    if remaining == 0 { return true }
+    visited.*[instance] = Decisions.Any(*graph.boolean, visited.*[instance], remaining)
+    direct: s32 = 0
+    // Direct declarations shadow names introduced by open imports, only
+    // under the part of the guard that actually declares the local name.
+    for index: cast(s32)0..cast(s32)graph.symbols.count - 1 {
+        symbol := graph.symbols[index]
+        if symbol.instance != instance || symbol.parent_function != 0 { continue }
+        if symbol.name != name || symbol.name == "" { continue }
+        active := Visible(graph, symbol, user, use, remaining)
+        if active == -2 { query.pending = true; continue }
+        if active < 0 { return false }
+        if !AddCandidate(graph, query, index, active) {
+            return Fail(graph, use, "cannot record guarded name candidates")
+        }
+        direct = Decisions.Any(*graph.boolean, direct, active)
+    }
+    remaining = Decisions.All(*graph.boolean, remaining, Decisions.Not(*graph.boolean, direct))
+    if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
+    for index: cast(s32)0..cast(s32)graph.symbols.count - 1 {
+        symbol := graph.symbols[index]
+        if symbol.instance != instance || symbol.kind != .Import { continue }
+        imported := graph.modules[instance].module.authored_source.imports[symbol.index].declaration
+        if imported.kind != .OPEN && imported.is_using == 0 { continue }
+        active := Visible(graph, symbol, user, use, remaining)
+        if active == -2 { query.pending = true; continue }
+        if active < 0 { return false }
+        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, visited) {
+            return false
+        }
+    }
+    return true
+}
+
+#scope_export
+DisposeQuery :: (query: *NameQuery) { VecFree(query.candidates); query.coverage = 0; query.pending = false }
+
+// Module namespace lookup after condition binding. Lexical lookup and type
+// checking retain these guarded alternatives rather than choosing a native
+// declaration. The semantic visitor must reject any uncovered use guard and
+// resolve overloads before a result can enter checked source metadata.
+ResolveModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if !ConditionsComplete(graph) { return Fail(graph, use, "module lookup requires bound source conditions") }
+    return TryModuleName(graph, query, instance, user, name, guard, use)
+}
+
+// Dependency-aware lookup for the semantic condition visitor. A pending
+// query is discarded and retried after another condition binds; its partial
+// candidates are never a successful name resolution.
+TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if instance < 0 || cast(s64)instance >= graph.modules.count ||
+        user < 0 || cast(s64)user >= graph.modules.count || name == "" ||
+        guard < 0 || cast(s64)guard >= graph.boolean.decisions.count || query.candidates.count != 0 {
+        return Fail(graph, use, "invalid guarded module name query")
+    }
+    query.coverage = 0
+    query.pending = false
+    visited: Vec(s32)
+    defer VecFree(visited)
+    if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording module lookup paths") }
+    return ModuleName(graph, query, instance, user, name, guard, use, *visited)
+}
+
+QueryCovers :: (graph: *Graph, query: *NameQuery, guard: s32) -> bool {
+    return !graph.failed && !query.pending && Decisions.Implies(*graph.boolean, guard, query.coverage)
+}
+
+
+#scope_file
+AddScope :: (graph: *Graph, scope: Scope, span: IR.ZirSourceSpan) -> s32 {
+    if graph.scopes.count >= 2147483647 || !VecPush(graph.scopes, scope) {
+        unused Fail(graph, span, "cannot record source lexical scope")
+        return -1
+    }
+    return cast(s32)graph.scopes.count - 1
+}
+
+// A declaration's structured name list contains identifiers and commas only;
+// this does not read or parse statement diagnostic/source text.
+LocalNames :: (graph: *Graph, instance: s32, function: s32, statement: s32,
+    scope: s32, names: string, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    begin: s64 = 0
+    ordinal: s32 = 0
+    while begin < names.count {
+        end := begin
+        while end < names.count && names[end] != #char "," { end += 1 }
+        first := begin
+        last := end
+        while first < last && (names[first] == #char " " || names[first] == #char "\t") { first += 1 }
+        while last > first && (names[last - 1] == #char " " || names[last - 1] == #char "\t") { last -= 1 }
+        name := names[first:last]
+        if name == "" || !Names.IdentifierText(name, false) { return Fail(graph, span, "source declaration has an invalid binding name") }
+        if name != "_" && !AddSymbol(graph, Symbol.{kind = .Local, instance = instance,
+            index = statement, name = name, guard = guard, visibility = -1,
+            parent_function = function, target_instance = -1, scope = scope,
+            statement = statement, ordinal = ordinal, span = span}) { return false }
+        ordinal += 1
+        begin = end + 1
+    }
+    return ordinal > 0 || Fail(graph, span, "source local declaration has no binding")
+}
+
+LoopBindings :: (graph: *Graph, instance: s32, function: s32, statement: s32, scope: s32) -> bool {
+    source := graph.modules[instance].module.authored_source
+    owner := source.functions[function - 1]
+    syntax := owner.statements[statement]
+    span := owner.syntax.stmts[statement].span
+    if IR.CText(syntax.loop_value) != "" && !AddSymbol(graph, Symbol.{kind = .LoopValue,
+        instance = instance, index = statement, name = IR.CText(syntax.loop_value),
+        guard = syntax.guard, visibility = -1, parent_function = function,
+        target_instance = -1, scope = scope, statement = statement, span = span}) { return false }
+    if IR.CText(syntax.loop_index) != "" && !AddSymbol(graph, Symbol.{kind = .LoopIndex,
+        instance = instance, index = statement, name = IR.CText(syntax.loop_index),
+        guard = syntax.guard, visibility = -1, parent_function = function,
+        target_instance = -1, scope = scope, statement = statement, span = span}) { return false }
+    return true
+}
+
+BuildFunctionScopes :: (graph: *Graph, instance: s32, index: s32) -> bool {
+    source := graph.modules[instance].module.authored_source
+    function := source.functions[index]
+    body := function.syntax
+    parent: s32 = -1
+    cutoff: s32 = -1
+    if function.parent_function > 0 {
+        if function.parent_function > index {
+            return Fail(graph, body.span, "source lexical parent must precede its nested procedure")
+        }
+        outer := graph.functions[graph.modules[instance].first_function + function.parent_function - 1]
+        if function.parent_statement < 0 || function.parent_statement >= outer.statement_count {
+            return Fail(graph, body.span, "source nested procedure declaration position is missing")
+        }
+        parent = graph.statements[outer.first_statement + function.parent_statement]
+        cutoff = function.parent_statement + 1
+    }
+    depth: s32 = 1
+    if function.parent_function > 0 {
+        depth = source.functions[function.parent_function - 1].statements[function.parent_statement].lexical_depth + 1
+    }
+    root := AddScope(graph, Scope.{instance, index + 1, parent, depth, cutoff}, body.span)
+    if root < 0 { return false }
+    view := FunctionView.{root, graph.statements.count, body.stmt_count}
+    if !VecPush(graph.functions, view) { return Fail(graph, body.span, "out of memory recording source function scopes") }
+    scope := root
+    for statement: 0..body.stmt_count - 1 {
+        metadata := function.statements[statement]
+        while graph.scopes[scope].depth > metadata.lexical_depth && scope != root { scope = graph.scopes[scope].parent }
+        if metadata.lexical_depth == graph.scopes[scope].depth + 1 {
+            scope = AddScope(graph, Scope.{instance, index + 1, scope, metadata.lexical_depth, -1}, body.stmts[statement].span)
+            if scope < 0 { return false }
+            if statement > 0 && body.stmts[statement - 1].kind == .FOR &&
+                !LoopBindings(graph, instance, index + 1, statement - 1, scope) { return false }
+        } else if metadata.lexical_depth != graph.scopes[scope].depth {
+            return Fail(graph, body.stmts[statement].span, "source lexical depth is malformed")
+        }
+        if !VecPush(graph.statements, scope) { return Fail(graph, body.stmts[statement].span, "out of memory recording source statement scopes") }
+        if body.stmts[statement].kind == .DECL &&
+            !LocalNames(graph, instance, index + 1, statement, scope,
+                IR.CText(body.stmts[statement].names.name), metadata.guard, body.stmts[statement].span) { return false }
+        if body.stmts[statement].kind == .BLOCK_CLOSE {
+            if scope == root { return Fail(graph, body.stmts[statement].span, "source body closes its enclosing lexical scope") }
+            scope = graph.scopes[scope].parent
+        }
+    }
+    if scope != root { return Fail(graph, body.span, "source lexical scope is unclosed") }
+    parameter := function.parameters
+    visits: s32 = 0
+    while parameter >= 0 {
+        if parameter >= source.parameter_count || visits >= source.parameter_count {
+            return Fail(graph, body.span, "source parameter list is cyclic or malformed")
+        }
+        node := source.parameters[parameter]
+        if IR.CText(node.name) != "" && !AddSymbol(graph, Symbol.{kind = .Parameter,
+            instance = instance, index = parameter, name = IR.CText(node.name), guard = function.guard,
+            visibility = -1, parent_function = index + 1, target_instance = -1,
+            scope = root, statement = -1, span = node.span}) { return false }
+        parameter = node.next
+        visits += 1
+    }
+    return true
+}
+
+BuildScopes :: (graph: *Graph) -> bool {
+    for instance: cast(s32)0..cast(s32)graph.modules.count - 1 {
+        graph.modules[instance].first_function = graph.functions.count
+        source := graph.modules[instance].module.authored_source
+        for index: 0..source.function_count - 1 {
+            if !BuildFunctionScopes(graph, instance, index) { return false }
+        }
+    }
+    for index: cast(s64)0..graph.symbols.count - 1 {
+        symbol := graph.symbols[index]
+        if symbol.kind != .Procedure || symbol.parent_function == 0 { continue }
+        source := graph.modules[symbol.instance].module.authored_source
+        function := source.functions[symbol.index]
+        outer := graph.functions[graph.modules[symbol.instance].first_function + symbol.parent_function - 1]
+        graph.symbols[index].scope = graph.statements[outer.first_statement + function.parent_statement]
+        graph.symbols[index].statement = function.parent_statement
+    }
+    return true
+}
+
+#scope_export
+ResolveLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s32,
+    statement: s32, name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if !ConditionsComplete(graph) { return Fail(graph, use, "lexical lookup requires bound source conditions") }
+    return TryLexicalName(graph, query, instance, function, statement, name, guard, use)
+}
+
+TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s32,
+    statement: s32, name: string, guard: s32, use: IR.ZirSourceSpan, lexical_depth: s32 = -1) -> bool {
+    if graph.failed { return false }
+    if instance < 0 || cast(s64)instance >= graph.modules.count || function <= 0 ||
+        function > graph.modules[instance].module.authored_source.function_count ||
+        query.candidates.count != 0 || name == "" || guard < 0 || cast(s64)guard >= graph.boolean.decisions.count {
+        return Fail(graph, use, "invalid guarded lexical name query")
+    }
+    view := graph.functions[graph.modules[instance].first_function + function - 1]
+    if statement < -1 || statement > view.statement_count ||
+        statement == view.statement_count && lexical_depth < 0 {
+        return Fail(graph, use, "source expression statement position is missing")
+    }
+    query.coverage = 0
+    query.pending = false
+    scope := view.root
+    if statement >= 0 && statement < view.statement_count { scope = graph.statements[view.first_statement + statement] }
+    else if statement == view.statement_count && statement > 0 {
+        scope = graph.statements[view.first_statement + statement - 1]
+        source := graph.modules[instance].module.authored_source
+        if source.functions[function - 1].syntax.stmts[statement - 1].kind == .BLOCK_CLOSE {
+            scope = graph.scopes[scope].parent
+        }
+    }
+    if lexical_depth >= 0 {
+        while scope >= 0 && graph.scopes[scope].depth > lexical_depth { scope = graph.scopes[scope].parent }
+        if scope < 0 || graph.scopes[scope].depth != lexical_depth {
+            return Fail(graph, use, "source condition lexical scope is missing")
+        }
+    }
+    before := statement
+    remaining := guard
+    while scope >= 0 && remaining != 0 {
+        coverage: s32 = 0
+        for index: cast(s32)0..cast(s32)graph.symbols.count - 1 {
+            symbol := graph.symbols[index]
+            if symbol.instance != instance || symbol.scope != scope || symbol.name != name ||
+                symbol.statement >= before && symbol.statement >= 0 { continue }
+            active := MaskGuard(graph, instance, symbol.guard, remaining)
+            if active == -2 { query.pending = true; return true }
+            if active < 0 || !AddCandidate(graph, query, index, active) {
+                return Fail(graph, use, "cannot record guarded lexical candidates")
+            }
+            coverage = Decisions.Any(*graph.boolean, coverage, active)
+        }
+        inverse := Decisions.Not(*graph.boolean, coverage)
+        remaining = Decisions.All(*graph.boolean, remaining, inverse)
+        if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
+        if graph.scopes[scope].capture_statement >= 0 { before = graph.scopes[scope].capture_statement }
+        scope = graph.scopes[scope].parent
+    }
+    if remaining == 0 { return true }
+    visited: Vec(s32)
+    defer VecFree(visited)
+    if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
+    return ModuleName(graph, query, instance, instance, name, remaining, use, *visited)
+}

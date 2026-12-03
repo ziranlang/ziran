@@ -23,6 +23,7 @@ CompileParseContext :: struct {
     future_types: *ZirTypes
     future_functions: *ZirFunctions
     future_globals: *ZirGlobals
+    capture_authored_conditions: s32  // main source pass only, never discovery
 }
 
 ParserArray128_u8 :: struct {
@@ -74,6 +75,7 @@ ZirCondFrame :: struct {
     selected: s32
     active: s32
     parent_active: s32
+    authored_arm: s32
 }
 
 ParserArray8_ZirCondFrame :: struct {
@@ -135,6 +137,7 @@ LoadFrame :: struct {
     scope_public: s32
     scope_file: s32
     scope_package: s32
+    authored_visibility: s32
     in_block_comment: s32
     conditional_depth: s32
     inserting: s32

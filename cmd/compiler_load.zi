@@ -3033,31 +3033,25 @@ frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram, checked: bool 
         CompilerFree(cast(*void)body)
         return
     }
+    hash: CacheHash
+    Sha256Begin(cast(*void)*hash)
     written: s32 = 0
-    if checked {
-        if fwrite(cast(*void)*request_bytes, size_of(s32), 1, file) == 1 &&
-            (request_bytes == 0 || fwrite(cast(*void)requests, 1, cast(usize)request_bytes, file) == cast(usize)request_bytes) {
-            written = Serial.ProgramWriteCheckedQuiet(program, file)
+    if !checked || (fwrite(cast(*void)*request_bytes, size_of(s32), 1, file) == 1 &&
+        (request_bytes == 0 || fwrite(cast(*void)requests, 1, cast(usize)request_bytes, file) == cast(usize)request_bytes)) {
+        if checked {
+            Sha256Add(cast(*void)*hash, cast(*u8)*request_bytes, size_of(s32))
+            if request_bytes > 0 { Sha256Add(cast(*void)*hash, requests, cast(usize)request_bytes) }
         }
-    } else {
-        written = Serial.ProgramWriteQuiet(program, file)
+        written = Serial.ProgramWriteCacheQuiet(program, file, checked, cast(*void)*hash)
     }
     closed: s32 = CompilerFclose(file)
-    if (written == 0) || (closed != 0) {
+    if written == 0 || closed != 0 {
         unused remove(cast(*u8)(*(((tmp).items))))
         CompilerFree(cast(*void)body)
         return
     }
-    hash: CacheHash
     digest: CacheDigest
-    Sha256Begin(cast(*void)*hash)
-    hashed: s32 = cache_hash_file(*hash, cast(*u8)(*(((tmp).items))))
     Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
-    if hashed == 0 {
-        unused remove(cast(*u8)(*(((tmp).items))))
-        CompilerFree(cast(*void)body)
-        return
-    }
     entry: *CachePending
     for i: 0..frontend_cache_pending_count-1 {
         existing: *CachePending = cast(*CachePending)(cast(usize)frontend_cache_pending + cast(usize)(i) * size_of(CachePending))

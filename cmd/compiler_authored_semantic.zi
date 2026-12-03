@@ -51,6 +51,7 @@ Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
+// Body indexes name graph.procedures; other kinds use their source-pool identity.
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
 ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Integral; Layout }
 Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }
@@ -157,6 +158,9 @@ RequireUnique :: (graph: *Graph, result: *Result, span: IR.ZirSourceSpan) -> boo
 }
 
 Oblige :: (graph: *Graph, kind: ObligationKind, site: Site, index: s32, span: IR.ZirSourceSpan) -> bool {
+    if kind == .Body && (index < 0 || cast(s64)index >= graph.procedures.count) {
+        return Fail(graph, span, "source body obligation has no procedure identity")
+    }
     for known: graph.obligations[:] {
         if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
             known.site.owner == site.owner && known.site.guard == site.guard && known.index == index { return true }

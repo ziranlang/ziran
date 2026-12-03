@@ -10,6 +10,7 @@ Messages :: #import "compiler_context_types"
 
 #scope_file
 ZIR_FORMAT_VERSION :: 82
+ZIR_CHECKED_FORMAT_VERSION :: 1
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -108,6 +109,7 @@ Reader :: struct {
     last_owner: s32
     last_bias: s64
     cursor: Expr.ExprStatementCursor
+    checked_payload: bool
 }
 
 SavedModuleShape :: struct {
@@ -147,6 +149,7 @@ Writer :: struct {
     last_owner: s32
     last_bias: s64
     cursor: Expr.ExprStatementCursor
+    checked_payload: bool
 }
 
 ParserArray128_u8 :: struct {
@@ -390,6 +393,17 @@ describe_expression_fields :: (input: *void, output: *Field) -> usize {
     return 17
 }
 
+
+// These checker-derived flags are needed by native emission without rechecking.
+#scope_file
+describe_checked_expression_fields :: (input: *void, output: *Field) -> usize {
+    count := describe_expression_fields(input, output)
+    record := cast(*IR.ZirExpr)input
+    output[count] = serial_field(input, cast(*void)*record.is_global_value, size_of(type_of(record.is_global_value)), .Integer)
+    output[count + 1] = serial_field(input, cast(*void)*record.is_move, size_of(type_of(record.is_move)), .Integer)
+    output[count + 2] = serial_field(input, cast(*void)*record.text_owned, size_of(type_of(record.text_owned)), .Integer)
+    return count + 3
+}
 
 #scope_file
 describe_function_fields :: (input: *void, output: *Field) -> usize {
@@ -1675,7 +1689,9 @@ write_function :: (out: *Writer, function: *IR.ZirFunction) -> s32 {
     (out).owners = owners
     (out).last_owner = 0
     (out).last_bias = cast(s64)(0)
-    ok: s32 = write_records((out), cast(*void)(((function)).exprs), ((function)).expr_count, cast(usize)size_of(IR.ZirExpr), describe_expression_fields)
+    describe: DescribeFields = describe_expression_fields
+    if out.checked_payload { describe = describe_checked_expression_fields }
+    ok := write_records(out, cast(*void)function.exprs, function.expr_count, size_of(IR.ZirExpr), describe)
     (out).function = null
     (out).owners = null
     CompilerFree(cast(*void)(owners))
@@ -1701,8 +1717,10 @@ read_function :: (reader: *Reader, function: *IR.ZirFunction) -> s32 {
     (reader).function = function
     (reader).last_owner = 0
     (reader).last_bias = cast(s64)(0)
+    describe: DescribeFields = describe_expression_fields
+    if reader.checked_payload { describe = describe_checked_expression_fields }
     while check_loop_28 := true {
-        ((function)).exprs = cast(*IR.ZirExpr)(read_records((reader), *(((function)).expr_count), cast(usize)size_of(IR.ZirExpr), describe_expression_fields))
+        function.exprs = cast(*IR.ZirExpr)read_records(reader, *function.expr_count, size_of(IR.ZirExpr), describe)
         if (((reader)).problem != cast(*u8)((null))) {
             return 0
         }
@@ -2068,7 +2086,7 @@ report_save_site :: (site: *SaveSite) {
     }
 }
 
-validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
+validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: bool) -> s32 {
     {
         m: s32 = 0
         while check_loop_45 := (m < (program).module_count) {
@@ -2224,6 +2242,8 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite) -> s32 {
                             if ((((((((((((((((((cast(s32)((expression).kind) <= cast(s32)(0)) || ((expression.kind > .TYPE_INFO) || expression.kind == .OWNED_LAMBDA || expression.kind == .JSX_CHILDREN)) || ((cast(s32)((expression).kind) == cast(s32)(17)) && ((((((((strcmp((expression).text, ParserCString("#compile_time")) != 0) || (strcmp((expression).type, ParserCString("bool")) != 0)) || (((expression).name)[0] != 0)) || (((expression).op)[0] != 0)) || ((expression).left != (-1))) || ((expression).right != (-1))) || ((expression).third != (-1))) || ((expression).first_child != (-1))))) || (((expression).is_this != 0) && ((expression).is_this != 1))) || (((expression).checked != 0) && ((expression).checked != 1))) || ((((expression).is_this != 0) && (cast(s32)((expression).kind) != cast(s32)(1))) && (cast(s32)((expression).kind) != cast(s32)(5)))) || !(reference_valid((expression).left, (function).expr_count) != 0)) || !(reference_valid((expression).right, (function).expr_count) != 0)) || !(reference_valid((expression).first_child, (function).expr_count) != 0)) || !(reference_valid((expression).next_sibling, (function).expr_count) != 0)) || !(reference_valid((expression).third, (function).expr_count) != 0)) || ((expression).left >= e)) || ((expression).right >= e)) || ((expression).first_child >= e)) || ((expression).third >= e)) || ((expression).argument_index < (-1))) || ((expression).argument_index >= 64)) || (((expression).next_sibling >= 0) && ((expression).next_sibling <= e))) {
                                 return 0
                             }
+                            if checked_payload && (cast(u32)expression.is_global_value > 1 ||
+                                cast(u32)expression.is_move > 1 || cast(u32)expression.text_owned > 1) { return 0 }
                             if expression.kind == .TYPE_INFO && !saved_type_info_valid(function, expression) { return 0 }
                             if expression.kind == .OWNED_CLOSURE || expression.kind == .SCOPED_CLOSURE {
                                 scoped := expression.kind == .SCOPED_CLOSURE
@@ -2280,12 +2300,13 @@ write_program :: (program: *IR.ZirProgram, out: *Writer, validate: s32, report: 
     if program == cast(*IR.ZirProgram)((null)) || out == cast(*Writer)((null)) {
         return report_write_problem(program, out, report)
     }
+    if out.checked_payload { magic.items[3] = #char "C" }
     site: SaveSite
-    if validate != 0 && !(validate_program(program, *site) != 0) {
+    if validate != 0 && !(validate_program(program, *site, out.checked_payload) != 0) {
         if report != 0 { report_save_site(*site) }
         return 0
     }
-    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0)) || !(write_version(out, cast(u32)ZIR_FORMAT_VERSION) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
+    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0)) || !(write_version(out, cast(u32)(ifx out.checked_payload then ZIR_CHECKED_FORMAT_VERSION else ZIR_FORMAT_VERSION)) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
         return report_write_problem(program, out, report)
     }
     {
@@ -2303,8 +2324,21 @@ write_program :: (program: *IR.ZirProgram, out: *Writer, validate: s32, report: 
 
 #scope_export
 ProgramWrite :: (program: *IR.ZirProgram, out: *void) -> s32 {
+    return ProgramWrite_with(program, out, false)
+}
+
+// Private checked payload. Public .zir and parser-cache records keep their schema.
+#scope_export
+#program_export "ProgramWriteChecked"
+ProgramWriteChecked :: (program: *IR.ZirProgram, out: *void) -> s32 {
+    return ProgramWrite_with(program, out, true)
+}
+
+#scope_file
+ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool) -> s32 {
     started: u64 = ProfileStart()
     writer: Writer = .{out, cast(*u8)(CompilerMalloc(cast(usize)(65536)))}
+    writer.checked_payload = checked_payload
     result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), 1, 1) != 0))
     writer_free_strings(*(writer))
     CompilerFree(cast(*void)((writer).block))
@@ -2335,7 +2369,7 @@ ZirFormatVersion :: () -> s32 {
 
 
 #scope_file
-ProgramRead_in_context :: (in: *void, path: *u8, validate: s32) -> *IR.ZirProgram {
+ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool) -> *IR.ZirProgram {
     magic: ParserArray4_u8
     mismatch: ParserArray2560_u8
     version: u32
@@ -2348,20 +2382,25 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32) -> *IR.ZirProgra
         if ((in == (null)) || (path == cast(*u8)((null)))) {
             return null
         }
+        reader.checked_payload = checked_payload
         (reader).context_local = CompilerContextCurrent()
         (reader).block = cast(*u8)(CompilerMalloc(cast(usize)(65536)))
         if ((reader).block == cast(*u8)((null))) {
             (reader).problem = ParserCString("out of memory reading IR")
             break goto_failed
         }
-        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ParserCString("ZIR\000")), cast(usize)size_of(ParserArray4_u8)) != 0)) {
+        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ifx checked_payload then ParserCString("ZIRC") else ParserCString("ZIR\000")), cast(usize)size_of(ParserArray4_u8)) != 0)) {
             (reader).problem = ParserCString("invalid ZIR signature")
             break goto_failed
         }
         if !(read_version(*(reader), *(version)) != 0) {
             break goto_failed
         }
-        if version != cast(u32)ZIR_FORMAT_VERSION {
+        if checked_payload && version != ZIR_CHECKED_FORMAT_VERSION {
+            reader.problem = ParserCString("unsupported private checked IR version")
+            break goto_failed
+        }
+        if !checked_payload && version != cast(u32)ZIR_FORMAT_VERSION {
             reader_path: ParserArray1024_u8
             if !(ExecutablePath(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8)) != 0) {
                 copy_text(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("this tool"))
@@ -2404,7 +2443,7 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32) -> *IR.ZirProgra
             break goto_failed
         }
         site: SaveSite
-        if ((validate != 0) && !(validate_program(program, *site) != 0)) {
+        if ((validate != 0) && !(validate_program(program, *site, checked_payload) != 0)) {
             report_save_site(*site)
             (reader).problem = ParserCString("invalid checked IR structure")
             break goto_failed
@@ -2727,7 +2766,13 @@ CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, input_paths: *
 
 #scope_export
 ProgramRead :: (in: *void, path: *u8) -> *IR.ZirProgram {
-    return ProgramRead_with(in, path, 1)
+    return ProgramRead_with(in, path, 1, false)
+}
+
+#scope_export
+#program_export "ProgramReadChecked"
+ProgramReadChecked :: (in: *void, path: *u8) -> *IR.ZirProgram {
+    return ProgramRead_with(in, path, 1, true)
 }
 
 
@@ -2736,12 +2781,12 @@ ProgramRead :: (in: *void, path: *u8) -> *IR.ZirProgram {
 // and the checker rebuilds. The entry's digest is verified by the reader.
 #scope_export
 ProgramReadUnvalidated :: (in: *void, path: *u8) -> *IR.ZirProgram {
-    return ProgramRead_with(in, path, 0)
+    return ProgramRead_with(in, path, 0, false)
 }
 
 
 #scope_file
-ProgramRead_with :: (in: *void, path: *u8, validate: s32) -> *IR.ZirProgram {
+ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool) -> *IR.ZirProgram {
     memory: *void = CompilerMemoryPause()
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
@@ -2751,7 +2796,7 @@ ProgramRead_with :: (in: *void, path: *u8, validate: s32) -> *IR.ZirProgram {
         return null
     }
     CompilerContextSelect(owner)
-    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate)
+    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate, checked_payload)
     if ((program != null) && !((program).context_retained != 0)) {
         CompilerContextRetain(owner)
         (program).context_retained = 1

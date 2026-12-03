@@ -95,6 +95,16 @@
   Referenced-body reports also check concrete scalar C foreign declarations
   against their captured library, signature and source visibility; host bindings,
   layout and ownership effects remain separate pending work.
+  Source procedure types retain their `#reads` and `#c_call` qualifiers in
+  signatures, callback assignments and casts, including conditional foreign
+  backends. Ordinary functions can acquire a callback type with the ABI,
+  capture and effect checks still pending. Boolean casts accept numeric source
+  values; native Boolean-to-float casts produce zero or one, and float-to-Boolean
+  casts compare against zero, preserving signed-zero and NaN behavior.
+  Private checked-module snapshots retain derived global bindings, moves and
+  owned text results for C and Go emission after restoring the module graph.
+  Public `.zir` interchange and parser-cache records keep their existing format;
+  checked-module cache reuse remains open work.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

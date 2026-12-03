@@ -88,6 +88,12 @@ Builds recheck saved modules. Use the same toolchain to write and consume a
 module; ZIR is a compiler interchange format. Linked [ZX](ZX.md) executables
 are the portable distribution format.
 
+Private compiler snapshots use the separate `ZIRC` version 1 schema. They retain
+the checked expression flags for moves, global bindings and owned text results.
+Restoring a checked graph also requires its current import links, checking
+options and graph-wide native symbol names before emission. Public `.zir`
+inputs continue through the ordinary reader and semantic checker.
+
 Process pointers, context identities and scratch storage are never serialized.
 Source spans remain available for diagnostics. See [compiler embedding](COMPILER_API.md)
 for context ownership and [current support](IMPLEMENTATION_STATUS.md) for target limits.

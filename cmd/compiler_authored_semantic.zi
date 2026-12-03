@@ -1,5 +1,6 @@
 IR :: #import "compiler_ir"
 Environment :: #import "compiler_authored_check"
+ProcedureContracts :: #import "compiler_authored_procedure_contract"
 Types :: #import "compiler_authored_type"
 Terms :: #import "compiler_authored_value"
 Decisions :: #import "compiler_authored_guard"
@@ -349,3 +350,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "compiler_authored_default.zi";
 
 #load "compiler_authored_required.zi";
+
+#load "compiler_authored_procedure_value.zi";

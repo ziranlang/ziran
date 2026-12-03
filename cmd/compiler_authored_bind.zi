@@ -153,7 +153,7 @@ ParameterProducts :: (graph: *Graph, site: Site, first: s32, products: *Products
 }
 
 ProcedureType :: (graph: *Graph, result: *Result, site: Site, parameters: s32, result_root: s32,
-    span: IR.ZirSourceSpan) -> bool {
+    span: IR.ZirSourceSpan, procedure_flags: s32 = 0) -> bool {
     products: Products
     defer DisposeProducts(*products)
     if !VecPush(products.items, Product.{guard = site.guard}) { return Fail(graph, span, "cannot begin source signature binding") }
@@ -172,7 +172,7 @@ ProcedureType :: (graph: *Graph, result: *Result, site: Site, parameters: s32, r
             for parameter: products.children[parameters.first:parameters.first + cast(s64)parameters.count] { if !VecPush(children, parameter) { VecFree(children); return Fail(graph, span, "cannot record source signature") } }
             tuple := ResultTuple(graph, value.target)
             if tuple < 0 || !VecPush(children, tuple) { VecFree(children); return Fail(graph, span, "cannot record source results") }
-            type := Types.Add(*graph.types, .Procedure, children[:], value = cast(s32)parameters.count)
+            type := Types.Add(*graph.types, .Procedure, children[:], value = cast(s32)parameters.count, procedure_flags = procedure_flags)
             VecFree(children)
             if !PutType(graph, result, guard, type, span) { return false }
         }
@@ -273,7 +273,12 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
         }
         return Healthy(graph, node.span)
     }
-    if node.kind == .PROCEDURE { return ProcedureType(graph, result, site, node.parameters, node.result, node.span) }
+    if node.kind == .PROCEDURE {
+        contract: ProcedureContracts.Report
+        if !ProcedureContracts.ReadType(source, index, *contract) { return Fail(graph, contract.span, contract.detail) }
+        if !contract.supported { result.pending = true; return true }
+        return ProcedureType(graph, result, site, node.parameters, node.result, node.span, ProcedureContracts.Flags(contract.properties))
+    }
     if node.kind == .TYPE_OF {
         value: Result
         defer DisposeResult(*value)
@@ -308,7 +313,24 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
     required: bool
     if !ProcedureRequiresResult(graph, instance, function, *required) { return false }
     if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.syntax.span) { return false }
-    if !ProcedureType(graph, result, site, node.parameters, node.result_type, node.syntax.span) { return false }
+    contract: ProcedureContracts.Report
+    if !ProcedureContracts.ReadFunction(source, function, *contract) { return Fail(graph, contract.span, contract.detail) }
+    flags := ProcedureContracts.Flags(contract.properties)
+    if IR.CText(node.foreign_library) == "" {
+        if !ProcedureType(graph, result, site, node.parameters, node.result_type, node.syntax.span, flags) { return false }
+    } else {
+        backend: ProcedureContracts.Backend
+        if !ProcedureContracts.ForeignBackend(graph.environment, instance, function, guard, *backend) { return Fail(graph, backend.span, backend.detail) }
+        if backend.pending { result.pending = true; return true }
+        if backend.c_guard != 0 {
+            next := site; next.guard = backend.c_guard
+            if !ProcedureType(graph, result, next, node.parameters, node.result_type, node.syntax.span, flags | ProcedureContracts.C_CALL) { return false }
+        }
+        if backend.other_guard != 0 {
+            next := site; next.guard = backend.other_guard
+            if !ProcedureType(graph, result, next, node.parameters, node.result_type, node.syntax.span, flags) { return false }
+        }
+    }
     if required && !result.pending {
         for value: result.values[:] {
             shape := graph.types.nodes[value.target]

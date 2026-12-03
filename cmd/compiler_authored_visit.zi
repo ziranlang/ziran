@@ -32,7 +32,7 @@ GenericShape :: (graph: *Graph, wanted: s32, found: s32) -> bool {
     if !Types.Valid(*graph.types, wanted) || !Types.Valid(*graph.types, found) { return false }
     a := graph.types.nodes[wanted]; b := graph.types.nodes[found]
     if a.kind != b.kind || a.instance != b.instance || a.function != b.function ||
-        a.identity != b.identity || a.value != b.value || a.count != b.count { return false }
+        a.identity != b.identity || a.value != b.value || a.count != b.count || a.procedure_flags != b.procedure_flags { return false }
     for index: 0..a.count - 1 {
         if !GenericShape(graph, Types.Child(*graph.types, wanted, index), Types.Child(*graph.types, found, index)) { return false }
     }
@@ -104,6 +104,9 @@ ContextualIntegerExpression :: (graph: *Graph, site: Site, index: s32, type: s32
 Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
     span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
     output.* = value
+    if value.category == .Procedure && Types.Valid(*graph.types, type) && graph.types.nodes[type].kind == .Procedure {
+        return CoerceProcedureSlot(graph, output, site, value, type, span, expression)
+    }
     if value.type == type { return true }
     signature: s32; scoped: bool
     if !CallableSignature(graph, type, *signature, *scoped, span) { return false }

@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_compiler_zir_serial_ParserArray8192_u8
 #define ZIRAN_TYPE_FORWARD_compiler_zir_serial_ParserArray8192_u8
@@ -139,6 +140,9 @@ extern "C" {
 #define ZIR_FORMAT_VERSION 82
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
+#define ZIR_CHECKED_FORMAT_VERSION 1
+#endif
+#ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -208,6 +212,7 @@ struct Reader {
     int32_t last_owner;
     int64_t last_bias;
     ExprStatementCursor cursor;
+    bool checked_payload;
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -253,6 +258,7 @@ struct Writer {
     int32_t last_owner;
     int64_t last_bias;
     ExprStatementCursor cursor;
+    bool checked_payload;
 };
 #endif
 #ifdef ZIRAN_COMPILER_ZIR_SERIAL_H_PRIVATE
@@ -320,12 +326,14 @@ struct SaveSite {
 };
 #endif
 int32_t compiler_zir_serial_ProgramWrite(ZirProgram* program, void* out);
+int32_t ProgramWriteChecked(ZirProgram* program, void* out);
 int32_t compiler_zir_serial_ProgramWriteQuiet(ZirProgram* program, void* out);
 int32_t compiler_zir_serial_ZirFormatVersion(void);
 int32_t compiler_zir_serial_PathIsIR(uint8_t* path);
 ZirProgram* compiler_zir_serial_ProgramLoad(uint8_t* path, uint8_t* root);
 int32_t compiler_zir_serial_CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths);
 ZirProgram* compiler_zir_serial_ProgramRead(void* in, uint8_t* path);
+ZirProgram* ProgramReadChecked(void* in, uint8_t* path);
 ZirProgram* compiler_zir_serial_ProgramReadUnvalidated(void* in, uint8_t* path);
 
 /* Small procedures other modules inline; compiler_zir_serial.c defines them. */

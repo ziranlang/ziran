@@ -61,6 +61,8 @@
   locals, rejecting recursive value layouts while retaining layout obligations.
   Referenced procedures validate every parameter default in its declaration
   scope, including defaults bypassed by explicit arguments.
+  Referenced value-returning bodies reject fallthrough, and complete enum
+  matches check every guarded member before removing an unmatched path.
 - Native scalar intrinsic lookup respects ordinary import visibility, and `sqrt`
   gives real literals its float64 argument context.
 - Native overload selection preserves the selected module when an open import

@@ -192,6 +192,9 @@ BindVariableAt :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
             type := value.type
             if type == Types.Scalar(*graph.types, .IntegerLiteral) { type = Types.Scalar(*graph.types, .S64) }
             else if type == Types.Scalar(*graph.types, .RealLiteral) { type = Types.Scalar(*graph.types, .Float64) }
+            stored := site; stored.guard = value.guard
+            if !CheckStoredShape(graph, result, stored, type, span) { return false }
+            if result.pending { return true }
             converted: Bound
             if !Coerce(graph, *converted, site, value, type, span, value_root) ||
                 !Value(graph, result, value.guard, type, -1, span, writable, symbol) { return false }
@@ -201,6 +204,9 @@ BindVariableAt :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
     if !BindType(graph, *declared, site, type_root) { return false }
     if declared.pending { result.pending = true; return true }
     for type: declared.values[:] {
+        storage_site := site; storage_site.guard = type.guard
+        if !CheckStoredShape(graph, result, storage_site, type.target, span) { return false }
+        if result.pending { return true }
         if value_root >= 0 {
             values: Result
             defer DisposeResult(*values)
@@ -258,6 +264,11 @@ BindLocalDeclaration :: (graph: *Graph, result: *Result, site: Site,
         // Discard-only declarations still check the entire initializer and
         // result count. Mutable locals never inherit a constant tuple term.
         type := ifx ordinal < 0 then value.type else Types.Child(*graph.types, value.type, ordinal)
+        if ordinal >= 0 {
+            stored := site; stored.guard = value.guard
+            if !CheckStoredShape(graph, result, stored, type, statement.span) { return false }
+            if result.pending { return true }
+        }
         if !Value(graph, result, value.guard, type, -1, statement.span, symbol >= 0, symbol) { return false }
     }
     return RequireCoverage(graph, result, site.guard, statement.span)

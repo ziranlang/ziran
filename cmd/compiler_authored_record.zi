@@ -7,6 +7,19 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     if signature >= 0 { return Fail(graph, span, "source callable storage is private; use a procedure literal") }
     shape := graph.types.nodes[type]
     if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation { return true }
+    if shape.kind == .Application { shape = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
+    if shape.kind != .Nominal { return Fail(graph, span, "source compound type requires a record") }
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    if declaration.kind != .RECORD && declaration.kind != .UNION { return Fail(graph, span, "source compound type requires a record") }
+    if !CheckStoredShape(graph, result, site, type, span) { return false }
+    if result.pending { return true }
+    return declaration.kind != .UNION || Oblige(graph, .Constraint, site, expression, span)
+}
+
+CheckRecordFields :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation { return true }
     record_type: s32 = 0
     if shape.kind == .Application {
         record_type = type + 1
@@ -20,9 +33,6 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     owner := Site.{instance = shape.instance, function = 0, owner = 0, statement = -1,
         depth = -1, declaration = shape.identity + 1, guard = site.guard, record_type = record_type}
     if record.attributes >= 0 && !Oblige(graph, .Attribute, owner, record.attributes, record.span) { return false }
-    // Union active-member semantics remain explicit work rather than being
-    // discharged by the record's field/default checks.
-    if record.kind == .UNION && !Oblige(graph, .Constraint, site, expression, span) { return false }
     member := record.first_member
     visits: s32 = 0
     seen: Vec(s32)
@@ -52,6 +62,11 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
                 if declared.pending { result.pending = true; return true }
                 if !RequireUnique(graph, *declared, field.span) || !RequireCoverage(graph, *declared, guard, field.span) { return false }
                 if field.value_root >= 0 { return Fail(graph, field.span, "source record field defaults are not supported") }
+                for value: declared.values[:] {
+                    stored := field_site; stored.guard = value.guard
+                    if !CheckStoredShape(graph, result, stored, value.target, field.span) { return false }
+                    if result.pending { return true }
+                }
             }
         }
         member = field.next_member; visits += 1

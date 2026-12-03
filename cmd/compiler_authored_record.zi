@@ -12,6 +12,7 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     source := Source(graph, shape.instance)
     record := source.declarations[shape.identity]
     if record.kind != .RECORD && record.kind != .UNION { return Fail(graph, span, "source compound type requires a record") }
+    if record.parameters >= 0 && record_type == 0 { return Fail(graph, span, "source record initializer requires explicit type arguments") }
     owner := Site.{instance = shape.instance, function = 0, owner = 0, statement = -1,
         depth = -1, declaration = shape.identity + 1, guard = site.guard, record_type = record_type}
     if record.attributes >= 0 && !Oblige(graph, .Attribute, owner, record.attributes, record.span) { return false }
@@ -52,4 +53,66 @@ CheckRecordShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
         member = field.next_member; visits += 1
     }
     return Healthy(graph, span)
+}
+
+// Resolve one initializer against every guarded layout, counting only fields
+// present on each path. The ordinal distribution never selects a native layout.
+RecordInitializerTypes :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    name: string, ordinal: s32, span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    record_type: s32 = 0
+    if shape.kind == .Application {
+        record_type = type + 1
+        shape = graph.types.nodes[Types.Child(*graph.types, type, 0)]
+    }
+    if shape.kind != .Nominal { return Fail(graph, span, "source initializer requires a record") }
+    source := Source(graph, shape.instance)
+    record := source.declarations[shape.identity]
+    if record.kind != .RECORD && record.kind != .UNION { return Fail(graph, span, "source initializer requires a record") }
+    counts: Vec(s32)
+    defer VecFree(counts)
+    if name == "" {
+        if ordinal < 0 || !VecResize(counts, cast(s64)ordinal + 1) { return Fail(graph, span, "cannot record guarded source field ordinals") }
+        counts[0] = site.guard
+    }
+    member := record.first_member
+    visits: s32 = 0
+    while member >= 0 {
+        if member >= source.declaration_count || visits >= source.declaration_count { return Fail(graph, span, "cyclic source record member list") }
+        field := source.declarations[member]
+        if field.kind == .FIELD {
+            guard := Environment.MaskGuard(graph.environment, shape.instance, field.guard, site.guard)
+            if guard == -2 { result.pending = true; return true }
+            if guard < 0 { return false }
+            selected: s32 = 0
+            if name != "" {
+                if name == IR.CText(field.name) { selected = guard }
+            } else {
+                selected = Decisions.All(*graph.environment.boolean, counts[ordinal], guard)
+                absent := Decisions.Not(*graph.environment.boolean, guard)
+                position := ordinal
+                while position >= 0 {
+                    same := Decisions.All(*graph.environment.boolean, counts[position], absent)
+                    advanced: s32 = 0
+                    if position > 0 { advanced = Decisions.All(*graph.environment.boolean, counts[position - 1], guard) }
+                    counts[position] = Decisions.Any(*graph.environment.boolean, same, advanced)
+                    position -= 1
+                }
+            }
+            if selected != 0 {
+                owner := Site.{instance = shape.instance, owner = 0, statement = -1,
+                    depth = -1, declaration = shape.identity + 1, guard = selected, record_type = record_type}
+                declared: Result
+                defer DisposeResult(*declared)
+                if !BindType(graph, *declared, owner, field.type_root) { return false }
+                if declared.pending { result.pending = true; return true }
+                if !RequireUnique(graph, *declared, span) || !RequireCoverage(graph, *declared, selected, span) { return false }
+                for value: declared.values[:] {
+                    if !PutType(graph, result, value.guard, value.target, span) { return false }
+                }
+            }
+        }
+        member = field.next_member; visits += 1
+    }
+    return RequireUnique(graph, result, span) && RequireCoverage(graph, result, site.guard, span)
 }

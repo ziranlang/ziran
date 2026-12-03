@@ -397,7 +397,7 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
                     if value.category == .Module || value.category == .Type {
                         DisposeResult(*defaults); return Fail(graph, node.span, "source parameter default requires a value")
                     }
-                    if !Coerce(graph, *converted, default_site, value, parameter_type, node.span, index) { DisposeResult(*defaults); return false }
+                    if !Coerce(graph, *converted, default_site, value, parameter_type, node.span, source.parameters[at].default_root) { DisposeResult(*defaults); return false }
                 }
                 DisposeResult(*defaults)
             }
@@ -428,60 +428,51 @@ CompoundExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirE
         collection := shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable
         if !collection && shape.kind != .Nominal { return Fail(graph, node.span, "source compound type must be a record or collection") }
         next := site; next.guard = type.guard
+        if !collection && !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
+        if result.pending { return true }
         child := node.first_child
         visits: s32 = 0
+        mode: s32 = -1
         used: Vec(s32)
         defer VecFree(used)
         while child >= 0 {
             if child >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source compound field list") }
             field := syntax.exprs[child]
             if field.kind != .FIELD_INIT { return Fail(graph, field.span, "source compound member is not an initializer") }
-            member_type: s32 = -1
+            name := IR.CText(field.name)
+            members: Result
+            defer DisposeResult(*members)
             if collection {
-                if IR.CText(field.name) != "" { return Fail(graph, field.span, "source array initializer cannot name a field") }
-                member_type = Types.Child(*graph.types, type.target, 0)
+                if name != "" { return Fail(graph, field.span, "source array initializer cannot name a field") }
+                if !PutType(graph, *members, type.guard, Types.Child(*graph.types, type.target, 0), field.span) { return false }
             } else {
-                source := Source(graph, shape.instance)
-                record := source.declarations[shape.identity]
-                member := record.first_member
-                ordinal: s32 = 0
-                name := IR.CText(field.name)
-                while member >= 0 {
-                    if member >= source.declaration_count || ordinal >= source.declaration_count { return Fail(graph, field.span, "cyclic source record member list") }
-                    candidate := source.declarations[member]
-                    if candidate.kind == .FIELD && (name != "" && name == IR.CText(candidate.name) || name == "" && ordinal == visits) { break }
-                    member = candidate.next_member; ordinal += 1
+                named := cast(s32)(name != "")
+                if mode >= 0 && mode != named { return Fail(graph, field.span, "cannot mix named and positional source record initializers") }
+                mode = named
+                if named != 0 {
+                    for known: used[:] {
+                        if IR.CText(syntax.exprs[known].name) == name { return Fail(graph, field.span, "duplicate source record field initializer") }
+                    }
+                    if !VecPush(used, child) { return Fail(graph, field.span, "cannot record source record initializers") }
                 }
-                if member < 0 { return Fail(graph, field.span, "source compound initializer names no record field") }
-                for known: used[:] { if known == member { return Fail(graph, field.span, "duplicate source record field initializer") } }
-                if !VecPush(used, member) { return Fail(graph, field.span, "cannot record source record initializers") }
-                owner: Result; members: Result
-                if !Value(graph, *owner, type.guard, type.target, -1, node.span, true) ||
-                    !MemberValues(graph, *members, next, *owner, IR.CText(source.declarations[member].name), field.span) {
-                    DisposeResult(*owner); DisposeResult(*members); return false
-                }
-                DisposeResult(*owner)
-                if members.pending { result.pending = true; DisposeResult(*members); return true }
-                // Conditional field alternatives need separate product guards.
-                if members.values.count != 1 || members.values[0].guard != type.guard {
-                    DisposeResult(*members)
-                    return Fail(graph, field.span, "source conditional record initialization requires guarded field products")
-                }
-                member_type = members.values[0].type
-                DisposeResult(*members)
+                if !RecordInitializerTypes(graph, *members, next, type.target, name, visits, field.span) { return false }
+                if members.pending { result.pending = true; return true }
             }
-            values: Result
-            if !Visit(graph, *values, next, field.right, member_type) { DisposeResult(*values); return false }
-            if values.pending { result.pending = true; DisposeResult(*values); return true }
-            for value: values.values[:] {
-                converted: Bound
-                if !Coerce(graph, *converted, next, value, member_type, field.span, child) { DisposeResult(*values); return false }
+            for member: members.values[:] {
+                active := next; active.guard = member.guard
+                values: Result
+                defer DisposeResult(*values)
+                if !Visit(graph, *values, active, field.right, member.target) { return false }
+                if values.pending { result.pending = true; return true }
+                if !RequireUnique(graph, *values, field.span) { return false }
+                for value: values.values[:] {
+                    converted: Bound
+                    if value.category == .Module || value.category == .Type { return Fail(graph, field.span, "source initializer requires a value") }
+                    if !Coerce(graph, *converted, active, value, member.target, field.span, child) { return false }
+                }
             }
-            DisposeResult(*values)
             child = field.next_sibling; visits += 1
         }
-        if !collection && !CheckRecordShape(graph, result, next, type.target, node.span, index) { return false }
-        if result.pending { return true }
         if collection && shape.kind == .Array {
             capacity := graph.terms.nodes[shape.value]
             if capacity.kind == .Integer && (capacity.negative || cast(u64)visits > capacity.integer) { return Fail(graph, node.span, "source array initializer exceeds its capacity") }

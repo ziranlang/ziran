@@ -26,7 +26,9 @@
   compile-time value ranges before constructing a per-instance type. Record
   compounds check omitted field types and guarded duplicate names and reject
   unsupported field defaults. Omitted call arguments resolve and check their
-  defaults in the declaring module rather than a parameter or caller scope.
+  defaults in the declaring module rather than a parameter or caller scope. Record
+  initializers check each guarded field alternative, select positional fields
+  from each active layout, and reject mixed named and positional forms.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

@@ -358,7 +358,8 @@ BuildSymbols :: (graph: *Graph) -> bool {
         }
         for index: 0..source.function_count - 1 {
             function := source.functions[index]
-            name := IR.BufferText(function.syntax.name[:])
+            name := IR.BufferText(function.syntax.overload_name[:])
+            if name == "" { name = IR.BufferText(function.syntax.name[:]) }
             if name == "" { continue }  // procedure literals have expression identities
             if !AddSymbol(graph, Symbol.{kind = .Procedure, instance = instance, index = index,
                 name = name, guard = function.guard, visibility = function.visibility,
@@ -385,7 +386,7 @@ BuildSymbols :: (graph: *Graph) -> bool {
             }
             if target < 0 { return Fail(graph, declaration.declaration.span, "source import has no module-instance binding") }
             if !AddSymbol(graph, Symbol.{kind = .Import, instance = instance, index = index,
-                name = IR.BufferText(declaration.declaration.name[:]), guard = declaration.guard,
+                name = ifx declaration.declaration.kind == .OPEN then "" else IR.BufferText(declaration.declaration.name[:]), guard = declaration.guard,
                 visibility = declaration.visibility, target_instance = target, scope = -1, statement = -1,
                 span = declaration.declaration.span}) { return false }
         }
@@ -536,15 +537,15 @@ ReachableModules :: (graph: *Graph, name: string, use: IR.ZirSourceSpan) -> s64 
 }
 
 ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
-    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, visited: *Vec(s32), include_open: bool) -> bool {
+    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, visited: *Vec(s32), include_open: bool, overloads: bool) -> bool {
     inverse := Decisions.Not(*graph.boolean, visited.*[instance])
     remaining := Decisions.All(*graph.boolean, guard, inverse)
     if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
     if remaining == 0 { return true }
     visited.*[instance] = Decisions.Any(*graph.boolean, visited.*[instance], remaining)
     direct: s32 = 0
-    // Direct declarations shadow names introduced by open imports, only
-    // under the part of the guard that actually declares the local name.
+    // Direct bindings shadow open imports under their declaration guard.
+    // Procedure lookup instead combines local and imported overloads.
     for index: cast(s32)0..cast(s32)graph.symbols.count - 1 {
         symbol := graph.symbols[index]
         if symbol.instance != instance || symbol.parent_function != 0 { continue }
@@ -555,7 +556,7 @@ ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
         if !AddCandidate(graph, query, index, active) {
             return Fail(graph, use, "cannot record guarded name candidates")
         }
-        direct = Decisions.Any(*graph.boolean, direct, active)
+        if !overloads || symbol.kind != .Procedure { direct = Decisions.Any(*graph.boolean, direct, active) }
     }
     remaining = Decisions.All(*graph.boolean, remaining, Decisions.Not(*graph.boolean, direct))
     if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
@@ -570,7 +571,7 @@ ModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
         active := Visible(graph, symbol, user, use, remaining)
         if active == -2 { query.pending = true; continue }
         if active < 0 { return false }
-        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, reachable, visited, false) {
+        if active != 0 && !ModuleName(graph, query, symbol.target_instance, user, name, active, use, reachable, visited, false, overloads) {
             return false
         }
     }
@@ -595,7 +596,7 @@ ResolveModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32
 // query is discarded and retried after another condition binds; its partial
 // candidates are never a successful name resolution.
 TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
-    name: string, guard: s32, use: IR.ZirSourceSpan, exported_only: bool = false) -> bool {
+    name: string, guard: s32, use: IR.ZirSourceSpan, exported_only: bool = false, overloads: bool = false) -> bool {
     if graph.failed { return false }
     if instance < 0 || cast(s64)instance >= graph.modules.count ||
         user < 0 || cast(s64)user >= graph.modules.count || name == "" ||
@@ -611,7 +612,7 @@ TryModuleName :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording module lookup paths") }
-    return ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited, !exported_only)
+    return ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited, !exported_only, overloads)
 }
 
 QueryCovers :: (graph: *Graph, query: *NameQuery, guard: s32) -> bool {
@@ -762,7 +763,7 @@ ResolveLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function
 }
 
 TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s32,
-    statement: s32, name: string, guard: s32, use: IR.ZirSourceSpan, lexical_depth: s32 = -1) -> bool {
+    statement: s32, name: string, guard: s32, use: IR.ZirSourceSpan, lexical_depth: s32 = -1, overloads: bool = false) -> bool {
     if graph.failed { return false }
     if instance < 0 || cast(s64)instance >= graph.modules.count || function <= 0 ||
         function > graph.modules[instance].module.authored_source.function_count ||
@@ -820,5 +821,5 @@ TryLexicalName :: (graph: *Graph, query: *NameQuery, instance: s32, function: s3
     visited: Vec(s32)
     defer VecFree(visited)
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording lexical module lookup") }
-    return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited, true)
+    return ModuleName(graph, query, instance, instance, name, remaining, use, reachable, *visited, true, overloads)
 }

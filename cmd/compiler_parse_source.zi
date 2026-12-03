@@ -2355,6 +2355,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
     if uses_formatting != 0 {
         ensure_source_import(module, relative_path, ParserCString("std/format"), ParserCString("format"), ParserCString("#import \"std/format\";"))
     }
+    capture_authored_format_import(module, relative_path)
     // Resizable arrays, array_add, Text, and Vec(T) use std/vec.
     if uses_resizable_arrays != 0 || names_vec_types(module) != 0 {
         ensure_source_import(module, relative_path, ParserCString("std/vec"), ParserCString("vec"), ParserCString("#import \"std/vec\";"))
@@ -3097,6 +3098,32 @@ finish_module_bodies :: (program: *IR.ZirProgram, path: *u8, root: *u8, resolver
         lookup_path[0] = 0
     }
     return true
+}
+
+// Capture the language-inserted formatting dependency independently of the
+// selected native body. Authored checking may visit any conditional arm.
+capture_authored_format_import :: (module: *IR.ZirModule, path: *u8) {
+    source := module.authored_source
+    if source == null { return }
+    needed := false
+    for index: 0..source.function_count - 1 {
+        syntax := source.functions[index].syntax
+        if syntax == null { continue }
+        for expression: 0..syntax.expr_count - 1 {
+            node := syntax.exprs[expression]
+            if node.kind == .CALL && node.left < 0 && node.is_this == 0 && IR.CText(node.name) == "BuilderPrint" { needed = true }
+        }
+    }
+    if !needed { return }
+    for index: 0..source.import_count - 1 {
+        imported := source.imports[index]
+        target := IR.BufferText(imported.declaration.target[:])
+        if imported.guard == 0 && imported.declaration.kind == .OPEN && (target == "std/format" || target == "format") { return }
+    }
+    index := parse_authored_import(module, path, 1, ParserCString("#import \"std/format\";"), 0)
+    if index < 0 { die(ParserCString("cannot capture intrinsic formatting import")); unreachable }
+    // This implicit open import belongs to the module across #load files.
+    source.imports[index].visibility = 0
 }
 
 ensure_source_import :: (module: *IR.ZirModule, path: *u8, target: *u8, short_name: *u8, declaration: *u8) {

@@ -557,7 +557,13 @@ TypedArray :: (p: *Parser, start: s64, element_name: string) -> s32 {
         child = p.fn.exprs[child].next_sibling
     }
     named := ArrayName(count, element)
-    if named == null { p.failed = true } else { p.fn.exprs[result].name = named }
+    if named == null { p.failed = true } else {
+        p.fn.exprs[result].name = named
+        if p.symbolic_source {
+            root := ParseTypeSource(p.module, p.fn, IR.CText(named), p.fn.exprs[result].span)
+            p.fn.exprs[result].authored_type = root
+        }
+    }
     return result
 }
 // "[COUNT]ELEMENT", kept, or null when it does not fit a name.

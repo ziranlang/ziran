@@ -3659,6 +3659,14 @@ compiler_parse_TypedArray(Parser* p, int64_t start, String element_name)
     } else {
         const char ** value_5 = &((p->fn->exprs[result]).name);
         (*value_5) = (const char *)(named);
+        if (p->symbolic_source) {
+            ZirModule* value_6 = p->module;
+            ZirFunction* value_7 = p->fn;
+            String value_8 = compiler_ir_CText(named);
+            int32_t root = zir_foreign_compiler_parse__ParseTypeSource(value_6, value_7, value_8, (p->fn->exprs[result]).span);
+            int32_t* value_9 = &((p->fn->exprs[result]).authored_type);
+            (*value_9) = root;
+        }
     }
     return result;
 }

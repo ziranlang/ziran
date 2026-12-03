@@ -14,7 +14,13 @@
   instantiation, including nested types and compile-time value parameters.
   TextView checks captured byte, string and owned Text types while retaining
   borrow obligations; procedure slots accept null assignments and symmetric
-  pointer and procedure comparisons.
+  pointer and procedure comparisons. BuilderPrint checks guarded imported and
+  local Append overloads with the shared format scanner; intrinsic format
+  dependencies are captured from inactive bodies as well. Open imports expose
+  declarations without adding an implicit module alias. Typed array literals
+  capture their final element count in the authored type. VecFree, VecSlice and
+  BuilderAppend check captured vector identities, places and argument types,
+  retaining mutation and borrow obligations.
 - Projects can declare named TypeScript check contexts with separate native
   targets and defines. Every implementation must belong to a checked graph;
   generated editor bindings and TypeScript solution configurations keep each

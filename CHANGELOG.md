@@ -48,6 +48,12 @@
   Calls rank overloads by checked argument types under each guard and retain selected
   targets, with named/default arguments checked after selection. BuilderFinish checks
   byte-vector storage and contextual owned Text results while retaining mutation work.
+  Runtime integer conditionals check each arm against the required integer type
+  without inventing a compile-time value; arithmetic retains explicit range work.
+  Generic callback calls retain guarded argument types, constant arguments and
+  source-bound result projections while leaving invocation requirements unresolved.
+  Nested generic assignments retain constructor and nominal identity checks before
+  recording their remaining substitution requirements.
 - Native overload selection preserves the selected module when an open import
   and a local procedure share a generated overload name.
 - Projects can declare named TypeScript check contexts with separate native

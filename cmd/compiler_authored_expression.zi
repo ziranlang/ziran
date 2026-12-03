@@ -97,7 +97,7 @@ LogicalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirEx
         value.guard = evaluated
         if !Put(graph, *active_left, value, node.span) || !Visit(graph, *right, next, node.right) { return false }
         if right.pending { result.pending = true; continue }
-        if !BinaryValues(graph, result, next, *active_left, *right, operation, node.span, index) { return false }
+        if !BinaryValues(graph, result, next, *active_left, *right, operation, node.span, index, node.left, node.right) { return false }
     }
     return Healthy(graph, node.span)
 }
@@ -136,9 +136,12 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
                 common := ifx expected >= 0 then expected else a.type
                 if expected < 0 && (Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral ||
                     Builtin(graph, common) == cast(s32)Types.Builtin.RealLiteral || Widens(graph, common, b.type)) { common = b.type }
+                next := site; next.guard = guard
+                left := a; left.guard = guard
+                right := b; right.guard = guard
                 x: Bound; y: Bound
                 if a.category != .Value || b.category != .Value ||
-                    !Coerce(graph, *x, site, a, common, node.span, index) || !Coerce(graph, *y, site, b, common, node.span, index) {
+                    !Coerce(graph, *x, next, left, common, node.span, node.right) || !Coerce(graph, *y, next, right, common, node.span, node.third) {
                     return Fail(graph, node.span, "source runtime conditional has incompatible alternatives")
                 }
                 if !Value(graph, result, guard, common, -1, node.span) { return false }
@@ -347,6 +350,10 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         signature_type: s32; scoped: bool
         if !CallableSignature(graph, callee.type, *signature_type, *scoped, node.span) { return false }
         if signature_type < 0 { signature_type = callee.type }
+        if Abstract(graph, signature_type) {
+            if !AbstractCall(graph, result, site, node, index, callee, signature_type) { return false }
+            continue
+        }
         if graph.types.nodes[signature_type].kind != .Procedure { return Fail(graph, node.span, "source call requires a concrete procedure signature") }
         signature := graph.types.nodes[signature_type]
         used: Vec(s32)

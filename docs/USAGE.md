@@ -2072,6 +2072,13 @@ as shifts. This also applies to traps reached through callback arguments,
 results and aggregate fields. General control flow and the general TypeScript
 runtime remain outside this executable library round-trip subset.
 
+For native-width division and remainder, `ts2zi` preserves a zero divisor's
+`RangeError` when an authored `try` can observe it. This follows direct calls
+and native callback arguments, results and record fields across modules;
+`catch` and `finally` keep their completion order. Pending errors remain
+rooted while `finally` allocates. Operations without an interception path
+keep their native form so ordinary source and IR round trips remain stable.
+
 ## Publish converted sources
 
 `go2zi`, `ts2zi` and `c2zi` publish through one checker step. Each stages its

@@ -83,6 +83,8 @@ MachineX64RuntimeConsole :: (uses: MachineX64RuntimeUses) -> bool {
 // Entry offsets of the emitted routines and the end of their code.
 MachineX64RuntimeEntries :: struct {
     exit: s64
+    // Flush buffered stdout, or zero when output is unbuffered.
+    flush: s64
     write_all: s64
     print_signed: s64
     print_unsigned: s64
@@ -939,7 +941,8 @@ MachineX64RuntimeEmit :: (output: []u8, at: s64, uses: MachineX64RuntimeUses,
     Emit(*measure, uses)
     if measure.writer.failed { return false }
     labels := measure.labels
-    <<entries = .{exit = labels[cast(s64)Label.Exit], write_all = labels[cast(s64)Label.WriteAll],
+    <<entries = .{exit = labels[cast(s64)Label.Exit], flush = labels[cast(s64)Label.Flush],
+        write_all = labels[cast(s64)Label.WriteAll],
         print_signed = labels[cast(s64)Label.Signed], print_unsigned = labels[cast(s64)Label.Unsigned],
         print_bool = labels[cast(s64)Label.Bool], stdout_bytes = labels[cast(s64)Label.StdoutBytes],
         resize = labels[cast(s64)Label.Resize], end = measure.writer.at}

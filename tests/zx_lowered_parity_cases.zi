@@ -565,7 +565,10 @@ Calculate :: (a: s64, b: u64, c: s8, d: u8) -> s64 {
     low := c + cast(s8)1
     bits := d ^ cast(u8)255
     mask: s64 = -1
-    return high + cast(s64)low + cast(s64)bits + cast(s64)b + mask
+    divisor: s64 = 3
+    quotient := a / divisor
+    remainder := a % divisor
+    return high + cast(s64)low + cast(s64)bits + cast(s64)b + mask + quotient + remainder
 }
 ZIRAN
 
@@ -648,6 +651,107 @@ Calculate :: (value: s64, count: s64) -> s64 {
 }
 ZIRAN
 
+TypeScriptDivisionCatch :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
+    work := TextDetach(CreateTemporaryDirectory(test.work, "division-catch-"))
+    if !NativeAssert(test, work != "", "cannot create TypeScript division directory") { return 1 }
+    defer { unused RemoveTree(work) }
+    operations := #string TS
+export type ZiranRoundTrip = "native-values";
+type s64 = bigint;
+export function Divide(a:s64,b:s64):s64 { return BigInt.asIntN(64,a/b); }
+export function Remainder(a:s64,b:s64):s64 { return BigInt.asIntN(64,a%b); }
+TS
+    source := #string TS
+import {Divide,Remainder} from "./operations";
+export type ZiranRoundTrip = "native-values";
+type s64 = bigint;
+type Binary = (a:s64,b:s64)=>s64;
+function Apply(fn:Binary,a:s64,b:s64):s64 { return fn(a,b); }
+function Forward(fn:Binary):Binary { return fn; }
+function Caught(fn:Binary,a:s64,b:s64):s64 {
+    try { const step:Binary=Forward(fn); return Apply(step,a,b); }
+    catch(error) {
+        if(error instanceof RangeError) { return BigInt.asIntN(64,7n); }
+        return BigInt.asIntN(64,99n);
+    }
+}
+function Local(a:s64,b:s64):s64 {
+    try { const value:s64=BigInt.asIntN(64,a/b); return value; }
+    catch { return BigInt.asIntN(64,11n); }
+}
+function Finally(a:s64,b:s64):s64 {
+    try { return Divide(a,b); } finally { return BigInt.asIntN(64,13n); }
+}
+export function Calculate(a:s64,b:s64):s64 {
+    const first:s64=Caught(Divide,a,b);
+    const second:s64=Caught(Remainder,a,b);
+    const left:s64=BigInt.asIntN(64,first+second);
+    const third:s64=Local(a,b);
+    const sum:s64=BigInt.asIntN(64,left+third);
+    const fourth:s64=Finally(a,b);
+    return BigInt.asIntN(64,sum+fourth);
+}
+TS
+    driver := #string ZI
+S :: #import "scalar"
+main :: () -> s32 {
+    print("% % %\n", S.Calculate(9, 2), S.Calculate(1, 0), S.Calculate(-9223372036854775807 - 1, -1))
+    return 0
+}
+ZI
+    config := CheckPath(work, "tsconfig.json")
+    first := CheckPath(work, "first")
+    unused NativeWrite(test, CheckPath(work, "operations.ts"), operations)
+    unused NativeWrite(test, CheckPath(work, "scalar.ts"), source)
+    unused NativeWrite(test, config, "{\"compilerOptions\":{\"target\":\"es2022\",\"module\":\"commonjs\",\"strict\":true},\"files\":[\"scalar.ts\",\"operations.ts\"]}\n")
+    unused NativeWrite(test, CheckPath(work, "driver.cjs"), "const S=require('./js/scalar.js');\nconsole.log(S.Calculate(9n,2n).toString(),S.Calculate(1n,0n).toString(),S.Calculate(-9223372036854775808n,-1n).toString());\n")
+    strict := string.[tsgo, "--project", config, "--outDir", CheckPath(work, "js")]
+    convert := string.[ts2zi, "-project", config, "-out", first, "-ziran", test.ziran, "-module-path", CheckPath(test.repo, "std")]
+    unused NativeRun(test, strict[:])
+    unused NativeRun(test, convert[:])
+    if test.failed { return 1 }
+    node := string.["node", CheckPath(work, "driver.cjs")]
+    expected := NativeInvoke(test, node[:])
+    environment_base := test.environment.count
+    defer { unused VecResize(test.environment, environment_base) }
+    NativeSet(test, "ZIRAN_CONVERTED_SOURCES", CheckPath(first, "sources.map"))
+    recovered := TypeScriptPairBehavior(test, first, driver)
+    if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == "22 38 13\n" &&
+        expected.output == recovered.output, "TypeScript division completions differ across modules or callbacks") { return 1 }
+    app := CheckPath(first, "app.zi")
+    std := CheckPath(test.repo, "std")
+    go_output := CheckPath(work, "go")
+    go_build := string.[test.ziran, "build", "--target=go", "--pkg", "main", "--exe", "--root", first,
+        "--module-path", std, "--entry", "app:main", "-o", go_output, app]
+    unused NativeRun(test, go_build[:])
+    NativeSet(test, "GO111MODULE", "off")
+    go_run := string.["go", "run", "."]
+    go_result := NativeRun(test, go_run[:], go_output)
+    if !NativeAssert(test, go_result.output == expected.output, "Go changed TypeScript division completions") { return 1 }
+    wire := CheckPath(work, "app.zx")
+    lower := string.[CheckPath(tools, "zi2zx"), "--root", first, "--module-path", std, "--entry", "app:main", "-o", wire, app]
+    unused NativeRun(test, lower[:])
+    engine := string.[CheckPath(tools, "zi2zx"), "run", "--backend", "engine", wire]
+    engine_result := NativeRun(test, engine[:])
+    if !NativeAssert(test, engine_result.output == CheckConcat(expected.output, "0\n"),
+        "ZX engine changed TypeScript division completions") { return 1 }
+    executable := CheckPath(work, "app.elf")
+    native := string.[CheckPath(tools, "zx2native"), "-o", executable, wire]
+    unused NativeRun(test, native[:])
+    native_run := string.[executable]
+    native_result := NativeRun(test, native_run[:])
+    if !NativeAssert(test, native_result.output == expected.output, "native ELF changed TypeScript division completions") { return 1 }
+    wasm := CheckPath(work, "app.wasm")
+    emit := string.[CheckPath(tools, "zx2wasm"), "-o", wasm, wire]
+    unused NativeRun(test, emit[:])
+    wasm_run := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm, "--output"]
+    wasm_result := NativeRun(test, wasm_run[:])
+    if test.failed || !NativeAssert(test, wasm_result.output == expected.output,
+        "WebAssembly changed TypeScript division completions") { return 1 }
+    print("TypeScript division and remainder preserve caught RangeError and finally through cross-module callbacks\n")
+    return 0
+}
+
 TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
     scalar := TypeScriptPairCase.{
         "scalar", "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n",
@@ -670,6 +774,7 @@ TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: st
         TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, shifts) != 0 ||
         TypeScriptPair(test, tools, tsgo, ts2zi, callbacks) != 0 { return 1 }
     if TypeScriptSourcePair(test, tools, ts2zi) != 0 { return 1 }
+    if TypeScriptDivisionCatch(test, tools, tsgo, ts2zi) != 0 { return 1 }
     source := CheckPath(test.work, "branch.zi")
     output := CheckPath(test.work, "branch.ts")
     unused NativeWrite(test, source, "#scope_export\nBranch :: (value: s64) -> s64 { if value < 0 { return -value }; return value }\n")

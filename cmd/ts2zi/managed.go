@@ -357,6 +357,9 @@ func dataKeyType(typ *checker.Type) bool {
 }
 
 func (l *lowerer) instanceOf(node, value, constructor *ast.Node) string {
+	if l.nativeCompletions && l.standardValue(constructor, "RangeError") {
+		return "__ts_objects.HasPrototype(" + l.scalarValue(value) + ", __ts_classes.ModuleClassRealm().intrinsics.rangeErrorPrototype)"
+	}
 	if l.classValueType(l.check.GetTypeAtLocation(constructor)) {
 		return l.classInstanceOf(node, value, constructor)
 	}

@@ -108,6 +108,7 @@ type lowerer struct {
 	moduleLexicalCells   bool
 	declaredArray        *ast.Node
 	plainContext         bool
+	nativeCompletions    bool
 	numericArrays        bool
 	asyncValues          bool
 	async                *asyncActivation
@@ -325,6 +326,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		globals: globals, nativeText: nativeText, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration), stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,
 		entryModule: entryModule, entryName: entryName, core: coreState{plan: plan},
 	}
+	l.nativeCompletions = len(l.exceptions.nativeDivisions) != 0
 	if nativeText && plan.cycleReachable[file.FileName()] {
 		l.checkNativeCycle()
 		if l.err != nil {
@@ -459,12 +461,12 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if l.managed != nil || l.closureValues {
+		if l.managed != nil || l.closureValues || l.nativeCompletions {
 			prefix.WriteString("#scope_module\n__ts_objects :: #import \"std/typescript_objects\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if l.closureValues || l.plainContext {
+		if l.closureValues || l.plainContext || l.nativeCompletions {
 			prefix.WriteString("#scope_module\n__ts_closures :: #import \"std/typescript_closures\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
@@ -474,7 +476,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)
 		}
-		if l.needsClassRealm() {
+		if l.needsClassRealm() || l.nativeCompletions {
 			prefix.WriteString("#scope_module\n__ts_classes :: #import \"std/typescript_classes\";\n")
 			span := l.span(file.AsNode())
 			lines = append(lines, span, span)

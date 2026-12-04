@@ -22,6 +22,7 @@ type exceptionProject struct {
 	catches          map[*ast.Symbol]bool
 	throws           []*ast.Node
 	nativeTrapCaught map[*ast.Node]bool
+	nativeDivisions  map[*ast.Node]bool
 }
 
 var exceptionRegistry struct {
@@ -109,6 +110,7 @@ type exceptionFunction struct {
 	current    *ast.Node
 	lines      []emittedLine
 	outer      *[]emittedLine
+	roots      int
 }
 
 func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*ast.SourceFile, paths map[tspath.RootedFilePath]string, entries []string, bridges map[*ast.Node]bool) *exceptionProject {
@@ -169,6 +171,11 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 	nativeUses := make(map[*ast.Node][]nativeUse)
 	nativeTraps := make(map[*ast.Node]bool)
 	var nativeWork []*ast.Node
+	type divisionUse struct {
+		call, owner     *ast.Node
+		caught, guarded bool
+	}
+	var divisions []divisionUse
 	mark := func(owner *ast.Node) {
 		if !project.throwing[owner] {
 			project.throwing[owner] = true
@@ -218,6 +225,17 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 				nativeTraps[node] = true
 				nativeWork = append(nativeWork, node)
 				return
+			}
+			if binary, _ := integers.roundTripDivision(node); binary != nil {
+				use := divisionUse{call: node, caught: caught}
+				for parent := node.Parent; parent != nil; parent = parent.Parent {
+					if ast.IsFunctionLike(parent) {
+						use.owner = parent
+						break
+					}
+					use.guarded = use.guarded || parent.Kind == ast.KindTryStatement
+				}
+				divisions = append(divisions, use)
 			}
 			if integers.roundTrip && node.Kind == ast.KindFunctionType {
 				// A callback signature and all its possible implementations must
@@ -296,6 +314,45 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 		}
 		visit(nil, file.AsNode(), false)
 		done()
+	}
+	// A native operation remains a trap when no authored try can observe it.
+	// Follow both direct and addressed callback edges from guarded calls so
+	// their divisions instead participate in the ordinary completion ABI.
+	edges := make(map[*ast.Node][]*ast.Node)
+	guarded := make(map[*ast.Node]bool)
+	var guardedWork []*ast.Node
+	for callee, uses := range nativeUses {
+		for _, use := range uses {
+			if use.owner != nil {
+				edges[use.owner] = append(edges[use.owner], callee)
+			}
+			if use.guarded && !guarded[callee] {
+				guarded[callee] = true
+				guardedWork = append(guardedWork, callee)
+			}
+		}
+	}
+	for len(guardedWork) > 0 {
+		owner := guardedWork[len(guardedWork)-1]
+		guardedWork = guardedWork[:len(guardedWork)-1]
+		for _, callee := range edges[owner] {
+			if !guarded[callee] {
+				guarded[callee] = true
+				guardedWork = append(guardedWork, callee)
+			}
+		}
+	}
+	for _, use := range divisions {
+		if !use.guarded && !guarded[use.owner] {
+			continue
+		}
+		if project.nativeDivisions == nil {
+			project.nativeDivisions = make(map[*ast.Node]bool)
+		}
+		project.nativeDivisions[use.call] = true
+		if use.owner != nil && !use.caught {
+			mark(use.owner)
+		}
 	}
 	for len(nativeWork) > 0 {
 		callee := nativeWork[len(nativeWork)-1]
@@ -524,6 +581,13 @@ func (l *lowerer) endHandler(node *ast.Node) {
 	if h.slot {
 		prologue = append(prologue, emittedLine{span, "__ts_result: " + h.result})
 	}
+	if h.roots > 0 {
+		prologue = append(prologue,
+			emittedLine{span, "__ts_exception_context := __ts_closures.ModuleRealm()"},
+			emittedLine{span, "if __ts_exception_context == null { __ts_closures.AbortUncaught(__ts_exception_context, null) }"},
+			emittedLine{span, fmt.Sprintf("__ts_exception_frame := __ts_objects.OpenProcedureFrame(__ts_exception_context, %d)", h.roots)},
+			emittedLine{span, "defer __ts_objects.CloseValueFrame(__ts_exception_context, __ts_exception_frame)"})
+	}
 	l.emitLines(append(prologue, h.lines...))
 }
 
@@ -667,7 +731,13 @@ func (l *lowerer) route(source *ast.Node, kind pendingKind, value, site string) 
 	}
 	r.routed[phase][kind] = true
 	if kind == pendingThrow && l.rootedCompletionFrame() {
-		value = l.closureFrameValue(source, value)
+		if l.nativeCompletions && !l.closureValues {
+			slot := l.handler.roots
+			l.handler.roots++
+			value = fmt.Sprintf("__ts_objects.RootValue(__ts_exception_context, __ts_exception_frame, %d, %s)", slot, value)
+		} else {
+			value = l.closureFrameValue(source, value)
+		}
 	}
 	l.line(source, r.pending+" = "+l.pending(kind, value, site, len(l.steps)-1))
 	l.line(source, "break "+r.label)
@@ -772,7 +842,7 @@ func (l *lowerer) scalarCarrier(node *ast.Node) bool {
 }
 
 func (l *lowerer) rootedCompletionFrame() bool {
-	return l.closureValues && l.frame != nil
+	return l.closureValues && l.frame != nil || l.nativeCompletions && l.handler != nil
 }
 
 func (l *lowerer) routeReturn(node *ast.Node) bool {
@@ -850,7 +920,7 @@ func (l *lowerer) mayThrow(node *ast.Node) bool {
 		if found || ast.IsFunctionLike(child) {
 			return found
 		}
-		if child.Kind == ast.KindThrowStatement || len(l.classes) != 0 && l.classOperation(child) ||
+		if child.Kind == ast.KindThrowStatement || l.exceptions.nativeDivisions[child] || len(l.classes) != 0 && l.classOperation(child) ||
 			child.Kind == ast.KindCallExpression && (l.throwingCallee(child) != nil || l.selectedThrowingCall(child)) {
 			found = true
 			return true
@@ -1091,7 +1161,7 @@ func (l *lowerer) containsThrowingCall(node *ast.Node) bool {
 		if found || ast.IsFunctionLike(child) || l.asyncPlannedValue(child) != "" {
 			return found
 		}
-		if child.Kind == ast.KindCallExpression && (l.throwingCallee(child) != nil || l.selectedThrowingCall(child)) {
+		if child.Kind == ast.KindCallExpression && (l.exceptions.nativeDivisions[child] || l.throwingCallee(child) != nil || l.selectedThrowingCall(child)) {
 			found = true
 			return true
 		}
@@ -1122,6 +1192,13 @@ func (l *lowerer) stageExpression(root *ast.Node) {
 		}
 		switch {
 		case ast.IsFunctionLike(node) || l.asyncPlannedValue(node) != "":
+			return false
+		case l.exceptions.nativeDivisions[node]:
+			if unstable {
+				l.fail(node, "lower.exceptions.call_order", "an operand evaluated before this division that may throw requires a statement-level evaluation point")
+				return true
+			}
+			l.stageDivision(node)
 			return false
 		case node.Kind == ast.KindCallExpression && l.selectedThrowingCall(node):
 			l.fail(node, "lower.exceptions.branch_call", "a conditionally selected callee that may throw requires a statement-capable expression plan")

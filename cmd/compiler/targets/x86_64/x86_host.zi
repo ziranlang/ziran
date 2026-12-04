@@ -923,7 +923,7 @@ MachineX64HostVeneer :: (writer: *X86Writer, program: MachineProgram, host: Mach
     slot: s64, resize: s64, imports: MachineWin64Slots) -> bool {
     if host.data { return MachineX64HostDataRead(writer, program, host, slot) }
     if host.library == MachineX64HostBuiltin {
-        return BuiltinVeneer(writer, program, host, resize, imports, 0, 0)
+        return BuiltinVeneer(writer, program, host, resize, imports, 0, 0, 0)
     }
     if !MachineX64HostSupported(program, host) { return false }
     if program.target.os == .Windows {
@@ -981,15 +981,26 @@ MachineX64HostBuiltinResize :: (program: MachineProgram, builtins: []MachineX64H
 }
 
 MachineX64HostProcessVeneer :: (writer: *X86Writer, program: MachineProgram, host: MachineX64HostImport,
-    resize: s64, imports: MachineWin64Slots, process: s64, pointer: s64) -> bool {
-    return BuiltinVeneer(writer, program, host, resize, imports, process, pointer)
+    resize: s64, imports: MachineWin64Slots, process: s64, pointer: s64, flush: s64) -> bool {
+    return BuiltinVeneer(writer, program, host, resize, imports, process, pointer, flush)
 }
 
-MachineX64HostBuiltinProcess :: (program: MachineProgram, builtins: []MachineX64HostImport, strings_only: bool = false) -> bool {
+MachineX64HostBuiltinProcess :: (program: MachineProgram, builtins: []MachineX64HostImport) -> bool {
     for host: builtins {
         if host.function < 0 || host.function >= program.functions.count { continue }
         kind := BuiltinOf(program, host.function)
-        if kind == .Argument || !strings_only && kind == .ArgumentCount { return true }
+        if kind == .Argument || kind == .ArgumentCount { return true }
+    }
+    return false
+}
+
+// Checked process arguments publish tokens; process failure reads a token.
+MachineX64HostBuiltinPointer :: (program: MachineProgram, builtins: []MachineX64HostImport) -> bool {
+    if !program.checks { return false }
+    for host: builtins {
+        if host.function < 0 || host.function >= program.functions.count { continue }
+        kind := BuiltinOf(program, host.function)
+        if kind == .Argument || kind == .ProcessFailure { return true }
     }
     return false
 }
@@ -1008,7 +1019,7 @@ MachineX64ProcessStartup :: (writer: *X86Writer, process: s64) {
 // them by module before a provider is chosen.
 MachineX64Builtin :: enum s32 {
     None; FileStatus; FileRead; FileWrite; FileRemove; FileRename; DirectoryMake; DirectoryList
-    Monotonic; Wall; ArgumentCount; Argument
+    Monotonic; Wall; ArgumentCount; Argument; ProcessFailure
 }
 
 Rdx :: 2
@@ -1040,6 +1051,7 @@ NameIs :: (program: MachineProgram, function: s32, expected: string) -> bool {
 BuiltinOf :: (program: MachineProgram, function: s32) -> MachineX64Builtin {
     if NameIs(program, function, "ArgumentCountHost") { return .ArgumentCount }
     if NameIs(program, function, "ArgumentHost") { return .Argument }
+    if NameIs(program, function, "FailHost") { return .ProcessFailure }
     if NameIs(program, function, "FileStatusHost") { return .FileStatus }
     if NameIs(program, function, "FileReadHost") { return .FileRead }
     if NameIs(program, function, "FileWriteHost") { return .FileWrite }
@@ -1074,6 +1086,10 @@ BuiltinSignature :: (program: MachineProgram, host: MachineX64HostImport, kind: 
     if kind == .Argument {
         return host.parameters.count == 1 && Integer32(program, host.parameters[0]) && StringType(program, host.result)
     }
+    if kind == .ProcessFailure {
+        return host.parameters.count == 2 && StringType(program, host.parameters[0]) &&
+            Integer32(program, host.parameters[1]) && ValidType(program, host.result) && program.types[host.result].kind == .Void
+    }
     strings: s64 = 1
     if kind == .FileWrite || kind == .FileRename { strings = 2 }
     if kind == .Monotonic || kind == .Wall { strings = 0 }
@@ -1091,6 +1107,9 @@ Integer32 :: (program: MachineProgram, id: s32) -> bool {
 }
 
 BuiltinImports :: (kind: MachineX64Builtin) -> u32 {
+    if kind == .ProcessFailure {
+        return MachineWin64ImportBit(.GetStdHandle) | MachineWin64ImportBit(.WriteFile) | MachineWin64ImportBit(.ExitProcess)
+    }
     if kind == .ArgumentCount || kind == .Argument {
         return MachineWin64ImportBit(.GetCommandLineW) | MachineWin64ImportBit(.LoadLibraryW) |
             MachineWin64ImportBit(.GetProcAddress) | MachineWin64ImportBit(.WideCharToMultiByte) |
@@ -1161,6 +1180,7 @@ BuiltinEmitter :: struct {
     pointer: s64
     checked: bool
     resize: s64
+    flush: s64
     imports: MachineWin64Slots
     windows: bool
     // The scratch slots' base register and positions.
@@ -2069,6 +2089,115 @@ WinWall :: (e: *BuiltinEmitter) {
     X86Return(*e.writer)
 }
 
+// FailHost(message, status) writes the exact byte string and a newline to
+// stderr, then terminates with the supplied status. Short writes and EINTR
+// retain the remaining bytes; a failed stderr does not prevent termination.
+ProcessFailureBuiltin :: (e: *BuiltinEmitter) {
+    if e.windows { X86Win64Frame(*e.writer, 96) }
+    else {
+        X86Push(*e.writer, Rbp)
+        X86Move(*e.writer, Rbp, X86Rsp)
+        X86SubtractStack(*e.writer, 96)
+    }
+    X86Store(*e.writer, X86At(X86Rsp, 56), Rdi, 4)
+    X86Load(*e.writer, R12, X86At(Rbp, 16), 8, false)
+    X86Load(*e.writer, R13, X86At(Rbp, 24), 8, false)
+    if e.checked {
+        // A checked string carries a pointer token. Validate its version,
+        // liveness and complete byte range before passing a raw view to the OS.
+        X86Lea(*e.writer, X86R11, X86RipTarget(e.pointer))
+        X86Move(*e.writer, R10, R12)
+        X86ShiftImmediate(*e.writer, 5, R10, Pointer.MachinePointerSlotShift)
+        X86ShiftImmediate(*e.writer, 4, R10, 5)
+        X86Encode(*e.writer, 0, true, 3, 1, R10, X86At(X86R11, Pointer.MachinePointerHeaderTable))
+        X86Move(*e.writer, Rsi, R12)
+        X86ShiftImmediate(*e.writer, 5, Rsi, Pointer.MachinePointerVersionShift)
+        X86ArithmeticImmediate(*e.writer, X86And, Rsi, Pointer.MachinePointerVersionMask)
+        X86Load(*e.writer, Rdx, X86At(R10, Pointer.MachinePointerEntryVersion), 2, false)
+        X86Arithmetic(*e.writer, X86Compare, Rsi, Rdx)
+        JumpIf(e, X86NotEqual, .Fail)
+        X86Load(*e.writer, Rdx, X86At(R10, Pointer.MachinePointerEntryFlags), 2, false)
+        X86ArithmeticImmediate(*e.writer, X86And, Rdx, Pointer.MachinePointerLive)
+        X86CompareImmediate(*e.writer, Rdx, Pointer.MachinePointerLive)
+        JumpIf(e, X86NotEqual, .Fail)
+        X86Load(*e.writer, Rax, X86Direct(R12), 4, false)
+        X86Load(*e.writer, Rdx, X86At(R10, Pointer.MachinePointerEntrySize), 8, false)
+        X86Arithmetic(*e.writer, X86Compare, Rax, Rdx)
+        JumpIf(e, X86Above, .Fail)
+        X86Arithmetic(*e.writer, X86Subtract, Rdx, Rax)
+        X86Arithmetic(*e.writer, X86Compare, R13, Rdx)
+        JumpIf(e, X86Above, .Fail)
+        X86Load(*e.writer, R12, X86At(R10, Pointer.MachinePointerEntryBase), 8, false)
+        X86Arithmetic(*e.writer, X86Add, R12, Rax)
+    }
+    if e.flush != 0 { X86Call32(*e.writer, e.flush) }
+    X86StoreImmediate(*e.writer, X86At(X86Rsp, 88), 10, 1)
+    X86MoveImmediate(*e.writer, R14, 0)
+    if e.windows {
+        X86MoveImmediate(*e.writer, X86Rcx, 0xfffffff4)
+        WinCall(e, .GetStdHandle)
+        X86Move(*e.writer, Rbx, Rax)
+    }
+    Mark(e, .Second)
+    X86Arithmetic(*e.writer, X86Test, R13, R13)
+    JumpIf(e, X86Equal, .Third)
+    if e.windows {
+        X86Move(*e.writer, X86Rcx, Rbx)
+        X86Move(*e.writer, Rdx, R12)
+        X86Move(*e.writer, R8, R13)
+        X86MoveImmediate(*e.writer, Rax, 0x40000000)
+        X86Arithmetic(*e.writer, X86Compare, R8, Rax)
+        JumpIf(e, X86BelowEqual, .Fourth)
+        X86Move(*e.writer, R8, Rax)
+        Mark(e, .Fourth)
+        X86Lea(*e.writer, R9, X86At(X86Rsp, 48))
+        X86StoreImmediate(*e.writer, X86At(X86Rsp, 32), 0, 8)
+        WinCall(e, .WriteFile)
+        X86Arithmetic(*e.writer, X86Test, Rax, Rax)
+        JumpIf(e, X86Equal, .Third)
+        X86Load(*e.writer, Rax, X86At(X86Rsp, 48), 4, false)
+    } else {
+        X86MoveImmediate(*e.writer, Rdi, 2)
+        X86Move(*e.writer, Rsi, R12)
+        X86Move(*e.writer, Rdx, R13)
+        Syscall(e, 1)
+        X86CompareImmediate(*e.writer, Rax, -4)
+        JumpIf(e, X86Equal, .Second)
+    }
+    X86CompareImmediate(*e.writer, Rax, 0)
+    JumpIf(e, X86LessEqual, .Third)
+    X86Arithmetic(*e.writer, X86Add, R12, Rax)
+    X86Arithmetic(*e.writer, X86Subtract, R13, Rax)
+    Jump(e, .Second)
+    Mark(e, .Third)
+    X86Arithmetic(*e.writer, X86Test, R14, R14)
+    JumpIf(e, X86NotEqual, .End)
+    X86MoveImmediate(*e.writer, R14, 1)
+    X86Lea(*e.writer, R12, X86At(X86Rsp, 88))
+    X86MoveImmediate(*e.writer, R13, 1)
+    Jump(e, .Second)
+    Mark(e, .End)
+    if e.windows {
+        X86Load(*e.writer, X86Rcx, X86At(X86Rsp, 56), 4, false)
+        WinCall(e, .ExitProcess)
+    } else {
+        X86Load(*e.writer, Rdi, X86At(X86Rsp, 56), 4, false)
+        Syscall(e, 231)
+    }
+    X86Byte(*e.writer, 0xcc)
+    if e.checked {
+        Mark(e, .Fail)
+        if e.windows {
+            X86MoveImmediate(*e.writer, X86Rcx, 125)
+            WinCall(e, .ExitProcess)
+        } else {
+            X86MoveImmediate(*e.writer, Rdi, 125)
+            Syscall(e, 231)
+        }
+        X86Byte(*e.writer, 0xcc)
+    }
+}
+
 ProcessBuiltin :: (e: *BuiltinEmitter, kind: MachineX64Builtin) {
     X86Push(*e.writer, Rbp)
     X86Move(*e.writer, Rbp, X86Rsp)
@@ -2277,6 +2406,7 @@ WinProcessEnsure :: (e: *BuiltinEmitter) {
 }
 
 BuiltinBody :: (e: *BuiltinEmitter, kind: MachineX64Builtin) -> bool {
+    if kind == .ProcessFailure { ProcessFailureBuiltin(e); return true }
     if kind == .ArgumentCount || kind == .Argument {
         ProcessBuiltin(e, kind)
         if e.windows { WinProcessEnsure(e) }
@@ -2309,7 +2439,7 @@ BuiltinBody :: (e: *BuiltinEmitter, kind: MachineX64Builtin) -> bool {
 // The built-in IMPORT's veneer at the writer's position: a measuring pass
 // records its branches, a writing pass follows them.
 BuiltinVeneer :: (writer: *X86Writer, program: MachineProgram, host: MachineX64HostImport,
-    resize: s64, imports: MachineWin64Slots, process: s64, pointer: s64) -> bool {
+    resize: s64, imports: MachineWin64Slots, process: s64, pointer: s64, flush: s64) -> bool {
     kind := BuiltinOf(program, host.function)
     if kind == .None || !BuiltinSignature(program, host, kind) { return false }
     windows := program.target.os == .Windows
@@ -2317,6 +2447,7 @@ BuiltinVeneer :: (writer: *X86Writer, program: MachineProgram, host: MachineX64H
     measure.writer = .{at = writer.at, limit = writer.limit}
     measure.start = writer.at
     measure.resize = resize
+    measure.flush = flush
     measure.process = process
     measure.pointer = pointer
     measure.checked = program.checks

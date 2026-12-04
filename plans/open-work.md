@@ -133,7 +133,9 @@ runs natively.
   value records, fixed arrays, checked native integer shifts, internal callback
   values with nested signatures, native pointer
   storage, and checked generic callbacks, mutable field constraints and
-  checked generic scalar arithmetic.
+  checked generic scalar arithmetic. Authored catches preserve native-width
+  division and remainder zero-divisor `RangeError` completions across modules
+  and callbacks, including `finally` overrides and collection-safe error roots.
   Required scalar overloads cover multiple arguments and direct symbolic calls,
   including open imports, package visibility and selected nested and interleaved
   `#load` sections with file-private declarations.

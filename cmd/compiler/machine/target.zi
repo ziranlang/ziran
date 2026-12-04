@@ -458,10 +458,11 @@ TargetPreflightCode :: (problem: TargetPreflightProblem) -> string {
 // MonotonicNanosecondsHost and WallMillisecondsHost read the clock, and
 // guest_files' FileStatusHost, FileReadHost, FileWriteHost, FileRemoveHost,
 // FileRenameHost, DirectoryMakeHost and DirectoryListHost reach the files.
+// guest_process supplies arguments and terminating process failure.
 // Any other capability needs a registered host library.
 TargetBuiltinHost :: (module: string, name: string) -> TargetService {
     if (module == "guest_process" || module == "std_guest_process") &&
-        (name == "ArgumentCountHost" || name == "ArgumentHost") { return .ProcessEntry }
+        (name == "ArgumentCountHost" || name == "ArgumentHost" || name == "FailHost") { return .ProcessEntry }
     if module == "guest_clock" {
         if name == "MonotonicNanosecondsHost" || name == "WallMillisecondsHost" { return .Clock }
         return .Invalid

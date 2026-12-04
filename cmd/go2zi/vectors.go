@@ -353,6 +353,7 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 	}
 	type cleanup struct {
 		decl   ast.Stmt
+		owner  types.Object
 		groups [][]ast.Stmt
 		uses   int
 	}
@@ -376,8 +377,18 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 				continue
 			}
 			adjacent := false
-			if i > 0 {
-				previous, _ := rangeDefinition(block.List[i-1])
+			previousIndex := i - 1
+			// Repeated local names receive an exporter-owned unused guard.
+			// Explicit discards and other intervening statements stay barriers.
+			for previousIndex >= 0 {
+				discard, ok := block.List[previousIndex].(*ast.AssignStmt)
+				if !ok || !c.autoUnused[discard] {
+					break
+				}
+				previousIndex--
+			}
+			if previousIndex >= 0 {
+				previous, _ := rangeDefinition(block.List[previousIndex])
 				adjacent = previous != nil && c.object(previous) == owner
 			}
 			parameter := block == body && owner.Pos() < body.Lbrace
@@ -391,7 +402,7 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 				}
 			}
 			if adjacent || parameter {
-				pointers[c.object(id)] = &cleanup{decl: stmt}
+				pointers[c.object(id)] = &cleanup{decl: stmt, owner: owner}
 			}
 		}
 		return true
@@ -446,6 +457,18 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 			if end < len(block.List) {
 				switch exit := block.List[end].(type) {
 				case *ast.ReturnStmt:
+					// The exporter computes return values before cleanup. A
+					// remaining field read or call can still observe the reset.
+					staged := true
+					for _, result := range exit.Results {
+						if ident(result) == nil && c.info.Types[result].Value == nil {
+							staged = false
+							break
+						}
+					}
+					if !staged {
+						continue
+					}
 				case *ast.BranchStmt:
 					if exit.Tok != token.BREAK && exit.Tok != token.CONTINUE {
 						continue
@@ -453,6 +476,13 @@ func (c *converter) indexVectorCleanups(body *ast.BlockStmt) {
 				default:
 					continue
 				}
+			}
+			owner := c.object(ident(root))
+			if entry != nil {
+				owner = entry.owner
+			}
+			if owner != nil && c.objectReads(owner, block.List[end:]) != 0 {
+				continue
 			}
 			group := block.List[i : i+count]
 			if entry != nil {

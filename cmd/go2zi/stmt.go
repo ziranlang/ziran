@@ -363,8 +363,8 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 	if sig.Results().Len() == 1 {
 		c.resultType = sig.Results().At(0).Type()
 	}
-	c.indexVectorCleanups(d.Body)
 	c.indexAutomaticUnused(d.Body)
+	c.indexVectorCleanups(d.Body)
 	if c.managed == nil {
 		c.block(d.Body.List, out, 1, nil)
 	} else {

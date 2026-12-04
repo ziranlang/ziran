@@ -1,0 +1,80 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Environment :: #import, file "authored_check.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// A certificate binds through the law namespace in its declaring module.
+// These identities are provisional; binding never authorizes a proof.
+Binding :: struct { instance: s32; declaration: s32; law: s32; guard: s32 }
+Report :: struct { bound: Vec(Binding); pending: bool; deferred: s32 }
+Dispose :: (report: *Report) { VecFree(report.bound); report.pending = false; report.deferred = 0 }
+
+#scope_file
+Record :: (graph: *Semantic.Graph, report: *Report, binding: Binding, span: IR.ZirSourceSpan) -> bool {
+    same: s64 = -1
+    for index: cast(s64)0..report.bound.count - 1 {
+        known := report.bound[index]
+        if known.law != binding.law { continue }
+        if known.instance == binding.instance && known.declaration == binding.declaration { same = index; continue }
+        if !Decisions.Disjoint(*graph.environment.boolean, known.guard, binding.guard) {
+            return Semantic.Fail(graph, span, "source theorem has overlapping proof certificates")
+        }
+    }
+    if same >= 0 {
+        report.bound[same].guard = Decisions.Any(*graph.environment.boolean, report.bound[same].guard, binding.guard)
+        return Semantic.Healthy(graph, span)
+    }
+    return report.bound.count < 2147483647 && VecPush(report.bound, binding) ||
+        Semantic.Fail(graph, span, "cannot record a guarded proof certificate")
+}
+
+#scope_export
+BindDeclaration :: (graph: *Semantic.Graph, report: *Report, instance: s32, declaration: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source certificate request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    source := Semantic.Source(graph, instance)
+    if declaration < 0 || declaration >= source.law_count || source.laws[declaration].kind != .PROOF {
+        return Semantic.Fail(graph, empty, "source proof declaration is missing")
+    }
+    node := source.laws[declaration]
+    active := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+    if active == -2 { report.pending = true; report.deferred += 1; return true }
+    if active < 0 { return false }
+    if active == 0 { return true }
+    query: Environment.LawQuery
+    defer Environment.DisposeLawQuery(*query)
+    if !Environment.TryLawName(graph.environment, *query, instance, instance, IR.CText(node.name), active, node.span) { return false }
+    if query.pending { report.pending = true; report.deferred += 1; return true }
+    if !Environment.LawQueryCovers(graph.environment, *query, active) || !Environment.LawQueryUnique(graph.environment, *query) {
+        return Semantic.Fail(graph, node.span, "source certificate target is unavailable or ambiguous")
+    }
+    for candidate: query.candidates[:] {
+        target := graph.environment.laws[candidate.law]
+        if Semantic.Source(graph, target.instance).laws[target.index].kind != .THEOREM {
+            return Semantic.Fail(graph, node.span, "source proof certificate requires a theorem target")
+        }
+        if !Record(graph, report, Binding.{instance, declaration, candidate.law, candidate.guard}, node.span) { return false }
+    }
+    return Semantic.Healthy(graph, node.span)
+}
+
+// Unknown source guards require a fresh report after semantic binding.
+BindAll :: (graph: *Semantic.Graph, report: *Report, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source certificate module request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    for instance: cast(s32)0..cast(s32)graph.environment.modules.count - 1 {
+        source := Semantic.Source(graph, instance)
+        for declaration: 0..source.law_count - 1 {
+            if source.laws[declaration].kind == .PROOF && !BindDeclaration(graph, report, instance, declaration, guard) { return false }
+        }
+    }
+    return true
+}

@@ -1,0 +1,323 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Environment :: #import, file "authored_check.zi";
+Certificates :: #import, file "authored_certificate.zi";
+Types :: #import, file "authored_type.zi";
+Terms :: #import, file "authored_value.zi";
+Decisions :: #import, file "authored_guard.zi";
+Kernel :: #import, file "../laws/proof_kernel.zi";
+using Vectors :: #import "std/vec"
+
+// Kernel evidence remains separate from the graph's publication obligations.
+// No native law, saved status, source text or assumed universal value is used.
+Status :: enum s32 { Pending; Proved; Invalid }
+Evidence :: struct { law: s32; certificate: s32; guard: s32; status: Status; detail: string }
+Report :: struct { checked: Vec(Evidence) }
+Dispose :: (report: *Report) { VecFree(report.checked) }
+
+#scope_file
+libc :: #system_library "libc";
+calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
+free :: (data: *u8) #foreign libc "free";
+Assignment :: struct { predicate: s32; value: bool }
+Outcome :: struct { proved: s32; invalid: s32; pending: s32 }
+Context :: struct {
+    graph: *Semantic.Graph
+    report: *Report
+    law: s32; certificate: s32
+    kernel: Kernel.ProofKernel
+    assignments: Vec(Assignment)
+    split: s32
+    detail: string
+    ring: bool; order: bool; cases: bool
+    outcome: Outcome
+}
+Unsupported :: (context: *Context, detail: string) -> s32 { context.detail = detail; return -1 }
+Tick :: (context: *Context, depth: s32) -> bool {
+    context.kernel.budget -= 1
+    if depth <= Kernel.ProofDepth && context.kernel.budget >= 0 && !context.kernel.exhausted { return true }
+    context.kernel.exhausted = true
+    context.detail = "scalar proof exceeds its deterministic budget"
+    return false
+}
+
+// Only compiler configuration decisions are split here. Quantified values
+// stay typed kernel variables and are handled by the certificate's own steps.
+Decision :: (context: *Context, decision: s32) -> s32 {
+    boolean := *context.graph.environment.boolean
+    if decision < 0 || cast(s64)decision >= boolean.decisions.count { return Unsupported(context, "source proof decision is missing") }
+    while decision > 1 {
+        if !Tick(context, 0) { return -1 }
+        node := boolean.decisions[decision]
+        for relation: context.graph.terms.relations[:] {
+            if relation == node.predicate { return Unsupported(context, "configuration relation theory has not been checked") }
+        }
+        found := false
+        for assignment: context.assignments[:] {
+            if assignment.predicate != node.predicate { continue }
+            decision = ifx assignment.value then node.when_true else node.when_false
+            found = true; break
+        }
+        if !found { context.split = node.predicate; return -1 }
+    }
+    return decision
+}
+
+Primitive :: (context: *Context, type: s32, format: *Kernel.ProofType) -> bool {
+    if !Types.Valid(*context.graph.types, type) { return false }
+    node := context.graph.types.nodes[type]
+    if node.kind != .Builtin { return false }
+    builtin := cast(Types.Builtin)node.identity
+    if builtin == .Bool { format.* = .{}; return true }
+    if builtin == .S8 || builtin == .U8 { format.width = 8 }
+    else if builtin == .S16 || builtin == .U16 { format.width = 16 }
+    else if builtin == .S32 || builtin == .U32 { format.width = 32 }
+    else if builtin == .S64 || builtin == .U64 { format.width = 64 }
+    else { return false }
+    format.is_unsigned = builtin == .U8 || builtin == .U16 || builtin == .U32 || builtin == .U64
+    return true
+}
+
+ScalarType :: (context: *Context, type: s32) -> s32 {
+    format: Kernel.ProofType
+    if Primitive(context, type, *format) {
+        if format.width == 0 { return 0 }
+        return Kernel.TypeAdd(*context.kernel, format)
+    }
+    if !Types.Valid(*context.graph.types, type) { return Unsupported(context, "source proof type is missing") }
+    graph := context.graph
+    shape := graph.types.nodes[type]
+    if shape.kind != .Nominal { return Unsupported(context, "type is outside the scalar proof fragment") }
+    source := Semantic.Source(graph, shape.instance)
+    declaration := source.declarations[shape.identity]
+    if declaration.kind != .ENUM && declaration.kind != .ENUM_FLAGS { return Unsupported(context, "type is outside the scalar proof fragment") }
+    format = .{width = 32}
+    if declaration.type_root >= 0 {
+        bindings: Semantic.Result
+        defer Semantic.DisposeResult(*bindings)
+        site := Semantic.Site.{instance = shape.instance, owner = 0, declaration = shape.identity + 1,
+            statement = -1, depth = -1, guard = 1, module_scope = true}
+        if !Semantic.BindType(graph, *bindings, site, declaration.type_root) || bindings.pending {
+            return Unsupported(context, "source enum backing type remains pending")
+        }
+        found := false
+        for binding: bindings.values[:] {
+            active := Decision(context, binding.guard)
+            if active < 0 { return -1 }
+            if active == 0 { continue }
+            if found || binding.category != .Type || !Primitive(context, binding.target, *format) || format.width == 0 {
+                return Unsupported(context, "source enum backing type is outside the scalar proof fragment")
+            }
+            found = true
+        }
+        if !found { return Unsupported(context, "source enum backing type is unavailable") }
+    }
+    format.identity = cast(u64)type + 1
+    return Kernel.TypeAdd(*context.kernel, format)
+}
+
+Project :: (context: *Context, term: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    if !Terms.Valid(*graph.terms, term) { return Unsupported(context, "source proof value is missing") }
+    node := graph.terms.nodes[term]
+    type := ScalarType(context, node.type)
+    if type < 0 { return -1 }
+    if node.kind == .Quantified {
+        if node.identity < 0 || cast(s64)node.identity >= graph.law_parameters.count || graph.law_parameters[node.identity].term != term {
+            return Unsupported(context, "source proof parameter identity is missing")
+        }
+        return Kernel.Node(*context.kernel, .Var, type, -1, -1, -1, cast(u64)node.identity)
+    }
+    if node.kind == .Boolean {
+        value := Decision(context, node.identity)
+        if value < 0 { return -1 }
+        return Kernel.Node(*context.kernel, .Const, 0, -1, -1, -1, cast(u64)value)
+    }
+    if node.kind == .Input || node.kind == .Configuration {
+        if type == 0 {
+            value := Decision(context, Terms.BooleanDecision(*graph.terms, term))
+            if value < 0 { return -1 }
+            return Kernel.Node(*context.kernel, .Const, 0, -1, -1, -1, cast(u64)value)
+        }
+        return Kernel.Node(*context.kernel, .Var, type, -1, -1, -1, 4294967296 + cast(u64)term)
+    }
+    if node.kind == .Integer {
+        bits := ifx node.negative then cast(u64)0 - node.integer else node.integer
+        return Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, bits)
+    }
+    if node.kind == .Choice {
+        choice := Decision(context, node.identity)
+        if choice < 0 { return -1 }
+        return Project(context, graph.terms.edges[node.first + cast(s64)(choice == 0)], depth + 1)
+    }
+    if node.kind == .Unary && node.count == 1 {
+        child := graph.terms.edges[node.first]
+        if node.operation == .Cast && graph.terms.nodes[child].kind == .Integer {
+            integer := graph.terms.nodes[child]
+            bits := ifx integer.negative then cast(u64)0 - integer.integer else integer.integer
+            return Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, bits)
+        }
+        value := Project(context, child, depth + 1)
+        if value < 0 { return -1 }
+        if node.operation == .Cast && context.kernel.terms[value].type == type { return value }
+        if node.operation == .Not && type == 0 { return Kernel.Node(*context.kernel, .Not, 0, value, -1, -1, 0) }
+        if node.operation == .Negate && type != 0 {
+            zero := Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, 0)
+            return Kernel.Node(*context.kernel, .Sub, type, zero, value, -1, 0)
+        }
+        return Unsupported(context, "unary operation is outside the scalar proof fragment")
+    }
+    if node.kind == .Conditional && node.count == 3 {
+        condition := Project(context, graph.terms.edges[node.first], depth + 1)
+        yes := ifx condition >= 0 then Project(context, graph.terms.edges[node.first + 1], depth + 1) else -1
+        no := ifx yes >= 0 then Project(context, graph.terms.edges[node.first + 2], depth + 1) else -1
+        if no < 0 { return -1 }
+        return Kernel.Node(*context.kernel, .Ite, type, condition, yes, no, 0)
+    }
+    if node.kind == .Binary && node.count == 2 {
+        a := Project(context, graph.terms.edges[node.first], depth + 1)
+        b := ifx a >= 0 then Project(context, graph.terms.edges[node.first + 1], depth + 1) else -1
+        if b < 0 { return -1 }
+        operation: Kernel.ProofOp
+        op := node.operation
+        if op == .Add { operation = .Add } else if op == .Subtract { operation = .Sub }
+        else if op == .Multiply { operation = .Mul } else if op == .And { operation = .And }
+        else if op == .Or { operation = .Or } else if op == .Equal || op == .NotEqual { operation = .Eq }
+        else if op == .Less || op == .Greater { operation = .Lt }
+        else if op == .LessEqual || op == .GreaterEqual { operation = .Le }
+        else { return Unsupported(context, "binary operation is outside the scalar proof fragment") }
+        if op == .Greater || op == .GreaterEqual { swap := a; a = b; b = swap }
+        value := Kernel.Node(*context.kernel, operation, type, a, b, -1, 0)
+        if value >= 0 && op == .NotEqual { return Kernel.Node(*context.kernel, .Not, 0, value, -1, -1, 0) }
+        return value
+    }
+    return Unsupported(context, "source value requires further proof elaboration")
+}
+
+AddOutcome :: (context: *Context, guard: s32, status: Status) -> bool {
+    boolean := *context.graph.environment.boolean
+    if status == .Proved { context.outcome.proved = Decisions.Any(boolean, context.outcome.proved, guard) }
+    else if status == .Invalid { context.outcome.invalid = Decisions.Any(boolean, context.outcome.invalid, guard) }
+    else { context.outcome.pending = Decisions.Any(boolean, context.outcome.pending, guard) }
+    detail := context.detail
+    if status == .Proved { detail = "scalar kernel checked the typed proposition" }
+    else if status == .Invalid { detail = "certificate closing step did not establish the typed proposition" }
+    else if detail == "" { detail = "source scalar proof remains pending" }
+    return Record(context.graph, context.report, context.law, context.certificate, guard, status, detail)
+}
+
+CheckBranch :: (context: *Context, guard: s32, term: s32, depth: s32) -> bool {
+    if guard == 0 { return true }
+    if !Tick(context, depth) { return AddOutcome(context, guard, .Pending) }
+    context.split = -1
+    active := Decision(context, guard)
+    goal: s32 = -1
+    if active == 0 { return true }
+    if active == 1 { goal = Project(context, term, 0) }
+    if context.split >= 0 {
+        predicate := context.split
+        decision := Decisions.Predicate(*context.graph.environment.boolean, predicate)
+        if decision < 0 || !VecPush(context.assignments, Assignment.{predicate, true}) { return false }
+        last := context.assignments.count - 1
+        yes := Decisions.All(*context.graph.environment.boolean, guard, decision)
+        no := Decisions.All(*context.graph.environment.boolean, guard, Decisions.Not(*context.graph.environment.boolean, decision))
+        if !CheckBranch(context, yes, term, depth + 1) { return false }
+        context.assignments[last].value = false
+        if !CheckBranch(context, no, term, depth + 1) { return false }
+        unused VecResize(context.assignments, last)
+        return true
+    }
+    if goal < 0 {
+        if context.kernel.exhausted { context.detail = "scalar proof exceeds its deterministic budget" }
+        return AddOutcome(context, guard, .Pending)
+    }
+    proved := Kernel.Close(*context.kernel, goal, context.ring, context.order, context.cases)
+    if context.kernel.exhausted { context.detail = "scalar proof exceeds its deterministic budget"; return AddOutcome(context, guard, .Pending) }
+    return AddOutcome(context, guard, ifx proved then Status.Proved else Status.Invalid)
+}
+
+Record :: (graph: *Semantic.Graph, report: *Report, law: s32, certificate: s32, guard: s32, status: Status, detail: string) -> bool {
+    if guard == 0 { return true }
+    for index: cast(s64)0..report.checked.count - 1 {
+        known := *report.checked[index]
+        if known.law != law || known.certificate != certificate || known.status != status || known.detail != detail { continue }
+        known.guard = Decisions.Any(*graph.environment.boolean, known.guard, guard)
+        return Semantic.Healthy(graph, .{})
+    }
+    return VecPush(report.checked, Evidence.{law, certificate, guard, status, detail}) ||
+        Semantic.Fail(graph, .{}, "cannot record guarded scalar proof evidence")
+}
+
+#scope_export
+CheckTheorem :: (graph: *Semantic.Graph, certificates: *Certificates.Report, report: *Report, law: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || law < 0 || cast(s64)law >= graph.environment.laws.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source scalar proof request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    identity := graph.environment.laws[law]
+    node := Semantic.Source(graph, identity.instance).laws[identity.index]
+    if node.kind != .THEOREM { return Semantic.Fail(graph, node.span, "source scalar proof requires a theorem") }
+    active := Environment.MaskGuard(graph.environment, identity.instance, node.guard, guard)
+    if active == -2 { return Record(graph, report, law, -1, guard, .Pending, "source theorem guard remains pending") }
+    if active < 0 { return false }
+    if active == 0 { return true }
+    if certificates.pending { return Record(graph, report, law, -1, active, .Pending, "source certificate binding remains pending") }
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Semantic.BindTheorem(graph, *values, identity.instance, identity.index, active) { return false }
+    if values.pending { return Record(graph, report, law, -1, active, .Pending, "source theorem expression remains pending") }
+    covered: s32 = 0
+    for binding, certificate: certificates.bound[:] {
+        if binding.law != law { continue }
+        selected := Decisions.All(*graph.environment.boolean, active, binding.guard)
+        if selected == 0 { continue }
+        covered = Decisions.Any(*graph.environment.boolean, covered, selected)
+        source := Semantic.Source(graph, binding.instance)
+        proof := source.laws[binding.declaration]
+        cases := false; started := false; closed := false
+        status: Status = .Pending
+        detail := "source certificate has no closing step"
+        closing: IR.ZirProofStepKind
+        for index: proof.first_step..proof.first_step + proof.step_count - 1 {
+            step := source.law_steps[index]
+            if step.kind == .UNFOLD {
+                if started { status = .Invalid; detail = "source unfold must precede other proof steps"; break }
+                if IR.CText(step.target) != "" { detail = "source procedure projection remains pending"; break }
+            } else {
+                started = true
+                if step.kind == .CASES { cases = true; continue }
+                if step.kind == .USE || step.kind == .REWRITE { detail = "source theorem application checking remains pending"; break }
+                closing = step.kind; closed = true
+            }
+        }
+        if !closed {
+            if !Record(graph, report, law, cast(s32)certificate, selected, status, detail) { return false }
+            continue
+        }
+        for value: values.values[:] {
+            part := Decisions.All(*graph.environment.boolean, selected, value.guard)
+            if part == 0 { continue }
+            context := cast(*Context)calloc(1, size_of(Context))
+            if context == null {
+                if !Record(graph, report, law, cast(s32)certificate, part, .Pending, "cannot allocate scalar proof context") { return false }
+                continue
+            }
+            defer { VecFree(context.assignments); free(cast(*u8)context) }
+            context.graph = graph; context.report = report; context.law = law; context.certificate = cast(s32)certificate
+            context.ring = closing != .REFL; context.order = closing == .ORDER; context.cases = cases
+            Kernel.Init(*context.kernel)
+            if !CheckBranch(context, part, value.term, 0) { return Semantic.Fail(graph, node.span, "cannot partition source proof configurations") }
+            outcome := context.outcome
+            union := Decisions.Any(*graph.environment.boolean, outcome.proved, Decisions.Any(*graph.environment.boolean, outcome.invalid, outcome.pending))
+            if union != part || !Decisions.Disjoint(*graph.environment.boolean, outcome.proved, outcome.invalid) ||
+                !Decisions.Disjoint(*graph.environment.boolean, outcome.proved, outcome.pending) || !Decisions.Disjoint(*graph.environment.boolean, outcome.invalid, outcome.pending) {
+                return Semantic.Fail(graph, node.span, "source proof outcomes do not partition their build guard")
+            }
+        }
+    }
+    missing := Decisions.All(*graph.environment.boolean, active, Decisions.Not(*graph.environment.boolean, covered))
+    return Semantic.Healthy(graph, node.span) && Record(graph, report, law, -1, missing, .Pending, "source theorem has no proof certificate")
+}

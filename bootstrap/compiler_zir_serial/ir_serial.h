@@ -149,6 +149,9 @@ extern "C" {
 #define ZIR_CHECKED_FORMAT_VERSION 3
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
+#define ZIR_PARSED_FORMAT_VERSION 1
+#endif
+#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -219,6 +222,7 @@ struct Reader {
     int64_t last_bias;
     ExprStatementCursor cursor;
     bool checked_payload;
+    bool parsed_payload;
 };
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -271,6 +275,7 @@ struct Writer {
     int64_t last_bias;
     ExprStatementCursor cursor;
     bool checked_payload;
+    bool parsed_payload;
     void* interface_hash;
     void* file_hash;
 };
@@ -350,7 +355,7 @@ int32_t ir_serial_CheckCanonicalPrograms(ZirProgram** programs, int32_t count, u
 ZirProgram* ir_serial_ProgramRead(void* in, uint8_t* path);
 ZirProgram* ProgramReadChecked(void* in, uint8_t* path);
 ZirProgram* ir_serial_ProgramReadCheckedQuiet(void* in, uint8_t* path);
-ZirProgram* ir_serial_ProgramReadUnvalidated(void* in, uint8_t* path);
+ZirProgram* ir_serial_ProgramReadParsedCacheQuiet(void* in, uint8_t* path);
 
 /* Small procedures other modules inline; ir_serial.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_IR_SERIAL_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)

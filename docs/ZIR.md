@@ -80,7 +80,12 @@ saving and loading a module. Renamed private procedures, constants, types and
 globals retain their original declaration names, so source projection can
 distinguish equal names in different files. The reader validates the load tree
 and nesting limit. This metadata describes selected expansions; it does not
-recover discarded build-condition branches. Checked-module caches use revision 2.
+recover discarded build-condition branches. Checked-module caches use revision 3.
+
+Private parser caches use their own versioned payload and retain the authored
+source graph, including build-condition branches and proof syntax. Restoring a
+parse does not establish semantic or proof evidence; the source checker still
+validates those obligations. Public checked IR retains its selected graph.
 
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See

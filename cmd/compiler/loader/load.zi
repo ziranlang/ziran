@@ -2889,7 +2889,7 @@ frontend_cache_load :: (key: *CacheHex, source: *u8, root: *u8, text: *u8) -> *I
         CompilerFree(cast(*void)(meta).text)
         return null
     }
-    program = Serial.ProgramReadUnvalidated(file, cast(*u8)(*(((zir).items))))
+    program = Serial.ProgramReadParsedCacheQuiet(file, cast(*u8)(*(((zir).items))))
     unused CompilerFclose(file)
     if program == null {
         CompilerFree(cast(*void)(meta).text)

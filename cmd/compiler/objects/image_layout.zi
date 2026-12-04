@@ -1,0 +1,203 @@
+using Image :: #import, file "../machine/machine_image.zi";
+using Machine :: #import, file "../machine/machine_ir.zi";
+
+// Shared global layout and initialization for native executable containers.
+// The static ARM rows also share their runtime-state layout here.
+// Instruction fields, startup/runtime code and ELF32/ELF64 headers stay in
+// their target writers. Each global's section-relative offset is computed
+// once by the encoder; containers borrow those tables for direct lookups.
+MachineImageNeeds :: struct {
+    fuel: bool
+    trap: bool
+    stack: bool
+    pointer: bool
+    resize: bool
+    write_all: bool
+}
+
+MachineImageDataLayout :: struct {
+    globals_size: s64
+    fuel: s64
+    trap_status: s64
+    stack_limit: s64
+    pointer_header: s64
+    table: s64
+    arena: s64
+    // Stored bytes, and memory including the zero fill.
+    size: s64
+    memory: s64
+}
+
+#scope_file
+
+NoDiagnostic :: () -> MachineDiagnostic {
+    return .{problem = .None, function = MachineNoId, block = MachineNoId,
+        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
+}
+
+Problem :: (problem: MachineProblem) -> MachineDiagnostic {
+    diagnostic := NoDiagnostic()
+    diagnostic.problem = problem
+    return diagnostic
+}
+
+Align :: (value: s64, alignment: s64) -> s64 {
+    return (value + alignment - 1) & ~(alignment - 1)
+}
+
+PutLittle :: (output: []u8, at: s64, value: u64, count: s32) {
+    for index: 0..count - 1 {
+        output[at + index] = cast(u8)((value >> cast(u64)(index * 8)) & 255)
+    }
+}
+
+ValidGlobal :: (program: MachineProgram, global: MachineGlobal) -> bool {
+    if global.type < 0 || global.type >= program.types.count { return false }
+    type := program.types[global.type]
+    return type.size > 0 && type.size <= 2147483647 && type.alignment > 0 &&
+        type.alignment <= 4096 && (type.alignment & (type.alignment - 1)) == 0
+}
+
+#scope_export
+
+MachineImageFunctionName :: (program: MachineProgram, symbol: s32, name: string) -> bool {
+    if symbol < 0 || symbol >= program.functions.count { return false }
+    function := program.functions[symbol]
+    if function.name_offset < 0 || function.name_length != name.count ||
+        function.name_offset > program.text.count - function.name_length { return false }
+    for index: cast(s64)0..name.count - 1 {
+        if program.text[function.name_offset + index] != cast(u8)name[index] { return false }
+    }
+    return true
+}
+
+MachineImageFindNeeds :: (program: MachineProgram, relocations: []MachineRelocation) -> MachineImageNeeds {
+    needs: MachineImageNeeds
+    for relocation: relocations {
+        if relocation.kind == .FuelCounter { needs.fuel = true }
+        if relocation.kind == .RuntimeTrap { needs.trap = true }
+        if relocation.kind == .RuntimeResize { needs.resize = true; needs.trap = true }
+        if relocation.kind == .StackLimit { needs.stack = true }
+        if relocation.kind == .PointerRuntime { needs.pointer = true }
+        if relocation.kind == .PlatformService && MachineImageFunctionName(program, relocation.symbol, "ziran.platform.write_all") {
+            needs.write_all = true
+        }
+    }
+    return needs
+}
+
+// Validate and measure one section against the encoder's borrowed offsets.
+// VALIDATE_ALL retains the ARM rows' validation of the opposite section;
+// x86 checks each section separately. Neither order copies offset storage.
+MachineImageGlobalsSection :: (program: MachineProgram, offsets: []s64,
+    writable: bool, size: *s64, validate_all: bool = false) -> MachineDiagnostic {
+    if offsets.count != program.globals.count { return Problem(.Relocation) }
+    at: s64 = 0
+    for index: cast(s64)0..program.globals.count - 1 {
+        global := program.globals[index]
+        if global.type < 0 || global.type >= program.types.count { return Problem(.Unsupported) }
+        if (validate_all || global.writable == writable) && !ValidGlobal(program, global) { return Problem(.Unsupported) }
+        if global.writable != writable {
+            if offsets[index] != -1 { return Problem(.Relocation) }
+            continue
+        }
+        type := program.types[global.type]
+        at = Align(at, type.alignment)
+        if at > 2147483647 - type.size { return Problem(.Limit) }
+        if offsets[index] != at { return Problem(.Relocation) }
+        at += type.size
+    }
+    <<size = at
+    return NoDiagnostic()
+}
+
+MachineImageGlobalsMeasure :: (program: MachineProgram, image: MachineImage,
+    constants_size: *s64, writable_size: *s64) -> MachineDiagnostic {
+    diagnostic := MachineImageGlobalsSection(program, image.constant_offsets, false, constants_size, true)
+    if diagnostic.problem != .None { return diagnostic }
+    return MachineImageGlobalsSection(program, image.global_offsets, true, writable_size, true)
+}
+
+MachineImageGlobalOffset :: (program: MachineProgram, offsets: []s64, symbol: s32,
+    writable: bool, offset: *s64) -> bool {
+    if symbol < 0 || symbol >= program.globals.count || symbol >= offsets.count { return false }
+    if program.globals[symbol].writable != writable { return false }
+    <<offset = offsets[symbol]
+    return true
+}
+
+MachineImageDataMeasure :: (program: MachineProgram, needs: MachineImageNeeds,
+    globals_size: s64, layout: *MachineImageDataLayout) -> MachineDiagnostic {
+    layout.globals_size = globals_size
+    at := globals_size
+    layout.fuel = -1; layout.trap_status = -1; layout.stack_limit = -1; layout.pointer_header = -1
+    if needs.fuel { layout.fuel = Align(at, 8); at = layout.fuel + 8 }
+    if needs.trap { layout.trap_status = Align(at, 4); at = layout.trap_status + 4 }
+    if needs.stack { layout.stack_limit = Align(at, 8); at = layout.stack_limit + 8 }
+    if needs.pointer {
+        slots := program.globals.count + 1
+        if slots > MachinePointerCapacity { return Problem(.Limit) }
+        layout.pointer_header = Align(at, 8)
+        layout.table = Align(layout.pointer_header + MachinePointerHeaderBytes, MachinePointerEntryBytes)
+        at = layout.table + slots * MachinePointerEntryBytes
+        layout.arena = Align(layout.table + (MachinePointerCapacity + 1) * MachinePointerEntryBytes, 16)
+    }
+    layout.size = at
+    layout.memory = ifx needs.pointer then layout.arena + MachinePointerArenaBytes else at
+    return NoDiagnostic()
+}
+
+// Output is already zeroed by the container. Addresses use the data segment's
+// virtual position; initialized bytes use its independent file position.
+MachineImageWriteData :: (program: MachineProgram, image: MachineImage, needs: MachineImageNeeds,
+    data: MachineImageDataLayout, constants: s64, data_file: s64, data_address: s64,
+    base: s64, output: []u8, fuel: s64) -> bool {
+    if data.fuel >= 0 { PutLittle(output, data_file + data.fuel, cast(u64)fuel, 8) }
+    table := data_file + data.table
+    if needs.pointer {
+        header := data_file + data.pointer_header
+        data_base := base + data_address
+        PutLittle(output, header + MachinePointerHeaderUnused, cast(u64)(program.globals.count + 1), 8)
+        PutLittle(output, header + MachinePointerHeaderCapacity, MachinePointerCapacity, 8)
+        PutLittle(output, header + MachinePointerHeaderArenaTop, cast(u64)(data_base + data.arena), 8)
+        PutLittle(output, header + MachinePointerHeaderArenaLimit,
+            cast(u64)(data_base + data.arena + MachinePointerArenaBytes), 8)
+        PutLittle(output, header + MachinePointerHeaderTable, cast(u64)(data_base + data.table), 8)
+        PutLittle(output, table + MachinePointerEntryFlags, MachinePointerLive, 2)
+    }
+    for symbol: cast(s64)0..program.globals.count - 1 {
+        global := program.globals[symbol]
+        offset: s64 = 0
+        offsets := ifx global.writable then image.global_offsets else image.constant_offsets
+        if !MachineImageGlobalOffset(program, offsets, cast(s32)symbol, global.writable, *offset) { return false }
+        at := ifx global.writable then data_file + offset else constants + offset
+        if !MachineImageWriteGlobal(program, cast(s32)symbol, at, output) { return false }
+        if needs.pointer {
+            address := base + (ifx global.writable then data_address + offset else constants + offset)
+            entry := table + (symbol + 1) * MachinePointerEntryBytes
+            PutLittle(output, entry + MachinePointerEntryBase, cast(u64)address, 8)
+            PutLittle(output, entry + MachinePointerEntrySize, cast(u64)program.types[global.type].size, 8)
+            flags: u64 = ifx global.writable then MachinePointerLive | MachinePointerWritable else MachinePointerLive
+            PutLittle(output, entry + MachinePointerEntryFlags, flags, 2)
+        }
+    }
+    return true
+}
+
+MachineImageWriteGlobal :: (program: MachineProgram, symbol: s32, at: s64, output: []u8) -> bool {
+    global := program.globals[symbol]
+    if global.constant < 0 { return global.writable }
+    constant := program.constants[global.constant]
+    type := program.types[global.type]
+    if constant.bytes_count == 0 {
+        if type.size > 8 { return false }
+        PutLittle(output, at, constant.bits, cast(s32)type.size)
+        return true
+    }
+    if constant.bytes_count != type.size { return false }
+    for index: cast(s64)0..constant.bytes_count - 1 {
+        output[at + index] = program.data[constant.bytes_begin + index]
+    }
+    return true
+}
+

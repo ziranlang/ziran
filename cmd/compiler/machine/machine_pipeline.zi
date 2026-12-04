@@ -463,20 +463,7 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
             empty: [0]u8
             measured: MachineA64ElfResult
             if target.arch == .AArch64 {
-                encoded := MachineA64View(*built.encoded_a64)
-                extents: Vec(A64Elf.MachineA64ElfFunction)
-                if !VecResizeBounded(extents, encoded.functions.count, encoded.functions.count) {
-                    MachineNativeFree(*built)
-                    return Problem(.Allocation)
-                }
-                for index: cast(s64)0..encoded.functions.count - 1 {
-                    extents[index] = .{begin = encoded.functions[index].begin,
-                        body = encoded.functions[index].body, end = encoded.functions[index].end}
-                }
-                defer VecFree(extents)
-                code := MachineA64ElfCode.{code = encoded.code, functions = extents[:],
-                    relocations = A64.MachineA64MachineView(*built.encoded_a64).relocations,
-                    entry = encoded.entry}
+                code := A64.MachineA64MachineView(*built.encoded_a64)
                 measured = MachineA64ElfEncode(program, code, empty[:])
                 diagnostic = measured.diagnostic
                 if diagnostic.problem == .None && (measured.size <= 0 || measured.size > limits.bytes ||
@@ -489,20 +476,7 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
                     if diagnostic.problem == .None && written.size != measured.size { diagnostic = Problem(.Relocation) }
                 }
             } else {
-                encoded := MachineV7View(*built.encoded_v7)
-                extents: Vec(V7Elf.MachineV7ElfFunction)
-                if !VecResizeBounded(extents, encoded.functions.count, encoded.functions.count) {
-                    MachineNativeFree(*built)
-                    return Problem(.Allocation)
-                }
-                for index: cast(s64)0..encoded.functions.count - 1 {
-                    extents[index] = .{begin = encoded.functions[index].begin,
-                        body = encoded.functions[index].body, end = encoded.functions[index].end}
-                }
-                defer VecFree(extents)
-                code := V7Elf.MachineV7ElfCode.{code = encoded.code, functions = extents[:],
-                    relocations = V7.MachineV7MachineView(*built.encoded_v7).relocations,
-                    entry = encoded.entry}
+                code := V7.MachineV7MachineView(*built.encoded_v7)
                 result := V7Elf.MachineV7ElfEncode(program, code, empty[:])
                 diagnostic = result.diagnostic
                 if diagnostic.problem == .None && (result.size <= 0 || result.size > limits.bytes ||

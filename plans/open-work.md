@@ -46,9 +46,10 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
-- Compiler sharing: finish encoder lifecycle and ELF container planning
-  sharing, then extend checked source-body sharing; preserve target semantics
-  and diagnostics. Baseline, candidate boundaries and acceptance gates:
+- Compiler sharing: finish encoder lifecycle and container segment/text
+  planning, then extend checked source-body sharing; global offset lookup,
+  initialization and static ARM data planning are shared. Preserve target
+  semantics and diagnostics. Baseline, candidate boundaries and acceptance gates:
   [compiler structure and efficiency](2026-12-04-compiler-structure.md).
 - Compiler turnaround: the measured warm `cmd/zi2c.zi` check improved by
   1.53 times and unchanged engine regeneration by 5.97 times. Neither result

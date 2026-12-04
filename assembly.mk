@@ -6,7 +6,7 @@ ASSEMBLY_MACHINE_SOURCES := cmd/compiler/machine/vector_form.zi cmd/compiler/mac
     cmd/compiler/targets/x86_64/x86_win64.zi cmd/compiler/targets/x86_64/x86_host.zi cmd/compiler/targets/x86_64/x86_image.zi \
     cmd/compiler/machine/encode.zi cmd/compiler/targets/aarch64/aarch64.zi cmd/compiler/targets/aarch64/aarch64_runtime.zi cmd/compiler/targets/aarch64/aarch64_elf.zi cmd/compiler/targets/armv7/armv7.zi cmd/compiler/targets/armv7/armv7_runtime.zi cmd/compiler/targets/armv7/armv7_elf.zi \
     cmd/compiler/targets/arm/arm_bytes.zi \
-    cmd/compiler/objects/machine_elf.zi cmd/compiler/objects/machine_pe.zi cmd/compiler/machine/machine_pipeline.zi cmd/compiler/cache/native_cache.zi
+    cmd/compiler/objects/image_layout.zi cmd/compiler/objects/machine_elf.zi cmd/compiler/objects/machine_pe.zi cmd/compiler/machine/machine_pipeline.zi cmd/compiler/cache/native_cache.zi
 ASSEMBLY_SOURCES := cmd/compiler/laws/proof_kernel.zi std/math.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/ir/zir_lower.zi cmd/compiler/runtime/zx_run.zi cmd/compiler/runtime/exec_serial.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi $(ASSEMBLY_MACHINE_SOURCES)
 ASSEMBLY_SOURCES += std/finite.zi
 
@@ -67,7 +67,7 @@ ASSEMBLY_NATIVE_MODULES := vector_form vectorize vector_x86 opt_ssa \
     x86_win64 x86_host x86_image \
     x86_archive \
     arm_bytes \
-    machine_elf machine_pe \
+    image_layout machine_elf machine_pe \
     machine_pipeline \
     native_cache
 

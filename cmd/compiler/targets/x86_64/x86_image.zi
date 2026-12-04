@@ -1,3 +1,4 @@
+using Plan :: #import, file "../../objects/image_layout.zi";
 using Allocated :: #import, file "../../machine/machine_verify_allocated.zi";
 using Archive :: #import, file "x86_archive.zi";
 using Bytes :: #import, file "x86_bytes.zi";
@@ -166,25 +167,11 @@ Align :: (value: s64, alignment: s64) -> s64 {
     return (value + alignment - 1) & ~(alignment - 1)
 }
 
-ValidAlignment :: (alignment: s32) -> bool {
-    return alignment > 0 && alignment <= Page && (alignment & (alignment - 1)) == 0
-}
-
-DataMeasure :: (program: MachineProgram, needs: MachineX64ImageNeeds, hosts: s64,
+DataMeasure :: (program: MachineProgram, image: MachineX64Image, needs: MachineX64ImageNeeds, hosts: s64,
     objects: []Archive.MachineX64Object, layout: *MachineX64DataLayout) -> MachineDiagnostic {
-    at: s64 = 0
-    for global: program.globals {
-        if global.type < 0 || global.type >= program.types.count { return Problem(.Unsupported) }
-        if !global.writable { continue }
-        type := program.types[global.type]
-        if type.size <= 0 || type.size > 2147483647 || !ValidAlignment(type.alignment) {
-            return Problem(.Unsupported)
-        }
-        at = Align(at, type.alignment)
-        if at > 2147483647 - type.size { return Problem(.Limit) }
-        at += type.size
-    }
-    layout.globals_size = at
+    diagnostic := Plan.MachineImageGlobalsSection(program, image.global_offsets, true, *layout.globals_size)
+    if diagnostic.problem != .None { return diagnostic }
+    at := layout.globals_size
     layout.fuel = -1; layout.trap_status = -1; layout.stack_limit = -1; layout.pointer_header = -1
     layout.table = -1; layout.arena = -1; layout.heap = -1; layout.console = -1; layout.host_slots = -1
     layout.process = -1
@@ -238,40 +225,6 @@ DataMeasure :: (program: MachineProgram, needs: MachineX64ImageNeeds, hosts: s64
     }
     layout.memory = memory
     return NoDiagnostic()
-}
-
-GlobalsMeasure :: (program: MachineProgram, writable: bool, size: *s64) -> MachineDiagnostic {
-    at: s64 = 0
-    for global: program.globals {
-        if global.type < 0 || global.type >= program.types.count { return Problem(.Unsupported) }
-        if global.writable != writable { continue }
-        type := program.types[global.type]
-        if type.size <= 0 || type.size > 2147483647 || !ValidAlignment(type.alignment) {
-            return Problem(.Unsupported)
-        }
-        at = Align(at, type.alignment)
-        if at > 2147483647 - type.size { return Problem(.Limit) }
-        at += type.size
-    }
-    <<size = at
-    return NoDiagnostic()
-}
-
-GlobalOffset :: (program: MachineProgram, symbol: s32, writable: bool, offset: *s64) -> bool {
-    if symbol < 0 || symbol >= program.globals.count { return false }
-    if program.globals[symbol].writable != writable { return false }
-    at: s64 = 0
-    for index: cast(s64)0..program.globals.count - 1 {
-        global := program.globals[index]
-        if global.type < 0 || global.type >= program.types.count { return false }
-        if global.writable != writable { continue }
-        type := program.types[global.type]
-        if type.size <= 0 || !ValidAlignment(type.alignment) { return false }
-        at = Align(at, type.alignment)
-        if index == symbol { <<offset = at; return true }
-        at += type.size
-    }
-    return false
 }
 
 Relative32 :: (target: s64, addend: s64, field: s64, value: *s64) -> bool {
@@ -549,7 +502,8 @@ RelocationTarget :: (program: MachineProgram, image: MachineX64Image, layout: Ma
     if relocation.kind == .GlobalAddress || relocation.kind == .ConstantAddress {
         readonly := relocation.kind == .ConstantAddress
         offset: s64 = 0
-        if !GlobalOffset(program, relocation.symbol, !readonly, *offset) { return false }
+        offsets := ifx readonly then image.constant_offsets else image.global_offsets
+        if !Plan.MachineImageGlobalOffset(program, offsets, relocation.symbol, !readonly, *offset) { return false }
         <<target = ifx readonly then layout.constants + offset else layout.data + offset
         return true
     }
@@ -661,23 +615,6 @@ second: [384]u8 = .[
   0x00,0x00,0x20,0x41,0x00,0x00,0x80,0x5f,0x00,0x00,0x00,0x3f]
     for index: cast(s64)0..first.count - 1 { output[at + index] = first[index] }
     for index: cast(s64)0..second.count - 1 { output[at + first.count + index] = second[index] }
-}
-
-WriteGlobal :: (program: MachineProgram, symbol: s32, at: s64, output: []u8) -> bool {
-    global := program.globals[symbol]
-    if global.constant < 0 { return global.writable }
-    constant := program.constants[global.constant]
-    type := program.types[global.type]
-    if constant.bytes_count == 0 {
-        if type.size > 8 { return false }
-        PutLittle(output, at, constant.bits, cast(s32)type.size)
-        return true
-    }
-    if constant.bytes_count != type.size { return false }
-    for index: cast(s64)0..constant.bytes_count - 1 {
-        output[at + index] = program.data[constant.bytes_begin + index]
-    }
-    return true
 }
 
 // The entry stub (see StartupSize): [sub rsp, 8; fninit]; [mov rax, rsp;
@@ -844,10 +781,10 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
         layout.needs.runtime.exit = true
     }
     layout.builtin_imports = Host.MachineX64HostBuiltinImports(program, layout.builtins)
-    data_diagnostic := DataMeasure(program, layout.needs, ifx Windows(<<layout) then cast(s64)0 else layout.hosts.count + ifx layout.c_exit then cast(s64)1 else cast(s64)0,
+    data_diagnostic := DataMeasure(program, image, layout.needs, ifx Windows(<<layout) then cast(s64)0 else layout.hosts.count + ifx layout.c_exit then cast(s64)1 else cast(s64)0,
         layout.objects, *layout.data_layout)
     if data_diagnostic.problem != .None { return data_diagnostic }
-    constants_diagnostic := GlobalsMeasure(program, false, *layout.constants_size)
+    constants_diagnostic := Plan.MachineImageGlobalsSection(program, image.constant_offsets, false, *layout.constants_size)
     if constants_diagnostic.problem != .None { return constants_diagnostic }
     // The linked archives' read-only pieces follow the read-only globals,
     // each 8-byte aligned, in archive order; MachineX64ImageObjects places
@@ -1154,9 +1091,10 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
     for symbol: cast(s64)0..program.globals.count - 1 {
         global := program.globals[symbol]
         offset: s64 = 0
-        if !GlobalOffset(program, cast(s32)symbol, global.writable, *offset) { return false }
+        offsets := ifx global.writable then image.global_offsets else image.constant_offsets
+        if !Plan.MachineImageGlobalOffset(program, offsets, cast(s32)symbol, global.writable, *offset) { return false }
         at := ifx global.writable then layout.data_file + offset else layout.constants + offset
-        if !WriteGlobal(program, cast(s32)symbol, at, output) { return false }
+        if !Plan.MachineImageWriteGlobal(program, cast(s32)symbol, at, output) { return false }
     }
     if data.fuel >= 0 { PutLittle(output, layout.data_file + data.fuel, cast(u64)fuel, 8) }
     if data.pointer_header < 0 { return true }
@@ -1176,7 +1114,8 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
     for symbol: cast(s64)0..program.globals.count - 1 {
         global := program.globals[symbol]
         offset: s64 = 0
-        if !GlobalOffset(program, cast(s32)symbol, global.writable, *offset) { return false }
+        offsets := ifx global.writable then image.global_offsets else image.constant_offsets
+        if !Plan.MachineImageGlobalOffset(program, offsets, cast(s32)symbol, global.writable, *offset) { return false }
         position := ifx global.writable then layout.data + offset else layout.constants + offset
         entry := table + (symbol + 1) * MachinePointerEntryBytes
         PutLittle(output, entry + MachinePointerEntryBase, base + cast(u64)position, 8)

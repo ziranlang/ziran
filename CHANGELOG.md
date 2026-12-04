@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native encoders share image section construction and reuse measured layout
+  storage. The x86-64, AArch64 and ARMv7 paths publish one code buffer, transfer
+  instruction and block offsets, and reuse their source-relocation lookup,
+  avoiding redundant allocations and whole-buffer copies.
 - Native callback values round-trip through TypeScript, including nested
   signatures, arguments, results, record and fixed-array fields, and void
   calls. Callback families preserve recoverable exception completions; checked

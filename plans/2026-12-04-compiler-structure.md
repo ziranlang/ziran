@@ -1,10 +1,10 @@
 # Compiler structure and efficiency
 
-The compiler has 222 maintained Ziran files and 205,025 physical lines on
-2026-12-04. This count includes comments and blanks; it excludes tests,
+The layout baseline on 2026-12-04 had 222 maintained Ziran files and 205,025
+physical lines. This count includes comments and blanks; it excludes tests,
 generated bootstrap C, runtime C, tools outside `cmd/compiler`, and the
-standard library. Moving the files changes navigation, not that count or
-compiler speed. The remaining work below concerns shared implementation.
+standard library. Moving the files changed navigation, not that count or
+compiler speed. The implementation and remaining work below concern sharing.
 
 ## Source map
 
@@ -118,21 +118,54 @@ need separate baselines. No timing improvement is claimed for this layout
 change. Existing turnaround results and remaining profiling work are tracked
 in [open work](open-work.md#compiler-and-tools).
 
-## Feature-preserving work, in priority order
+## Shared native image construction
+
+The three native encoders now use one concrete `machine/image_build.zi`
+implementation for section planning, global initialization, runtime headers,
+source-relocation lookup and image validation. Target adapters retain their
+existing relocation enums and field widths. This replaces three generated
+copies of the section builder; the small ARM adapter remains specialized for
+each encoder owner.
+
+The native and target-neutral views borrow one code buffer from the enclosing
+encoder owner. Instruction ranges are measured in their final record format;
+the writing pass must reproduce them before their vector is transferred to
+the output. Block offsets and function entry offsets are also transferred.
+Image relocation conversion reuses the encoder's existing one-source-per-
+instruction lookup instead of allocating another linked index. Cached images
+still own their code bytes independently.
+
+For nonempty tables this removes up to seven allocations per encoding. With
+`C` code bytes, `F` functions, `B` blocks, `I` instructions and `R` source
+relocations, the eliminated duplicate logical storage is
+`C + 8F + 8B + 20I + 4R` bytes. This counts payload, excluding allocator
+metadata and spare capacity; it is not a measured peak-RSS reduction. Code
+storage itself goes from two buffers to one. No compiler-wide timing or 80%
+speedup is established by this change.
+
+The affected compiler sources total 10,853 physical lines including the new
+shared module, down from 10,957: a net reduction of 104 maintained lines.
+The main benefit is less allocation, copying and generated duplication.
+
+Verification and measurement still precede output replacement; both passes,
+offset/count agreement, target checks and final image validation remain.
+Complete native-owner exchanges move the borrowed code views with their
+buffers, and failures release transferred layout storage with the output.
+
+## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
-| Encoder lifecycle | `x86_64.zi`, `aarch64.zi` and `armv7.zi` repeat owner storage, output publication and measure/write pass orchestration. Extract common image ownership and pass bookkeeping around the existing `MachineImage`; retain target validation, instruction selection and encoding. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure the net source reduction after paying for the shared module. |
+| Encoder lifecycle | The shared section builder and layout transfers are implemented. `x86_64.zi`, `aarch64.zi` and `armv7.zi` still repeat output publication and measure/write orchestration. Share the remaining lifecycle only where target-specific state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
 | Image planning | `aarch64_elf.zi` and `armv7_elf.zi` repeat function extents, data/fuel/trap state and two-pass container layout. `x86_image.zi` already separates part of the x86 policy. Share architecture-neutral image needs and layout records, followed by explicit ELF32/ELF64 writers and target startup/relocation hooks. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Width/sign/opcode decisions recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |
 | Frontend and cache work | The two largest folders are parsing and checking. Profile repeated parsing, canonical-path work, name lookup, hashing and cache restoration separately for cold and warm conversions. Reuse context-owned results only while their source, options and lookup generation remain valid. | Same diagnostics, compile-time execution, invalidation and full-conversion output; measure wall time, CPU time and peak memory on Alpha before and after each change. |
 
-Start with encoder ownership/orchestration: it has direct duplication evidence
-and a small existing public boundary. An 80% reduction may be a useful target
-for that repeated scaffolding; it is not yet an estimate for the whole
-compiler. Each extraction must demonstrate its own net reduction and behavior
-equivalence before the next one starts.
+Continue from the shared image builder and measured-layout ownership boundary.
+An 80% reduction may be a useful target for repeated scaffolding; it is not
+an estimate for the whole compiler. Each extraction must demonstrate its own
+net reduction and behavior equivalence before the next one starts.
 
 Every implementation batch must run all retained `make check` cases and the
 bootstrap fixed-point proof, including refreshed seeds when compiler output

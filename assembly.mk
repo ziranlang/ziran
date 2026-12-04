@@ -1,6 +1,6 @@
 ASSEMBLY_C := $(BUILD_DIR)/compiler-assembly
 ASSEMBLY_MACHINE_SOURCES := cmd/compiler/machine/vector_form.zi cmd/compiler/machine/vectorize.zi cmd/compiler/targets/x86_64/vector_x86.zi \
-     cmd/compiler/machine/target.zi cmd/compiler/machine/machine_image.zi cmd/compiler/machine/abi.zi cmd/compiler/machine/machine_ir.zi \
+     cmd/compiler/machine/target.zi cmd/compiler/machine/machine_image.zi cmd/compiler/machine/image_build.zi cmd/compiler/machine/abi.zi cmd/compiler/machine/machine_ir.zi \
     cmd/compiler/machine/machine_verify.zi cmd/compiler/machine/machine_aggregate.zi cmd/compiler/machine/machine_fields.zi cmd/compiler/machine/machine_select.zi cmd/compiler/machine/machine_lower.zi \
     cmd/compiler/machine/machine_verify_allocated.zi cmd/compiler/machine/regalloc.zi cmd/compiler/machine/asm_template.zi cmd/compiler/targets/x86_64/x86_bytes.zi cmd/compiler/targets/x86_64/x86_inline.zi cmd/compiler/targets/x86_64/x86_64.zi cmd/compiler/targets/x86_64/x86_runtime.zi \
     cmd/compiler/targets/x86_64/x86_win64.zi cmd/compiler/targets/x86_64/x86_host.zi cmd/compiler/targets/x86_64/x86_image.zi \
@@ -60,7 +60,7 @@ $(BUILD_DIR)/obj/assembly-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(BUILD_D
 # pipeline in a separate relocatable object so linking libziran cannot pull in a
 # second copy of those public symbols from assembly-core.o.
 ASSEMBLY_NATIVE_MODULES := vector_form vectorize vector_x86 opt_ssa \
-     abi machine_image \
+     abi machine_image image_build \
     machine_ir machine_verify \
     machine_aggregate machine_fields machine_select machine_lower machine_verify_allocated regalloc \
     target learning learning_policy asm_template x86_bytes x86_inline x86_64 x86_runtime encode aarch64 aarch64_runtime aarch64_elf armv7 armv7_runtime armv7_elf \

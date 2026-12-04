@@ -710,8 +710,8 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
     if node.kind == .COMPILE_TIME {
         // A compile-time execution marker is a value only after the execution
         // visitor has checked its owner. It cannot masquerade as native true.
-        return Oblige(graph, .ConstantCall, site, index, node.span) &&
-            Fail(graph, node.span, "source compile-time execution has not been checked")
+        result.pending = true
+        return Oblige(graph, .ConstantCall, site, index, node.span)
     }
     return Fail(graph, node.span, "source expression kind has no completed semantic visitor")
 }
@@ -727,6 +727,18 @@ Visit :: (graph: *Graph, result: *Result, site: Site, index: s32, expected: s32 
     defer Leave(graph)
     if !VisitCore(graph, result, site, index, node, expected) || !Healthy(graph, node.span) { return false }
     if result.pending { return true }
+    if node.kind == .CALL && (site.owner == -1 || site.compile_time_condition) {
+        // A typed call is not a compile-time result. Keep execution/effect
+        // checking explicit without rejecting another build partition or
+        // publishing a symbolic value as though execution had succeeded.
+        for value: result.values[:] {
+            if value.term >= 0 { continue }
+            active := site; active.guard = value.guard
+            if !Oblige(graph, .ConstantCall, active, index, node.span) { return false }
+            result.pending = true
+        }
+        if result.pending { return true }
+    }
     if !RequireCoverage(graph, result, site.guard, node.span) { return false }
     for value: result.values[:] {
         if !VecPush(graph.facts, Fact.{site, index, value}) { return Fail(graph, node.span, "cannot record checked source expression facts") }

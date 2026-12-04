@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Guarded source assertion checking retains passing and failing build
+  conditions with their original diagnostics. Source capture keeps each
+  `#run` operand; unchecked execution requests remain pending semantic work.
 - The guarded source checker resolves law identities separately from ordinary
   declarations, preserving import visibility, conditional shadowing and
   ambiguity through cyclic re-exports and qualified import chains.

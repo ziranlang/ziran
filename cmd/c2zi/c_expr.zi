@@ -415,6 +415,22 @@ CFloatConstant :: (c: *CTranslation, node: s32) -> (number: float64, exact: bool
     return number, true
 }
 
+CWriteFloat32Constant :: (c: *CTranslation, node: s32) -> bool {
+    if CUnqualifiedSpelling(CTypeName(c, node)) != "float" { return false }
+    number, exact := CFloatConstant(c, node)
+    // An overflowing cast is still an operation, rather than a finite literal.
+    if !exact || number - number != 0.0 { return false }
+    // The constant reader has rounded every intermediate C cast. Spell that
+    // binary32 value once, including signed zero, rather than retaining a
+    // double-literal cast introduced by the native exporter.
+    CCastOpen(c, "float32")
+    if !Float.Float64ReprInto(number, *c.output) {
+        CFail(c, node, "c2zi.literal.float-allocation", CTypeName(c, node))
+    }
+    CPut(c, ")")
+    return true
+}
+
 CCheckedFloatCast :: (c: *CTranslation, node: s32, type_name: string) -> bool {
     if !CIsInteger(type_name) || c.float_to_int_helper == "" { return false }
     call := CTransparent(c, CChild(c, node))
@@ -694,7 +710,7 @@ CSignedOperand :: (c: *CTranslation, node: s32, sign: string) -> s32 {
     if CNodeKind(c, value) == "CStyleCastExpr" && CNodeType(c, value) == unsigned {
         inner := CTransparent(c, CChild(c, value))
         source := CNodeType(c, inner)
-        if source == sign || CIsInteger(source) && CSize(c, source) < CSize(c, sign) {
+        if CIsInteger(source) {
             return inner
         }
     }
@@ -729,8 +745,8 @@ CWriteWrappingOperand :: (c: *CTranslation, node: s32, sign: string) {
     value := CWrappingValue(c, node, sign)
     operand := CSignedOperand(c, value, sign)
     if operand >= 0 {
-        // Small C integers promote exactly before the unsigned wrapping
-        // operation. Recover that widening without erasing inner casts.
+        // Integer casts commute with arithmetic modulo the result width.
+        // Keep the explicit widening or narrowing before the signed operation.
         widened := CNodeType(c, operand) != sign && CNodeKind(c, operand) != "IntegerLiteral"
         if widened { CCastOpen(c, sign) }
         CExpr(c, operand, false, sign)
@@ -1124,13 +1140,16 @@ CPointerDynamic :: (c: *CTranslation, node: s32) -> bool {
     CPut(c, "(*(")
     CExpr(c, base)
     CPut(c, ")[")
+    for index: 0..terms.count - 1 { CPut(c, "(") }
     for index: 0..terms.count - 1 {
         if index > 0 { CPut(c, " + ") }
-        CCastOpen(c, "s64")
+        widen := CNodeType(c, terms[index]) != "s64"
+        if widen { CCastOpen(c, "s64") }
         CExpr(c, terms[index])
-        CPut(c, ")")
+        if widen { CPut(c, ")") }
+        if index > 0 { CPut(c, ")") }
     }
-    BuilderPrint(*c.output, " + cast(s64)(%)])", constant)
+    BuilderPrint(*c.output, " + cast(s64)(%))])", constant)
     return true
 }
 
@@ -1895,6 +1914,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         return
     }
     if CWriteIntegerConstant(c, value, literal_type) { return }
+    if literal_type == "" && CWriteFloat32Constant(c, value) { return }
     kind := CNodeKind(c, value)
     child := CChild(c, value)
     op := CField(c, value, "opcode")
@@ -2009,7 +2029,9 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             if !c.generated && TextHasPrefix(CType(c, CTypeName(c, child)), "[") && CNodeKind(c, CTransparent(c, child)) != "StringLiteral" {
                 CPut(c, "(*(")
                 CExpr(c, child)
-                CPut(c, ")[0])")
+                CPut(c, ")[")
+                CPointerIndex(c, 0)
+                CPut(c, "])")
                 return
             }
             CFail(c, value, "c2zi.array.decay", CTypeName(c, value))
@@ -2046,13 +2068,6 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 CCheckedOperator(c, CChild(c, extended), type_name) { return }
         }
         if CWrappingArithmetic(c, value, type_name) { return }
-        if c.generated && cast_kind == "FloatingCast" && type_name == "float32" {
-            number, exact := CFloatConstant(c, value)
-            if exact && number == 0.0 {
-                CPut(c, ifx 1.0 / number < 0.0 then "cast(float32)((-0.0))" else "cast(float32)(0.0)")
-                return
-            }
-        }
         if type_name == CType(c, CTypeName(c, child)) { CExpr(c, child); return }
         // A literal can take the cast's integral type directly. Keeping its
         // original C int cast introduces a transient narrowing/widening chain

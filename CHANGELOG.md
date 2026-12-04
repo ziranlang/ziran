@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- C recovery keeps storage before procedures, preserves typed pointer offsets,
+  and uses stable scalar update forms. Binary32 constants retain rounding at
+  each cast and signed zero across repeated conversion.
 - TypeScript native-width division and remainder preserve caught zero-divisor
   `RangeError` completions across modules and callbacks, including `finally`
   overrides and pending errors that survive collection.

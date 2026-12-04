@@ -73,7 +73,7 @@ FindBinder :: (graph: *Graph, site: Site, name: string) -> s32 {
     while true {
         for index: cast(s64)0..graph.binders.count - 1 {
             binder := graph.binders[index]
-            if binder.instance == site.instance && binder.function == function && binder.name == name &&
+            if binder.instance == site.instance && binder.function == function && binder.law == site.law && binder.name == name &&
                 (function != 0 || binder.declaration == site.declaration) { return binder.type }
         }
         if function == 0 { return -1 }
@@ -84,7 +84,7 @@ FindBinder :: (graph: *Graph, site: Site, name: string) -> s32 {
 IntroduceBinder :: (graph: *Graph, site: Site, name: string, span: IR.ZirSourceSpan) -> s32 {
     for binder: graph.binders[:] {
         if binder.instance == site.instance && binder.function == site.function &&
-            binder.declaration == site.declaration && binder.name == name { return binder.type }
+            binder.declaration == site.declaration && binder.law == site.law && binder.name == name { return binder.type }
     }
     if graph.binders.count >= 2147483647 {
         unused Fail(graph, span, "source type binder identity exceeds the index domain")
@@ -93,7 +93,7 @@ IntroduceBinder :: (graph: *Graph, site: Site, name: string, span: IR.ZirSourceS
     empty: []s32
     type := Types.Add(*graph.types, .Binder, empty, instance = site.instance,
         function = ifx site.function > 0 then site.function else -1, identity = cast(s32)graph.binders.count)
-    if type < 0 || !VecPush(graph.binders, Binder.{site.instance, site.function, site.declaration, name, type}) {
+    if type < 0 || !VecPush(graph.binders, Binder.{site.instance, site.function, site.declaration, name, type, site.law}) {
         unused Fail(graph, span, "cannot record a source type binder")
         return -1
     }
@@ -344,6 +344,8 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
 #scope_export
 ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
     matched: bool
+    if !LawParameterValue(graph, result, site, name, *matched, span) { return false }
+    if matched { return true }
     if !RecordParameter(graph, result, site, name, *matched, span) { return false }
     if matched { return true }
     if site.declaration > 0 {

@@ -37,6 +37,7 @@ Site :: struct {
     module_scope: bool  // defaults resolve in their declaring module, retaining procedure identity
     caller_instance: s32  // one-based call-site module; 0 while binding a default declaration
     caller_span: IR.ZirSourceSpan
+    law: s32  // one-based source law; quantified names never enter module scope
 }
 Input :: struct {
     instance: s32  // -1 for a shared configuration symbol
@@ -49,7 +50,8 @@ Input :: struct {
 // These do not occupy caller-registered input identities or source symbols.
 ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
 ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
-Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32 }
+Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32; law: s32 }
+LawParameter :: struct { instance: s32; law: s32; domain: s32; name: string; guard: s32; type: s32; term: s32 }
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
@@ -66,7 +68,7 @@ RawProcedureUse :: struct {
     span: IR.ZirSourceSpan
 }
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
-ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
+ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation; Proof }
 // Body indexes name graph.procedures; other kinds use their source-pool identity.
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
 ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive; Initializer }
@@ -80,6 +82,7 @@ Graph :: struct {
     module_arguments: Vec(ModuleArgument)
     module_arguments_closed: Vec(s32)
     binders: Vec(Binder)
+    law_parameters: Vec(LawParameter)
     active: Vec(Work)
     facts: Vec(Fact)
     calls: Vec(CallTarget)
@@ -266,7 +269,7 @@ ConfigurationMember :: (builtin: Types.Builtin, name: string) -> s32 {
 Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
-    VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
+    VecFree(graph.binders); VecFree(graph.law_parameters); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
     VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
@@ -361,3 +364,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "authored_required.zi";
 
 #load "authored_procedure_value.zi";
+
+#load "authored_theorem_binding.zi";

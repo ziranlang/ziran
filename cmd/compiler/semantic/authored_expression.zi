@@ -84,7 +84,8 @@ LogicalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirEx
         }
         // Runtime short-circuiting changes execution, not type checking.
         // Compile-time predicates alone may protect unavailable operands.
-        if site.owner != -1 && !site.compile_time_condition {
+        if site.owner != -1 && !site.compile_time_condition ||
+            value.term >= 0 && graph.terms.nodes[value.term].quantified {
             right: Result; single: Result
             defer DisposeResult(*right); defer DisposeResult(*single)
             next := site; next.guard = value.guard
@@ -129,18 +130,19 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
         }
         yes_site := site; no_site := site
         yes_site.guard = condition.guard; no_site.guard = condition.guard
-        if compile_time && condition.term >= 0 {
+        selects_build := compile_time && condition.term >= 0 && !graph.terms.nodes[condition.term].quantified
+        if selects_build {
             decision := Terms.BooleanDecision(*graph.terms, condition.term)
             yes_site.guard = Decisions.All(*graph.environment.boolean, condition.guard, decision)
             no_site.guard = Decisions.All(*graph.environment.boolean, condition.guard, Decisions.Not(*graph.environment.boolean, decision))
-        } else if compile_time {
+        } else if compile_time && condition.term < 0 {
             return Fail(graph, node.span, "source #ifx requires a compile-time condition")
         }
         yes: Result; no: Result
         defer DisposeResult(*yes); defer DisposeResult(*no)
         if !Visit(graph, *yes, yes_site, node.right, expected) || !Visit(graph, *no, no_site, node.third, expected) { return false }
         if yes.pending || no.pending { result.pending = true; continue }
-        if compile_time {
+        if selects_build {
             if !Merge(graph, result, *yes, node.span) || !Merge(graph, result, *no, node.span) { return false }
             continue
         }
@@ -161,8 +163,7 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
                 }
                 term: s32 = -1
                 if condition.term >= 0 && x.term >= 0 && y.term >= 0 {
-                    decision := Terms.BooleanDecision(*graph.terms, condition.term)
-                    term = Terms.Choice(*graph.terms, common, decision, x.term, y.term)
+                    term = Terms.Conditional(*graph.terms, common, condition.term, x.term, y.term)
                 }
                 if !Value(graph, result, guard, common, term, node.span) { return false }
             }

@@ -1,0 +1,95 @@
+// Loaded by authored_semantic. Universal parameters belong to a source law,
+// never a configuration input, module declaration or procedure parameter.
+#scope_module
+LawParameterValue :: (graph: *Graph, result: *Result, site: Site, name: string,
+    matched: *bool, span: IR.ZirSourceSpan) -> bool {
+    matched.* = false
+    if site.law == 0 { return true }
+    source := Source(graph, site.instance)
+    if site.law < 0 || site.law > source.law_count { return Fail(graph, span, "source law scope is missing") }
+    for parameter: graph.law_parameters[:] {
+        if parameter.instance != site.instance || parameter.law != site.law || parameter.name != name { continue }
+        matched.* = true
+        active := Decisions.All(*graph.environment.boolean, site.guard, parameter.guard)
+        if !Value(graph, result, active, parameter.type, parameter.term, span) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+#scope_file
+IntroduceLawParameter :: (graph: *Graph, site: Site, domain: s32, type: s32,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    for index: cast(s64)0..graph.law_parameters.count - 1 {
+        parameter := *graph.law_parameters[index]
+        if parameter.instance != site.instance || parameter.law != site.law || parameter.domain != domain || parameter.type != type { continue }
+        parameter.guard = Decisions.Any(*graph.environment.boolean, parameter.guard, site.guard)
+        return Healthy(graph, span)
+    }
+    if graph.law_parameters.count >= 2147483647 { return Fail(graph, span, "source law parameter identity exceeds the index domain") }
+    empty: []s32
+    term := Terms.Add(*graph.terms, .Quantified, type, empty, identity = cast(s32)graph.law_parameters.count)
+    return term >= 0 && VecPush(graph.law_parameters, LawParameter.{site.instance, site.law, domain, name, site.guard, type, term}) ||
+        Fail(graph, span, "cannot record a quantified source law parameter")
+}
+
+#scope_export
+// This binds a typed proposition, not a proof. Certificate checking and
+// outstanding semantic obligations must finish before it can be published.
+BindTheorem :: (graph: *Graph, result: *Result, instance: s32, law: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Fail(graph, empty, "invalid source theorem request")
+    }
+    if !Healthy(graph, empty) { return false }
+    source := Source(graph, instance)
+    if law < 0 || law >= source.law_count || source.laws[law].kind != .THEOREM {
+        return Fail(graph, empty, "source theorem declaration is missing")
+    }
+    node := source.laws[law]
+    active := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+    if active == -2 { result.pending = true; return true }
+    if active < 0 { return false }
+    if active == 0 { return true }
+    site := Site.{instance = instance, owner = 0, statement = -1, depth = -1,
+        guard = active, module_scope = true, law = law + 1}
+    if !Oblige(graph, .Proof, site, law, node.span) { return false }
+    // Validate all names before installing any parameter from this request.
+    for domain: node.first_domain..node.first_domain + node.domain_count - 1 {
+        parameter := source.law_domains[domain]
+        if parameter.kind != .TYPED { return Fail(graph, parameter.span, "source theorem requires typed parameters") }
+        for earlier: node.first_domain..domain - 1 {
+            if IR.CText(source.law_domains[earlier].name) == IR.CText(parameter.name) {
+                return Fail(graph, parameter.span, "source theorem has duplicate parameter names")
+            }
+        }
+    }
+    for domain: node.first_domain..node.first_domain + node.domain_count - 1 {
+        parameter := source.law_domains[domain]
+        types: Result
+        defer DisposeResult(*types)
+        if !BindType(graph, *types, site, parameter.type_root) { return false }
+        if types.pending { result.pending = true; return true }
+        if !RequireUnique(graph, *types, parameter.span) || !RequireCoverage(graph, *types, active, parameter.span) { return false }
+        for type: types.values[:] {
+            if type.category != .Type || type.target == Types.Scalar(*graph.types, .Void) {
+                return Fail(graph, parameter.span, "source theorem parameter requires a value type")
+            }
+            next := site; next.guard = type.guard
+            if !IntroduceLawParameter(graph, next, domain, type.target, IR.CText(parameter.name), parameter.span) { return false }
+        }
+    }
+    if !Visit(graph, result, site, node.value_root, Types.Scalar(*graph.types, .Bool)) { return false }
+    if result.pending { return true }
+    if !RequireUnique(graph, result, node.span) || !RequireCoverage(graph, result, active, node.span) { return false }
+    for value: result.values[:] {
+        if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) {
+            return Fail(graph, node.span, "source theorem proposition requires bool")
+        }
+        if value.term >= 0 { continue }
+        next := site; next.guard = value.guard
+        if !Oblige(graph, .ConstantCall, next, node.value_root, node.span) { return false }
+        result.pending = true
+    }
+    return Healthy(graph, node.span)
+}

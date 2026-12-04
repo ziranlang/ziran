@@ -56,6 +56,23 @@ func (l *lowerer) roundTripIntegerCall(node *ast.Node, call *ast.CallExpression)
 	if l.roundTripIntegerType(value) != "" {
 		return "cast(" + name + ")(" + l.expression(value) + ")", true
 	}
+	if value.Kind == ast.KindCallExpression {
+		shift := value.AsCallExpression()
+		callee := unwrapParens(shift.Expression)
+		if callee.Kind == ast.KindIdentifier && l.roundTripShifts[l.declarationForName(callee)] {
+			args := value.Arguments()
+			if len(args) == 4 && len(value.TypeArguments()) == 0 && value.Flags&ast.NodeFlagsOptionalChain == 0 &&
+				l.roundTripIntegerType(args[0]) == name && l.roundTripIntegerType(args[1]) == name &&
+				bigIntLiteral(args[2], strconv.Itoa(bits)) && (args[3].Kind == ast.KindTrueKeyword || args[3].Kind == ast.KindFalseKeyword) {
+				operator := " << "
+				if args[3].Kind == ast.KindTrueKeyword {
+					operator = " >> "
+				}
+				return "(" + l.expression(args[0]) + operator + l.expression(args[1]) + ")", true
+			}
+			return l.fail(value, "roundtrip.integer_shift", "expected native shift operands, their exact width, and a constant direction"), true
+		}
+	}
 	if value.Kind == ast.KindBinaryExpression {
 		binary := value.AsBinaryExpression()
 		kind := binary.OperatorToken.Kind
@@ -74,6 +91,152 @@ func (l *lowerer) roundTripIntegerCall(node *ast.Node, call *ast.CallExpression)
 		}
 	}
 	return l.fail(value, "roundtrip.integer_expression", "expected a fixed-width operand or a single integer operation"), true
+}
+
+func bigIntLiteral(node *ast.Node, value string) bool {
+	node = unwrapParens(node)
+	return node.Kind == ast.KindBigIntLiteral && jsnum.ParsePseudoBigInt(node.Text()) == value
+}
+
+// Prove the complete checked-shift helper before replacing any call with a
+// native instruction. Names alone, a round-trip marker, or a partly matching
+// guard cannot justify discarding authored code or its effects.
+func (l *lowerer) roundTripShiftDeclaration(node *ast.Node) bool {
+	if !l.roundTrip || node.Kind != ast.KindFunctionDeclaration || node.Name() == nil || node.ModifierFlags() != 0 ||
+		node.AsFunctionDeclaration().AsteriskToken != nil || len(node.TypeParameters()) != 0 ||
+		node.Type() == nil || node.Type().Kind != ast.KindBigIntKeyword || node.Body() == nil || node.Body().Kind != ast.KindBlock ||
+		l.declarationForName(node.Name()) != node {
+		return false
+	}
+	parameters := node.Parameters()
+	if len(parameters) != 4 {
+		return false
+	}
+	for index, parameter := range parameters {
+		spec := parameter.AsParameterDeclaration()
+		kind := ast.KindBigIntKeyword
+		if index == 3 {
+			kind = ast.KindBooleanKeyword
+		}
+		if spec.Name() == nil || spec.Name().Kind != ast.KindIdentifier || spec.Type == nil || spec.Type.Kind != kind ||
+			spec.Initializer != nil || spec.QuestionToken != nil || spec.DotDotDotToken != nil || parameter.ModifierFlags() != 0 {
+			return false
+		}
+	}
+	isParameter := func(value *ast.Node, index int) bool {
+		value = unwrapParens(value)
+		return value.Kind == ast.KindIdentifier && l.declarationForName(value) == parameters[index]
+	}
+	statements := node.Body().Statements()
+	if len(statements) != 2 || statements[0].Kind != ast.KindIfStatement || statements[1].Kind != ast.KindReturnStatement {
+		return false
+	}
+	guard := statements[0].AsIfStatement()
+	condition := unwrapParens(guard.Expression)
+	if guard.ElseStatement != nil || condition.Kind != ast.KindBinaryExpression || condition.AsBinaryExpression().OperatorToken.Kind != ast.KindBarBarToken {
+		return false
+	}
+	conditionParts := condition.AsBinaryExpression()
+	lower, upper := unwrapParens(conditionParts.Left), unwrapParens(conditionParts.Right)
+	if lower.Kind != ast.KindBinaryExpression || upper.Kind != ast.KindBinaryExpression {
+		return false
+	}
+	lo, hi := lower.AsBinaryExpression(), upper.AsBinaryExpression()
+	if lo.OperatorToken.Kind != ast.KindLessThanToken || !isParameter(lo.Left, 1) || !bigIntLiteral(lo.Right, "0") ||
+		hi.OperatorToken.Kind != ast.KindGreaterThanEqualsToken || !isParameter(hi.Left, 1) || !isParameter(hi.Right, 2) {
+		return false
+	}
+	trap := guard.ThenStatement
+	if trap.Kind != ast.KindThrowStatement || trap.Expression().Kind != ast.KindNewExpression {
+		return false
+	}
+	exception := trap.Expression()
+	if !l.standardValue(exception.Expression(), "Error") || len(exception.TypeArguments()) != 0 || len(exception.Arguments()) != 1 ||
+		exception.Arguments()[0].Kind != ast.KindStringLiteral || exception.Arguments()[0].Text() != "zi2ts.runtime: invalid shift count" {
+		return false
+	}
+	result := statements[1].Expression()
+	if result == nil || unwrapParens(result).Kind != ast.KindConditionalExpression {
+		return false
+	}
+	choice := unwrapParens(result).AsConditionalExpression()
+	if !isParameter(choice.Condition, 3) {
+		return false
+	}
+	for index, branch := range []*ast.Node{choice.WhenTrue, choice.WhenFalse} {
+		branch = unwrapParens(branch)
+		if branch.Kind != ast.KindBinaryExpression {
+			return false
+		}
+		binary := branch.AsBinaryExpression()
+		operator := ast.KindGreaterThanGreaterThanToken
+		if index == 1 {
+			operator = ast.KindLessThanLessThanToken
+		}
+		if binary.OperatorToken.Kind != operator || !isParameter(binary.Left, 0) || !isParameter(binary.Right, 1) {
+			return false
+		}
+	}
+	return true
+}
+
+func (l *lowerer) collectRoundTripShifts() {
+	if l.exceptions != nil && len(l.exceptions.nativeTrapCaught) != 0 {
+		var check func(*ast.Node) bool
+		check = func(node *ast.Node) bool {
+			if l.exceptions.nativeTrapCaught[node] {
+				l.fail(node, "roundtrip.integer_shift", "native shift traps cannot be caught or intercepted by TypeScript try statements")
+				return true
+			}
+			return node.ForEachChild(check)
+		}
+		if check(l.file.AsNode()) {
+			return
+		}
+	}
+	if !l.roundTrip {
+		return
+	}
+	for _, node := range l.file.Statements.Nodes {
+		if l.roundTripShiftDeclaration(node) {
+			if l.roundTripShifts == nil {
+				l.roundTripShifts = make(map[*ast.Node]bool)
+			}
+			l.roundTripShifts[node] = true
+		}
+	}
+	if len(l.roundTripShifts) == 0 {
+		return
+	}
+	var visit func(*ast.Node) bool
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindIdentifier {
+			if declaration := l.declarationForName(node); l.roundTripShifts[declaration] && node != declaration.Name() {
+				callee := node
+				for callee.Parent != nil && callee.Parent.Kind == ast.KindParenthesizedExpression {
+					callee = callee.Parent
+				}
+				call := callee.Parent
+				if call == nil || call.Kind != ast.KindCallExpression || call.Expression() != callee {
+					l.fail(node, "roundtrip.integer_shift", "checked shift helpers must be called directly inside a native-width conversion")
+					return true
+				}
+				value := call
+				for value.Parent != nil && value.Parent.Kind == ast.KindParenthesizedExpression {
+					value = value.Parent
+				}
+				outer := value.Parent
+				if outer == nil || outer.Kind != ast.KindCallExpression || len(outer.Arguments()) != 2 || outer.Arguments()[1] != value ||
+					outer.Expression().Kind != ast.KindPropertyAccessExpression || !l.standardValue(outer.Expression().Expression(), "BigInt") ||
+					(outer.Expression().Name().Text() != "asIntN" && outer.Expression().Name().Text() != "asUintN") {
+					l.fail(node, "roundtrip.integer_shift", "checked shift helpers require a native-width conversion")
+					return true
+				}
+			}
+		}
+		return node.ForEachChild(visit)
+	}
+	visit(l.file.AsNode())
 }
 
 func (l *lowerer) roundTripIntegerType(node *ast.Node) string {

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- TypeScript round trips preserve checked left and right shifts at every
+  native integer width. Recovery proves the complete shift helper and its
+  uses before restoring the native operation, retaining invalid-count traps,
+  signed right shifts and wrapping left shifts.
 - C recovery uses implicit zero initialization consistently for locals and
   staged values, including constants that become zero after integer casts.
   Floating zero comparisons retain floating literals across conversion.

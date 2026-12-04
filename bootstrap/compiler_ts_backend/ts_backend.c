@@ -3664,31 +3664,32 @@ ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                 continue;
             }
             if (ts_backend_RoundtripInteger(out, type)) {
-                if (op == LirOp_BitAnd || op == LirOp_BitOr || op == LirOp_BitXor || op == LirOp_BitNot) {
+                bool value_34 = op == LirOp_BitAnd || op == LirOp_BitOr || op == LirOp_BitXor || op == LirOp_BitNot || op == LirOp_ShiftLeft;
+                if (value_34 || op == LirOp_ShiftRight) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
-                bool value_34 = op == LirOp_Convert;
-                if (value_34 && ts_backend_RoundtripInteger(out, ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]])) {
+                bool value_35 = op == LirOp_Convert;
+                if (value_35 && ts_backend_RoundtripInteger(out, ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]])) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
             }
             if (op >= LirOp_Equal && op <= LirOp_GreaterEqual) {
                 LirType operand = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]];
-                bool value_35 = ts_backend_RoundtripInteger(out, operand);
-                if (value_35 || ((LirTypeKind)(operand.kind)) == LirTypeKind_Float || (((LirTypeKind)(operand.kind)) == LirTypeKind_Bool && (op == LirOp_Equal || op == LirOp_NotEqual))) {
+                bool value_36 = ts_backend_RoundtripInteger(out, operand);
+                if (value_36 || ((LirTypeKind)(operand.kind)) == LirTypeKind_Float || (((LirTypeKind)(operand.kind)) == LirTypeKind_Bool && (op == LirOp_Equal || op == LirOp_NotEqual))) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
             }
             if (op == LirOp_Extract || op == LirOp_Insert) {
-                int64_t value_36 = ts_backend_DirectMember(out, &(plan), function, &(((LirInstruction *)((((LirBlock *)(function->blocks).data)[0]).instructions).data)[index]));
-                if (value_36 >= 0LL) {
+                int64_t value_37 = ts_backend_DirectMember(out, &(plan), function, &(((LirInstruction *)((((LirBlock *)(function->blocks).data)[0]).instructions).data)[index]));
+                if (value_37 >= 0LL) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
-                String value_37 = StringLiteral("dynamic_index");
+                String value_38 = StringLiteral("dynamic_index");
                 free((plan).definitions.data);
                 (plan).definitions.data = NULL;
                 (plan).definitions.capacity = 0;
@@ -3701,9 +3702,9 @@ ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                 (plan).names.data = NULL;
                 (plan).names.capacity = 0;
                 (plan).names.count = 0;
-                return value_37;
+                return value_38;
             }
-            String value_38 = StringLiteral("instruction");
+            String value_39 = StringLiteral("instruction");
             free((plan).definitions.data);
             (plan).definitions.data = NULL;
             (plan).definitions.capacity = 0;
@@ -3716,10 +3717,10 @@ ts_backend_DirectFunction(Emitter* out, LirFunction* function)
             (plan).names.data = NULL;
             (plan).names.capacity = 0;
             (plan).names.count = 0;
-            return value_38;
+            return value_39;
         }
     }
-    String value_39 = StringLiteral("");
+    String value_40 = StringLiteral("");
     free((plan).definitions.data);
     (plan).definitions.data = NULL;
     (plan).definitions.capacity = 0;
@@ -3732,7 +3733,7 @@ ts_backend_DirectFunction(Emitter* out, LirFunction* function)
     (plan).names.data = NULL;
     (plan).names.capacity = 0;
     (plan).names.count = 0;
-    return value_39;
+    return value_40;
 }
 
 static DirectFieldValue
@@ -6404,11 +6405,12 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
         (*value_76) = SliceRangeAt(value_77, 0LL, direct_types.count, sizeof(*(direct_types).data));
     }
     bool host = false;
+    bool shifts = false;
     {
-        int64_t range_first_56 = 0LL;
-        int64_t range_last_56 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
-        int64_t index = range_first_56;
-        if (index <= range_last_56) for (;;) {
+        int64_t range_first_57 = 0LL;
+        int64_t range_last_57 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
+        int64_t index = range_first_57;
+        if (index <= range_last_57) for (;;) {
             LirFunction* function = &(((LirFunction *)(program->functions).data)[index]);
             Emitter* value_78 = &(out);
             LirFunction* value_79 = function;
@@ -6419,46 +6421,71 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
                 value_80 = value_82->library && StringEqual(((String *)(value_82->program->modules).data)[value_83->module], StringLiteral("__zx_module_dispatch"));
             }
             if (value_80) {
-                if (index == range_last_56) {
+                if (index == range_last_57) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
                 continue;
             }
-            Emitter* value_84 = &(out);
-            LirFunction* value_85 = function;
-            bool value_86 = false;
             {
-                Emitter* value_88 = value_84;
-                LirFunction* value_89 = value_85;
-                bool value_90 = value_89->external && ((LirCalling)(value_89->calling)) == LirCalling_Host;
-                value_86 = value_90 && StringEqual(ts_backend_HostBody(value_88, value_89), StringLiteral(""));
+                Slice value_84 = function->blocks;
+                Slice loop_view_62 = value_84;
+                int64_t loop_count_62 = (int64_t)(loop_view_62).length;
+                int64_t loop_cursor_62 = 0LL;
+                while (loop_cursor_62 < loop_count_62) {
+                    int64_t loop_index_62 = loop_cursor_62;
+                    LirBlock block = ((LirBlock *)(loop_view_62).data)[loop_index_62];
+                    {
+                        Slice value_85 = block.instructions;
+                        Slice loop_view_63 = value_85;
+                        int64_t loop_count_63 = (int64_t)(loop_view_63).length;
+                        int64_t loop_cursor_63 = 0LL;
+                        while (loop_cursor_63 < loop_count_63) {
+                            int64_t loop_index_63 = loop_cursor_63;
+                            LirInstruction instruction = ((LirInstruction *)(loop_view_63).data)[loop_index_63];
+                            if (((LirOp)(instruction.op)) == LirOp_ShiftLeft || ((LirOp)(instruction.op)) == LirOp_ShiftRight) {
+                                shifts = true;
+                            }
+                            loop_cursor_63 = (int64_t)((uint64_t)loop_cursor_63 + UINT64_C(1));
+                        }
+                    }
+                    loop_cursor_62 = (int64_t)((uint64_t)loop_cursor_62 + UINT64_C(1));
+                }
             }
-            if (value_86) {
+            Emitter* value_86 = &(out);
+            LirFunction* value_87 = function;
+            bool value_88 = false;
+            {
+                Emitter* value_90 = value_86;
+                LirFunction* value_91 = value_87;
+                bool value_92 = value_91->external && ((LirCalling)(value_91->calling)) == LirCalling_Host;
+                value_88 = value_92 && StringEqual(ts_backend_HostBody(value_90, value_91), StringLiteral(""));
+            }
+            if (value_88) {
                 host = true;
             }
-            bool value_91 = out.direct;
-            bool value_92 = value_91;
-            if (value_92) {
-                bool value_93 = ts_backend_ScalarFunction(&(out), function);
-                value_92 = !value_93;
+            bool value_93 = out.direct;
+            bool value_94 = value_93;
+            if (value_94) {
+                bool value_95 = ts_backend_ScalarFunction(&(out), function);
+                value_94 = !value_95;
             }
-            if (value_92) {
+            if (value_94) {
                 reason = ts_backend_DirectFunction(&(out), function);
                 if (!StringEqual(reason, StringLiteral(""))) {
-                    bool* value_94 = &(out.direct);
-                    (*value_94) = false;
+                    bool* value_96 = &(out.direct);
+                    (*value_96) = false;
                     origin = function->origin;
                 }
             }
-            if (index == range_last_56) {
+            if (index == range_last_57) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
         }
     }
     if (out.failed) {
-        bool value_95 = false;
+        bool value_97 = false;
         free((*value_60).data);
         (*value_60).data = NULL;
         (*value_60).capacity = 0;
@@ -6475,73 +6502,73 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
         (*value_1).data = NULL;
         (*value_1).capacity = 0;
         (*value_1).count = 0;
-        return value_95;
+        return value_97;
     }
     if (roundtrip) {
         if (out.direct) {
             {
-                Slice value_96 = out.exports;
-                Slice loop_view_77 = value_96;
-                int64_t loop_count_77 = (int64_t)(loop_view_77).length;
-                int64_t loop_cursor_77 = 0LL;
-                while (loop_cursor_77 < loop_count_77) {
-                    int64_t loop_index_77 = loop_cursor_77;
-                    String name = ((String *)(loop_view_77).data)[loop_index_77];
-                    int64_t index = loop_index_77;
-                    bool value_97 = !StringEqual(name, StringLiteral(""));
-                    bool value_98 = value_97;
-                    if (value_98) {
-                        Emitter* value_99 = &(out);
-                        bool value_100 = false;
+                Slice value_98 = out.exports;
+                Slice loop_view_85 = value_98;
+                int64_t loop_count_85 = (int64_t)(loop_view_85).length;
+                int64_t loop_cursor_85 = 0LL;
+                while (loop_cursor_85 < loop_count_85) {
+                    int64_t loop_index_85 = loop_cursor_85;
+                    String name = ((String *)(loop_view_85).data)[loop_index_85];
+                    int64_t index = loop_index_85;
+                    bool value_99 = !StringEqual(name, StringLiteral(""));
+                    bool value_100 = value_99;
+                    if (value_100) {
+                        Emitter* value_101 = &(out);
+                        bool value_102 = false;
                         {
-                            Emitter* value_102 = value_99;
-                            int64_t value_103 = index;
-                            String value_104 = StringView(NULL, 0);
+                            Emitter* value_104 = value_101;
+                            int64_t value_105 = index;
+                            String value_106 = StringView(NULL, 0);
                             {
-                                Emitter* value_106 = value_102;
-                                int64_t value_107 = value_103;
-                                if (!value_106->library) {
-                                    value_104 = StringLiteral("");
-                                    goto value_105;
+                                Emitter* value_108 = value_104;
+                                int64_t value_109 = value_105;
+                                if (!value_108->library) {
+                                    value_106 = StringLiteral("");
+                                    goto value_107;
                                 }
-                                value_104 = ((String *)(value_106->exports).data)[value_107];
-                            value_105: ;
+                                value_106 = ((String *)(value_108->exports).data)[value_109];
+                            value_107: ;
                             }
-                            String value_108 = value_104;
-                            value_100 = value_102->direct && (int64_t)(value_108).length > 0LL && (uint8_t)value_108.data[0] >= 65 && (uint8_t)value_108.data[0] <= 90;
+                            String value_110 = value_106;
+                            value_102 = value_104->direct && (int64_t)(value_110).length > 0LL && (uint8_t)value_110.data[0] >= 65 && (uint8_t)value_110.data[0] <= 90;
                         }
-                        value_98 = !value_100;
+                        value_100 = !value_102;
                     }
-                    if (value_98) {
+                    if (value_100) {
                         reason = StringLiteral("export_name");
                         origin = (((LirFunction *)(program->functions).data)[index]).origin;
                         break;
                     }
-                    loop_cursor_77 = (int64_t)((uint64_t)loop_cursor_77 + UINT64_C(1));
+                    loop_cursor_85 = (int64_t)((uint64_t)loop_cursor_85 + UINT64_C(1));
                 }
             }
         }
         if (!StringEqual(reason, StringLiteral(""))) {
-            ZirSourceSpan value_109 = ts_backend_SpanOf(&(out), origin);
-            String value_110 = StringLiteral("zir_ts.roundtrip");
-            uint8_t* value_111 = (void *)0;
+            ZirSourceSpan value_111 = ts_backend_SpanOf(&(out), origin);
+            String value_112 = StringLiteral("zir_ts.roundtrip");
+            uint8_t* value_113 = (void *)0;
             {
-                String value_113 = value_110;
-                value_111 = ((ts_backend_TextParts*)(&(value_113)))->data;
+                String value_115 = value_112;
+                value_113 = ((ts_backend_TextParts*)(&(value_115)))->data;
             }
-            String value_114 = StringLiteral("export is outside the checked TypeScript round-trip subset: %s");
-            uint8_t* value_115 = (void *)0;
+            String value_116 = StringLiteral("export is outside the checked TypeScript round-trip subset: %s");
+            uint8_t* value_117 = (void *)0;
             {
-                String value_117 = value_114;
-                value_115 = ((ts_backend_TextParts*)(&(value_117)))->data;
+                String value_119 = value_116;
+                value_117 = ((ts_backend_TextParts*)(&(value_119)))->data;
             }
-            uint8_t* value_118 = (void *)0;
+            uint8_t* value_120 = (void *)0;
             {
-                String value_120 = reason;
-                value_118 = ((ts_backend_TextParts*)(&(value_120)))->data;
+                String value_122 = reason;
+                value_120 = ((ts_backend_TextParts*)(&(value_122)))->data;
             }
-            zir_foreign_ts_backend__Diagnostic(value_109, value_111, value_115, value_118);
-            bool value_121 = false;
+            zir_foreign_ts_backend__Diagnostic(value_111, value_113, value_117, value_120);
+            bool value_123 = false;
             free((*value_60).data);
             (*value_60).data = NULL;
             (*value_60).capacity = 0;
@@ -6558,14 +6585,14 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
             (*value_1).data = NULL;
             (*value_1).capacity = 0;
             (*value_1).count = 0;
-            return value_121;
+            return value_123;
         }
         ts_backend_Put(&(out), StringLiteral("export type ZiranRoundTrip = \"native-values\";\n"));
     }
     if (out.direct) {
         ts_backend_DirectTypes(&(out));
     } else {
-        static const char value_122[] = {
+        static const char value_124[] = {
             't','y','p','e',' ','Z','i','A','l','l','o','c','a','t','i','o',
             'n',' ','=',' ','{',' ','b','y','t','e','s',':',' ','U','i','n',
             't','8','A','r','r','a','y',';',' ','w','r','i','t','a','b','l',
@@ -6887,133 +6914,123 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
             'b','.','l','e','n','g','t','h',' ','&','&',' ','a','.','e','v',
             'e','r','y','(','(','b','y','t','e',',',' ','i',')',' ','=','>',
             ' ','b','y','t','e',' ','=','=','=',' ','b','[','i',']',')',';',
-            '\n','}','\n','\n','f','u','n','c','t','i','o','n',' ','z','i','S',
-            'h','i','f','t','(','v','a','l','u','e',':',' ','b','i','g','i',
-            'n','t',',',' ','c','o','u','n','t',':',' ','b','i','g','i','n',
-            't',',',' ','w','i','d','t','h',':',' ','b','i','g','i','n','t',
-            ',',' ','r','i','g','h','t',':',' ','b','o','o','l','e','a','n',
-            ')',':',' ','b','i','g','i','n','t',' ','{','\n',' ',' ',' ',' ',
-            'i','f',' ','(','c','o','u','n','t',' ','<',' ','0','n',' ','|',
-            '|',' ','c','o','u','n','t',' ','>','=',' ','w','i','d','t','h',
-            ')',' ','r','e','t','u','r','n',' ','z','i','T','r','a','p','(',
-            '"','i','n','v','a','l','i','d',' ','s','h','i','f','t',' ','c',
-            'o','u','n','t','"',')',';','\n',' ',' ',' ',' ','r','e','t','u',
-            'r','n',' ','r','i','g','h','t',' ','\?',' ','v','a','l','u','e',
-            ' ','>','>',' ','c','o','u','n','t',' ',':',' ','v','a','l','u',
-            'e',' ','<','<',' ','c','o','u','n','t',';','\n','}','\n','\n','f',
-            'u','n','c','t','i','o','n',' ','z','i','F','l','o','a','t','T',
-            'o','I','n','t','(','v','a','l','u','e',':',' ','n','u','m','b',
-            'e','r',',',' ','b','i','t','s',':',' ','n','u','m','b','e','r',
-            ',',' ','s','i','g','n','e','d',':',' ','b','o','o','l','e','a',
-            'n',')',':',' ','b','i','g','i','n','t',' ','{','\n',' ',' ',' ',
-            ' ','c','o','n','s','t',' ','b','o','u','n','d',' ','=',' ','2',
-            ' ','*','*',' ','(','s','i','g','n','e','d',' ','\?',' ','b','i',
-            't','s',' ','-',' ','1',' ',':',' ','b','i','t','s',')',';','\n',
-            ' ',' ',' ',' ','i','f',' ','(','!','N','u','m','b','e','r','.',
-            'i','s','F','i','n','i','t','e','(','v','a','l','u','e',')',' ',
-            '|','|',' ','v','a','l','u','e',' ','<',' ','(','s','i','g','n',
-            'e','d',' ','\?',' ','-','b','o','u','n','d',' ',':',' ','0',')',
-            ' ','|','|',' ','v','a','l','u','e',' ','>','=',' ','b','o','u',
-            'n','d',')',' ','{','\n',' ',' ',' ',' ',' ',' ',' ',' ','r','e',
-            't','u','r','n',' ','z','i','T','r','a','p','(','"','i','n','v',
-            'a','l','i','d',' ','f','l','o','a','t',' ','t','o',' ','i','n',
-            't','e','g','e','r',' ','c','o','n','v','e','r','s','i','o','n',
-            '"',')',';','\n',' ',' ',' ',' ','}','\n',' ',' ',' ',' ','r','e',
-            't','u','r','n',' ','B','i','g','I','n','t','(','M','a','t','h',
-            '.','t','r','u','n','c','(','v','a','l','u','e',')',')',';','\n',
-            '}','\n','\n','f','u','n','c','t','i','o','n',' ','z','i','I','n',
-            't','T','o','F','3','2','(','v','a','l','u','e',':',' ','b','i',
-            'g','i','n','t',')',':',' ','n','u','m','b','e','r',' ','{','\n',
-            ' ',' ',' ',' ','c','o','n','s','t',' ','m','a','g','n','i','t',
-            'u','d','e',' ','=',' ','v','a','l','u','e',' ','<',' ','0','n',
-            ' ','\?',' ','-','v','a','l','u','e',' ',':',' ','v','a','l','u',
-            'e',';','\n',' ',' ',' ',' ','c','o','n','s','t',' ','s','h','i',
-            'f','t',' ','=',' ','m','a','g','n','i','t','u','d','e','.','t',
-            'o','S','t','r','i','n','g','(','2',')','.','l','e','n','g','t',
-            'h',' ','-',' ','2','4',';','\n',' ',' ',' ',' ','i','f',' ','(',
-            's','h','i','f','t',' ','<','=',' ','0',')',' ','r','e','t','u',
-            'r','n',' ','N','u','m','b','e','r','(','v','a','l','u','e',')',
-            ';','\n',' ',' ',' ',' ','c','o','n','s','t',' ','p','l','a','c',
-            'e',' ','=',' ','1','n',' ','<','<',' ','B','i','g','I','n','t',
-            '(','s','h','i','f','t',')',';','\n',' ',' ',' ',' ','c','o','n',
-            's','t',' ','q','u','o','t','i','e','n','t',' ','=',' ','m','a',
-            'g','n','i','t','u','d','e',' ','/',' ','p','l','a','c','e',';',
-            '\n',' ',' ',' ',' ','c','o','n','s','t',' ','r','e','m','a','i',
-            'n','d','e','r',' ','=',' ','m','a','g','n','i','t','u','d','e',
-            ' ','%',' ','p','l','a','c','e',';','\n',' ',' ',' ',' ','c','o',
-            'n','s','t',' ','h','a','l','f',' ','=',' ','p','l','a','c','e',
-            ' ','>','>',' ','1','n',';','\n',' ',' ',' ',' ','c','o','n','s',
-            't',' ','r','o','u','n','d','U','p',' ','=',' ','r','e','m','a',
-            'i','n','d','e','r',' ','>',' ','h','a','l','f',' ','|','|',' ',
-            'r','e','m','a','i','n','d','e','r',' ','=','=','=',' ','h','a',
-            'l','f',' ','&','&',' ','q','u','o','t','i','e','n','t',' ','%',
-            ' ','2','n',' ','!','=','=',' ','0','n',';','\n',' ',' ',' ',' ',
-            'c','o','n','s','t',' ','r','o','u','n','d','e','d',' ','=',' ',
-            '(','q','u','o','t','i','e','n','t',' ','+',' ','(','r','o','u',
-            'n','d','U','p',' ','\?',' ','1','n',' ',':',' ','0','n',')',')',
-            ' ','*',' ','p','l','a','c','e',';','\n',' ',' ',' ',' ','r','e',
-            't','u','r','n',' ','N','u','m','b','e','r','(','v','a','l','u',
-            'e',' ','<',' ','0','n',' ','\?',' ','-','r','o','u','n','d','e',
-            'd',' ',':',' ','r','o','u','n','d','e','d',')',';','\n','}','\n',
-            0
+            '\n','}','\n','\n','f','u','n','c','t','i','o','n',' ','z','i','F',
+            'l','o','a','t','T','o','I','n','t','(','v','a','l','u','e',':',
+            ' ','n','u','m','b','e','r',',',' ','b','i','t','s',':',' ','n',
+            'u','m','b','e','r',',',' ','s','i','g','n','e','d',':',' ','b',
+            'o','o','l','e','a','n',')',':',' ','b','i','g','i','n','t',' ',
+            '{','\n',' ',' ',' ',' ','c','o','n','s','t',' ','b','o','u','n',
+            'd',' ','=',' ','2',' ','*','*',' ','(','s','i','g','n','e','d',
+            ' ','\?',' ','b','i','t','s',' ','-',' ','1',' ',':',' ','b','i',
+            't','s',')',';','\n',' ',' ',' ',' ','i','f',' ','(','!','N','u',
+            'm','b','e','r','.','i','s','F','i','n','i','t','e','(','v','a',
+            'l','u','e',')',' ','|','|',' ','v','a','l','u','e',' ','<',' ',
+            '(','s','i','g','n','e','d',' ','\?',' ','-','b','o','u','n','d',
+            ' ',':',' ','0',')',' ','|','|',' ','v','a','l','u','e',' ','>',
+            '=',' ','b','o','u','n','d',')',' ','{','\n',' ',' ',' ',' ',' ',
+            ' ',' ',' ','r','e','t','u','r','n',' ','z','i','T','r','a','p',
+            '(','"','i','n','v','a','l','i','d',' ','f','l','o','a','t',' ',
+            't','o',' ','i','n','t','e','g','e','r',' ','c','o','n','v','e',
+            'r','s','i','o','n','"',')',';','\n',' ',' ',' ',' ','}','\n',' ',
+            ' ',' ',' ','r','e','t','u','r','n',' ','B','i','g','I','n','t',
+            '(','M','a','t','h','.','t','r','u','n','c','(','v','a','l','u',
+            'e',')',')',';','\n','}','\n','\n','f','u','n','c','t','i','o','n',
+            ' ','z','i','I','n','t','T','o','F','3','2','(','v','a','l','u',
+            'e',':',' ','b','i','g','i','n','t',')',':',' ','n','u','m','b',
+            'e','r',' ','{','\n',' ',' ',' ',' ','c','o','n','s','t',' ','m',
+            'a','g','n','i','t','u','d','e',' ','=',' ','v','a','l','u','e',
+            ' ','<',' ','0','n',' ','\?',' ','-','v','a','l','u','e',' ',':',
+            ' ','v','a','l','u','e',';','\n',' ',' ',' ',' ','c','o','n','s',
+            't',' ','s','h','i','f','t',' ','=',' ','m','a','g','n','i','t',
+            'u','d','e','.','t','o','S','t','r','i','n','g','(','2',')','.',
+            'l','e','n','g','t','h',' ','-',' ','2','4',';','\n',' ',' ',' ',
+            ' ','i','f',' ','(','s','h','i','f','t',' ','<','=',' ','0',')',
+            ' ','r','e','t','u','r','n',' ','N','u','m','b','e','r','(','v',
+            'a','l','u','e',')',';','\n',' ',' ',' ',' ','c','o','n','s','t',
+            ' ','p','l','a','c','e',' ','=',' ','1','n',' ','<','<',' ','B',
+            'i','g','I','n','t','(','s','h','i','f','t',')',';','\n',' ',' ',
+            ' ',' ','c','o','n','s','t',' ','q','u','o','t','i','e','n','t',
+            ' ','=',' ','m','a','g','n','i','t','u','d','e',' ','/',' ','p',
+            'l','a','c','e',';','\n',' ',' ',' ',' ','c','o','n','s','t',' ',
+            'r','e','m','a','i','n','d','e','r',' ','=',' ','m','a','g','n',
+            'i','t','u','d','e',' ','%',' ','p','l','a','c','e',';','\n',' ',
+            ' ',' ',' ','c','o','n','s','t',' ','h','a','l','f',' ','=',' ',
+            'p','l','a','c','e',' ','>','>',' ','1','n',';','\n',' ',' ',' ',
+            ' ','c','o','n','s','t',' ','r','o','u','n','d','U','p',' ','=',
+            ' ','r','e','m','a','i','n','d','e','r',' ','>',' ','h','a','l',
+            'f',' ','|','|',' ','r','e','m','a','i','n','d','e','r',' ','=',
+            '=','=',' ','h','a','l','f',' ','&','&',' ','q','u','o','t','i',
+            'e','n','t',' ','%',' ','2','n',' ','!','=','=',' ','0','n',';',
+            '\n',' ',' ',' ',' ','c','o','n','s','t',' ','r','o','u','n','d',
+            'e','d',' ','=',' ','(','q','u','o','t','i','e','n','t',' ','+',
+            ' ','(','r','o','u','n','d','U','p',' ','\?',' ','1','n',' ',':',
+            ' ','0','n',')',')',' ','*',' ','p','l','a','c','e',';','\n',' ',
+            ' ',' ',' ','r','e','t','u','r','n',' ','N','u','m','b','e','r',
+            '(','v','a','l','u','e',' ','<',' ','0','n',' ','\?',' ','-','r',
+            'o','u','n','d','e','d',' ',':',' ','r','o','u','n','d','e','d',
+            ')',';','\n','}','\n',0
         };
-        ts_backend_Put(&(out), StringLiteral(value_122));
-        static const char value_123[] = "declare const require: (name: \"node:fs\") => { writeSync(fd: number, data: Uint8Array): number };\ndeclare const process: { argv: string[]; exitCode: number };\nconst ziWriteSync = require(\"node:fs\").writeSync;\nconst ziEncoder = new TextEncoder();\n\nfunction ziWrite(fd: number, bytes: Uint8Array): void {\n    let offset = 0;\n    while (offset < bytes.length) {\n        const written = ziWriteSync(fd, bytes.subarray(offset));\n        if (written <= 0) ziTrap(\"short write\");\n        offset += written;\n    }\n}\n\nfunction ziPrint(value: string): void {\n    ziWrite(1, ziEncoder.encode(value));\n}\n\nfunction ziPrintFloat(value: number, single: boolean): void {\n    if (Number.isNaN(value)) return ziPrint(\"nan\");\n    if (value === Infinity) return ziPrint(\"inf\");\n    if (value === -Infinity) return ziPrint(\"-inf\");\n    if (Object.is(value, -0)) return ziPrint(\"-0\");\n    let text = value.toString();\n    if (single) {\n        for (let digits = 1; digits <= 9; digits++) {\n            const candidate = Number(value.toPrecision(digits));\n            if (Math.fround(candidate) === value) {\n                text = candidate.toString();\n                break;\n            }\n        }\n    }\n    const exponentAt = text.indexOf(\"e\");\n    if (exponentAt < 0) return ziPrint(text);\n    const begin = text[0] === \"-\" \? 1 : 0;\n    const sign = text.slice(0, begin);\n    const decimal = text.indexOf(\".\");\n    const exponent = Number(text.slice(exponentAt + 1));\n    const digits = text.slice(begin, exponentAt).replace(\".\", \"\");\n    const point = (decimal < 0 \? exponentAt : decimal) - begin + exponent;\n    if (point <= 0) return ziPrint(sign + \"0.\" + \"0\".repeat(-point) + digits);\n    if (point >= digits.length) return ziPrint(sign + digits + \"0\".repeat(point - digits.length));\n    ziPrint(sign + digits.slice(0, point) + \".\" + digits.slice(point));\n}\n\nfunction ziArgument(index: number): Uint8Array {\n    const argument = process.argv[index + 1];\n    const bytes = argument === undefined \? new Uint8Array() : ziEncoder.encode(argument);\n    const result = new Uint8Array(16);\n    const view = ziView(result);\n    view.setBigUint64(0, ziAllocate(bytes, false, null), true);\n    view.setBigInt64(8, BigInt(bytes.length), true);\n    return result;\n}\n";
-        ts_backend_Put(&(out), StringLiteral(value_123));
+        ts_backend_Put(&(out), StringLiteral(value_124));
+        static const char value_125[] = "declare const require: (name: \"node:fs\") => { writeSync(fd: number, data: Uint8Array): number };\ndeclare const process: { argv: string[]; exitCode: number };\nconst ziWriteSync = require(\"node:fs\").writeSync;\nconst ziEncoder = new TextEncoder();\n\nfunction ziWrite(fd: number, bytes: Uint8Array): void {\n    let offset = 0;\n    while (offset < bytes.length) {\n        const written = ziWriteSync(fd, bytes.subarray(offset));\n        if (written <= 0) ziTrap(\"short write\");\n        offset += written;\n    }\n}\n\nfunction ziPrint(value: string): void {\n    ziWrite(1, ziEncoder.encode(value));\n}\n\nfunction ziPrintFloat(value: number, single: boolean): void {\n    if (Number.isNaN(value)) return ziPrint(\"nan\");\n    if (value === Infinity) return ziPrint(\"inf\");\n    if (value === -Infinity) return ziPrint(\"-inf\");\n    if (Object.is(value, -0)) return ziPrint(\"-0\");\n    let text = value.toString();\n    if (single) {\n        for (let digits = 1; digits <= 9; digits++) {\n            const candidate = Number(value.toPrecision(digits));\n            if (Math.fround(candidate) === value) {\n                text = candidate.toString();\n                break;\n            }\n        }\n    }\n    const exponentAt = text.indexOf(\"e\");\n    if (exponentAt < 0) return ziPrint(text);\n    const begin = text[0] === \"-\" \? 1 : 0;\n    const sign = text.slice(0, begin);\n    const decimal = text.indexOf(\".\");\n    const exponent = Number(text.slice(exponentAt + 1));\n    const digits = text.slice(begin, exponentAt).replace(\".\", \"\");\n    const point = (decimal < 0 \? exponentAt : decimal) - begin + exponent;\n    if (point <= 0) return ziPrint(sign + \"0.\" + \"0\".repeat(-point) + digits);\n    if (point >= digits.length) return ziPrint(sign + digits + \"0\".repeat(point - digits.length));\n    ziPrint(sign + digits.slice(0, point) + \".\" + digits.slice(point));\n}\n\nfunction ziArgument(index: number): Uint8Array {\n    const argument = process.argv[index + 1];\n    const bytes = argument === undefined \? new Uint8Array() : ziEncoder.encode(argument);\n    const result = new Uint8Array(16);\n    const view = ziView(result);\n    view.setBigUint64(0, ziAllocate(bytes, false, null), true);\n    view.setBigInt64(8, BigInt(bytes.length), true);\n    return result;\n}\n";
+        ts_backend_Put(&(out), StringLiteral(value_125));
+    }
+    if (shifts) {
+        String value_126 = StringLiteral("function ziShift(value: bigint, count: bigint, width: bigint, right: boolean): bigint {\n    if (count < 0n || count >= width) throw new Error(\"zi2ts.runtime: invalid shift count\");\n    return right \? value >> count : value << count;\n}\n\n");
+        ts_backend_Put(&(out), value_126);
     }
     if (recursive) {
-        String value_124 = StringLiteral("type ZiResult = number | bigint | boolean | Uint8Array | void;\ntype ZiTask = Generator<ZiTask, ZiResult, ZiResult>;\n\nfunction ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T {\n    const stack: ZiTask[] = [entry];\n    let result: ZiResult = undefined;\n    try {\n        while (stack.length !== 0) {\n            const step = stack[stack.length - 1].next(result);\n            if (step.done) {\n                stack.pop();\n                result = step.value;\n            } else {\n                stack.push(step.value);\n                result = undefined;\n            }\n        }\n        return result as T;\n    } finally {\n        while (stack.length !== 0) stack.pop()!.return(undefined);\n    }\n}\n\n");
-        ts_backend_Put(&(out), value_124);
+        String value_127 = StringLiteral("type ZiResult = number | bigint | boolean | Uint8Array | void;\ntype ZiTask = Generator<ZiTask, ZiResult, ZiResult>;\n\nfunction ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T {\n    const stack: ZiTask[] = [entry];\n    let result: ZiResult = undefined;\n    try {\n        while (stack.length !== 0) {\n            const step = stack[stack.length - 1].next(result);\n            if (step.done) {\n                stack.pop();\n                result = step.value;\n            } else {\n                stack.push(step.value);\n                result = undefined;\n            }\n        }\n        return result as T;\n    } finally {\n        while (stack.length !== 0) stack.pop()!.return(undefined);\n    }\n}\n\n");
+        ts_backend_Put(&(out), value_127);
     }
     __type_0b8b94a6b7d2072b host_views = {0};
-    __type_0b8b94a6b7d2072b* value_125 = &host_views;
+    __type_0b8b94a6b7d2072b* value_128 = &host_views;
     if (host) {
         ts_backend_HostDeclaration(&(out));
-        int64_t value_127 = (int64_t)(program->types).length;
-        bool value_128 = false;
-        if (value_127 >= 0) {
-            value_128 = value_127 <= (host_views).capacity;
-            if (!value_128) {
-                void *value_129 = ZirVecReserve((void *)(host_views).data, &(host_views).capacity, (host_views).count, value_127 - (host_views).count, sizeof(*(host_views).data));
-                if (value_129 != NULL) { (host_views).data = value_129; value_128 = true; }
+        int64_t value_130 = (int64_t)(program->types).length;
+        bool value_131 = false;
+        if (value_130 >= 0) {
+            value_131 = value_130 <= (host_views).capacity;
+            if (!value_131) {
+                void *value_132 = ZirVecReserve((void *)(host_views).data, &(host_views).capacity, (host_views).count, value_130 - (host_views).count, sizeof(*(host_views).data));
+                if (value_132 != NULL) { (host_views).data = value_132; value_131 = true; }
             }
-            if (value_128) {
-                if (value_127 > (host_views).count) memset((host_views).data + (host_views).count, 0, (size_t)(value_127 - (host_views).count) * sizeof(*(host_views).data));
-                (host_views).count = value_127;
+            if (value_131) {
+                if (value_130 > (host_views).count) memset((host_views).data + (host_views).count, 0, (size_t)(value_130 - (host_views).count) * sizeof(*(host_views).data));
+                (host_views).count = value_130;
             }
         }
-        bool views_ok = value_128;
+        bool views_ok = value_131;
         if (views_ok) {
-            Slice* value_131 = &(out.host_result_views);
-            Slice value_132 = {(host_views).data, (host_views).count};
-            (*value_131) = SliceRangeAt(value_132, 0LL, host_views.count, sizeof(*(host_views).data));
+            Slice* value_134 = &(out.host_result_views);
+            Slice value_135 = {(host_views).data, (host_views).count};
+            (*value_134) = SliceRangeAt(value_135, 0LL, host_views.count, sizeof(*(host_views).data));
         }
-        bool value_133 = !views_ok;
-        bool value_134 = value_133;
-        if (!value_134) {
-            bool value_135 = ts_backend_HostViewShapes(&(out));
-            value_134 = !value_135;
+        bool value_136 = !views_ok;
+        bool value_137 = value_136;
+        if (!value_137) {
+            bool value_138 = ts_backend_HostViewShapes(&(out));
+            value_137 = !value_138;
         }
-        if (value_134) {
-            ZirSourceSpan value_136 = ts_backend_SpanOf(&(out), -1);
-            String value_137 = StringLiteral("zir_ts.memory");
-            uint8_t* value_138 = (void *)0;
+        if (value_137) {
+            ZirSourceSpan value_139 = ts_backend_SpanOf(&(out), -1);
+            String value_140 = StringLiteral("zir_ts.memory");
+            uint8_t* value_141 = (void *)0;
             {
-                String value_140 = value_137;
-                value_138 = ((ts_backend_TextParts*)(&(value_140)))->data;
+                String value_143 = value_140;
+                value_141 = ((ts_backend_TextParts*)(&(value_143)))->data;
             }
-            String value_141 = StringLiteral("cannot allocate TypeScript host value shapes");
-            uint8_t* value_142 = (void *)0;
+            String value_144 = StringLiteral("cannot allocate TypeScript host value shapes");
+            uint8_t* value_145 = (void *)0;
             {
-                String value_144 = value_141;
-                value_142 = ((ts_backend_TextParts*)(&(value_144)))->data;
+                String value_147 = value_144;
+                value_145 = ((ts_backend_TextParts*)(&(value_147)))->data;
             }
-            zir_foreign_ts_backend__Diagnostic(value_136, value_138, value_142);
-            bool value_145 = false;
-            free((*value_125).data);
-            (*value_125).data = NULL;
-            (*value_125).capacity = 0;
-            (*value_125).count = 0;
+            zir_foreign_ts_backend__Diagnostic(value_139, value_141, value_145);
+            bool value_148 = false;
+            free((*value_128).data);
+            (*value_128).data = NULL;
+            (*value_128).capacity = 0;
+            (*value_128).count = 0;
             free((*value_60).data);
             (*value_60).data = NULL;
             (*value_60).capacity = 0;
@@ -7030,49 +7047,49 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
             (*value_1).data = NULL;
             (*value_1).capacity = 0;
             (*value_1).count = 0;
-            return value_145;
+            return value_148;
         }
     }
     {
-        Slice value_146 = program->globals;
-        Slice loop_view_113 = value_146;
-        int64_t loop_count_113 = (int64_t)(loop_view_113).length;
-        int64_t loop_cursor_113 = 0LL;
-        while (loop_cursor_113 < loop_count_113) {
-            int64_t loop_index_113 = loop_cursor_113;
-            LirGlobal global = ((LirGlobal *)(loop_view_113).data)[loop_index_113];
-            int64_t index = loop_index_113;
+        Slice value_149 = program->globals;
+        Slice loop_view_124 = value_149;
+        int64_t loop_count_124 = (int64_t)(loop_view_124).length;
+        int64_t loop_cursor_124 = 0LL;
+        while (loop_cursor_124 < loop_count_124) {
+            int64_t loop_index_124 = loop_cursor_124;
+            LirGlobal global = ((LirGlobal *)(loop_view_124).data)[loop_index_124];
+            int64_t index = loop_index_124;
             ts_backend_Global(&(out), global, index);
-            loop_cursor_113 = (int64_t)((uint64_t)loop_cursor_113 + UINT64_C(1));
+            loop_cursor_124 = (int64_t)((uint64_t)loop_cursor_124 + UINT64_C(1));
         }
     }
     {
-        int64_t range_first_116 = 0LL;
-        int64_t range_last_116 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
-        int64_t index = range_first_116;
-        if (index <= range_last_116) for (;;) {
-            Emitter* value_147 = &(out);
-            LirFunction* value_148 = &(((LirFunction *)(program->functions).data)[index]);
-            bool value_149 = false;
+        int64_t range_first_127 = 0LL;
+        int64_t range_last_127 = (int64_t)((uint64_t)((int64_t)(program->functions).length) - UINT64_C(1));
+        int64_t index = range_first_127;
+        if (index <= range_last_127) for (;;) {
+            Emitter* value_150 = &(out);
+            LirFunction* value_151 = &(((LirFunction *)(program->functions).data)[index]);
+            bool value_152 = false;
             {
-                Emitter* value_151 = value_147;
-                LirFunction* value_152 = value_148;
-                value_149 = value_151->library && StringEqual(((String *)(value_151->program->modules).data)[value_152->module], StringLiteral("__zx_module_dispatch"));
+                Emitter* value_154 = value_150;
+                LirFunction* value_155 = value_151;
+                value_152 = value_154->library && StringEqual(((String *)(value_154->program->modules).data)[value_155->module], StringLiteral("__zx_module_dispatch"));
             }
-            if (value_149) {
-                if (index == range_last_116) {
+            if (value_152) {
+                if (index == range_last_127) {
                     break;
                 }
                 index = (int64_t)((uint64_t)index + UINT64_C(1));
                 continue;
             }
-            bool value_153 = ts_backend_Function(&(out), &(((LirFunction *)(program->functions).data)[index]), index);
-            if (!value_153) {
-                bool value_154 = false;
-                free((*value_125).data);
-                (*value_125).data = NULL;
-                (*value_125).capacity = 0;
-                (*value_125).count = 0;
+            bool value_156 = ts_backend_Function(&(out), &(((LirFunction *)(program->functions).data)[index]), index);
+            if (!value_156) {
+                bool value_157 = false;
+                free((*value_128).data);
+                (*value_128).data = NULL;
+                (*value_128).capacity = 0;
+                (*value_128).count = 0;
                 free((*value_60).data);
                 (*value_60).data = NULL;
                 (*value_60).capacity = 0;
@@ -7089,9 +7106,9 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
                 (*value_1).data = NULL;
                 (*value_1).capacity = 0;
                 (*value_1).count = 0;
-                return value_154;
+                return value_157;
             }
-            if (index == range_last_116) {
+            if (index == range_last_127) {
                 break;
             }
             index = (int64_t)((uint64_t)index + UINT64_C(1));
@@ -7102,18 +7119,18 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
     }
     if (!out.direct) {
         {
-            Slice value_155 = program->types;
-            Slice loop_view_128 = value_155;
-            int64_t loop_count_128 = (int64_t)(loop_view_128).length;
-            int64_t loop_cursor_128 = 0LL;
-            while (loop_cursor_128 < loop_count_128) {
-                int64_t loop_index_128 = loop_cursor_128;
-                LirType type = ((LirType *)(loop_view_128).data)[loop_index_128];
-                int64_t index = loop_index_128;
+            Slice value_158 = program->types;
+            Slice loop_view_139 = value_158;
+            int64_t loop_count_139 = (int64_t)(loop_view_139).length;
+            int64_t loop_cursor_139 = 0LL;
+            while (loop_cursor_139 < loop_count_139) {
+                int64_t loop_index_139 = loop_cursor_139;
+                LirType type = ((LirType *)(loop_view_139).data)[loop_index_139];
+                int64_t index = loop_index_139;
                 if (((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
                     ts_backend_Dispatch(&(out), type, index);
                 }
-                loop_cursor_128 = (int64_t)((uint64_t)loop_cursor_128 + UINT64_C(1));
+                loop_cursor_139 = (int64_t)((uint64_t)loop_cursor_139 + UINT64_C(1));
             }
         }
     }
@@ -7122,11 +7139,11 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
     } else {
         ts_backend_Entry(&(out), host);
     }
-    bool value_156 = true;
-    free((*value_125).data);
-    (*value_125).data = NULL;
-    (*value_125).capacity = 0;
-    (*value_125).count = 0;
+    bool value_159 = true;
+    free((*value_128).data);
+    (*value_128).data = NULL;
+    (*value_128).capacity = 0;
+    (*value_128).count = 0;
     free((*value_60).data);
     (*value_60).data = NULL;
     (*value_60).capacity = 0;
@@ -7143,5 +7160,5 @@ ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice exports, bool r
     (*value_1).data = NULL;
     (*value_1).capacity = 0;
     (*value_1).count = 0;
-    return value_156;
+    return value_159;
 }

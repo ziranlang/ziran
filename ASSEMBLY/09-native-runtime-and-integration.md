@@ -30,13 +30,13 @@ rather than syscall 60. That opt-in AOT slice is implemented and executed.
 A program that calls host capabilities links them instead from registered host
 libraries by name: PT_INTERP and PT_DYNAMIC name the system dynamic linker and
 each library, one System V veneer per capability
-([`compiler_x86_host.zi`](../cmd/compiler_x86_host.zi)) calls through the slot
+([`x86_host.zi`](../cmd/compiler/targets/x86_64/x86_host.zi)) calls through the slot
 its GLOB_DAT relocation fills, and the process entry, console and exit stay
 Ziran's own.
 Standard output is buffered, 8 KiB at a time and line by line on a terminal as
 in C, and written before any write to another descriptor, before a trap's exit
 and at exit, so its bytes and their order match direct writes. Its resize runtime, emitted with the x86 encoder
-([`compiler_x86_runtime.zi`](../cmd/compiler_x86_runtime.zi)), recycles freed
+([`x86_runtime.zi`](../cmd/compiler/targets/x86_64/x86_runtime.zi)), recycles freed
 blocks through power-of-two size classes instead of mapping and unmapping each
 growth; a block over 1 MiB is its own mapping and grows by `mremap`.
 
@@ -88,15 +88,15 @@ so the static executable has no undefined symbols or misleading trap aliases.
 
 ## Existing integration points
 
-- [Embedding API](../include/ziran_host.h), [bundle lifecycle](../cmd/compiler_host_api.zi) and the [engine bridge](../bootstrap/runtime/zir_host_exec.h), which translates host values for the [portable instruction engine](../cmd/compiler_exec.zi) and for the [native ZX loader](../bootstrap/runtime/zir_host_native.c).
-- [Wasm lowering](../cmd/compiler_zx_wasm.zi) and [browser integration](../bootstrap/runtime/zir_zx_wasm_web.c).
+- [Embedding API](../include/ziran_host.h), [bundle lifecycle](../cmd/compiler/host/host_api.zi) and the [engine bridge](../bootstrap/runtime/zir_host_exec.h), which translates host values for the [portable instruction engine](../cmd/compiler/runtime/exec.zi) and for the [native ZX loader](../bootstrap/runtime/zir_host_native.c).
+- [Wasm lowering](../cmd/compiler/wasm/zx_wasm.zi) and [browser integration](../bootstrap/runtime/zir_zx_wasm_web.c).
 - [Package entry](../cmd/package_entry.zi), [options](../cmd/package_options.zi), [bundle run](../cmd/package_bundle_run.zi), and [capability reporting](../cmd/package_capabilities.zi).
 
-Proposed modules: `cmd/compiler_native_load.zi`, `cmd/compiler_native_cache.zi`, `cmd/compiler_exec_instance.zi`, and a native backend command entry integrated into the existing package driver.
+Proposed modules: `cmd/compiler/runtime/native_load.zi`, `cmd/compiler/cache/native_cache.zi`, `cmd/compiler/runtime/exec_instance.zi`, and a native backend command entry integrated into the existing package driver.
 
 ## Implementation work
 
-- [x] Expose one compile API taking verified executable IR, target description, optimization policy, and runtime ABI. AOT objects and in-memory images differ in output handling, not instruction semantics. ([`compiler_machine_pipeline.zi`](../cmd/compiler_machine_pipeline.zi) is shared by `zx2native` and the in-process loader ([zir_host_native.c](../bootstrap/runtime/zir_host_native.c)); [native_load.sh](../tests/native_load.sh) and [machine_elf.sh](../tests/machine_elf.sh) retain both routes.)
+- [x] Expose one compile API taking verified executable IR, target description, optimization policy, and runtime ABI. AOT objects and in-memory images differ in output handling, not instruction semantics. ([`machine_pipeline.zi`](../cmd/compiler/machine/machine_pipeline.zi) is shared by `zx2native` and the in-process loader ([zir_host_native.c](../bootstrap/runtime/zir_host_native.c)); [native_load.sh](../tests/native_load.sh) and [machine_elf.sh](../tests/machine_elf.sh) retain both routes.)
 - [ ] Implement in-memory layout, symbol resolution, relocations, executable-memory allocation, write/execute transitions, instruction-cache synchronization, unwind registration, and teardown for supported platforms. Landed slice: linux-x86_64, linux-aarch64 and linux-armv7 load in process with RW-then-RX pages, relocations resolved against instance data/veneers/trap stub, content-digest code sharing, teardown after the last close, and optional JITDUMP publication ([zir_host_native.c](../bootstrap/runtime/zir_host_native.c), [native_load.sh](../tests/native_load.sh)). Windows/macOS loaders, explicit icache synchronization and unwind registration beyond `.eh_frame`/PE unwind stay open.
 - [ ] Do not trust persisted executable bytes solely because a neighboring metadata file claims they were verified. Define cache integrity, ownership, atomic installation, invalidation, and refusal behavior explicitly.
 - [ ] Key cache entries by executable content, linked libraries, target/ABI, actual selected CPU features, backend/runtime identities, optimization settings, and instrumentation semantics. Keep mutable instance state outside cached code.

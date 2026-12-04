@@ -1,4 +1,4 @@
-#import "compiler_declaration"
+#import, file "../../cmd/compiler/frontend/declaration.zi";
 
 SameParameters :: (source: string, expected: string, defaults: bool, using_values: bool,
     flags: u64, has_defaults: bool) -> bool {

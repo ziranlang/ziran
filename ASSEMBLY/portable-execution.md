@@ -6,7 +6,7 @@ revision-30 `.zx` containers on it.
 
 ## Public API
 
-`compiler_exec.zi` exports:
+`exec.zi` exports:
 
 - `LirExecDefaultLimits() -> LirExecLimits`
 - `LirExecPlanBuild(program, verify_limits, *plan) -> LirExecResult`
@@ -106,7 +106,7 @@ transient execution state and counters while retaining the instance's globals.
 ## Verified coverage
 
 The engine executes every operation and value type currently accepted by
-`compiler_lowered_verify.zi`:
+`lowered_verify.zi`:
 
 | Surface | Implemented forms |
 | --- | --- |
@@ -129,7 +129,7 @@ optional initializer must have the exact pointee type and is copied at
 allocation time; without one, the new storage has the pointee's zero value.
 Accepted pointees are any verified non-void value type: bool, fixed-width
 integer, `f32`, `f64`, pointer, and aggregate/record/fixed-array values
-(the verifier's `ValueType` rule in [`compiler_lowered_verify.zi`](../cmd/compiler_lowered_verify.zi));
+(the verifier's `ValueType` rule in [`lowered_verify.zi`](../cmd/compiler/ir/lowered_verify.zi));
 [lowered_exec_cases.zi](../tests/lowered_exec_cases.zi) allocates and reads
 back an aggregate pointee. Allocated pointers compose
 with load and store; a token whose frame has returned, or whose identity no
@@ -159,8 +159,8 @@ vectors, capability-typed values, ordinary calls to external functions,
 non-portable calling conventions, variadics, and non-writable global
 addresses. Typed host capability calls (`HostCall` with the declared signature)
 are supported and execute through `LirExecTypedHostCall`
-([`compiler_lowered_verify.zi`](../cmd/compiler_lowered_verify.zi),
-[`compiler_exec.zi`](../cmd/compiler_exec.zi)). Plan construction returns
+([`lowered_verify.zi`](../cmd/compiler/ir/lowered_verify.zi),
+[`exec.zi`](../cmd/compiler/runtime/exec.zi)). Plan construction returns
 `InvalidProgram` with the verifier diagnostic for rejected forms; they are not
 silently skipped.
 

@@ -8,6 +8,10 @@ do not import a UI library.
 
 - `cmd/` compiler and tools (`ziran`, `zi2c`, `zi2go`, `zi2zx`, `zx2native`,
   `zx2wasm`, `zi-edit`, `zi-fmt`, `zi-api`, `zi-inspect`, `zi2zir`).
+- `cmd/compiler/` implementation grouped by responsibility: `frontend/`,
+  `semantic/`, `check/`, `ir/`, `opt/`, `machine/`, `targets/`, `c/`, `go/`,
+  `ts/`, `wasm/`, and supporting services. Compiler imports use explicit file
+  paths; module basenames remain unique within the tool graph.
 - `bootstrap/` generated C seeds; refresh with `make update-bootstrap`.
 - `std/` standard modules; `tests/` retained checks; `proofs/` Lean model.
 - `bench/` benchmark drivers; retained receipts in `bench/results/`.

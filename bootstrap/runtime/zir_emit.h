@@ -3,7 +3,7 @@
 /* C-facing declarations for the remaining Go, inline assembly and frontend
  * callers. Generated emitter headers expose Ziran's byte-pointer ABI. */
 #include "zir.h"
-#include "compiler_native_names.h"
+#include "native_names.h"
 #include "zir_body.h"
 
 enum { ZIR_C = ZirTarget_ZIR_C, ZIR_GO = ZirTarget_ZIR_GO };

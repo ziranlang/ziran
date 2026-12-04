@@ -1,3 +1,10 @@
+# Compiler modules have globally unique basenames and explicit file imports.
+# Keep source discovery in one place; bootstrap root IDs remain stable.
+COMPILER_SOURCES := $(shell find cmd/compiler -type f -name '*.zi')
+COMPILER_MODULE_PATHS := $(foreach directory,$(sort $(dir $(COMPILER_SOURCES))),--module-path $(directory))
+compiler-module = $(patsubst zir_serial,ir_serial,$(patsubst parse,syntax_parser,$(patsubst link,program_link,$(patsubst bundle,zx_bundle,$(patsubst context,compilation_context,$(patsubst edit,semantic_edit,$(patsubst text,source_text,$(1))))))))
+compiler-source = $(filter %/$(call compiler-module,$(1)).zi,$(COMPILER_SOURCES))
+
 CC ?= cc
 AR ?= ar
 GO ?= go
@@ -116,37 +123,37 @@ LINK_OBJECT := $(BUILD_DIR)/obj/compiler-link.o
 BUNDLE_MODULE_OBJECT := $(BUILD_DIR)/obj/compiler-bundle.o
 ifeq ($(BOOTSTRAP),1)
 SCANNER_C := $(BOOTSTRAP_ROOT)/compiler_scan
-SCANNER_READY := $(SCANNER_C)/compiler_scan.c $(SCANNER_C)/compiler_scan.h
+SCANNER_READY := $(SCANNER_C)/scan.c $(SCANNER_C)/scan.h
 TEXT_C := $(BOOTSTRAP_ROOT)/compiler_text
-TEXT_READY := $(TEXT_C)/compiler_text.c $(TEXT_C)/compiler_text.h
+TEXT_READY := $(TEXT_C)/source_text.c $(TEXT_C)/source_text.h
 SOURCE_C := $(BOOTSTRAP_ROOT)/compiler_source
-SOURCE_READY := $(SOURCE_C)/compiler_source.c $(SOURCE_C)/compiler_source.h
+SOURCE_READY := $(SOURCE_C)/source.c $(SOURCE_C)/source.h
 DECLARATION_C := $(BOOTSTRAP_ROOT)/compiler_declaration
-DECLARATION_READY := $(DECLARATION_C)/compiler_declaration.c $(DECLARATION_C)/compiler_declaration.h
+DECLARATION_READY := $(DECLARATION_C)/declaration.c $(DECLARATION_C)/declaration.h
 ENUM_C := $(BOOTSTRAP_ROOT)/compiler_enum
-ENUM_READY := $(ENUM_C)/compiler_enum.c $(ENUM_C)/compiler_enum.h
+ENUM_READY := $(ENUM_C)/enum.c $(ENUM_C)/enum.h
 TYPE_C := $(BOOTSTRAP_ROOT)/compiler_type
-TYPE_READY := $(TYPE_C)/compiler_type.c $(TYPE_C)/compiler_type.h
+TYPE_READY := $(TYPE_C)/type.c $(TYPE_C)/type.h
 EXPRESSION_C := $(BOOTSTRAP_ROOT)/compiler_expression
-EXPRESSION_READY := $(EXPRESSION_C)/compiler_expression.c $(EXPRESSION_C)/compiler_expression.h
+EXPRESSION_READY := $(EXPRESSION_C)/expression.c $(EXPRESSION_C)/expression.h
 PARSE_C := $(BOOTSTRAP_ROOT)/compiler_parse
-PARSE_READY := $(PARSE_C)/compiler_parse.c $(PARSE_C)/compiler_parse.h
+PARSE_READY := $(PARSE_C)/syntax_parser.c $(PARSE_C)/syntax_parser.h
 STATEMENT_C := $(BOOTSTRAP_ROOT)/compiler_statement
-STATEMENT_READY := $(STATEMENT_C)/compiler_statement.c $(STATEMENT_C)/compiler_statement.h
+STATEMENT_READY := $(STATEMENT_C)/statement.c $(STATEMENT_C)/statement.h
 PROOF_KERNEL_C := $(BOOTSTRAP_ROOT)/compiler_proof_kernel
-PROOF_KERNEL_READY := $(PROOF_KERNEL_C)/compiler_proof_kernel.c $(PROOF_KERNEL_C)/compiler_proof_kernel.h $(PROOF_KERNEL_C)/vec.h
+PROOF_KERNEL_READY := $(PROOF_KERNEL_C)/proof_kernel.c $(PROOF_KERNEL_C)/proof_kernel.h $(PROOF_KERNEL_C)/vec.h
 PROOF_C := $(BOOTSTRAP_ROOT)/compiler_proof
-PROOF_READY := $(PROOF_C)/compiler_proof.c $(PROOF_C)/compiler_proof.h $(PROOF_C)/vec.h
+PROOF_READY := $(PROOF_C)/proof.c $(PROOF_C)/proof.h $(PROOF_C)/vec.h
 BUNDLE_C := $(BOOTSTRAP_ROOT)/compiler_bundle
-BUNDLE_READY := $(BUNDLE_C)/compiler_bundle.c $(BUNDLE_C)/compiler_bundle.h
+BUNDLE_READY := $(BUNDLE_C)/zx_bundle.c $(BUNDLE_C)/zx_bundle.h
 IR_C := $(BOOTSTRAP_ROOT)/compiler_ir
-IR_READY := $(IR_C)/compiler_ir.c $(IR_C)/compiler_ir.h
+IR_READY := $(IR_C)/ir.c $(IR_C)/ir.h
 LAW_C := $(BOOTSTRAP_ROOT)/compiler_law
-LAW_READY := $(LAW_C)/compiler_law.c $(LAW_C)/compiler_law.h
+LAW_READY := $(LAW_C)/law.c $(LAW_C)/law.h
 SERVICES_C := $(BOOTSTRAP_ROOT)/compiler_services
-SERVICES_READY := $(SERVICES_C)/compiler_services.c $(SERVICES_C)/compiler_services.h
+SERVICES_READY := $(SERVICES_C)/services.c $(SERVICES_C)/services.h
 LINK_C := $(BOOTSTRAP_ROOT)/compiler_link
-LINK_READY := $(LINK_C)/compiler_link.c $(LINK_C)/compiler_link.h $(LINK_C)/vec.h
+LINK_READY := $(LINK_C)/program_link.c $(LINK_C)/program_link.h $(LINK_C)/vec.h
 FOREIGN_C := $(BOOTSTRAP_ROOT)/compiler_foreign
 TYPESCRIPT_REQUEST_C := $(BOOTSTRAP_ROOT)/compiler_typescript_request
 else
@@ -188,7 +195,7 @@ endif
 BOOTSTRAP_PLATFORM := $(if $(DARWIN_TARGET),$(BOOTSTRAP_ROOT)/darwin,$(BOOTSTRAP_ROOT))
 ifeq ($(BOOTSTRAP),1)
 RUNTIME_EMIT_C := $(BOOTSTRAP_PLATFORM)/compiler_runtime_emit
-RUNTIME_EMIT_READY := $(RUNTIME_EMIT_C)/compiler_runtime_emit.c $(RUNTIME_EMIT_C)/compiler_runtime_emit.h \
+RUNTIME_EMIT_READY := $(RUNTIME_EMIT_C)/runtime_emit.c $(RUNTIME_EMIT_C)/runtime_emit.h \
     $(RUNTIME_EMIT_C)/file.c $(RUNTIME_EMIT_C)/file.h $(RUNTIME_EMIT_C)/file_linux.c $(RUNTIME_EMIT_C)/file_linux.h \
     $(RUNTIME_EMIT_C)/c_string.c $(RUNTIME_EMIT_C)/c_string.h $(RUNTIME_EMIT_C)/result.h \
     $(RUNTIME_EMIT_C)/vec.c $(RUNTIME_EMIT_C)/vec.h \
@@ -203,7 +210,7 @@ $(RUNTIME_EMIT_C)/%.c: $(RUNTIME_EMIT_C)/.generated
 endif
 # A generated module directory keeps copies of the headers it imports, so
 # each module's own directory comes before every directory that imports it:
-# a stale copy of compiler_ir.h in compiler-proof must never shadow IR_C.
+# a stale copy of ir.h in compiler-proof must never shadow IR_C.
 override CFLAGS += -I$(IR_C) -I$(SCANNER_C) -I$(TEXT_C) -I$(SOURCE_C) -I$(DECLARATION_C) -I$(ENUM_C) -I$(TYPE_C) -I$(EXPRESSION_C) -I$(STATEMENT_C) -I$(PROOF_KERNEL_C) -I$(PROOF_C) -I$(BUNDLE_C) -I$(LAW_C) -I$(SERVICES_C) -I$(LINK_C)
 ifeq ($(BOOTSTRAP),1)
 override CFLAGS += -I$(FOREIGN_C) -I$(TYPESCRIPT_REQUEST_C)
@@ -230,12 +237,12 @@ BACKEND_BOOTSTRAP_FILES := $(filter %.c %.h,$(wildcard $(BOOTSTRAP_PLATFORM)/com
     $(filter %.c %.h,$(wildcard $(BOOTSTRAP_PLATFORM)/compiler_runtime_emit/*))
 ifeq ($(BOOTSTRAP),1)
 NATIVE_NAMES_C := $(BOOTSTRAP_ROOT)/compiler_native_names
-NATIVE_NAMES_READY := $(NATIVE_NAMES_C)/compiler_native_names.c $(NATIVE_NAMES_C)/compiler_native_names.h
+NATIVE_NAMES_READY := $(NATIVE_NAMES_C)/native_names.c $(NATIVE_NAMES_C)/native_names.h
 else
 NATIVE_NAMES_C := $(BUILD_DIR)/native-names
 NATIVE_NAMES_READY := $(NATIVE_NAMES_C)/.generated
 endif
-NATIVE_NAMES_OBJECT := $(BUILD_DIR)/obj/native-names/compiler_native_names.o
+NATIVE_NAMES_OBJECT := $(BUILD_DIR)/obj/native-names/native_names.o
 ifneq ($(BOOTSTRAP),1)
 $(NATIVE_NAMES_C)/%.c: $(NATIVE_NAMES_C)/.generated
 	@test -f $@
@@ -245,7 +252,7 @@ override CFLAGS += -I$(NATIVE_NAMES_C)
 # Eligibility rules shared by the C and Go typed-body emitters.
 ifeq ($(BOOTSTRAP),1)
 BODY_C := $(BOOTSTRAP_ROOT)/compiler_portable_body
-BODY_READY := $(BODY_C)/compiler_portable_body.c $(BODY_C)/compiler_portable_body.h
+BODY_READY := $(BODY_C)/portable_body.c $(BODY_C)/portable_body.h
 else
 BODY_C := $(BUILD_DIR)/compiler-portable-body
 BODY_READY := $(BODY_C)/.generated
@@ -254,25 +261,25 @@ BODY_OBJECT := $(BUILD_DIR)/obj/compiler-portable-body.o
 override CFLAGS += -I$(BODY_C)
 ifeq ($(BOOTSTRAP),1)
 SCALAR_C := $(BOOTSTRAP_ROOT)/compiler_scalar
-SCALAR_READY := $(SCALAR_C)/compiler_scalar.c $(SCALAR_C)/compiler_scalar.h
+SCALAR_READY := $(SCALAR_C)/scalar.c $(SCALAR_C)/scalar.h
 C_EMIT_C := $(BOOTSTRAP_ROOT)/compiler_c_emit
-C_EMIT_READY := $(C_EMIT_C)/compiler_c_emit.c $(C_EMIT_C)/compiler_c_emit.h
+C_EMIT_READY := $(C_EMIT_C)/c_emit.c $(C_EMIT_C)/c_emit.h
 C_EMIT_VALUE_C := $(BOOTSTRAP_ROOT)/compiler_c_emit_value
-C_EMIT_VALUE_READY := $(C_EMIT_VALUE_C)/compiler_c_emit_value.c $(C_EMIT_VALUE_C)/compiler_c_emit_value.h
+C_EMIT_VALUE_READY := $(C_EMIT_VALUE_C)/c_emit_value.c $(C_EMIT_VALUE_C)/c_emit_value.h
 C_EMIT_STATEMENT_C := $(BOOTSTRAP_ROOT)/compiler_c_emit_statement
-C_EMIT_STATEMENT_READY := $(C_EMIT_STATEMENT_C)/compiler_c_emit_statement.c $(C_EMIT_STATEMENT_C)/compiler_c_emit_statement.h
+C_EMIT_STATEMENT_READY := $(C_EMIT_STATEMENT_C)/c_emit_statement.c $(C_EMIT_STATEMENT_C)/c_emit_statement.h
 C_EMIT_CALL_C := $(BOOTSTRAP_ROOT)/compiler_c_emit_call
-C_EMIT_CALL_READY := $(C_EMIT_CALL_C)/compiler_c_emit_call.c $(C_EMIT_CALL_C)/compiler_c_emit_call.h
+C_EMIT_CALL_READY := $(C_EMIT_CALL_C)/c_emit_call.c $(C_EMIT_CALL_C)/c_emit_call.h
 C_EMIT_EXPR_C := $(BOOTSTRAP_ROOT)/compiler_c_emit_expr
-C_EMIT_EXPR_READY := $(C_EMIT_EXPR_C)/compiler_c_emit_expr.c $(C_EMIT_EXPR_C)/compiler_c_emit_expr.h
+C_EMIT_EXPR_READY := $(C_EMIT_EXPR_C)/c_emit_expr.c $(C_EMIT_EXPR_C)/c_emit_expr.h
 SIMD_METADATA_C := $(BOOTSTRAP_ROOT)/compiler_simd_metadata
-SIMD_METADATA_READY := $(SIMD_METADATA_C)/compiler_simd_metadata.c $(SIMD_METADATA_C)/compiler_simd_metadata.h
+SIMD_METADATA_READY := $(SIMD_METADATA_C)/simd_metadata.c $(SIMD_METADATA_C)/simd_metadata.h
 C_EMIT_SIMD_C := $(BOOTSTRAP_ROOT)/compiler_c_emit_simd
-C_EMIT_SIMD_READY := $(C_EMIT_SIMD_C)/compiler_c_emit_simd.c $(C_EMIT_SIMD_C)/compiler_c_emit_simd.h
+C_EMIT_SIMD_READY := $(C_EMIT_SIMD_C)/c_emit_simd.c $(C_EMIT_SIMD_C)/c_emit_simd.h
 GO_SIMD_C := $(BOOTSTRAP_ROOT)/compiler_go_simd
-GO_SIMD_READY := $(GO_SIMD_C)/compiler_go_simd.c $(GO_SIMD_C)/compiler_go_simd.h
+GO_SIMD_READY := $(GO_SIMD_C)/go_simd.c $(GO_SIMD_C)/go_simd.h
 C_BACKEND_C := $(BOOTSTRAP_ROOT)/compiler_c_backend
-C_BACKEND_READY := $(C_BACKEND_C)/compiler_c_backend.c $(C_BACKEND_C)/compiler_c_backend.h
+C_BACKEND_READY := $(C_BACKEND_C)/c_backend.c $(C_BACKEND_C)/c_backend.h
 else
 SCALAR_C := $(BUILD_DIR)/compiler-scalar
 SCALAR_READY := $(SCALAR_C)/.generated
@@ -318,7 +325,7 @@ SUPPORT_PORT_MODULES := context document diagnostic files source_store overlay s
 PERSISTENCE_PORT_MODULES := zir_serial converted_sources load package_resolve zx_assets
 FRONTEND_PORT_MODULES := cli edit context_types $(SUPPORT_PORT_MODULES) frontend_ir law_runtime target_bridge $(PERSISTENCE_PORT_MODULES) zx_link inline_asm
 compiler-port-dir = $(if $(filter 1,$(BOOTSTRAP)),$(BOOTSTRAP_ROOT)/compiler_$(1),$(BUILD_DIR)/compiler-$(subst _,-,$(1)))
-compiler-port-seed = $(addprefix $(BOOTSTRAP_ROOT)/compiler_$(1)/compiler_$(1).,c h)
+compiler-port-seed = $(addprefix $(BOOTSTRAP_ROOT)/compiler_$(1)/$(call compiler-module,$(1)).,c h)
 compiler-port-ready = $(if $(filter 1,$(BOOTSTRAP)),$(call compiler-port-seed,$(1)),$(call compiler-port-dir,$(1))/.generated)
 compiler-port-object = $(BUILD_DIR)/obj/compiler-$(subst _,-,$(1)).o
 GO_PORT_OBJECTS := $(foreach module,$(GO_PORT_MODULES),$(call compiler-port-object,$(module)))
@@ -326,7 +333,7 @@ CHECK_PORT_OBJECTS := $(foreach module,$(CHECK_PORT_MODULES),$(call compiler-por
 PARSE_PORT_OBJECTS := $(foreach module,$(PARSE_PORT_MODULES),$(call compiler-port-object,$(module)))
 FRONTEND_PORT_OBJECTS := $(foreach module,$(FRONTEND_PORT_MODULES),$(call compiler-port-object,$(module)))
 override CFLAGS += $(foreach module,$(GO_PORT_MODULES) $(CHECK_PORT_MODULES) $(PARSE_PORT_MODULES) $(FRONTEND_PORT_MODULES),-I$(call compiler-port-dir,$(module)))
-# zi2c's pruning of a closed program's C (cmd/compiler_c_prune.zi). Its std
+# zi2c's pruning of a closed program's C (cmd/compiler/c/c_prune.zi). Its std
 # text_tools and vec code is already linked through the backend modules.
 ifeq ($(BOOTSTRAP),1)
 C_PRUNE_C := $(BOOTSTRAP_ROOT)/compiler_c_prune
@@ -337,7 +344,7 @@ C_PRUNE_READY := $(C_PRUNE_C)/.generated
 $(C_PRUNE_C)/%.c $(C_PRUNE_C)/%.h: $(C_PRUNE_C)/.generated
 	@test -f $@
 endif
-C_PRUNE_OBJECTS := $(addprefix $(BUILD_DIR)/obj/c-prune/,compiler_c_prune.o hash_map.o)
+C_PRUNE_OBJECTS := $(addprefix $(BUILD_DIR)/obj/c-prune/,c_prune.o hash_map.o)
 # The C emitter's index range proofs (cmd/compiler_c_range*.zi).
 ifeq ($(BOOTSTRAP),1)
 RANGE_C := $(BOOTSTRAP_ROOT)/compiler_c_range
@@ -348,8 +355,8 @@ RANGE_READY := $(RANGE_C)/.generated
 $(RANGE_C)/%.c $(RANGE_C)/%.h: $(RANGE_C)/.generated
 	@test -f $@
 endif
-RANGE_MODULES := compiler_c_range compiler_c_range_facts compiler_c_range_values compiler_c_range_poly \
-    compiler_c_range_callers compiler_c_range_fill
+RANGE_MODULES := c_range c_range_facts c_range_values c_range_poly \
+    c_range_callers c_range_fill
 RANGE_OBJECTS := $(patsubst %,$(BUILD_DIR)/obj/c-range/%.o,$(RANGE_MODULES))
 override CFLAGS += -I$(RANGE_C)
 FRONTEND := bootstrap/runtime/zir_memory.c bootstrap/runtime/zir_profile_host.c bootstrap/runtime/zir_services.c \
@@ -368,7 +375,7 @@ LIB_SOURCES := $(FRONTEND) bootstrap/runtime/zir_native_memory.c
 
 # Every C file compiles once to $(BUILD_DIR)/obj/<path>.o; binaries link objects.
 obj = $(patsubst %.c,$(BUILD_DIR)/obj/%.o,$(1))
-# The portable instruction engine (cmd/compiler_runtime.zi), behind the
+# The portable instruction engine (cmd/compiler/runtime/runtime.zi), behind the
 # embedding API facade (cmd/compiler_zx_exec*.zi). Every name the engine's modules
 # define gets the ziran_engine_ prefix (ENGINE_NAMES, force-included in them
 # and in the API), so a program with its own copies of the same standard
@@ -376,12 +383,12 @@ obj = $(patsubst %.c,$(BUILD_DIR)/obj/%.o,$(1))
 # headers are found with -iquote only: the set has its own math.h. The
 # bootstrap compiler opens no bundle and has none.
 ENGINE_C := $(BUILD_DIR)/compiler-runtime
-ENGINE_MODULES := binary math utf8 vec compiler_proof_kernel compiler_lowered_ir compiler_lowered_verify \
-    compiler_lowered_proven compiler_exec_serial compiler_exec_debug compiler_exec_link compiler_exec compiler_opt compiler_opt_ssa compiler_opt_rotate compiler_opt_loop compiler_opt_licm compiler_opt_induction compiler_opt_layout compiler_opt_inline compiler_opt_specialize compiler_opt_thread compiler_opt_accumulate compiler_opt_dom compiler_learning compiler_learning_policy \
-    text_buffer number_text compiler_lir_regions compiler_zx_wasm_types compiler_zx_wasm_fn compiler_zx_wasm_plan compiler_zx_wasm_code \
-    compiler_zx_wasm_body compiler_zx_wasm_helpers compiler_zx_wasm
-# The Wasm lowering of revision-30 ZX (cmd/compiler_zx_wasm*.zi) is part of
-# the engine; compiler_zx_exec_wasm.zi and zx2wasm call it under the engine's names.
+ENGINE_MODULES := binary math utf8 vec proof_kernel lowered_ir lowered_verify \
+    lowered_proven exec_serial exec_debug exec_link exec opt opt_ssa opt_rotate opt_loop opt_licm opt_induction opt_layout opt_inline opt_specialize opt_thread opt_accumulate opt_dom learning learning_policy \
+    text_buffer number_text lir_regions zx_wasm_types zx_wasm_fn zx_wasm_plan zx_wasm_code \
+    zx_wasm_body zx_wasm_helpers zx_wasm
+# The Wasm lowering of revision-30 ZX (cmd/compiler/wasm/zx_wasm*.zi) is part of
+# the engine; zx_exec_wasm.zi and zx2wasm call it under the engine's names.
 # The native loader's per-architecture veneers are zir_host_native_<arch>.c.
 HOST_EXEC_SOURCES := bootstrap/runtime/zir_exec_i386.c bootstrap/runtime/zir_host_native.c bootstrap/runtime/zir_host_native_x86_64.c \
     bootstrap/runtime/zir_host_native_aarch64.c bootstrap/runtime/zir_host_native_armv7.c bootstrap/runtime/zir_zx_wasm_install.c
@@ -392,7 +399,7 @@ ENGINE_FACADE_OBJECT :=
 $(call obj,$(HOST_EXEC_SOURCES)): CFLAGS += -DZIRAN_NO_ENGINE
 else
 ENGINE_OBJECTS := $(patsubst %,$(BUILD_DIR)/obj/engine/%.o,$(ENGINE_MODULES))
-# The facade over the engine (cmd/compiler_zx_exec*.zi), generated with it.
+# The facade over the engine (cmd/compiler/runtime/zx_exec*.zi), generated with it.
 ENGINE_FACADE_OBJECT := $(BUILD_DIR)/obj/compiler-zx-exec.o
 # Per-object flags, not a target-specific CFLAGS: that would also reach the
 # prerequisites make builds for these objects (zi2c, through zir_host_native's
@@ -414,16 +421,16 @@ endif
 endif
 FRONTEND_OBJECTS := $(call obj,$(FRONTEND)) $(SCANNER_OBJECT) $(TEXT_OBJECT) $(SOURCE_OBJECT) $(DECLARATION_OBJECT) $(ENUM_OBJECT) $(TYPE_OBJECT) $(EXPRESSION_OBJECT) $(STATEMENT_OBJECT) $(PROOF_KERNEL_OBJECT) $(PROOF_OBJECT) $(IR_OBJECT) $(LAW_OBJECT) $(SERVICES_OBJECT) $(LINK_OBJECT) $(CHECK_PORT_OBJECTS) \
     $(BUILD_DIR)/obj/parse.o $(RANGE_OBJECTS) $(NATIVE_NAMES_OBJECT)
-# The expression parser, cmd/compiler_parse.zi.
+# The expression parser, cmd/compiler/frontend/syntax_parser.zi.
 override CFLAGS += -I$(PARSE_C)
 LIB_OBJECTS += $(PARSE_OBJECT) $(BODY_OBJECT) $(SCALAR_OBJECT) $(C_EMIT_OBJECT) $(C_EMIT_VALUE_OBJECT) $(C_EMIT_STATEMENT_OBJECT) $(C_EMIT_CALL_OBJECT) $(C_EMIT_EXPR_OBJECT) $(SIMD_METADATA_OBJECT) $(C_EMIT_SIMD_OBJECT) $(GO_SIMD_OBJECT)
 FRONTEND_OBJECTS += $(PARSE_OBJECT) $(BODY_OBJECT) $(SCALAR_OBJECT) $(C_EMIT_OBJECT) $(C_EMIT_VALUE_OBJECT) $(C_EMIT_STATEMENT_OBJECT) $(C_EMIT_CALL_OBJECT) $(C_EMIT_EXPR_OBJECT) $(SIMD_METADATA_OBJECT) $(C_EMIT_SIMD_OBJECT) $(GO_SIMD_OBJECT)
 BUNDLE_OBJECT := $(BUNDLE_MODULE_OBJECT)
-RUNTIME_EMIT_OBJECTS := $(addprefix $(BUILD_DIR)/obj/runtime-emit/,compiler_runtime_emit.o file.o file_linux.o c_string.o vec.o utf8.o)
-BACKEND_PROCESS_SOURCES := compiler_backend_process.c byte_text_linux.c environment_linux.c \
+RUNTIME_EMIT_OBJECTS := $(addprefix $(BUILD_DIR)/obj/runtime-emit/,runtime_emit.o file.o file_linux.o c_string.o vec.o utf8.o)
+BACKEND_PROCESS_SOURCES := backend_process.c byte_text_linux.c environment_linux.c \
     file_tree_linux.c number_text.c process_run_linux.c sort.c text_buffer.c text_tools.c timer_linux.c
 BACKEND_PROCESS_OBJECTS := $(addprefix $(BUILD_DIR)/obj/backend-process/,$(addsuffix .o,$(basename $(BACKEND_PROCESS_SOURCES))))
-BACKEND_CACHE_OBJECT := $(BUILD_DIR)/obj/backend-cache/compiler_backend_cache.o
+BACKEND_CACHE_OBJECT := $(BUILD_DIR)/obj/backend-cache/backend_cache.o
 $(BACKEND_PROCESS_OBJECTS): FRAMEFLAGS := -Wframe-larger-than=1048576
 RUNTIME_OBJECTS := $(RUNTIME_EMIT_OBJECTS) $(BACKEND_CACHE_OBJECT) $(BACKEND_PROCESS_OBJECTS) $(BUILD_DIR)/obj/runtime_headers.o
 
@@ -500,7 +507,7 @@ $(BUILD_DIR)/.compiler-flags: force-compiler-flags
 
 force-compiler-flags:
 
-# zir.h includes the IR records generated from cmd/compiler_ir.zi, and
+# zir.h includes the IR records generated from cmd/compiler/ir/ir.zi, and
 # zir_simd.h the runtime-emit records, and zir_token.h the scanner kinds.
 $(BUILD_DIR)/obj/%.o: %.c $(BUILD_DIR)/.compiler-flags $(IR_READY) $(NATIVE_NAMES_READY) $(RUNTIME_EMIT_READY) $(SCALAR_READY) | $(SIMD_HEADERS) $(SCANNER_READY)
 	@mkdir -p $(dir $@)
@@ -508,102 +515,102 @@ $(BUILD_DIR)/obj/%.o: %.c $(BUILD_DIR)/.compiler-flags $(IR_READY) $(NATIVE_NAME
 
 $(SCANNER_OBJECT): $(SCANNER_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SCANNER_C)/compiler_scan.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SCANNER_C)/scan.c
 
 $(TEXT_OBJECT): $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(TEXT_C)/compiler_text.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(TEXT_C)/source_text.c
 
 $(call obj,bootstrap/runtime/zir_parse.c): $(SOURCE_READY)
 $(SOURCE_OBJECT): $(SOURCE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SOURCE_C)/compiler_source.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SOURCE_C)/source.c
 
 $(DECLARATION_OBJECT): $(DECLARATION_READY) $(TEXT_READY) $(SOURCE_READY) $(SCANNER_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(DECLARATION_C)/compiler_declaration.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(DECLARATION_C)/declaration.c
 
 $(ENUM_OBJECT): $(ENUM_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(ENUM_C)/compiler_enum.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(ENUM_C)/enum.c
 
 $(TYPE_OBJECT): $(TYPE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(TYPE_C)/compiler_type.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(TYPE_C)/type.c
 
 $(EXPRESSION_OBJECT): $(EXPRESSION_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(EXPRESSION_C)/compiler_expression.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(EXPRESSION_C)/expression.c
 $(PARSE_OBJECT): $(PARSE_READY) $(EXPRESSION_READY) $(STATEMENT_READY) $(IR_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(PARSE_C)/compiler_parse.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(PARSE_C)/syntax_parser.c
 
 $(STATEMENT_OBJECT): $(STATEMENT_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(STATEMENT_C)/compiler_statement.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(STATEMENT_C)/statement.c
 
 $(PROOF_OBJECT): $(PROOF_READY) $(PROOF_KERNEL_READY) $(PROOF_KERNEL_NAMES) $(SERVICES_READY) $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -c -o $@ $(PROOF_C)/compiler_proof.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -c -o $@ $(PROOF_C)/proof.c
 $(IR_OBJECT): $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(IR_C)/compiler_ir.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(IR_C)/ir.c
 $(LAW_OBJECT): $(LAW_READY) $(IR_READY) $(SERVICES_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(LAW_C)/compiler_law.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(LAW_C)/law.c
 $(call obj,bootstrap/runtime/zir_services.c): $(BODY_READY)
 $(BODY_OBJECT): $(BODY_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(BODY_C)/compiler_portable_body.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(BODY_C)/portable_body.c
 $(SCALAR_OBJECT): $(SCALAR_READY) $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SCALAR_C)/compiler_scalar.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SCALAR_C)/scalar.c
 $(C_EMIT_OBJECT): $(C_EMIT_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(SCALAR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_C)/compiler_c_emit.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_C)/c_emit.c
 $(C_EMIT_VALUE_OBJECT): $(C_EMIT_VALUE_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_VALUE_C)/compiler_c_emit_value.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_VALUE_C)/c_emit_value.c
 $(C_EMIT_STATEMENT_OBJECT): $(C_EMIT_STATEMENT_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_STATEMENT_C)/compiler_c_emit_statement.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_STATEMENT_C)/c_emit_statement.c
 $(C_EMIT_CALL_OBJECT): $(C_EMIT_CALL_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_CALL_C)/compiler_c_emit_call.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_CALL_C)/c_emit_call.c
 $(C_EMIT_EXPR_OBJECT): $(C_EMIT_EXPR_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_EXPR_C)/compiler_c_emit_expr.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_EXPR_C)/c_emit_expr.c
 $(SIMD_METADATA_OBJECT): $(SIMD_METADATA_READY) $(IR_READY) $(SCALAR_READY) $(RUNTIME_EMIT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SIMD_METADATA_C)/compiler_simd_metadata.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SIMD_METADATA_C)/simd_metadata.c
 $(C_EMIT_SIMD_OBJECT): $(C_EMIT_SIMD_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_VALUE_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_SIMD_C)/compiler_c_emit_simd.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_EMIT_SIMD_C)/c_emit_simd.c
 $(GO_SIMD_OBJECT): $(GO_SIMD_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(GO_SIMD_C)/compiler_go_simd.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(GO_SIMD_C)/go_simd.c
 $(C_BACKEND_OBJECT): $(C_BACKEND_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(C_EMIT_CALL_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(call compiler-port-ready,parse_types) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_BACKEND_C)/compiler_c_backend.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_BACKEND_C)/c_backend.c
 $(call obj,bootstrap/runtime/zir_services.c): $(SIMD_DIR)/zir_simd_go_bodies.h
 $(SERVICES_OBJECT): $(SERVICES_READY) $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SERVICES_C)/compiler_services.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SERVICES_C)/services.c
 $(LINK_OBJECT): $(LINK_READY) $(SERVICES_READY) $(SCANNER_READY) $(TEXT_READY) $(IR_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(LINK_C)/compiler_link.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(LINK_C)/program_link.c
 $(PROOF_KERNEL_NAMES): $(PROOF_KERNEL_READY) scripts/engine-names.sh
 	@mkdir -p $(dir $@)
-	ZIRAN_ENGINE_PREFIX=ziran_frontend_ sh scripts/engine-names.sh $(PROOF_KERNEL_C) compiler_proof_kernel > $@
+	ZIRAN_ENGINE_PREFIX=ziran_frontend_ sh scripts/engine-names.sh $(PROOF_KERNEL_C) proof_kernel > $@
 
-$(PROOF_KERNEL_OBJECT): $(PROOF_KERNEL_READY) $(PROOF_KERNEL_NAMES) $(BUILD_DIR)/.compiler-flags
+$(PROOF_KERNEL_OBJECT): Makefile $(PROOF_KERNEL_READY) $(PROOF_KERNEL_NAMES) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -DZIRAN_ENGINE_SOURCE_compiler_proof_kernel -c -o $@ $(PROOF_KERNEL_C)/compiler_proof_kernel.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -include $(PROOF_KERNEL_NAMES) -DZIRAN_ENGINE_SOURCE_proof_kernel -c -o $@ $(PROOF_KERNEL_C)/proof_kernel.c
 
 $(call obj,tests/bundle_link_test.c): $(BUNDLE_READY)
 $(BUNDLE_MODULE_OBJECT): $(BUNDLE_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
-	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(BUNDLE_C)/compiler_bundle.c
+	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(BUNDLE_C)/zx_bundle.c
 
 $(BUILD_DIR)/obj/runtime_headers.o: $(BUILD_DIR)/runtime_headers.c $(BUILD_DIR)/.compiler-flags $(IR_READY) $(RUNTIME_EMIT_READY)
 	@mkdir -p $(dir $@)
@@ -619,7 +626,7 @@ $(BACKEND_PROCESS_OBJECTS): $(BUILD_DIR)/obj/backend-process/%.o: $(BACKEND_PROC
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<
 
-$(BACKEND_CACHE_OBJECT): $(BACKEND_CACHE_C)/compiler_backend_cache.c \
+$(BACKEND_CACHE_OBJECT): $(BACKEND_CACHE_C)/backend_cache.c \
     $(BUILD_DIR)/.compiler-flags $(BACKEND_CACHE_READY)
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $<
@@ -631,7 +638,7 @@ $(RANGE_OBJECTS): $(BUILD_DIR)/obj/c-range/%.o: $(RANGE_C)/%.c $(BUILD_DIR)/.com
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $<
 
-$(NATIVE_NAMES_OBJECT): $(NATIVE_NAMES_C)/compiler_native_names.c \
+$(NATIVE_NAMES_OBJECT): $(NATIVE_NAMES_C)/native_names.c \
     $(BUILD_DIR)/.compiler-flags $(NATIVE_NAMES_READY) $(TYPE_READY)
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<
@@ -643,9 +650,9 @@ PARSE_PARTS := bootstrap/runtime/zir_parse.c
 ifneq ($(findstring wasm,$(TARGET_MACHINE)),)
 WASM_PRIVATE_HEADERS ?= $(BUILD_DIR)/wasm-private
 else
-PARSE_LOCALIZE := --wildcard --localize-symbol='private_parse_*' --localize-symbol='compiler_parse_*' \
-    --localize-symbol='compiler_modify_*' --localize-symbol='compiler_frontend_parse_*' --localize-symbol='compiler_ir_cleanup_*' \
-    $(foreach module,$(PERSISTENCE_PORT_MODULES) zx_link inline_asm,--localize-symbol='compiler_$(module)_*')
+PARSE_LOCALIZE := --wildcard --localize-symbol='private_parse_*' --localize-symbol='syntax_parser_*' \
+    --localize-symbol='modify_*' --localize-symbol='frontend_parse_*' --localize-symbol='ir_cleanup_*' \
+    $(foreach module,$(PERSISTENCE_PORT_MODULES) zx_link inline_asm,--localize-symbol='$(call compiler-module,$(module))_*')
 endif
 PARSE_PRIVATE_HEADERS := $(or $(WASM_PRIVATE_HEADERS),$(BUILD_DIR)/private-symbols)
 $(PARSE_PRIVATE_HEADERS)/%.h: bootstrap/runtime/zir_%_internal.h scripts/private-symbols.py
@@ -669,9 +676,9 @@ $(BIN_DIR):
 	mkdir -p $@
 
 PACKAGE_C := $(BUILD_DIR)/package-c
-PACKAGE_SOURCES := cmd/compiler_typescript_request.zi cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
+PACKAGE_SOURCES := cmd/compiler/ts/typescript_request.zi cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
     cmd/package_add.zi cmd/package_guide.zi cmd/package_typescript_contexts.zi \
-    cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/package_learn.zi cmd/package_learn_teacher.zi cmd/package_learn_tuning.zi cmd/compiler_learning_tuning.zi cmd/compiler_bundle.zi cmd/compiler_lowered_ir.zi std/sort.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_fixture.zi cmd/package_common.zi cmd/compiler_target.zi \
+    cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/package_learn.zi cmd/package_learn_teacher.zi cmd/package_learn_tuning.zi cmd/compiler/learning/learning_tuning.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi std/sort.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_fixture.zi cmd/package_common.zi cmd/compiler/machine/target.zi \
     cmd/package_manifest.zi cmd/package_source.zi cmd/package_cache.zi cmd/package_lock.zi cmd/package_map.zi cmd/package_options.zi cmd/package_compile_commands.zi cmd/package_template.zi \
     std/byte_text_linux.zi std/c_string.zi std/file_linux.zi std/file_tree_linux.zi std/number_text.zi std/process_run_linux.zi \
     std/json_scan.zi std/json_quote.zi std/json_bytes.zi std/json_document.zi std/float_text.zi std/text_tools.zi std/simd.zi std/date_time_linux.zi std/date_time_types.zi \
@@ -748,14 +755,14 @@ $(BIN_DIR)/zi-edit: cmd/edit.zi cmd/transport.zi cmd/format_source.zi cmd/diagno
 
 ZI2ZIR_C := $(BUILD_DIR)/zi2zir-c
 ZI2ZIR_FILE_OBJECTS := $(addprefix $(BUILD_DIR)/obj/runtime-emit/,file_linux.o c_string.o)
-$(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi std/file_linux.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) | $(BIN_DIR)
+$(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi std/file_linux.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2zir:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2ZIR_C) cmd/zi2zir.zi
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZIR_C) -o "$$linked_bin" $(ZI2ZIR_C)/zi2zir.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) -lm)
 
 # ziran api's driver is Ziran too (cmd/zi_api.zi); its generated copy links the
 # frontend objects it reads through.
 ZI_API_C := $(BUILD_DIR)/zi-api-c
-$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler_api_typescript.zi cmd/compiler_ts_null.zi cmd/compiler_ts_generic.zi cmd/compiler_check_generic.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
+$(ZI_API_C)/.generated: cmd/zi_api.zi cmd/compiler/ts/api_typescript.zi cmd/compiler/ts/ts_null.zi cmd/compiler/ts/ts_generic.zi cmd/compiler/check/check_generic.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi \
     std/file.zi std/file_linux.zi std/json_document.zi std/text_tools.zi \
     $(BIN_DIR)/zi2c
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/zi2c --entry zi_api:main $(ZIRAN_DEFINES) \
@@ -768,14 +775,14 @@ $(BIN_DIR)/zi-api: $(ZI_API_C)/.generated $(ZI_API_C)/zi_api.c $(FRONTEND_OBJECT
 	# Expand the generated sources in the shell after .generated is ready.
 	set --; for source in $(ZI_API_C)/*.c; do \
 	    case "$$source" in \
-	        $(ZI_API_C)/compiler_cli.c|$(ZI_API_C)/compiler_ir.c|$(ZI_API_C)/compiler_services.c|$(ZI_API_C)/compiler_scan.c|$(ZI_API_C)/compiler_text.c|$(ZI_API_C)/compiler_type.c|$(ZI_API_C)/compiler_check_types.c|$(ZI_API_C)/compiler_parse_types.c|$(ZI_API_C)/compiler_check_generic.c) ;; \
+	        $(ZI_API_C)/cli.c|$(ZI_API_C)/ir.c|$(ZI_API_C)/services.c|$(ZI_API_C)/scan.c|$(ZI_API_C)/source_text.c|$(ZI_API_C)/type.c|$(ZI_API_C)/check_types.c|$(ZI_API_C)/parse_types.c|$(ZI_API_C)/check_generic.c) ;; \
 	        *) set -- "$$@" "$$source" ;; \
 	    esac; \
 	done; \
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI_API_C) -o "$$linked_bin" "$$@" $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm)
 
 INSPECT_C := $(BUILD_DIR)/inspect-c
-$(BIN_DIR)/zi-inspect: cmd/inspect.zi cmd/compiler_ir.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) | $(BIN_DIR)
+$(BIN_DIR)/zi-inspect: cmd/inspect.zi cmd/compiler/ir/ir.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry inspect:main $(ZIRAN_DEFINES) --root cmd -o $(INSPECT_C) cmd/inspect.zi
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(INSPECT_C) -o "$$linked_bin" $(INSPECT_C)/inspect.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) -lm)
 
@@ -806,41 +813,41 @@ $(BUILD_DIR)/runtime_headers.c: scripts/embed_headers.sh $(RUNTIME_HEADERS) forc
 	    if cmp -s "$$temporary" "$@"; then rm -f "$$temporary"; \
 	    else mv -f "$$temporary" "$@"; fi
 
-$(RUNTIME_EMIT_C)/.generated: cmd/compiler_runtime_emit.zi std/file.zi std/file_linux.zi \
+$(RUNTIME_EMIT_C)/.generated: cmd/compiler/host/runtime_emit.zi std/file.zi std/file_linux.zi \
     std/c_string.zi std/result.zi std/vec.zi std/utf8.zi $(BOOTSTRAP_BIN)
-	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd --module-path std \
-	    -o $(RUNTIME_EMIT_C) cmd/compiler_runtime_emit.zi
+	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd/compiler/host --module-path std \
+	    -o $(RUNTIME_EMIT_C) cmd/compiler/host/runtime_emit.zi
 	touch $@
 
-$(BACKEND_CACHE_C)/.generated: cmd/compiler_backend_cache.zi cmd/compiler_foreign.zi std/file.zi std/file_linux.zi \
+$(BACKEND_CACHE_C)/.generated: cmd/compiler/cache/backend_cache.zi cmd/compiler/host/foreign.zi std/file.zi std/file_linux.zi \
     std/file_tree_linux.zi std/environment.zi std/environment_linux.zi std/c_string.zi std/vec.zi \
     std/text_tools.zi std/sort.zi std/process_run_linux.zi std/byte_text_linux.zi $(BOOTSTRAP_BIN)
-	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd --module-path std \
-	    -o $(BACKEND_CACHE_C) cmd/compiler_backend_cache.zi
+	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd/compiler/cache --module-path std \
+	    -o $(BACKEND_CACHE_C) cmd/compiler/cache/backend_cache.zi
 	touch $@
 
-$(BACKEND_PROCESS_C)/.generated: cmd/compiler_backend_process.zi cmd/compiler_backend_cache.zi \
-    cmd/compiler_ir.zi cmd/compiler_foreign.zi \
+$(BACKEND_PROCESS_C)/.generated: cmd/compiler/host/backend_process.zi cmd/compiler/cache/backend_cache.zi \
+    cmd/compiler/ir/ir.zi cmd/compiler/host/foreign.zi \
     std/file.zi std/file_linux.zi std/file_tree_linux.zi std/environment.zi std/environment_linux.zi \
     std/c_string.zi std/vec.zi std/text_tools.zi std/sort.zi std/timer_linux.zi \
     std/process_run_linux.zi std/byte_text_linux.zi $(BOOTSTRAP_BIN)
-	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd --module-path std \
-	    -o $(BACKEND_PROCESS_C) cmd/compiler_backend_process.zi
+	$(BOOTSTRAP_BIN) --no-main $(ZIRAN_DEFINES) --root cmd/compiler/host --module-path std \
+	    -o $(BACKEND_PROCESS_C) cmd/compiler/host/backend_process.zi
 	touch $@
 
-$(NATIVE_NAMES_C)/.generated: cmd/compiler_native_names.zi cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_type.zi $(BOOTSTRAP_BIN)
-	$(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(NATIVE_NAMES_C) cmd/compiler_native_names.zi
+$(NATIVE_NAMES_C)/.generated: cmd/compiler/support/native_names.zi cmd/compiler/ir/ir.zi cmd/compiler/host/services.zi cmd/compiler/frontend/type.zi $(BOOTSTRAP_BIN)
+	$(BOOTSTRAP_BIN) --no-main --root cmd/compiler/support --module-path std \
+	    -o $(NATIVE_NAMES_C) cmd/compiler/support/native_names.zi
 	touch $@
 
-$(C_PRUNE_C)/.generated: cmd/compiler_c_prune.zi std/vec.zi std/hash_map.zi std/text_tools.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_PRUNE_C) cmd/compiler_c_prune.zi
+$(C_PRUNE_C)/.generated: cmd/compiler/c/c_prune.zi std/vec.zi std/hash_map.zi std/text_tools.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_PRUNE_C) cmd/compiler/c/c_prune.zi
 	touch $@
 
-$(RANGE_C)/.generated: $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) cmd/compiler_ir.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(RANGE_C) cmd/compiler_c_range.zi
+$(RANGE_C)/.generated: $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) cmd/compiler/ir/ir.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c \
+	    -o $(RANGE_C) cmd/compiler/c/c_range.zi
 	touch $@
 
 # zi2c's driver is Ziran too (cmd/zi2c.zi). The ordinary build generates it
@@ -852,8 +859,8 @@ ZI2C_INCLUDE :=
 else
 ZI2C_DRIVER := $(ZI2C_C)/zi2c.c
 ZI2C_INCLUDE := -I$(ZI2C_C)
-$(ZI2C_C)/.generated: cmd/zi2c.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
-    cmd/compiler_c_backend.zi cmd/compiler_runtime_emit.zi \
+$(ZI2C_C)/.generated: cmd/zi2c.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi \
+    cmd/compiler/c/c_backend.zi cmd/compiler/host/runtime_emit.zi \
     $(C_BACKEND_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(C_EMIT_CALL_READY) \
     $(SIMD_METADATA_READY) $(RANGE_READY) $(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --entry zi2c:main --root cmd --module-path std \
@@ -867,7 +874,7 @@ $(BIN_DIR)/zi2c: $(ZI2C_DRIVER) $(C_BACKEND_OBJECT) $(C_PRUNE_OBJECTS) \
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) $(ZI2C_INCLUDE) -o "$$linked_bin" $(ZI2C_DRIVER) $(C_BACKEND_OBJECT) $(C_PRUNE_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) $(RUNTIME_OBJECTS) -lm)
 
 ZI2GO_C := $(BUILD_DIR)/zi2go-c
-$(BIN_DIR)/zi2go: cmd/zi2go.zi cmd/compiler_cli.zi cmd/compiler_ir.zi $(BIN_DIR)/zi2c \
+$(BIN_DIR)/zi2go: cmd/zi2go.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi $(BIN_DIR)/zi2c \
     $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2go:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2GO_C) cmd/zi2go.zi
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2GO_C) -o "$$linked_bin" $(ZI2GO_C)/zi2go.c $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) -lm)
@@ -922,15 +929,15 @@ $(addprefix install-,$(C_SOURCE_CONVERTERS)): install-%: %
 # Its driver is Ziran; the generated copy uses the assembly set's own headers
 # (no engine defines), matching assembly-core.o's unprefixed entry points.
 ZI2ZX_C := $(BUILD_DIR)/zi2zx-c
-$(ZI2ZX_C)/.generated: cmd/zi2zx.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
-    cmd/compiler_zx_native_artifacts.zi cmd/package_artifact.zi cmd/package_common.zi std/compiler_build.zi \
+$(ZI2ZX_C)/.generated: cmd/zi2zx.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi \
+    cmd/compiler/runtime/zx_native_artifacts.zi cmd/package_artifact.zi cmd/package_common.zi std/compiler_build.zi \
     $(BUILD_DIR)/compiler-assembly/.generated $(GEN_ZI2C)
 	$(GEN_ZI2C) --entry zi2zx:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2ZX_C) cmd/zi2zx.zi
 	touch $@
 $(ZI2ZX_C)/%.c: $(ZI2ZX_C)/.generated
 	@test -f $@
 # Driver-only package metadata support stays outside the engine/runtime object.
-ZI2ZX_SUPPORT_MODULES := compiler_zx_native_artifacts package_artifact package_common package_manifest package_process text_tools hash_map
+ZI2ZX_SUPPORT_MODULES := zx_native_artifacts package_artifact package_common package_manifest package_process text_tools hash_map
 ZI2ZX_SUPPORT_C := $(addprefix $(ZI2ZX_C)/,$(addsuffix .c,$(ZI2ZX_SUPPORT_MODULES)))
 $(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembly-core.o \
     $(BUILD_DIR)/libziran.a | $(BIN_DIR)
@@ -940,8 +947,8 @@ $(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembl
 # as the embedding Wasm tier in libziran. The driver names the engine-prefixed
 # lowering entry points directly, so it needs no engine_names.h.
 ZX2WASM_C := $(BUILD_DIR)/zx2wasm-c
-$(BIN_DIR)/zx2wasm: cmd/zx2wasm.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
-    cmd/compiler_zx_wasm_types.zi $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
+$(BIN_DIR)/zx2wasm: cmd/zx2wasm.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi \
+    cmd/compiler/wasm/zx_wasm_types.zi $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zx2wasm:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZX2WASM_C) cmd/zx2wasm.zi
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZX2WASM_C) -o "$$linked_bin" $(ZX2WASM_C)/zx2wasm.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
@@ -950,62 +957,62 @@ ifeq ($(BOOTSTRAP_BIN),$(BUILD_DIR)/bootstrap/bin/zi2c)
 $(BOOTSTRAP_BIN): $(BUILD_DIR)/runtime_headers.c
 $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(foreach module,$(CHECK_PORT_MODULES) $(PARSE_PORT_MODULES) $(FRONTEND_PORT_MODULES),$(call compiler-port-seed,$(module))) \
-    cmd/compiler_runtime_emit.zi std/file.zi std/file_linux.zi std/c_string.zi std/result.zi std/vec.zi \
+    cmd/compiler/host/runtime_emit.zi std/file.zi std/file_linux.zi std/c_string.zi std/result.zi std/vec.zi \
     $(BOOTSTRAP_ROOT)/zi2c/zi2c.c $(HEADERS) $(RUNTIME_HEADERS) scripts/embed_headers.sh \
-    $(BACKEND_BOOTSTRAP_FILES) cmd/compiler_backend_cache.zi cmd/compiler_backend_process.zi \
-    cmd/compiler_native_names.zi cmd/compiler_portable_body.zi \
-    $(BOOTSTRAP_ROOT)/compiler_portable_body/compiler_portable_body.c \
-    $(BOOTSTRAP_ROOT)/compiler_portable_body/compiler_portable_body.h \
-    $(BOOTSTRAP_ROOT)/compiler_scalar/compiler_scalar.c \
-    $(BOOTSTRAP_ROOT)/compiler_scalar/compiler_scalar.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit/compiler_c_emit.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit/compiler_c_emit.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_value/compiler_c_emit_value.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_value/compiler_c_emit_value.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_statement/compiler_c_emit_statement.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_statement/compiler_c_emit_statement.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_call/compiler_c_emit_call.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_call/compiler_c_emit_call.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_expr/compiler_c_emit_expr.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_expr/compiler_c_emit_expr.h \
-    $(BOOTSTRAP_ROOT)/compiler_simd_metadata/compiler_simd_metadata.c \
-    $(BOOTSTRAP_ROOT)/compiler_simd_metadata/compiler_simd_metadata.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_simd/compiler_c_emit_simd.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_emit_simd/compiler_c_emit_simd.h \
-    $(BOOTSTRAP_ROOT)/compiler_go_simd/compiler_go_simd.c \
-    $(BOOTSTRAP_ROOT)/compiler_go_simd/compiler_go_simd.h \
-    $(BOOTSTRAP_ROOT)/compiler_c_backend/compiler_c_backend.c \
-    $(BOOTSTRAP_ROOT)/compiler_c_backend/compiler_c_backend.h \
-    $(BOOTSTRAP_ROOT)/compiler_scan/compiler_scan.c $(BOOTSTRAP_ROOT)/compiler_scan/compiler_scan.h \
-    $(BOOTSTRAP_ROOT)/compiler_text/compiler_text.c $(BOOTSTRAP_ROOT)/compiler_text/compiler_text.h \
-    $(BOOTSTRAP_ROOT)/compiler_source/compiler_source.c $(BOOTSTRAP_ROOT)/compiler_source/compiler_source.h \
-    $(BOOTSTRAP_ROOT)/compiler_declaration/compiler_declaration.c $(BOOTSTRAP_ROOT)/compiler_declaration/compiler_declaration.h \
-    $(BOOTSTRAP_ROOT)/compiler_enum/compiler_enum.c $(BOOTSTRAP_ROOT)/compiler_enum/compiler_enum.h \
-    $(BOOTSTRAP_ROOT)/compiler_type/compiler_type.c $(BOOTSTRAP_ROOT)/compiler_type/compiler_type.h \
-    $(BOOTSTRAP_ROOT)/compiler_expression/compiler_expression.c $(BOOTSTRAP_ROOT)/compiler_expression/compiler_expression.h \
-    $(BOOTSTRAP_ROOT)/compiler_parse/compiler_parse.c $(BOOTSTRAP_ROOT)/compiler_parse/compiler_parse.h \
-    $(BOOTSTRAP_ROOT)/compiler_statement/compiler_statement.c $(BOOTSTRAP_ROOT)/compiler_statement/compiler_statement.h \
-    $(BOOTSTRAP_ROOT)/compiler_proof_kernel/compiler_proof_kernel.c $(BOOTSTRAP_ROOT)/compiler_proof_kernel/compiler_proof_kernel.h \
+    $(BACKEND_BOOTSTRAP_FILES) cmd/compiler/cache/backend_cache.zi cmd/compiler/host/backend_process.zi \
+    cmd/compiler/support/native_names.zi cmd/compiler/ir/portable_body.zi \
+    $(BOOTSTRAP_ROOT)/compiler_portable_body/portable_body.c \
+    $(BOOTSTRAP_ROOT)/compiler_portable_body/portable_body.h \
+    $(BOOTSTRAP_ROOT)/compiler_scalar/scalar.c \
+    $(BOOTSTRAP_ROOT)/compiler_scalar/scalar.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit/c_emit.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit/c_emit.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_value/c_emit_value.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_value/c_emit_value.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_statement/c_emit_statement.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_statement/c_emit_statement.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_call/c_emit_call.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_call/c_emit_call.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_expr/c_emit_expr.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_expr/c_emit_expr.h \
+    $(BOOTSTRAP_ROOT)/compiler_simd_metadata/simd_metadata.c \
+    $(BOOTSTRAP_ROOT)/compiler_simd_metadata/simd_metadata.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_simd/c_emit_simd.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_emit_simd/c_emit_simd.h \
+    $(BOOTSTRAP_ROOT)/compiler_go_simd/go_simd.c \
+    $(BOOTSTRAP_ROOT)/compiler_go_simd/go_simd.h \
+    $(BOOTSTRAP_ROOT)/compiler_c_backend/c_backend.c \
+    $(BOOTSTRAP_ROOT)/compiler_c_backend/c_backend.h \
+    $(BOOTSTRAP_ROOT)/compiler_scan/scan.c $(BOOTSTRAP_ROOT)/compiler_scan/scan.h \
+    $(BOOTSTRAP_ROOT)/compiler_text/source_text.c $(BOOTSTRAP_ROOT)/compiler_text/source_text.h \
+    $(BOOTSTRAP_ROOT)/compiler_source/source.c $(BOOTSTRAP_ROOT)/compiler_source/source.h \
+    $(BOOTSTRAP_ROOT)/compiler_declaration/declaration.c $(BOOTSTRAP_ROOT)/compiler_declaration/declaration.h \
+    $(BOOTSTRAP_ROOT)/compiler_enum/enum.c $(BOOTSTRAP_ROOT)/compiler_enum/enum.h \
+    $(BOOTSTRAP_ROOT)/compiler_type/type.c $(BOOTSTRAP_ROOT)/compiler_type/type.h \
+    $(BOOTSTRAP_ROOT)/compiler_expression/expression.c $(BOOTSTRAP_ROOT)/compiler_expression/expression.h \
+    $(BOOTSTRAP_ROOT)/compiler_parse/syntax_parser.c $(BOOTSTRAP_ROOT)/compiler_parse/syntax_parser.h \
+    $(BOOTSTRAP_ROOT)/compiler_statement/statement.c $(BOOTSTRAP_ROOT)/compiler_statement/statement.h \
+    $(BOOTSTRAP_ROOT)/compiler_proof_kernel/proof_kernel.c $(BOOTSTRAP_ROOT)/compiler_proof_kernel/proof_kernel.h \
     $(BOOTSTRAP_ROOT)/compiler_proof_kernel/vec.h \
-    $(BOOTSTRAP_ROOT)/compiler_proof/compiler_proof.c $(BOOTSTRAP_ROOT)/compiler_proof/compiler_proof.h \
+    $(BOOTSTRAP_ROOT)/compiler_proof/proof.c $(BOOTSTRAP_ROOT)/compiler_proof/proof.h \
     $(BOOTSTRAP_ROOT)/compiler_proof/vec.h \
-    $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/compiler_bundle.h \
-    $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.c $(BOOTSTRAP_ROOT)/compiler_ir/compiler_ir.h \
-    $(BOOTSTRAP_ROOT)/compiler_foreign/compiler_foreign.h \
-    $(BOOTSTRAP_ROOT)/compiler_typescript_request/compiler_typescript_request.h \
-    $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.c $(BOOTSTRAP_ROOT)/compiler_law/compiler_law.h \
-    $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.c $(BOOTSTRAP_ROOT)/compiler_services/compiler_services.h \
-    $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.c $(BOOTSTRAP_ROOT)/compiler_link/compiler_link.h \
-    $(BOOTSTRAP_ROOT)/compiler_link/vec.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/compiler_runtime_emit.c \
-    $(BOOTSTRAP_ROOT)/compiler_runtime_emit/compiler_runtime_emit.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file.c \
+    $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.h \
+    $(BOOTSTRAP_ROOT)/compiler_ir/ir.c $(BOOTSTRAP_ROOT)/compiler_ir/ir.h \
+    $(BOOTSTRAP_ROOT)/compiler_foreign/foreign.h \
+    $(BOOTSTRAP_ROOT)/compiler_typescript_request/typescript_request.h \
+    $(BOOTSTRAP_ROOT)/compiler_law/law.c $(BOOTSTRAP_ROOT)/compiler_law/law.h \
+    $(BOOTSTRAP_ROOT)/compiler_services/services.c $(BOOTSTRAP_ROOT)/compiler_services/services.h \
+    $(BOOTSTRAP_ROOT)/compiler_link/program_link.c $(BOOTSTRAP_ROOT)/compiler_link/program_link.h \
+    $(BOOTSTRAP_ROOT)/compiler_link/vec.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/runtime_emit.c \
+    $(BOOTSTRAP_ROOT)/compiler_runtime_emit/runtime_emit.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file_linux.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file_linux.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/c_string.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/c_string.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/result.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/vec.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/vec.h Makefile \
-    $(BOOTSTRAP_ROOT)/compiler_native_names/compiler_native_names.c \
-    $(BOOTSTRAP_ROOT)/compiler_native_names/compiler_native_names.h \
-    $(BOOTSTRAP_ROOT)/compiler_lowered_ir/compiler_lowered_ir.c $(BOOTSTRAP_ROOT)/compiler_lowered_ir/compiler_lowered_ir.h \
-    $(BOOTSTRAP_ROOT)/compiler_zir_lower/compiler_zir_lower.c $(BOOTSTRAP_ROOT)/compiler_zir_lower/compiler_zir_lower.h \
+    $(BOOTSTRAP_ROOT)/compiler_native_names/native_names.c \
+    $(BOOTSTRAP_ROOT)/compiler_native_names/native_names.h \
+    $(BOOTSTRAP_ROOT)/compiler_lowered_ir/lowered_ir.c $(BOOTSTRAP_ROOT)/compiler_lowered_ir/lowered_ir.h \
+    $(BOOTSTRAP_ROOT)/compiler_zir_lower/zir_lower.c $(BOOTSTRAP_ROOT)/compiler_zir_lower/zir_lower.h \
     $(wildcard $(BOOTSTRAP_ROOT)/compiler_c_prune/*.c $(BOOTSTRAP_ROOT)/compiler_c_prune/*.h) \
     $(wildcard $(BOOTSTRAP_ROOT)/compiler_c_range/*.c $(BOOTSTRAP_ROOT)/compiler_c_range/*.h)
 	+$(MAKE) --no-print-directory BOOTSTRAP=1 BUILD_DIR=$(BUILD_DIR)/bootstrap SIMD_DIR=$(SIMD_DIR) \
@@ -1017,227 +1024,227 @@ endif
 define compiler-port-rules
 $(call compiler-port-object,$(1)): $(call compiler-port-ready,$(1)) $(2) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $$(dir $$@)
-	$$(NICE) $$(CC) $$(CFLAGS) $$(FRAMEFLAGS) $$(DEPFLAGS) -c -o $$@ $(call compiler-port-dir,$(1))/compiler_$(1).c
+	$$(NICE) $$(CC) $$(CFLAGS) $$(FRAMEFLAGS) $$(DEPFLAGS) -c -o $$@ $(call compiler-port-dir,$(1))/$(call compiler-module,$(1)).c
 
 ifneq ($$(BOOTSTRAP),1)
-$(call compiler-port-dir,$(1))/.generated: cmd/compiler_$(1).zi $(3) $$(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $$(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(call compiler-port-dir,$(1)) cmd/compiler_$(1).zi
+$(call compiler-port-dir,$(1))/.generated: $(call compiler-source,$(1)) $(3) $$(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $$(BOOTSTRAP_BIN) --no-main --root $(dir $(call compiler-source,$(1))) --module-path std \
+	    -o $(call compiler-port-dir,$(1)) $(call compiler-source,$(1))
 	touch $$@
 endif
 endef
 
-CHECK_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_check_types.zi
+CHECK_PORT_IMPORTS := cmd/compiler/ir/ir.zi cmd/compiler/check/check_types.zi
 CHECK_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,check_types)
-GO_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_native_names.zi
-$(eval $(call compiler-port-rules,check_types,$(IR_READY),cmd/compiler_ir.zi))
+GO_PORT_IMPORTS := cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi
+$(eval $(call compiler-port-rules,check_types,$(IR_READY),cmd/compiler/ir/ir.zi))
 $(foreach module,$(CHECK_CORE_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS))))
 $(call compiler-port-object,check_value): $(TEXT_READY) $(TYPE_READY)
 ifneq ($(BOOTSTRAP),1)
-$(call compiler-port-dir,check_value)/.generated: cmd/compiler_text.zi cmd/compiler_type.zi
+$(call compiler-port-dir,check_value)/.generated: cmd/compiler/support/source_text.zi cmd/compiler/frontend/type.zi
 endif
 $(eval $(call compiler-port-rules,check_s12_types,$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS)))
-$(eval $(call compiler-port-rules,check_generic,$(CHECK_PORT_HEADERS) $(TEXT_READY) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,parse_types),$(CHECK_PORT_IMPORTS) cmd/compiler_text.zi cmd/compiler_type.zi cmd/compiler_services.zi cmd/compiler_parse_types.zi std/vec.zi))
+$(eval $(call compiler-port-rules,check_generic,$(CHECK_PORT_HEADERS) $(TEXT_READY) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,parse_types),$(CHECK_PORT_IMPORTS) cmd/compiler/support/source_text.zi cmd/compiler/frontend/type.zi cmd/compiler/host/services.zi cmd/compiler/frontend/parse_types.zi std/vec.zi))
 $(foreach module,$(CHECK_PROGRAM_MODULES),\
-    $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_s12_types),$(CHECK_PORT_IMPORTS) cmd/compiler_check_s12_types.zi)))
+    $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_s12_types),$(CHECK_PORT_IMPORTS) cmd/compiler/check/check_s12_types.zi)))
 $(foreach module,check_function check_program,$(call compiler-port-object,$(module))): $(call compiler-port-ready,check_generic)
 ifneq ($(BOOTSTRAP),1)
-$(foreach module,check_function check_program,$(call compiler-port-dir,$(module))/.generated): cmd/compiler_check_generic.zi
+$(foreach module,check_function check_program,$(call compiler-port-dir,$(module))/.generated): cmd/compiler/check/check_generic.zi
 endif
-PARSE_PORT_IMPORTS := cmd/compiler_ir.zi cmd/compiler_parse_types.zi
+PARSE_PORT_IMPORTS := cmd/compiler/ir/ir.zi cmd/compiler/frontend/parse_types.zi
 PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
-$(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler_ir.zi))
-$(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler_type.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_services.zi cmd/compiler_check_types.zi cmd/compiler_parse_s14_types.zi))
-$(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler_modify.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi))
-$(eval $(call compiler-port-rules,frontend_parse,$(PARSE_PORT_HEADERS) $(SOURCE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_source.zi cmd/compiler_scan.zi))
-S14_PARSE_IMPORTS := $(PARSE_PORT_IMPORTS) cmd/compiler_statement.zi cmd/compiler_declaration.zi \
-    cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_scan.zi cmd/compiler_modify.zi
+$(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler/ir/ir.zi))
+$(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))
+$(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/type.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi cmd/compiler/host/services.zi cmd/compiler/check/check_types.zi cmd/compiler/frontend/parse_s14_types.zi))
+$(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))
+$(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/modify.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))
+$(eval $(call compiler-port-rules,frontend_parse,$(PARSE_PORT_HEADERS) $(SOURCE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/source.zi cmd/compiler/frontend/scan.zi))
+S14_PARSE_IMPORTS := $(PARSE_PORT_IMPORTS) cmd/compiler/frontend/statement.zi cmd/compiler/frontend/declaration.zi \
+    cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi cmd/compiler/frontend/modify.zi
 S14_PARSE_HEADERS := $(PARSE_PORT_HEADERS) $(STATEMENT_READY) $(DECLARATION_READY) \
     $(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY) $(call compiler-port-ready,modify)
 $(eval $(call compiler-port-rules,parse_s14_types,$(S14_PARSE_HEADERS),$(S14_PARSE_IMPORTS)))
 $(foreach module,$(S14_PARSE_MODULES),\
-    $(eval $(call compiler-port-rules,$(module),$(S14_PARSE_HEADERS) $(call compiler-port-ready,parse_s14_types),$(S14_PARSE_IMPORTS) cmd/compiler_parse_s14_types.zi)))
-FRONTEND_SUPPORT_IMPORTS := $(S14_PARSE_IMPORTS) cmd/compiler_parse_s14_types.zi cmd/compiler_check_types.zi
+    $(eval $(call compiler-port-rules,$(module),$(S14_PARSE_HEADERS) $(call compiler-port-ready,parse_s14_types),$(S14_PARSE_IMPORTS) cmd/compiler/frontend/parse_s14_types.zi)))
+FRONTEND_SUPPORT_IMPORTS := $(S14_PARSE_IMPORTS) cmd/compiler/frontend/parse_s14_types.zi cmd/compiler/check/check_types.zi
 FRONTEND_SUPPORT_HEADERS := $(S14_PARSE_HEADERS) $(call compiler-port-ready,parse_s14_types) $(call compiler-port-ready,check_types)
 # Command-line mechanics, linked into every tool driver through parse.o.
-$(eval $(call compiler-port-rules,cli,$(IR_READY),cmd/compiler_ir.zi))
+$(eval $(call compiler-port-rules,cli,$(IR_READY),cmd/compiler/ir/ir.zi))
 # Editor requests: the source tool behind zi-edit (bootstrap/runtime/zir_edit_host.c
 # supplies POSIX flags and struct stat fields).
-$(eval $(call compiler-port-rules,edit,$(IR_READY) $(call compiler-port-ready,check_types),cmd/compiler_ir.zi cmd/compiler_check_types.zi))
+$(eval $(call compiler-port-rules,edit,$(IR_READY) $(call compiler-port-ready,check_types),cmd/compiler/ir/ir.zi cmd/compiler/check/check_types.zi))
 $(eval $(call compiler-port-rules,context_types,$(FRONTEND_SUPPORT_HEADERS),$(FRONTEND_SUPPORT_IMPORTS)))
 $(foreach module,$(SUPPORT_PORT_MODULES),\
-    $(eval $(call compiler-port-rules,$(module),$(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types),$(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi)))
+    $(eval $(call compiler-port-rules,$(module),$(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types),$(FRONTEND_SUPPORT_IMPORTS) cmd/compiler/loader/context_types.zi)))
 # The generated source store also includes the standard Vec record header.
 $(call compiler-port-object,source_store): $(PROOF_KERNEL_READY)
-$(eval $(call compiler-port-rules,frontend_ir,$(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types) $(TYPE_READY) $(ENUM_READY),$(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi cmd/compiler_type.zi cmd/compiler_enum.zi))
-$(eval $(call compiler-port-rules,law_runtime,$(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS),$(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi))
-$(eval $(call compiler-port-rules,target_bridge,$(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(TYPE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi cmd/compiler_type.zi))
+$(eval $(call compiler-port-rules,frontend_ir,$(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types) $(TYPE_READY) $(ENUM_READY),$(FRONTEND_SUPPORT_IMPORTS) cmd/compiler/loader/context_types.zi cmd/compiler/frontend/type.zi cmd/compiler/frontend/enum.zi))
+$(eval $(call compiler-port-rules,law_runtime,$(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS),$(PARSE_PORT_IMPORTS) cmd/compiler/check/check_types.zi))
+$(eval $(call compiler-port-rules,target_bridge,$(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(TYPE_READY),$(PARSE_PORT_IMPORTS) cmd/compiler/check/check_types.zi cmd/compiler/frontend/type.zi))
 RUNTIME_SOURCES := $(LIB_SOURCES) $(HOST_EXEC_SOURCES) $(PARSE_PARTS) $(PERSISTENCE_HOST) bootstrap/runtime/zir_zx_wasm_web.c
 $(call obj,$(RUNTIME_SOURCES)): $(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types)
 $(call obj,bootstrap/runtime/zir_parse.c): $(call compiler-port-ready,context)
 
 # The embedding API (include/ziran_host.h): one module read from two files,
 # linked into libziran beside the engine, native and wasm layers it calls.
-$(eval $(call compiler-port-rules,host_api,,cmd/compiler_host_api_state.zi cmd/compiler_host_api_linkage.zi cmd/compiler_host_api_modules.zi))
+$(eval $(call compiler-port-rules,host_api,,cmd/compiler/host/host_api_state.zi cmd/compiler/host/host_api_linkage.zi cmd/compiler/host/host_api_modules.zi))
 
 # Inline assembly: one module read from three source files.
 $(eval $(call compiler-port-rules,inline_asm,$(IR_READY) $(NATIVE_NAMES_READY),$(GO_PORT_IMPORTS) \
-    cmd/compiler_inline_asm_check.zi cmd/compiler_inline_asm_emit.zi))
+    cmd/compiler/machine/inline_asm_check.zi cmd/compiler/machine/inline_asm_emit.zi))
 
 # Entry linking: one module read from three source files.
-$(eval $(call compiler-port-rules,zx_link,$(IR_READY),cmd/compiler_ir.zi cmd/compiler_zx_link_prune.zi cmd/compiler_zx_link_reach.zi))
+$(eval $(call compiler-port-rules,zx_link,$(IR_READY),cmd/compiler/ir/ir.zi cmd/compiler/link/zx_link_prune.zi cmd/compiler/link/zx_link_reach.zi))
 
-PARSE_COMPILER_SOURCES := cmd/compiler_parse.zi cmd/compiler_token.zi cmd/compiler_expr_ir.zi cmd/compiler_expression.zi \
-    cmd/compiler_statement.zi cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi cmd/compiler_type.zi
+PARSE_COMPILER_SOURCES := cmd/compiler/frontend/syntax_parser.zi cmd/compiler/frontend/token.zi cmd/compiler/frontend/expr_ir.zi cmd/compiler/frontend/expression.zi \
+    cmd/compiler/frontend/statement.zi cmd/compiler/ir/ir.zi cmd/compiler/host/services.zi cmd/compiler/frontend/scan.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/type.zi
 # Authored graph storage lives in the existing condition-parser port. Other
 # ports load its private ABI declarations, so bootstrap has no new seed module.
 $(call compiler-port-object,parse_condition): $(PARSE_READY) $(EXPRESSION_READY) $(STATEMENT_READY) $(SERVICES_READY) $(SCANNER_READY) $(TYPE_READY)
 ifneq ($(BOOTSTRAP),1)
-$(call compiler-port-dir,parse_condition)/.generated: cmd/compiler_parse_authored.zi $(PARSE_COMPILER_SOURCES)
-$(foreach module,parse_source parse_declaration frontend_ir zx_link,$(call compiler-port-dir,$(module))/.generated): cmd/compiler_authored_source.zi
+$(call compiler-port-dir,parse_condition)/.generated: cmd/compiler/frontend/parse_authored.zi $(PARSE_COMPILER_SOURCES)
+$(foreach module,parse_source parse_declaration frontend_ir zx_link,$(call compiler-port-dir,$(module))/.generated): cmd/compiler/semantic/authored_source.zi
 endif
-SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler_check_types.zi cmd/compiler_check_generic.zi
+SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler/check/check_types.zi cmd/compiler/check/check_generic.zi
 SERIAL_HEADERS := $(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_generic) $(PARSE_READY) \
     $(EXPRESSION_READY) $(SERVICES_READY) $(SCANNER_READY) $(SOURCE_READY) $(TEXT_READY) $(TYPE_READY) $(PROOF_KERNEL_READY)
-PERSISTENCE_FILES_IMPORTS := $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi cmd/compiler_files.zi
+PERSISTENCE_FILES_IMPORTS := $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler/loader/context_types.zi cmd/compiler/loader/files.zi
 PERSISTENCE_FILES_HEADERS := $(FRONTEND_SUPPORT_HEADERS) $(call compiler-port-ready,context_types) $(call compiler-port-ready,files)
-PACKAGE_RESOLVE_IMPORTS := $(PERSISTENCE_FILES_IMPORTS) cmd/compiler_source_store.zi std/vec.zi
+PACKAGE_RESOLVE_IMPORTS := $(PERSISTENCE_FILES_IMPORTS) cmd/compiler/loader/source_store.zi std/vec.zi
 PACKAGE_RESOLVE_HEADERS := $(PERSISTENCE_FILES_HEADERS) $(call compiler-port-ready,source_store) $(PROOF_KERNEL_READY)
-$(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler_context_types.zi))
+$(eval $(call compiler-port-rules,zir_serial,$(SERIAL_HEADERS) $(call compiler-port-ready,context_types),$(SERIAL_IMPORTS) $(FRONTEND_SUPPORT_IMPORTS) cmd/compiler/loader/context_types.zi))
 $(eval $(call compiler-port-rules,package_resolve,$(PACKAGE_RESOLVE_HEADERS),$(PACKAGE_RESOLVE_IMPORTS)))
-$(eval $(call compiler-port-rules,converted_sources,$(IR_READY) $(call compiler-port-ready,check_generic),cmd/compiler_ir.zi cmd/compiler_check_generic.zi std/vec.zi))
-$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler_zir_serial.zi cmd/compiler_package_resolve.zi cmd/compiler_converted_sources.zi cmd/compiler_typescript_request.zi))
-$(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler_bundle.zi))
+$(eval $(call compiler-port-rules,converted_sources,$(IR_READY) $(call compiler-port-ready,check_generic),cmd/compiler/ir/ir.zi cmd/compiler/check/check_generic.zi std/vec.zi))
+$(eval $(call compiler-port-rules,load,$(SERIAL_HEADERS) $(call compiler-port-ready,converted_sources) $(PACKAGE_RESOLVE_HEADERS) $(call compiler-port-ready,zir_serial) $(call compiler-port-ready,package_resolve),$(SERIAL_IMPORTS) $(PACKAGE_RESOLVE_IMPORTS) cmd/compiler/ir/ir_serial.zi cmd/compiler/loader/package_resolve.zi cmd/compiler/loader/converted_sources.zi cmd/compiler/ts/typescript_request.zi))
+$(eval $(call compiler-port-rules,zx_assets,$(PERSISTENCE_FILES_HEADERS) $(BUNDLE_READY),$(PERSISTENCE_FILES_IMPORTS) cmd/compiler/link/zx_bundle.zi))
 $(call obj,$(PERSISTENCE_HOST)): $(SERIAL_HEADERS) $(PACKAGE_RESOLVE_HEADERS) $(BUNDLE_READY) \
     $(foreach module,$(PERSISTENCE_PORT_MODULES),$(call compiler-port-ready,$(module)))
 
 $(eval $(call compiler-port-rules,go_asm_x64,$(IR_READY) $(NATIVE_NAMES_READY),$(GO_PORT_IMPORTS)))
-$(eval $(call compiler-port-rules,go_asm,$(IR_READY) $(NATIVE_NAMES_READY) $(call compiler-port-ready,go_asm_x64),$(GO_PORT_IMPORTS) cmd/compiler_go_asm_x64.zi))
-$(eval $(call compiler-port-rules,go_backend,$(IR_READY) $(NATIVE_NAMES_READY) $(call compiler-port-ready,go_asm) $(call compiler-port-ready,go_asm_x64),$(GO_PORT_IMPORTS) cmd/compiler_go_asm.zi cmd/compiler_go_asm_x64.zi))
+$(eval $(call compiler-port-rules,go_asm,$(IR_READY) $(NATIVE_NAMES_READY) $(call compiler-port-ready,go_asm_x64),$(GO_PORT_IMPORTS) cmd/compiler/go/go_asm_x64.zi))
+$(eval $(call compiler-port-rules,go_backend,$(IR_READY) $(NATIVE_NAMES_READY) $(call compiler-port-ready,go_asm) $(call compiler-port-ready,go_asm_x64),$(GO_PORT_IMPORTS) cmd/compiler/go/go_asm.zi cmd/compiler/go/go_asm_x64.zi))
 
 ifneq ($(BOOTSTRAP),1)
-$(BODY_C)/.generated: cmd/compiler_portable_body.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi cmd/compiler_services.zi cmd/compiler_type.zi $(BOOTSTRAP_BIN)
-	$(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(BODY_C) cmd/compiler_portable_body.zi
+$(BODY_C)/.generated: cmd/compiler/ir/portable_body.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi cmd/compiler/host/services.zi cmd/compiler/frontend/type.zi $(BOOTSTRAP_BIN)
+	$(BOOTSTRAP_BIN) --no-main --root cmd/compiler/ir --module-path std \
+	    -o $(BODY_C) cmd/compiler/ir/portable_body.zi
 	touch $@
 
-$(SCALAR_C)/.generated: cmd/compiler_scalar.zi cmd/compiler_ir.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(SCALAR_C) cmd/compiler_scalar.zi
+$(SCALAR_C)/.generated: cmd/compiler/ir/scalar.zi cmd/compiler/ir/ir.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/ir \
+	    -o $(SCALAR_C) cmd/compiler/ir/scalar.zi
 	touch $@
 
-$(C_EMIT_C)/.generated: cmd/compiler_c_emit.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi cmd/compiler_scalar.zi cmd/compiler_services.zi cmd/compiler_type.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_C) cmd/compiler_c_emit.zi
+$(C_EMIT_C)/.generated: cmd/compiler/c/c_emit.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi cmd/compiler/ir/scalar.zi cmd/compiler/host/services.zi cmd/compiler/frontend/type.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_C) cmd/compiler/c/c_emit.zi
 	touch $@
 
-$(C_EMIT_VALUE_C)/.generated: cmd/compiler_c_emit_value.zi cmd/compiler_c_emit.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_VALUE_C) cmd/compiler_c_emit_value.zi
+$(C_EMIT_VALUE_C)/.generated: cmd/compiler/c/c_emit_value.zi cmd/compiler/c/c_emit.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_VALUE_C) cmd/compiler/c/c_emit_value.zi
 	touch $@
 
-$(C_EMIT_STATEMENT_C)/.generated: cmd/compiler_c_emit_statement.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_STATEMENT_C) cmd/compiler_c_emit_statement.zi
+$(C_EMIT_STATEMENT_C)/.generated: cmd/compiler/c/c_emit_statement.zi cmd/compiler/c/c_emit_value.zi cmd/compiler/c/c_emit.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_STATEMENT_C) cmd/compiler/c/c_emit_statement.zi
 	touch $@
 
-$(C_EMIT_CALL_C)/.generated: cmd/compiler_c_emit_call.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_CALL_C) cmd/compiler_c_emit_call.zi
+$(C_EMIT_CALL_C)/.generated: cmd/compiler/c/c_emit_call.zi cmd/compiler/c/c_emit_value.zi cmd/compiler/c/c_emit.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_CALL_C) cmd/compiler/c/c_emit_call.zi
 	touch $@
 
-$(C_EMIT_EXPR_C)/.generated: cmd/compiler_c_emit_expr.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_EXPR_C) cmd/compiler_c_emit_expr.zi
+$(C_EMIT_EXPR_C)/.generated: cmd/compiler/c/c_emit_expr.zi cmd/compiler/c/c_emit_value.zi cmd/compiler/c/c_emit.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_EXPR_C) cmd/compiler/c/c_emit_expr.zi
 	touch $@
 
-$(SIMD_METADATA_C)/.generated: cmd/compiler_simd_metadata.zi cmd/compiler_ir.zi cmd/compiler_scalar.zi cmd/compiler_runtime_emit.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(SIMD_METADATA_C) cmd/compiler_simd_metadata.zi
+$(SIMD_METADATA_C)/.generated: cmd/compiler/machine/simd_metadata.zi cmd/compiler/ir/ir.zi cmd/compiler/ir/scalar.zi cmd/compiler/host/runtime_emit.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/machine --module-path std \
+	    -o $(SIMD_METADATA_C) cmd/compiler/machine/simd_metadata.zi
 	touch $@
 
-$(C_EMIT_SIMD_C)/.generated: cmd/compiler_c_emit_simd.zi cmd/compiler_simd_metadata.zi cmd/compiler_c_emit_value.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(patsubst %,cmd/%.zi,$(RANGE_MODULES)) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_EMIT_SIMD_C) cmd/compiler_c_emit_simd.zi
+$(C_EMIT_SIMD_C)/.generated: cmd/compiler/c/c_emit_simd.zi cmd/compiler/machine/simd_metadata.zi cmd/compiler/c/c_emit_value.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(foreach module,$(RANGE_MODULES),$(call compiler-source,$(module))) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_EMIT_SIMD_C) cmd/compiler/c/c_emit_simd.zi
 	touch $@
 
-$(GO_SIMD_C)/.generated: cmd/compiler_go_simd.zi cmd/compiler_simd_metadata.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(GO_SIMD_C) cmd/compiler_go_simd.zi
+$(GO_SIMD_C)/.generated: cmd/compiler/go/go_simd.zi cmd/compiler/machine/simd_metadata.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/go --module-path std \
+	    -o $(GO_SIMD_C) cmd/compiler/go/go_simd.zi
 	touch $@
 
-$(C_BACKEND_C)/.generated: cmd/compiler_c_backend.zi cmd/compiler_parse_types.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi cmd/compiler_c_emit.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit_call.zi cmd/compiler_simd_metadata.zi cmd/compiler_runtime_emit.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
-	    -o $(C_BACKEND_C) cmd/compiler_c_backend.zi
+$(C_BACKEND_C)/.generated: cmd/compiler/c/c_backend.zi cmd/compiler/frontend/parse_types.zi cmd/compiler/ir/ir.zi cmd/compiler/support/native_names.zi cmd/compiler/c/c_emit.zi cmd/compiler/c/c_emit_value.zi cmd/compiler/c/c_emit_call.zi cmd/compiler/machine/simd_metadata.zi cmd/compiler/host/runtime_emit.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/c --module-path std \
+	    -o $(C_BACKEND_C) cmd/compiler/c/c_backend.zi
 	touch $@
 
-$(SCANNER_C)/.generated: cmd/compiler_scan.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(SCANNER_C) cmd/compiler_scan.zi
+$(SCANNER_C)/.generated: cmd/compiler/frontend/scan.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(SCANNER_C) cmd/compiler/frontend/scan.zi
 	touch $@
 
-$(TEXT_C)/.generated: cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(TEXT_C) cmd/compiler_text.zi
+$(TEXT_C)/.generated: cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/support \
+	    -o $(TEXT_C) cmd/compiler/support/source_text.zi
 	touch $@
 
-$(SOURCE_C)/.generated: cmd/compiler_source.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(SOURCE_C) cmd/compiler_source.zi
+$(SOURCE_C)/.generated: cmd/compiler/frontend/source.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(SOURCE_C) cmd/compiler/frontend/source.zi
 	touch $@
 
-$(DECLARATION_C)/.generated: cmd/compiler_declaration.zi cmd/compiler_text.zi cmd/compiler_source.zi cmd/compiler_scan.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(DECLARATION_C) cmd/compiler_declaration.zi
+$(DECLARATION_C)/.generated: cmd/compiler/frontend/declaration.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/source.zi cmd/compiler/frontend/scan.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(DECLARATION_C) cmd/compiler/frontend/declaration.zi
 	touch $@
 
-$(ENUM_C)/.generated: cmd/compiler_enum.zi cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(ENUM_C) cmd/compiler_enum.zi
+$(ENUM_C)/.generated: cmd/compiler/frontend/enum.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(ENUM_C) cmd/compiler/frontend/enum.zi
 	touch $@
 
-$(TYPE_C)/.generated: cmd/compiler_type.zi cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(TYPE_C) cmd/compiler_type.zi
+$(TYPE_C)/.generated: cmd/compiler/frontend/type.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(TYPE_C) cmd/compiler/frontend/type.zi
 	touch $@
 
-$(EXPRESSION_C)/.generated: cmd/compiler_expression.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(EXPRESSION_C) cmd/compiler_expression.zi
+$(EXPRESSION_C)/.generated: cmd/compiler/frontend/expression.zi cmd/compiler/frontend/scan.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(EXPRESSION_C) cmd/compiler/frontend/expression.zi
 	touch $@
 
 $(PARSE_C)/.generated: $(PARSE_COMPILER_SOURCES) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(PARSE_C) cmd/compiler_parse.zi
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(PARSE_C) cmd/compiler/frontend/syntax_parser.zi
 	touch $@
 
-$(STATEMENT_C)/.generated: cmd/compiler_statement.zi cmd/compiler_scan.zi cmd/compiler_source.zi cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(STATEMENT_C) cmd/compiler_statement.zi
+$(STATEMENT_C)/.generated: cmd/compiler/frontend/statement.zi cmd/compiler/frontend/scan.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
+	    -o $(STATEMENT_C) cmd/compiler/frontend/statement.zi
 	touch $@
 
-$(PROOF_KERNEL_C)/.generated: cmd/compiler_proof_kernel.zi std/vec.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(PROOF_KERNEL_C) cmd/compiler_proof_kernel.zi
+$(PROOF_KERNEL_C)/.generated: cmd/compiler/laws/proof_kernel.zi std/vec.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/laws \
+	    -o $(PROOF_KERNEL_C) cmd/compiler/laws/proof_kernel.zi
 	touch $@
 
-$(PROOF_C)/.generated: cmd/compiler_proof.zi cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_proof_kernel.zi cmd/compiler_source.zi cmd/compiler_text.zi std/vec.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(PROOF_C) cmd/compiler_proof.zi
+$(PROOF_C)/.generated: cmd/compiler/laws/proof.zi cmd/compiler/ir/ir.zi cmd/compiler/host/services.zi cmd/compiler/laws/proof_kernel.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi std/vec.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/laws \
+	    -o $(PROOF_C) cmd/compiler/laws/proof.zi
 	touch $@
 
-$(ENGINE_C)/.generated: cmd/compiler_runtime.zi cmd/compiler_exec_link.zi cmd/compiler_exec_debug.zi cmd/compiler_exec.zi cmd/compiler_opt.zi cmd/compiler_opt_ssa.zi cmd/compiler_opt_rotate.zi cmd/compiler_opt_loop.zi cmd/compiler_opt_licm.zi cmd/compiler_opt_induction.zi cmd/compiler_opt_layout.zi cmd/compiler_opt_inline.zi cmd/compiler_opt_specialize.zi cmd/compiler_opt_thread.zi cmd/compiler_opt_accumulate.zi cmd/compiler_opt_dom.zi cmd/compiler_learning.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_table.zi \
-    cmd/compiler_exec_serial.zi cmd/compiler_lowered_verify.zi cmd/compiler_lowered_proven.zi cmd/compiler_proof_kernel.zi cmd/compiler_lowered_ir.zi \
-    cmd/compiler_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi cmd/compiler_lir_regions.zi $(wildcard cmd/compiler_zx_wasm*.zi) $(wildcard cmd/compiler_zx_exec*.zi) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
+$(ENGINE_C)/.generated: cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi \
+    cmd/compiler/runtime/exec_serial.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/laws/proof_kernel.zi cmd/compiler/ir/lowered_ir.zi \
+    cmd/compiler/link/zx_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi cmd/compiler/ir/lir_regions.zi $(wildcard cmd/compiler/wasm/*.zi) $(wildcard cmd/compiler/runtime/zx_exec*.zi) $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/runtime \
 	    --define ZIRAN_EXEC_NATIVE_PLAN_INDEXES --define ZIRAN_EXEC_PACKED_INSTRUCTIONS \
-	    -o $(ENGINE_C) cmd/compiler_runtime.zi cmd/compiler_zx_exec.zi
+	    -o $(ENGINE_C) cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/zx_exec.zi
 	touch $@
 
-$(addprefix $(ENGINE_C)/,$(addsuffix .c,$(ENGINE_MODULES) compiler_zx_exec)): $(ENGINE_C)/.generated
+$(addprefix $(ENGINE_C)/,$(addsuffix .c,$(ENGINE_MODULES) zx_exec)): $(ENGINE_C)/.generated
 	@test -f $@
 
 # Regeneration preserves generated C and header mtimes when their bytes match.
@@ -1254,35 +1261,35 @@ $(BUILD_DIR)/obj/engine/%.o: $(ENGINE_C)/%.c Makefile $(ENGINE_NAMES) $(BUILD_DI
 
 # The facade reaches the engine under its private names; its own C entry
 # points, outside ENGINE_MODULES, keep theirs.
-$(BUILD_DIR)/obj/compiler-zx-exec.o: $(ENGINE_C)/compiler_zx_exec.c Makefile $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
+$(BUILD_DIR)/obj/compiler-zx-exec.o: $(ENGINE_C)/zx_exec.c Makefile $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -iquote $(ENGINE_C) -include $(ENGINE_NAMES) \
-	    -c -o $@ $(ENGINE_C)/compiler_zx_exec.c
+	    -c -o $@ $(ENGINE_C)/zx_exec.c
 
 
-$(BUNDLE_C)/.generated: cmd/compiler_bundle.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(BUNDLE_C) cmd/compiler_bundle.zi
+$(BUNDLE_C)/.generated: cmd/compiler/link/zx_bundle.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/link \
+	    -o $(BUNDLE_C) cmd/compiler/link/zx_bundle.zi
 	touch $@
 
-$(IR_C)/.generated: cmd/compiler_ir.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(IR_C) cmd/compiler_ir.zi
+$(IR_C)/.generated: cmd/compiler/ir/ir.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/ir \
+	    -o $(IR_C) cmd/compiler/ir/ir.zi
 	touch $@
 
-$(LAW_C)/.generated: cmd/compiler_law.zi cmd/compiler_ir.zi cmd/compiler_services.zi cmd/compiler_text.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(LAW_C) cmd/compiler_law.zi
+$(LAW_C)/.generated: cmd/compiler/laws/law.zi cmd/compiler/ir/ir.zi cmd/compiler/host/services.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/laws \
+	    -o $(LAW_C) cmd/compiler/laws/law.zi
 	touch $@
 
-$(SERVICES_C)/.generated: cmd/compiler_services.zi cmd/compiler_ir.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(SERVICES_C) cmd/compiler_services.zi
+$(SERVICES_C)/.generated: cmd/compiler/host/services.zi cmd/compiler/ir/ir.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/host \
+	    -o $(SERVICES_C) cmd/compiler/host/services.zi
 	touch $@
 
-$(LINK_C)/.generated: cmd/compiler_link.zi cmd/compiler_services.zi cmd/compiler_ir.zi cmd/compiler_scan.zi cmd/compiler_text.zi std/vec.zi $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd \
-	    -o $(LINK_C) cmd/compiler_link.zi
+$(LINK_C)/.generated: cmd/compiler/link/program_link.zi cmd/compiler/host/services.zi cmd/compiler/ir/ir.zi cmd/compiler/frontend/scan.zi cmd/compiler/support/source_text.zi std/vec.zi $(BOOTSTRAP_BIN)
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/link \
+	    -o $(LINK_C) cmd/compiler/link/program_link.zi
 	touch $@
 
 .PHONY: check-zi2ts

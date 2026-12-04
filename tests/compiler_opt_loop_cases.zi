@@ -1,6 +1,6 @@
-using IR :: #import "compiler_lowered_ir"
-using Loop :: #import "compiler_opt_loop"
-using SSA :: #import "compiler_opt_ssa"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Loop :: #import, file "../cmd/compiler/opt/opt_loop.zi";
+using SSA :: #import, file "../cmd/compiler/opt/opt_ssa.zi";
 using Vectors :: #import "std/vec"
 
 // The caller supplies a verified four-block counted-loop fixture. Exercise

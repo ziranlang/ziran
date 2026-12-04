@@ -37,18 +37,18 @@
  * parallel builds do not require persistence or backend headers; records
  * named only by pointer stay forward-declared and the files that
  * dereference them include their owner directly. */
-#include "compiler_ir.h"             /* ZirProgram, ProgramSet, ZirSourceSpan, target facts */
-#include "compiler_check_types.h"    /* DiagnosticDetails */
-#include "compiler_context_types.h"  /* CompilerThread, S15OverlayState, scratch, Sha256 */
-#include "compiler_parse_types.h"    /* ZirCompileImportResolver */
+#include "ir.h"             /* ZirProgram, ProgramSet, ZirSourceSpan, target facts */
+#include "check_types.h"    /* DiagnosticDetails */
+#include "context_types.h"  /* CompilerThread, S15OverlayState, scratch, Sha256 */
+#include "parse_types.h"    /* ZirCompileImportResolver */
 
 typedef struct BodyMemo BodyMemo;
 typedef struct ZirPackageMap ZirPackageMap;
 typedef struct ZxAssets ZxAssets;
 
 /* Generated calls the runtime makes, with the C text spellings the callers
- * use. compiler_diagnostic.h, compiler_frontend_ir.h and compiler_profile.h
- * are not included: each carries its own view of a record compiler_ir.h
+ * use. diagnostic.h, frontend_ir.h and profile.h
+ * are not included: each carries its own view of a record ir.h
  * already defines, so a file that needs them names the calls here instead. */
 void DiagnosticOutOfMemory(void);
 void ProgramFree(ZirProgram *program);
@@ -84,7 +84,7 @@ extern "C" {
 #endif
 
 /* The host's own OS and CPU, as the ZIR_OS_* and ZIR_CPU_* values
- * compiler_target_bridge.zi names. The hand-written zir.h view spells the
+ * target_bridge.zi names. The hand-written zir.h view spells the
  * same ints as ZirTargetOS and ZirTargetCPU; this contract keeps them plain
  * int so the runtime needs no record the generator does not own. */
 enum { ZIR_OS_NONE, ZIR_OS_LINUX, ZIR_OS_WINDOWS, ZIR_OS_MACOS,
@@ -120,7 +120,7 @@ int64_t CompilerFileSize(FILE *file);
 ZirTargetFacts *CompilerTargetFactsAddress(void);
 char *CompilerTargetOptionsAddress(void);
 /* The host's own OS and CPU, as the ZIR_OS_* and ZIR_CPU_* values
- * compiler_target_bridge.zi defines; the translation target is chosen
+ * target_bridge.zi defines; the translation target is chosen
  * elsewhere. The C-only zir.h view names them ZirTargetOS and ZirTargetCPU,
  * the same underlying int. */
 int CompilerHostOS(void);
@@ -140,7 +140,7 @@ void ZirSimdInitialize(void (*initialize)(void));
 
 /* The Go SIMD typed-body and lane tables are generated data
  * ($(SIMD_DIR)/zir_simd_go_bodies.h, from scripts/simd/header.zi); these read
- * it. compiler_go_simd.zi owns the choice of body and every spelling. */
+ * it. go_simd.zi owns the choice of body and every spelling. */
 typedef struct GoSimdText {
     const char *name, *text;
 } GoSimdText;
@@ -165,7 +165,7 @@ void S15SetThreadEngine(void *engine);
 
 /* ---- diagnostic sink (zir_diagnostic_host.c) ---------------------------- */
 
-/* The formatting and policy live in compiler_diagnostic.zi; these reach
+/* The formatting and policy live in diagnostic.zi; these reach
  * stdio, the Android log and the C varargs ABI, then hand the finished
  * message to the generated S15DiagnosticMessage. */
 void *CompilerStandardError(void);
@@ -184,7 +184,7 @@ void DiagnosticTarget(ZirSourceSpan span, const char *code, const char *target,
 void Warning(ZirSourceSpan span, const char *code, const char *format, ...)
     __attribute__((format(printf, 3, 4)));
 
-/* ---- process calls behind compiler_cli (zir_command_host.c) ------------- */
+/* ---- process calls behind cli (zir_command_host.c) ------------- */
 
 int ZiranCommandPriorityAvailable(void);
 int ZiranCommandPriorityGet(int *error);
@@ -213,7 +213,7 @@ int ZiranEditHostAtInfo(int directory, const char *name, uint64_t *device,
                         uint64_t *links, int64_t *size);
 int ZiranEditHostPathIsDirectory(const char *path);
 #if defined(_WIN32)
-/* A Windows host has no POSIX atomic replace. compiler_edit.zi still names
+/* A Windows host has no POSIX atomic replace. semantic_edit.zi still names
  * these libc calls, so the boundary keeps failing definitions for them and
  * the editor reports the path as unavailable. */
 int fchmod(int descriptor, int mode);
@@ -262,7 +262,7 @@ int S15FileVersion(const char *path, uint64_t *fields);
 
 /* ---- SHA-256 hardware rounds (zir_sha256_host.c) ------------------------ */
 
-/* The portable rounds are compiler_sha256; these are the CPU instructions
+/* The portable rounds are sha256; these are the CPU instructions
  * it calls when the host has them. */
 int S15ShaHardwareAvailable(void);
 void S15ShaHardwareCompress(uint32_t *state, const unsigned char *block, size_t blocks);
@@ -361,7 +361,7 @@ int64_t ProfileWrite(void *file, const unsigned char *record, size_t size);
 /* ---- parser recovery transfer (zir_parse.c) ----------------------------- */
 
 /* The parser, the recovery loop and every recovery decision live in
- * compiler_parse_source.zi. What remains here is the transfer: a nested
+ * parse_source.zi. What remains here is the transfer: a nested
  * parse operation's setjmp/longjmp target, the source text and line a
  * failing operation reported, and the varargs entry points the generated
  * parser calls when it cannot continue. */

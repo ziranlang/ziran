@@ -1,7 +1,7 @@
 #import "package_common"
 #import "file_linux"
 #import "file_tree_linux"
-#import "compiler_typescript_request"
+#import, file "compiler/ts/typescript_request.zi";
 #import "vec"
 
 #scope_export

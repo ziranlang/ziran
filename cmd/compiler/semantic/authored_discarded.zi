@@ -1,0 +1,38 @@
+// Loaded by authored_body. A call consumes its argument results;
+// other discarded expression forms pass their discarded context to children.
+#scope_export
+BodyDiscardedResults :: (graph: *Graph, site: Site, index: s32, first_call: s64, depth: s32 = 0) -> bool {
+    if index == -1 { return true }
+    syntax := Expressions(graph, site)
+    if index < 0 || index >= syntax.expr_count || depth >= syntax.expr_count {
+        return Fail(graph, syntax.span, "source discarded expression tree is malformed")
+    }
+    node := syntax.exprs[index]
+    if node.kind == .CALL {
+        for at: first_call..graph.calls.count - 1 {
+            call := graph.calls[at]
+            if call.expression != index || call.site.instance != site.instance || call.site.function != site.function ||
+                call.site.owner != site.owner || call.site.statement != site.statement || call.binding.category != .Procedure ||
+                Decisions.Disjoint(*graph.environment.boolean, call.binding.guard, site.guard) { continue }
+            if call.binding.target < 0 || cast(s64)call.binding.target >= graph.procedures.count {
+                return Fail(graph, node.span, "source discarded call target is missing")
+            }
+            identity := graph.procedures[call.binding.target]
+            required: bool
+            if !ProcedureRequiresResult(graph, identity.instance, identity.function, *required) { return false }
+            if required { return Fail(graph, node.span, "source #must return value is ignored") }
+        }
+        return Healthy(graph, node.span)
+    }
+    if !BodyDiscardedResults(graph, site, node.left, first_call, depth + 1) ||
+        !BodyDiscardedResults(graph, site, node.right, first_call, depth + 1) ||
+        !BodyDiscardedResults(graph, site, node.third, first_call, depth + 1) { return false }
+    child := node.first_child
+    visits: s32 = 0
+    while child >= 0 {
+        if child >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, node.span, "cyclic source discarded expression children") }
+        if !BodyDiscardedResults(graph, site, child, first_call, depth + 1) { return false }
+        child = syntax.exprs[child].next_sibling; visits += 1
+    }
+    return Healthy(graph, node.span)
+}

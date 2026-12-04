@@ -1,7 +1,7 @@
 #ifndef ZIR_SCALAR_H
 #define ZIR_SCALAR_H
 
-#include "compiler_scalar.h"
+#include "scalar.h"
 
 /* C callers keep read-only spellings while the implementation lives in Ziran. */
 static inline unsigned ScalarWidth(const char *type)

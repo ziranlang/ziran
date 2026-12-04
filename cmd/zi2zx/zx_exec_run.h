@@ -1,6 +1,6 @@
 /*
  * zx_exec_run.h - the C declarations of the ZX command runner,
- * cmd/compiler_zx_run.zi: run verified executable ZX on the portable
+ * cmd/compiler/runtime/zx_run.zi: run verified executable ZX on the portable
  * instruction engine for zi2zx run, with the platform console services
  * bound, and lower and write it for zi2zx. The records match the Ziran ones
  * field for field.
@@ -8,10 +8,10 @@
 #ifndef ZX_EXEC_RUN_H
 #define ZX_EXEC_RUN_H
 
-#include "compiler_zir_lower.h"
-#include "compiler_exec.h"
-#include "compiler_lowered_ir.h"
-#include "compiler_opt.h"
+#include "zir_lower.h"
+#include "exec.h"
+#include "lowered_ir.h"
+#include "opt.h"
 #include "zir_exec_console.h"
 #include "ziran_host.h"
 
@@ -78,7 +78,7 @@ void ZxLowerFree(ZxLowerOwner *owner);
 
 /* Lowers the linked program's entry, optimizes it and writes revision-30
  * executable ZX with its host interface section: what zi2zx
- * writes. `assets` is a slice of compiler_bundle Asset values in name order.
+ * writes. `assets` is a slice of zx_bundle Asset values in name order.
  * The entry must take no arguments and return an integer, bool or nothing.
  * A library supplies sorted export roots as its generated entry instead.
  * With `debug`, source texts and origins go to the optional debug

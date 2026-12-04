@@ -12,7 +12,7 @@
 #import "std/process_run_linux"
 #import "std/text_tools"
 using Vectors :: #import "std/vec"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

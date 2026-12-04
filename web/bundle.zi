@@ -1,8 +1,8 @@
 // Generic browser compilation transport. Sources use the ordinary loader,
 // checker and checked provider bindings before executable ZX lowering.
-IR :: #import "compiler_ir"
-Run :: #import "compiler_zx_run"
-Assets :: #import "compiler_bundle"
+IR :: #import, file "../cmd/compiler/ir/ir.zi";
+Run :: #import, file "../cmd/compiler/runtime/zx_run.zi";
+Assets :: #import, file "../cmd/compiler/link/zx_bundle.zi";
 
 #scope_file
 compiler :: #system_library "ziran";

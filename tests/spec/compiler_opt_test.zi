@@ -1,6 +1,6 @@
-using IR :: #import "compiler_lowered_ir"
-using Opt :: #import "compiler_opt"
-using Exec :: #import "compiler_exec"
+using IR :: #import, file "../../cmd/compiler/ir/lowered_ir.zi";
+using Opt :: #import, file "../../cmd/compiler/opt/opt.zi";
+using Exec :: #import, file "../../cmd/compiler/runtime/exec.zi";
 
 Instruction :: (op: LirOp, result: s32, operands: []s32, symbol: s32 = -1) -> LirInstruction {
     return .{op = op, result = result, operands = operands, symbol = symbol, origin = 0}

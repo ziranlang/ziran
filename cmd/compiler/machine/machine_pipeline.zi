@@ -1,0 +1,684 @@
+using Archive :: #import, file "../targets/x86_64/x86_archive.zi";
+using Abi :: #import, file "abi.zi";
+using Elf :: #import, file "../objects/machine_elf.zi";
+using Host :: #import, file "../targets/x86_64/x86_host.zi";
+using Image :: #import, file "machine_image.zi";
+using Pe :: #import, file "../objects/machine_pe.zi";
+using Lir :: #import, file "../ir/lowered_ir.zi";
+using Lower :: #import, file "machine_lower.zi";
+using Machine :: #import, file "machine_ir.zi";
+using RegAlloc :: #import, file "regalloc.zi";
+using Target :: #import, file "target.zi";
+using Vectors :: #import "std/vec"
+using X64 :: #import, file "../targets/x86_64/x86_64.zi";
+using X64Image :: #import, file "../targets/x86_64/x86_image.zi";
+using A64 :: #import, file "../targets/aarch64/aarch64.zi";
+using A64Elf :: #import, file "../targets/aarch64/aarch64_elf.zi";
+using V7Elf :: #import, file "../targets/armv7/armv7_elf.zi";
+using V7 :: #import, file "../targets/armv7/armv7.zi";
+
+// Owner for one complete direct machine pipeline. The borrowed executable
+// view stays valid until the next successful MachineNativeBuild or
+// MachineNativeFree.
+MachineNativeOwner :: struct {
+    valid: bool
+    image: []u8
+    machine: MachineOwner
+    encoded: MachineX64Owner
+    encoded_a64: MachineA64Owner
+    encoded_v7: MachineV7Owner
+    executable: Vec(u8)
+}
+
+#scope_file
+
+// A borrowed string as the bytes it names; both are a pointer and a length.
+RawSlice :: struct {
+    data: *u8
+    length: s64
+}
+
+Bytes :: (text: string) -> []u8 {
+    result: []u8
+    view := cast(*RawSlice)(*result)
+    source := cast(*RawSlice)(*text)
+    view.data = source.data
+    view.length = source.length
+    return result
+}
+
+NoDiagnostic :: () -> MachineDiagnostic {
+    return .{problem = .None, function = MachineNoId, block = MachineNoId,
+        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
+}
+
+Problem :: (problem: MachineProblem) -> MachineDiagnostic {
+    result := NoDiagnostic()
+    result.problem = problem
+    return result
+}
+
+LowerDiagnostic :: (result: MachineResult) -> MachineDiagnostic {
+    diagnostic := result.diagnostic
+    if diagnostic.problem == .None { diagnostic.problem = result.problem }
+    return diagnostic
+}
+
+// Infallibly exchanges complete owners. Their borrowed program/image views
+// move with the vectors they describe; BUILT receives the prior output and is
+// released only after OUTPUT owns the fully completed native image.
+NativeExchange :: (owner: *MachineNativeOwner, built: *MachineNativeOwner) {
+    valid := owner.valid; owner.valid = built.valid; built.valid = valid
+
+    machine_valid := owner.machine.valid
+    owner.machine.valid = built.machine.valid
+    built.machine.valid = machine_valid
+    program := owner.machine.program
+    owner.machine.program = built.machine.program
+    built.machine.program = program
+    VecSwap(owner.machine.text, built.machine.text)
+    VecSwap(owner.machine.sources, built.machine.sources)
+    VecSwap(owner.machine.origins, built.machine.origins)
+    VecSwap(owner.machine.types, built.machine.types)
+    VecSwap(owner.machine.type_ids, built.machine.type_ids)
+    VecSwap(owner.machine.data, built.machine.data)
+    VecSwap(owner.machine.constants, built.machine.constants)
+    VecSwap(owner.machine.globals, built.machine.globals)
+    VecSwap(owner.machine.initializers, built.machine.initializers)
+    VecSwap(owner.machine.functions, built.machine.functions)
+    VecSwap(owner.machine.blocks, built.machine.blocks)
+    VecSwap(owner.machine.virtuals, built.machine.virtuals)
+    VecSwap(owner.machine.instructions, built.machine.instructions)
+    VecSwap(owner.machine.operands, built.machine.operands)
+    VecSwap(owner.machine.edges, built.machine.edges)
+    VecSwap(owner.machine.copies, built.machine.copies)
+    VecSwap(owner.machine.stack_objects, built.machine.stack_objects)
+    VecSwap(owner.machine.relocations, built.machine.relocations)
+    VecSwap(owner.machine.calls, built.machine.calls)
+    VecSwap(owner.machine.frames, built.machine.frames)
+    VecSwap(owner.machine.spills, built.machine.spills)
+
+    encoded_valid := owner.encoded.valid
+    owner.encoded.valid = built.encoded.valid
+    built.encoded.valid = encoded_valid
+    image := owner.encoded.image
+    owner.encoded.image = built.encoded.image
+    built.encoded.image = image
+    VecSwap(owner.encoded.code, built.encoded.code)
+    VecSwap(owner.encoded.functions, built.encoded.functions)
+    VecSwap(owner.encoded.blocks, built.encoded.blocks)
+    VecSwap(owner.encoded.instructions, built.encoded.instructions)
+    VecSwap(owner.encoded.relocations, built.encoded.relocations)
+    machine_image_valid := owner.encoded.machine_image.valid
+    owner.encoded.machine_image.valid = built.encoded.machine_image.valid
+    built.encoded.machine_image.valid = machine_image_valid
+    machine_image := owner.encoded.machine_image.image
+    owner.encoded.machine_image.image = built.encoded.machine_image.image
+    built.encoded.machine_image.image = machine_image
+    VecSwap(owner.encoded.machine_image.code, built.encoded.machine_image.code)
+    VecSwap(owner.encoded.machine_image.constants, built.encoded.machine_image.constants)
+    VecSwap(owner.encoded.machine_image.data, built.encoded.machine_image.data)
+    VecSwap(owner.encoded.machine_image.function_offsets, built.encoded.machine_image.function_offsets)
+    VecSwap(owner.encoded.machine_image.global_offsets, built.encoded.machine_image.global_offsets)
+    VecSwap(owner.encoded.machine_image.constant_offsets, built.encoded.machine_image.constant_offsets)
+    VecSwap(owner.encoded.machine_image.initializers, built.encoded.machine_image.initializers)
+    VecSwap(owner.encoded.machine_image.relocations, built.encoded.machine_image.relocations)
+
+    encoded_a64_valid := owner.encoded_a64.valid
+    owner.encoded_a64.valid = built.encoded_a64.valid
+    built.encoded_a64.valid = encoded_a64_valid
+    image_a64 := owner.encoded_a64.image
+    owner.encoded_a64.image = built.encoded_a64.image
+    built.encoded_a64.image = image_a64
+    VecSwap(owner.encoded_a64.code, built.encoded_a64.code)
+    VecSwap(owner.encoded_a64.functions, built.encoded_a64.functions)
+    VecSwap(owner.encoded_a64.blocks, built.encoded_a64.blocks)
+    VecSwap(owner.encoded_a64.instructions, built.encoded_a64.instructions)
+    VecSwap(owner.encoded_a64.relocations, built.encoded_a64.relocations)
+    machine_image_a64_valid := owner.encoded_a64.machine_image.valid
+    owner.encoded_a64.machine_image.valid = built.encoded_a64.machine_image.valid
+    built.encoded_a64.machine_image.valid = machine_image_a64_valid
+    machine_image_a64 := owner.encoded_a64.machine_image.image
+    owner.encoded_a64.machine_image.image = built.encoded_a64.machine_image.image
+    built.encoded_a64.machine_image.image = machine_image_a64
+    VecSwap(owner.encoded_a64.machine_image.code, built.encoded_a64.machine_image.code)
+    VecSwap(owner.encoded_a64.machine_image.constants, built.encoded_a64.machine_image.constants)
+    VecSwap(owner.encoded_a64.machine_image.data, built.encoded_a64.machine_image.data)
+    VecSwap(owner.encoded_a64.machine_image.function_offsets, built.encoded_a64.machine_image.function_offsets)
+    VecSwap(owner.encoded_a64.machine_image.global_offsets, built.encoded_a64.machine_image.global_offsets)
+    VecSwap(owner.encoded_a64.machine_image.constant_offsets, built.encoded_a64.machine_image.constant_offsets)
+    VecSwap(owner.encoded_a64.machine_image.initializers, built.encoded_a64.machine_image.initializers)
+    VecSwap(owner.encoded_a64.machine_image.relocations, built.encoded_a64.machine_image.relocations)
+
+    MachineV7Exchange(*owner.encoded_v7, *built.encoded_v7)
+
+    VecSwap(owner.executable, built.executable)
+    native_image := owner.image; owner.image = built.image; built.image = native_image
+}
+
+// The executable container's size, or its diagnostic: a PE on Windows, an
+// ELF on Linux. An empty OUTPUT measures.
+Encoded :: struct { diagnostic: MachineDiagnostic; size: s64 }
+
+ExecutableEncode :: (program: MachineProgram, image: MachineX64Image, output: []u8, fuel: s64,
+    hosts: MachineElfHosts) -> Encoded {
+    if program.target.os == .Windows {
+        pe := MachinePeEncode(program, image, output, fuel,
+            .{libraries = hosts.libraries, imports = hosts.imports, builtins = hosts.builtins})
+        return .{diagnostic = pe.diagnostic, size = pe.size}
+    }
+    elf := MachineElfEncode(program, image, output, fuel, hosts)
+    return .{diagnostic = elf.diagnostic, size = elf.size}
+}
+
+ForeignPointers :: (program: MachineProgram, type_id: s32, depth: s32 = 0) -> bool {
+    if depth > 64 || type_id < 0 || type_id >= program.types.count { return true }
+    type := program.types[type_id]
+    if type.kind == .Pointer || type.kind == .Function { return true }
+    if type.kind == .Array { return ForeignPointers(program, type.element, depth + 1) }
+    if type.kind == .Record {
+        for at: 0..type.fields_count - 1 {
+            if ForeignPointers(program, program.type_ids[type.fields_begin + at], depth + 1) { return true }
+        }
+    }
+    return false
+}
+
+ForeignCallbacks :: (program: MachineProgram, type_id: s32, depth: s32 = 0) -> bool {
+    if depth > 64 || type_id < 0 || type_id >= program.types.count { return true }
+    type := program.types[type_id]
+    if type.kind == .Function { return true }
+    if type.kind == .Pointer || type.kind == .Array { return ForeignCallbacks(program, type.element, depth + 1) }
+    if type.kind == .Record {
+        for at: 0..type.fields_count - 1 {
+            if ForeignCallbacks(program, program.type_ids[type.fields_begin + at], depth + 1) { return true }
+        }
+    }
+    return false
+}
+
+CallbackValue :: (program: MachineProgram, type_id: s32, result: bool) -> bool {
+    if type_id < 0 || type_id >= program.types.count { return false }
+    kind := program.types[type_id].kind
+    if kind == .Pointer { return !program.checks }
+    return kind == .Bool || kind == .Integer || kind == .Float || result && kind == .Void
+}
+
+ForeignCallback :: (lir: LirProgram, program: MachineProgram, type_id: s32) -> bool {
+    if type_id < 0 || type_id >= lir.types.count { return false }
+    type := lir.types[type_id]
+    if type.kind != .Function || type.calling != .C { return false }
+    for parameter: type.parameters {
+        if !CallbackValue(program, parameter, false) { return false }
+    }
+    return CallbackValue(program, type.result, true)
+}
+
+ForeignBoundary :: (lir: LirProgram, program: MachineProgram, source: LirFunction) -> bool {
+    if program.target.os != .Linux { return false }
+    if ForeignCallbacks(program, source.result) { return false }
+    for parameter: source.parameters {
+        if program.types[parameter].kind == .Function {
+            if !ForeignCallback(lir, program, parameter) { return false }
+        } else if ForeignCallbacks(program, parameter) { return false }
+    }
+    if !program.checks { return true }
+    if ForeignPointers(program, source.result) || source.foreign_symbol == "free" { return false }
+    for parameter: source.parameters {
+        type := program.types[parameter]
+        if type.kind == .Function { continue }
+        if type.kind == .Pointer {
+            if ForeignPointers(program, type.element) { return false }
+        } else if ForeignPointers(program, parameter) { return false }
+    }
+    return true
+}
+
+// The imports of every host function of PROGRAM, in function order: the
+// capabilities the libraries LINKS names provide fill IMPORTS, and the
+// services the executable supplies itself (MachineX64HostBuiltin) fill
+// BUILTINS; the capabilities a static archive provides (LINKS.archives,
+// parallel to libraries) fill STATICS as archive imports; all are in
+// function order. A host function no provider names fails with its
+// function named, and so does one a Windows executable would take from an
+// archive, whose members are ELF.
+HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLinks,
+    imports: *Vec(MachineX64HostImport), builtins: *Vec(MachineX64HostImport),
+    statics: *Vec(MachineX64HostImport), callbacks: *Vec(MachineX64HostImport)) -> MachineDiagnostic {
+    for relocation: program.relocations {
+        if relocation.kind != .FunctionAddress || !relocation.native_abi { continue }
+        symbol := relocation.symbol
+        if symbol < 0 || symbol >= program.functions.count || symbol >= lir.functions.count {
+            return Problem(.Relocation)
+        }
+        if program.functions[symbol].calling != .Internal { continue }
+        at: s64 = 0
+        while at < callbacks.count && (<<callbacks)[at].function < symbol { at += 1 }
+        if at < callbacks.count && (<<callbacks)[at].function == symbol { continue }
+        callback := MachineX64HostImport.{function = symbol, library = -1, parameters = lir.functions[symbol].parameters,
+            result = lir.functions[symbol].result, archive = true}
+        if !VecPush(<<callbacks, callback) { return Problem(.Allocation) }
+        index := callbacks.count - 1
+        while index > at { (<<callbacks)[index] = (<<callbacks)[index - 1]; index -= 1 }
+        (<<callbacks)[at] = callback
+    }
+    for function_id: cast(s64)0..program.functions.count - 1 {
+        if program.functions[function_id].calling != .Host { continue }
+        provider: s32 = -1
+        if function_id < links.providers.count { provider = links.providers[function_id] }
+        builtin := provider == Host.MachineX64HostBuiltin
+        if function_id >= lir.functions.count ||
+            !builtin && (provider < 0 || cast(s64)provider >= links.libraries.count) {
+            diagnostic := Problem(.Unsupported)
+            diagnostic.function = cast(s32)function_id
+            return diagnostic
+        }
+        source := lir.functions[function_id]
+        symbol: []u8
+        if source.calling == .C {
+            if !ForeignBoundary(lir, program, source) {
+                diagnostic := Problem(.HostAbi)
+                diagnostic.function = cast(s32)function_id
+                return diagnostic
+            }
+            symbol = Bytes(source.foreign_symbol)
+        }
+        archive := !builtin && cast(s64)provider < links.archives.count && links.archives[provider].count > 0
+        if archive && program.target.os == .Windows {
+            diagnostic := Problem(.Unsupported)
+            diagnostic.function = cast(s32)function_id
+            return diagnostic
+        }
+        target := ifx builtin then builtins else ifx archive then statics else imports
+        if !VecPush(<<target, MachineX64HostImport.{function = cast(s32)function_id, library = provider,
+            symbol = symbol, parameters = source.parameters, result = source.result, archive = archive, data = source.foreign_data}) { return Problem(.Allocation) }
+    }
+    return NoDiagnostic()
+}
+
+// The program's host function a static capability NAME, a slice of
+// program.text, names, or MachineNoId.
+ArchiveCapability :: (program: MachineProgram, statics: []MachineX64HostImport, name: []u8) -> s32 {
+    for host: statics {
+        named := program.functions[host.function]
+        if cast(s64)named.name_length != name.count || named.name_offset < 0 ||
+            named.name_offset > program.text.count - name.count { continue }
+        same := true
+        for index: cast(s64)0..name.count - 1 {
+            if program.text[named.name_offset + index] != name[index] { same = false }
+        }
+        if same { return host.function }
+    }
+    return MachineNoId
+}
+
+// Links the archives LINKS names for the capabilities STATICS: one
+// MachineX64Object per archive, in library order, each with the members the
+// capabilities reach; the caller releases them with MachineX64ObjectsFree.
+// The first gap is a diagnostic naming the capability it concerns.
+MachineX64ObjectsLoad :: (program: MachineProgram, links: MachineHostLinks, statics: []MachineX64HostImport,
+    objects: *Vec(Archive.MachineX64Object)) -> MachineDiagnostic {
+    for library: cast(s64)0..links.libraries.count - 1 {
+        if library >= links.archives.count || links.archives[library].count == 0 { continue }
+        roots: Vec(Archive.MachineX64ArchiveRoot)
+        defer VecFree(roots)
+        for host: statics {
+            if cast(s64)host.library != library { continue }
+            named := program.functions[host.function]
+            name := program.text[named.name_offset:named.name_offset + named.name_length]
+            if !VecPush(roots, .{name = name}) { return Problem(.Allocation) }
+        }
+        object := Archive.MachineX64Object.{}
+        diagnostic := Archive.MachineX64ObjectLoad(roots[:], cast(s32)library, Bytes(links.archives[library]), *object)
+        if diagnostic.problem != .None {
+            diagnostic.function = ArchiveCapability(program, statics, object.gap.capability)
+            Archive.MachineX64ObjectFree(*object)
+            return diagnostic
+        }
+        if !VecReserve(<<objects, objects.count + 1) {
+            Archive.MachineX64ObjectFree(*object)
+            return Problem(.Allocation)
+        }
+        VecPush(<<objects, object)
+    }
+    return NoDiagnostic()
+}
+
+// Releases every loaded object of OBJECTS, then the vector.
+MachineX64ObjectsFree :: (objects: *Vec(Archive.MachineX64Object)) {
+    for index: cast(s64)0..objects.count - 1 {
+        Archive.MachineX64ObjectFree(*(<<objects)[index])
+    }
+    VecFree(<<objects)
+}
+
+// The SSA virtual an operand names in either stage.
+ValueOf :: (operand: MachineOperand) -> s32 {
+    return ifx operand.kind == .Virtual then operand.id else operand.value
+}
+
+#scope_export
+
+// Checked-access counts of a lowered program: pointer resolves left in the
+// code, accesses the verifier proved need none (by the root their base
+// starts), element index checks left, and element indices the shared facts
+// prove.
+MachineChecks :: struct {
+    resolves: s64
+    direct_global: s64
+    direct_frame: s64
+    direct_heap: s64
+    index_checks: s64
+    index_proven: s64
+}
+
+MachineCheckCount :: (program: MachineProgram) -> MachineChecks {
+    counts: MachineChecks
+    // A direct access's base is defined by a GlobalAddress for a global.
+    globals: Vec(u8)
+    defer VecFree(globals)
+    if !VecResizeBounded(globals, program.virtuals.count, program.virtuals.count) { return counts }
+    for at: cast(s64)0..globals.count - 1 { globals[at] = 0 }
+    for instruction: program.instructions {
+        if (instruction.opcode != .GlobalAddress && instruction.opcode != .PointerResolve) || instruction.operand_count < 1 { continue }
+        value := ValueOf(program.operands[instruction.operand_begin])
+        if value >= 0 && value < globals.count { globals[value] = ifx instruction.opcode == .GlobalAddress then cast(u8)1 else cast(u8)2 }
+    }
+    for instruction: program.instructions {
+        if instruction.opcode == .PointerResolve { counts.resolves += 1 }
+        if instruction.opcode == .ElementAddress {
+            proven := instruction.operand_count == 4 &&
+                program.operands[instruction.operand_begin + 3].kind == .Immediate
+            if proven { counts.index_proven += 1 } else { counts.index_checks += 1 }
+        }
+        if instruction.opcode != .PointerDirect || instruction.operand_count < 3 { continue }
+        base := ValueOf(program.operands[instruction.operand_begin + 2])
+        if base >= 0 && base < globals.count && globals[base] == 1 { counts.direct_global += 1 }
+        else if base >= 0 && base < globals.count && globals[base] == 2 { counts.direct_heap += 1 }
+        else { counts.direct_frame += 1 }
+    }
+    return counts
+}
+
+#scope_export
+
+MachineNativeFree :: (owner: *MachineNativeOwner) {
+    if owner == null { return }
+    owner.valid = false
+    empty: []u8
+    owner.image = empty
+    MachineFree(*owner.machine)
+    MachineX64Free(*owner.encoded)
+    MachineA64Free(*owner.encoded_a64)
+    MachineV7Free(*owner.encoded_v7)
+    VecFree(owner.executable)
+}
+
+MachineNativeView :: (owner: *MachineNativeOwner) -> []u8 {
+    if owner == null || !owner.valid { empty: []u8; return empty }
+    return owner.image
+}
+
+MachineCodeImageView :: (owner: *MachineNativeOwner) -> MachineImage {
+    if owner == null || !owner.valid { return .{version = MachineImageVersion, entry = MachineNoId} }
+    if owner.encoded_a64.valid { return MachineA64MachineView(*owner.encoded_a64) }
+    if owner.encoded_v7.valid { return MachineV7MachineView(*owner.encoded_v7) }
+    return MachineX64MachineView(*owner.encoded)
+}
+
+// Transactional MachineLower -> RegAllocAllocate -> MachineX64Encode, with an
+// optional AOT executable. A failure leaves OUTPUT unchanged.
+Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
+    output: *MachineNativeOwner, emit_executable: bool, fuel: s64, links: MachineHostLinks,
+    features: u64) -> MachineDiagnostic {
+    if output == null { return Problem(.Owner) }
+    for function, index: lir.functions {
+        if function.assembly_required && Abi.MachineAbiAssemblyVariant(function, lir.checks, target, features) < 0 {
+            diagnostic := Problem(.TargetOnly)
+            diagnostic.function = cast(s32)index
+            return diagnostic
+        }
+    }
+    built: MachineNativeOwner
+    options := MachineDefaultOptions()
+    // Code charges fuel unless its budget is the unbounded one: an AOT
+    // executable started without a budget, or code a host runs unmetered.
+    options.fuel = fuel != MachineX64InitialFuel
+    options.executable = emit_executable
+    lowered := MachineLower(*built.machine, lir, target, options, limits)
+    if lowered.problem != .None {
+        diagnostic := LowerDiagnostic(lowered)
+        MachineNativeFree(*built)
+        return diagnostic
+    }
+    diagnostic := RegAllocAllocate(*built.machine, target, limits)
+    if diagnostic.problem != .None { MachineNativeFree(*built); return diagnostic }
+    program := MachineProgramView(*built.machine)
+    if target.arch == .AArch64 || target.arch == .ArmV7 {
+        if target.arch == .ArmV7 { diagnostic = MachineV7EncodeAssembly(program, limits, *built.encoded_v7, *lir, features, options.fuel) }
+        else { diagnostic = MachineA64EncodeAssembly(program, limits, *built.encoded_a64, *lir, features, options.fuel) }
+        if diagnostic.problem != .None { MachineNativeFree(*built); return diagnostic }
+        if emit_executable {
+            if links.libraries.count > 0 { MachineNativeFree(*built); return Problem(.Unsupported) }
+            empty: [0]u8
+            measured: MachineA64ElfResult
+            if target.arch == .AArch64 {
+                encoded := MachineA64View(*built.encoded_a64)
+                extents: Vec(A64Elf.MachineA64ElfFunction)
+                if !VecResizeBounded(extents, encoded.functions.count, encoded.functions.count) {
+                    MachineNativeFree(*built)
+                    return Problem(.Allocation)
+                }
+                for index: cast(s64)0..encoded.functions.count - 1 {
+                    extents[index] = .{begin = encoded.functions[index].begin,
+                        body = encoded.functions[index].body, end = encoded.functions[index].end}
+                }
+                defer VecFree(extents)
+                code := MachineA64ElfCode.{code = encoded.code, functions = extents[:],
+                    relocations = A64.MachineA64MachineView(*built.encoded_a64).relocations,
+                    entry = encoded.entry}
+                measured = MachineA64ElfEncode(program, code, empty[:])
+                diagnostic = measured.diagnostic
+                if diagnostic.problem == .None && (measured.size <= 0 || measured.size > limits.bytes ||
+                    !VecResizeBounded(built.executable, measured.size, limits.bytes)) {
+                    diagnostic = Problem(ifx measured.size > limits.bytes then MachineProblem.Limit else MachineProblem.Allocation)
+                }
+                if diagnostic.problem == .None {
+                    written := MachineA64ElfEncode(program, code, built.executable[:], fuel)
+                    diagnostic = written.diagnostic
+                    if diagnostic.problem == .None && written.size != measured.size { diagnostic = Problem(.Relocation) }
+                }
+            } else {
+                encoded := MachineV7View(*built.encoded_v7)
+                extents: Vec(V7Elf.MachineV7ElfFunction)
+                if !VecResizeBounded(extents, encoded.functions.count, encoded.functions.count) {
+                    MachineNativeFree(*built)
+                    return Problem(.Allocation)
+                }
+                for index: cast(s64)0..encoded.functions.count - 1 {
+                    extents[index] = .{begin = encoded.functions[index].begin,
+                        body = encoded.functions[index].body, end = encoded.functions[index].end}
+                }
+                defer VecFree(extents)
+                code := V7Elf.MachineV7ElfCode.{code = encoded.code, functions = extents[:],
+                    relocations = V7.MachineV7MachineView(*built.encoded_v7).relocations,
+                    entry = encoded.entry}
+                result := V7Elf.MachineV7ElfEncode(program, code, empty[:])
+                diagnostic = result.diagnostic
+                if diagnostic.problem == .None && (result.size <= 0 || result.size > limits.bytes ||
+                    !VecResizeBounded(built.executable, result.size, limits.bytes)) {
+                    diagnostic = Problem(ifx result.size > limits.bytes then MachineProblem.Limit else MachineProblem.Allocation)
+                }
+                if diagnostic.problem == .None {
+                    written := V7Elf.MachineV7ElfEncode(program, code, built.executable[:], fuel)
+                    diagnostic = written.diagnostic
+                    if diagnostic.problem == .None && written.size != result.size { diagnostic = Problem(.Relocation) }
+                }
+            }
+            if diagnostic.problem != .None { MachineNativeFree(*built); return diagnostic }
+            built.image = built.executable[:]
+        }
+        built.valid = true
+        NativeExchange(output, *built)
+        MachineNativeFree(*built)
+        return NoDiagnostic()
+    }
+    // Allocation verified PROGRAM; the encoders do not verify it again.
+    diagnostic = MachineX64EncodeAssembly(program, limits, *built.encoded, *lir, features, options.fuel)
+    if diagnostic.problem != .None { MachineNativeFree(*built); return diagnostic }
+    if emit_executable {
+        image := MachineX64View(*built.encoded)
+        imports: Vec(MachineX64HostImport)
+        builtins: Vec(MachineX64HostImport)
+        statics: Vec(MachineX64HostImport)
+        callbacks: Vec(MachineX64HostImport)
+        objects: Vec(Archive.MachineX64Object)
+        diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
+        if diagnostic.problem == .None { diagnostic = MachineX64ObjectsLoad(program, links, statics[:], *objects) }
+        hosts := MachineElfHosts.{libraries = links.libraries, archives = links.archives, imports = imports[:],
+            builtins = builtins[:], statics = statics[:], objects = objects[:], callbacks = callbacks[:]}
+        empty: [0]u8
+        measured: Encoded
+        if diagnostic.problem == .None {
+            measured = ExecutableEncode(program, image, empty[:], fuel, hosts)
+            diagnostic = measured.diagnostic
+        }
+        if diagnostic.problem == .None && (measured.size <= 0 || measured.size > limits.bytes ||
+            !VecResizeBounded(built.executable, measured.size, limits.bytes)) {
+            diagnostic = Problem(ifx measured.size > limits.bytes then MachineProblem.Limit else MachineProblem.Allocation)
+        }
+        if diagnostic.problem == .None {
+            written := ExecutableEncode(program, image, built.executable[:], fuel, hosts)
+            diagnostic = written.diagnostic
+            if diagnostic.problem == .None && written.size != measured.size { diagnostic = Problem(.Relocation) }
+        }
+        VecFree(imports)
+        VecFree(builtins)
+        VecFree(statics)
+        VecFree(callbacks)
+        MachineX64ObjectsFree(*objects)
+        if diagnostic.problem != .None {
+            MachineNativeFree(*built)
+            return diagnostic
+        }
+        built.image = built.executable[:]
+    }
+    built.valid = true
+    NativeExchange(output, *built)
+    MachineNativeFree(*built)
+    return NoDiagnostic()
+}
+
+MachineCodeBuild :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
+    output: *MachineNativeOwner) -> MachineDiagnostic {
+    none: MachineHostLinks
+    return Build(lir, target, limits, output, false, 0, none, target.feature_mask)
+}
+
+// In-process assembly selection uses the feature mask supplied by the loader.
+MachineCodeBuildFeatures :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
+    output: *MachineNativeOwner, features: u64, unbounded: bool) -> MachineDiagnostic {
+    none: MachineHostLinks
+    fuel := ifx unbounded then MachineX64InitialFuel else cast(s64)0
+    return Build(lir, target, limits, output, false, fuel, none, features)
+}
+
+// The host libraries a Linux x86-64 or Windows x86-64 executable links its
+// host capabilities from: their absolute paths, and for each function of the
+// program the index of the library that provides it, -1, or
+// MachineX64HostBuiltin for a files or clock service the executable supplies
+// itself. Both are empty for a program that calls no host capability.
+MachineHostLinks :: struct {
+    libraries: []string
+    providers: []s32
+    // Parallel to libraries: the bytes of each one that is a static archive
+    // (x86_archive.zi) and empty for a shared object.
+    archives: []string
+}
+
+// FUEL is the AOT executable's starting budget; MachineX64InitialFuel is
+// unbounded, as for a bundle run. The executable is an ELF on Linux and a PE
+// on Windows; a Linux ELF links the host libraries LINKS names for its host
+// capabilities, carries the ZX Runner's files and clock services itself, and
+// is static when it links nothing.
+MachineNativeBuild :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
+    output: *MachineNativeOwner, fuel: s64, links: MachineHostLinks) -> MachineDiagnostic {
+    return Build(lir, target, limits, output, true, fuel, links, target.feature_mask)
+}
+
+// The layout of the Linux ELF MachineNativeBuild wrote for LIR into OWNER
+// with LINKS, measured again for its map.
+MachineNativeElfLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: MachineHostLinks) -> MachineElfResult {
+    program := owner.machine.program
+    imports: Vec(MachineX64HostImport)
+    builtins: Vec(MachineX64HostImport)
+    statics: Vec(MachineX64HostImport)
+    callbacks: Vec(MachineX64HostImport)
+    objects: Vec(Archive.MachineX64Object)
+    result: MachineElfResult
+    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
+    if result.diagnostic.problem == .None {
+        result.diagnostic = MachineX64ObjectsLoad(program, links, statics[:], *objects)
+    }
+    if result.diagnostic.problem == .None {
+        empty: [0]u8
+        result = MachineElfEncode(program, MachineX64View(*owner.encoded), empty[:], MachineX64InitialFuel,
+            .{libraries = links.libraries, archives = links.archives, imports = imports[:], builtins = builtins[:],
+                statics = statics[:], objects = objects[:], callbacks = callbacks[:]})
+    }
+    VecFree(imports)
+    VecFree(builtins)
+    VecFree(statics)
+    VecFree(callbacks)
+    MachineX64ObjectsFree(*objects)
+    return result
+}
+
+// The Windows PE layout measured with the same linked hosts as its executable.
+MachineNativePeLayout :: (lir: LirProgram, owner: *MachineNativeOwner, links: MachineHostLinks) -> MachinePeResult {
+    program := owner.machine.program
+    imports: Vec(MachineX64HostImport)
+    builtins: Vec(MachineX64HostImport)
+    statics: Vec(MachineX64HostImport)
+    callbacks: Vec(MachineX64HostImport)
+    result: MachinePeResult
+    result.diagnostic = HostImports(lir, program, links, *imports, *builtins, *statics, *callbacks)
+    if result.diagnostic.problem == .None {
+        empty: []u8
+        result = MachinePeEncode(program, MachineX64View(*owner.encoded), empty, MachineX64InitialFuel,
+            .{libraries = links.libraries, imports = imports[:], builtins = builtins[:]})
+    }
+    VecFree(imports)
+    VecFree(builtins)
+    VecFree(statics)
+    VecFree(callbacks)
+    return result
+}
+
+// The first gap linking the archives LINKS names meets, loaded again for
+// its message: false when they link. GAP receives the member, the symbol and
+// the kind of the one they do not, and LIR names the capabilities.
+MachineNativeArchiveGap :: (lir: LirProgram, links: MachineHostLinks, gap: *Archive.MachineX64ArchiveGap) -> bool {
+    for library: cast(s64)0..links.libraries.count - 1 {
+        if library >= links.archives.count || links.archives[library].count == 0 { continue }
+        roots: Vec(Archive.MachineX64ArchiveRoot)
+        defer VecFree(roots)
+        for index: cast(s64)0..lir.functions.count - 1 {
+            if index >= links.providers.count || cast(s64)links.providers[index] != library { continue }
+            if !VecPush(roots, .{name = Bytes(lir.functions[index].name)}) { return false }
+        }
+        object := Archive.MachineX64Object.{}
+        defer Archive.MachineX64ObjectFree(*object)
+        diagnostic := Archive.MachineX64ObjectLoad(roots[:], cast(s32)library, Bytes(links.archives[library]), *object)
+        if diagnostic.problem != .None {
+            gap.kind = object.gap.kind
+            gap.capability = object.gap.capability
+            gap.member = object.gap.member
+            gap.symbol = object.gap.symbol
+            gap.other = object.gap.other
+            gap.detail = object.gap.detail
+            return true
+        }
+    }
+    return false
+}

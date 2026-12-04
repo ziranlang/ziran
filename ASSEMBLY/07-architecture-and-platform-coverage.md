@@ -8,12 +8,12 @@ Run one portable executable program across the maintained platform matrix while 
 
 ## Existing integration points
 
-- [Wasm lowering of verified ZX](../cmd/compiler_zx_wasm.zi) and [wasm bundle integration](../bootstrap/runtime/zir_zx_wasm_install.c).
+- [Wasm lowering of verified ZX](../cmd/compiler/wasm/zx_wasm.zi) and [wasm bundle integration](../bootstrap/runtime/zir_zx_wasm_install.c).
 - [Browser execution integration](../bootstrap/runtime/zir_zx_wasm_web.c).
 - [Target diagnostics](../tests/target_diagnostics.sh), [ARM/CPU feature tests](../tests/assembly_features.sh), and [wasm tests](../tests/zx_wasm.sh).
 - [Platform and runtime coverage documentation](../docs/IMPLEMENTATION_STATUS.md).
 
-Proposed modules: `cmd/compiler_target.zi`, `cmd/compiler_aarch64.zi`, `cmd/compiler_arm.zi`, `cmd/compiler_wasm.zi`, and platform-specific ABI modules under `cmd/`. Keep target tables explicit and dynamically sized where appropriate.
+Proposed modules: `cmd/compiler/machine/target.zi`, `cmd/compiler/targets/aarch64/aarch64.zi`, ARM encoders under `cmd/compiler/targets/armv7/`, Wasm lowering under `cmd/compiler/wasm/`, and ABI modules under `cmd/compiler/machine/`. Keep target tables explicit and dynamically sized where appropriate.
 
 ## Implementation work
 
@@ -33,7 +33,7 @@ Proposed modules: `cmd/compiler_target.zi`, `cmd/compiler_aarch64.zi`, `cmd/comp
 
 ## Target registry and preflight
 
-[`cmd/compiler_target.zi`](../cmd/compiler_target.zi) holds the registry: one
+[`cmd/compiler/machine/target.zi`](../cmd/compiler/machine/target.zi) holds the registry: one
 row for every CPU/OS pair `TargetDescribe` accepts, each with exactly one
 gap-policy state, its implemented CPU features and OS services, and the
 milestone that closes it. `TargetPreflight` checks a target description and
@@ -57,10 +57,10 @@ Implemented row passes. `ziran capabilities --json` prints the registry as
 No general registry row is Implemented yet. Linux x86-64 machine IR,
 allocation and encoding exist, `zx2native` writes static ELFs for
 `x86_64-linux`, `armv7-linux`, `armv7-android`, `aarch64-linux` and
-`aarch64-android` ([`compiler_machine_elf.zi`](../cmd/compiler_machine_elf.zi),
-[`compiler_aarch64_elf.zi`](../cmd/compiler_aarch64_elf.zi),
-[`compiler_armv7_elf.zi`](../cmd/compiler_armv7_elf.zi)) and a PE32+ `.exe` for
-`x86_64-windows` ([`compiler_machine_pe.zi`](../cmd/compiler_machine_pe.zi)), and
+`aarch64-android` ([`machine_elf.zi`](../cmd/compiler/objects/machine_elf.zi),
+[`aarch64_elf.zi`](../cmd/compiler/targets/aarch64/aarch64_elf.zi),
+[`armv7_elf.zi`](../cmd/compiler/targets/armv7/armv7_elf.zi)) and a PE32+ `.exe` for
+`x86_64-windows` ([`machine_pe.zi`](../cmd/compiler/objects/machine_pe.zi)), and
 `zi2zx run`/`ziran run` load and execute bundles natively in process by default
 on linux-x86_64, linux-aarch64 and linux-armv7
 ([`zir_host_native.c`](../bootstrap/runtime/zir_host_native.c),
@@ -73,15 +73,15 @@ selector implements the rows whose registry entry names an `executable`
 container. A Linux
 registration may also name an `ar(1)` archive of ELF64 x86-64 objects; the
 executable links the members its capabilities reach and stays static
-([`compiler_x86_archive.zi`](../cmd/compiler_x86_archive.zi)), and anything
+([`x86_archive.zi`](../cmd/compiler/targets/x86_64/x86_archive.zi)), and anything
 outside that subset is `assembly.gap.machine-archive` naming the capability,
 member and symbol. Both carry the
 same text, constants and data
-([`compiler_x86_image.zi`](../cmd/compiler_x86_image.zi)) and runtime
-([`compiler_x86_runtime.zi`](../cmd/compiler_x86_runtime.zi)), whose only
+([`x86_image.zi`](../cmd/compiler/targets/x86_64/x86_image.zi)) and runtime
+([`x86_runtime.zi`](../cmd/compiler/targets/x86_64/x86_runtime.zi)), whose only
 per-OS parts are its primitives: Linux system calls, or kernel32 calls through
 the image's IAT with Win64 shadow space, 16-byte alignment and volatile
-registers ([`compiler_x86_win64.zi`](../cmd/compiler_x86_win64.zi)). Code
+registers ([`x86_win64.zi`](../cmd/compiler/targets/x86_64/x86_win64.zi)). Code
 inside the program keeps the Ziran-internal convention on both. The PE imports
 only what its runtime calls, is DYNAMIC_BASE/HIGH_ENTROPY_VA with base
 relocations for the pointer runtime's addresses and NX_COMPAT, and commits an
@@ -89,7 +89,7 @@ relocations for the pointer runtime's addresses and NX_COMPAT, and commits an
 x64 unwind data (.pdata and .xdata), and a console gets each line once it ends
 where a redirected descriptor gets whole buffers. Both images also supply the
 ZX Runner's file and clock services themselves
-([`compiler_x86_host.zi`](../cmd/compiler_x86_host.zi)): a program that imports
+([`x86_host.zi`](../cmd/compiler/targets/x86_64/x86_host.zi)): a program that imports
 `FileStatusHost`, `FileReadHost`, `FileWriteHost`, `FileRemoveHost`,
 `FileRenameHost`, `DirectoryMakeHost`, `DirectoryListHost`,
 `MonotonicNanosecondsHost` or `WallMillisecondsHost` with the signatures

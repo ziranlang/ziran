@@ -1,0 +1,78 @@
+// Loaded by authored_semantic. Validate stored value shapes under
+// their availability guards. Size, alignment and generic layouts stay work.
+#scope_export
+CheckStoredShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    if site.guard == 0 { return true }
+    if !Types.Valid(*graph.types, type) { return Fail(graph, span, "source stored type is missing") }
+    if !VecResize(graph.storage_shapes, graph.types.nodes.count) { return Fail(graph, span, "cannot record source stored shapes") }
+    next := site
+    next.guard = Decisions.All(*graph.environment.boolean, site.guard,
+        Decisions.Not(*graph.environment.boolean, graph.storage_shapes[type]))
+    if next.guard == 0 { return Healthy(graph, span) }
+    head := StoredRecordHead(graph, type)
+    if head >= 0 {
+        for active: graph.active[:] {
+            if active.kind != .Storage || StoredRecordHead(graph, active.index) != head ||
+                Decisions.Disjoint(*graph.environment.boolean, active.guard, next.guard) { continue }
+            if !StoredSubterm(graph, active.index, type) {
+                return Fail(graph, span, "recursive generic source storage requires a finite value-layout proof")
+            }
+        }
+    }
+    if !Enter(graph, Work.{.Storage, -1, 0, 0, type, next.guard}, span) { return false }
+    defer Leave(graph)
+    if !StoredShapeCore(graph, result, next, type, span) { return false }
+    if !result.pending { graph.storage_shapes[type] = Decisions.Any(*graph.environment.boolean, graph.storage_shapes[type], next.guard) }
+    return Healthy(graph, span)
+}
+
+StoredShapeCore :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    if Abstract(graph, type) { return Oblige(graph, .Layout, site, type, span) }
+    if shape.kind == .Builtin {
+        if shape.identity == cast(s32)Types.Builtin.Void { return Fail(graph, span, "source stored values cannot have void type") }
+        return true
+    }
+    // A pointer breaks recursive value layout. BindType has already resolved
+    // its pointee identity; no pointee field occupies this value's storage.
+    if shape.kind == .Pointer || shape.kind == .Procedure { return true }
+    if shape.kind == .Slice || shape.kind == .Resizable {
+        return Oblige(graph, .Layout, site, type, span)
+    }
+    if shape.kind == .Array {
+        if !CheckStoredShape(graph, result, site, Types.Child(*graph.types, type, 0), span) { return false }
+        return result.pending || Oblige(graph, .Layout, site, type, span)
+    }
+    signature: s32; scoped: bool
+    if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+    if signature >= 0 { return Oblige(graph, .Layout, site, type, span) }
+    head := shape
+    if shape.kind == .Application { head = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
+    if head.kind != .Nominal { return Fail(graph, span, "source stored type has no value shape") }
+    declaration := Source(graph, head.instance).declarations[head.identity]
+    if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS || declaration.kind == .OPAQUE {
+        return Oblige(graph, .Layout, site, type, span)
+    }
+    if !CheckRecordFields(graph, result, site, type, span) { return false }
+    return result.pending || Oblige(graph, .Layout, site, type, span)
+}
+
+StoredRecordHead :: (graph: *Graph, type: s32) -> s32 {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Application { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+    return ifx shape.kind == .Nominal then type else -1
+}
+
+// Constructed type edges point to earlier identities. An explicitly nested
+// Box(Box(T)) descends through this finite graph; expanding Box(*T) does not.
+StoredSubterm :: (graph: *Graph, parent: s32, child: s32) -> bool {
+    if parent == child { return true }
+    if parent < child { return false }
+    shape := graph.types.nodes[parent]
+    for index: 0..shape.count - 1 {
+        if StoredSubterm(graph, Types.Child(*graph.types, parent, index), child) { return true }
+    }
+    return false
+}

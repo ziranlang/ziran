@@ -1,11 +1,11 @@
-using Aggregates :: #import "compiler_machine_aggregate"
-using Lir :: #import "compiler_lowered_ir"
-using Lower :: #import "compiler_machine_lower"
-using Machine :: #import "compiler_machine_ir"
-using Verify :: #import "compiler_machine_verify"
-using Allocated :: #import "compiler_machine_verify_allocated"
-using RegAlloc :: #import "compiler_regalloc"
-using Target :: #import "compiler_target"
+using Aggregates :: #import, file "../cmd/compiler/machine/machine_aggregate.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Lower :: #import, file "../cmd/compiler/machine/machine_lower.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Verify :: #import, file "../cmd/compiler/machine/machine_verify.zi";
+using Allocated :: #import, file "../cmd/compiler/machine/machine_verify_allocated.zi";
+using RegAlloc :: #import, file "../cmd/compiler/machine/regalloc.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 
 #scope_file
 

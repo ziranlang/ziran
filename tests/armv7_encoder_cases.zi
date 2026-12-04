@@ -1,9 +1,9 @@
-using Allocated :: #import "compiler_machine_verify_allocated"
-using Image :: #import "compiler_machine_image"
-using Machine :: #import "compiler_machine_ir"
-using Target :: #import "compiler_target"
+using Allocated :: #import, file "../cmd/compiler/machine/machine_verify_allocated.zi";
+using Image :: #import, file "../cmd/compiler/machine/machine_image.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 using Vectors :: #import "std/vec"
-using V7 :: #import "compiler_armv7"
+using V7 :: #import, file "../cmd/compiler/targets/armv7/armv7.zi";
 #import "machine_encoder_build"
 
 // Local tests for the direct ARMv7 machine-IR encoder. Registers are pairs

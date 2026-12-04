@@ -6,7 +6,7 @@ ZX input is never reoptimized. This module does not select target
 instructions, allocate registers, or claim a performance result.
 
 The implementation is
-[`cmd/compiler_opt.zi`](../cmd/compiler_opt.zi). It consumes a verified
+[`cmd/compiler/opt/opt.zi`](../cmd/compiler/opt/opt.zi). It consumes a verified
 `LirProgram`, builds an independent owned copy, runs enabled transformations in
 a fixed order, verifies the program after every enabled pass, and exposes the
 verified result for inspection or later execution.
@@ -49,7 +49,7 @@ rounds, then common subexpression elimination, growth-limited inlining, branch
 specialization, loop-invariant motion, induction strengthening, loop rotation,
 jump threading with block merging, and block layout as enabled, re-verifying
 the program after every enabled pass before exposing the final owned program
-([`compiler_opt.zi`](../cmd/compiler_opt.zi)).
+([`opt.zi`](../cmd/compiler/opt/opt.zi)).
 
 Each enabled numbered pass calls `LirVerify`, even when it reports no change.
 The folding pass re-encodes its appended constant table through the canonical
@@ -176,7 +176,7 @@ generated C, generated Go, and bundle execution on the engine:
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY build-queue -- \
-    make CHECK_FILTER=compiler_opt check
+    make CHECK_FILTER=opt check
 ```
 
 Performance compilation and measurement are separate work and run only on

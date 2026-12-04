@@ -1,9 +1,9 @@
 // zi2go - .zi -> native Go. Uses the shared Ziran frontend and the generated
 // Go backend; the C services behind the entry points are the linked modules.
 
-IR :: #import "compiler_ir"
-CLI :: #import "compiler_cli"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";

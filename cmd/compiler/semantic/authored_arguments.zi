@@ -1,0 +1,99 @@
+IR :: #import, file "../ir/ir.zi";
+Environment :: #import, file "authored_check.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Terms :: #import, file "authored_value.zi";
+Declaration :: #import, file "../frontend/declaration.zi";
+
+// The loader has already selected each import's explicit module-parameter
+// environment. Transfer those literal values into the source checker's own
+// typed terms. Never consult defines or substitute a declaration's default.
+#scope_file
+Literal :: (graph: *Semantic.Graph, type: string, text: string) -> s32 {
+    if type == "bool" { return Terms.Boolean(*graph.terms, cast(s32)(text == "true")) }
+    if type == "string" { return Terms.StringLiteral(*graph.terms, text) }
+    // An integral spelling is also a valid floating module argument. Decode
+    // it as a real literal so Coerce retains the declared floating precision.
+    if type == "float32" || type == "float64" { return Terms.RealLiteral(*graph.terms, text) }
+    negative := text.count > 0 && text[0] == #char "-"
+    value := Terms.IntegerLiteral(*graph.terms, ifx negative then text[1:] else text)
+    if value >= 0 && negative {
+        value = Terms.Unary(*graph.terms, graph.terms.nodes[value].type, .Negate, value)
+    }
+    return value
+}
+
+#scope_export
+Bind :: (graph: *Semantic.Graph, instance: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed || graph.environment == null { return false }
+    if !Semantic.Healthy(graph, empty) { return false }
+    environment := graph.environment
+    if instance < 0 || cast(s64)instance >= environment.modules.count {
+        return Semantic.Fail(graph, empty, "bound module argument instance is missing")
+    }
+    module := environment.modules[instance].module
+    source := module.authored_source
+    if module.parameter_count < 0 || module.parameter_count > 0 && module.parameters == null {
+        return Semantic.Fail(graph, module.span, "bound module argument storage is missing")
+    }
+    declarations: s32 = 0
+    for index: 0..source.declaration_count - 1 {
+        declaration := source.declarations[index]
+        if declaration.kind != .MODULE_PARAMETER { continue }
+        declarations += 1
+        for previous: 0..index - 1 {
+            other := source.declarations[previous]
+            if other.kind == .MODULE_PARAMETER && IR.CText(other.name) == IR.CText(declaration.name) {
+                return Semantic.Fail(graph, declaration.span, "source module parameter name is duplicated")
+            }
+        }
+        parameter_index: s32 = -1
+        for at: 0..module.parameter_count - 1 {
+            parameter := module.parameters[at]
+            if IR.CText(*parameter.name[0]) != IR.CText(declaration.name) { continue }
+            if parameter_index >= 0 {
+                return Semantic.Fail(graph, declaration.span, "bound module argument name is duplicated")
+            }
+            parameter_index = at
+        }
+        if parameter_index < 0 {
+            return Semantic.Fail(graph, declaration.span, "source module parameter has no loader-bound value")
+        }
+        parameter := module.parameters[parameter_index]
+        type := IR.CText(*parameter.type[0])
+        text := IR.CText(parameter.value)
+        if parameter.value == null || !Declaration.ParameterFits(type, text) {
+            return Semantic.Fail(graph, declaration.span, "loader-bound module argument is not a valid declared literal")
+        }
+        guard := Environment.Guard(environment, instance, declaration.guard)
+        if guard < 0 { return Semantic.Fail(graph, declaration.span, environment.detail) }
+        site := Semantic.Site.{instance = instance, function = 0, owner = 0,
+            statement = -1, depth = 0, declaration = declaration.parent, guard = guard}
+        types: Semantic.Result
+        defer Semantic.DisposeResult(*types)
+        if !Semantic.BindType(graph, *types, site, declaration.type_root) { return false }
+        if types.pending || types.values.count != 1 || types.values[0].category != .Type ||
+            types.values[0].guard != guard || types.values[0].target != Semantic.ScalarName(graph, type) {
+            return Semantic.Fail(graph, declaration.span, "source module parameter type differs from its bound environment")
+        }
+        term := Literal(graph, type, text)
+        if term < 0 { return Semantic.Fail(graph, declaration.span, graph.terms.detail) }
+        value := Semantic.Bound.{guard = guard, type = graph.terms.nodes[term].type,
+            term = term, category = .Value, target = -1, symbol = -1}
+        converted: Semantic.Bound
+        if !Semantic.Coerce(graph, *converted, site, value, types.values[0].target, declaration.span) ||
+            !Semantic.BindModuleArgument(graph, instance, index, converted.term) { return false }
+    }
+    if declarations != module.parameter_count {
+        return Semantic.Fail(graph, module.span, "bound module argument inventory differs from source declarations")
+    }
+    return Semantic.CloseModuleArguments(graph, instance)
+}
+
+BindAll :: (graph: *Semantic.Graph) -> bool {
+    if graph.failed || graph.environment == null { return false }
+    for instance: cast(s32)0..cast(s32)graph.environment.modules.count - 1 {
+        if !Bind(graph, instance) { return false }
+    }
+    return true
+}

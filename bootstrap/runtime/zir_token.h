@@ -2,7 +2,7 @@
 #define ZIRAN_ZIR_TOKEN_H
 
 #include "zir.h"
-#include "compiler_scan.h"
+#include "scan.h"
 
 typedef TokenKind ZirTokenKind;
 enum {

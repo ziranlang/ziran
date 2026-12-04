@@ -1,0 +1,126 @@
+// Loaded by authored_body. These are provisional expression/flow
+// reports for referenced source bodies; whole-body obligations remain intact.
+#scope_export
+BodyReferenceFact :: struct {
+    procedure: s32
+    guard: s32
+    external: bool
+    structure_complete: bool
+    incomplete_guard: s32
+    may_fallthrough_guard: s32
+    result_exits_checked: bool
+    capture_coverage: bool
+    first_fact: s64
+    end_fact: s64
+    first_call: s64
+    end_call: s64
+}
+BodyReferenceReport :: struct {
+    graph: *Graph
+    bodies: Vec(BodyReferenceFact)
+    attributes: Attributes.Report
+    foreign_contracts: ForeignContracts.Report
+    procedure_attributes: ProcedureAttributes.Report
+    raw_captures: RawCaptureReport
+    raw_reads: RawReadsReport
+    pending: bool
+    traversal_complete: bool
+}
+DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
+    VecFree(report.bodies); Attributes.Dispose(*report.attributes)
+    ForeignContracts.Dispose(*report.foreign_contracts)
+    ProcedureAttributes.Dispose(*report.procedure_attributes)
+    DisposeRawCaptureReport(*report.raw_captures); DisposeRawReadsReport(*report.raw_reads)
+    report.graph = null; report.pending = false; report.traversal_complete = false
+}
+CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || report.graph != null || report.bodies.count != 0 || report.attributes.checked.count != 0 ||
+        report.attributes.pending || report.foreign_contracts.checked.count != 0 ||
+        report.foreign_contracts.pending || report.procedure_attributes.checked.count != 0 ||
+        report.procedure_attributes.pending || report.raw_captures.uses.count != 0 ||
+        report.raw_captures.witnesses.count != 0 || report.raw_reads.uses.count != 0 ||
+        report.raw_reads.witnesses.count != 0 || report.pending || report.traversal_complete {
+        return Fail(graph, empty, "invalid referenced source-body flow request")
+    }
+    if !Healthy(graph, empty) { return false }
+    report.graph = graph
+    if !Environment.ConditionsComplete(graph.environment) { report.pending = true; return true }
+    visited: Vec(s32)
+    defer VecFree(visited)
+    while true {
+        if !VecResize(visited, graph.procedures.count) { return Fail(graph, empty, "cannot record referenced source-body guards") }
+        selected: s32 = -1
+        guard: s32 = 0
+        // Copy the work item before visiting it: checking another body can
+        // grow both procedure identities and the obligation table.
+        for obligation: graph.obligations[:] {
+            if obligation.kind != .Body { continue }
+            if obligation.index < 0 || cast(s64)obligation.index >= graph.procedures.count {
+                return Fail(graph, obligation.span, "referenced source body has no procedure identity")
+            }
+            active := Decisions.All(*graph.environment.boolean, obligation.site.guard,
+                Decisions.Not(*graph.environment.boolean, visited[obligation.index]))
+            if active != 0 { selected = obligation.index; guard = active; break }
+        }
+        if selected < 0 {
+            // Source qualifier validation may bind nested callback types;
+            // foreign and ordinary marker checks must see those heads too.
+            before := graph.obligations.count
+            if !ProcedureAttributes.CheckPending(graph, *report.procedure_attributes) { return false }
+            if !ForeignContracts.CheckPending(graph, *report.foreign_contracts) { return false }
+            if !Attributes.CheckPending(graph, *report.attributes) { return false }
+            if graph.obligations.count != before { continue }
+            if !CheckRawProcedureCaptures(graph, report, *report.raw_captures) { return false }
+            if !CheckRawProcedureReads(graph, report, *report.raw_reads) { return false }
+            report.traversal_complete = true
+            return Healthy(graph, empty)
+        }
+        identity := graph.procedures[selected]
+        if identity.instance < 0 || cast(s64)identity.instance >= graph.environment.modules.count ||
+            identity.function <= 0 || identity.function > Source(graph, identity.instance).function_count {
+            return Fail(graph, empty, "referenced source-body declaration is missing")
+        }
+        node := Source(graph, identity.instance).functions[identity.function - 1]
+        declared := Environment.Guard(graph.environment, identity.instance, node.guard)
+        if declared < 0 { return Healthy(graph, node.syntax.span) && Fail(graph, node.syntax.span, "referenced source-body guard is unavailable") }
+        if !Decisions.Implies(*graph.environment.boolean, guard, declared) {
+            return Fail(graph, node.syntax.span, "referenced source body is unavailable under part of its use guard")
+        }
+        fact := BodyReferenceFact.{procedure = selected, guard = guard, external = node.syntax.is_extern != 0}
+        if !fact.external {
+            flow: BodyFlowReport
+            defer DisposeBodyFlowReport(*flow)
+            fact.first_fact = graph.facts.count
+            fact.first_call = graph.calls.count
+            if !CollectBodyControlFlow(graph, *flow, identity.instance, identity.function, guard) { return false }
+            if flow.pending { report.pending = true; return true }
+            fact.structure_complete = flow.structure_complete
+            fact.incomplete_guard = flow.incomplete_guard
+            fact.may_fallthrough_guard = flow.may_fallthrough_guard
+            if flow.structure_complete && flow.incomplete_guard == 0 {
+                if !CheckBodyResultExits(graph, *flow) { return false }
+                if flow.pending { report.pending = true; return true }
+                fact.result_exits_checked = true
+                fact.capture_coverage = flow.gaps.count == 0
+                fact.end_fact = graph.facts.count
+                fact.end_call = graph.calls.count
+            }
+            if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced source-body flow") }
+            if !flow.structure_complete || flow.gaps.count != 0 { return true }
+        } else {
+            signatures: Result; defaults: Result
+            defer DisposeResult(*signatures); defer DisposeResult(*defaults)
+            if !BindSignature(graph, *signatures, identity.instance, identity.function, guard) { return false }
+            if signatures.pending { report.pending = true; return true }
+            site := Site.{instance = identity.instance, function = identity.function, owner = identity.function,
+                statement = -1, depth = -1, guard = guard}
+            if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
+            if defaults.pending { report.pending = true; return true }
+            // A raw foreign body is not source. Its signature/attribute and
+            // boundary obligations stay pending for the contract checker.
+            if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced foreign declaration") }
+        }
+        visited[selected] = Decisions.Any(*graph.environment.boolean, visited[selected], guard)
+    }
+}

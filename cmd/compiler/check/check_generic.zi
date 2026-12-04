@@ -1,0 +1,1636 @@
+IR :: #import, file "../ir/ir.zi";
+Services :: #import, file "../host/services.zi";
+Text :: #import, file "../support/source_text.zi";
+Types :: #import, file "../frontend/type.zi";
+State :: #import, file "check_types.zi";
+Parse :: #import, file "../frontend/parse_types.zi";
+using Vectors :: #import "std/vec"
+
+// Resolve the retained declaration identity, not the readable portion of a
+// generated name, which can be truncated or shared by overloads.
+TemplateDeclaration :: (module: *IR.ZirModule, instance: *IR.ZirFunction, owner: **IR.ZirModule) -> *IR.ZirFunction {
+    owner.* = null
+    if module == null || instance == null || instance.is_specialization == 0 ||
+        instance.template_module[0] == 0 || instance.template_name[0] == 0 || instance.template_original_module[0] == 0 { return null }
+    pending: Vec(*IR.ZirModule)
+    failed := !VecPush(pending, module)
+    at: s64 = 0
+    found: *IR.ZirModule = null
+    while !failed && at < pending.count {
+        current := pending[at]
+        at += 1
+        if View(*current.name[0]) == View(*instance.template_module[0]) {
+            if found != null && found != current { failed = true; break }
+            found = current
+        }
+        for index: 0..current.import_count - 1 {
+            next := current.imports[index].resolved_module
+            if next == null { continue }
+            seen := false
+            for known: pending[:] { if known == next { seen = true; break } }
+            if !seen && !VecPush(pending, next) { failed = true; break }
+        }
+    }
+    VecFree(pending)
+    if failed || found == null { return null }
+    for index: 0..found.function_count - 1 {
+        declaration := *found.functions[index]
+        identity := ifx declaration.template_original_name[0] != 0 then View(*declaration.template_original_name[0]) else View(*declaration.name[0])
+        if declaration.is_template == 0 || identity != View(*instance.template_name[0]) { continue }
+        expected: [IR.ZIR_NAME_MAX]u8
+        hash := SpecializationHash(found, module, declaration, *instance.specialization_type[0], *instance.template_original_module[0])
+        if !SpecializationName(declaration, *instance.specialization_type[0], hash, *expected[0], size_of(type_of(expected)), *instance.template_original_module[0]) ||
+            IR.BufferText(expected[:]) != View(*instance.name[0]) { continue }
+        owner.* = found
+        return declaration
+    }
+    return null
+}
+
+Kind :: enum s32 { Variable; Binder; Named; Pointer; Slice; Array; Application; Procedure; IntegerLiteral; RealLiteral; Null; Zero; Alternatives }
+
+SymbolicType :: struct {
+    kind: Kind
+    parent: s32
+    parameter: s32
+    owner: *IR.ZirModule
+    symbol: string
+    capacity: s64
+    first: s64
+    count: s64
+}
+
+SymbolicBinding :: struct {
+    name: string
+    type: s32
+    statement: s32
+    parameter: s32
+    depth: s32
+}
+
+RequirementKind :: enum s32 { Callable; Field; Index; Numeric; Integral; OneOf }
+
+Requirement :: struct {
+    kind: RequirementKind
+    receiver: s32
+    type: s32
+    name: string
+    expression: s32
+    owner: *IR.ZirModule
+    declaration: s32
+    resolved: bool
+}
+
+ResolutionKind :: enum s32 { Value; Function; Foreign; Global; Enum; Intrinsic; Requirement; Overload }
+
+Resolution :: struct {
+    kind: ResolutionKind
+    argument: s32
+    type: s32
+    binding: s32
+    owner: *IR.ZirModule
+    declaration: s32
+    requirement: s32
+    first_call_binder: s64
+    call_binder_count: s64
+}
+
+Graph :: struct {
+    module: *IR.ZirModule
+    function: *IR.ZirFunction
+    types: Vec(SymbolicType)
+    edges: Vec(s32)
+    bindings: Vec(SymbolicBinding)
+    active: Vec(s32)
+    scopes: Vec(s64)
+    binders: Vec(Substitution)
+    requirements: Vec(Requirement)
+    expressions: Vec(Resolution)
+    parameters: Vec(s32)
+    // The TypeScript projection uses call substitutions after the canonical
+    // symbolic graph has been checked. They are derived and never serialized.
+    call_binders: Vec(s32)
+    project_overloads: bool
+    result: s32
+    depth: s32
+    expression_depth: s32
+    changed: bool
+    failed: bool
+    complete: bool
+    unsupported: bool
+    error_expression: s32
+    detail: string
+}
+
+Fail :: (graph: *Graph, detail: string, expression: s32 = -1) -> bool {
+    if !graph.failed { graph.detail = detail; graph.error_expression = expression }
+    graph.failed = true
+    graph.complete = false
+    return false
+}
+
+Unsupported :: (graph: *Graph, detail: string, expression: s32 = -1) -> s32 {
+    graph.unsupported = true
+    unused Fail(graph, detail, expression)
+    return -1
+}
+
+Dispose :: (graph: *Graph) {
+    VecFree(graph.types)
+    VecFree(graph.edges)
+    VecFree(graph.bindings)
+    VecFree(graph.active)
+    VecFree(graph.scopes)
+    VecFree(graph.binders)
+    VecFree(graph.requirements)
+    VecFree(graph.expressions)
+    VecFree(graph.parameters)
+    VecFree(graph.call_binders)
+}
+
+Add :: (graph: *Graph, kind: Kind, owner: *IR.ZirModule = null,
+    symbol: string = "", parameter: s32 = -1, capacity: s64 = 0) -> s32 {
+    empty: []s32
+    return AddChildren(graph, kind, empty, owner, symbol, parameter, capacity)
+}
+
+AddChildren :: (graph: *Graph, kind: Kind, children: []s32, owner: *IR.ZirModule = null,
+    symbol: string = "", parameter: s32 = -1, capacity: s64 = 0) -> s32 {
+    index := cast(s32)graph.types.count
+    node := SymbolicType.{kind = kind, parent = -1, parameter = parameter, owner = owner,
+        symbol = Stable(symbol), capacity = capacity, first = graph.edges.count, count = children.count}
+    for child: children {
+        if child < 0 { return Unsupported(graph, "unresolved symbolic type child") }
+        if !VecPush(graph.edges, child) { return Unsupported(graph, "out of memory recording symbolic type arguments") }
+    }
+    if !VecPush(graph.types, node) { return Unsupported(graph, "out of memory recording symbolic types") }
+    return index
+}
+
+Root :: (graph: *Graph, type: s32) -> s32 {
+    if type < 0 || cast(s64)type >= graph.types.count { return -1 }
+    at := type
+    remaining := graph.types.count
+    while graph.types[at].parent >= 0 && remaining > 0 {
+        at = graph.types[at].parent
+        if cast(s64)at >= graph.types.count { return -1 }
+        remaining -= 1
+    }
+    if remaining == 0 { return -1 }
+    return at
+}
+
+Child :: (graph: *Graph, type: s32, position: s64) -> s32 {
+    at := Root(graph, type)
+    if at < 0 || position < 0 || position >= graph.types[at].count { return -1 }
+    return Root(graph, graph.edges[graph.types[at].first + position])
+}
+
+Occurs :: (graph: *Graph, variable: s32, type: s32, remaining: s64) -> bool {
+    at := Root(graph, type)
+    if at < 0 || at == variable || remaining <= 0 { return true }
+    node := graph.types[at]
+    for index: 0..node.count - 1 {
+        if Occurs(graph, variable, graph.edges[node.first + index], remaining - 1) { return true }
+    }
+    return false
+}
+
+Integral :: (graph: *Graph, type: s32) -> bool {
+    at := Root(graph, type)
+    if at < 0 { return false }
+    node := graph.types[at]
+    if node.kind != .Named || node.owner != null { return false }
+    return node.symbol == "s8" || node.symbol == "u8" || node.symbol == "s16" || node.symbol == "u16" ||
+        node.symbol == "s32" || node.symbol == "u32" || node.symbol == "s64" || node.symbol == "u64" ||
+        node.symbol == "s128" || node.symbol == "u128" || node.symbol == "isize" || node.symbol == "usize"
+}
+
+Unify :: (graph: *Graph, left: s32, right: s32, expression: s32 = -1) -> bool {
+    a := Root(graph, left)
+    b := Root(graph, right)
+    if a < 0 || b < 0 { return Fail(graph, "unresolved symbolic type", expression) }
+    if a == b { return true }
+    x := graph.types[a]
+    y := graph.types[b]
+    if x.kind == .Variable {
+        if Occurs(graph, a, b, graph.types.count) { return Fail(graph, "recursive symbolic type requirement", expression) }
+        graph.types[a].parent = b
+        graph.changed = true
+        return true
+    }
+    if y.kind == .Variable { return Unify(graph, b, a, expression) }
+    if x.kind == .Zero || y.kind == .Zero { return true }
+    if x.kind == .Null && (y.kind == .Pointer || y.kind == .Binder) ||
+        y.kind == .Null && (x.kind == .Pointer || x.kind == .Binder) { return true }
+    if x.kind == .RealLiteral && y.kind == .Named && y.owner == null && (y.symbol == "float32" || y.symbol == "float64") { graph.types[a].parent = b; graph.changed = true; return true }
+    if y.kind == .RealLiteral && x.kind == .Named && x.owner == null && (x.symbol == "float32" || x.symbol == "float64") { return Unify(graph, b, a, expression) }
+    if x.kind == .IntegerLiteral && Integral(graph, b) { graph.types[a].parent = b; graph.changed = true; return true }
+    if y.kind == .IntegerLiteral && Integral(graph, a) { return Unify(graph, b, a, expression) }
+    nominal := x.kind != .Procedure
+    if x.kind != y.kind || nominal && (x.owner != y.owner || x.symbol != y.symbol ||
+        x.parameter != y.parameter) || x.capacity != y.capacity || x.count != y.count {
+        return Fail(graph, "conflicting symbolic type requirements", expression)
+    }
+    for index: 0..x.count - 1 {
+        if !Unify(graph, graph.edges[x.first + index], graph.edges[y.first + index], expression) { return false }
+    }
+    graph.types[b].parent = a
+    graph.changed = true
+    return true
+}
+
+FindBinding :: (graph: *Graph, name: string) -> s32 {
+    index := graph.active.count
+    while index > 0 {
+        index -= 1
+        identity := graph.active[index]
+        binding := graph.bindings[identity]
+        if binding.name == name { return identity }
+    }
+    return -1
+}
+
+AddBinding :: (graph: *Graph, name: string, type: s32, statement: s32, parameter: s32 = -1) -> s32 {
+    binding := SymbolicBinding.{name = Stable(name), type = type, statement = statement, parameter = parameter, depth = graph.depth}
+    if !VecPush(graph.bindings, binding) { return Unsupported(graph, "out of memory recording symbolic binding") }
+    identity := cast(s32)(graph.bindings.count - 1)
+    if !VecPush(graph.active, identity) { return Unsupported(graph, "out of memory recording active symbolic binding") }
+    return identity
+}
+
+AddRequirement :: (graph: *Graph, kind: RequirementKind, receiver: s32, name: string, type: s32, expression: s32) -> s32 {
+    receiver = Root(graph, receiver)
+    for index: 0..graph.requirements.count - 1 {
+        existing := graph.requirements[index]
+        if existing.kind == kind && Root(graph, existing.receiver) == receiver && existing.name == name {
+            if !Unify(graph, existing.type, type, expression) { return -1 }
+            return cast(s32)index
+        }
+    }
+    value := Requirement.{kind = kind, receiver = receiver, type = type, name = Stable(name),
+        expression = expression, declaration = -1}
+    if !VecPush(graph.requirements, value) { return Unsupported(graph, "out of memory recording symbolic requirement") }
+    return cast(s32)(graph.requirements.count - 1)
+}
+
+RecordExpression :: (graph: *Graph, expression: s32, type: s32, binding: s32 = -1,
+    owner: *IR.ZirModule = null, declaration: s32 = -1, requirement: s32 = -1, kind: ResolutionKind = .Value) -> s32 {
+    if expression < 0 || cast(s64)expression >= graph.expressions.count { return Unsupported(graph, "invalid symbolic expression identity") }
+    graph.expressions[expression] = .{kind = kind, argument = -1, type = type, binding = binding, owner = owner,
+        declaration = declaration, requirement = requirement}
+    return type
+}
+
+Pointee :: (graph: *Graph, type: s32) -> s32 {
+    at := Root(graph, type)
+    if at < 0 { return -1 }
+    return ifx graph.types[at].kind == .Pointer then Child(graph, at, 0) else at
+}
+
+Substitution :: struct { name: string; type: s32 }
+TextParts :: struct { data: *u8; count: s64 }
+
+View :: (source: *u8) -> string { return IR.CText(source) }
+
+Stable :: (source: string) -> string { return View(Services.Keep(source)) }
+Trim :: (source: string) -> string {
+    range := Text.TrimRange(source)
+    return source[range.begin:range.end]
+}
+
+ParameterAt :: (list: *State.ZirParameters, index: s32) -> *State.ZirParameter {
+    if list == null || index < 0 || index >= list.count { return null }
+    return cast(*State.ZirParameter)(cast(usize)*list.items.items[0] + cast(usize)index * size_of(State.ZirParameter))
+}
+
+OpenScope :: (graph: *Graph) -> bool {
+    if !VecPush(graph.scopes, graph.active.count) { return Fail(graph, "out of memory recording symbolic scope") }
+    graph.depth += 1
+    return true
+}
+
+CloseScope :: (graph: *Graph) -> bool {
+    if graph.scopes.count == 0 { return Fail(graph, "unbalanced symbolic lexical scope") }
+    if !VecResize(graph.active, graph.scopes[graph.scopes.count - 1]) ||
+        !VecResize(graph.scopes, graph.scopes.count - 1) { return Fail(graph, "cannot close symbolic lexical scope") }
+    graph.depth -= 1
+    return true
+}
+
+UnaryType :: (graph: *Graph, kind: Kind, element: s32, capacity: s64 = 0) -> s32 {
+    arguments: [1]s32
+    arguments[0] = element
+    return AddChildren(graph, kind, arguments[:], capacity = capacity)
+}
+
+Substitute :: (substitutions: []Substitution, name: string) -> s32 {
+    for value: substitutions { if value.name == name { return value.type } }
+    return -1
+}
+
+ApplicationOpen :: (source: string) -> s64 {
+    for index: 0..source.count - 1 { if source[index] == #char "(" { return index } }
+    return -1
+}
+
+ParseArguments :: (graph: *Graph, module: *IR.ZirModule, source: string,
+    substitutions: []Substitution, arguments: *Vec(s32), depth: s32) -> bool {
+    at: s64 = 0
+    while at < source.count {
+        part := Text.NextSourcePart(source, at)
+        if part.next >= 0 && part.next <= at || part.end <= part.begin { return Fail(graph, "invalid symbolic type argument list") }
+        type := ParseType(graph, module, source[part.begin:part.end], substitutions, depth + 1)
+        if type < 0 || !VecPush(arguments.*, type) { return false }
+        at = ifx part.next < 0 then source.count else part.next
+    }
+    return true
+}
+
+ParameterType :: (parameter: *State.ZirParameter) -> string {
+    return View(ifx parameter.value_type == null then parameter.text else parameter.value_type)
+}
+
+ProcedureType :: (graph: *Graph, module: *IR.ZirModule, arguments: *u8,
+    result: string, substitutions: []Substitution, depth: s32) -> s32 {
+    parameters := ParametersOf(arguments)
+    if parameters == null { return Unsupported(graph, "invalid symbolic procedure parameter declaration") }
+    children: Vec(s32)
+    defer VecFree(children)
+    for index: 0..parameters.count - 1 {
+        parameter := ParameterAt(parameters, index)
+        type := ParseType(graph, module, ParameterType(parameter), substitutions, depth + 1)
+        if type < 0 || !VecPush(children, type) { return -1 }
+    }
+    returns := ParseType(graph, module, result, substitutions, depth + 1)
+    if returns < 0 || !VecPush(children, returns) { return -1 }
+    return AddChildren(graph, .Procedure, children[:])
+}
+
+TypeIdentity :: (owner: *IR.ZirModule, record: *IR.ZirType) -> s32 {
+    if owner == null || record == null { return -1 }
+    for index: 0..owner.type_count - 1 { if *owner.types[index] == record { return cast(s32)index } }
+    return -1
+}
+
+ParseType :: (graph: *Graph, module: *IR.ZirModule, source: string,
+    substitutions: []Substitution, depth: s32 = 0) -> s32 {
+    if depth > 128 { return Unsupported(graph, "symbolic type declaration exceeds nesting budget") }
+    source = Trim(source)
+    if source.count == 0 { source = "void" }
+    if source[0] == #char "$" { source = source[1:] }
+    if source.count == 0 { return Unsupported(graph, "symbolic binder has no identity") }
+    parameter := Substitute(substitutions, source)
+    if parameter >= 0 { return parameter }
+    if source[0] == #char "*" {
+        element := ParseType(graph, module, source[1:], substitutions, depth + 1)
+        if element < 0 { return -1 }
+        return UnaryType(graph, .Pointer, element)
+    }
+    slice := Types.SliceElement(source)
+    if slice.valid {
+        element := ParseType(graph, module, slice.element, substitutions, depth + 1)
+        if element < 0 { return -1 }
+        return UnaryType(graph, .Slice, element)
+    }
+    array := Types.ArrayElement(source)
+    if array.valid {
+        capacity: s32
+        if ArrayCapacity(module, Services.Keep(source), *capacity) != 1 {
+            return Unsupported(graph, "symbolic array capacity is not resolved")
+        }
+        element := ParseType(graph, module, array.element, substitutions, depth + 1)
+        if element < 0 { return -1 }
+        return UnaryType(graph, .Array, element, cast(s64)capacity)
+    }
+    if Types.BuiltinName(source) {
+        if source == "int" { source = "s64" }
+        if source == "float" { source = "float64" }
+        return Add(graph, .Named, symbol = source)
+    }
+    open := ApplicationOpen(source)
+    name := source
+    if open >= 0 {
+        if source[source.count - 1] != #char ")" { return Unsupported(graph, "invalid symbolic type application") }
+        name = Trim(source[0:open])
+    }
+    owner: *IR.ZirModule = null
+    record := Services.FindType(module, name, *owner)
+    if record == null || owner == null { return Unsupported(graph, "symbolic type declaration is not resolved") }
+    if open < 0 && (record.is_synthetic_application != 0 || record.is_type_instance != 0) {
+        template := View(*record.template_name[0])
+        if template.count == 0 { return Unsupported(graph, "symbolic type instance has no generic declaration") }
+        lookup := EnterLookup(owner, record.span)
+        defer LeaveLookup(*lookup)
+        origin: *IR.ZirModule = null
+        generic := Services.FindType(owner, template, *origin)
+        if generic == null || origin == null || generic.is_record_template == 0 {
+            return Unsupported(graph, "symbolic type instance has no checked generic declaration")
+        }
+        arguments: Vec(s32)
+        defer VecFree(arguments)
+        if !ParseArguments(graph, owner, View(*record.template_args[0]), substitutions, *arguments, depth) { return -1 }
+        declared := ParametersOf(Services.KeepParameters(View(*generic.template_params[0])))
+        if declared == null || arguments.count != cast(s64)declared.count {
+            return Unsupported(graph, "symbolic type instance argument count mismatch")
+        }
+        return AddChildren(graph, .Application, arguments[:], origin, View(*generic.name[0]), TypeIdentity(origin, generic))
+    }
+    if open < 0 && record.is_procedure_type != 0 {
+        lookup := EnterLookup(owner, record.span)
+        defer LeaveLookup(*lookup)
+        type := ProcedureType(graph, owner, *record.body[0], View(*record.procedure_return_type[0]), substitutions, depth + 1)
+        if type >= 0 {
+            graph.types[type].owner = owner
+            graph.types[type].symbol = Stable(View(*record.name[0]))
+            graph.types[type].parameter = TypeIdentity(owner, record)
+            graph.types[type].capacity = cast(s64)record.is_c_call
+        }
+        return type
+    }
+    if open >= 0 {
+        if record.is_record_template == 0 { return Unsupported(graph, "symbolic type application is not a generic declaration") }
+        arguments: Vec(s32)
+        defer VecFree(arguments)
+        if !ParseArguments(graph, module, source[open + 1:source.count - 1], substitutions, *arguments, depth) { return -1 }
+        declared := ParametersOf(Services.KeepParameters(View(*record.template_params[0])))
+        if declared == null || arguments.count != cast(s64)declared.count {
+            return Unsupported(graph, "symbolic generic record argument count mismatch")
+        }
+        return AddChildren(graph, .Application, arguments[:], owner, View(*record.name[0]), TypeIdentity(owner, record))
+    }
+    if record.is_record_template != 0 { return Unsupported(graph, "symbolic generic record requires explicit arguments") }
+    return Add(graph, .Named, owner = owner, symbol = View(*record.name[0]), parameter = TypeIdentity(owner, record))
+}
+
+RecordSubstitutions :: (graph: *Graph, receiver: s32, record: *IR.ZirType,
+    substitutions: *Vec(Substitution)) -> bool {
+    at := Root(graph, receiver)
+    if at < 0 { return false }
+    type := graph.types[at]
+    if type.kind != .Application { return type.kind == .Named }
+    declared := ParametersOf(Services.KeepParameters(View(*record.template_params[0])))
+    if declared == null || cast(s64)declared.count != type.count { return Fail(graph, "symbolic record declaration arity mismatch") }
+    for index: 0..declared.count - 1 {
+        parameter := ParameterAt(declared, index)
+        name := Trim(ifx parameter.name == null then View(parameter.text) else View(parameter.binding_name))
+        if parameter.name != null && ParameterType(parameter) != "Type" {
+            unused Unsupported(graph, "symbolic record value parameters are unavailable")
+            return false
+        }
+        if name.count > 0 && name[0] == #char "$" { name = name[1:] }
+        if name.count == 0 { return Fail(graph, "symbolic record binder has no identity") }
+        value := Substitution.{name = Stable(name), type = Child(graph, at, cast(s64)index)}
+        if !VecPush(substitutions.*, value) { return Fail(graph, "out of memory resolving symbolic record binders") }
+    }
+    return true
+}
+
+ResolveField :: (graph: *Graph, requirement: s32) -> bool {
+    if requirement < 0 || cast(s64)requirement >= graph.requirements.count { return Fail(graph, "invalid symbolic field requirement identity") }
+    value := graph.requirements[requirement]
+    receiver := Pointee(graph, value.receiver)
+    if receiver < 0 { return false }
+    type := graph.types[receiver]
+    if type.kind == .Binder || type.kind == .Variable { return true }
+    if type.kind == .Slice || type.kind == .Array || type.owner == null && type.symbol == "string" {
+        if value.name != "count" { return Fail(graph, "symbolic collection has no declared member", value.expression) }
+        if !Unify(graph, value.type, Add(graph, .Named, symbol = "s64"), value.expression) { return false }
+        graph.requirements[requirement].resolved = true
+        return true
+    }
+    if type.owner == null || type.parameter < 0 || type.parameter >= type.owner.type_count {
+        return Fail(graph, "symbolic field receiver has no record declaration", value.expression)
+    }
+    record := *type.owner.types[type.parameter]
+    substitutions: Vec(Substitution)
+    defer VecFree(substitutions)
+    if !RecordSubstitutions(graph, receiver, record, *substitutions) { return false }
+    offset: usize = 0
+    field: IR.ZirTypeField
+    ordinal: s32 = 0
+    while Services.NextField(record, *offset, *field) == 1 {
+        if View(*field.name[0]) == value.name {
+            lookup := EnterLookup(type.owner, record.span)
+            defer LeaveLookup(*lookup)
+            resolved := ParseType(graph, type.owner, View(*field.type[0]), substitutions[:])
+            if resolved < 0 || !Unify(graph, value.type, resolved, value.expression) { return false }
+            graph.requirements[requirement].owner = type.owner
+            graph.requirements[requirement].declaration = ordinal
+            graph.requirements[requirement].resolved = true
+            return true
+        }
+        ordinal += 1
+    }
+    return Fail(graph, "symbolic record has no declared member", value.expression)
+}
+
+#scope_file
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
+ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
+strlen :: (text: *u8) -> usize #foreign libc "strlen";
+ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
+ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8,
+    owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
+EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
+
+#scope_export
+PointerStorageViewsValid :: (fn: *IR.ZirFunction) -> bool {
+    if fn.pointer_storage_views == null { return true }
+    views := View(fn.pointer_storage_views)
+    if views.count == 0 { return true }
+    parameters := ParametersOf(fn.args_text)
+    if parameters == null || views.count != cast(s64)parameters.count + 1 { return false }
+    marked := false
+    for view, index: views {
+        if view == #char "-" { continue }
+        if view != #char "p" { return false }
+        type := Trim(ifx index == 0 then View(*fn.return_type[0]) else View(parameters.items.items[index - 1].value_type))
+        if type.count < 2 || type[0] != #char "*" { return false }
+        marked = true
+    }
+    return marked
+}
+
+FunctionIdentity :: (owner: *IR.ZirModule, function: *IR.ZirFunction) -> s32 {
+    if owner == null || function == null { return -1 }
+    for index: 0..owner.function_count - 1 { if *owner.functions[index] == function { return cast(s32)index } }
+    return -1
+}
+
+FreshBinders :: (graph: *Graph, names: string, fresh: bool, substitutions: *Vec(Substitution)) -> bool {
+    at: s64 = 0
+    while at < names.count {
+        part := Text.NextSourcePart(names, at)
+        if part.end <= part.begin || part.next >= 0 && part.next <= at { return Fail(graph, "invalid symbolic binder declaration") }
+        name := Trim(names[part.begin:part.end])
+        if name.count > 0 && name[0] == #char "$" { name = name[1:] }
+        if name.count == 0 { return Fail(graph, "symbolic binder has no identity") }
+        for index: 0..substitutions.count - 1 {
+            if substitutions.*[index].name == name { return Fail(graph, "duplicate symbolic binder declaration") }
+        }
+        type := Add(graph, ifx fresh then .Variable else .Binder, symbol = ifx fresh then "" else name,
+            parameter = ifx fresh then -1 else cast(s32)substitutions.count)
+        if type < 0 || !VecPush(substitutions.*, Substitution.{Stable(name), type}) { return false }
+        at = ifx part.next < 0 then names.count else part.next
+    }
+    return true
+}
+
+Initialize :: (graph: *Graph, module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
+    graph.module = module
+    graph.function = function
+    graph.result = -1
+    graph.complete = false
+    graph.error_expression = -1
+    if module == null || function == null || function.is_template == 0 { return Fail(graph, "symbolic checker requires a generic declaration") }
+    if !FreshBinders(graph, View(*function.template_param[0]), false, *graph.binders) { return false }
+    parameters := ParametersOf(function.args_text)
+    if parameters == null { return Fail(graph, "invalid symbolic parameter declaration") }
+    for index: 0..parameters.count - 1 {
+        parameter := ParameterAt(parameters, index)
+        type := ParseType(graph, module, ParameterType(parameter), graph.binders[:])
+        if type < 0 || !VecPush(graph.parameters, type) { return false }
+        if AddBinding(graph, View(parameter.binding_name), type, -1, cast(s32)index) < 0 { return false }
+    }
+    graph.result = ParseType(graph, module, View(*function.return_type[0]), graph.binders[:])
+    if graph.result < 0 { return false }
+    for index: 0..function.expr_count - 1 {
+        if !VecPush(graph.expressions, Resolution.{argument = -1, type = -1, binding = -1, declaration = -1, requirement = -1}) {
+            return Fail(graph, "out of memory recording symbolic expressions")
+        }
+    }
+    return true
+}
+
+Field :: (graph: *Graph, receiver: s32, name: string, expression: s32, expected: s32 = -1) -> s32 {
+    type := expected
+    if type < 0 { type = Add(graph, .Variable) }
+    requirement := AddRequirement(graph, .Field, Pointee(graph, receiver), name, type, expression)
+    if requirement < 0 || !ResolveField(graph, requirement) { return -1 }
+    return RecordExpression(graph, expression, type, requirement = requirement, kind = .Requirement)
+}
+
+Index :: (graph: *Graph, receiver: s32, expression: s32) -> s32 {
+    at := Root(graph, receiver)
+    if at < 0 { return -1 }
+    node := graph.types[at]
+    if node.kind == .Slice || node.kind == .Array || node.kind == .Pointer { return Child(graph, at, 0) }
+    if node.kind == .Named && node.owner == null && node.symbol == "string" { return Add(graph, .Named, symbol = "u8") }
+    if node.kind == .Application && node.owner != null && View(*node.owner.standard_name[0]) == "vec" &&
+        node.symbol == "Vec" && node.count == 1 { return Child(graph, at, 0) }
+    if node.kind == .Binder || node.kind == .Variable {
+        type := Add(graph, .Variable)
+        if AddRequirement(graph, .Index, at, "", type, expression) < 0 { return -1 }
+        return type
+    }
+    return Unsupported(graph, "symbolic indexed receiver has no checked element type", expression)
+}
+
+Callable :: (graph: *Graph, receiver: s32, arguments: []s32, expression: s32, expected: s32 = -1) -> s32 {
+    at := Root(graph, receiver)
+    if at < 0 { return -1 }
+    node := graph.types[at]
+    if node.kind == .Procedure {
+        if node.count != arguments.count + 1 { return Unsupported(graph, "symbolic callable argument count mismatch", expression) }
+        for index: 0..arguments.count - 1 {
+            if !Unify(graph, Child(graph, at, index), arguments[index], expression) { return -1 }
+        }
+        returns := Child(graph, at, arguments.count)
+        if expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
+        return returns
+    }
+    if node.kind != .Binder && node.kind != .Variable { return Unsupported(graph, "symbolic call receiver is not callable", expression) }
+    children: Vec(s32)
+    defer VecFree(children)
+    for type: arguments { if !VecPush(children, type) { return Unsupported(graph, "out of memory recording symbolic call arguments") } }
+    returns := expected
+    if returns < 0 { returns = Add(graph, .Variable) }
+    if !VecPush(children, returns) { return Unsupported(graph, "out of memory recording symbolic call result") }
+    signature := AddChildren(graph, .Procedure, children[:])
+    if signature < 0 || AddRequirement(graph, .Callable, at, "", signature, expression) < 0 { return -1 }
+    return returns
+}
+
+EnumMember :: (graph: *Graph, type: s32, name: string, expression: s32) -> s32 {
+    at := Root(graph, type)
+    if at < 0 { return Unsupported(graph, "symbolic enum member needs a declared contextual type", expression) }
+    node := graph.types[at]
+    if node.owner == null || node.parameter < 0 || node.parameter >= node.owner.type_count { return Unsupported(graph, "symbolic enum member has no checked declaration", expression) }
+    record := *node.owner.types[node.parameter]
+    value: s64
+    if record.is_enum == 0 || EnumMemberValue(record, Services.Keep(name), *value) != 1 { return Unsupported(graph, "symbolic enum member is not declared", expression) }
+    return RecordExpression(graph, expression, at, owner = node.owner, declaration = node.parameter, kind = .Enum)
+}
+
+Assignable :: (graph: *Graph, expression: s32) -> bool {
+    if expression < 0 || expression >= graph.function.expr_count { return false }
+    node := graph.function.exprs[expression]
+    if node.kind == .IDENT {
+        if graph.expressions[expression].binding >= 0 { return true }
+        global: *IR.ZirGlobal = null
+        owner: *IR.ZirModule = null
+        return ResolveGlobal(graph.module, node.name, *owner, *global) == 1
+    }
+    if node.kind == .UNARY && View(*node.op[0]) == "*" { return true }
+    if node.kind == .MEMBER || node.kind == .POINTER_MEMBER || node.kind == .INDEX {
+        left := Root(graph, graph.expressions[node.left].type)
+        return left >= 0 && graph.types[left].kind == .Pointer || Assignable(graph, node.left)
+    }
+    return false
+}
+
+Arguments :: (graph: *Graph, expression: s32, arguments: *Vec(s32)) -> bool {
+    child := graph.function.exprs[expression].first_child
+    remaining := graph.function.expr_count
+    while child >= 0 && remaining > 0 {
+        if child >= graph.function.expr_count { return Fail(graph, "invalid symbolic call argument identity", expression) }
+        if !VecPush(arguments.*, child) { return Fail(graph, "out of memory recording symbolic call", expression) }
+        child = graph.function.exprs[child].next_sibling
+        remaining -= 1
+    }
+    return child < 0 || Fail(graph, "cyclic symbolic call argument list", expression)
+}
+
+DeclaredCall :: (graph: *Graph, expression: s32, owner: *IR.ZirModule,
+    declaration: s32, arguments: *u8, result: string, binder_names: string,
+    kind: ResolutionKind, expected: s32) -> s32 {
+    span := ifx kind == .Function then owner.functions[declaration].span else owner.imports[declaration].span
+    lookup := EnterLookup(owner, span)
+    defer LeaveLookup(*lookup)
+    substitutions: Vec(Substitution)
+    defer VecFree(substitutions)
+    if !FreshBinders(graph, binder_names, true, *substitutions) { return -1 }
+    parameters := ParametersOf(arguments)
+    if parameters == null { return Unsupported(graph, "symbolic callee has no checked signature", expression) }
+    formals: Vec(s32)
+    defer VecFree(formals)
+    bound: Vec(bool)
+    defer VecFree(bound)
+    for index: 0..parameters.count - 1 {
+        parameter := ParameterAt(parameters, index)
+        type := ParseType(graph, owner, ParameterType(parameter), substitutions[:])
+        if type < 0 || !VecPush(formals, type) || !VecPush(bound, false) { return -1 }
+    }
+    returns := ParseType(graph, owner, result, substitutions[:])
+    if returns < 0 { return -1 }
+    // Formal names belong to the callee's file; argument expressions belong
+    // to the caller, including its private imports and globals.
+    LeaveLookup(*lookup)
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
+    for child: children[:] {
+        name := View(graph.function.exprs[child].argument_name)
+        position: s64 = 0
+        while position < bound.count {
+            if name.count > 0 {
+                if View(ParameterAt(parameters, cast(s32)position).binding_name) == name { break }
+            } else if !bound[position] { break }
+            position += 1
+        }
+        if position >= bound.count || bound[position] { return Unsupported(graph, "symbolic call argument does not match a unique parameter", expression) }
+        actual := Infer(graph, child, formals[position])
+        if actual < 0 { return -1 }
+        graph.expressions[child].argument = cast(s32)position
+        bound[position] = true
+    }
+    for value: bound[:] { if !value { return Unsupported(graph, "symbolic call is missing an argument", expression) } }
+    if expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
+    type := RecordExpression(graph, expression, returns, owner = owner, declaration = declaration, kind = kind)
+    if type >= 0 && graph.project_overloads && kind == .Function && substitutions.count > 0 {
+        first := graph.call_binders.count
+        for substitution: substitutions[:] {
+            if !VecPush(graph.call_binders, substitution.type) {
+                return Unsupported(graph, "out of memory projecting symbolic overload forwarding", expression)
+            }
+        }
+        graph.expressions[expression].first_call_binder = first
+        graph.expressions[expression].call_binder_count = substitutions.count
+    }
+    return type
+}
+
+VectorElement :: (graph: *Graph, receiver: s32, expression: s32) -> s32 {
+    at := Root(graph, receiver)
+    if at < 0 { return -1 }
+    type := graph.types[at]
+    if type.kind == .Application && type.owner != null && View(*type.owner.standard_name[0]) == "vec" &&
+        type.symbol == "Vec" && type.count == 1 { return Child(graph, at, 0) }
+    if type.kind != .Variable { return Unsupported(graph, "symbolic Vec primitive requires canonical standard Vec storage", expression) }
+    pending: Vec(*IR.ZirModule)
+    defer VecFree(pending)
+    if !VecPush(pending, graph.module) { return -1 }
+    index: s64 = 0
+    while index < pending.count {
+        module := pending[index]
+        if View(*module.standard_name[0]) == "vec" {
+            for ordinal: 0..module.type_count - 1 {
+                record := *module.types[ordinal]
+                if View(*record.name[0]) == "Vec" && record.is_record_template != 0 {
+                    element := Add(graph, .Variable)
+                    children: [1]s32
+                    children[0] = element
+                    vector := AddChildren(graph, .Application, children[:], module, "Vec", cast(s32)ordinal)
+                    if !Unify(graph, receiver, vector, expression) { return -1 }
+                    return element
+                }
+            }
+            return Unsupported(graph, "standard Vec declaration is missing", expression)
+        }
+        for ordinal: 0..module.import_count - 1 {
+            imported := module.imports[ordinal].resolved_module
+            if imported == null { continue }
+            seen := false
+            for existing: pending[:] { if existing == imported { seen = true; break } }
+            if !seen && !VecPush(pending, imported) { return -1 }
+        }
+        index += 1
+    }
+    return Unsupported(graph, "symbolic Vec primitive has no checked standard declaration", expression)
+}
+
+VecCall :: (graph: *Graph, expression: s32, name: string, expected: s32) -> s32 {
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
+    arity: s64 = 1
+    if name == "VecPush" || name == "VecResize" || name == "VecReserve" || name == "VecGet" ||
+        name == "VecSwap" || name == "VecClone" { arity = 2 }
+    if name == "VecSlice" || name == "VecResizeBounded" { arity = 3 }
+    if children.count != arity { return Unsupported(graph, "symbolic Vec primitive argument count mismatch", expression) }
+    receiver := Infer(graph, children[0])
+    if receiver < 0 || name != "VecGet" && !Assignable(graph, children[0]) { return Unsupported(graph, "symbolic Vec primitive requires a mutable place", expression) }
+    element := VectorElement(graph, receiver, expression)
+    if element < 0 { return -1 }
+    returns := Add(graph, .Named, symbol = "bool")
+    if name == "VecPush" {
+        if Infer(graph, children[1], element) < 0 { return -1 }
+    } else if name == "VecSwap" || name == "VecClone" {
+        if Infer(graph, children[1], receiver) < 0 { return -1 }
+        if name == "VecSwap" && !Assignable(graph, children[1]) { return Unsupported(graph, "symbolic VecSwap requires two mutable places", expression) }
+        if name == "VecSwap" { returns = Add(graph, .Named, symbol = "void") }
+    } else {
+        for index: 1..children.count - 1 {
+            if Infer(graph, children[index], Add(graph, .Named, symbol = "s64")) < 0 { return -1 }
+        }
+    }
+    if name == "VecFree" || name == "VecClear" { returns = Add(graph, .Named, symbol = "void") }
+    if name == "VecGet" {
+        owner: *IR.ZirModule = null
+        option := Services.FindType(graph.module, "Option", *owner)
+        if option == null || owner == null || View(*owner.standard_name[0]) != "option" || option.is_record_template == 0 {
+            return Unsupported(graph, "symbolic VecGet requires its checked standard Option declaration", expression)
+        }
+        arguments: [1]s32
+        arguments[0] = element
+        returns = AddChildren(graph, .Application, arguments[:], owner, View(*option.name[0]), TypeIdentity(owner, option))
+    }
+    if name == "VecSlice" { returns = UnaryType(graph, .Slice, element) }
+    if expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
+    return RecordExpression(graph, expression, returns, kind = .Intrinsic)
+}
+
+CallbackCall :: (graph: *Graph, expression: s32, binding: s32, expected: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    receiver := ifx binding >= 0 then graph.bindings[binding].type else Infer(graph, node.left)
+    arguments: Vec(s32)
+    defer VecFree(arguments)
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
+    for child: children[:] {
+        if View(graph.function.exprs[child].argument_name).count > 0 { return Unsupported(graph, "symbolic callback call cannot use declaration parameter names", expression) }
+        type := Infer(graph, child)
+        if type < 0 || !VecPush(arguments, type) { return -1 }
+    }
+    returns := Callable(graph, receiver, arguments[:], expression, expected)
+    return RecordExpression(graph, expression, returns, binding = binding, kind = .Requirement)
+}
+
+OverloadMember :: struct { owner: *IR.ZirModule; declaration: s32 }
+
+OverloadMembers :: (graph: *Graph, expression: s32, name: string, members: *Vec(OverloadMember)) -> bool {
+    modules: Vec(*IR.ZirModule)
+    defer VecFree(modules)
+    dot: s64 = -1
+    for index: 0..name.count - 1 { if name[index] == #char "." { dot = index; break } }
+    base := ifx dot < 0 then name else name[dot + 1:]
+    if dot < 0 && !VecPush(modules, graph.module) { return false }
+    for index: 0..graph.module.import_count - 1 {
+        imported := *graph.module.imports[index]
+        if imported.resolved_module == null { continue }
+        if imported.is_file_private != 0 && View(Services.SpanPath(imported.span)) != View(Services.SpanPath(graph.function.exprs[expression].span)) { continue }
+        visible := ifx dot >= 0 then imported.kind == .MODULE && View(*imported.name[0]) == name[:dot] else imported.kind == .OPEN || imported.is_using != 0
+        if !visible { continue }
+        seen := false
+        for module: modules[:] { if module == imported.resolved_module { seen = true; break } }
+        if !seen && !VecPush(modules, imported.resolved_module) { return false }
+    }
+    for module: modules[:] {
+        for index: 0..module.function_count - 1 {
+            function := *module.functions[index]
+            if View(*function.overload_name[0]) != base || function.is_specialization != 0 { continue }
+            if module != graph.module && !IR.PackageVisible(graph.module, module, function.is_public, function.is_package_private, function.is_file_private) { continue }
+            if function.is_file_private != 0 && View(Services.SpanPath(function.span)) != View(Services.SpanPath(graph.function.exprs[expression].span)) { continue }
+            if !VecPush(<<members, OverloadMember.{module, cast(s32)index}) { return false }
+        }
+    }
+    return true
+}
+
+// A symbolic call retains complete signatures so its argument constraints
+// cannot combine parameter types from different overloads.
+OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) -> s32 {
+    members: Vec(OverloadMember)
+    defer VecFree(members)
+    if !OverloadMembers(graph, expression, name, *members) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+    if members.count == 0 { return -2 }
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
+    alternatives: Vec(s32)
+    defer VecFree(alternatives)
+    returns: s32 = -1
+    for member: members[:] {
+        function := *member.owner.functions[member.declaration]
+        parameters := ParametersOf(function.args_text)
+        if function.is_template != 0 || parameters == null || parameters.count == 0 {
+            return Unsupported(graph, "symbolic overload requires non-generic members with required arguments", expression)
+        }
+        if parameters.count != children.count { continue }
+        lookup := EnterLookup(member.owner, function.span)
+        empty: []Substitution
+        signature := ProcedureType(graph, member.owner, function.args_text, View(*function.return_type[0]), empty, 0)
+        LeaveLookup(*lookup)
+        if signature < 0 { return -1 }
+        result := Child(graph, signature, children.count)
+        if returns < 0 { returns = result }
+        else if !Unify(graph, returns, result, expression) { return -1 }
+        if !VecPush(alternatives, signature) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+    }
+    if alternatives.count == 0 { return Unsupported(graph, "symbolic overload argument count mismatch", expression) }
+    arguments: Vec(s32)
+    defer VecFree(arguments)
+    for child, position: children[:] {
+        if View(graph.function.exprs[child].argument_name) != "" {
+            return Unsupported(graph, "symbolic overload requires positional arguments", expression)
+        }
+        type := Infer(graph, child)
+        if type < 0 { return -1 }
+        if !VecPush(arguments, type) { return Unsupported(graph, "out of memory recording symbolic overload arguments", expression) }
+        graph.expressions[child].argument = cast(s32)position
+    }
+    if !VecPush(arguments, returns) { return Unsupported(graph, "out of memory recording symbolic overload result", expression) }
+    actual := AddChildren(graph, .Procedure, arguments[:])
+    accepted := AddChildren(graph, .Alternatives, alternatives[:])
+    if actual < 0 || accepted < 0 { return -1 }
+    requirement := AddRequirement(graph, .OneOf, actual, "", accepted, expression)
+    if requirement < 0 || expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
+    return RecordExpression(graph, expression, returns, owner = members[0].owner, declaration = members[0].declaration,
+        requirement = requirement, kind = .Overload)
+}
+
+Call :: (graph: *Graph, expression: s32, expected: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    name := View(node.name)
+    qualified: [IR.ZIR_NAME_MAX]u8
+    if name.count == 0 && node.left >= 0 { name = QualifiedName(graph, node.left, qualified[:]) }
+    binding := FindBinding(graph, name)
+    if binding >= 0 || name.count == 0 { return CallbackCall(graph, expression, binding, expected) }
+    if name == "VecPush" || name == "VecResize" || name == "VecResizeBounded" || name == "VecReserve" ||
+        name == "VecClear" || name == "VecFree" || name == "VecSlice" || name == "VecGet" ||
+        name == "VecClone" || name == "VecSwap" { return VecCall(graph, expression, name, expected) }
+    owner: *IR.ZirModule = null
+    function: *IR.ZirFunction = null
+    resolved := Services.ResolveFunction(graph.module, Services.Keep(name), Services.SpanPath(node.span), *owner, *function)
+    if resolved == 1 && owner != null && function != null {
+        return DeclaredCall(graph, expression, owner, FunctionIdentity(owner, function), function.args_text,
+            View(*function.return_type[0]), View(*function.template_param[0]), .Function, expected)
+    }
+    overloaded := OverloadedCall(graph, expression, name, expected)
+    if overloaded != -2 { return overloaded }
+    if resolved < 0 { return Unsupported(graph, "symbolic call has no unique checked declaration", expression) }
+    foreign: *IR.ZirImport = null
+    if ResolveForeignImportAt(graph.module, Services.Keep(name), Services.SpanPath(node.span), *owner, *foreign) != 1 || foreign == null || owner == null {
+        if node.left >= 0 { return CallbackCall(graph, expression, -1, expected) }
+        return Unsupported(graph, "symbolic callee declaration is not resolved", expression)
+    }
+    if foreign.is_varargs != 0 { return Unsupported(graph, "symbolic variadic foreign call is unavailable", expression) }
+    for ordinal: 0..owner.import_count - 1 {
+        if *owner.imports[ordinal] == foreign {
+            return DeclaredCall(graph, expression, owner, cast(s32)ordinal, *foreign.args[0],
+                View(*foreign.return_type[0]), "", .Foreign, expected)
+        }
+    }
+    return Unsupported(graph, "symbolic foreign callee has no declaration identity", expression)
+}
+
+QualifiedName :: (graph: *Graph, expression: s32, buffer: []u8, depth: s32 = 0) -> string {
+    if depth > 128 || expression < 0 || expression >= graph.function.expr_count { return "" }
+    node := graph.function.exprs[expression]
+    if node.kind == .IDENT {
+        name := View(node.name)
+        if FindBinding(graph, name) >= 0 || !IR.CopyText(buffer, name) { return "" }
+        return IR.BufferText(buffer)
+    }
+    if node.kind != .MEMBER || node.left < 0 { return "" }
+    left := QualifiedName(graph, node.left, buffer, depth + 1)
+    name := View(node.name)
+    if left.count == 0 || left.count + name.count + 1 >= buffer.count { return "" }
+    buffer[left.count] = #char "."
+    if !IR.CopyText(buffer[left.count + 1:], name) { return "" }
+    return IR.BufferText(buffer)
+}
+
+IntegerIndex :: (graph: *Graph, type: s32, expression: s32) -> bool {
+    at := Root(graph, type)
+    if at < 0 { return false }
+    if graph.types[at].kind == .Variable {
+        if !ResolveRequirements(graph) { return false }
+        at = Root(graph, type)
+        if at < 0 { return false }
+    }
+    if graph.types[at].kind == .IntegerLiteral { return Unify(graph, at, Add(graph, .Named, symbol = "s64"), expression) }
+    if Integral(graph, at) { return true }
+    if graph.types[at].kind == .Binder {
+        return AddRequirement(graph, .Integral, at, "", at, expression) >= 0
+    }
+    unused Unsupported(graph, "symbolic index or size has no checked integral type", expression)
+    return false
+}
+
+Numeric :: (graph: *Graph, type: s32) -> bool {
+    at := Root(graph, type)
+    if at < 0 { return false }
+    node := graph.types[at]
+    return Integral(graph, at) || node.kind == .IntegerLiteral || node.kind == .RealLiteral ||
+        node.kind == .Named && node.owner == null && (node.symbol == "float32" || node.symbol == "float64")
+}
+
+RequireNumeric :: (graph: *Graph, type: s32, expression: s32) -> bool {
+    at := Root(graph, type)
+    if at < 0 { return false }
+    if graph.types[at].kind == .Binder {
+        return AddRequirement(graph, .Numeric, at, "", at, expression) >= 0
+    }
+    return Numeric(graph, at)
+}
+
+CheckedCast :: (graph: *Graph, target: s32, operand: s32, expression: s32, pending: bool = false) -> bool {
+    a := Root(graph, target)
+    b := Root(graph, operand)
+    if a < 0 || b < 0 { return false }
+    x := graph.types[a]
+    y := graph.types[b]
+    // A callback result can acquire its type from a later assignment. Keep
+    // the cast's operands distinct and validate them after solving the body.
+    if pending && (x.kind == .Variable || y.kind == .Variable) { return true }
+    if Numeric(graph, a) && Numeric(graph, b) ||
+        x.kind == .Pointer && (y.kind == .Pointer || y.kind == .Null || Integral(graph, b)) ||
+        y.kind == .Pointer && Integral(graph, a) { return true }
+    unused Unsupported(graph, "symbolic cast requires checked numeric or pointer operands", expression)
+    return false
+}
+
+ContextualEnum :: (node: IR.ZirExpr) -> bool {
+    name := View(node.name)
+    return node.kind == .MEMBER && node.left < 0 || node.kind == .IDENT && name.count > 1 && name[0] == #char "."
+}
+
+Binary :: (graph: *Graph, expression: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    if node.left < 0 || node.right < 0 || node.left >= graph.function.expr_count || node.right >= graph.function.expr_count {
+        return Unsupported(graph, "symbolic binary operands have invalid identities", expression)
+    }
+    op := View(*node.op[0])
+    boolean := Add(graph, .Named, symbol = "bool")
+    if op == "&&" || op == "||" {
+        if Infer(graph, node.left, boolean) < 0 || Infer(graph, node.right, boolean) < 0 { return -1 }
+        return boolean
+    }
+    left: s32 = -1
+    right: s32 = -1
+    left_node := graph.function.exprs[node.left]
+    right_node := graph.function.exprs[node.right]
+    if ContextualEnum(left_node) {
+        right = Infer(graph, node.right)
+        left = Infer(graph, node.left, right)
+    } else {
+        left = Infer(graph, node.left)
+        right = Infer(graph, node.right, ifx ContextualEnum(right_node) then left else -1)
+    }
+    if left < 0 || right < 0 { return -1 }
+    if op == "==" || op == "!=" {
+        if !Unify(graph, left, right, expression) { return -1 }
+        return boolean
+    }
+    if !RequireNumeric(graph, left, node.left) || !RequireNumeric(graph, right, node.right) {
+        return Unsupported(graph, "symbolic arithmetic requires checked numeric operands", expression)
+    }
+    if op == "<<" || op == ">>" {
+        if !IntegerIndex(graph, left, node.left) || !IntegerIndex(graph, right, node.right) { return -1 }
+        return Root(graph, left)
+    }
+    a := Root(graph, left)
+    b := Root(graph, right)
+    x := graph.types[a]
+    y := graph.types[b]
+    if x.kind == .Binder || y.kind == .Binder {
+        if !Unify(graph, a, b, expression) { return -1 }
+    } else if x.kind == .IntegerLiteral || x.kind == .RealLiteral || y.kind == .IntegerLiteral || y.kind == .RealLiteral {
+        if !Unify(graph, a, b, expression) { return -1 }
+    } else if x.symbol != y.symbol {
+        if WidensLosslessly(Services.Keep(x.symbol), Services.Keep(y.symbol)) != 0 { b = a }
+        else if WidensLosslessly(Services.Keep(y.symbol), Services.Keep(x.symbol)) != 0 { a = b }
+        else { return Unsupported(graph, "symbolic numeric operands require an explicit cast", expression) }
+    }
+    result := Root(graph, a)
+    if op == "&" || op == "|" || op == "^" || op == "%" {
+        if !IntegerIndex(graph, left, node.left) || !IntegerIndex(graph, right, node.right) { return -1 }
+    }
+    if op == "<" || op == "<=" || op == ">" || op == ">=" { return boolean }
+    if op != "+" && op != "-" && op != "*" && op != "/" && op != "%" &&
+        op != "&" && op != "|" && op != "^" { return Unsupported(graph, "symbolic binary operator is unavailable", expression) }
+    return result
+}
+
+Identifier :: (graph: *Graph, expression: s32, expected: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    name := View(node.name)
+    if name.count > 1 && name[0] == #char "." { return EnumMember(graph, expected, name[1:], expression) }
+    if name == "true" || name == "false" { return Add(graph, .Named, symbol = "bool") }
+    if name == "null" { return Add(graph, .Null) }
+    binding := FindBinding(graph, name)
+    if binding >= 0 { return RecordExpression(graph, expression, graph.bindings[binding].type, binding) }
+    owner: *IR.ZirModule = null
+    global: *IR.ZirGlobal = null
+    status := ResolveGlobal(graph.module, node.name, *owner, *global)
+    if status == 1 && global != null && owner != null {
+        type := ParseType(graph, owner, View(*global.type[0]), graph.binders[:])
+        for ordinal: 0..owner.global_count - 1 {
+            if *owner.globals[ordinal] == global {
+                return RecordExpression(graph, expression, type, owner = owner, declaration = cast(s32)ordinal, kind = .Global)
+            }
+        }
+        return Unsupported(graph, "symbolic global has no declaration identity", expression)
+    }
+    if status < 0 { return Unsupported(graph, "symbolic global has no unique declaration", expression) }
+    function: *IR.ZirFunction = null
+    status = Services.ResolveFunction(graph.module, node.name, Services.SpanPath(node.span), *owner, *function)
+    if status == 1 && owner != null && function != null {
+        if function.is_template != 0 { return Unsupported(graph, "symbolic generic procedure value requires specialization", expression) }
+        type := ProcedureType(graph, owner, function.args_text, View(*function.return_type[0]), graph.binders[:], 0)
+        return RecordExpression(graph, expression, type, owner = owner, declaration = FunctionIdentity(owner, function), kind = .Function)
+    }
+    if status < 0 { return Unsupported(graph, "symbolic procedure value has no unique declaration", expression) }
+    value: Parse.CompileValue
+    if EvaluateCompileValue(graph.module, node.name, node.span, *value) == 1 {
+        source := ifx value.type_owner != null then value.type_owner else graph.module
+        type := ParseType(graph, source, View(*value.type.items[0]), graph.binders[:])
+        return type
+    }
+    return Unsupported(graph, "symbolic identifier has no checked declaration", expression)
+}
+
+Member :: (graph: *Graph, expression: s32, expected: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    name := View(node.name)
+    if node.left < 0 { return EnumMember(graph, expected, name, expression) }
+    buffer: [IR.ZIR_NAME_MAX]u8
+    qualifier := QualifiedName(graph, node.left, buffer[:])
+    if qualifier.count > 0 {
+        owner: *IR.ZirModule = null
+        record := Services.FindType(graph.module, qualifier, *owner)
+        if record != null && owner != null && record.is_enum != 0 {
+            type := Add(graph, .Named, owner = owner, symbol = View(*record.name[0]), parameter = TypeIdentity(owner, record))
+            return EnumMember(graph, type, name, expression)
+        }
+    }
+    receiver := Infer(graph, node.left)
+    if receiver < 0 { return -1 }
+    return Field(graph, receiver, name, expression, expected)
+}
+
+Compound :: (graph: *Graph, expression: s32, expected: s32) -> s32 {
+    node := graph.function.exprs[expression]
+    name := View(node.name)
+    type := expected
+    if name.count > 0 { type = ParseType(graph, graph.module, name, graph.binders[:]) }
+    if type < 0 { return Unsupported(graph, "symbolic compound literal needs a declared type", expression) }
+    if node.first_child < 0 { return type }
+    at := Root(graph, type)
+    if at < 0 { return -1 }
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
+    target := graph.types[at]
+    if target.kind == .Array {
+        if children.count > target.capacity { return Unsupported(graph, "symbolic array literal exceeds its declared capacity", expression) }
+        for child: children[:] { if Infer(graph, child, Child(graph, at, 0)) < 0 { return -1 } }
+        return at
+    }
+    if target.owner == null || target.parameter < 0 || target.parameter >= target.owner.type_count {
+        return Unsupported(graph, "symbolic record literal has no checked declaration", expression)
+    }
+    record := *target.owner.types[target.parameter]
+    if record.is_enum != 0 || record.is_union != 0 || record.is_procedure_type != 0 {
+        return Unsupported(graph, "symbolic literal requires a record declaration", expression)
+    }
+    for child, position: children[:] {
+        item := graph.function.exprs[child]
+        name := View(item.name)
+        if item.kind != .FIELD_INIT || item.right < 0 || name.count == 0 {
+            return Unsupported(graph, "symbolic record literal requires named field initializers", child)
+        }
+        for earlier: 0..position - 1 {
+            if View(graph.function.exprs[children[earlier]].name) == name { return Unsupported(graph, "duplicate symbolic record initializer", child) }
+        }
+        field := Field(graph, at, name, child)
+        if field < 0 || Infer(graph, item.right, field) < 0 { return -1 }
+    }
+    return at
+}
+
+Infer :: (graph: *Graph, expression: s32, expected: s32 = -1, depth: s32 = 0) -> s32 {
+    if graph.failed { return -1 }
+    if graph.expression_depth >= 256 || depth > 256 || expression < 0 || expression >= graph.function.expr_count { return Unsupported(graph, "invalid symbolic expression graph", expression) }
+    graph.expression_depth += 1
+    defer graph.expression_depth -= 1
+    prior := graph.expressions[expression]
+    if prior.type == -2 { return Unsupported(graph, "cyclic symbolic expression graph", expression) }
+    if prior.type >= 0 {
+        if expected >= 0 && !Unify(graph, prior.type, expected, expression) { return -1 }
+        return Root(graph, prior.type)
+    }
+    graph.expressions[expression].type = -2
+    node := graph.function.exprs[expression]
+    type: s32 = -1
+    if node.kind == .IDENT { type = Identifier(graph, expression, expected) }
+    else if node.kind == .INT { type = Add(graph, .IntegerLiteral) }
+    else if node.kind == .FLOAT { type = Add(graph, .RealLiteral) }
+    else if node.kind == .STRING { type = Add(graph, .Named, symbol = "string") }
+    else if node.kind == .CALL { type = Call(graph, expression, expected) }
+    else if node.kind == .MEMBER || node.kind == .POINTER_MEMBER { type = Member(graph, expression, expected) }
+    else if node.kind == .BINARY { type = Binary(graph, expression) }
+    else if node.kind == .UNARY {
+        op := View(*node.op[0])
+        operand := Infer(graph, node.right, ifx op == "!" then Add(graph, .Named, symbol = "bool") else -1, depth + 1)
+        if operand < 0 { return -1 }
+        if op == "&" {
+            if !Assignable(graph, node.right) { return Unsupported(graph, "symbolic address requires an assignable place", expression) }
+            type = UnaryType(graph, .Pointer, operand)
+        } else if op == "*" {
+            type = Add(graph, .Variable)
+            if !Unify(graph, operand, UnaryType(graph, .Pointer, type), expression) { return -1 }
+        } else if op == "!" { type = Add(graph, .Named, symbol = "bool") }
+        else if op == "+" || op == "-" || op == "~" {
+            if !RequireNumeric(graph, operand, node.right) || op == "~" && !IntegerIndex(graph, operand, node.right) {
+                return Unsupported(graph, "symbolic unary operation needs checked numeric operands", expression)
+            }
+            type = operand
+        } else { return Unsupported(graph, "symbolic unary operator is unavailable", expression) }
+    } else if node.kind == .INDEX {
+        receiver := Infer(graph, node.left, depth = depth + 1)
+        index := Infer(graph, node.right, depth = depth + 1)
+        if receiver < 0 || !IntegerIndex(graph, index, node.right) { return -1 }
+        type = Index(graph, receiver, expression)
+    } else if node.kind == .SLICE {
+        receiver := Infer(graph, node.left, depth = depth + 1)
+        at := Root(graph, receiver)
+        if at < 0 { return -1 }
+        if node.right >= 0 {
+            bound := Infer(graph, node.right, depth = depth + 1)
+            if !IntegerIndex(graph, bound, node.right) { return -1 }
+        }
+        if node.third >= 0 {
+            bound := Infer(graph, node.third, depth = depth + 1)
+            if !IntegerIndex(graph, bound, node.third) { return -1 }
+        }
+        source := graph.types[at]
+        if source.kind == .Named && source.owner == null && source.symbol == "string" { type = receiver }
+        else if source.kind == .Slice || source.kind == .Array || source.kind == .Application &&
+            source.owner != null && View(*source.owner.standard_name[0]) == "vec" && source.symbol == "Vec" {
+            type = UnaryType(graph, .Slice, Child(graph, at, 0))
+        } else { return Unsupported(graph, "symbolic slice requires checked collection storage", expression) }
+    } else if node.kind == .CAST {
+        type = ParseType(graph, graph.module, View(node.name), graph.binders[:])
+        from := Infer(graph, node.right, depth = depth + 1)
+        if !CheckedCast(graph, type, from, expression, true) { return -1 }
+    } else if node.kind == .CONDITIONAL {
+        if Infer(graph, node.left, Add(graph, .Named, symbol = "bool"), depth + 1) < 0 { return -1 }
+        type = expected
+        if type < 0 { type = Add(graph, .Variable) }
+        if Infer(graph, node.right, type, depth + 1) < 0 || Infer(graph, node.third, type, depth + 1) < 0 { return -1 }
+    } else if node.kind == .COMPOUND { type = Compound(graph, expression, expected) }
+    else { return Unsupported(graph, "symbolic expression kind is unavailable", expression) }
+    if type < 0 || expected >= 0 && !Unify(graph, type, expected, expression) { return -1 }
+    if graph.expressions[expression].type < 0 { unused RecordExpression(graph, expression, type) }
+    return Root(graph, type)
+}
+
+#scope_file
+WidensLosslessly :: (to: *u8, from: *u8) -> s32 #foreign compiler "private_check_widens_losslessly";
+EvaluateCompileValue :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, result: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
+
+#scope_export
+ResolveRequirements :: (graph: *Graph) -> bool {
+    remaining := graph.types.count + graph.requirements.count + 1
+    while remaining > 0 {
+        graph.changed = false
+        for index: 0..graph.requirements.count - 1 {
+            value := graph.requirements[index]
+            if value.resolved { continue }
+            receiver := Root(graph, value.receiver)
+            if receiver < 0 { return Fail(graph, "symbolic requirement has no receiver", value.expression) }
+            node := graph.types[receiver]
+            if value.kind == .Field {
+                if !ResolveField(graph, cast(s32)index) { return false }
+            } else if value.kind == .Index {
+                if node.kind == .Binder || node.kind == .Variable { continue }
+                type := Index(graph, receiver, value.expression)
+                if type < 0 || !Unify(graph, value.type, type, value.expression) { return false }
+                graph.requirements[index].resolved = true
+            } else if value.kind == .Callable {
+                if node.kind == .Binder || node.kind == .Variable { continue }
+                if node.kind != .Procedure || !Unify(graph, receiver, value.type, value.expression) { return Fail(graph, "symbolic callable requirement is inconsistent", value.expression) }
+                graph.requirements[index].resolved = true
+            } else if value.kind == .OneOf {
+                accepted := Root(graph, value.type)
+                if node.kind != .Procedure || accepted < 0 || graph.types[accepted].kind != .Alternatives {
+                    return Fail(graph, "symbolic overload has no accepted signatures", value.expression)
+                }
+                deferred := false
+                matches := false
+                for alternative: 0..graph.types[accepted].count - 1 {
+                    signature := Child(graph, accepted, alternative)
+                    if graph.types[signature].count != node.count { continue }
+                    fits := true
+                    for position: 0..node.count - 2 {
+                        actual := Root(graph, Child(graph, receiver, position))
+                        candidate := Root(graph, Child(graph, signature, position))
+                        found := graph.types[actual]; wanted := graph.types[candidate]
+                        if found.kind == .Binder || found.kind == .Variable { deferred = true; continue }
+                        if found.kind == wanted.kind && found.owner == wanted.owner && found.symbol == wanted.symbol &&
+                            found.parameter == wanted.parameter && found.count == 0 && wanted.count == 0 { continue }
+                        if found.kind == .IntegerLiteral && Numeric(graph, candidate) ||
+                            found.kind == .RealLiteral && wanted.owner == null && (wanted.symbol == "float32" || wanted.symbol == "float64") { continue }
+                        if Numeric(graph, actual) && Numeric(graph, candidate) &&
+                            WidensLosslessly(Services.Keep(wanted.symbol), Services.Keep(found.symbol)) != 0 { continue }
+                        fits = false; break
+                    }
+                    if fits { matches = true; break }
+                }
+                if !matches { return Fail(graph, "symbolic arguments match no checked overload", value.expression) }
+                graph.requirements[index].resolved = !deferred
+            } else if value.kind == .Numeric || value.kind == .Integral {
+                if node.kind == .Binder || node.kind == .Variable { continue }
+                valid := ifx value.kind == .Integral then Integral(graph, receiver) else Numeric(graph, receiver)
+                if !valid { return Fail(graph, "symbolic numeric requirement is inconsistent", value.expression) }
+                graph.requirements[index].resolved = true
+            } else { return Fail(graph, "unknown symbolic requirement kind", value.expression) }
+        }
+        if !graph.changed { return true }
+        remaining -= 1
+    }
+    return Fail(graph, "symbolic requirement solver did not converge")
+}
+
+CompleteType :: (graph: *Graph, type: s32, remaining: s64) -> bool {
+    at := Root(graph, type)
+    if at < 0 || remaining <= 0 { return false }
+    node := graph.types[at]
+    if node.kind == .Variable || node.kind == .Zero { return false }
+    for index: 0..node.count - 1 {
+        if !CompleteType(graph, graph.edges[node.first + index], remaining - 1) { return false }
+    }
+    return true
+}
+
+Complete :: (graph: *Graph) -> bool {
+    graph.complete = false
+    if graph.failed || graph.scopes.count != 0 { return Fail(graph, "symbolic body has unclosed scopes") }
+    if !ResolveRequirements(graph) { return false }
+    if !CompleteType(graph, graph.result, graph.types.count) { return Fail(graph, "symbolic result type is incomplete") }
+    for parameter: graph.parameters[:] {
+        if !CompleteType(graph, parameter, graph.types.count) { return Fail(graph, "symbolic parameter type is incomplete") }
+    }
+    for binding: graph.bindings[:] {
+        if !CompleteType(graph, binding.type, graph.types.count) { return Fail(graph, "symbolic binding type is incomplete") }
+    }
+    for expression: graph.expressions[:] {
+        if expression.type >= 0 && !CompleteType(graph, expression.type, graph.types.count) { return Fail(graph, "symbolic expression type is incomplete") }
+    }
+    for index: 0..graph.function.expr_count - 1 {
+        expression := graph.function.exprs[index]
+        if expression.kind != .CAST || graph.expressions[index].type < 0 { continue }
+        if expression.right < 0 || !CheckedCast(graph, graph.expressions[index].type,
+            graph.expressions[expression.right].type, cast(s32)index) { return false }
+    }
+    for requirement: graph.requirements[:] {
+        if !CompleteType(graph, requirement.type, graph.types.count) { return Fail(graph, "symbolic requirement type is incomplete", requirement.expression) }
+        receiver := Root(graph, requirement.receiver)
+        if requirement.kind == .OneOf {
+            if !CompleteType(graph, receiver, graph.types.count) {
+                return Fail(graph, "symbolic overload arguments remain unresolved", requirement.expression)
+            }
+        } else if receiver < 0 || !requirement.resolved && graph.types[receiver].kind != .Binder {
+            return Fail(graph, "symbolic requirement receiver remains unresolved", requirement.expression)
+        }
+    }
+    graph.complete = true
+    return true
+}
+
+Statement :: (graph: *Graph, index: s32) -> bool {
+    node := graph.function.stmts[index]
+    if node.is_using != 0 { unused Unsupported(graph, "symbolic namespace activation is unavailable", node.expr_root); return false }
+    if node.kind == .BLOCK_OPEN { return OpenScope(graph) }
+    if node.kind == .BLOCK_CLOSE { return CloseScope(graph) }
+    if node.kind == .IF || node.kind == .WHILE {
+        if node.expr_root >= 0 && Infer(graph, node.expr_root, Add(graph, .Named, symbol = "bool")) < 0 { return false }
+        return OpenScope(graph)
+    }
+    if node.kind == .DECL {
+        declared := Trim(View(node.type))
+        type: s32 = -1
+        if node.declared_type_root >= 0 { type = Infer(graph, node.declared_type_root) }
+        else if declared.count > 0 { type = ParseType(graph, graph.module, declared, graph.binders[:]) }
+        if declared.count > 0 && type < 0 { return false }
+        if node.expr_root >= 0 {
+            actual := Infer(graph, node.expr_root, type)
+            if actual < 0 { return false }
+            if type < 0 { type = actual }
+        }
+        if type < 0 { return Fail(graph, "symbolic declaration has no type or initializer", node.expr_root) }
+        at := Root(graph, type)
+        if graph.types[at].kind == .IntegerLiteral { type = Add(graph, .Named, symbol = "s64"); if !Unify(graph, at, type, node.expr_root) { return false } }
+        if graph.types[at].kind == .RealLiteral { type = Add(graph, .Named, symbol = "float64"); if !Unify(graph, at, type, node.expr_root) { return false } }
+        return AddBinding(graph, View(node.name), type, index) >= 0
+    }
+    if node.kind == .ASSIGN {
+        type := Infer(graph, node.lhs_root)
+        if type < 0 || !Assignable(graph, node.lhs_root) { return Fail(graph, "symbolic assignment requires a mutable place", node.lhs_root) }
+        op := View(*node.assignment_op[0])
+        shift := op == "<<=" || op == ">>="
+        value := Infer(graph, node.expr_root, ifx shift then -1 else type)
+        if value < 0 { return false }
+        if op != "=" && op != "" {
+            if !RequireNumeric(graph, type, node.lhs_root) || !RequireNumeric(graph, value, node.expr_root) {
+                unused Unsupported(graph, "symbolic compound assignment needs checked numeric operands", node.expr_root)
+                return false
+            }
+            if shift || op == "%=" || op == "&=" || op == "|=" || op == "^=" {
+                if !IntegerIndex(graph, type, node.lhs_root) || !IntegerIndex(graph, value, node.expr_root) { return false }
+            }
+        }
+        return true
+    }
+    if node.kind == .RETURN {
+        if node.expr_root >= 0 { return Infer(graph, node.expr_root, graph.result) >= 0 }
+        return Unify(graph, graph.result, Add(graph, .Named, symbol = "void"))
+    }
+    if node.kind == .EXPR || node.kind == .DEFER || node.kind == .UNUSED {
+        return node.expr_root >= 0 && Infer(graph, node.expr_root) >= 0
+    }
+    if node.kind == .BREAK || node.kind == .CONTINUE || node.kind == .UNREACHABLE { return true }
+    unused Unsupported(graph, "symbolic statement kind is unavailable", node.expr_root)
+    return false
+}
+
+Build :: (graph: *Graph, module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
+    if module == null || function == null { return Fail(graph, "symbolic checker requires a declaration owner") }
+    lookup := EnterLookup(module, function.span)
+    defer LeaveLookup(*lookup)
+    if !Initialize(graph, module, function) {
+        if !graph.failed { unused Fail(graph, "symbolic initialization could not complete") }
+        return false
+    }
+    for index: 0..function.stmt_count - 1 {
+        if !Statement(graph, cast(s32)index) {
+            if !graph.failed { unused Fail(graph, "symbolic statement analysis could not complete") }
+            return false
+        }
+    }
+    return Complete(graph)
+}
+
+Lookup :: struct { module: *IR.ZirModule; path: [IR.ZIR_PATH_MAX]u8 }
+EnterLookup :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> Lookup {
+    result: Lookup
+    result.module = module
+    unused IR.CopyText(result.path[:], View(*module.lookup_path[0]))
+    SelectLookupFile(module, span)
+    return result
+}
+LeaveLookup :: (lookup: *Lookup) {
+    if View(*lookup.module.lookup_path[0]) == IR.BufferText(lookup.path[:]) { return }
+    unused IR.CopyText(lookup.module.lookup_path[:], IR.BufferText(lookup.path[:]))
+    Services.LookupsChanged()
+}
+#scope_file
+SelectLookupFile :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) #foreign compiler "private_check_select_lookup_file";
+SpecializationHash :: (owner: *IR.ZirModule, instance_owner: *IR.ZirModule, function: *IR.ZirFunction, type: *u8, module_name: *u8) -> u64 #foreign compiler "private_check_specialization_hash_for_module";
+SpecializationName :: (function: *IR.ZirFunction, type: *u8, hash: u64, name: *u8, capacity: usize, module_name: *u8) -> bool #foreign compiler "private_check_specialization_name_for_module";
+
+ContractOwner :: struct { module: *IR.ZirModule; parent: s32; edge: s32 }
+ContractWriter :: struct { bytes: Vec(u8); owners: Vec(ContractOwner); failed: bool }
+
+ContractByte :: (writer: *ContractWriter, byte: u8) -> bool {
+    if writer.failed { return false }
+    if byte == 0 || writer.bytes.count >= 268435456 || !VecPush(writer.bytes, byte) {
+        writer.failed = true
+        return false
+    }
+    return true
+}
+
+ContractBytes :: (writer: *ContractWriter, value: string) -> bool {
+    for byte: value { if !ContractByte(writer, byte) { return false } }
+    return true
+}
+
+ContractInteger :: (writer: *ContractWriter, value: s64) -> bool {
+    magnitude := cast(u64)value
+    if value < 0 {
+        if !ContractByte(writer, #char "-") { return false }
+        magnitude = cast(u64)0 - magnitude
+    }
+    digits: [20]u8
+    count: s64 = 0
+    while true {
+        digits[count] = cast(u8)(magnitude % 10) + #char "0"
+        count += 1
+        magnitude /= 10
+        if magnitude == 0 { break }
+    }
+    while count > 0 {
+        count -= 1
+        if !ContractByte(writer, digits[count]) { return false }
+    }
+    return ContractByte(writer, #char ";")
+}
+
+ContractString :: (writer: *ContractWriter, value: string) -> bool {
+    return ContractInteger(writer, value.count) && ContractBytes(writer, value)
+}
+
+ContractModule :: (writer: *ContractWriter, owner: *IR.ZirModule) -> bool {
+    if owner == null { return ContractInteger(writer, -1) }
+    found: s32 = -1
+    at: s64 = 0
+    while at < writer.owners.count {
+        if writer.owners[at].module == owner { found = cast(s32)at; break }
+        module := writer.owners[at].module
+        for index: 0..module.import_count - 1 {
+            target := module.imports[index].resolved_module
+            if target == null { continue }
+            present := false
+            for seen: writer.owners[:] {
+                if seen.module == target { present = true; break }
+            }
+            if !present && !VecPush(writer.owners, ContractOwner.{module = target, parent = cast(s32)at, edge = cast(s32)index}) {
+                writer.failed = true
+                return false
+            }
+        }
+        at += 1
+    }
+    if found < 0 { writer.failed = true; return false }
+    route: Vec(s32)
+    defer VecFree(route)
+    cursor := found
+    while writer.owners[cursor].parent >= 0 {
+        if !VecPush(route, writer.owners[cursor].edge) { writer.failed = true; return false }
+        cursor = writer.owners[cursor].parent
+    }
+    if !ContractInteger(writer, route.count) { return false }
+    remaining := route.count
+    while remaining > 0 {
+        remaining -= 1
+        if !ContractInteger(writer, cast(s64)route[remaining]) { return false }
+    }
+    // The route identifies the declaration owner within this module graph.
+    // Package aliases may rebind its external module name when saved IR loads.
+    return true
+}
+
+ContractTypes :: (writer: *ContractWriter, graph: *Graph) -> bool {
+    if !ContractInteger(writer, graph.types.count) { return false }
+    for node: graph.types[:] {
+        if !ContractInteger(writer, cast(s64)node.kind) || !ContractInteger(writer, cast(s64)node.parent) ||
+            !ContractInteger(writer, cast(s64)node.parameter) || !ContractModule(writer, node.owner) ||
+            !ContractString(writer, node.symbol) || !ContractInteger(writer, node.capacity) ||
+            !ContractInteger(writer, node.first) || !ContractInteger(writer, node.count) { return false }
+    }
+    if !ContractInteger(writer, graph.edges.count) { return false }
+    for edge: graph.edges[:] { if !ContractInteger(writer, cast(s64)edge) { return false } }
+    return true
+}
+
+ContractBindings :: (writer: *ContractWriter, graph: *Graph) -> bool {
+    if !ContractInteger(writer, graph.binders.count) { return false }
+    for binder: graph.binders[:] {
+        if !ContractString(writer, binder.name) || !ContractInteger(writer, cast(s64)binder.type) { return false }
+    }
+    if !ContractInteger(writer, graph.bindings.count) { return false }
+    for binding: graph.bindings[:] {
+        if !ContractString(writer, binding.name) || !ContractInteger(writer, cast(s64)binding.type) ||
+            !ContractInteger(writer, cast(s64)binding.statement) || !ContractInteger(writer, cast(s64)binding.parameter) ||
+            !ContractInteger(writer, cast(s64)binding.depth) { return false }
+    }
+    if !ContractInteger(writer, graph.parameters.count) { return false }
+    for parameter: graph.parameters[:] { if !ContractInteger(writer, cast(s64)parameter) { return false } }
+    return ContractInteger(writer, cast(s64)graph.result)
+}
+
+ContractRequirements :: (writer: *ContractWriter, graph: *Graph) -> bool {
+    if !ContractInteger(writer, graph.requirements.count) { return false }
+    for requirement: graph.requirements[:] {
+        if !ContractInteger(writer, cast(s64)requirement.kind) || !ContractInteger(writer, cast(s64)requirement.receiver) ||
+            !ContractInteger(writer, cast(s64)requirement.type) || !ContractString(writer, requirement.name) ||
+            !ContractInteger(writer, cast(s64)requirement.expression) || !ContractModule(writer, requirement.owner) ||
+            !ContractInteger(writer, cast(s64)requirement.declaration) || !ContractInteger(writer, cast(s64)requirement.resolved) { return false }
+    }
+    return true
+}
+
+ContractExpressions :: (writer: *ContractWriter, graph: *Graph) -> bool {
+    if !ContractInteger(writer, graph.expressions.count) { return false }
+    for expression: graph.expressions[:] {
+        if !ContractInteger(writer, cast(s64)expression.kind) || !ContractInteger(writer, cast(s64)expression.argument) ||
+            !ContractInteger(writer, cast(s64)expression.type) || !ContractInteger(writer, cast(s64)expression.binding) ||
+            !ContractModule(writer, expression.owner) || !ContractInteger(writer, cast(s64)expression.declaration) ||
+            !ContractInteger(writer, cast(s64)expression.requirement) { return false }
+    }
+    return true
+}
+
+#scope_export
+Contract :: (graph: *Graph) -> *u8 {
+    if graph.module == null || graph.function == null { return null }
+    writer: ContractWriter
+    defer VecFree(writer.bytes)
+    defer VecFree(writer.owners)
+    if !VecPush(writer.owners, ContractOwner.{module = graph.module, parent = -1, edge = -1}) { return null }
+    if !ContractBytes(*writer, "generic-contract/1;") ||
+        !ContractInteger(*writer, cast(s64)FunctionIdentity(graph.module, graph.function)) ||
+        !ContractString(*writer, View(*graph.function.name[0])) { return null }
+    if !graph.complete {
+        if !ContractInteger(*writer, 0) || !ContractInteger(*writer, cast(s64)graph.unsupported) ||
+            !ContractInteger(*writer, cast(s64)graph.error_expression) || !ContractString(*writer, graph.detail) { return null }
+    } else {
+        if !ContractInteger(*writer, 1) || !ContractTypes(*writer, graph) || !ContractBindings(*writer, graph) ||
+            !ContractRequirements(*writer, graph) || !ContractExpressions(*writer, graph) { return null }
+    }
+    if writer.failed { return null }
+    return Services.Keep(IR.BufferText(writer.bytes[:]))
+}
+
+MatchesContract :: (graph: *Graph, stored: *u8) -> bool {
+    if stored == null || stored[0] == 0 { return false }
+    canonical := Contract(graph)
+    return canonical != null && View(canonical) == View(stored)
+}

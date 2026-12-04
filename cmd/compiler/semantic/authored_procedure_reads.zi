@@ -1,0 +1,433 @@
+// Loaded by authored_body. This finite check follows guarded,
+// straight-line lexical storage of protected callback inputs.
+ReadsContracts :: #import, file "authored_procedure_contract.zi";
+ReadsDiagnostics :: #import, file "../host/services.zi";
+
+#scope_export
+RawReadsViolation :: enum s32 { Keeps; Writes }
+RawReadsWitness :: struct {
+    statement: s32
+    expression: s32
+    parameter: s32  // lexical symbol identity in graph.environment
+    guard: s32
+    kind: RawReadsViolation
+}
+RawReadsEvidence :: struct {
+    use: RawProcedureUse
+    read_only_guard: s32
+    violation_guard: s32
+    unresolved_guard: s32
+    first_witness: s64
+    end_witness: s64
+}
+RawReadsReport :: struct { uses: Vec(RawReadsEvidence); witnesses: Vec(RawReadsWitness) }
+DisposeRawReadsReport :: (report: *RawReadsReport) { VecFree(report.uses); VecFree(report.witnesses) }
+
+#scope_file
+RawReadsType :: enum s32 { Scalar; Protected; Unresolved }
+RawReadsOrigin :: struct { parameter: s32; guard: s32 }
+RawReadsAlias :: struct { symbol: s32; origin: RawReadsOrigin }
+RawReadsFlow :: struct {
+    graph: *Graph
+    report: *RawReadsReport
+    procedure: ProcedureIdentity
+    facts: []Fact
+    syntax: *IR.ZirFunction
+    aliases: Vec(RawReadsAlias)
+    origins: Vec(RawReadsOrigin)
+    statement: s32
+    span: IR.ZirSourceSpan
+    violation: s32
+}
+
+RawReadsClassify :: (graph: *Graph, type: s32) -> RawReadsType {
+    node := graph.types.nodes[type]
+    if node.kind == .Builtin {
+        kind := cast(Types.Builtin)node.identity
+        if kind == .String { return .Protected }
+        if kind <= .Float64 || kind == .IntegerLiteral || kind == .RealLiteral || kind == .Null || kind == .Zero ||
+            kind == .OperatingSystem || kind == .CpuArchitecture || kind == .TargetBackend { return .Scalar }
+    }
+    if node.kind == .Pointer || node.kind == .Slice {
+        child := Builtin(graph, Types.Child(*graph.types, type, 0))
+        if child == cast(s32)Types.Builtin.U8 || child == cast(s32)Types.Builtin.S8 { return .Protected }
+        if node.kind == .Pointer && child >= cast(s32)Types.Builtin.Bool && child <= cast(s32)Types.Builtin.Float64 { return .Scalar }
+    }
+    return .Unresolved
+}
+
+RawReadsInBody :: (identity: ProcedureIdentity, site: Site) -> bool {
+    return site.instance == identity.instance && site.function == identity.function && site.owner == identity.function &&
+        site.statement >= 0 && !site.module_scope && !site.compile_time_condition
+}
+
+RawReadsFactGuard :: (flow: *RawReadsFlow, fact: Fact, guard: s32) -> s32 {
+    if !RawReadsInBody(flow.procedure, fact.site) || fact.site.statement != flow.statement { return 0 }
+    boolean := *flow.graph.environment.boolean
+    return Decisions.All(boolean, guard, Decisions.All(boolean, fact.site.guard, fact.binding.guard))
+}
+
+RawReadsWithout :: (graph: *Graph, guard: s32, excluded: s32) -> s32 {
+    boolean := *graph.environment.boolean
+    return Decisions.All(boolean, guard, Decisions.Not(boolean, excluded))
+}
+
+// The semantic visitor can preserve a root symbol through projected members.
+// Require a bare bound identifier for a read or update of the binding itself.
+RawReadsBare :: (graph: *Graph, node: IR.ZirExpr, symbol: s32) -> bool {
+    return node.kind == .IDENT && symbol >= 0 && IR.CText(node.name) == graph.environment.symbols[symbol].name
+}
+
+RawReadsElementBase :: (node: IR.ZirExpr) -> s32 {
+    if node.kind == .INDEX { return node.left }
+    if node.kind == .UNARY && IR.BufferText(node.op[:]) == "*" { return node.right }
+    return -1
+}
+
+RawReadsAllowFact :: (flow: *RawReadsFlow, fact: Fact, active: s32) -> bool {
+    graph := flow.graph
+    node := flow.syntax.exprs[fact.expression]
+    binding := fact.binding
+    if binding.category != .Value || binding.type < 0 { return false }
+    kind := RawReadsClassify(graph, binding.type)
+    if kind == .Unresolved { return false }
+    if node.kind == .IDENT {
+        if RawReadsBare(graph, node, binding.symbol) || binding.term >= 0 { return true }
+        // A scalar projection from a tracked string or byte view consumes
+        // a scalar property such as its length, without keeping the view.
+        if kind != .Scalar || binding.symbol < 0 { return false }
+        boolean := *graph.environment.boolean
+        covered: s32 = 0
+        for alias: flow.aliases[:] {
+            if alias.symbol == binding.symbol { covered = Decisions.Any(boolean, covered, alias.origin.guard) }
+        }
+        return Decisions.Implies(boolean, active, covered)
+    }
+    if node.kind == .MEMBER && kind == .Scalar && IR.CText(node.name) == "count" {
+        boolean := *graph.environment.boolean
+        covered: s32 = 0
+        for owner: flow.facts {
+            if owner.expression != node.left || owner.binding.type < 0 || RawReadsClassify(graph, owner.binding.type) != .Protected { continue }
+            covered = Decisions.Any(boolean, covered, RawReadsFactGuard(flow, owner, active))
+        }
+        return Decisions.Implies(boolean, active, covered)
+    }
+    if node.kind == .UNARY {
+        op := IR.BufferText(node.op[:])
+        if op == "&" { return RawReadsElementBase(flow.syntax.exprs[node.right]) >= 0 }
+        return (op == "*" || op == "+" || op == "-" || op == "!" || op == "~") && kind == .Scalar
+    }
+    if node.kind == .SLICE || node.kind == .INDEX || node.kind == .STRING || node.kind == .INT ||
+        node.kind == .FLOAT || node.kind == .SIZE_OF { return true }
+    return node.kind == .BINARY && kind == .Scalar
+}
+
+RawReadsCopyOrigins :: (flow: *RawReadsFlow, root: s32, guard: s32, gap: *s32) -> bool {
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    unused VecResize(flow.origins, 0)
+    // Slice and element-address expressions carry the source view forward.
+    // A byte load itself does not carry the source storage.
+    for visit: 0..flow.syntax.expr_count - 1 {
+        node := flow.syntax.exprs[root]
+        if node.kind == .SLICE { root = node.left; continue }
+        if node.kind == .UNARY && IR.BufferText(node.op[:]) == "&" {
+            root = RawReadsElementBase(flow.syntax.exprs[node.right])
+            if root >= 0 { continue }
+            gap.* = Decisions.Any(boolean, gap.*, guard)
+            return Healthy(graph, flow.span)
+        }
+        covered: s32 = 0
+        for fact: flow.facts {
+            if fact.expression != root { continue }
+            active := RawReadsFactGuard(flow, fact, guard)
+            if active == 0 { continue }
+            covered = Decisions.Any(boolean, covered, active)
+            if !RawReadsBare(graph, node, fact.binding.symbol) { continue }
+            for alias: flow.aliases[:] {
+                if alias.symbol != fact.binding.symbol { continue }
+                found := alias.origin
+                found.guard = Decisions.All(boolean, active, found.guard)
+                if found.guard == 0 { continue }
+                joined := false
+                for index: 0..flow.origins.count - 1 {
+                    if flow.origins[index].parameter != found.parameter { continue }
+                    flow.origins[index].guard = Decisions.Any(boolean, flow.origins[index].guard, found.guard)
+                    joined = true; break
+                }
+                if !joined && !VecPush(flow.origins, found) { return Fail(graph, flow.span, "cannot retain source #reads alias") }
+            }
+        }
+        gap.* = Decisions.Any(boolean, gap.*, RawReadsWithout(graph, guard, covered))
+        return Healthy(graph, flow.span)
+    }
+    return Fail(graph, flow.span, "cyclic source #reads expression")
+}
+
+RawReadsReplace :: (flow: *RawReadsFlow, symbol: s32, origins: []RawReadsOrigin, guard: s32) -> bool {
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    for index: 0..flow.aliases.count - 1 {
+        if flow.aliases[index].symbol == symbol {
+            flow.aliases[index].origin.guard = RawReadsWithout(graph, flow.aliases[index].origin.guard, guard)
+        }
+    }
+    for origin: origins {
+        origin.guard = Decisions.All(boolean, origin.guard, guard)
+        if origin.guard != 0 && !VecPush(flow.aliases, RawReadsAlias.{symbol, origin}) {
+            return Fail(graph, flow.span, "cannot update source #reads alias")
+        }
+    }
+    return Healthy(graph, flow.span)
+}
+
+RawReadsRecordViolation :: (flow: *RawReadsFlow, kind: RawReadsViolation,
+    expression: s32, origins: []RawReadsOrigin, guard: s32) -> bool {
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    for origin: origins {
+        active := Decisions.All(boolean, guard, origin.guard)
+        if active == 0 { continue }
+        if !VecPush(flow.report.witnesses, RawReadsWitness.{flow.statement, expression, origin.parameter, active, kind}) {
+            return Fail(graph, flow.span, "cannot retain source #reads violation")
+        }
+        flow.violation = Decisions.Any(boolean, flow.violation, active)
+    }
+    return Healthy(graph, flow.span)
+}
+
+RawReadsOriginGuard :: (flow: *RawReadsFlow) -> s32 {
+    boolean := *flow.graph.environment.boolean
+    guard: s32 = 0
+    for origin: flow.origins[:] { guard = Decisions.Any(boolean, guard, origin.guard) }
+    return guard
+}
+
+RawReadsAssign :: (flow: *RawReadsFlow, statement: IR.ZirStmt, guard: s32, gap: *s32) -> bool {
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    root := statement.lhs_root
+    target := flow.syntax.exprs[root]
+    base := RawReadsElementBase(target)
+    if base >= 0 {
+        keeps_view := RawReadsOriginGuard(flow)
+        if !RawReadsCopyOrigins(flow, base, guard, gap) { return false }
+        protected: s32 = 0
+        for fact: flow.facts {
+            if fact.expression != base || fact.binding.type < 0 || RawReadsClassify(graph, fact.binding.type) != .Protected { continue }
+            protected = Decisions.Any(boolean, protected, RawReadsFactGuard(flow, fact, guard))
+        }
+        // A protected-typed destination without a tracked origin needs
+        // independent storage evidence. An unrelated scalar pointer cannot
+        // acquire a protected origin through the supported expressions.
+        untracked := RawReadsWithout(graph, protected, RawReadsOriginGuard(flow))
+        gap.* = Decisions.Any(boolean, gap.*, Decisions.Any(boolean, keeps_view, untracked))
+        return RawReadsRecordViolation(flow, .Writes, root, flow.origins[:], RawReadsWithout(graph, guard, gap.*))
+    }
+    covered: s32 = 0
+    plain := IR.BufferText(statement.assignment_op[:]) == "="
+    for fact: flow.facts {
+        if fact.expression != root || !RawReadsBare(graph, target, fact.binding.symbol) { continue }
+        active := RawReadsFactGuard(flow, fact, guard)
+        if active == 0 { continue }
+        identity := fact.binding.symbol
+        symbol := graph.environment.symbols[identity]
+        if symbol.parent_function == flow.procedure.function && symbol.instance == flow.procedure.instance &&
+            (symbol.kind == .Local || symbol.kind == .Parameter) {
+            if !plain && RawReadsClassify(graph, fact.binding.type) != .Scalar { continue }
+            if plain && !RawReadsReplace(flow, identity, flow.origins[:], active) { return false }
+        } else if symbol.kind == .Declaration && Source(graph, symbol.instance).declarations[symbol.index].kind == .GLOBAL {
+            if !plain && RawReadsClassify(graph, fact.binding.type) != .Scalar { continue }
+            if !RawReadsRecordViolation(flow, .Keeps, statement.expr_root, flow.origins[:], active) { return false }
+        } else { continue }
+        covered = Decisions.Any(boolean, covered, active)
+    }
+    gap.* = Decisions.Any(boolean, gap.*, RawReadsWithout(graph, guard, covered))
+    return Healthy(graph, flow.span)
+}
+
+RawReadsStatement :: (flow: *RawReadsFlow, statement: IR.ZirStmt, guard: s32, gap: *s32) -> bool {
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    if statement.kind == .BLOCK_OPEN {
+        if IR.CText(statement.names.assembly_text) != "" { gap.* = guard }
+        return true
+    }
+    if statement.kind == .BLOCK_CLOSE || statement.kind == .UNREACHABLE { return true }
+    if statement.kind != .DECL && statement.kind != .ASSIGN && statement.kind != .RETURN &&
+        statement.kind != .UNUSED && statement.kind != .EXPR {
+        gap.* = guard
+        return true
+    }
+    for fact: flow.facts {
+        active := RawReadsFactGuard(flow, fact, guard)
+        if active != 0 && !RawReadsAllowFact(flow, fact, active) { gap.* = Decisions.Any(boolean, gap.*, active) }
+    }
+    guard = RawReadsWithout(graph, guard, gap.*)
+    if guard == 0 || statement.expr_root < 0 || statement.kind == .EXPR || statement.kind == .UNUSED { return Healthy(graph, flow.span) }
+    root := statement.expr_root
+    if statement.kind == .RETURN {
+        while root >= 0 {
+            if !RawReadsCopyOrigins(flow, root, guard, gap) ||
+                !RawReadsRecordViolation(flow, .Keeps, root, flow.origins[:], RawReadsWithout(graph, guard, gap.*)) { return false }
+            root = flow.syntax.exprs[root].next_sibling
+        }
+        return true
+    }
+    if !RawReadsCopyOrigins(flow, root, guard, gap) { return false }
+    guard = RawReadsWithout(graph, guard, gap.*)
+    if guard == 0 { return Healthy(graph, flow.span) }
+    if statement.kind == .ASSIGN { return RawReadsAssign(flow, statement, guard, gap) }
+    if flow.origins.count == 0 { return true }
+    destination: s32 = -1
+    for symbol, index: graph.environment.symbols[:] {
+        if symbol.kind != .Local || symbol.instance != flow.procedure.instance ||
+            symbol.parent_function != flow.procedure.function || symbol.statement != flow.statement { continue }
+        if destination >= 0 { gap.* = Decisions.Any(boolean, gap.*, guard); return Healthy(graph, flow.span) }
+        destination = cast(s32)index
+    }
+    return destination < 0 || RawReadsReplace(flow, destination, flow.origins[:], guard)
+}
+
+RawReadsSeed :: (flow: *RawReadsFlow, use: RawProcedureUse, guard: s32, gap: *s32) -> bool {
+    graph := flow.graph
+    source := Source(graph, flow.procedure.instance)
+    parameter := source.functions[flow.procedure.function - 1].parameters
+    signature := graph.types.nodes[use.signature]
+    for ordinal: 0..signature.value - 1 {
+        if parameter < 0 { gap.* = guard; return true }
+        kind := RawReadsClassify(graph, Types.Child(*graph.types, use.signature, ordinal))
+        if kind == .Unresolved || source.parameters[parameter].is_using != 0 { gap.* = guard }
+        if kind == .Protected && source.parameters[parameter].is_template == 0 {
+            seeded := false
+            for symbol, index: graph.environment.symbols[:] {
+                if symbol.kind != .Parameter || symbol.instance != flow.procedure.instance ||
+                    symbol.parent_function != flow.procedure.function || symbol.index != parameter { continue }
+                identity := cast(s32)index
+                origin := RawReadsOrigin.{identity, guard}
+                if !VecPush(flow.aliases, RawReadsAlias.{identity, origin}) { return Fail(graph, use.span, "cannot seed source #reads parameter") }
+                seeded = true; break
+            }
+            if !seeded { gap.* = guard }
+        }
+        parameter = source.parameters[parameter].next
+    }
+    if parameter >= 0 { gap.* = guard }
+    results := Types.Child(*graph.types, use.signature, signature.value)
+    for ordinal: 0..graph.types.nodes[results].count - 1 {
+        if RawReadsClassify(graph, Types.Child(*graph.types, results, ordinal)) == .Unresolved { gap.* = guard }
+    }
+    return Healthy(graph, use.span)
+}
+
+RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawReadsEvidence,
+    body: BodyReferenceFact, identity: ProcedureIdentity, guard: s32) -> bool {
+    boolean := *graph.environment.boolean
+    source := Source(graph, identity.instance)
+    function := source.functions[identity.function - 1]
+    if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count {
+        return Fail(graph, evidence.use.span, "source #reads coverage has invalid fact ranges")
+    }
+    flow := RawReadsFlow.{graph = graph, report = report, procedure = identity,
+        facts = graph.facts[body.first_fact:body.end_fact], syntax = function.syntax, span = evidence.use.span}
+    defer VecFree(flow.aliases); defer VecFree(flow.origins)
+    unresolved: s32 = 0
+    if !RawReadsSeed(*flow, evidence.use, guard, *unresolved) { return false }
+    live := guard
+    for index: 0..function.syntax.stmt_count - 1 {
+        if live == 0 { break }
+        flow.statement = index
+        metadata := function.statements[index]
+        active := Environment.MaskGuard(graph.environment, identity.instance, metadata.guard, live)
+        if active < 0 { return Fail(graph, flow.span, "source #reads statement guard is unavailable") }
+        if active == 0 { continue }
+        statement := function.syntax.stmts[index]
+        gap: s32 = 0
+        if IR.CText(metadata.activation.path) != "" { gap = active }
+        else if !RawReadsStatement(*flow, statement, active, *gap) { return false }
+        unresolved = Decisions.Any(boolean, unresolved, gap)
+        stop := Decisions.Any(boolean, gap, flow.violation)
+        if statement.kind == .RETURN || statement.kind == .UNREACHABLE { stop = Decisions.Any(boolean, stop, active) }
+        live = RawReadsWithout(graph, live, stop)
+    }
+    evidence.violation_guard = Decisions.Any(boolean, evidence.violation_guard, flow.violation)
+    accepted := RawReadsWithout(graph, guard, Decisions.Any(boolean, unresolved, flow.violation))
+    evidence.read_only_guard = Decisions.Any(boolean, evidence.read_only_guard, accepted)
+    return Healthy(graph, flow.span)
+}
+
+RawReadsCovered :: (body: BodyReferenceFact) -> bool {
+    return body.capture_coverage && body.result_exits_checked && body.structure_complete && !body.external && body.incomplete_guard == 0
+}
+
+RawReadsIndexConcrete :: (graph: *Graph, concrete: []u8) {
+    // Children are already interned when a type constructor is recorded.
+    for index: 0..concrete.count - 1 {
+        type := cast(s32)index
+        if Abstract(graph, type) { continue }
+        concrete[index] = 1
+        for child: 0..graph.types.nodes[index].count - 1 {
+            if concrete[Types.Child(*graph.types, type, child)] == 0 { concrete[index] = 0; break }
+        }
+    }
+}
+
+#scope_export
+CheckRawProcedureReads :: (graph: *Graph, bodies: *BodyReferenceReport, report: *RawReadsReport) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || bodies.graph != graph || report.uses.count != 0 || report.witnesses.count != 0 {
+        return Fail(graph, empty, "invalid source #reads report request")
+    }
+    if !Healthy(graph, empty) { return false }
+    boolean := *graph.environment.boolean
+    concrete: Vec(u8)
+    defer VecFree(concrete)
+    for use: graph.raw_procedures[:] {
+        slot := graph.types.nodes[use.slot]
+        if (slot.procedure_flags & ReadsContracts.READS_ARGUMENTS) == 0 { continue }
+        if concrete.count == 0 {
+            if !VecResize(concrete, graph.types.nodes.count) { return Fail(graph, use.span, "cannot index source #reads types") }
+            RawReadsIndexConcrete(graph, concrete[:])
+        }
+        evidence := RawReadsEvidence.{use = use, first_witness = report.witnesses.count}
+        identity := graph.procedures[use.procedure]
+        function := Source(graph, identity.instance).functions[identity.function - 1]
+        active := use.site.guard
+        if (slot.procedure_flags & ReadsContracts.C_CALL) != 0 || concrete[use.slot] == 0 || concrete[use.signature] == 0 { active = 0 }
+        parameter := function.parameters
+        while parameter >= 0 && active != 0 {
+            authored := Source(graph, identity.instance).parameters[parameter]
+            if authored.is_template != 0 { active = 0 }
+            parameter = authored.next
+        }
+        if use.site.statement >= 0 && use.site.owner == use.site.function && !use.site.module_scope {
+            origin: s32 = 0
+            for body: bodies.bodies[:] {
+                if RawReadsCovered(body) && RawReadsInBody(graph.procedures[body.procedure], use.site) {
+                    origin = Decisions.Any(boolean, origin, body.guard)
+                }
+            }
+            active = Decisions.All(boolean, active, origin)
+        }
+        for body: bodies.bodies[:] {
+            if body.procedure != use.procedure || !RawReadsCovered(body) { continue }
+            covered := Decisions.All(boolean, active, body.guard)
+            if covered != 0 && !RawReadsAnalyzeBody(graph, report, *evidence, body, identity, covered) { return false }
+        }
+        evidence.unresolved_guard = RawReadsWithout(graph, use.site.guard,
+            Decisions.Any(boolean, evidence.read_only_guard, evidence.violation_guard))
+        evidence.end_witness = report.witnesses.count
+        if !Healthy(graph, use.span) { return false }
+        if !VecPush(report.uses, evidence) { return Fail(graph, use.span, "cannot retain source #reads evidence") }
+        if evidence.violation_guard != 0 {
+            witness := report.witnesses[evidence.first_witness]
+            parameter := graph.environment.symbols[witness.parameter]
+            graph.detail = "source #reads callback keeps or writes a protected parameter"
+            graph.failed = true
+            message := ifx witness.kind == .Keeps then "source #reads callback keeps parameter " else "source #reads callback writes through parameter "
+            ReadsDiagnostics.Diagnose(use.span, "authored.semantic", message, parameter.name)
+            return false
+        }
+    }
+    return Healthy(graph, empty)
+}

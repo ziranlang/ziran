@@ -1,0 +1,1493 @@
+// Declarations project the checked native graph. Source tokens supply only
+// authored import spellings; signatures always come from the shared checker.
+IR :: #import, file "../ir/ir.zi";
+Check :: #import, file "../check/check_types.zi";
+Parse :: #import, file "../frontend/parse_types.zi";
+Services :: #import, file "../host/services.zi";
+Scan :: #import, file "../frontend/scan.zi";
+Rules :: #import, file "../support/source_text.zi";
+Null :: #import, file "ts_null.zi";
+Generic :: #import, file "../check/check_generic.zi";
+GenericTS :: #import, file "ts_generic.zi";
+#import "std/file"
+Trees :: #import "std/file_tree_linux"
+Paths :: #import "std/path"
+#import "std/json_document"
+#import "std/text_tools"
+using Vectors :: #import "std/vec"
+#import, file "../host/foreign.zi";
+
+Builtin :: struct { name: *u8; parameters: *u8; result: *u8; summary: *u8; standard: *u8; }
+
+#scope_file
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+PackageMapLoad :: (path: *u8) -> *void #foreign compiler "PackageMapLoad";
+PackageMapFree :: (map: *void) #foreign compiler "PackageMapFree";
+PackageOwner :: (map: *void, source: *u8) -> *u8 #foreign compiler "PackageOwner";
+FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
+TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
+EnumMemberValue :: (record: *IR.ZirType, member: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
+ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
+ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
+DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *Check.ZirDocument #foreign compiler "DocumentForSpan";
+DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
+DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
+CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
+PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
+ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
+ExpressionType :: (checker: *Check.Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
+Allocate :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
+ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
+ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
+ResolveForeignImport :: (module: *IR.ZirModule, name: *u8, source: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
+EvaluateConstant :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, result: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
+
+calloc :: (count: usize, size: usize) -> *void #foreign libc;
+strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc;
+ModuleComparator :: #type (left: *void, right: *void) -> s32 #c_call;
+qsort :: (base: *void, count: usize, size: usize, comparator: ModuleComparator) #foreign libc;
+
+ModuleOrder :: (left: *void, right: *void) -> s32 {
+    a := cast(**IR.ZirModule)left
+    b := cast(**IR.ZirModule)right
+    name := strcmp(*(a[0].name[0]), *(b[0].name[0]))
+    if name != 0 { return name }
+    return strcmp(*(a[0].source_path[0]), *(b[0].source_path[0]))
+}
+
+StaticText :: struct { data: *u8; count: usize }
+CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }
+
+vec_builtins: [18]Builtin = .{
+    .{name = CStr("VecPush"), parameters = CStr("values: Vec($T), value: T"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append one element; false when growth fails")},
+    .{name = CStr("VecPop"), parameters = CStr("values: Vec($T)"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("remove the last element (#import \"std/option\")")},
+    .{name = CStr("VecGet"), parameters = CStr("values: Vec($T), index: s64"), result = CStr("Option(T)"), standard = CStr("vec"), summary = CStr("copy one element when the index is in range")},
+    .{name = CStr("VecSlice"), parameters = CStr("values: Vec($T), low: s64, high: s64"), result = CStr("[]T"), standard = CStr("vec"), summary = CStr("borrow elements low..high-1 in place")},
+    .{name = CStr("VecClear"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and keep the capacity")},
+    .{name = CStr("VecFree"), parameters = CStr("values: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("drop every element and the storage")},
+    .{name = CStr("VecSwap"), parameters = CStr("left: Vec($T), right: Vec($T)"), result = CStr("void"), standard = CStr("vec"), summary = CStr("exchange the storage of two Vecs")},
+    .{name = CStr("VecClone"), parameters = CStr("destination: Vec($T), source: Vec(T)"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("copy a Vec whose elements own nothing into a fresh or moved-from destination")},
+    .{name = CStr("VecReserve"), parameters = CStr("values: Vec($T), capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("reserve total capacity without changing count")},
+    .{name = CStr("VecResize"), parameters = CStr("values: Vec($T), count: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("set count; new elements start at zero")},
+    .{name = CStr("VecResizeBounded"), parameters = CStr("values: Vec($T), count: s64, maximum_capacity: s64"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("VecResize with a capacity ceiling")},
+    .{name = CStr("BuilderAppend"), parameters = CStr("bytes: Vec(u8), text: string"), result = CStr("bool"), standard = CStr("vec"), summary = CStr("append text bytes")},
+    .{name = CStr("BuilderPrint"), parameters = CStr("bytes: *Vec(u8), format: string, .."), result = CStr("void"), standard = CStr("vec"), summary = CStr("append a format with one bare % per argument")},
+    .{name = CStr("BuilderFinish"), parameters = CStr("bytes: Vec(u8)"), result = CStr("string"), standard = CStr("vec"), summary = CStr("take the bytes as text")},
+    .{name = CStr("TextView"), parameters = CStr("value: string"), result = CStr("string"), summary = CStr("borrow an existing text view")},
+    .{name = CStr("TextView"), parameters = CStr("value: []u8"), result = CStr("string"), summary = CStr("borrow a byte slice as text")},
+    .{name = CStr("TextView"), parameters = CStr("value: Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow owned Text in place")},
+    .{name = CStr("TextView"), parameters = CStr("value: *Text"), result = CStr("string"), standard = CStr("vec"), summary = CStr("borrow referenced owned Text in place")},
+};
+
+TypeUse :: struct { projection: s32; record: *IR.ZirType; }
+Projection :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; scope: *IR.ZirModule; text: string; }
+NamespaceModule :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; }
+ExportName :: struct { name: string; kind: s32; owner: *IR.ZirModule; target: *IR.ZirModule; }
+NamespaceUse :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; name: string; target: *IR.ZirModule; }
+State :: struct {
+    modules: **IR.ZirModule
+    module_count: s32
+    programs: *IR.ProgramSet
+    span: IR.ZirSourceSpan
+    failed: bool
+    checker_views: bool
+    viewer: *IR.ZirModule
+    requesters: Vec(*IR.ZirModule)
+    projections: Vec(Projection)
+    used: Vec(TypeUse)
+    builtins: []Builtin
+    source_root: *u8
+    module_paths: **u8
+    module_path_count: s32
+    namespace_modules: Vec(NamespaceModule)
+    namespaces: Vec(NamespaceUse)
+}
+Append :: (out: *Vec(u8), text: string) { unused BuilderAppend(<<out, text) }
+Join :: (a: string, b: string, c: string = "") -> string {
+    out: Vec(u8); Append(*out, a); Append(*out, b); Append(*out, c)
+    return BuilderFinish(out)
+}
+Number :: (value: s64) -> string { out: Vec(u8); BuilderPrint(*out, "%", value); return BuilderFinish(out) }
+UnsignedNumber :: (value: u64) -> string { out: Vec(u8); BuilderPrint(*out, "%", value); return BuilderFinish(out) }
+Fail :: (state: *State, message: string, detail: string = "") -> string {
+    if !state.failed { Services.Diagnose(state.span, "command.arguments", "TypeScript API: ", message, Join(" ", detail)) }
+    state.failed = true
+    return ""
+}
+Identifier :: (name: string) -> bool {
+    if name.count == 0 || name[0] >= #char "0" && name[0] <= #char "9" { return false }
+    for byte: name { if !Rules.IdentifierByte(byte) && byte != #char "$" { return false } }
+    return true
+}
+ModuleIndex :: (state: *State, module: *IR.ZirModule) -> s32 {
+    index: s32 = 0
+    while index < state.module_count { if state.modules[index] == module { return index }; index += 1 }
+    return -1
+}
+TypeScriptReexport :: 6
+
+ModuleFile :: (index: s32) -> string { return Join("module-", Number(cast(s64)index), ".d.ts") }
+ModuleSpecifier :: (index: s32) -> string { return Join("./module-", Number(cast(s64)index)) }
+SameViewer :: (left: *IR.ZirModule, right: *IR.ZirModule) -> bool {
+    if left == null || right == null { return left == right }; return IR.SamePackage(left, right)
+}
+ProjectionIndex :: (state: *State, module: *IR.ZirModule) -> s32 {
+    for projection, index: state.projections {
+        if projection.module == module && SameViewer(projection.viewer, state.viewer) { return cast(s32)index }
+    }
+    if ModuleIndex(state, module) < 0 { unused Fail(state, "declaration owner is absent from the checked graph"); return -1 }
+    index := cast(s32)state.projections.count
+    unused VecPush(state.projections, Projection.{module = module, viewer = state.viewer})
+    return index
+}
+// Resolve an explicitly qualified export using the original requester's
+// package identity, without inheriting the target's plain internal imports.
+ExportScope :: (state: *State, module: *IR.ZirModule) -> *IR.ZirModule {
+    index := ProjectionIndex(state, module); if index < 0 { return module }
+    if state.projections[index].scope != null { return state.projections[index].scope }
+    scope := cast(*IR.ZirModule)Allocate(size_of(IR.ZirModule)); scope[0] = .{}
+    scope.context = module.context
+    if state.viewer != null { IR.CopyText(scope.package[:], IR.CText(*state.viewer.package[0])) }
+    else {
+        identity := "__nativeApiPublic"
+        while true {
+            present := false; at: s32 = 0
+            while at < state.module_count {
+                if IR.CText(*state.modules[at].package[0]) == identity { present = true; break }; at += 1
+            }
+            if !present { break }; identity = Join(identity, "_")
+        }
+        IR.CopyText(scope.package[:], identity)
+    }
+    item := cast(*IR.ZirImport)Allocate(size_of(IR.ZirImport)); item[0] = .{}
+    item.kind = .MODULE; item.resolved_module = module; item.is_public = 1
+    IR.CopyText(item.name[:], "Native"); scope.imports = item; scope.import_count = 1
+    state.projections[index].scope = scope
+    return scope
+}
+ExportSymbol :: (name: string) -> *u8 { return Services.KeepName(Join("Native.", name)) }
+Reference :: (state: *State, module: *IR.ZirModule, name: string) -> string {
+    index := ProjectionIndex(state, module)
+    if index < 0 { return "" }
+    if !Identifier(name) { return Fail(state, "native name has no TypeScript identifier:", name) }
+    return Join(Join("import(\"", ModuleSpecifier(index), "\")."), name)
+}
+RecordName :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string {
+    if VisibleType(state, module, record) { return IR.CText(*record.name[0]) }
+    index: s32 = 0
+    while index < module.type_count {
+        if *module.types[index] == record { return Join("__nativePrivate", Number(cast(s64)index)) }
+        index += 1
+    }
+    return IR.CText(*record.name[0])
+}
+TypeReference :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string {
+    if !VisibleType(state, module, record) {
+        projection := ProjectionIndex(state, module); found := false
+        for use: state.used { if use.record == record && use.projection == projection { found = true; break } }
+        if !found { unused VecPush(state.used, TypeUse.{projection = projection, record = record}) }
+    }
+    return Reference(state, module, RecordName(state, module, record))
+}
+// Checked type arguments may contain nested applications and array extents.
+Parts :: (text: string) -> Vec(string) {
+    parts: Vec(string); start: s64 = 0; nesting: s32 = 0
+    for index: 0..text.count - 1 {
+        byte := text[index]
+        if byte == #char "(" || byte == #char "[" || byte == #char "<" { nesting += 1 }
+        else if byte == #char ")" || byte == #char "]" || byte == #char ">" { nesting -= 1 }
+        else if byte == #char "," && nesting == 0 { unused VecPush(parts, TextTrim(text[start:index])); start = index + 1 }
+    }
+    if start < text.count { unused VecPush(parts, TextTrim(text[start:])) }
+    return parts
+}
+ParameterNames :: (text: string) -> string {
+    out: Vec(u8); parts := Parts(text)
+    for part: parts {
+        name := part; colon := TextFind(name, ":")
+        if colon >= 0 { name = TextTrim(name[:colon]) }
+        if TextHasPrefix(name, "$") { name = name[1:] }
+        if out.count > 0 { Append(*out, ",") }; Append(*out, name)
+    }
+    return BuilderFinish(out)
+}
+TemplateName :: (parameters: string, name: string) -> bool {
+    names := Parts(parameters)
+    for item: names { if item == name { return true } }
+    return false
+}
+// Parameter labels have no native ABI meaning. Rename reserved JS bindings
+// deterministically, avoiding every authored label in the same signature.
+ParameterName :: (parameters: *Check.ZirParameters, index: s32, source: string) -> string {
+    reserved := "|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|false|finally|for|function|if|implements|import|in|instanceof|interface|let|new|null|package|private|protected|public|return|static|super|switch|this|throw|true|try|typeof|var|void|while|with|yield|arguments|eval|"
+    if !TextContains(reserved, Join("|", source, "|")) { return source }
+    name := Join("__nativeArgument", Number(cast(s64)index))
+    while true {
+        duplicate := false; at: s32 = 0
+        while at < parameters.count {
+            if IR.CText(parameters.items.items[at].binding_name) == name { duplicate = true; break }; at += 1
+        }
+        if !duplicate { return name }; name = Join(name, "_")
+    }
+}
+Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
+    templates: string, skip: s32 = 0, depth: s32 = 0, construction: bool = false, abi: bool = false, fn: *IR.ZirFunction = null) -> string {
+    parameters := ParametersOf(text)
+    default_parameters := ParametersOf(defaults)
+    out: Vec(u8); index := skip
+    while index < parameters.count && !state.failed {
+        parameter := parameters.items.items[index]
+        name := IR.CText(parameter.binding_name)
+        if !Identifier(name) { return Fail(state, "unrepresentable procedure parameter:", name) }
+        source_type := IR.CText(parameter.value_type)
+        rest := TextHasPrefix(source_type, "..")
+        if index > skip { Append(*out, ", ") }
+        if rest { Append(*out, "...") }
+        Append(*out, ParameterName(parameters, index, name))
+        optional := false
+        if index < default_parameters.count {
+            value := default_parameters.items.items[index].default_value
+            optional = value != null && value[0] != 0
+        }
+        later := index + 1
+        while optional && later < parameters.count {
+            if later >= default_parameters.count { optional = false; break }
+            value := default_parameters.items.items[later].default_value
+            if value == null || value[0] == 0 { optional = false }
+            later += 1
+        }
+        if optional { Append(*out, "?") }
+        Append(*out, ": ")
+        projected := ""
+        if rest {
+            element := source_type[2:]
+            projected = "unknown"
+            if element != "any" { projected = Type(state, module, element, templates, depth + 1) }
+            projected = Join(projected, "[]")
+        } else {
+            projected = ifx abi then StorageType(state, module, source_type, templates, depth + 1) else Type(state, module, source_type, templates, depth + 1)
+            if !abi && fn != null && NullableReference(source_type) && (Null.ParameterStorageView(fn, name) || Null.MutableSlot(fn, name)) {
+                projected = StorageType(state, module, source_type, templates, depth + 1)
+            } else if !abi && fn != null && NullableReference(source_type) && Null.ParameterAcceptsNull(fn, name) {
+                projected = Join("NativeNullableRef<", StorageType(state, module, TextTrim(source_type)[1:], templates, depth + 1), ">")
+            }
+            record := FindType(module, parameter.value_type, null)
+            if construction && templates.count == 0 && record != null && record.is_procedure_type == 0 &&
+                record.is_owned_callable == 0 && record.is_scoped_callable == 0 && record.is_results == 0 && !TextHasPrefix(source_type, "*") {
+                projected = Join("NativeInput<", projected, ">")
+            }
+        }
+        Append(*out, projected)
+        index += 1
+    }
+    return BuilderFinish(out)
+}
+Procedure :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType,
+    templates: string, skip: s32, depth: s32) -> string {
+    args := Arguments(state, module, *record.body[0], Services.Keep(""), templates, skip, depth)
+    result := Type(state, module, IR.CText(*record.procedure_return_type[0]), templates, depth + 1)
+    return Join(Join("(", args, ") => "), result)
+}
+NullableReference :: (type: string) -> bool {
+    text := TextTrim(type)
+    return TextHasPrefix(text, "*") && TextTrim(text[1:]) != "void"
+}
+StorageType :: (state: *State, module: *IR.ZirModule, source: string, templates: string = "", depth: s32 = 0) -> string {
+    text := TextTrim(source)
+    if TextHasPrefix(text, "*") { return Join("NativePtr<", StorageType(state, module, text[1:], templates, depth + 1), ">") }
+    record := ifx text.count > 0 && !TextHasPrefix(text, "[") then FindType(module, Services.KeepName(text), null) else null
+    if record != null && record.is_procedure_type != 0 { return Join("NativeNullableProcedure<", Type(state, module, text, templates, depth), ">") }
+    return Type(state, module, text, templates, depth)
+}
+Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string = "", depth: s32 = 0) -> string {
+    if state.failed { return "" }
+    if depth > 64 { return Fail(state, "type expansion exceeds 64 levels:", source) }
+    text := TextTrim(source)
+    if text.count == 0 || text == "void" { return "void" }
+    if TextHasPrefix(text, "$") { text = text[1:] }
+    if TemplateName(templates, text) { return text }
+    if TextHasPrefix(text, "*") {
+        if TextTrim(text[1:]) == "void" { return "NativePtr<void>" }
+        return Join("NativeRef<", StorageType(state, module, text[1:], templates, depth + 1), ">")
+    }
+    if TextHasPrefix(text, "[]") { return Join("NativeSlice<", StorageType(state, module, text[2:], templates, depth + 1), ">") }
+    if BuiltinType(Services.KeepName(text)) != null { return text }
+    if TextHasPrefix(text, "[") {
+        close := TextFind(text, "]")
+        if close < 0 { return Fail(state, "invalid checked array type:", text) }
+        capacity: s32 = 0
+        if ArrayCapacity(module, Services.KeepName(text), *capacity) != 1 || capacity < 0 {
+            return Fail(state, "array extent cannot be represented:", text)
+        }
+        element_type := TextTrim(text[close + 1:])
+        element := StorageType(state, module, element_type, templates, depth + 1)
+        scalar := IR.CText(ScalarType(Services.KeepName(element_type)))
+        if element == "bigint" || scalar == "float32" { element = scalar }
+        return Join(Join("NativeArray<", element, ", "), Number(cast(s64)capacity), "n>")
+    }
+    scalar := IR.CText(ScalarType(Services.KeepName(text)))
+    if scalar.count > 0 {
+        if scalar == "bool" { return "boolean" }
+        if scalar == "string" { return "string" }
+        if scalar == "float32" || scalar == "float64" { return "number" }
+        return "bigint"
+    }
+    owner: *IR.ZirModule = null
+    record := FindType(module, Services.KeepName(text), *owner)
+    if record != null {
+        if record.is_synthetic_application != 0 || record.is_type_instance != 0 {
+            application := IR.CText(*record.template_name[0]); arguments := IR.CText(*record.template_args[0])
+            if application.count > 0 { return Application(state, owner, application, arguments, templates, depth + 1) }
+        }
+        if record.is_owned_callable != 0 || record.is_scoped_callable != 0 {
+            offset: usize = 0; field: IR.ZirTypeField
+            while TypeNextField(record, *offset, *field) == 1 {
+                if IR.CText(*field.name[0]) == "invoke" {
+                    invoke_owner: *IR.ZirModule = null
+                    invoke := FindType(owner, *field.type[0], *invoke_owner)
+                    if invoke == null || invoke.is_procedure_type == 0 { break }
+                    mode := ifx record.is_owned_callable != 0 then "NativeOwned<" else "NativeScoped<"
+                    return Join(mode, Procedure(state, invoke_owner, invoke, templates, 1, depth + 1), ">")
+                }
+            }
+            return Fail(state, "callable has no checked invoke signature:", text)
+        }
+        if record.is_results != 0 {
+            out: Vec(u8); Append(*out, "["); offset: usize = 0; field: IR.ZirTypeField
+            while TypeNextField(record, *offset, *field) == 1 {
+                if out.count > 1 { Append(*out, ", ") }
+                Append(*out, StorageType(state, owner, IR.CText(*field.type[0]), templates, depth + 1))
+            }
+            Append(*out, "]"); return BuilderFinish(out)
+        }
+        if record.is_procedure_type != 0 && (!VisibleType(state, owner, record) || TextHasPrefix(IR.CText(*record.name[0]), "__")) {
+            return Join("(", Procedure(state, owner, record, templates, 0, depth + 1), ")")
+        }
+        return TypeReference(state, owner, record)
+    }
+    opening := TextFind(text, "(")
+    if opening >= 0 && TextHasSuffix(text, ")") {
+        return Application(state, module, TextTrim(text[:opening]), text[opening + 1:text.count - 1], templates, depth + 1)
+    }
+    return Fail(state, "checked type has no TypeScript representation:", text)
+}
+Application :: (state: *State, module: *IR.ZirModule, name: string, arguments: string,
+    templates: string, depth: s32) -> string {
+    owner: *IR.ZirModule = null
+    record := FindType(module, Services.KeepName(name), *owner)
+    if record == null { return Fail(state, "generic declaration is unresolved:", name) }
+    parts := Parts(arguments); out: Vec(u8)
+    Append(*out, TypeReference(state, owner, record)); Append(*out, "<")
+    for part, index: parts {
+        if index > 0 { Append(*out, ", ") }; Append(*out, Type(state, module, part, templates, depth + 1))
+    }
+    Append(*out, ">"); return BuilderFinish(out)
+}
+VisibleType :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> bool {
+    return IR.PackageVisible(state.viewer, module, record.is_public, record.is_package_private, record.is_file_private) && record.is_results == 0 &&
+        record.is_synthetic_application == 0 && record.is_type_instance == 0 && !TextHasPrefix(IR.CText(*record.name[0]), "__")
+}
+VisibleFunction :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> bool {
+    name := IR.CText(*fn.name[0])
+    return IR.PackageVisible(state.viewer, module, fn.is_public, fn.is_package_private, fn.is_file_private) && fn.is_specialization == 0 &&
+        fn.is_global_initializer == 0 && !TextHasPrefix(name, "__") && !(TextHasPrefix(name, "zi_default_") && name.count == 27)
+}
+Enum :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string {
+    name := RecordName(state, module, record); out: Vec(u8)
+    Append(*out, Join("export declare const ", name, ": {\n"))
+    body := IR.CText(*record.body[0]); at: s64 = 0; first := true
+    while at < body.count {
+        token := Scan.NextCodeToken(body, at, 1, 1)
+        if token.kind == .Eof { break }
+        if TextContains(body[at:token.begin], "\n") { first = true }
+        spelling := body[token.begin:token.end]
+        if token.kind == .Ident && first {
+            value: s64 = 0
+            if EnumMemberValue(record, Services.KeepName(spelling), *value) == 0 { return Fail(state, "enum member has no checked value:", spelling) }
+            backing := IR.CText(*record.enum_backing[0]); literal := Number(value)
+            if backing == "u64" && value < 0 { literal = UnsignedNumber(cast(u64)value) }
+            if backing == "s64" || backing == "u64" || backing == "isize" || backing == "usize" { literal = Join(literal, "n") }
+            Append(*out, Join(Join("  readonly ", spelling, ": "), literal, ";\n")); first = false
+        }
+        if spelling == "," || spelling == ";" { first = true }; at = token.end
+    }
+    Append(*out, Join(Join("};\nexport type ", name, " = (typeof "), name, ")[keyof typeof "))
+    Append(*out, Join(name, "];\n")); return BuilderFinish(out)
+}
+Record :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string {
+    state.span = record.span
+    name := RecordName(state, module, record); templates := ParameterNames(IR.CText(*record.template_params[0]))
+    if !Identifier(name) { return Fail(state, "type name has no TypeScript identifier:", name) }
+    if record.is_enum != 0 { return Enum(state, module, record) }
+    if record.is_map != 0 || record.is_union != 0 { return Fail(state, "native union or foreign map is not representable:", name) }
+    standard := IR.CText(*module.standard_name[0])
+    if standard == "callable" && (name == "Owned" || name == "Scoped") {
+        mode := ifx name == "Owned" then "NativeOwned" else "NativeScoped"
+        return Join(Join("export type ", name, "<Signature> = "), mode, "<Signature>;\n")
+    }
+    if record.is_procedure_type != 0 {
+        return Join(Join("export type ", name, " = "), Procedure(state, module, record, templates, 0, 0), ";\n")
+    }
+    out: Vec(u8); Append(*out, Join("export interface ", name))
+    if templates.count > 0 { Append(*out, Join("<", templates, ">")) }
+    if standard == "vec" && name == "Vec" { Append(*out, " extends NativeSlice<T>, NativeZeroInitialized") }
+    else if record.requires_all_fields == 0 { Append(*out, " extends NativeZeroInitialized") }
+    Append(*out, " {\n")
+    if record.is_extern != 0 && (record.is_abi_incomplete != 0 || record.body[0] == 0) {
+        Append(*out, Join("  readonly [nativeOpaque]: ", JsonQuote(name), ";\n"))
+    } else {
+        offset: usize = 0; field: IR.ZirTypeField
+        while TypeNextField(record, *offset, *field) == 1 && !state.failed {
+            if field.is_using != 0 { return Fail(state, "promoted record fields are not yet representable:", name) }
+            Append(*out, Join("  ", JsonQuote(IR.CText(*field.name[0])), ": "))
+            Append(*out, StorageType(state, module, IR.CText(*field.type[0]), templates)); Append(*out, ";\n")
+        }
+    }
+    Append(*out, "}\n"); return BuilderFinish(out)
+}
+ConstantType :: (state: *State, module: *IR.ZirModule, definition: *IR.ZirDefine) -> string {
+    // Use the shared compile-time evaluator for constants, including shifts
+    // and references to other constants in their actual source scopes.
+    value: Parse.CompileValue
+    if EvaluateConstant(module, definition.value, definition.span, *value) != 0 {
+        native_type := IR.CText(*value.type.items[0])
+        if value.kind == 1 {
+            if native_type.count > 0 { return Type(state, ifx value.type_owner != null then value.type_owner else module, native_type) }
+            return Join(Number(value.integer), "n")
+        }
+        if value.kind == 2 { return "number" }
+        if value.kind == 3 { return "string" }
+    }
+    function: IR.ZirFunction; function.span = definition.span
+    root := ParseExpr(*function, module, *definition.name[0], definition.span)
+    defer CompilerFree(cast(*void)function.exprs)
+    if root < 0 { return Fail(state, "cannot read checked constant:", IR.CText(*definition.name[0])) }
+    checker: Check.Checker; checker.module = module; checker.fn = *function
+    checker.programs = state.programs.programs; checker.program_count = state.programs.count
+    checked := IR.CText(ExpressionType(*checker, root))
+    defer CompilerFree(cast(*void)checker.bindings)
+    defer CompilerFree(cast(*void)checker.specializations)
+    defer CompilerFree(cast(*void)checker.enum_names)
+    if checker.failed != 0 || checker.errors != 0 { return Fail(state, "cannot project checked constant:", IR.CText(*definition.name[0])) }
+    if checked == "integer" {
+        return Join(IR.CText(function.exprs[root].text), "n")
+    }
+    if checked == "real" { return "number" }; return Type(state, module, checked)
+}
+GenericTypeName :: (context: *void, owner: *IR.ZirModule, name: string) -> string {
+    state := cast(*State)context
+    return Type(state, owner, name)
+}
+GenericParameters :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
+    graph := Generic.Graph.{project_overloads = true}
+    defer Generic.Dispose(*graph)
+    if !Generic.Build(*graph, module, fn) {
+        if graph.error_expression >= 0 && graph.error_expression < fn.expr_count { state.span = fn.exprs[graph.error_expression].span }
+        return Fail(state, "generic body has no complete checked contract:", graph.detail)
+    }
+    if !Generic.MatchesContract(*graph, fn.template_contract) {
+        return Fail(state, "generic body contract does not match checked IR:", IR.CText(*fn.name[0]))
+    }
+    renderer := GenericTS.Renderer.{graph = *graph, context = cast(*void)state, name = GenericTypeName}
+    parameters := GenericTS.Constraints(*renderer)
+    if renderer.failed { return Fail(state, "generic constraint cannot be represented:", renderer.detail) }
+    return Join("<", parameters, ">")
+}
+FunctionSignature :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
+    state.span = fn.span
+    templates := ParameterNames(IR.CText(*fn.template_param[0])); signature := ""
+    if templates.count > 0 { signature = GenericParameters(state, module, fn) }
+    abi := fn.is_extern != 0
+    args := Arguments(state, module, fn.args_text, fn.default_args_text, templates, 0, 0, true, abi, fn)
+    returned := IR.CText(*fn.return_type[0])
+    result := ifx abi then StorageType(state, module, returned, templates) else Type(state, module, returned, templates)
+    if !abi && NullableReference(returned) {
+        if Null.ResultStorageView(fn) { result = StorageType(state, module, returned, templates) }
+        else if !Null.ResultNonNull(fn, module) { result = Join("NativeNullableRef<", StorageType(state, module, TextTrim(returned)[1:], templates), ">") }
+    }
+    return Join(Join(signature, Join("(", args, "): ")), result)
+}
+FunctionName :: (fn: *IR.ZirFunction) -> string {
+    name := IR.CText(*fn.overload_name[0]); if name.count == 0 { name = IR.CText(*fn.name[0]) }; return name
+}
+Function :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
+    name := FunctionName(fn)
+    if TextHasPrefix(name, "operator") || TextHasPrefix(name, "__operator") { return "" }
+    if !Identifier(name) { return Fail(state, "procedure name has no TypeScript identifier:", name) }
+    return Join(Join("export declare function ", name, FunctionSignature(state, module, fn)), ";\n")
+}
+// Native call and value lookup are separate. A constant and a procedure may
+// share a spelling: preserve both contexts as a typed callable intersection.
+MergedValue :: (state: *State, module: *IR.ZirModule, name: string) -> string {
+    scope := ExportScope(state, module); symbol := ExportSymbol(name)
+    owner: *IR.ZirModule; fn: *IR.ZirFunction; value_owner: *IR.ZirModule; value: *IR.ZirDefine
+    if ResolveFunction(scope, symbol, *owner, *fn) != 1 || fn == null || !VisibleFunction(state, owner, fn) { return "" }
+    if ResolveDefine(scope, symbol, *value, *value_owner, null) != 1 || value == null ||
+        !IR.PackageVisible(state.viewer, value_owner, value.is_public, value.is_package_private, value.is_file_private) { return "" }
+    out: Vec(u8); Append(*out, Join(Join("export declare const ", name, ": "), ConstantType(state, value_owner, value), " & {\n"))
+    index: s32 = 0
+    while index < owner.function_count {
+        candidate := *owner.functions[index]; index += 1
+        if FunctionName(candidate) == name && VisibleFunction(state, owner, candidate) {
+            Append(*out, Join("  ", FunctionSignature(state, owner, candidate), ";\n"))
+        }
+    }
+    Append(*out, "};\n"); return BuilderFinish(out)
+}
+BuiltinParameters :: (text: string) -> string {
+    names: Vec(string); index: s64 = 0
+    while index < text.count {
+        if text[index] != #char "$" { index += 1; continue }
+        start := index + 1; index = start
+        while index < text.count && Rules.IdentifierByte(text[index]) { index += 1 }
+        name := text[start:index]; found := false
+        for previous: names { if previous == name { found = true; break } }
+        if name.count > 0 && !found { unused VecPush(names, name) }
+    }
+    out: Vec(u8)
+    for name, index: names { if index > 0 { Append(*out, ", ") }; Append(*out, name) }
+    return BuilderFinish(out)
+}
+Builtins :: (state: *State) -> string {
+    out: Vec(u8)
+    for builtin: state.builtins {
+        module := state.modules[0]
+        required := IR.CText(builtin.standard)
+        if required.count > 0 {
+            module = null; index: s32 = 0
+            while index < state.module_count {
+                candidate := state.modules[index]; index += 1
+                if IR.CText(*candidate.standard_name[0]) == required { module = candidate; break }
+            }
+            if module == null { continue }
+        }
+        parameters := IR.CText(builtin.parameters); result := IR.CText(builtin.result)
+        templates := BuiltinParameters(parameters); result_module := module
+        opening := TextFind(result, "(")
+        if opening >= 0 && FindType(module, Services.KeepName(result[:opening]), null) == null {
+            // A compiler primitive's result can require an explicitly imported
+            // standard module. Use that checked declaration only when present.
+            result_module = null; index: s32 = 0
+            while index < state.module_count {
+                candidate := state.modules[index]; index += 1
+                if candidate.standard_name[0] != 0 && FindType(candidate, Services.KeepName(result[:opening]), null) != null { result_module = candidate; break }
+            }
+            if result_module == null {
+                Append(*out, Join("// ", IR.CText(builtin.name), " requires its result's standard module in the checked graph.\n")); continue
+            }
+        }
+        variadic := TextFind(parameters, "..")
+        if variadic >= 0 {
+            parameters = TextTrim(parameters[:variadic])
+            if TextHasSuffix(parameters, ",") { parameters = TextTrim(parameters[:parameters.count - 1]) }
+        }
+        args := Arguments(state, module, Services.Keep(parameters), Services.Keep(""), templates)
+        generics := templates
+        if variadic >= 0 {
+            if generics.count > 0 { generics = Join(generics, ", ") }
+            generics = Join(generics, "Values extends readonly unknown[]")
+            args = Join(args, ", ...values: Values & { [I in keyof Values]: NativePrintable<Values[I]> }")
+        }
+        Append(*out, Join("export declare function ", IR.CText(builtin.name)))
+        if generics.count > 0 { Append(*out, Join("<", generics, ">")) }
+        Append(*out, Join("(", args, "): ")); Append(*out, Type(state, result_module, result, templates)); Append(*out, ";\n")
+    }
+    return BuilderFinish(out)
+}
+ExportNames :: (state: *State, module: *IR.ZirModule, rows: *Vec(ExportName), visited: *Vec(*IR.ZirModule)) {
+    seen: s64 = 0
+    while seen < visited.count { if (<<visited)[seen] == module { return }; seen += 1 }
+    unused VecPush(<<visited, module)
+    if state.checker_views && TypeScriptSource(ProjectionPath(state, module)) {
+        unused VecPush(<<rows, ExportName.{IR.CText(*module.name[0]), TypeScriptReexport, module, module})
+        return
+    }
+    index: s32 = 0
+    while index < module.type_count {
+        item := *module.types[index]
+        if VisibleType(state, module, item) { unused VecPush(<<rows, ExportName.{IR.CText(*item.name[0]), 0, module, null}) }
+        index += 1
+    }
+    index = 0
+    while index < module.function_count {
+        item := *module.functions[index]
+        if VisibleFunction(state, module, item) {
+            name := IR.CText(*item.overload_name[0]); if name.count == 0 { name = IR.CText(*item.name[0]) }
+            if Identifier(name) { unused VecPush(<<rows, ExportName.{name, 1, module, null}) }
+        }
+        index += 1
+    }
+    index = 0
+    while index < module.define_count {
+        item := *module.defines[index]
+        if IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) && item.requires_open_enum == 0 {
+            unused VecPush(<<rows, ExportName.{IR.CText(*item.name[0]), 2, module, null})
+        }
+        index += 1
+    }
+    index = 0
+    while index < module.global_count {
+        item := *module.globals[index]
+        if item.is_static == 0 && item.is_file_private == 0 { unused VecPush(<<rows, ExportName.{IR.CText(*item.name[0]), 3, module, null}) }
+        index += 1
+    }
+    index = 0
+    while index < module.import_count {
+        item := *module.imports[index]; index += 1
+        if !IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) { continue }
+        if item.resolved_module != null {
+            name := IR.CText(*item.name[0])
+            if item.kind == .MODULE && !TextHasPrefix(name, "__") {
+                unused VecPush(<<rows, ExportName.{name, 5, module, item.resolved_module})
+            }
+            if item.is_using != 0 { ExportNames(state, item.resolved_module, rows, visited) }
+        } else if item.kind == .EXTERN { unused VecPush(<<rows, ExportName.{IR.CText(*item.name[0]), 4, module, null}) }
+    }
+}
+NamespaceTarget :: (state: *State, module: *IR.ZirModule, name: string) -> *IR.ZirModule {
+    index: s32 = 0
+    while index < module.import_count {
+        item := *module.imports[index]; index += 1
+        if item.kind == .MODULE && IR.CText(*item.name[0]) == name {
+            return ifx IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) then item.resolved_module else null
+        }
+    }
+    cached := false
+    for saved: state.namespace_modules { if saved.module == module && SameViewer(saved.viewer, state.viewer) { cached = true; break } }
+    if !cached {
+        unused VecPush(state.namespace_modules, NamespaceModule.{module, state.viewer})
+        rows: Vec(ExportName); visited: Vec(*IR.ZirModule); ExportNames(state, module, *rows, *visited)
+        for row, position: rows {
+            if row.kind != 5 { continue }
+            duplicate := false
+            for earlier: 0..position - 1 { if rows[earlier].kind == 5 && rows[earlier].name == row.name { duplicate = true; break } }
+            if duplicate { continue }
+            target := row.target
+            for candidate: rows { if candidate.kind == 5 && candidate.name == row.name && candidate.target != target { target = null; break } }
+            unused VecPush(state.namespaces, NamespaceUse.{module = module, viewer = state.viewer, name = row.name, target = target})
+        }
+    }
+    for saved: state.namespaces { if saved.module == module && SameViewer(saved.viewer, state.viewer) && saved.name == name { return saved.target } }
+    return null
+}
+CallableNamespace :: (state: *State, module: *IR.ZirModule, target: *IR.ZirModule, name: string) -> string {
+    owner: *IR.ZirModule; selected: *IR.ZirFunction
+    if ResolveFunction(ExportScope(state, module), ExportSymbol(name), *owner, *selected) != 1 { return "" }
+    if selected == null || !VisibleFunction(state, owner, selected) { return "" }
+    out: Vec(u8); index: s32 = 0
+    while index < owner.function_count {
+        fn := *owner.functions[index]; index += 1
+        spelling := IR.CText(*fn.overload_name[0]); if spelling.count == 0 { spelling = IR.CText(*fn.name[0]) }
+        if spelling == name && VisibleFunction(state, owner, fn) { Append(*out, Function(state, owner, fn)) }
+    }
+    // A native procedure and module alias can share a spelling. An ambient
+    // function/namespace merge preserves calls, values and nested type names.
+    target_index := ProjectionIndex(state, target)
+    if target_index < 0 { return Fail(state, "namespace target is absent from the graph:", name) }
+    binding := Join(Join("__nativeNamespace", Number(cast(s64)target_index), "_"), name)
+    Append(*out, Join(Join("import * as ", binding, " from "), JsonQuote(ModuleSpecifier(target_index)), ";\n"))
+    Append(*out, Join("export declare namespace ", name, " {\n"))
+    rows: Vec(ExportName); visited: Vec(*IR.ZirModule); ExportNames(state, target, *rows, *visited)
+    for row, position: rows {
+        duplicate := false
+        for earlier: 0..position - 1 { if rows[earlier].name == row.name && rows[earlier].kind == row.kind { duplicate = true; break } }
+        if duplicate { continue }
+        alias := NamespaceTarget(state, target, row.name)
+        if alias != null {
+            if row.kind == 5 { Append(*out, Join(Join("  export import ", row.name, " = "), binding, Join(".", row.name, ";\n"))) }
+            continue
+        }
+        scope := ExportScope(state, target); symbol := ExportSymbol(row.name); symbol_owner: *IR.ZirModule = null
+        if row.kind == 0 {
+            record := FindType(scope, symbol, *symbol_owner)
+            if record == null { continue }
+            templates := ParameterNames(IR.CText(*record.template_params[0])); arguments := ""
+            if templates.count > 0 { arguments = Join("<", templates, ">") }
+            Append(*out, Join(Join("  export type ", row.name, arguments), " = ", Reference(state, target, row.name)))
+            Append(*out, Join(arguments, ";\n"))
+            if record.is_enum != 0 { Append(*out, Join(Join("  export const ", row.name, ": typeof "), binding, Join(".", row.name, ";\n"))) }
+            continue
+        }
+        if row.kind == 1 { fn: *IR.ZirFunction; if ResolveFunction(scope, symbol, *symbol_owner, *fn) != 1 { continue } }
+        else if row.kind == 2 { value: *IR.ZirDefine; if ResolveDefine(scope, symbol, *value, *symbol_owner, null) != 1 { continue } }
+        else if row.kind == 3 { value: *IR.ZirGlobal; if ResolveGlobal(scope, symbol, *symbol_owner, *value) != 1 { continue } }
+        else if row.kind == 4 {
+            fn: *IR.ZirFunction; if ResolveFunction(scope, symbol, *symbol_owner, *fn) == 1 { continue }
+            value: *IR.ZirImport; if ResolveForeignImport(scope, symbol, Services.Keep(""), *symbol_owner, *value) != 1 { continue }
+        } else { continue }
+        keyword := ifx row.kind == 3 then "  export let " else "  export const "
+        Append(*out, Join(Join(keyword, row.name, ": typeof "), binding, Join(".", row.name, ";\n")))
+    }
+    Append(*out, "}\n"); return BuilderFinish(out)
+}
+Reexports :: (state: *State, module: *IR.ZirModule) -> string {
+    rows: Vec(ExportName); visited: Vec(*IR.ZirModule); unused VecPush(visited, module)
+    index: s32 = 0
+    while index < module.import_count {
+        item := *module.imports[index]; index += 1
+        if item.resolved_module != null && IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) &&
+            item.is_using != 0 { ExportNames(state, item.resolved_module, *rows, *visited) }
+    }
+    out: Vec(u8)
+    for row, position: rows {
+        if row.kind == TypeScriptReexport {
+            target := ProjectionIndex(state, row.target)
+            if target < 0 { return Fail(state, "TypeScript re-export target is absent from the graph:", row.name) }
+            Append(*out, Join("export * from ", JsonQuote(ModuleSpecifier(target)), ";\n")); continue
+        }
+        duplicate := false
+        for earlier: 0..position - 1 { if rows[earlier].name == row.name && rows[earlier].kind == row.kind { duplicate = true; break } }
+        if duplicate { continue }
+        if row.kind == 1 || row.kind == 2 {
+            merged := MergedValue(state, module, row.name)
+            if merged.count > 0 {
+                for earlier: 0..position - 1 {
+                    if rows[earlier].name == row.name && (rows[earlier].kind == 1 || rows[earlier].kind == 2) { duplicate = true; break }
+                }
+                if !duplicate { Append(*out, merged) }; continue
+            }
+        }
+        owner: *IR.ZirModule = null; scope := ExportScope(state, module); name := ExportSymbol(row.name); record: *IR.ZirType = null
+        if row.kind == 0 { record = FindType(scope, name, *owner) }
+        else if row.kind == 1 {
+            selected: *IR.ZirFunction; if ResolveFunction(scope, name, *owner, *selected) != 1 { continue }
+            if NamespaceTarget(state, module, row.name) != null { continue }
+        }
+        else if row.kind == 2 { selected: *IR.ZirDefine; if ResolveDefine(scope, name, *selected, *owner, null) != 1 { continue } }
+        else if row.kind == 3 { selected: *IR.ZirGlobal; if ResolveGlobal(scope, name, *owner, *selected) != 1 { continue } }
+        else if row.kind == 4 {
+            // Native calls select an ordinary procedure before looking for a
+            // foreign declaration with the same name. They share TS's value
+            // namespace, so do not publish a second foreign binding.
+            procedure: *IR.ZirFunction; procedure_owner: *IR.ZirModule
+            if ResolveFunction(scope, name, *procedure_owner, *procedure) == 1 { continue }
+            selected: *IR.ZirImport
+            if ResolveForeignImport(scope, name, Services.Keep(""), *owner, *selected) != 1 { continue }
+        }
+        else {
+            // Namespace aliases have no standalone value symbol. An alias is
+            // usable across these open edges only when all targets agree.
+            owner = row.owner
+            for candidate: rows { if candidate.name == row.name && candidate.kind == 5 && candidate.target != row.target { owner = null; break } }
+            local: s32 = 0
+            while local < module.import_count {
+                item := *module.imports[local]; local += 1
+                if item.kind == .MODULE && IR.CText(*item.name[0]) == row.name { owner = null; break }
+            }
+        }
+        if owner == null || owner == module { continue }
+        if row.kind == 5 {
+            // Keep module aliases as namespace exports even across open
+            // imports; a bare re-export also claims the native type's name.
+            target := ProjectionIndex(state, row.target)
+            if target < 0 { return Fail(state, "namespace target is absent from the graph:", row.name) }
+            merged := CallableNamespace(state, module, row.target, row.name)
+            if merged.count > 0 { Append(*out, merged); continue }
+            Append(*out, Join(Join("export * as ", row.name, " from "), JsonQuote(ModuleSpecifier(target)), ";\n")); continue
+        }
+        target := ProjectionIndex(state, owner)
+        if target < 0 { return Fail(state, "re-export owner is absent from the graph:", row.name) }
+        if record != null && record.is_enum == 0 {
+            // A native type and a module namespace can share a name. A local
+            // type alias preserves that distinction in TypeScript; a combined
+            // re-export would also claim the namespace's export symbol.
+            templates := ParameterNames(IR.CText(*record.template_params[0])); arguments := ""
+            if templates.count > 0 { arguments = Join("<", templates, ">") }
+            Append(*out, Join(Join("export type ", row.name, arguments), " = ", Reference(state, owner, row.name)))
+            Append(*out, Join(arguments, ";\n")); continue
+        }
+        Append(*out, Join(Join("export { ", row.name, " } from "), JsonQuote(ModuleSpecifier(target)), ";\n"))
+    }
+    return BuilderFinish(out)
+}
+Module :: (state: *State, module: *IR.ZirModule) -> string {
+    out: Vec(u8); Append(*out, "// Generated from checked Ziran declarations.\n"); index: s32 = 0
+    names: Vec(ExportName); scalar_contract := ""
+    while index < module.import_count {
+        item := *module.imports[index]; index += 1
+        if !IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) { continue }
+        if item.kind == .MODULE && item.resolved_module != null {
+            alias := IR.CText(*item.name[0])
+            if TextHasPrefix(alias, "__") { continue }
+            if !Identifier(alias) { return Fail(state, "module alias has no TypeScript identifier:", alias) }
+            target := ProjectionIndex(state, item.resolved_module)
+            if target < 0 { return Fail(state, "resolved import is absent from the graph") }
+            merged := CallableNamespace(state, module, item.resolved_module, alias)
+            if merged.count > 0 { Append(*out, merged) }
+            else { Append(*out, Join(Join("export * as ", alias, " from "), JsonQuote(ModuleSpecifier(target)), ";\n")) }
+        } else if item.kind == .EXTERN && item.resolved_module == null {
+            state.span = item.span; name := IR.CText(*item.name[0])
+            if !Identifier(name) { return Fail(state, "foreign procedure has no TypeScript identifier:", name) }
+            args := Arguments(state, module, *item.args[0], Services.Keep(""), "")
+            Append(*out, Join(Join("export declare function ", name, "("), args, "): "))
+            Append(*out, Join(Type(state, module, IR.CText(*item.return_type[0])), ";\n"))
+        }
+    }
+    Append(*out, Reexports(state, module))
+    index = 0
+    while index < module.type_count { record := *module.types[index]; if VisibleType(state, module, record) { Append(*out, Record(state, module, record)) }; index += 1 }
+    index = 0
+    while index < module.define_count {
+        item := *module.defines[index]
+        if IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) && item.requires_open_enum == 0 {
+            state.span = item.span; name := IR.CText(*item.name[0])
+            if !Identifier(name) { return Fail(state, "constant has no TypeScript identifier:", name) }
+            if MergedValue(state, module, name).count > 0 { index += 1; continue }
+            Append(*out, Join(Join("export declare const ", name, ": "), ConstantType(state, module, item), ";\n"))
+        }
+        index += 1
+    }
+    index = 0
+    while index < module.global_count {
+        item := *module.globals[index]
+        if item.is_static == 0 && item.is_file_private == 0 {
+            state.span = item.span; name := IR.CText(*item.name[0])
+            if !Identifier(name) { return Fail(state, "global has no TypeScript identifier:", name) }
+            Append(*out, Join(Join("export declare let ", name, ": "), StorageType(state, module, IR.CText(*item.type[0])), ";\n"))
+        }
+        index += 1
+    }
+    index = 0
+    while index < module.function_count {
+        fn := *module.functions[index]; index += 1
+        if !VisibleFunction(state, module, fn) { continue }
+        name := FunctionName(fn)
+        if NamespaceTarget(state, module, name) == null {
+            merged := MergedValue(state, module, name)
+            if merged.count > 0 {
+                duplicate := false; earlier: s32 = 0
+                while earlier < index - 1 {
+                    candidate := *module.functions[earlier]; earlier += 1
+                    if FunctionName(candidate) == name && VisibleFunction(state, module, candidate) { duplicate = true; break }
+                }
+                if !duplicate { Append(*out, merged) }
+            } else { Append(*out, Function(state, module, fn)) }
+        }
+        // The source projection names an already selected scalar overload member.
+        if !state.checker_views || fn.overload_name[0] == 0 || fn.is_template != 0 || fn.is_extern != 0 ||
+            fn.is_conversion != 0 || fn.using_parameters != 0 ||
+            (fn.default_args_text != null && fn.default_args_text[0] != 0) || TextHasPrefix(name, "operator") { continue }
+        member := IR.CText(*fn.name[0])
+        if !Identifier(member) { continue }
+        result := IR.CText(ScalarType(*fn.return_type[0]))
+        if fn.return_type[0] != 0 && result.count == 0 { continue }
+        parameters := ParametersOf(fn.args_text)
+        if parameters == null || parameters.count == 0 { continue }
+
+        declaration_start := out.count
+        Append(*out, Join("export declare function ", member, "("))
+        position: s32 = 0
+        while position < parameters.count {
+            parameter := parameters.items.items[position]
+            if parameter.value_type == null { break }
+            scalar := IR.CText(ScalarType(parameter.value_type))
+            label := IR.CText(parameter.binding_name)
+            if scalar.count == 0 || scalar == "void" || !Identifier(label) { break }
+            if position > 0 { Append(*out, ", ") }
+            Append(*out, Join(ParameterName(parameters, position, label), ": ", ifx scalar == "bool" then "boolean" else scalar))
+            position += 1
+        }
+        if position != parameters.count { unused VecResize(out, declaration_start); continue }
+        if result.count == 0 { result = "void" }
+        if result == "bool" { result = "boolean" }
+        Append(*out, Join("): ", result, ";\n"))
+        if scalar_contract == "" {
+            scalar_contract = "__nativeScalarOverload"
+            visited: Vec(*IR.ZirModule); ExportNames(state, module, *names, *visited)
+            while true {
+                collision := false
+                for item: names { if item.name == scalar_contract { collision = true; break } }
+                if !collision { break }; scalar_contract = Join(scalar_contract, "_")
+            }
+            Append(*out, Join("import type { ScalarOverload as ", scalar_contract, " } from \"ziran:contracts\";\n"))
+        }
+        descriptor := Join(member, "Contract")
+        for item: names {
+            if item.name == descriptor { return Fail(state, "overload descriptor collides with a native declaration:", descriptor) }
+        }
+        scope := ifx fn.is_package_private != 0 then "package" else "export"
+        Append(*out, Join(Join("export declare const ", descriptor, ": "), scalar_contract, "<typeof "))
+        Append(*out, Join(member, ", ", JsonQuote(IR.CText(*fn.overload_name[0]))))
+        Append(*out, Join(", ", JsonQuote(scope), ">;\n"))
+    }
+    Append(*out, "export {};\n"); return BuilderFinish(out)
+}
+
+// Only language-level shapes live here. Library declarations always come
+// from the checked graph; stock TS cannot enforce native ranges/lifetimes.
+Globals :: (state: *State) -> string {
+    language := #string TS
+// Generated native language declarations. No JavaScript runtime is implied.
+declare const nativeReference: unique symbol;
+declare const nativePointer: unique symbol;
+declare const nativeOpaque: unique symbol;
+declare const nativeInitialization: unique symbol;
+declare const nativeEmptyStorage: unique symbol;
+declare const nativeCallable: unique symbol;
+interface NativeZeroInitialized { readonly [nativeInitialization]?: true; }
+type NativeRef<T> = { readonly [nativeReference]: (value: T) => T } & (T extends object ? T : {});
+type NativePtr<T> = { readonly [nativePointer]: (value: T) => T } | null;
+type NativeNullableProcedure<F extends (...args: never[]) => unknown> = F | null;
+type NativeNullableRef<T> = NativeRef<T> | null;
+interface NativeSlice<T> {
+    readonly [nativeEmptyStorage]?: true;
+    readonly count: bigint;
+    [index: number]: T;
+    [Symbol.iterator](): Iterator<T>;
+}
+type NativeArrayLength<N extends bigint> = `${N}` extends `${infer Length extends number}` ? Length : never;
+type NativeArray<T, N extends bigint> = Pick<T[], number | "count" | typeof Symbol.iterator> &
+    (N extends 0n ? [] : { 0: T }) & { readonly length: NativeArrayLength<N> };
+type NativeOwned<F> = F & { readonly [nativeCallable]?: "owned" };
+type NativeScoped<F> = F & { readonly [nativeCallable]?: "scoped" };
+type NativeInput<T> = typeof nativeReference extends keyof T ? T :
+    T extends (...args: never[]) => unknown ? T :
+    typeof nativeInitialization extends keyof T ? { [K in keyof T]?: NativeInput<T[K]> } :
+    T extends object ? { [K in keyof T]: NativeInput<T[K]> } : T;
+type NativePrintable<T> = typeof nativeReference extends keyof T ? never :
+    T extends (...args: never[]) => unknown ? never :
+    T extends string | number | bigint | boolean ? T :
+    T extends readonly unknown[] ? { [K in keyof T]: NativePrintable<T[K]> } :
+    T extends object ? { [K in keyof T]: K extends symbol ? T[K] : NativePrintable<T[K]> } : never;
+type NativeJsxChild<T> = T extends { readonly [nativeCallable]?: "scoped" } ?
+    typeof nativeCallable extends keyof T ? T | void | readonly void[] : T : T;
+type NativeJsxProps<P> = { [K in keyof P]: K extends "children" ? NativeJsxChild<P[K]> : NativeInput<P[K]> };
+declare function nativeInit<T = never>(value: NativeInput<NoInfer<T>>): T;
+declare function nativeRef(place: boolean): NativeRef<boolean>;
+declare function nativeRef<T>(place: T): NativeRef<T>;
+declare function nativeDeref<T>(reference: NativeRef<T>): T;
+declare function nativePtrDeref<T>(pointer: NonNullable<NativePtr<T>>): T;
+declare function nativePtrSet<T>(pointer: NonNullable<NativePtr<T>>, value: NoInfer<T>): void;
+declare function nativeAt(values: string, index: number | bigint): u8;
+declare function nativeAt<T>(values: T[] | NativeSlice<T>, index: number | bigint): T;
+declare function nativeSet<T>(reference: NativeRef<T>, value: NoInfer<T>): void;
+declare function nativeSet<T>(values: T[] | NativeSlice<T>, index: number | bigint, value: NoInfer<T>): void;
+declare function nativeSlice(values: string): string;
+declare function nativeSlice(values: string, begin: number | bigint): string;
+declare function nativeSlice(values: string, begin: number | bigint, end: number | bigint): string;
+declare function nativeSlice<T>(values: T[] | NativeSlice<T>): NativeSlice<T>;
+declare function nativeSlice<T>(values: T[] | NativeSlice<T>, begin: number | bigint): NativeSlice<T>;
+declare function nativeSlice<T>(values: T[] | NativeSlice<T>, begin: number | bigint, end: number | bigint): NativeSlice<T>;
+declare function nativeCallerLocation(): Source_Code_Location;
+declare function nativePrint<Values extends readonly unknown[]>(format: string,
+    ...values: Values & { [I in keyof Values]: NativePrintable<Values[I]> }): void;
+interface String { readonly count: bigint; }
+interface Array<T> { readonly count: bigint; }
+interface ReadonlyArray<T> { readonly count: bigint; }
+type s8 = bigint; type s16 = bigint; type s32 = bigint;
+type u8 = bigint; type u16 = bigint; type u32 = bigint;
+type s64 = bigint; type u64 = bigint; type isize = bigint; type usize = bigint;
+type float32 = number; type float64 = number;
+declare function s8(value: number | bigint): s8;
+declare function s16(value: number | bigint): s16;
+declare function s32(value: number | bigint): s32;
+declare function u8(value: number | bigint): u8;
+declare function u16(value: number | bigint): u16;
+declare function u32(value: number | bigint): u32;
+declare function s64(value: number | bigint): s64;
+declare function u64(value: number | bigint): u64;
+declare function isize(value: number | bigint): isize;
+declare function usize(value: number | bigint): usize;
+declare function float32(value: number | bigint): float32;
+declare function float64(value: number | bigint): float64;
+declare namespace JSX {
+    type Element = void;
+    type ElementType = (props: never) => unknown;
+    interface ElementChildrenAttribute { children: {}; }
+    type LibraryManagedAttributes<C, P> = typeof nativeInitialization extends keyof P ? Partial<NativeJsxProps<P>> : NativeJsxProps<P>;
+}
+declare module "ziran:contracts" {
+    const nativeContract: unique symbol;
+    type NativeProcedure = (...args: never[]) => unknown;
+    export type Law<Predicate extends () => boolean> = { readonly [nativeContract]: Predicate };
+    const theoremContract: unique symbol;
+    type NativePredicate = (...args: never[]) => boolean;
+    export type Theorem<Predicate extends NativePredicate> = { readonly [theoremContract]: Predicate };
+    type ProofStep = "refl" | "ring" | "cases" | readonly ["unfold", NativeProcedure];
+    export type Proof<Claim extends Theorem<NativePredicate>, Steps extends readonly ProofStep[]> =
+        { readonly [nativeContract]: [Claim, Steps] };
+    export type CCall<Signature extends NativeProcedure> = Signature & { readonly [nativeContract]?: "c_call" };
+    export type Foreign<Signature extends NativeProcedure, Library extends string, Symbol extends string> =
+        Signature & { readonly [nativeContract]?: [Library, Symbol] };
+    export type ProgramExport<Procedure extends NativeProcedure, Name extends string = never> =
+        { readonly [nativeContract]: [Procedure, Name] };
+    const scalarOverload: unique symbol;
+    type ScalarProcedure = (...values: never[]) => number | bigint | boolean | string | void;
+    type OverloadScope = "file" | "module" | "package" | "export";
+    export type OverloadFile<Declaration extends NativeProcedure | string, File extends number, Scope extends OverloadScope, Position extends number, Name extends string = ""> =
+        { readonly [scalarOverload]: [Declaration, File, Scope, Position, Name] };
+    export type OverloadLoad<Child extends number, Parent extends number, Position extends number, Request extends string> =
+        { readonly [scalarOverload]: [Child, Parent, Position, Request] };
+    export type OpenOverloads<Module extends object, Form extends "open" | "using", Scope extends OverloadScope, View extends boolean = false> =
+        { readonly [scalarOverload]: [Module, Form, Scope, View] };
+    export type ScalarOverload<Procedure extends ScalarProcedure, Name extends string, Scope extends OverloadScope> =
+        { readonly [scalarOverload]: [Procedure, Name, Scope] };
+    // Generic binders expose positional constraints in TypeScript. Ziran checks
+    // the complete argument tuple against the ordered group after re-import.
+    type OverloadArguments<Shape extends unknown[], All extends unknown[] = Shape> =
+        Shape extends unknown[] ? { [Index in keyof Shape]: Extract<All, { length: Shape["length"] }>[Index & keyof All] } : never;
+    type OverloadResult<Procedure extends ScalarProcedure, Arity extends number> = Procedure extends ScalarProcedure
+        ? Arity extends Parameters<Procedure>["length"] ? ReturnType<Procedure> : never : never;
+    export function nativeOverload<
+        const Members extends readonly ScalarOverload<ScalarProcedure, string, OverloadScope>[],
+        Args extends OverloadArguments<Parameters<Members[number][typeof scalarOverload][0]>>
+    >(members: Members, ...values: Args): OverloadResult<Members[number][typeof scalarOverload][0], Args["length"]>;
+    export const nativeOpenOverload: typeof nativeOverload;
+    export function checks<T>(value: T): T;
+    export function run<T>(value: T): T;
+    export function modify(predicate: boolean): void;
+    export function nativeDefined(name: string): boolean;
+    export function nativeUnreachable(): never;
+    export function nativeZero<T = never>(): T;
+    export function nativeBinary<T extends number | bigint>(operator: "+" | "-" | "*" | "/", left: T, right: NoInfer<T>): T;
+    export function nativeBinary<T extends bigint>(operator: "%" | "&" | "|" | "^", left: T, right: NoInfer<T>): T;
+    export function nativeBinary<T extends bigint>(operator: "<<" | ">>", left: T, right: bigint): T;
+    export function nativeUnary<T extends number | bigint>(operator: "+" | "-", value: T): T;
+    export function nativeUnary<T extends bigint>(operator: "~", value: T): T;
+    export function nativeScalarAssign<T extends number | bigint>(operator: "+" | "-" | "*" | "/", target: NativeRef<T>, value: NoInfer<T>): void;
+    export function nativeScalarAssign<T extends bigint>(operator: "%" | "&" | "|" | "^", target: NativeRef<T>, value: NoInfer<T>): void;
+    export function nativeScalarAssign<T extends bigint>(operator: "<<" | ">>", target: NativeRef<T>, value: bigint): void;
+    type NativePointerSource = { readonly [nativeReference]: (value: never) => unknown } |
+        { readonly [nativePointer]: (value: never) => unknown } | null;
+    export function nativePtrCast<T>(pointer: NativePointerSource): NativePtr<T>;
+    export function nativePtrFromInteger<T>(address: bigint): NativePtr<T>;
+    export function nativePtrAt<T>(pointer: NonNullable<NativePtr<T>>, index: number | bigint): T;
+    export function nativePtrSetAt<T>(pointer: NonNullable<NativePtr<T>>, index: number | bigint, value: NoInfer<T>): void;
+    export const nativeTarget: TARGET;
+    export const nativeOS: OS;
+    export type TypeInfo<T> = {
+        readonly name: string;
+        readonly size: bigint;
+        readonly field_count: bigint;
+        readonly fields: readonly { readonly name: string; readonly has_note: boolean; readonly note: string }[];
+        readonly is_vec: boolean;
+    };
+    export function typeInfo<T>(): TypeInfo<T>;
+}
+
+TS
+    out: Vec(u8); Append(*out, language)
+    // Compiler primitives are bare names, with checked standard declarations
+    // supplying any library types their signatures require.
+    Append(*out, TextReplace(Builtins(state), "export ", ""))
+    names := string.["Source_Code_Location", "OS", "CPU", "TARGET"]
+    for name: names {
+        record := BuiltinType(Services.KeepName(name))
+        if record == null { return Fail(state, "native builtin type is unavailable:", name) }
+        declaration := Record(state, state.modules[0], record)
+        Append(*out, TextReplace(declaration, "export ", ""))
+    }
+    return BuilderFinish(out)
+}
+DocumentPath :: (document: *Check.ZirDocument) -> string {
+    span: IR.ZirSourceSpan; span.context = cast(*u8)document.context; span.file = document.file
+    return IR.CText(SpanPath(span))
+}
+ImportSpelling :: (state: *State, item: *IR.ZirImport, document: *Check.ZirDocument, source: string) -> string {
+    offset: usize = 0
+    if DocumentOffset(document, item.span.line, item.span.column, *offset) == 0 { return Fail(state, "import has no authored byte offset") }
+    at := cast(s64)offset; line := item.span.line; column := item.span.column
+    while at < source.count {
+        token := Scan.NextCodeToken(source, at, line, column)
+        if token.kind == .Eof || token.kind == .Punct && source[token.begin:token.end] == ";" { break }
+        if token.kind == .String || token.kind == .Char {
+            spelling := source[token.begin:token.end]
+            if spelling.count >= 2 { return spelling[1:spelling.count - 1] }; break
+        }
+        at = token.end; line = token.after_line; column = token.after_column
+    }
+    return Fail(state, "checked import has no authored module string")
+}
+AuthoredPath :: (state: *State, path: string) -> string {
+    if PathIsAbsolute(Services.Keep(path)) != 0 {
+        canonical := CanonicalPath(Services.Keep(path))
+        if canonical != null { return IR.CText(canonical) }
+    } else {
+        result := ""
+        index: s32 = -1
+        while index < state.module_path_count {
+            root := state.source_root
+            if index >= 0 { root = state.module_paths[index] }
+            index += 1
+            canonical := CanonicalPath(Services.Keep(Join(IR.CText(root), "/", path)))
+            if canonical == null { continue }
+            candidate := IR.CText(canonical)
+            if result.count > 0 && result != candidate {
+                return Fail(state, "ambiguous authored source in --root or --module-path:", path)
+            }
+            result = candidate
+        }
+        if result.count > 0 { return result }
+    }
+    return Fail(state, "cannot resolve authored source; provide its --root or --module-path:", path)
+}
+ProjectionPath :: (state: *State, module: *IR.ZirModule) -> string {
+    for index: 0..state.programs.count - 1 {
+        program := state.programs.programs[index]
+        for member: 0..program.module_count - 1 {
+            if *program.modules[member] == module { return IR.CText(state.programs.paths[index]) }
+        }
+    }
+    return ""
+}
+ResolutionImports :: (document: *JsonDocument, resolutions: s32, path: string) -> s32 {
+    row := JsonFirst(document, resolutions)
+    while row >= 0 {
+        if JsonIs(document, JsonMember(document, row, "source"), path) {
+            return JsonMember(document, row, "imports")
+        }
+        row = JsonNext(document, row)
+    }
+    row = JsonNewObject(document)
+    entries := JsonNewObject(document)
+    unused JsonSet(document, row, "source", JsonNewString(document, path))
+    unused JsonSet(document, row, "imports", entries)
+    unused JsonAppend(document, resolutions, row)
+    return entries
+}
+AddResolution :: (state: *State, document: *JsonDocument, entries: s32, spelling: string, module: *IR.ZirModule) {
+    target := ProjectionIndex(state, module)
+    if target < 0 { return }
+    existing := JsonMember(document, entries, spelling)
+    file := ModuleFile(target)
+    if existing >= 0 {
+        if !JsonIs(document, existing, file) {
+            unused Fail(state, "one authored import resolves to different checked modules:", spelling)
+        }
+        return
+    }
+    unused JsonSet(document, entries, spelling, JsonNewString(document, file))
+}
+RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, views_path: *u8) {
+    if views_path == null { return }
+    data, okay := ReadEntireFile(IR.CText(views_path))
+    request: JsonDocument
+    if !okay || !JsonRead(*request, data) || JsonKindOf(*request, request.root) != .Object {
+        unused Fail(state, "invalid TypeScript declaration view request")
+        return
+    }
+    package_path := GetEnv(Services.Keep("ZIRAN_PACKAGE_MAP"))
+    packages := ifx package_path != null && package_path[0] != 0 then PackageMapLoad(package_path) else null
+    if package_path != null && package_path[0] != 0 && packages == null {
+        unused Fail(state, "cannot load declaration requester package map")
+        return
+    }
+    defer { if packages != null { PackageMapFree(packages) } }
+    source := JsonFirst(*request, request.root)
+    while source >= 0 && !state.failed {
+        source_key := JsonKey(*request, source)
+        path := TextView(source_key)
+        owner := ifx packages != null then PackageOwner(packages, Services.Keep(path)) else null
+        if packages != null && owner == null { unused Fail(state, "declaration requester is outside its package map:", path); break }
+        package_name := ifx owner == null then "" else IR.CText(owner)
+        viewer: *IR.ZirModule
+        for known: state.requesters {
+            if IR.CText(*known.package[0]) == package_name { viewer = known; break }
+        }
+        if viewer == null {
+            viewer = cast(*IR.ZirModule)Allocate(size_of(IR.ZirModule))
+            viewer[0] = .{}
+            IR.CopyText(viewer.package[:], package_name)
+            unused VecPush(state.requesters, viewer)
+        }
+        state.viewer = viewer
+        entries := ResolutionImports(document, resolutions, path)
+        edge := JsonFirst(*request, source)
+        while edge >= 0 && !state.failed {
+            specifier := JsonKey(*request, edge)
+            target := JsonString(*request, edge)
+            spelling := TextView(specifier)
+            target_path := TextView(target)
+            module: *IR.ZirModule
+            for index: 0..state.programs.count - 1 {
+                if IR.CText(state.programs.paths[index]) == target_path && state.programs.programs[index].module_count == 1 {
+                    module = *state.programs.programs[index].modules[0]
+                    break
+                }
+            }
+            if module == null { unused Fail(state, "declaration target is absent from the checked graph:", target_path); break }
+            AddResolution(state, document, entries, spelling, module)
+            edge = JsonNext(*request, edge)
+        }
+        source = JsonNext(*request, source)
+    }
+}
+TypeScriptSource :: (path: string) -> bool {
+    return TextHasSuffix(path, ".ts") || TextHasSuffix(path, ".tsx") ||
+        TextHasSuffix(path, ".mts") || TextHasSuffix(path, ".cts")
+}
+Manifest :: (state: *State, document: *JsonDocument, views_path: *u8) -> s32 {
+    root := JsonNewObject(document)
+    unused JsonSet(document, root, "schema_version", JsonNewInteger(document, 1))
+    globals := JsonNewArray(document); unused JsonAppend(document, globals, JsonNewString(document, "native.d.ts"))
+    unused JsonSet(document, root, "globals", globals); resolutions := JsonNewArray(document)
+    for index: 0..state.programs.count - 1 {
+        path := IR.CText(state.programs.paths[index])
+        if !TypeScriptSource(path) { continue }
+        path = AuthoredPath(state, path)
+        if state.failed { break }
+        unused ResolutionImports(document, resolutions, path)
+    }
+    index: s32 = 0
+    while index < state.module_count && !state.failed {
+        module := state.modules[index]; edge: s32 = 0
+        while edge < module.import_count && !state.failed {
+            item := *module.imports[edge]; edge += 1
+            if item.resolved_module == null { continue }
+            authored := DocumentForSpan(module, item.span)
+            path := IR.CText(SpanPath(item.span))
+            if authored != null { path = DocumentPath(authored) }
+            if !TypeScriptSource(path) { continue }
+            state.span = item.span; path = AuthoredPath(state, path)
+            if state.failed { break }
+            source, ok := ReadEntireFile(path)
+            if !ok { unused Fail(state, "cannot read authored import:", path); break }
+            // Checked IR keeps authored spans and package identities, but raw
+            // source documents are intentionally not serialized. Recreate only
+            // the byte-offset index from the exact recorded source path.
+            if authored == null { authored = DocumentRecord(Services.Keep(path), Services.Keep(source), cast(usize)source.count) }
+            spelling := ImportSpelling(state, item, authored, source)
+            if state.failed { break }
+            state.viewer = module
+            entries := ResolutionImports(document, resolutions, path)
+            AddResolution(state, document, entries, spelling, item.resolved_module)
+        }
+        index += 1
+    }
+    RequestedViews(state, document, resolutions, views_path)
+    unused JsonSet(document, root, "resolutions", resolutions)
+    return root
+}
+Directories :: (path: string) -> bool {
+    if DirectoryExists(path) { return true }
+    separator := TextFindLast(path, "/")
+    if separator > 0 && !Directories(path[:separator]) { return false }; return CreateDirectory(path)
+}
+CheckerConfigName :: "tsconfig.ziran.json"
+CheckerRelativeDirectory :: "typescript-relative"
+
+CheckerRelativePath :: (source: string, spelling: string) -> string {
+    buffer: [4096]u8
+    path := Paths.CleanAbsolute(Join(Trees.PathParent(source), "/", spelling), buffer[:])
+    if path.count == 0 { return "" }
+    suffix := TextFindLast(Trees.PathName(path), ".")
+    if suffix <= 0 { return Join(path, ".d.ts") }
+    at := path.count - Trees.PathName(path).count + suffix
+    return Join(Join(path[:at], ".d", path[at:]), ".ts")
+}
+
+CheckerRelative :: (state: *State, document: *JsonDocument, aliases: s32, output: string, path: string, file: string) -> bool {
+    if path.count == 0 { unused Fail(state, "invalid relative TypeScript declaration path:", file); return false }
+    existing := JsonMember(document, aliases, path)
+    if existing >= 0 {
+        if JsonIs(document, existing, file) { return true }
+        unused Fail(state, "relative import has conflicting TypeScript declarations:", path)
+        return false
+    }
+    unused JsonSet(document, aliases, path, JsonNewString(document, file))
+    declaration := Join(Join(output, "/", CheckerRelativeDirectory), path)
+    target := file[:file.count - 5]
+    for byte: path { if byte == #char "/" { target = Join("../", target) } }
+    if Directories(Trees.PathParent(declaration)) && WriteEntireFile(declaration, Join("export * from \"", target, "\";\n")) { return true }
+    unused Fail(state, "cannot write relative TypeScript declaration:", declaration)
+    return false
+}
+
+CheckerConfig :: (state: *State, document: *JsonDocument, manifest: s32, output: string, project: string, targets: s32) -> bool {
+    root := JsonNewObject(document)
+    files := JsonNewArray(document)
+    unused JsonSet(document, root, "files", files)
+    unused JsonAppend(document, files, JsonNewString(document, "./native.d.ts"))
+    options := JsonNewObject(document)
+    unused JsonSet(document, root, "compilerOptions", options)
+    flags := string.["strict", "noEmit", "allowImportingTsExtensions", "allowArbitraryExtensions"]
+    for flag: flags {
+        unused JsonSet(document, options, flag, JsonNewBool(document, true))
+    }
+    unused JsonSet(document, options, "target", JsonNewString(document, "ES2022"))
+    unused JsonSet(document, options, "module", JsonNewString(document, "ESNext"))
+    unused JsonSet(document, options, "moduleResolution", JsonNewString(document, "Bundler"))
+    unused JsonSet(document, options, "jsx", JsonNewString(document, "preserve"))
+    roots := JsonNewArray(document)
+    unused JsonSet(document, options, "rootDirs", roots)
+    unused JsonAppend(document, roots, JsonNewString(document, "/"))
+    unused JsonAppend(document, roots, JsonNewString(document, Join("./", CheckerRelativeDirectory)))
+    paths := JsonNewObject(document)
+    unused JsonSet(document, options, "paths", paths)
+    aliases := JsonNewObject(document)
+    rows := JsonMember(document, manifest, "resolutions")
+    row := JsonFirst(document, rows)
+    while row >= 0 {
+        source_text := JsonString(document, JsonMember(document, row, "source"))
+        source := TextView(source_text)
+        entries := JsonMember(document, row, "imports")
+        row = JsonNext(document, row)
+        if !Paths.WithinDirectory(source, project) { continue }
+        unused JsonAppend(document, files, JsonNewString(document, source))
+        edge := JsonFirst(document, entries)
+        while edge >= 0 {
+            name_text := JsonKey(document, edge)
+            file_text := JsonString(document, edge)
+            spelling := TextView(name_text)
+            file := TextView(file_text)
+            edge = JsonNext(document, edge)
+            path_text := JsonString(document, JsonMember(document, targets, file))
+            path := TextView(path_text)
+            authored := TypeScriptSource(path) && Paths.WithinDirectory(path, project)
+            if TextHasPrefix(spelling, "./") || TextHasPrefix(spelling, "../") {
+                if !authored && !CheckerRelative(state, document, aliases, output, CheckerRelativePath(source, spelling), file) { return false }
+                continue
+            }
+            target := ifx authored then path else Join("./", file)
+            existing := JsonMember(document, paths, spelling)
+            if existing >= 0 {
+                if JsonIs(document, JsonFirst(document, existing), target) { continue }
+                unused Fail(state, "import has conflicting TypeScript paths:", spelling)
+                return false
+            }
+            choices := JsonNewArray(document)
+            unused JsonAppend(document, choices, JsonNewString(document, target))
+            unused JsonSet(document, paths, spelling, choices)
+        }
+    }
+    config := Join(output, "/", CheckerConfigName)
+    if Trees.ReplaceFile(config, Join(JsonWrite(document, root, JsonCompactStyle(false)), "\n")) { return true }
+    unused Fail(state, "cannot write TypeScript checker configuration:", config)
+    return false
+}
+
+GeneratedFile :: (name: string) -> bool {
+    if !TextHasPrefix(name, "module-") || !TextHasSuffix(name, ".d.ts") { return false }
+    return TextIsDecimal(name[7:name.count - 5])
+}
+Clean :: (directory: string) -> bool {
+    cursor := OpenDirectory(directory)
+    if !cursor.valid { return false }; defer CloseDirectory(*cursor)
+    while true {
+        entry := NextDirectoryEntry(*cursor); if !entry.valid { break }
+        name := TextView(entry.name[:entry.name_count])
+        if GeneratedFile(name) || name == "native.d.ts" || name == "manifest.json" || name == "manifest.json.tmp" {
+            if !RemoveFile(Join(directory, "/", name)) { return false }
+        }
+    }
+    return !cursor.failed
+}
+
+#scope_export
+Invalidate :: (directory: *u8) -> s32 {
+    manifest := Join(IR.CText(directory), "/manifest.json")
+    config := Join(IR.CText(directory), "/", CheckerConfigName)
+    if (!PathExists(manifest) || RemoveFile(manifest)) && (!PathExists(config) || RemoveFile(config)) { return 1 }
+    state: State
+    unused Fail(*state, "cannot invalidate declaration output:", IR.CText(directory))
+    return 0
+}
+
+#scope_file
+ReleaseScopes :: (state: *State) {
+    for viewer: state.requesters { CompilerFree(cast(*void)viewer) }
+    for projection: state.projections {
+        if projection.scope != null {
+            CompilerFree(cast(*void)projection.scope.imports)
+            CompilerFree(cast(*void)projection.scope)
+        }
+    }
+}
+#scope_export
+
+Procedures :: () -> []Builtin { return vec_builtins[:] }
+
+CollectModules :: (set: *IR.ProgramSet, module_count: *s32) -> **IR.ZirModule {
+    count: s32 = 0
+    for index: cast(s32)0..set.count - 1 { count += set.programs[index].module_count }
+    modules := cast(**IR.ZirModule)calloc(cast(usize)count, size_of(*IR.ZirModule))
+    if modules == null { return null }
+    index: s32 = 0
+    for program_index: cast(s32)0..set.count - 1 {
+        program := set.programs[program_index]
+        for position: cast(s32)0..program.module_count - 1 {
+            modules[index] = *program.modules[position]
+            index += 1
+        }
+    }
+    qsort(cast(*void)modules, cast(usize)count, size_of(*IR.ZirModule), ModuleOrder)
+    module_count[0] = count
+    return modules
+}
+
+EmitGlobals :: (path: *u8) -> s32 {
+    state: State = .{builtins = Procedures()}
+    output := IR.CText(path)
+    if !WriteEntireFile(output, Globals(*state)) { unused Fail(*state, "cannot write native declarations:", output); return 1 }
+    return 0
+}
+
+Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, directory: *u8, root: *u8, module_paths: **u8, module_path_count: s32, views_path: *u8, project_root: *u8) -> s32 {
+    state: State = .{modules = modules, module_count = module_count, programs = programs, builtins = Procedures(), source_root = root, module_paths = module_paths, module_path_count = module_path_count, checker_views = views_path != null}; output := IR.CText(directory)
+    manifest_path := Join(output, "/manifest.json")
+    if PathExists(manifest_path) && !RemoveFile(manifest_path) { unused Fail(*state, "cannot invalidate manifest:", output); return 1 }
+    defer ReleaseScopes(*state)
+    if views_path == null {
+        for index: cast(s32)0..module_count - 1 { unused ProjectionIndex(*state, modules[index]) }
+    } else {
+        for index: 0..programs.count - 1 {
+            if !TypeScriptSource(IR.CText(programs.paths[index])) { continue }
+            program := programs.programs[index]
+            for member: 0..program.module_count - 1 { unused ProjectionIndex(*state, *program.modules[member]) }
+        }
+    }
+    document: JsonDocument
+    manifest_root := Manifest(*state, *document, views_path)
+    state.viewer = null; globals := Globals(*state)
+    module_position: s64 = 0; type_position: s64 = 0
+    while !state.failed && (module_position < state.projections.count || type_position < state.used.count) {
+        if module_position < state.projections.count {
+            projection := state.projections[module_position]; state.viewer = projection.viewer
+            text := Module(*state, projection.module)
+            state.projections[module_position].text = text; module_position += 1
+        } else {
+            use := state.used[type_position]; projection := state.projections[use.projection]
+            state.viewer = projection.viewer
+            text := Record(*state, projection.module, use.record)
+            state.projections[use.projection].text = Join(state.projections[use.projection].text, text)
+            type_position += 1
+        }
+    }
+    if state.failed { return 1 }
+    if !Directories(output) || !Clean(output) { unused Fail(*state, "cannot prepare output directory:", output); return 1 }
+    if !WriteEntireFile(Join(output, "/native.d.ts"), globals) { unused Fail(*state, "cannot write native declarations:", output); return 1 }
+    for projection, position: state.projections {
+        if !WriteEntireFile(Join(output, "/", ModuleFile(cast(s32)position)), projection.text) { unused Fail(*state, "cannot write module declarations:", output); return 1 }
+    }
+    declarations := JsonNewArray(*document)
+    targets := JsonNewObject(*document)
+    for projection, number: state.projections {
+        row := JsonNewObject(*document)
+        unused JsonSet(*document, row, "module", JsonNewString(*document, IR.CText(*projection.module.name[0])))
+        source := ProjectionPath(*state, projection.module)
+        file := ModuleFile(cast(s32)number)
+        unused JsonSet(*document, row, "source", JsonNewString(*document, source))
+        unused JsonSet(*document, row, "declaration", JsonNewString(*document, file))
+        if project_root != null { unused JsonSet(*document, targets, file, JsonNewString(*document, source)) }
+        unused JsonAppend(*document, declarations, row)
+    }
+    unused JsonSet(*document, manifest_root, "declarations", declarations)
+    if project_root != null {
+        mirror := Join(output, "/", CheckerRelativeDirectory)
+        if !Trees.RemoveTree(mirror) { unused Fail(*state, "cannot prepare relative TypeScript declarations:", mirror); return 1 }
+        if !CheckerConfig(*state, *document, manifest_root, output, IR.CText(project_root), targets) { return 1 }
+    }
+    manifest := JsonWrite(*document, manifest_root, JsonCompactStyle(false))
+    temporary := Join(manifest_path, ".tmp")
+    if !WriteEntireFile(temporary, Join(manifest, "\n")) || !RenamePath(temporary, manifest_path) {
+        if project_root != null { unused RemoveFile(Join(output, "/", CheckerConfigName)) }
+        unused Fail(*state, "cannot publish declaration manifest:", output)
+        return 1
+    }
+    return 0
+}

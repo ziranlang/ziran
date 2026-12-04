@@ -1,0 +1,244 @@
+using IR :: #import, file "../ir/lowered_ir.zi";
+using Codec :: #import, file "../runtime/exec_serial.zi";
+using SSA :: #import, file "opt_ssa.zi";
+using Loop :: #import, file "opt_loop.zi";
+using Dominators :: #import, file "opt_dom.zi";
+using Vectors :: #import "std/vec"
+
+LirLicmResult :: struct { problem: LirSsaProblem; codec: LirCodecResult; loops: s64; instructions: s64; work: s64; scratch_bytes: s64 }
+
+#scope_file
+Integer :: (program: LirProgram, type: s32) -> bool {
+    kind := program.types[type].kind
+    return kind == .Integer || kind == .Bool
+}
+
+// These operations are total: executing one on a zero-trip path cannot
+// introduce a trap, memory access, allocation or observable effect. In
+// particular, division, shifts, float conversions and addresses derived
+// from pointers are deliberately absent. Reading a fixed member of a value,
+// such as a slice's data or count, is total too.
+Movable :: (program: LirProgram, function: LirFunction, instruction: LirInstruction) -> bool {
+    if instruction.result < 0 || instruction.effect != 0 || instruction.edges.count != 0 { return false }
+    op := instruction.op
+    if op == .Constant || op == .Null || op == .GlobalAddress || op == .FunctionAddress { return true }
+    if op == .Extract { return instruction.operands.count == 1 && !instruction.checked }
+    if !Integer(program, function.values[instruction.result]) { return false }
+    for value: instruction.operands { if !Integer(program, function.values[value]) { return false } }
+    return op == .Add || op == .Subtract || op == .Multiply || op == .Negate ||
+        op == .BitAnd || op == .BitOr || op == .BitXor || op == .BitNot ||
+        op == .Equal || op == .NotEqual || op == .Less || op == .LessEqual ||
+        op == .Greater || op == .GreaterEqual || op == .Convert || op == .Bitcast
+}
+
+Select :: (program: LirProgram, function: LirFunction, plan: *LirLoopPlan,
+    homes: []s32, selected: []u8, hoisted: []LirInstruction, budget: *LirSsaBudget) -> s64 {
+    if !LirSsaSpend(budget, selected.count) { return -1 }
+    for at: 0..selected.count - 1 { selected[at] = 0 }
+    count: s64
+    changed := true
+    while changed {
+        changed = false
+        for block, b: function.blocks {
+            if !LirSsaSpend(budget, 1) { return -1 }
+            if plan.members[b] == 0 { continue }
+            for instruction: block.instructions {
+                if !LirSsaSpend(budget, instruction.operands.count + 1) { return -1 }
+                if instruction.result < 0 || selected[instruction.result] != 0 || !Movable(program, function, instruction) { continue }
+                invariant := true
+                for value: instruction.operands {
+                    home := homes[value]
+                    if home >= 0 && plan.members[home] != 0 && selected[value] == 0 { invariant = false }
+                }
+                if !invariant { continue }
+                hoisted[count] = instruction
+                count += 1
+                selected[instruction.result] = 1
+                changed = true
+            }
+        }
+    }
+    // Constants, nulls and symbolic addresses are cheap to materialize near
+    // their uses. Hoisting them alone extends their live ranges through every
+    // iteration and call. Move these only as dependencies of useful invariant
+    // expressions. Selection order is topological, so a reverse walk closes
+    // the dependency set without another allocation or fixed point.
+    for at: 0..count - 1 {
+        if !LirSsaSpend(budget, 1) { return -1 }
+        if hoisted[at].operands.count > 0 { selected[hoisted[at].result] = 2 }
+    }
+    reverse := count
+    while reverse > 0 {
+        reverse -= 1
+        instruction := hoisted[reverse]
+        if !LirSsaSpend(budget, instruction.operands.count + 1) { return -1 }
+        if selected[instruction.result] != 2 { continue }
+        for value: instruction.operands { if selected[value] != 0 { selected[value] = 2 } }
+    }
+    kept: s64
+    for at: 0..count - 1 {
+        if !LirSsaSpend(budget, 1) { return -1 }
+        instruction := hoisted[at]
+        if selected[instruction.result] == 2 { hoisted[kept] = instruction; kept += 1 }
+        else { selected[instruction.result] = 0 }
+    }
+    return kept
+}
+
+HoistFunction :: (function: LirFunction, plan: *LirLoopPlan,
+    selected: []u8, hoisted: []LirInstruction,
+    out_instructions: []LirInstruction, out_blocks: []LirBlock,
+    budget: *LirSsaBudget) -> bool {
+    at: s64
+    for block, b: function.blocks {
+        begin := at
+        for instruction, i: block.instructions {
+            if !LirSsaSpend(budget, 1) { return false }
+            if b == plan.preheader && i == block.instructions.count - 1 {
+                if !LirSsaSpend(budget, hoisted.count) { return false }
+                for moved: hoisted { out_instructions[at] = moved; at += 1 }
+            }
+            if plan.members[b] != 0 && instruction.result >= 0 && selected[instruction.result] != 0 { continue }
+            out_instructions[at] = instruction
+            at += 1
+        }
+        out_blocks[b] = .{parameters = block.parameters, instructions = out_instructions[begin:at]}
+    }
+    return true
+}
+
+#scope_export
+// Verified input only. Hoist total scalar expressions through a unique
+// unconditional preheader, before rotation duplicates the loop test.
+LirLicm :: (storage: *LirReadOwner, limits: LirLimits, work: s64) -> LirLicmResult {
+    result: LirLicmResult
+    budget := LirSsaBudget.{work = work, bytes = limits.bytes}
+    program := LirReadProgram(storage)
+    function_count := program.functions.count
+    // Only a block some edge leads back to can head a loop, so the loop
+    // finder, which walks the whole function, runs for those alone.
+    headers: Vec(u8)
+    defer VecFree(headers)
+    widest: s64
+    max_insts: s64
+    total_blocks: s64
+    total_insts: s64
+    for function: program.functions {
+        if function.blocks.count > widest { widest = function.blocks.count }
+        total_blocks += function.blocks.count
+        fn_insts: s64
+        for block: function.blocks { fn_insts += block.instructions.count }
+        if fn_insts > max_insts { max_insts = fn_insts }
+        total_insts += fn_insts
+    }
+    out_functions: Vec(LirFunction)
+    out_blocks: Vec(LirBlock)
+    out_instructions: Vec(LirInstruction)
+    scratch_a: Vec(LirInstruction)
+    scratch_b: Vec(LirInstruction)
+    scratch_blocks: Vec(LirBlock)
+    defer VecFree(out_functions)
+    defer VecFree(out_blocks)
+    defer VecFree(out_instructions)
+    defer VecFree(scratch_a)
+    defer VecFree(scratch_b)
+    defer VecFree(scratch_blocks)
+    if !LirSsaReserve(*budget, function_count, 112) ||
+        !LirSsaReserve(*budget, total_blocks, 32) ||
+        !LirSsaReserve(*budget, total_insts, 112) {
+        result.problem = budget.problem
+        result.work = budget.used
+        return result
+    }
+    if !VecResizeBounded(out_functions, function_count, function_count) ||
+        !VecResizeBounded(out_blocks, total_blocks, total_blocks) ||
+        !VecResizeBounded(out_instructions, total_insts, total_insts) {
+        result.problem = .Allocation
+        result.work = budget.used
+        return result
+    }
+    for fi: 0..function_count - 1 { out_functions[fi] = program.functions[fi] }
+    base_reserved := budget.reserved
+    block_cursor: s64
+    inst_cursor: s64
+    for fi: 0..function_count - 1 {
+        function := program.functions[fi]
+        if function.external || function.blocks.count == 0 { continue }
+        blocks := function.blocks.count
+        fn_insts: s64
+        for block: function.blocks { fn_insts += block.instructions.count }
+        budget.reserved = base_reserved
+        if !VecResizeBounded(headers, blocks, widest) { budget.problem = .Allocation; break }
+        if !LirLoopHeaders(function, headers[:], *budget) { break }
+        fn_changed := false
+        use_a := true
+        stale := false
+        for header: 0..blocks - 1 {
+            if stale { break }
+            if headers[header] == 0 { continue }
+            budget.reserved = base_reserved
+            if !LirSsaSpend(*budget, 1) { break }
+            plan: LirLoopPlan
+            homes: Vec(s32)
+            selected: Vec(u8)
+            hoisted: Vec(LirInstruction)
+            supported := LirLoopFind(*plan, function, cast(s32)header, *budget)
+            if supported && LirSsaReserve(*budget, function.values.count, 117) {
+                if !VecResizeBounded(homes, function.values.count, function.values.count) ||
+                    !VecResizeBounded(selected, function.values.count, function.values.count) ||
+                    !VecResizeBounded(hoisted, function.values.count, function.values.count) { budget.problem = .Allocation }
+                if budget.problem == .None && LirLoopDefinitions(function, homes[:], *budget) {
+                    count := Select(program, function, *plan, homes[:], selected[:], hoisted[:], *budget)
+                    if count > 0 {
+                        if !VecResizeBounded(scratch_blocks, blocks, widest) ||
+                            !VecResizeBounded(scratch_a, fn_insts, max_insts) ||
+                            !VecResizeBounded(scratch_b, fn_insts, max_insts) {
+                            budget.problem = .Allocation
+                        } else {
+                            dest_insts := ifx use_a then scratch_a[:fn_insts] else scratch_b[:fn_insts]
+                            if HoistFunction(function, *plan, selected[:], hoisted[:count], dest_insts, scratch_blocks[:blocks], *budget) {
+                                function.blocks = scratch_blocks[:blocks]
+                                use_a = !use_a
+                                fn_changed = true
+                                result.loops += 1
+                                result.instructions += count
+                                unused LirLoopHeaders(function, headers[:], *budget)
+                            }
+                        }
+                    }
+                }
+            }
+            LirLoopFree(*plan)
+            VecFree(homes)
+            VecFree(selected)
+            VecFree(hoisted)
+            if budget.reserved > result.scratch_bytes { result.scratch_bytes = budget.reserved }
+            if budget.problem != .None { break }
+        }
+        if fn_changed && budget.problem == .None {
+            b_begin := block_cursor
+            for block, b: function.blocks {
+                i_begin := inst_cursor
+                for instruction: block.instructions {
+                    out_instructions[inst_cursor] = instruction
+                    inst_cursor += 1
+                }
+                out_blocks[block_cursor] = .{parameters = block.parameters, instructions = out_instructions[i_begin:inst_cursor]}
+                block_cursor += 1
+            }
+            function.blocks = out_blocks[b_begin:block_cursor]
+            out_functions[fi] = function
+        }
+        if budget.problem != .None { break }
+    }
+    if result.loops > 0 && budget.problem == .None {
+        budget.reserved = base_reserved
+        updated := program
+        updated.functions = out_functions[:]
+        result.codec = LirSsaSerialize(storage, updated, limits, *budget)
+        if budget.reserved > result.scratch_bytes { result.scratch_bytes = budget.reserved }
+    }
+    result.problem = budget.problem
+    result.work = budget.used
+    return result
+}

@@ -1,5 +1,5 @@
-using Lir :: #import "compiler_lowered_ir"
-using Serial :: #import "compiler_exec_serial"
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Serial :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
 using Vectors :: #import "std/vec"
 
 #if #defined(LOWERED_SERIAL_NATIVE_TEST) {

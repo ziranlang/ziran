@@ -76,7 +76,7 @@ for target in native android; do
         set -- "$@" -I"$bootstrap/compiler_$module"
     done
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Wno-unused-label "$@" -I"$root/include" \
-        -c "$bootstrap/compiler_diagnostic/compiler_diagnostic.c" -o "$work/diagnostic.o"
+        -c "$bootstrap/compiler_diagnostic/diagnostic.c" -o "$work/diagnostic.o"
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror "$@" -I"$root/include" -I"$root/bootstrap/runtime" \
         "$work/diagnostic.o" "$root/bootstrap/runtime/zir_diagnostic_host.c" \
         "$root/bootstrap/runtime/zir_atomics.c" "$work/test.c" -o "$work/test-$target"

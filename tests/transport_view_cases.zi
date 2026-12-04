@@ -42,7 +42,7 @@ TransportTests :: (test: *NativeTest) -> bool {
     unformatted := CheckPath(test.work, "unformatted.zi")
     if !NativeWrite(test, unformatted, "Answer::()->s32{return 42}\n") { return false }
     unused TransportRun(test, "compact", unformatted, transport_no_flags[:], false)
-    inputs := string.["", "Answer :: () -> s32 { return 42 }\r\n", "TEXT :: #string RAW\n        ~~~~ payload\nRAW;\n", NativeRead(test, CheckPath(test.repo, "std/vec.zi")), NativeRead(test, CheckPath(test.repo, "cmd/compiler_expression.zi"))]
+    inputs := string.["", "Answer :: () -> s32 { return 42 }\r\n", "TEXT :: #string RAW\n        ~~~~ payload\nRAW;\n", NativeRead(test, CheckPath(test.repo, "std/vec.zi")), NativeRead(test, CheckPath(test.repo, "cmd/compiler/frontend/expression.zi"))]
     for index: cast(s64)0..inputs.count - 1 {
         path := CheckPath(test.work, CheckConcat("case", CheckConcat(CheckNumber(index), ".zi")))
         if !NativeWrite(test, path, inputs[index]) { return false }; args := string.[test.ziran, "fmt", path]; unused NativeRun(test, args[:]); expected := NativeRead(test, path)

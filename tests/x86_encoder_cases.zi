@@ -1,10 +1,10 @@
-using Allocated :: #import "compiler_machine_verify_allocated"
-using Image :: #import "compiler_machine_image"
-using Machine :: #import "compiler_machine_ir"
-using Target :: #import "compiler_target"
+using Allocated :: #import, file "../cmd/compiler/machine/machine_verify_allocated.zi";
+using Image :: #import, file "../cmd/compiler/machine/machine_image.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 using Vectors :: #import "std/vec"
-using X64 :: #import "compiler_x86_64"
-using Encoding :: #import "compiler_x86_bytes"
+using X64 :: #import, file "../cmd/compiler/targets/x86_64/x86_64.zi";
+using Encoding :: #import, file "../cmd/compiler/targets/x86_64/x86_bytes.zi";
 #import "machine_encoder_build"
 
 // Local tests for the direct x86-64 machine-IR encoder. Programs are built

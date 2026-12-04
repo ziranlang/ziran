@@ -9,7 +9,7 @@
 #define ZIR_SIMD_H
 
 #include "zir.h"
-#include "compiler_simd_metadata.h"
+#include "simd_metadata.h"
 
 /* The checker uses the generated records with C's read-only text types. */
 enum {

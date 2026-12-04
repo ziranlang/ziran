@@ -1,7 +1,7 @@
 # ZX executable instruction container — revision 30
 
-This document specifies the `.zx` executable format. The format owner is `cmd/compiler_bundle.zi`;
-`cmd/compiler_exec_link.zi` binds it to the deterministic LIR codec and
+This document specifies the `.zx` executable format. The format owner is `cmd/compiler/link/zx_bundle.zi`;
+`cmd/compiler/runtime/exec_link.zi` binds it to the deterministic LIR codec and
 verifier (current payload LIR schema 8). `zi2zx` writes it. `ziran run`, `zi2zx run`,
 the embedding API (`include/ziran_host.h`), `zx2wasm`, and `zx2native` read it.
 Checked packages use the [ZX library format](zx-library-format.md).
@@ -162,7 +162,7 @@ hashed.
 ## Required instruction program (kind 2)
 
 The payload uses the internal deterministic instruction codec from
-`compiler_exec_serial.zi`: header, required core section, and no debug section.
+`exec_serial.zi`: header, required core section, and no debug section.
 It is not a standalone executable artifact: `.lirb`, `--emit exec` and
 `--input exec` have been removed. ZX is the portable program boundary.
 It contains LIR version, module identities, type graph, constants and binary

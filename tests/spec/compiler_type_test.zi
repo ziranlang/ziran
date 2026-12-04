@@ -1,4 +1,4 @@
-Types :: #import "compiler_type";
+Types :: #import, file "../../cmd/compiler/frontend/type.zi";
 
 Fields :: () -> bool {
     workspace: [512]u8

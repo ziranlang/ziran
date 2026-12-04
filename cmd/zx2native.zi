@@ -4,21 +4,21 @@
 // points; this file holds the command decisions, host library selection and
 // the map JSON.
 
-IR :: #import "compiler_ir"
-CLI :: #import "compiler_cli"
-Target :: #import "compiler_target"
-Lowered :: #import "compiler_lowered_ir"
-Verify :: #import "compiler_lowered_verify"
-Link :: #import "compiler_exec_link"
-Debug :: #import "compiler_exec_debug"
-Machine :: #import "compiler_machine_ir"
-Pipeline :: #import "compiler_machine_pipeline"
-Elf :: #import "compiler_machine_elf"
-Pe :: #import "compiler_machine_pe"
-Archive :: #import "compiler_x86_archive"
-X64 :: #import "compiler_x86_64"
-Bundle :: #import "compiler_bundle"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+Target :: #import, file "compiler/machine/target.zi";
+Lowered :: #import, file "compiler/ir/lowered_ir.zi";
+Verify :: #import, file "compiler/ir/lowered_verify.zi";
+Link :: #import, file "compiler/runtime/exec_link.zi";
+Debug :: #import, file "compiler/runtime/exec_debug.zi";
+Machine :: #import, file "compiler/machine/machine_ir.zi";
+Pipeline :: #import, file "compiler/machine/machine_pipeline.zi";
+Elf :: #import, file "compiler/objects/machine_elf.zi";
+Pe :: #import, file "compiler/objects/machine_pe.zi";
+Archive :: #import, file "compiler/targets/x86_64/x86_archive.zi";
+X64 :: #import, file "compiler/targets/x86_64/x86_64.zi";
+Bundle :: #import, file "compiler/link/zx_bundle.zi";
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";

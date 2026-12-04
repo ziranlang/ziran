@@ -1,4 +1,4 @@
-Enum :: #import "compiler_enum";
+Enum :: #import, file "../../cmd/compiler/frontend/enum.zi";
 
 Value :: (body: string, backing: string, wanted: string, expected: s64) -> bool {
     entries: [64]Enum.Entry

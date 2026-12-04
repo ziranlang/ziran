@@ -1,8 +1,8 @@
-using IR :: #import "compiler_lowered_ir"
-using Verify :: #import "compiler_lowered_verify"
-using Inline :: #import "compiler_opt_inline"
-using Codec :: #import "compiler_exec_serial"
-using Exec :: #import "compiler_exec"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
+using Inline :: #import, file "../cmd/compiler/opt/opt_inline.zi";
+using Codec :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
 using Vectors :: #import "std/vec"
 
 InlineCases :: () -> s32 {

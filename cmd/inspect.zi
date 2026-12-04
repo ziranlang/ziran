@@ -1,6 +1,6 @@
 // The standalone saved-IR listing and hex dump used by `ziran inspect`.
-IR :: #import "compiler_ir"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

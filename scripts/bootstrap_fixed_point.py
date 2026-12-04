@@ -34,13 +34,13 @@ RUNTIME = os.path.join(ROOT, "bootstrap", "runtime")
 
 # A generated root's command line, mirroring the Makefile's generation rules.
 KIND_ARGUMENTS = {
-    "compiler": ["--no-main", "--root", "cmd"],
-    "platform": ["--no-main", "--root", "cmd", "--module-path", "std"],
+    "compiler": ["--no-main"],
+    "platform": ["--no-main", "--module-path", "std"],
     "darwin": ["--no-main", "--target-os", "macos", "--define", "__APPLE__",
-               "--define", "__aarch64__", "--root", "cmd"],
+               "--define", "__aarch64__"],
     "simd": ["--root", "scripts/simd"],
     "driver": ["--entry", "zi2c:main", "--root", "cmd", "--module-path", "std"],
-    "engine": ["--no-main", "--root", "cmd", "--module-path", "std"],
+    "engine": ["--no-main", "--module-path", "std"],
 }
 COMPILED_KINDS = ("compiler", "platform", "darwin")
 IGNORED_SEED_FILES = {".build.lock", ".generated"}
@@ -71,9 +71,9 @@ class Entry:
         return os.path.join(root, "compiler_" + self.name)
 
     def provided(self):
-        names = {self.name}
+        names = {self.name, os.path.splitext(os.path.basename(self.source))[0]}
         for file in self.files:
-            match = re.fullmatch(r"compiler_([a-z0-9_]+)\.h", file)
+            match = re.fullmatch(r"([a-z0-9_]+)\.h", file)
             if match:
                 names.add(match.group(1))
         return names
@@ -88,7 +88,13 @@ def _read_text(path):
 
 
 def _imports(source):
-    return re.findall(r'#import\s+"([^"]+)"', _read_text(source))
+    # Compiler dependencies use explicit file imports. Anchor at a directive
+    # (possibly named/using), so diagnostic strings containing #import are not
+    # mistaken for dependencies.
+    return re.findall(
+        r'^[ \t]*(?:using\s+)?(?:[A-Za-z_]\w*\s*::\s*)?'
+        r'#import\s*,\s*file\s+"([^"]+)"',
+        _read_text(source), re.MULTILINE)
 
 
 def read_manifest(path=MANIFEST):
@@ -134,9 +140,11 @@ def read_manifest(path=MANIFEST):
         if entry.kind not in COMPILED_KINDS:
             continue
         for imported in _imports(os.path.join(ROOT, entry.source)):
-            if not imported.startswith("compiler_"):
+            path = os.path.abspath(os.path.join(ROOT, os.path.dirname(entry.source), imported))
+            compiler_root = os.path.join(ROOT, "cmd", "compiler")
+            if os.path.commonpath((compiler_root, path)) != compiler_root:
                 continue
-            dependency = imported[len("compiler_"):]
+            dependency = os.path.splitext(os.path.basename(path))[0]
             if dependency in entry.provided():
                 continue
             provider = providers.get(dependency)
@@ -170,7 +178,10 @@ def generate_stage(compiler, entries, root, kinds=None, environment=None, seed_r
         if seed_root is not None:
             shutil.rmtree(output, ignore_errors=True)
         os.makedirs(output, exist_ok=True)
-        command = [compiler] + KIND_ARGUMENTS[entry.kind] + ["-o", output, entry.source]
+        arguments = KIND_ARGUMENTS[entry.kind]
+        if entry.kind in COMPILED_KINDS or entry.kind == "engine":
+            arguments = arguments + ["--root", os.path.dirname(entry.source)]
+        command = [compiler] + arguments + ["-o", output, entry.source]
         result = subprocess.run(command, cwd=ROOT, env=environment,
                                 capture_output=True, text=True)
         if result.returncode != 0:

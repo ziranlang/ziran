@@ -125,7 +125,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         "-Icmd/zi2zx", "-iquote", bridge,
         JoinPath(source, "web/playground.c"), JoinPath(bridge, "bundle.o"), JoinPath(bridge, "typescript.o")]
     for part: compiler { VecPush(command, part) }
-    modules := string.["compiler_zir_lower", "compiler_zx_run", "compiler_api_typescript",
+    modules := string.["zir_lower", "zx_run", "api_typescript",
         "file", "file_linux", "file_tree_linux", "path", "sort", "byte_text_linux", "c_string", "json_document", "json_bytes", "json_quote", "std_format",
         "float_text", "number_text", "math", "text_tools", "text_buffer", "utf8", "binary", "vec"]
     for module: modules { VecPush(command, JoinPath(bridge, Concat(module, ".c"))) }

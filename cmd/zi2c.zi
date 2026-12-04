@@ -3,11 +3,11 @@
 // workers. The frontend, checker, linker and C backend are generated modules
 // behind their C entry points; this file holds the command decisions.
 
-IR :: #import "compiler_ir"
-CLI :: #import "compiler_cli"
-Backend :: #import "compiler_c_backend"
-Runtime :: #import "compiler_runtime_emit"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+Backend :: #import, file "compiler/c/c_backend.zi";
+Runtime :: #import, file "compiler/host/runtime_emit.zi";
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -48,16 +48,16 @@ c_free_syms :: (syms: *Backend.ZirCModuleSyms, count: s32) #foreign compiler "c_
 c_lower :: (program: *IR.ZirProgram, root: *u8, out_dir: *u8, syms: *Backend.ZirCModuleSyms,
             sym_count: s32, entry: *IR.ZirFunction, main_function: *IR.ZirFunction) -> s32 #foreign compiler "c_lower";
 GeneratedOutputPrune :: (out_dir: *u8, marker: *u8) -> s32 #foreign compiler "GeneratedOutputPrune";
-RecordPathC :: (path: *u8) -> bool #foreign compiler "compiler_runtime_emit_RecordPathC";
-GeneratedPathCount :: () -> s64 #foreign compiler "compiler_runtime_emit_GeneratedPathCount";
-GeneratedPath :: (index: s64) -> *u8 #foreign compiler "compiler_runtime_emit_GeneratedPath";
-IsRuntimeHeader :: (name: string) -> bool #foreign compiler "compiler_runtime_emit_IsRuntimeHeader";
-EmitSimdOps :: (out_dir: StaticText, uses: *Runtime.ZirSimdUses) -> bool #foreign compiler "compiler_runtime_emit_EmitSimdOps";
+RecordPathC :: (path: *u8) -> bool #foreign compiler "runtime_emit_RecordPathC";
+GeneratedPathCount :: () -> s64 #foreign compiler "runtime_emit_GeneratedPathCount";
+GeneratedPath :: (index: s64) -> *u8 #foreign compiler "runtime_emit_GeneratedPath";
+IsRuntimeHeader :: (name: string) -> bool #foreign compiler "runtime_emit_IsRuntimeHeader";
+EmitSimdOps :: (out_dir: StaticText, uses: *Runtime.ZirSimdUses) -> bool #foreign compiler "runtime_emit_EmitSimdOps";
 CollectNativeSimdUses :: (text: *u8, uses: *Runtime.ZirSimdUses) #foreign compiler "CollectNativeSimdUses";
 SimdUsesFree :: (uses: *Runtime.ZirSimdUses) #foreign compiler "SimdUsesFree";
-WorkerLimit :: () -> s32 #foreign compiler "compiler_backend_process_WorkerLimit";
-BuildLock :: (directory: string) -> s32 #foreign compiler "compiler_backend_process_BuildLock";
-CompileExecutable :: (out: string, name: string, threads: bool, release: bool) -> bool #foreign compiler "compiler_backend_process_CompileExecutable";
+WorkerLimit :: () -> s32 #foreign compiler "backend_process_WorkerLimit";
+BuildLock :: (directory: string) -> s32 #foreign compiler "backend_process_BuildLock";
+CompileExecutable :: (out: string, name: string, threads: bool, release: bool) -> bool #foreign compiler "backend_process_CompileExecutable";
 CompilerContextOpen :: () -> *void #foreign compiler "CompilerContextOpen";
 CompilerContextSelect :: (context: *void) -> *void #foreign compiler "CompilerContextSelect";
 CompilerContextClose :: (context: *void) -> s32 #foreign compiler "CompilerContextClose";

@@ -1,0 +1,1334 @@
+#import, file "lowered_ir.zi";
+using Vectors :: #import "std/vec"
+using Utf8 :: #import "std/utf8"
+
+// The reader supplies blocks for an existing function. Its scratch is valid
+// until the next read. A zero source uses the program's ordinary blocks.
+LirFunctionBodyReader :: #type (*void, s32, *LirFunction) -> bool;
+LirFunctionBodies :: struct { context: *void; read: LirFunctionBodyReader }
+
+LirReadFunctionBody :: (source: LirFunctionBodies, id: s32, function: *LirFunction) -> bool #inline {
+    if source.read == null { return true }
+    return source.read(source.context, id, function)
+}
+
+#scope_file
+State :: struct {
+    remaining: s64
+    bytes: s64
+    limits: LirLimits
+    diagnostic: LirDiagnostic
+}
+
+Fail :: (state: *State, problem: LirProblem) -> bool {
+    if state.diagnostic.problem == .None { state.diagnostic.problem = problem }
+    return false
+}
+
+Spend :: (state: *State, count: s64) -> bool {
+    if count < 0 || count > state.remaining { return Fail(state, .Limit) }
+    state.remaining -= count
+    return true
+}
+
+Charge :: (state: *State, count: s64, width: s64) -> bool {
+    if count < 0 || count > 2147483647 || width < 1 ||
+        count > (state.limits.bytes - state.bytes) / width { return Fail(state, .Limit) }
+    state.bytes += count * width
+    return Spend(state, count)
+}
+
+Id :: (id: s32, count: s64) -> bool { return id >= 0 && id < count }
+Optional :: (id: s32, count: s64) -> bool { return id == LirNoId || Id(id, count) }
+ValueType :: (program: LirProgram, id: s32) -> bool {
+    return Id(id, program.types.count) && program.types[id].kind != .Void
+}
+Numeric :: (type: LirType) -> bool { return type.kind == .Integer || type.kind == .Float }
+Composite :: (type: LirType) -> bool { return type.kind == .Record || type.kind == .Array }
+
+Text :: (state: *State, text: string) -> bool {
+    if !Charge(state, text.count, 1) { return false }
+    if text.count == 0 || !Utf8.Valid(text) { return Fail(state, .Function) }
+    for byte: text { if byte == 0 { return Fail(state, .Function) } }
+    return true
+}
+
+Inventory :: (state: *State, program: LirProgram, bodies: LirFunctionBodies) -> bool {
+    if program.types.count > state.limits.types || program.functions.count > state.limits.functions ||
+        !Charge(state, program.types.count, 128) || !Charge(state, program.functions.count, 160) ||
+        !Charge(state, program.modules.count, 16) || !Charge(state, program.sources.count, 16) ||
+        !Charge(state, program.constants.count, 40) || !Charge(state, program.globals.count, 48) ||
+        !Charge(state, program.initializers.count, 4) ||
+        !Charge(state, program.origins.count, 40) { return Fail(state, .Limit) }
+    for name: program.modules { if !Text(state, name) { return false } }
+    for name: program.sources { if !Text(state, name) { return false } }
+    for type: program.types {
+        if !Charge(state, type.fields.count, 4) || !Charge(state, type.parameters.count, 4) { return false }
+    }
+    for constant: program.constants { if !Charge(state, constant.bytes.count, 1) { return false } }
+    for global: program.globals { if !Text(state, global.name) { return false } }
+    blocks: s64 = 0
+    values: s64 = 0
+    instructions: s64 = 0
+    for function_index: cast(s32)0..cast(s32)program.functions.count - 1 {
+        function := program.functions[function_index]
+        if !LirReadFunctionBody(bodies, function_index, *function) { return Fail(state, .Allocation) }
+        if !Text(state, function.name) || !Charge(state, function.parameters.count, 4) ||
+            !Charge(state, function.values.count, 4) || !Charge(state, function.blocks.count, 40) ||
+            !Charge(state, function.variants.count, 112) { return false }
+        if function.blocks.count > state.limits.blocks - blocks || function.values.count > state.limits.values - values {
+            return Fail(state, .Limit)
+        }
+        blocks += function.blocks.count
+        values += function.values.count
+        for block: function.blocks {
+            if block.instructions.count > state.limits.instructions - instructions ||
+                !Charge(state, block.parameters.count, 4) || !Charge(state, block.instructions.count, 104) { return Fail(state, .Limit) }
+            instructions += block.instructions.count
+            for instruction: block.instructions {
+                if !Charge(state, instruction.operands.count, 4) || !Charge(state, instruction.edges.count, 24) { return false }
+                for edge: instruction.edges { if !Charge(state, edge.arguments.count, 4) { return false } }
+            }
+        }
+    }
+    return true
+}
+
+AssemblyText :: (state: *State, text: string, empty: bool) -> bool {
+    if text.count >= LirAssemblyTextLimit || (!empty && text.count == 0) { return Fail(state, .Assembly) }
+    if !Charge(state, text.count, 1) { return false }
+    if !Utf8.Valid(text) { return Fail(state, .Assembly) }
+    for byte: text { if byte == 0 { return Fail(state, .Assembly) } }
+    return true
+}
+
+AssemblyFeatures :: (architecture: string) -> (mask: u64, known: bool) {
+    // The bits are the architecture-independent TargetFeatureBit values.
+    if architecture == "x86_64" || architecture == "x86" { return 0x3fff, true }
+    if architecture == "aarch64" { return 0x7d000, true }
+    if architecture == "arm" { return 0x80000, true }
+    if architecture == "wasm32" { return 0x100000, true }
+    if architecture == "riscv64" || architecture == "riscv32" || architecture == "powerpc64" ||
+        architecture == "powerpc" || architecture == "s390x" || architecture == "loongarch64" { return 0, true }
+    return 0, false
+}
+
+AssemblyTarget :: (variant: LirAssemblyVariant) -> bool {
+    mask, known := AssemblyFeatures(variant.architecture)
+    if !known || (variant.features & ~mask) != 0 { return false }
+    if variant.os == "" && variant.abi == "" { return true }
+    if variant.architecture == "x86_64" {
+        if variant.os == "linux" { return variant.abi == "sysv" }
+        if variant.os == "windows" { return variant.abi == "win64" }
+    }
+    if variant.os != "linux" && variant.os != "android" { return false }
+    return (variant.architecture == "aarch64" && variant.abi == "aapcs64") ||
+        (variant.architecture == "arm" && variant.abi == "aapcs32")
+}
+
+AssemblyScalar :: (program: LirProgram, id: s32) -> bool {
+    if !Id(id, program.types.count) { return false }
+    type := program.types[id]
+    return Numeric(type) || type.kind == .Bool || type.kind == .Pointer
+}
+
+AssemblyParameter :: (program: LirProgram, id: s32) -> bool {
+    if AssemblyScalar(program, id) { return true }
+    type := program.types[id]
+    if type.kind == .Function { return true }
+    return type.kind == .Record && type.fields.count == 2 &&
+        program.types[type.fields[0]].kind == .Pointer &&
+        AssemblyScalar(program, program.types[type.fields[0]].element) &&
+        program.types[type.fields[1]].kind == .Integer && program.types[type.fields[1]].bits == 64
+}
+
+AssemblyLetter :: (byte: u8) -> bool {
+    return byte >= #char "A" && byte <= #char "Z" || byte >= #char "a" && byte <= #char "z"
+}
+
+AssemblyDigit :: (byte: u8) -> bool { return byte >= #char "0" && byte <= #char "9" }
+
+AssemblyName :: (text: string) -> bool {
+    if text.count == 0 || text == "_" || (!AssemblyLetter(text[0]) && text[0] != #char "_") { return false }
+    for byte: text { if !AssemblyLetter(byte) && !AssemblyDigit(byte) && byte != #char "_" { return false } }
+    return true
+}
+
+AssemblyOperandIndex :: (text: string, operands: []LirAssemblyOperand) -> s64 {
+    for operand, index: operands { if operand.alias == text { return index } }
+    return -1
+}
+
+AssemblyConstraint :: (text: string, outputs: []LirAssemblyOperand) -> s32 {
+    alternatives: s32
+    begin: s64
+    for end: cast(s64)0..text.count {
+        if end < text.count && text[end] != #char "," { continue }
+        word := text[begin:end]
+        begin = end + 1
+        first: s64
+        last := word.count
+        while first < last && (word[first] <= 32 || word[first] == #char "&" || word[first] == #char "%") { first += 1 }
+        while first < last && (word[last - 1] <= 32 || word[last - 1] == #char "&") { last -= 1 }
+        if first == last { return 0 }
+        field := word[first:last]
+        if field[0] == #char "[" {
+            if field.count < 3 || field[field.count - 1] != #char "]" ||
+                AssemblyOperandIndex(field[1:field.count - 1], outputs) < 0 { return 0 }
+        } else if AssemblyDigit(field[0]) {
+            index: s64
+            for byte: field {
+                if !AssemblyDigit(byte) { return 0 }
+                index = index * 10 + cast(s64)(byte - #char "0")
+                if index >= outputs.count { return 0 }
+            }
+        } else {
+            for byte: field {
+                if !AssemblyLetter(byte) && !AssemblyDigit(byte) && byte != #char "_" &&
+                    byte != #char "?" && byte != #char "!" && byte != #char "*" &&
+                    byte != #char "#" && byte != #char "<" && byte != #char ">" { return 0 }
+            }
+        }
+        alternatives += 1
+    }
+    return alternatives
+}
+
+AssemblyClobberList :: (text: string) -> bool {
+    if text.count == 0 { return true }
+    begin: s64
+    count: s32
+    for end: cast(s64)0..text.count {
+        if end < text.count && text[end] != #char ";" { continue }
+        first := begin
+        last := end
+        begin = end + 1
+        while first < last && text[first] <= 32 { first += 1 }
+        while first < last && text[last - 1] <= 32 { last -= 1 }
+        if first == last || count == LirAssemblyOperandLimit { return false }
+        word := text[first:last]
+        dot: s64
+        while dot < word.count && word[dot] != #char "." { dot += 1 }
+        if !AssemblyName(word[0:dot]) { return false }
+        if dot < word.count && (dot + 2 >= word.count || word[dot + 1] != #char "." ||
+            !AssemblyName(word[dot + 2:word.count])) { return false }
+        count += 1
+    }
+    return true
+}
+
+AssemblyTemplate :: (variant: LirAssemblyVariant) -> bool {
+    template := variant.template
+    cursor: s64 = 0
+    while cursor < template.count {
+        byte := template[cursor]
+        comment := ((variant.architecture == "x86_64" || variant.architecture == "x86") && byte == #char "#") ||
+            (variant.architecture == "arm" && byte == #char "@") ||
+            (variant.architecture == "aarch64" && byte == #char "/" && cursor + 1 < template.count &&
+                template[cursor + 1] == #char "/")
+        cursor += 1
+        if comment {
+            while cursor < template.count && template[cursor] != 10 { cursor += 1 }
+            continue
+        }
+        if byte != #char "%" || cursor == template.count { continue }
+        if template[cursor] == #char "%" { cursor += 1; continue }
+        while cursor < template.count && AssemblyLetter(template[cursor]) { cursor += 1 }
+        if cursor == template.count { continue }
+        if template[cursor] == #char "[" {
+            begin := cursor + 1
+            cursor = begin
+            while cursor < template.count && template[cursor] != #char "]" { cursor += 1 }
+            if cursor == template.count || AssemblyOperandIndex(template[begin:cursor], variant.operands) < 0 { return false }
+            cursor += 1
+        } else if AssemblyDigit(template[cursor]) {
+            index: s64 = 0
+            while cursor < template.count && AssemblyDigit(template[cursor]) {
+                index = index * 10 + cast(s64)(template[cursor] - #char "0")
+                if index >= variant.operands.count { return false }
+                cursor += 1
+            }
+        }
+    }
+    return true
+}
+
+AssemblyVariants :: (state: *State, program: LirProgram, function: LirFunction) -> bool {
+    if function.variants.count == 0 {
+        if function.assembly_required || function.assembly_gate { return Fail(state, .Assembly) }
+        return true
+    }
+    if function.external || function.variants.count > LirAssemblyVariantLimit ||
+        function.parameters.count > 2 * LirAssemblyOperandLimit { return Fail(state, .Assembly) }
+    result := program.types[function.result]
+    outputs: s64
+    if result.kind == .Record {
+        outputs = result.fields.count
+        if outputs > LirAssemblyOperandLimit + (ifx function.assembly_gate then 1 else 0) { return Fail(state, .Assembly) }
+        for type: result.fields { if !AssemblyScalar(program, type) { return Fail(state, .Assembly) } }
+    } else if result.kind != .Void {
+        if !AssemblyScalar(program, function.result) { return Fail(state, .Assembly) }
+        outputs = 1
+    }
+    if function.assembly_gate {
+        status := ifx result.kind == .Record && outputs > 1 then program.types[result.fields[outputs - 1]].kind else result.kind
+        if function.assembly_required || outputs == 0 || status != .Bool { return Fail(state, .Assembly) }
+        outputs -= 1
+    }
+    logical := function.variants[0].operands.count
+    inputs := logical - outputs
+    if inputs < 0 || inputs > function.parameters.count || logical > LirAssemblyOperandLimit ||
+        (!function.assembly_gate && inputs != function.parameters.count) { return Fail(state, .Assembly) }
+    for parameter: function.parameters { if !AssemblyParameter(program, parameter) { return Fail(state, .Assembly) } }
+    for variant, index: function.variants {
+        if !AssemblyText(state, variant.architecture, false) || !AssemblyText(state, variant.os, true) ||
+            !AssemblyText(state, variant.abi, true) || !AssemblyText(state, variant.template, true) ||
+            !AssemblyText(state, variant.clobbers, true) { return false }
+        if !AssemblyTarget(variant) || !AssemblyClobberList(variant.clobbers) || variant.outputs != outputs ||
+            variant.operands.count != logical { return Fail(state, .Assembly) }
+        if !Charge(state, variant.operands.count, 32) || !Spend(state, index) { return false }
+        for earlier: 0..index - 1 {
+            first := function.variants[earlier]
+            covers := first.os == "" || (first.os == variant.os && first.abi == variant.abi)
+            if first.architecture == variant.architecture && covers && (first.features & variant.features) == first.features {
+                return Fail(state, .Assembly)
+            }
+        }
+        columns: s32
+        for operand, slot: variant.operands {
+            if !AssemblyText(state, operand.alias, false) || !AssemblyText(state, operand.constraint, false) ||
+                !Spend(state, slot) { return false }
+            if !AssemblyName(operand.alias) || AssemblyOperandIndex(operand.alias, variant.operands[0:slot]) >= 0 {
+                return Fail(state, .Assembly)
+            }
+            constraint := operand.constraint
+            ties := variant.operands[0:outputs]
+            if slot < outputs {
+                if constraint.count < 2 || constraint[0] != #char "=" { return Fail(state, .Assembly) }
+                constraint = constraint[1:constraint.count]
+                ties = ties[0:0]
+            } else {
+                for byte: constraint { if byte == #char "=" || byte == #char "+" { return Fail(state, .Assembly) } }
+            }
+            count := AssemblyConstraint(constraint, ties)
+            if count == 0 || (columns != 0 && columns != count) { return Fail(state, .Assembly) }
+            columns = count
+        }
+        if !Spend(state, variant.template.count * (variant.operands.count + 1)) { return false }
+        if !AssemblyTemplate(variant) { return Fail(state, .Assembly) }
+    }
+    if function.assembly_gate {
+        address := inputs
+        for slot: cast(s64)0..logical - 1 {
+            if !LirAssemblyGateAddressed(function.variants, slot) { continue }
+            if address >= function.parameters.count { return Fail(state, .Assembly) }
+            type := program.types[function.parameters[address]]
+            value := ifx slot < outputs then result.fields[slot] else function.parameters[slot - outputs]
+            if type.kind != .Pointer || type.element != value { return Fail(state, .Assembly) }
+            address += 1
+        }
+        if address != function.parameters.count { return Fail(state, .Assembly) }
+    }
+    return true
+}
+
+Types :: (state: *State, program: LirProgram) -> bool {
+    for type: program.types {
+        if !Spend(state, 1) { return false }
+        if cast(s32)type.kind <= cast(s32)LirTypeKind.Invalid || cast(s32)type.kind > cast(s32)LirTypeKind.Capability { return Fail(state, .Type) }
+        if type.native_width || type.kind == .Vector || type.kind == .Capability { return Fail(state, .Unsupported) }
+        if type.kind != .Record && type.fields.count != 0 || type.kind != .Function && type.parameters.count != 0 ||
+            type.kind != .Array && type.count != 0 || type.kind != .Integer && type.is_signed { return Fail(state, .Type) }
+        if type.kind != .Function && type.calling != .Portable ||
+            type.kind == .Function && type.calling != .Portable && type.calling != .C { return Fail(state, .Calling) }
+        if type.kind == .Integer {
+            if type.bits != 8 && type.bits != 16 && type.bits != 32 && type.bits != 64 { return Fail(state, .Type) }
+        } else if type.kind == .Float {
+            if type.bits != 32 && type.bits != 64 { return Fail(state, .Type) }
+        } else if type.kind == .Bool {
+            if type.bits != 1 { return Fail(state, .Type) }
+        } else if type.bits != 0 { return Fail(state, .Type) }
+        if type.kind == .Pointer {
+            if !Id(type.element, program.types.count) { return Fail(state, .Type) }
+        }
+        if type.kind == .Array {
+            if !ValueType(program, type.element) || type.count < 0 { return Fail(state, .Type) }
+            if type.count > state.limits.bytes { return Fail(state, .Limit) }
+        }
+        for field: type.fields {
+            if !Spend(state, 1) { return false }
+            if !ValueType(program, field) { return Fail(state, .Type) }
+        }
+        if type.kind == .Function {
+            if !Id(type.result, program.types.count) { return Fail(state, .Type) }
+            for parameter: type.parameters {
+                if !Spend(state, 1) { return false }
+                if !ValueType(program, parameter) { return Fail(state, .Type) }
+            }
+        }
+    }
+    colors: Vec(u8)
+    stack: Vec(s32)
+    next: Vec(s64)
+    sizes: Vec(s64)
+    aligns: Vec(s64)
+    if !Charge(state, program.types.count, 40) { return false }
+    if !VecResizeBounded(colors, program.types.count, program.types.count) ||
+        !VecResizeBounded(stack, program.types.count, program.types.count) ||
+        !VecResizeBounded(next, program.types.count, program.types.count) ||
+        !VecResizeBounded(sizes, program.types.count, program.types.count) ||
+        !VecResizeBounded(aligns, program.types.count, program.types.count) { return Fail(state, .Allocation) }
+    for root: cast(s32)0..cast(s32)program.types.count - 1 {
+        if colors[root] == 2 { continue }
+        depth: s64 = 0
+        stack[0] = root
+        while depth >= 0 {
+            if !Spend(state, 1) { return false }
+            id := stack[depth]
+            type := program.types[id]
+            colors[id] = 1
+            children := ifx type.kind == .Record then type.fields.count else ifx type.kind == .Array then 1 else 0
+            if next[id] < children {
+                child := ifx type.kind == .Record then type.fields[next[id]] else type.element
+                next[id] += 1
+                if colors[child] == 1 { return Fail(state, .Type) }
+                if colors[child] == 0 { depth += 1; stack[depth] = child }
+                continue
+            }
+            size: s64 = 1
+            align: s64 = 1
+            if type.kind == .Void { size = 0 }
+            if type.kind == .Integer || type.kind == .Float { size = type.bits / 8; align = size }
+            if type.kind == .Pointer || type.kind == .Function { size = 8; align = 8 }
+            if type.kind == .Array {
+                if type.count != 0 && sizes[type.element] > state.limits.bytes / type.count { return Fail(state, .Limit) }
+                size = sizes[type.element] * type.count
+                align = aligns[type.element]
+            }
+            if type.kind == .Record {
+                size = 0
+                for field: type.fields {
+                    if !Spend(state, 1) { return false }
+                    field_align := aligns[field]
+                    if field_align > align { align = field_align }
+                    padding := (field_align - size % field_align) % field_align
+                    if padding > state.limits.bytes - size { return Fail(state, .Limit) }
+                    size += padding
+                    if sizes[field] > state.limits.bytes - size { return Fail(state, .Limit) }
+                    size += sizes[field]
+                }
+                padding := (align - size % align) % align
+                if padding > state.limits.bytes - size { return Fail(state, .Limit) }
+                size += padding
+            }
+            sizes[id] = size
+            aligns[id] = align
+            colors[id] = 2
+            depth -= 1
+        }
+    }
+    return true
+}
+
+Origins :: (state: *State, program: LirProgram) -> bool {
+    colors: Vec(u8)
+    if !Charge(state, program.origins.count, 1) { return false }
+    if !VecResizeBounded(colors, program.origins.count, program.origins.count) { return Fail(state, .Allocation) }
+    for index: cast(s32)0..cast(s32)program.origins.count - 1 {
+        origin := program.origins[index]
+        state.diagnostic.origin = index
+        if !Spend(state, 1) { return false }
+        if !Id(origin.file, program.sources.count) || !Optional(origin.parent, program.origins.count) ||
+            origin.line < 1 || origin.column < 1 { return Fail(state, .Origin) }
+        if !(origin.begin == -1 && origin.end == -1) &&
+            (origin.begin < 0 || origin.end < origin.begin) { return Fail(state, .Origin) }
+        if !(origin.end_line == 0 && origin.end_column == 0) &&
+            (origin.end_line < origin.line || origin.end_column < 1 ||
+             (origin.end_line == origin.line && origin.end_column < origin.column)) { return Fail(state, .Origin) }
+    }
+    for root: cast(s32)0..cast(s32)program.origins.count - 1 {
+        state.diagnostic.origin = root
+        id := root
+        while id != LirNoId && colors[id] == 0 {
+            if !Spend(state, 1) { return false }
+            colors[id] = 1
+            id = program.origins[id].parent
+        }
+        if id != LirNoId && colors[id] == 1 { return Fail(state, .Origin) }
+        id = root
+        while id != LirNoId && colors[id] == 1 {
+            if !Spend(state, 1) { return false }
+            colors[id] = 2
+            id = program.origins[id].parent
+        }
+    }
+    state.diagnostic.origin = LirNoId
+    return true
+}
+
+Declarations :: (state: *State, program: LirProgram) -> bool {
+    shapes: Vec(u8)
+    if !Charge(state, program.types.count, 24) { return false }
+    if !LirHostShapes(program, *shapes) { return Fail(state, .Allocation) }
+    for constant: program.constants {
+        if !Spend(state, 1) { return false }
+        if !ValueType(program, constant.type) { return Fail(state, .Constant) }
+        type := program.types[constant.type]
+        if ByteArray(program, constant.type) {
+            // Byte-array constants initialize read-only string data.
+            if constant.bits != 0 || constant.bytes.count != type.count { return Fail(state, .Constant) }
+            continue
+        }
+        if type.kind != .Bool && type.kind != .Integer && type.kind != .Float { return Fail(state, .Unsupported) }
+        if constant.bytes.count != 0 || type.kind == .Bool && constant.bits > 1 ||
+            type.kind != .Bool && type.bits < 64 && constant.bits >> cast(u64)type.bits != 0 { return Fail(state, .Constant) }
+    }
+    for global: program.globals {
+        if !Spend(state, 1) { return false }
+        if !Id(global.module, program.modules.count) || !ValueType(program, global.type) ||
+            !Optional(global.constant, program.constants.count) { return Fail(state, .Global) }
+        if global.constant != LirNoId && program.constants[global.constant].type != global.type { return Fail(state, .Global) }
+        if !global.writable && (global.constant == LirNoId || !ByteArray(program, global.type)) { return Fail(state, .Unsupported) }
+    }
+    for index: cast(s32)0..cast(s32)program.functions.count - 1 {
+        function := program.functions[index]
+        state.diagnostic.function = index
+        state.diagnostic.origin = function.origin
+        if !Spend(state, 1) { return false }
+        if !Id(function.module, program.modules.count) || !Id(function.result, program.types.count) ||
+            !Optional(function.origin, program.origins.count) { return Fail(state, .Function) }
+        native := function.external && function.calling == .C
+        if function.variadic && !native { return Fail(state, .Unsupported) }
+        if function.foreign_data {
+            kind := program.types[function.result].kind
+            if !native || function.variadic || function.parameters.count != 0 ||
+                function.variants.count != 0 ||
+                (kind != .Bool && kind != .Integer && kind != .Float && kind != .Pointer) {
+                return Fail(state, .Calling)
+            }
+        }
+        if native {
+            if !Text(state, function.foreign_library) || !Text(state, function.foreign_symbol) { return false }
+        } else if function.foreign_library.count != 0 || function.foreign_symbol.count != 0 { return Fail(state, .Calling) }
+        if function.external {
+            // Foreign procedures and host capabilities are bodiless typed signatures.
+            if function.calling != .Host && !native { return Fail(state, .Unsupported) }
+            if function.blocks.count != 0 || function.values.count != 0 || function.entry != LirNoId { return Fail(state, .Function) }
+            if !native && program.types[function.result].kind != .Void && shapes[function.result] == 0 {
+                return Fail(state, .Unsupported)
+            }
+            for parameter_index: cast(s64)0..function.parameters.count - 1 {
+                if !Spend(state, 1) { return false }
+                parameter := function.parameters[parameter_index]
+                if !native && (!Id(parameter, program.types.count) || shapes[parameter] == 0) &&
+                    !PlatformWritePointer(program, function, parameter_index) { return Fail(state, .Unsupported) }
+            }
+        } else if function.calling != .Portable { return Fail(state, .Unsupported) }
+        for parameter: function.parameters {
+            if !Spend(state, 1) { return false }
+            if !ValueType(program, parameter) { return Fail(state, .Function) }
+        }
+        if !AssemblyVariants(state, program, function) { return false }
+        for type: function.values {
+            if !Spend(state, 1) { return false }
+            if !ValueType(program, type) { return Fail(state, .Result) }
+        }
+    }
+    state.diagnostic.function = LirNoId
+    state.diagnostic.origin = LirNoId
+    if !Optional(program.entry, program.functions.count) { return Fail(state, .Function) }
+    if program.entry != LirNoId && (program.functions[program.entry].parameters.count != 0 ||
+        program.functions[program.entry].external) { return Fail(state, .Calling) }
+    for at: cast(s64)0..program.initializers.count - 1 {
+        if !Spend(state, 1) { return false }
+        initializer := program.initializers[at]
+        if !Id(initializer, program.functions.count) { return Fail(state, .Function) }
+        function := program.functions[initializer]
+        if function.external || function.calling != .Portable || function.parameters.count != 0 ||
+            program.types[function.result].kind != .Void { return Fail(state, .Calling) }
+        for before: cast(s64)0..at - 1 {
+            if !Spend(state, 1) { return false }
+            if program.initializers[before] == initializer { return Fail(state, .Function) }
+        }
+    }
+    return true
+}
+
+ByteArray :: (program: LirProgram, type: s32) -> bool {
+    if !Id(type, program.types.count) || program.types[type].kind != .Array { return false }
+    element := program.types[type].element
+    return Id(element, program.types.count) && program.types[element].kind == .Integer &&
+        program.types[element].bits == 8 && !program.types[element].is_signed
+}
+
+HostShapeChildren :: (program: LirProgram, id: s32) -> s64 {
+    type := program.types[id]
+    if type.kind == .Record {
+        if LirHostView(program, id) { return 1 }
+        return type.fields.count
+    }
+    if type.kind == .Array { return 1 }
+    return 0
+}
+
+HostShapeChild :: (program: LirProgram, id: s32, index: s64) -> s32 {
+    type := program.types[id]
+    if type.kind == .Array { return type.element }
+    if LirHostView(program, id) { return program.types[type.fields[0]].element }
+    return type.fields[index]
+}
+
+PlatformWritePointer :: (program: LirProgram, function: LirFunction, parameter: s64) -> bool {
+    if function.name != "ziran.platform.write_all" || parameter != 1 ||
+        !Id(function.module, program.modules.count) || program.modules[function.module] != "ziran.platform" ||
+        !Id(function.result, program.types.count) || program.types[function.result].kind != .Void ||
+        function.parameters.count != 3 || !Id(function.parameters[0], program.types.count) ||
+        !Id(function.parameters[1], program.types.count) || !Id(function.parameters[2], program.types.count) { return false }
+    descriptor := program.types[function.parameters[0]]
+    pointer := program.types[function.parameters[1]]
+    count := program.types[function.parameters[2]]
+    return descriptor.kind == .Integer && descriptor.bits == 64 && !descriptor.is_signed &&
+        pointer.kind == .Pointer && Id(pointer.element, program.types.count) &&
+        program.types[pointer.element].kind == .Integer && program.types[pointer.element].bits == 8 &&
+        !program.types[pointer.element].is_signed && count.kind == .Integer && count.bits == 64 && !count.is_signed
+}
+
+Signature :: (state: *State, type: LirType, parameters: []s32, result: s32) -> bool {
+    if type.kind != .Function || type.result != result || type.parameters.count != parameters.count { return Fail(state, .Calling) }
+    for index: cast(s64)0..parameters.count - 1 {
+        if !Spend(state, 1) { return false }
+        if type.parameters[index] != parameters[index] { return Fail(state, .Calling) }
+    }
+    return true
+}
+
+Member :: (type: LirType, index: u64) -> s32 {
+    if type.kind == .Record {
+        if index >= cast(u64)type.fields.count { return LirNoId }
+        return type.fields[cast(s64)index]
+    }
+    if type.kind == .Array && index < cast(u64)type.count { return type.element }
+    return LirNoId
+}
+
+Opcode :: (state: *State, program: LirProgram, function: LirFunction, instruction: LirInstruction) -> bool {
+    op := instruction.op
+    operand_count := instruction.operands.count
+    result: s32 = LirNoId
+    first_type: s32 = LirNoId
+    second_type: s32 = LirNoId
+    if instruction.result != LirNoId { result = function.values[instruction.result] }
+    if operand_count > 0 { first_type = function.values[instruction.operands[0]] }
+    if operand_count > 1 { second_type = function.values[instruction.operands[1]] }
+    symbolic := op == .Constant || op == .GlobalAddress || op == .FunctionAddress || op == .Call || op == .HostCall
+    indexed := op == .Extract || op == .Insert || op == .FieldAddress || op == .Fuel || op == .Trap
+    memory := op == .Allocate || op == .Load || op == .Store || op == .Copy || op == .Zero
+    if !symbolic && instruction.symbol != LirNoId || !indexed && instruction.immediate != 0 { return Fail(state, .Instruction) }
+    if !memory && instruction.alignment != 0 { return Fail(state, .Alignment) }
+    if memory && instruction.alignment != 0 && instruction.alignment != 1 { return Fail(state, .Alignment) }
+    if op == .Copy || op == .Zero {
+        return Fail(state, .Unsupported)
+    }
+    if op == .Constant {
+        if operand_count != 0 || !Id(instruction.symbol, program.constants.count) || program.constants[instruction.symbol].type != result { return Fail(state, .Constant) }
+        if ByteArray(program, result) { return Fail(state, .Unsupported) }
+        return true
+    }
+    if op == .Null {
+        if operand_count != 0 || result == LirNoId ||
+            program.types[result].kind != .Pointer && program.types[result].kind != .Function { return Fail(state, .Instruction) }
+        return true
+    }
+    if op == .GlobalAddress {
+        if operand_count != 0 || !Id(instruction.symbol, program.globals.count) || result == LirNoId ||
+            program.types[result].kind != .Pointer || program.types[result].element != program.globals[instruction.symbol].type { return Fail(state, .Global) }
+        // A read-only global is string data; stores through it trap at run time.
+        if !program.globals[instruction.symbol].writable && !ByteArray(program, program.globals[instruction.symbol].type) {
+            return Fail(state, .Unsupported)
+        }
+        return true
+    }
+    if op == .FunctionAddress {
+        if operand_count != 0 || !Id(instruction.symbol, program.functions.count) || result == LirNoId { return Fail(state, .Calling) }
+        target := program.functions[instruction.symbol]
+        if target.foreign_data || target.external && target.calling != .C { return Fail(state, .Calling) }
+        return Signature(state, program.types[result], target.parameters, target.result)
+    }
+    if op == .Allocate {
+        if operand_count > 1 || result == LirNoId || program.types[result].kind != .Pointer { return Fail(state, .Operand) }
+        pointee := program.types[result].element
+        if !ValueType(program, pointee) { return Fail(state, .Operand) }
+        if operand_count == 1 && first_type != pointee { return Fail(state, .Operand) }
+        return true
+    }
+    code := cast(s32)op
+    if op == .ShiftLeft || op == .ShiftRight {
+        if operand_count != 2 || result != first_type || !Numeric(program.types[first_type]) ||
+            !Numeric(program.types[second_type]) { return Fail(state, .Operand) }
+        if program.types[first_type].kind != .Integer || program.types[second_type].kind != .Integer { return Fail(state, .Unsupported) }
+        return true
+    }
+    if code >= cast(s32)LirOp.Add && code <= cast(s32)LirOp.Remainder ||
+        code >= cast(s32)LirOp.BitAnd && code <= cast(s32)LirOp.BitXor {
+        if operand_count != 2 || first_type != second_type || result != first_type || !Numeric(program.types[first_type]) { return Fail(state, .Operand) }
+        if code >= cast(s32)LirOp.BitAnd && program.types[first_type].kind != .Integer || op == .Remainder && program.types[first_type].kind != .Integer {
+            return Fail(state, .Unsupported)
+        }
+        return true
+    }
+    if op == .SquareRoot {
+        return operand_count == 1 && result == first_type && result != LirNoId &&
+            program.types[result].kind == .Float && program.types[result].bits == 64 || Fail(state, .Operand)
+    }
+    if op == .Negate || op == .BitNot {
+        if operand_count != 1 || result != first_type || !Numeric(program.types[first_type]) || op == .BitNot && program.types[first_type].kind != .Integer { return Fail(state, .Operand) }
+        return true
+    }
+    if code >= cast(s32)LirOp.Equal && code <= cast(s32)LirOp.GreaterEqual {
+        if operand_count != 2 || first_type != second_type || result == LirNoId || program.types[result].kind != .Bool { return Fail(state, .Operand) }
+        type := program.types[first_type]
+        if Numeric(type) || (op == .Equal || op == .NotEqual) && (type.kind == .Bool || type.kind == .Pointer || type.kind == .Function) { return true }
+        return Fail(state, .Unsupported)
+    }
+    if op == .Convert || op == .Bitcast {
+        if operand_count != 1 || result == LirNoId { return Fail(state, .Operand) }
+        source_type := program.types[first_type]
+        result_type := program.types[result]
+        numeric := Numeric(source_type) && Numeric(result_type)
+        boolean_integer := source_type.kind == .Bool && result_type.kind == .Integer ||
+            source_type.kind == .Integer && result_type.kind == .Bool
+        source_address := source_type.kind == .Pointer || source_type.kind == .Function
+        result_address := result_type.kind == .Pointer || result_type.kind == .Function
+        address_bits := source_address && (result_address || result_type.kind == .Integer && result_type.bits == 64) ||
+            result_address && source_type.kind == .Integer && source_type.bits == 64
+        if !numeric && !(op == .Convert && boolean_integer) &&
+           !(op == .Bitcast && address_bits) { return Fail(state, .Operand) }
+        if op == .Bitcast && !address_bits && source_type.bits != result_type.bits { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .Aggregate {
+        if result == LirNoId || !Composite(program.types[result]) { return Fail(state, .Result) }
+        type := program.types[result]
+        count := ifx type.kind == .Record then type.fields.count else type.count
+        if operand_count != count { return Fail(state, .Operand) }
+        for at: cast(s64)0..operand_count - 1 {
+            if !Spend(state, 1) { return false }
+            if function.values[instruction.operands[at]] != Member(type, cast(u64)at) { return Fail(state, .Operand) }
+        }
+        return true
+    }
+    if op == .Extract || op == .Insert {
+        expected := ifx op == .Extract then 1 else 2
+        if operand_count == expected + 1 {
+            if instruction.immediate != 0 { return Fail(state, .Instruction) }
+            aggregate := program.types[first_type]
+            index_type := function.values[instruction.operands[expected]]
+            if aggregate.kind != .Array || program.types[index_type].kind != .Integer ||
+                op == .Extract && result != aggregate.element ||
+                op == .Insert && (result != first_type || second_type != aggregate.element) {
+                return Fail(state, .Operand)
+            }
+            return true
+        }
+        if operand_count != expected { return Fail(state, .Operand) }
+        member := Member(program.types[first_type], instruction.immediate)
+        if member == LirNoId || op == .Extract && result != member ||
+            op == .Insert && (result != first_type || second_type != member) { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .FieldAddress {
+        if operand_count != 1 || result == LirNoId || program.types[first_type].kind != .Pointer || program.types[result].kind != .Pointer { return Fail(state, .Operand) }
+        target := program.types[program.types[first_type].element]
+        if target.kind != .Record || Member(target, instruction.immediate) != program.types[result].element { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .ElementAddress {
+        if operand_count != 2 && operand_count != 3 && operand_count != 4 || result == LirNoId || program.types[first_type].kind != .Pointer ||
+            program.types[result].kind != .Pointer || program.types[second_type].kind != .Integer { return Fail(state, .Operand) }
+        target := program.types[program.types[first_type].element]
+        if operand_count >= 3 {
+            count_type := function.values[instruction.operands[2]]
+            // Checked views (data + count) may hold any sized value type:
+            // scalars, records, fixed arrays and procedure values.
+            if target.kind == .Void || target.kind == .Capability || target.kind == .Vector ||
+                program.types[count_type].kind != .Integer ||
+                program.types[first_type].element != program.types[result].element { return Fail(state, .Operand) }
+            if operand_count == 4 &&
+                program.types[function.values[instruction.operands[3]]].kind != .Integer { return Fail(state, .Operand) }
+        } else if target.kind != .Array || target.element != program.types[result].element { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .BytesEqual {
+        if operand_count != 4 || result == LirNoId || program.types[result].kind != .Bool ||
+            program.types[first_type].kind != .Pointer || program.types[second_type].kind != .Integer ||
+            program.types[function.values[instruction.operands[2]]].kind != .Pointer ||
+            program.types[function.values[instruction.operands[3]]].kind != .Integer {
+            return Fail(state, .Operand)
+        }
+        left := program.types[program.types[first_type].element]
+        right_pointer := program.types[function.values[instruction.operands[2]]]
+        right := program.types[right_pointer.element]
+        if left.kind != .Integer || left.bits != 8 || left.is_signed ||
+            right.kind != .Integer || right.bits != 8 || right.is_signed {
+            return Fail(state, .Operand)
+        }
+        return true
+    }
+    if op == .Resize {
+        // A heap block of count sized values: the same element types a
+        // checked view may hold.
+        if operand_count != 3 || result == LirNoId || result != first_type ||
+            program.types[first_type].kind != .Pointer || program.types[second_type].kind != .Integer ||
+            program.types[function.values[instruction.operands[2]]].kind != .Integer {
+            return Fail(state, .Operand)
+        }
+        target := program.types[program.types[first_type].element]
+        if target.kind == .Void || target.kind == .Capability || target.kind == .Vector { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .Load || op == .Store {
+        expected := ifx op == .Load then 1 else 2
+        if operand_count != expected || program.types[first_type].kind != .Pointer {
+            return Fail(state, .Operand)
+        }
+        element := program.types[first_type].element
+        if !ValueType(program, element) || op == .Load && element != result || op == .Store && element != second_type {
+            return Fail(state, .Operand)
+        }
+        return true
+    }
+    if op == .Call || op == .CallIndirect || op == .HostCall {
+        parameters: []s32
+        returns: s32 = LirNoId
+        skip: s64 = 0
+        variadic := false
+        if op == .Call || op == .HostCall {
+            if !Id(instruction.symbol, program.functions.count) ||
+                program.functions[instruction.symbol].external != (op == .HostCall) { return Fail(state, .Calling) }
+            parameters = program.functions[instruction.symbol].parameters
+            returns = program.functions[instruction.symbol].result
+            variadic = program.functions[instruction.symbol].variadic
+        } else {
+            if operand_count < 1 || program.types[first_type].kind != .Function { return Fail(state, .Calling) }
+            parameters = program.types[first_type].parameters
+            returns = program.types[first_type].result
+            skip = 1
+        }
+        if operand_count - skip < parameters.count || !variadic && operand_count - skip != parameters.count { return Fail(state, .Calling) }
+        if program.types[returns].kind == .Void {
+            if result != LirNoId { return Fail(state, .Result) }
+        } else if result != returns { return Fail(state, .Result) }
+        for at: cast(s64)0..parameters.count - 1 {
+            if !Spend(state, 1) { return false }
+            if function.values[instruction.operands[at + skip]] != parameters[at] { return Fail(state, .Calling) }
+        }
+        return true
+    }
+    if op == .Branch {
+        if operand_count != 1 || program.types[first_type].kind != .Bool { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .Return {
+        if program.types[function.result].kind == .Void {
+            if operand_count != 0 { return Fail(state, .Operand) }
+        } else if operand_count != 1 || first_type != function.result { return Fail(state, .Operand) }
+        return true
+    }
+    if op == .Jump || op == .Unreachable || op == .Trap || op == .Fuel {
+        if operand_count != 0 { return Fail(state, .Operand) }
+        if op == .Fuel && (instruction.immediate == 0 || instruction.immediate > 9223372036854775807) { return Fail(state, .Instruction) }
+        return true
+    }
+    return Fail(state, .Unsupported)
+}
+
+Reach :: (state: *State, function: LirFunction, seen: []u8, queue: []s32) -> bool {
+    for at: cast(s64)0..seen.count - 1 {
+        if !Spend(state, 1) { return false }
+        seen[at] = 0
+    }
+    head: s64 = 0
+    tail: s64 = 1
+    queue[0] = function.entry
+    seen[function.entry] = 1
+    while head < tail {
+        if !Spend(state, 1) { return false }
+        block := function.blocks[queue[head]]
+        head += 1
+        terminal := block.instructions[block.instructions.count - 1]
+        for edge: terminal.edges {
+            if !Spend(state, 1) { return false }
+            if seen[edge.block] == 0 {
+                seen[edge.block] = 1
+                queue[tail] = edge.block
+                tail += 1
+            }
+        }
+    }
+    return true
+}
+
+// Dominator-tree intervals: `owner` dominates `block` exactly when
+// pre[owner] <= pre[block] and post[block] <= post[owner]. Every block is
+// reachable and no edge enters the entry, so Cooper, Harvey and Kennedy's
+// iteration over reverse postorder finds each immediate dominator once per
+// function, and a use costs one comparison instead of a search.
+Dominators :: (state: *State, function: LirFunction, pre: []s32, post: []s32) -> bool {
+    count := function.blocks.count
+    edges: s64 = 0
+    for block: function.blocks { edges += block.instructions[block.instructions.count - 1].edges.count }
+    if !Charge(state, count + 1, 24) || !Charge(state, edges + 1, 4) { return false }
+    number: Vec(s32)
+    order: Vec(s32)
+    idom: Vec(s32)
+    stack: Vec(s32)
+    next: Vec(s32)
+    starts: Vec(s32)
+    links: Vec(s32)
+    defer VecFree(number)
+    defer VecFree(order)
+    defer VecFree(idom)
+    defer VecFree(stack)
+    defer VecFree(next)
+    defer VecFree(starts)
+    defer VecFree(links)
+    if !VecResizeBounded(number, count, count) || !VecResizeBounded(order, count, count) ||
+        !VecResizeBounded(idom, count, count) || !VecResizeBounded(stack, count, count) ||
+        !VecResizeBounded(next, count, count) || !VecResizeBounded(starts, count + 1, count + 1) ||
+        !VecResizeBounded(links, edges + 1, edges + 1) { return Fail(state, .Allocation) }
+    // Predecessors, grouped by block in links[starts[b]..starts[b + 1]].
+    for at: cast(s64)0..count { starts[at] = 0 }
+    for block: function.blocks {
+        for edge: block.instructions[block.instructions.count - 1].edges { starts[edge.block + 1] += 1 }
+    }
+    for at: cast(s64)1..count { starts[at] += starts[at - 1] }
+    for at: cast(s64)0..count - 1 { next[at] = starts[at] }
+    for block_index: cast(s32)0..cast(s32)count - 1 {
+        block := function.blocks[block_index]
+        for edge: block.instructions[block.instructions.count - 1].edges {
+            links[next[edge.block]] = block_index
+            next[edge.block] += 1
+        }
+    }
+    // Postorder numbers; -1 marks a block not yet seen.
+    for at: cast(s64)0..count - 1 {
+        number[at] = -1
+        next[at] = 0
+        idom[at] = LirNoId
+    }
+    depth: s64 = 1
+    finished: s32 = 0
+    stack[0] = function.entry
+    number[function.entry] = -2
+    while depth > 0 {
+        if !Spend(state, 1) { return false }
+        block := stack[depth - 1]
+        terminal := function.blocks[block].instructions[function.blocks[block].instructions.count - 1]
+        if next[block] < cast(s32)terminal.edges.count {
+            target := terminal.edges[next[block]].block
+            next[block] += 1
+            if number[target] == -1 {
+                number[target] = -2
+                stack[depth] = target
+                depth += 1
+            }
+        } else {
+            number[block] = finished
+            order[finished] = block
+            finished += 1
+            depth -= 1
+        }
+    }
+    idom[function.entry] = function.entry
+    changed := true
+    while changed {
+        changed = false
+        at := cast(s64)finished - 2
+        while at >= 0 {
+            block := order[at]
+            at -= 1
+            chosen: s32 = LirNoId
+            link := starts[block]
+            while link < starts[block + 1] {
+                if !Spend(state, 1) { return false }
+                left := links[link]
+                link += 1
+                if idom[left] == LirNoId { continue }
+                if chosen == LirNoId { chosen = left; continue }
+                right := chosen
+                while left != right {
+                    while number[left] < number[right] {
+                        if !Spend(state, 1) { return false }
+                        left = idom[left]
+                    }
+                    while number[right] < number[left] {
+                        if !Spend(state, 1) { return false }
+                        right = idom[right]
+                    }
+                }
+                chosen = left
+            }
+            if idom[block] != chosen {
+                idom[block] = chosen
+                changed = true
+            }
+        }
+    }
+    // The tree's children, grouped like the predecessors, then intervals.
+    for at: cast(s64)0..count { starts[at] = 0 }
+    for block_index: cast(s32)0..cast(s32)count - 1 {
+        if block_index != function.entry { starts[idom[block_index] + 1] += 1 }
+    }
+    for at: cast(s64)1..count { starts[at] += starts[at - 1] }
+    for at: cast(s64)0..count - 1 { next[at] = starts[at] }
+    for block_index: cast(s32)0..cast(s32)count - 1 {
+        if block_index != function.entry {
+            links[next[idom[block_index]]] = block_index
+            next[idom[block_index]] += 1
+        }
+    }
+    for at: cast(s64)0..count - 1 { next[at] = starts[at] }
+    clock: s32 = 1
+    depth = 1
+    stack[0] = function.entry
+    pre[function.entry] = 0
+    while depth > 0 {
+        if !Spend(state, 1) { return false }
+        block := stack[depth - 1]
+        if next[block] < starts[block + 1] {
+            child := links[next[block]]
+            next[block] += 1
+            pre[child] = clock
+            clock += 1
+            stack[depth] = child
+            depth += 1
+        } else {
+            post[block] = clock
+            clock += 1
+            depth -= 1
+        }
+    }
+    return true
+}
+
+Use :: (state: *State, function: LirFunction, value: s32, block: s32, instruction: s32,
+    definitions: []s32, positions: []s32, pre: []s32, post: []s32) -> bool {
+    state.diagnostic.value = value
+    if !Spend(state, 1) { return false }
+    if !Id(value, function.values.count) { return Fail(state, .Operand) }
+    owner := definitions[value]
+    if owner == block {
+        if positions[value] >= instruction { return Fail(state, .Dominance) }
+        return true
+    }
+    if pre[block] < pre[owner] || post[owner] < post[block] { return Fail(state, .Dominance) }
+    return true
+}
+
+Function :: (state: *State, program: LirProgram, function: LirFunction) -> bool {
+    if !Id(function.entry, function.blocks.count) { return Fail(state, .Block) }
+    if function.assembly_required {
+        instructions := function.blocks[function.entry].instructions
+        if function.blocks.count != 1 || instructions.count == 0 ||
+            instructions[instructions.count - 1].op != .Unreachable { return Fail(state, .Assembly) }
+        for instruction: instructions[0:instructions.count - 1] {
+            if instruction.op != .Fuel { return Fail(state, .Assembly) }
+        }
+    }
+    definitions: Vec(s32)
+    positions: Vec(s32)
+    seen: Vec(u8)
+    queue: Vec(s32)
+    pre: Vec(s32)
+    post: Vec(s32)
+    defer VecFree(definitions)
+    defer VecFree(positions)
+    defer VecFree(seen)
+    defer VecFree(queue)
+    defer VecFree(pre)
+    defer VecFree(post)
+    if !Charge(state, function.values.count, 8) || !Charge(state, function.blocks.count, 13) { return false }
+    if !VecResizeBounded(definitions, function.values.count, function.values.count) ||
+        !VecResizeBounded(positions, function.values.count, function.values.count) ||
+        !VecResizeBounded(seen, function.blocks.count, function.blocks.count) ||
+        !VecResizeBounded(queue, function.blocks.count, function.blocks.count) ||
+        !VecResizeBounded(pre, function.blocks.count, function.blocks.count) ||
+        !VecResizeBounded(post, function.blocks.count, function.blocks.count) { return Fail(state, .Allocation) }
+    for at: cast(s64)0..function.values.count - 1 { definitions[at] = LirNoId }
+    for block_index: cast(s32)0..cast(s32)function.blocks.count - 1 {
+        state.diagnostic.block = block_index
+        state.diagnostic.instruction = LirNoId
+        state.diagnostic.value = LirNoId
+        state.diagnostic.origin = function.origin
+        block := function.blocks[block_index]
+        if block.instructions.count == 0 { return Fail(state, .Terminator) }
+        for value: block.parameters {
+            state.diagnostic.value = value
+            if !Spend(state, 1) { return false }
+            if !Id(value, function.values.count) || definitions[value] != LirNoId { return Fail(state, .Definition) }
+            definitions[value] = block_index
+            positions[value] = LirNoId
+        }
+        effect: s64 = 0
+        for at: cast(s32)0..cast(s32)block.instructions.count - 1 {
+            instruction := block.instructions[at]
+            state.diagnostic.instruction = at
+            state.diagnostic.origin = instruction.origin
+            state.diagnostic.value = instruction.result
+            if !Spend(state, 1) { return false }
+            if cast(s32)instruction.op <= cast(s32)LirOp.Invalid || cast(s32)instruction.op > cast(s32)LirOp.SquareRoot { return Fail(state, .Instruction) }
+            if !Optional(instruction.origin, program.origins.count) { return Fail(state, .Origin) }
+            if LirTerminator(instruction.op) != (at == block.instructions.count - 1) { return Fail(state, .Terminator) }
+            if LirEffectful(instruction.op) {
+                effect += 1
+                if instruction.effect != effect { return Fail(state, .Effect) }
+            } else if instruction.effect != 0 { return Fail(state, .Effect) }
+            can_result := LirProducesValue(instruction.op)
+            call := instruction.op == .Call || instruction.op == .CallIndirect || instruction.op == .HostCall
+            if can_result && !call && !Id(instruction.result, function.values.count) ||
+                !can_result && instruction.result != LirNoId || call && !Optional(instruction.result, function.values.count) { return Fail(state, .Result) }
+            if instruction.result != LirNoId {
+                if definitions[instruction.result] != LirNoId { return Fail(state, .Definition) }
+                definitions[instruction.result] = block_index
+                positions[instruction.result] = at
+            }
+            edges: s64 = 0
+            if instruction.op == .Jump { edges = 1 }
+            if instruction.op == .Branch { edges = 2 }
+            if instruction.edges.count != edges { return Fail(state, .Edge) }
+            for edge: instruction.edges {
+                if !Spend(state, 1) { return false }
+                if !Id(edge.block, function.blocks.count) || edge.block == function.entry ||
+                    edge.arguments.count != function.blocks[edge.block].parameters.count { return Fail(state, .Edge) }
+            }
+        }
+    }
+    for value: cast(s32)0..cast(s32)function.values.count - 1 {
+        state.diagnostic.value = value
+        if !Spend(state, 1) { return false }
+        if definitions[value] == LirNoId { return Fail(state, .Definition) }
+    }
+    entry := function.blocks[function.entry]
+    if entry.parameters.count != function.parameters.count { return Fail(state, .Calling) }
+    for at: cast(s64)0..function.parameters.count - 1 {
+        if !Spend(state, 1) { return false }
+        if function.values[entry.parameters[at]] != function.parameters[at] { return Fail(state, .Calling) }
+    }
+    if !Reach(state, function, seen[:], queue[:]) { return false }
+    for block_index: cast(s32)0..cast(s32)function.blocks.count - 1 {
+        state.diagnostic.block = block_index
+        if seen[block_index] == 0 {
+            state.diagnostic.instruction = LirNoId
+            state.diagnostic.value = LirNoId
+            state.diagnostic.origin = function.origin
+            return Fail(state, .Block)
+        }
+    }
+    if !Dominators(state, function, pre[:], post[:]) { return false }
+    for block_index: cast(s32)0..cast(s32)function.blocks.count - 1 {
+        state.diagnostic.block = block_index
+        block := function.blocks[block_index]
+        for at: cast(s32)0..cast(s32)block.instructions.count - 1 {
+            instruction := block.instructions[at]
+            state.diagnostic.instruction = at
+            state.diagnostic.origin = instruction.origin
+            for value: instruction.operands {
+                if !Use(state, function, value, block_index, at, definitions[:], positions[:], pre[:], post[:]) { return false }
+            }
+            for edge: instruction.edges {
+                target := function.blocks[edge.block]
+                for index: cast(s64)0..edge.arguments.count - 1 {
+                    value := edge.arguments[index]
+                    if !Use(state, function, value, block_index, at, definitions[:], positions[:], pre[:], post[:]) { return false }
+                    if function.values[value] != function.values[target.parameters[index]] { return Fail(state, .Edge) }
+                }
+            }
+            state.diagnostic.value = instruction.result
+            if !Opcode(state, program, function, instruction) { return false }
+        }
+    }
+    return true
+}
+
+#scope_export
+// The deepest nesting of records, arrays and views a host value may have.
+LirHostShapeDepth :: 64
+// Set in a type's shape byte when the value holds a view somewhere inside.
+LirHostShapeViews :: 128
+
+// A view is the record `{data: *T, count: s64}` of a non-void element:
+// `string`, `[]T`. A host sees its elements, never the pointer.
+LirHostView :: (program: LirProgram, type: s32) -> bool {
+    if !Id(type, program.types.count) { return false }
+    value := program.types[type]
+    if value.kind != .Record || value.fields.count != 2 { return false }
+    pointer_id := value.fields[0]
+    count_id := value.fields[1]
+    if !Id(pointer_id, program.types.count) || !Id(count_id, program.types.count) { return false }
+    pointer := program.types[pointer_id]
+    count := program.types[count_id]
+    return pointer.kind == .Pointer && Id(pointer.element, program.types.count) &&
+        program.types[pointer.element].kind != .Void &&
+        count.kind == .Integer && count.bits == 64 && count.is_signed
+}
+
+// Fills `shapes` with one byte per type of a program whose type table has
+// been verified. Zero means the type cannot cross a typed host boundary.
+// Otherwise the low seven bits hold the nesting depth and LirHostShapeViews
+// says whether a view lies inside. Host shapes are bools, integers, floats,
+// pointers, which cross as opaque handles, and records, fixed arrays and
+// views of host shapes. Procedure values are not shapes, and neither is a
+// type that nests past LirHostShapeDepth. A type may reach itself through a
+// view: its values are finite, and a host crossing stops one that nests past
+// LirHostShapeDepth. Returns false only when memory runs out.
+LirHostShapes :: (program: LirProgram, shapes: *Vec(u8)) -> bool {
+    count := program.types.count
+    colors: Vec(u8)
+    stack: Vec(s32)
+    next: Vec(s64)
+    if !VecResizeBounded(<<shapes, count, count) || !VecResizeBounded(colors, count, count) ||
+        !VecResizeBounded(stack, count, count) || !VecResizeBounded(next, count, count) { return false }
+    if count == 0 { return true }
+    for index: cast(s64)0..count - 1 { (<<shapes)[index] = 0 }
+    for root: cast(s32)0..cast(s32)count - 1 {
+        if colors[root] != 0 { continue }
+        depth: s64 = 0
+        stack[0] = root
+        while depth >= 0 {
+            id := stack[depth]
+            colors[id] = 1
+            children := HostShapeChildren(program, id)
+            if next[id] < children {
+                child := HostShapeChild(program, id, next[id])
+                next[id] += 1
+                if colors[child] == 0 { depth += 1; stack[depth] = child }
+                continue
+            }
+            type := program.types[id]
+            shape := type.kind == .Bool || type.kind == .Integer || type.kind == .Float ||
+                type.kind == .Record || type.kind == .Array
+            // A pointer crosses as an opaque handle: the host never reads
+            // through it, and a pointer a host returns is only ever compared
+            // and handed back.
+            if type.kind == .Pointer { shape = true }
+            views := LirHostView(program, id)
+            height: s64 = 1
+            for index: cast(s64)0..children - 1 {
+                child_id := HostShapeChild(program, id, index)
+                // A child still being visited holds this type: a type has a
+                // finite size, so the cycle passes through a view.
+                if colors[child_id] == 1 { views = true; continue }
+                child := cast(s64)(<<shapes)[child_id]
+                if child == 0 { shape = false; break }
+                if (child & 127) + 1 > height { height = (child & 127) + 1 }
+                if child >= LirHostShapeViews { views = true }
+            }
+            if shape && height <= LirHostShapeDepth {
+                if views { height += LirHostShapeViews }
+                (<<shapes)[id] = cast(u8)height
+            }
+            colors[id] = 2
+            depth -= 1
+        }
+    }
+    // A cycle was taken to be a shape while it was visited; a member that is
+    // not one makes every type holding it not one either.
+    changed := true
+    while changed {
+        changed = false
+        for id: cast(s32)0..cast(s32)count - 1 {
+            if (<<shapes)[id] == 0 { continue }
+            for index: cast(s64)0..HostShapeChildren(program, id) - 1 {
+                if (<<shapes)[HostShapeChild(program, id, index)] == 0 {
+                    (<<shapes)[id] = 0
+                    changed = true
+                    break
+                }
+            }
+        }
+    }
+    return true
+}
+
+// Optional re-verification between optimizer passes. A quickest build turns
+// it off; every required gate still calls LirVerify.
+verify_passes: s32 = 1;
+
+#program_export "LirVerifyPassesSet"
+LirVerifyPassesSet :: (enabled: s32) {
+    verify_passes = ifx enabled != 0 then 1 else 0
+}
+
+#program_export "LirVerifyPasses"
+LirVerifyPasses :: () -> s32 {
+    return verify_passes
+}
+
+LirProblemText :: (problem: LirProblem) -> string {
+    if problem == .Version { return "its format version is not supported" }
+    if problem == .Limit { return "it exceeds a size or work limit" }
+    if problem == .Allocation { return "memory ran out while checking it" }
+    if problem == .Type { return "a type is malformed" }
+    if problem == .Constant { return "a constant does not fit its type" }
+    if problem == .Global { return "a global is malformed" }
+    if problem == .Function { return "the procedure's declaration is malformed" }
+    if problem == .Origin { return "a source location is malformed" }
+    if problem == .Block { return "a block is malformed" }
+    if problem == .Terminator { return "a block does not end in a branch, return or trap" }
+    if problem == .Instruction { return "an instruction is malformed" }
+    if problem == .Operand { return "an operand is missing or has the wrong type" }
+    if problem == .Result { return "an instruction's result has the wrong type" }
+    if problem == .Definition { return "a value is not defined exactly once" }
+    if problem == .Dominance { return "a value is used where its definition does not reach" }
+    if problem == .Edge { return "a branch passes the wrong values to its target block" }
+    if problem == .Effect { return "memory effects are out of order" }
+    if problem == .Alignment { return "a memory access is misaligned" }
+    if problem == .Calling { return "a call does not match its callee's convention or signature" }
+    if problem == .Unsupported { return "it uses a construct this target does not support" }
+    if problem == .Assembly { return "an assembly block is malformed" }
+    return "it is invalid"
+}
+
+LirRejection :: struct { reason: string; procedure: string; instruction: string }
+
+LirDescribe :: (program: LirProgram, diagnostic: LirDiagnostic) -> LirRejection {
+    result := LirRejection.{.reason = LirProblemText(diagnostic.problem)}
+    if !Id(diagnostic.function, program.functions.count) { return result }
+    function := program.functions[diagnostic.function]
+    result.procedure = function.name
+    if Id(diagnostic.block, function.blocks.count) &&
+        Id(diagnostic.instruction, function.blocks[diagnostic.block].instructions.count) {
+        result.instruction = LirOpName(function.blocks[diagnostic.block].instructions[diagnostic.instruction].op)
+    }
+    return result
+}
+
+LirVerify :: (program: LirProgram, limits: LirLimits) -> LirDiagnostic {
+    return LirVerifyWithBodies(program, limits, .{})
+}
+
+LirVerifyWithBodies :: (program: LirProgram, limits: LirLimits, bodies: LirFunctionBodies) -> LirDiagnostic {
+    state := State.{remaining = limits.work, limits = limits,
+        diagnostic = .{problem = .None, function = LirNoId, block = LirNoId,
+            instruction = LirNoId, value = LirNoId, origin = LirNoId}}
+    if limits.work < 0 || limits.types < 0 || limits.functions < 0 || limits.blocks < 0 ||
+        limits.values < 0 || limits.instructions < 0 || limits.bytes < 0 { state.diagnostic.problem = .Limit; return state.diagnostic }
+    if program.version != LirVersion { state.diagnostic.problem = .Version; return state.diagnostic }
+    if !Inventory(*state, program, bodies) || !Types(*state, program) || !Origins(*state, program) || !Declarations(*state, program) { return state.diagnostic }
+    for id: cast(s32)0..cast(s32)program.functions.count - 1 {
+        state.diagnostic.function = id
+        state.diagnostic.block = LirNoId
+        state.diagnostic.instruction = LirNoId
+        state.diagnostic.value = LirNoId
+        state.diagnostic.origin = program.functions[id].origin
+        if program.functions[id].external { continue }
+        function := program.functions[id]
+        if !LirReadFunctionBody(bodies, id, *function) {
+            state.diagnostic.problem = .Allocation
+            return state.diagnostic
+        }
+        if !Function(*state, program, function) { return state.diagnostic }
+    }
+    return .{problem = .None, function = LirNoId, block = LirNoId,
+        instruction = LirNoId, value = LirNoId, origin = LirNoId}
+}

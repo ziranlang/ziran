@@ -507,7 +507,7 @@ def main():
               FIXTURES / 'codec_kernels.zi', FIXTURES / 'codec_kernels_layout.zi']
     metadata['input_hashes'] = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
     # Capture compiler/library source identity without loading source contents.
-    metadata['compiler_source_hashes'] = {str(path.relative_to(ROOT)): digest(path)
+    metadata['source_hashes'] = {str(path.relative_to(ROOT)): digest(path)
                                           for folder in ['cmd', 'include', 'bootstrap/compiler_ir']
                                           for path in (ROOT / folder).rglob('*')
                                           if path.is_file() and path.suffix in ['.c', '.h']}
@@ -779,7 +779,7 @@ def main():
                              and path.suffix not in ['.json', '.jsonl']}
     metadata['revision_after'] = git('rev-parse', 'HEAD')
     metadata['dirty_status_after'] = git('status', '--short')
-    metadata['compiler_sources_changed_during_run'] = [name for name, previous in metadata['compiler_source_hashes'].items()
+    metadata['compiler_sources_changed_during_run'] = [name for name, previous in metadata['source_hashes'].items()
                                                        if not (ROOT / name).is_file() or digest(ROOT / name) != previous]
     # Other work may commit in this checkout meanwhile, so HEAD is only
     # recorded. What was built and measured must stay unchanged: the hashed

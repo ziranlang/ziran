@@ -1,7 +1,7 @@
 #import, file "../bench/c_teacher_assembly.zi";
 #import, file "../bench/c_teacher_rules.zi";
-#import, file "../cmd/compiler_learning_policy.zi";
-#import, file "../cmd/compiler_learning_fixture.zi";
+#import, file "../cmd/compiler/learning/learning_policy.zi";
+#import, file "../cmd/compiler/learning/learning_fixture.zi";
 #import "std/text_tools"
 #import "compiler_learning_tuning_cases"
 #import "std/vec"

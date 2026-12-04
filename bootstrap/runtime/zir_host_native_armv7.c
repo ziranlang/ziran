@@ -13,7 +13,7 @@
 #include <string.h>
 #include <sys/auxv.h>
 
-#include "compiler_machine_image.h"
+#include "machine_image.h"
 
 enum {
     /* sp stays 8-byte aligned; 16 keeps the frame tidy. */

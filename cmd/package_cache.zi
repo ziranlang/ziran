@@ -3,7 +3,7 @@
 #import "byte_text_linux"
 #import "c_string"
 #import "number_text"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 using Vectors :: #import "vec"
 Sorting :: #import "sort"
 Trees :: #import "file_tree_linux"

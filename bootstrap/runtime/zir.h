@@ -12,8 +12,8 @@
 #include "zir_profile.h"
 #include "zir_context.h"
 /* The IR records, their kinds and the buffer sizes are Ziran, in
- * cmd/compiler_ir.zi; the C below adds helpers and declarations. */
-#include "compiler_ir.h"
+ * cmd/compiler/ir/ir.zi; the C below adds helpers and declarations. */
+#include "ir.h"
 
 
 static inline int
@@ -282,7 +282,7 @@ int CheckTargetCapabilities(const ZirProgram *program, const char *target);
 int TargetProcedureTypeSupported(const char *target, int c_call);
 size_t ScalarByteWidth(const char *type);
 /* Fixed-width SIMD vector types such as u8x16 or f32x8; the spelling rules
- * are in cmd/compiler_type.zi. Every string is static. */
+ * are in cmd/compiler/frontend/type.zi. Every string is static. */
 typedef struct ZirVector {
     const char *name; /* canonical spelling */
     const char *lane; /* u8, s8 ... s64, float32 or float64 */

@@ -1,4 +1,4 @@
-IR :: #import "compiler_ir"
+IR :: #import, file "../cmd/compiler/ir/ir.zi";
 
 #scope_file
 compiler :: #system_library "ziran";

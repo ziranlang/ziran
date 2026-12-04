@@ -110,7 +110,7 @@ accepted, and verify that installation independently of builds and pushes.
 A Ziran tool reads the corpus's machine maps, takes short instruction windows
 that occur often, and searches for shorter equivalent sequences. Candidates are
 tested on random inputs, then checked with the proof kernel
-(`cmd/compiler_proof_kernel.zi`) or differential tests. Accepted windows become
+(`cmd/compiler/laws/proof_kernel.zi`) or differential tests. Accepted windows become
 a report of proposed rewrite rules for review, never automatic compiler edits.
 It runs only when started, through build-queue.
 
@@ -119,7 +119,7 @@ self write improvement eventually when we have a way to verify result pixel by
 pixel mechanic by mechanic". The acceptance ladder, strongest first:
 
 - Proven rewrite rules: a window and its replacement are equal for every input,
-  proved by `cmd/compiler_proof_kernel.zi` (itself checked in `proofs/*.lean`).
+  proved by `cmd/compiler/laws/proof_kernel.zi` (itself checked in `proofs/*.lean`).
   A proven rule may enter the compiler without review of its logic; only its
   speed still needs an Alpha receipt. This is the self-improving loop.
 - Learned decisions (inline, unroll, spill): every option is legal and the
@@ -130,7 +130,7 @@ pixel mechanic by mechanic". The acceptance ladder, strongest first:
   proof; it needs deterministic replay and Kryon off-screen frame capture.
 
 Proofs scale to rules, blocks and single functions, not to the whole compiler;
-per-program translation validation (`cmd/compiler_machine_verify_allocated.zi`
+per-program translation validation (`cmd/compiler/machine/machine_verify_allocated.zi`
 is a first step) is the route past that. The model never has the final say.
 
 ### 3. Learned cost model

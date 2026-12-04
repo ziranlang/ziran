@@ -1,4 +1,4 @@
-#import "compiler_source"
+#import, file "../../cmd/compiler/frontend/source.zi";
 #import "std/vec"
 
 SameRewrite :: (source: string, expected: string) -> bool {

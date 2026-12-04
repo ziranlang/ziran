@@ -1,0 +1,99 @@
+// Resource-only bundles: verified revision-30 containers whose assets,
+// declared capabilities and identities are readable without decoding,
+// planning or running the instruction payload. Loaded by zx_exec.zi
+// beside the executable reader; a ResourceBundle never holds a program and
+// nothing accepts it for execution.
+
+ResourceBundle :: struct {
+    owner: Link.ZxResourceOwner
+}
+
+#program_export
+ResourceBundleOpenBytes :: (bytes: *u8, size: usize) -> *ResourceBundle {
+    if bytes == null || size == 0 || size > cast(usize)9223372036854775807 { return null }
+    bundle := cast(*ResourceBundle)calloc(1, size_of(ResourceBundle))
+    if bundle == null { return null }
+    read := Link.ZxExecReadResources(*bundle.owner, TextOf(bytes, size), LIR.LirDefaultLimits())
+    if read.problem != .None {
+        problem := Link.ZxExecProblemName(read.problem)
+        container := Assets.ExecutableMessage(read.container)
+        Diagnostic(Span(CStr("<resource bundle>"), 1, 1), CStr("zx.input"),
+            CStr("resource ZX rejected: problem=%.*s container=%.*s offset=%lld"),
+            cast(s32)problem.count, TextData(*problem), cast(s32)container.count,
+            TextData(*container), read.offset)
+        ResourceBundleClose(bundle)
+        return null
+    }
+    return bundle
+}
+
+#program_export
+ResourceBundleClose :: (bundle: *ResourceBundle) {
+    if bundle == null { return }
+    Link.ZxExecReadResourcesFree(*bundle.owner)
+    free(cast(*u8)bundle)
+}
+
+#program_export
+ResourceBundleCapabilityCount :: (bundle: *ResourceBundle) -> usize {
+    return ifx bundle != null && bundle.owner.valid then cast(usize)bundle.owner.capabilities else 0
+}
+
+#program_export
+ResourceBundleAssetCount :: (bundle: *ResourceBundle) -> usize {
+    return ifx bundle != null && bundle.owner.valid then cast(usize)bundle.owner.asset_table.count else 0
+}
+
+#program_export
+ResourceBundleAssetName :: (bundle: *ResourceBundle, index: usize) -> *u8 {
+    if bundle == null || !bundle.owner.valid || index >= cast(usize)bundle.owner.asset_table.count {
+        return null
+    }
+    return TextData(*bundle.owner.asset_table[index].name)
+}
+
+#program_export
+ResourceBundleAssetData :: (bundle: *ResourceBundle, index: usize) -> *u8 {
+    if bundle == null || !bundle.owner.valid || index >= cast(usize)bundle.owner.asset_table.count {
+        return null
+    }
+    return TextData(*bundle.owner.asset_table[index].data)
+}
+
+#program_export
+ResourceBundleAssetSize :: (bundle: *ResourceBundle, index: usize) -> usize {
+    if bundle == null || !bundle.owner.valid || index >= cast(usize)bundle.owner.asset_table.count {
+        return 0
+    }
+    return cast(usize)bundle.owner.asset_table[index].data.count
+}
+
+#program_export
+ResourceBundleGetProgramIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if identity == null { return }
+    if bundle == null || !bundle.owner.valid {
+        memset(identity, 0, 32)
+        return
+    }
+    memcpy(identity, *bundle.owner.identity[0], 32)
+}
+
+#program_export
+ResourceBundleGetAssetIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if identity == null { return }
+    if bundle == null || !bundle.owner.valid {
+        memset(identity, 0, 32)
+        return
+    }
+    memcpy(identity, *bundle.owner.asset_identity[0], 32)
+}
+
+#program_export
+ResourceBundleGetContentIdentity :: (bundle: *ResourceBundle, identity: *u8) {
+    if identity == null { return }
+    if bundle == null || !bundle.owner.valid {
+        memset(identity, 0, 32)
+        return
+    }
+    memcpy(identity, *bundle.owner.content_identity[0], 32)
+}

@@ -9,6 +9,7 @@ CompilerModuleCase :: struct {
     name: string
     includes: string
     libraries: string
+    source: string
 }
 
 CompilerModuleBundle :: (test: *NativeTest, root: string, modules: string,
@@ -64,19 +65,21 @@ CompilerModuleParity :: (test: *NativeTest, name: string, work: string) -> bool 
     return true
 }
 
-CompilerModuleSeed :: (test: *NativeTest, name: string, work: string) -> bool {
-    root := CheckPath(test.repo, "cmd")
-    source := CheckPath(root, CheckConcat(name, ".zi"))
+CompilerModuleSeed :: (test: *NativeTest, item: CompilerModuleCase, work: string) -> bool {
+    source := CheckPath(test.repo, item.source)
+    root := PathParent(source)
+    leaf := PathName(source)
+    module := leaf[:leaf.count - 3]
     ir := CheckPath(work, "seed-ir")
     save := string.[test.ziran, "ir", "--root", root, "-o", ir, source]
     unused NativeRun(test, save[:])
     bootstrap := EnvironmentText("BOOTSTRAP_ROOT")
     if bootstrap == "" { bootstrap = CheckPath(test.repo, "bootstrap") }
-    seed := CheckPath(bootstrap, name)
+    seed := CheckPath(bootstrap, item.name)
     files := NativeFiles(seed, "")
     if !NativeAssert(test, files.count > 0, CheckConcat("missing bootstrap seed: ", seed)) { return false }
     tools := PathParent(test.ziran)
-    inputs := string.[source, CheckPath(ir, CheckConcat(name, ".zir"))]
+    inputs := string.[source, CheckPath(ir, CheckConcat(module, ".zir"))]
     outputs := string.[CheckPath(work, "source-seed-c"), CheckPath(work, "saved-seed-c")]
     for index: 0..1 {
         input := inputs[index]
@@ -131,20 +134,20 @@ main :: (argc: s32, argv: **u8) -> s32 {
     if test.failed { return 1 }
     defer NativeCleanup(*test)
     cases := CompilerModuleCase.[
-        .{"compiler_declaration", "compiler-declaration compiler-text compiler-source compiler-scan", ""},
-        .{"compiler_enum", "compiler-enum compiler-text bootstrap/runtime compiler-ir", "-pthread"},
-        .{"compiler_expression", "compiler-expression compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", ""},
-        .{"compiler_proof_kernel", "compiler-proof-kernel", "-pthread -lm"},
-        .{"compiler_source", "compiler-source", ""},
-        .{"compiler_statement", "compiler-statement compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", "-lm"},
-        .{"compiler_text", "bootstrap/runtime compiler-ir", ""},
-        .{"compiler_type", "compiler-type compiler-text bootstrap/runtime compiler-ir", ""},
+        .{"compiler_declaration", "compiler-declaration compiler-text compiler-source compiler-scan", "", "cmd/compiler/frontend/declaration.zi"},
+        .{"compiler_enum", "compiler-enum compiler-text bootstrap/runtime compiler-ir", "-pthread", "cmd/compiler/frontend/enum.zi"},
+        .{"compiler_expression", "compiler-expression compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", "", "cmd/compiler/frontend/expression.zi"},
+        .{"compiler_proof_kernel", "compiler-proof-kernel", "-pthread -lm", "cmd/compiler/laws/proof_kernel.zi"},
+        .{"compiler_source", "compiler-source", "", "cmd/compiler/frontend/source.zi"},
+        .{"compiler_statement", "compiler-statement compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", "-lm", "cmd/compiler/frontend/statement.zi"},
+        .{"compiler_text", "bootstrap/runtime compiler-ir", "", "cmd/compiler/support/source_text.zi"},
+        .{"compiler_type", "compiler-type compiler-text bootstrap/runtime compiler-ir", "", "cmd/compiler/frontend/type.zi"},
     ]
     for item: cases {
         print("Checking %\n", item.name)
         work := CheckPath(test.work, item.name)
         if !NativeAssert(*test, CreateDirectories(work), "cannot create compiler module test directory") ||
-            !CompilerModuleParity(*test, item.name, work) || !CompilerModuleSeed(*test, item.name, work) ||
+            !CompilerModuleParity(*test, item.name, work) || !CompilerModuleSeed(*test, item, work) ||
             !CompilerModuleBoundary(*test, item, work) { return 1 }
         print("% source and saved IR, bootstrap and C boundary passed\n", item.name)
     }

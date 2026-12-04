@@ -1,0 +1,737 @@
+// Loaded by authored_semantic: typed syntax visitor. Unresolved
+// generic constraints and compile-time calls remain explicit work items.
+#scope_export
+Builtin :: (graph: *Graph, type: s32) -> s32 {
+    if !Types.Valid(*graph.types, type) || graph.types.nodes[type].kind != .Builtin { return -1 }
+    return graph.types.nodes[type].identity
+}
+
+Integral :: (graph: *Graph, type: s32) -> bool {
+    builtin := Builtin(graph, type)
+    return builtin >= cast(s32)Types.Builtin.S8 && builtin <= cast(s32)Types.Builtin.Usize || builtin == cast(s32)Types.Builtin.IntegerLiteral
+}
+
+Numeric :: (graph: *Graph, type: s32) -> bool {
+    builtin := Builtin(graph, type)
+    return Integral(graph, type) || builtin == cast(s32)Types.Builtin.Float32 ||
+        builtin == cast(s32)Types.Builtin.Float64 || builtin == cast(s32)Types.Builtin.RealLiteral
+}
+
+Abstract :: (graph: *Graph, type: s32) -> bool {
+    return Types.Valid(*graph.types, type) && (graph.types.nodes[type].kind == .Binder || graph.types.nodes[type].kind == .Variable ||
+        graph.types.nodes[type].kind == .Member || graph.types.nodes[type].kind == .CallResult ||
+        graph.types.nodes[type].kind == .Ordinal)
+}
+
+// Generic substitution preserves the surrounding constructor and nominal
+// identities. A binder in a pointer or record argument cannot erase a known
+// mismatch in another child. Concrete nested scalar conversions stay invariant.
+GenericShape :: (graph: *Graph, wanted: s32, found: s32) -> bool {
+    if wanted == found { return true }
+    if Abstract(graph, wanted) || Abstract(graph, found) { return true }
+    if !Types.Valid(*graph.types, wanted) || !Types.Valid(*graph.types, found) { return false }
+    a := graph.types.nodes[wanted]; b := graph.types.nodes[found]
+    if a.kind != b.kind || a.instance != b.instance || a.function != b.function ||
+        a.identity != b.identity || a.value != b.value || a.count != b.count || a.procedure_flags != b.procedure_flags { return false }
+    for index: 0..a.count - 1 {
+        if !GenericShape(graph, Types.Child(*graph.types, wanted, index), Types.Child(*graph.types, found, index)) { return false }
+    }
+    return true
+}
+
+IntegerWidth :: (builtin: s32) -> s32 {
+    if builtin == cast(s32)Types.Builtin.S8 || builtin == cast(s32)Types.Builtin.U8 { return 8 }
+    if builtin == cast(s32)Types.Builtin.S16 || builtin == cast(s32)Types.Builtin.U16 { return 16 }
+    if builtin == cast(s32)Types.Builtin.S32 || builtin == cast(s32)Types.Builtin.U32 { return 32 }
+    if builtin == cast(s32)Types.Builtin.S64 || builtin == cast(s32)Types.Builtin.U64 { return 64 }
+    if builtin == cast(s32)Types.Builtin.S128 || builtin == cast(s32)Types.Builtin.U128 { return 128 }
+    return 0
+}
+
+Signed :: (builtin: s32) -> bool {
+    return builtin == cast(s32)Types.Builtin.S8 || builtin == cast(s32)Types.Builtin.S16 ||
+        builtin == cast(s32)Types.Builtin.S32 || builtin == cast(s32)Types.Builtin.S64 ||
+        builtin == cast(s32)Types.Builtin.S128 || builtin == cast(s32)Types.Builtin.Isize
+}
+
+Widens :: (graph: *Graph, from: s32, to: s32) -> bool {
+    if from == to { return true }
+    a := Builtin(graph, from)
+    b := Builtin(graph, to)
+    if a == cast(s32)Types.Builtin.Float32 && b == cast(s32)Types.Builtin.Float64 { return true }
+    width_a := IntegerWidth(a)
+    width_b := IntegerWidth(b)
+    return width_a > 0 && width_b > width_a && (!Signed(a) || Signed(b))
+}
+
+// Runtime integer-literal expressions have no compile-time term. Check
+// their captured operands in context without inventing a constant value.
+ContextualIntegerOperand :: (graph: *Graph, site: Site, index: s32, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    values: Result
+    defer DisposeResult(*values)
+    if !Visit(graph, *values, site, index, type) { return false }
+    if values.pending { return Fail(graph, span, "source integer context requires resolved operand types") }
+    if !RequireUnique(graph, *values, span) || !RequireCoverage(graph, *values, site.guard, span) { return false }
+    for value: values.values[:] {
+        next := site; next.guard = value.guard
+        converted: Bound
+        if value.category != .Value || !Coerce(graph, *converted, next, value, type, span, index) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+ContextualIntegerExpression :: (graph: *Graph, site: Site, index: s32, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    syntax := Expressions(graph, site)
+    if index < 0 || index >= syntax.expr_count { return Fail(graph, span, "integer literal has no checked value or expression") }
+    node := syntax.exprs[index]
+    if node.kind == .CONDITIONAL {
+        // Revisit the conditional with its required type so compile-time
+        // selection keeps each arm under its own availability guard.
+        return ContextualIntegerOperand(graph, site, index, type, span)
+    }
+    if node.kind == .BINARY {
+        op := BinaryOperator(IR.BufferText(node.op[:]))
+        if op != .Add && op != .Subtract && op != .Multiply && op != .Divide &&
+            op != .Remainder && op != .BitAnd && op != .BitOr && op != .BitXor &&
+            op != .ShiftLeft && op != .ShiftRight {
+            return Fail(graph, span, "source integer context requires an arithmetic expression")
+        }
+        right := ifx op == .ShiftLeft || op == .ShiftRight then Types.Scalar(*graph.types, .S32) else type
+        // The original visit checked the operator. Operand context checks
+        // complete its runtime typing without inventing a constant result.
+        return ContextualIntegerOperand(graph, site, node.left, type, span) &&
+            ContextualIntegerOperand(graph, site, node.right, right, span)
+    }
+    return Fail(graph, span, "integer literal has no checked value")
+}
+
+// A guarded choice keeps its symbolic identity while each available literal
+// alternative is checked against the required integer range. Unknown leaves
+// and target-dependent widths retain the original narrowing constraint.
+IntegerLiteralRange :: (graph: *Graph, term: s32, builtin: s32, guard: s32,
+    complete: *bool, span: IR.ZirSourceSpan) -> bool {
+    if guard == 0 { return true }
+    literal := graph.terms.nodes[term]
+    if literal.kind == .Choice {
+        boolean := *graph.environment.boolean
+        if literal.count != 2 || literal.identity < 0 || cast(s64)literal.identity >= boolean.decisions.count {
+            return Fail(graph, span, "invalid source integer choice")
+        }
+        yes := Decisions.All(boolean, guard, literal.identity)
+        no := Decisions.All(boolean, guard, Decisions.Not(boolean, literal.identity))
+        return IntegerLiteralRange(graph, graph.terms.edges[literal.first], builtin, yes, complete, span) &&
+            IntegerLiteralRange(graph, graph.terms.edges[literal.first + 1], builtin, no, complete, span)
+    }
+    if literal.kind != .Integer { complete.* = false; return true }
+    if literal.negative && literal.integer != 0 && !Signed(builtin) {
+        return Fail(graph, span, "source integer literal does not fit its required type")
+    }
+    width := IntegerWidth(builtin)
+    if width == 0 { complete.* = false; return true }
+    if width <= 64 {
+        maximum := ifx width == 64 then ~cast(u64)0 else (cast(u64)1 << cast(u64)width) - 1
+        if Signed(builtin) { maximum = (maximum >> 1) + cast(u64)literal.negative }
+        if literal.integer > maximum { return Fail(graph, span, "source integer literal does not fit its required type") }
+    }
+    return Healthy(graph, span)
+}
+
+Coerce :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
+    span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
+    output.* = value
+    if value.category == .Procedure && Types.Valid(*graph.types, type) && graph.types.nodes[type].kind == .Procedure {
+        return CoerceProcedureSlot(graph, output, site, value, type, span, expression)
+    }
+    if value.type == type { return true }
+    signature: s32; scoped: bool
+    if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+    if signature >= 0 { return CoerceCallable(graph, output, site, value, type, signature, scoped, span, expression) }
+    if !Types.Valid(*graph.types, type) || value.category == .Module { return Fail(graph, span, "source assignment requires typed values") }
+    if Abstract(graph, type) || Abstract(graph, value.type) {
+        if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
+    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.IntegerLiteral && Integral(graph, type) {
+        if value.term < 0 {
+            context := site
+            context.guard = Decisions.All(*graph.environment.boolean, site.guard, value.guard)
+            if !ContextualIntegerExpression(graph, context, expression, type, span) { return false }
+            output.type = type
+            return Healthy(graph, span)
+        }
+        complete := true
+        guard := Decisions.All(*graph.environment.boolean, site.guard, value.guard)
+        if !IntegerLiteralRange(graph, value.term, Builtin(graph, type), guard, *complete, span) { return false }
+        if !complete && !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
+    } else if (Builtin(graph, value.type) == cast(s32)Types.Builtin.RealLiteral ||
+        Builtin(graph, value.type) == cast(s32)Types.Builtin.IntegerLiteral) &&
+        (Builtin(graph, type) == cast(s32)Types.Builtin.Float32 || Builtin(graph, type) == cast(s32)Types.Builtin.Float64) {
+        // The cast term owns the requested precision; it is not reparsed text.
+    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Null &&
+        (graph.types.nodes[type].kind == .Pointer || graph.types.nodes[type].kind == .Procedure) {
+    } else if Builtin(graph, value.type) == cast(s32)Types.Builtin.Zero {
+    } else if GenericShape(graph, type, value.type) {
+        if !Constrain(graph, .Assignable, site, type, value.type, expression, span) { return false }
+    } else if !Widens(graph, value.type, type) { return Fail(graph, span, "incompatible source assignment types") }
+    output.type = type
+    if value.term >= 0 {
+        node := graph.terms.nodes[value.term]
+        if node.kind == .Integer && Integral(graph, type) {
+            output.term = Terms.Integer(*graph.terms, type, node.integer, node.negative)
+        } else {
+            output.term = Terms.Unary(*graph.terms, type, .Cast, value.term)
+        }
+    }
+    return Healthy(graph, span)
+}
+
+Value :: (graph: *Graph, result: *Result, guard: s32, type: s32, term: s32,
+    span: IR.ZirSourceSpan, writable: bool = false, symbol: s32 = -1) -> bool {
+    return Put(graph, result, Bound.{guard = guard, type = type, term = term,
+        target = -1, symbol = symbol, writable = writable}, span)
+}
+
+Merge :: (graph: *Graph, result: *Result, from: *Result, span: IR.ZirSourceSpan) -> bool {
+    if from.pending { result.pending = true }
+    for value: from.values[:] { if !Put(graph, result, value, span) { return false } }
+    return true
+}
+
+BindVariable :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
+    type_root: s32, value_root: s32, writable: bool) -> bool {
+    return BindVariableAt(graph, result, site, symbol, graph.environment.symbols[symbol].span,
+        type_root, value_root, writable)
+}
+
+BindVariableAt :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
+    span: IR.ZirSourceSpan, type_root: s32, value_root: s32, writable: bool) -> bool {
+    declared: Result
+    initialized: Result
+    defer DisposeResult(*declared); defer DisposeResult(*initialized)
+    if type_root < 0 {
+        if value_root < 0 { return Fail(graph, span, "source variable requires a type or initializer") }
+        if !Visit(graph, *initialized, site, value_root) { return false }
+        if initialized.pending { result.pending = true; return true }
+        if !RequireUnique(graph, *initialized, span) { return false }
+        for value: initialized.values[:] {
+            if value.category == .Module || value.category == .Type { return Fail(graph, span, "source variable initializer is not a value") }
+            type := value.type
+            if type == Types.Scalar(*graph.types, .IntegerLiteral) { type = Types.Scalar(*graph.types, .S64) }
+            else if type == Types.Scalar(*graph.types, .RealLiteral) { type = Types.Scalar(*graph.types, .Float64) }
+            stored := site; stored.guard = value.guard
+            if !CheckStoredShape(graph, result, stored, type, span) { return false }
+            if result.pending { return true }
+            converted: Bound
+            if !Coerce(graph, *converted, site, value, type, span, value_root) ||
+                !Value(graph, result, value.guard, type, -1, span, writable, symbol) { return false }
+        }
+        return RequireCoverage(graph, result, site.guard, span)
+    }
+    if !BindType(graph, *declared, site, type_root) { return false }
+    if declared.pending { result.pending = true; return true }
+    for type: declared.values[:] {
+        storage_site := site; storage_site.guard = type.guard
+        if !CheckStoredShape(graph, result, storage_site, type.target, span) { return false }
+        if result.pending { return true }
+        if value_root >= 0 {
+            values: Result
+            defer DisposeResult(*values)
+            next := site; next.guard = type.guard
+            if !Visit(graph, *values, next, value_root, type.target) { return false }
+            if values.pending { result.pending = true; continue }
+            if !RequireUnique(graph, *values, span) { return false }
+            for value: values.values[:] {
+                converted: Bound
+                if !Coerce(graph, *converted, next, value, type.target, span, value_root) { return false }
+            }
+        }
+        if !Value(graph, result, type.guard, type.target, -1, span, writable, symbol) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+// Bind the captured local name ordinals to a single checked result tuple.
+// Commas belong to structured binding metadata, never expression text.
+LocalBindingCount :: (statement: IR.ZirStmt) -> s32 {
+    names := IR.CText(statement.names.name)
+    if names == "" { return 0 }
+    count: s32 = 1
+    for byte: names { if byte == #char "," { count += 1 } }
+    return count
+}
+
+BindLocalDeclaration :: (graph: *Graph, result: *Result, site: Site,
+    statement_index: s32, ordinal: s32 = -1, symbol: s32 = -1) -> bool {
+    function := Source(graph, site.instance).functions[site.function - 1]
+    statement := function.syntax.stmts[statement_index]
+    metadata := function.statements[statement_index]
+    count := LocalBindingCount(statement)
+    if count <= 0 || ordinal < -1 || ordinal >= count {
+        return Fail(graph, statement.span, "source local binding ordinal is invalid")
+    }
+    if statement.is_constant != 0 {
+        if count != 1 || metadata.type_root >= 0 || statement.expr_root < 0 {
+            return Fail(graph, statement.span, "source constant requires one name and an initializer")
+        }
+        bound: Result
+        defer DisposeResult(*bound)
+        if !Visit(graph, *bound, site, statement.expr_root) { return false }
+        if bound.pending { result.pending = true; return true }
+        for value: bound.values[:] {
+            value.symbol = symbol
+            value.writable = false
+            if value.category == .Value && value.term < 0 {
+                return Fail(graph, statement.span, "source constant requires a compile-time value")
+            }
+            if !Put(graph, result, value, statement.span) { return false }
+        }
+        return RequireUnique(graph, result, statement.span) &&
+            RequireCoverage(graph, result, site.guard, statement.span)
+    }
+    if count == 1 {
+        return BindVariableAt(graph, result, site, symbol, statement.span,
+            metadata.type_root, statement.expr_root, symbol >= 0)
+    }
+    if metadata.type_root >= 0 || statement.expr_root < 0 {
+        return Fail(graph, statement.span, "source result destructuring requires an inferred initializer")
+    }
+    initialized: Result
+    defer DisposeResult(*initialized)
+    if !Visit(graph, *initialized, site, statement.expr_root) { return false }
+    if initialized.pending { result.pending = true; return true }
+    if !RequireUnique(graph, *initialized, statement.span) ||
+        !RequireCoverage(graph, *initialized, site.guard, statement.span) { return false }
+    for value: initialized.values[:] {
+        if value.category != .Value || !Types.Valid(*graph.types, value.type) ||
+            graph.types.nodes[value.type].kind != .Results || graph.types.nodes[value.type].count != count {
+            return Fail(graph, statement.span, "source binding count does not match the initializer results")
+        }
+        // Discard-only declarations still check the entire initializer and
+        // result count. Mutable locals never inherit a constant tuple term.
+        type := ifx ordinal < 0 then value.type else Types.Child(*graph.types, value.type, ordinal)
+        if ordinal >= 0 {
+            stored := site; stored.guard = value.guard
+            if !CheckStoredShape(graph, result, stored, type, statement.span) { return false }
+            if result.pending { return true }
+        }
+        if !Value(graph, result, value.guard, type, -1, statement.span, symbol >= 0, symbol) { return false }
+    }
+    return RequireCoverage(graph, result, site.guard, statement.span)
+}
+
+BindLocal :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
+    binding := graph.environment.symbols[symbol]
+    return BindLocalDeclaration(graph, result, site, binding.statement, binding.ordinal, symbol)
+}
+
+// Shared by loop headers and their lexical element bindings. Iteration
+// types do not discharge live-view, element-copy or mutation requirements.
+CollectionElement :: (graph: *Graph, site: Site, value: Bound, pointer: bool,
+    expression: s32, span: IR.ZirSourceSpan) -> s32 {
+    if value.category != .Value || !Types.Valid(*graph.types, value.type) {
+        unused Fail(graph, span, "source collection loop requires a typed value"); return -1
+    }
+    shape := graph.types.nodes[value.type]
+    vector := VectorElement(graph, value.type)
+    element: s32 = -1
+    if value.type == Types.Scalar(*graph.types, .String) { element = Types.Scalar(*graph.types, .U8) }
+    else if vector >= 0 {
+        if !value.writable { unused Fail(graph, span, "source Vec iteration requires persistent mutable storage"); return -1 }
+        element = vector
+    } else if shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable {
+        element = Types.Child(*graph.types, value.type, 0)
+    } else { unused Fail(graph, span, "source collection loop requires an array, slice, string or Vec"); return -1 }
+    if vector >= 0 || pointer {
+        next := site; next.guard = value.guard
+        if !Oblige(graph, .Borrow, next, expression, span) { return -1 }
+    }
+    if pointer { child: [1]s32 = .{element}; element = Types.Add(*graph.types, .Pointer, child[:]) }
+    return element
+}
+
+// A range cursor uses the common type of both bounds. Bind it from the
+// header scope, before introducing the loop's own lexical names.
+RangeValues :: (graph: *Graph, result: *Result, site: Site,
+    loop: IR.ZirAuthoredStatement, span: IR.ZirSourceSpan) -> bool {
+    first: Result; last: Result
+    defer DisposeResult(*first); defer DisposeResult(*last)
+    if !Visit(graph, *first, site, loop.loop_first) || !Visit(graph, *last, site, loop.loop_last) { return false }
+    if first.pending || last.pending { result.pending = true; return true }
+    for left: first.values[:] {
+        for right: last.values[:] {
+            guard := Decisions.All(*graph.environment.boolean, left.guard, right.guard)
+            if guard == 0 { continue }
+            if left.category != .Value || right.category != .Value ||
+                !Integral(graph, left.type) && !Abstract(graph, left.type) ||
+                !Integral(graph, right.type) && !Abstract(graph, right.type) {
+                return Fail(graph, span, "source range bounds require integers")
+            }
+            common := left.type
+            if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral || Widens(graph, common, right.type) { common = right.type }
+            if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral ||
+                Source(graph, site.instance).functions[site.function - 1].syntax.stmts[site.statement].is_parallel != 0 {
+                common = Types.Scalar(*graph.types, .S64)
+            }
+            next := site; next.guard = guard
+            converted: Bound
+            a := left; b := right; a.guard = guard; b.guard = guard
+            if !Coerce(graph, *converted, next, a, common, span, loop.loop_first) ||
+                !Coerce(graph, *converted, next, b, common, span, loop.loop_last) { return false }
+            if Abstract(graph, common) && !Constrain(graph, .Integral, next, common, -1, loop.loop_first, span) { return false }
+            if !Value(graph, result, guard, common, -1, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}
+
+BindLoop :: (graph: *Graph, result: *Result, site: Site, symbol: s32) -> bool {
+    binding := graph.environment.symbols[symbol]
+    loop := Source(graph, site.instance).functions[site.function - 1].statements[binding.statement]
+    if binding.kind == .LoopIndex { return Value(graph, result, site.guard, Types.Scalar(*graph.types, .S64), -1, binding.span) }
+    header := site; header.statement = binding.statement; header.depth = loop.lexical_depth
+    if loop.loop_kind == 1 { return RangeValues(graph, result, header, loop, binding.span) }
+    values: Result
+    defer DisposeResult(*values)
+    if !Visit(graph, *values, header, loop.loop_collection) { return false }
+    if values.pending { result.pending = true; return true }
+    for value: values.values[:] {
+        type := CollectionElement(graph, header, value, loop.loop_pointer != 0, loop.loop_collection, binding.span)
+        if type < 0 || !Value(graph, result, value.guard, type, -1, binding.span) { return false }
+    }
+    return Healthy(graph, binding.span)
+}
+
+BindApplication :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
+    source := Source(graph, site.instance)
+    node := source.types[index]
+    head: Result
+    defer DisposeResult(*head)
+    if !ResolveQualified(graph, *head, site, IR.CText(node.name), node.span) { return false }
+    if head.pending { result.pending = true; return true }
+    products: Products
+    defer DisposeProducts(*products)
+    if !VecPush(products.items, Product.{guard = site.guard}) || !ExtendProducts(graph, *products, *head, node.span) { return false }
+    child := node.child
+    visits: s32 = 0
+    while child >= 0 {
+        if child >= source.type_count || visits >= source.type_count { return Fail(graph, node.span, "cyclic source type argument list") }
+        argument := source.types[child]
+        value: Result
+        defer DisposeResult(*value)
+        if !BindApplicationArgument(graph, *value, site, child) { return false }
+        if value.pending { result.pending = true; return true }
+        if !ExtendProducts(graph, *products, *value, argument.span) { return false }
+        child = argument.next; visits += 1
+    }
+    for product: products.items[:] {
+        if !CompleteRecordApplication(graph, result, *products, product, node.span, *result.pending) { return false }
+        if result.pending { return true }
+    }
+    return Healthy(graph, node.span)
+}
+
+MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, name: string, span: IR.ZirSourceSpan, overloads: bool = false) -> bool {
+    for owner: owners.values[:] {
+        if owner.category == .Module {
+            query: Environment.NameQuery
+            defer Environment.DisposeQuery(*query)
+            if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span, exported_only = true, overloads = overloads) { return false }
+            if query.pending { result.pending = true; continue }
+            for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads) { return false } }
+            continue
+        }
+        type := ifx owner.category == .Type then owner.target else owner.type
+        if !Types.Valid(*graph.types, type) { return Fail(graph, span, "source member owner has no type") }
+        signature: s32; scoped: bool
+        if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
+        if signature >= 0 { return Fail(graph, span, "source callable storage is private; invoke the callable directly") }
+        shape := graph.types.nodes[type]
+        if shape.kind == .Builtin && ConfigurationCount(cast(Types.Builtin)shape.identity) > 0 {
+            member := ConfigurationMember(cast(Types.Builtin)shape.identity, name)
+            if member < 0 { return Fail(graph, span, "unknown compiler configuration enum member") }
+            if !Value(graph, result, owner.guard, type, Terms.Integer(*graph.terms, type, cast(u64)member), span) { return false }
+            continue
+        }
+        if owner.category != .Type && name == "count" &&
+            (shape.kind == .Array || shape.kind == .Slice || shape.kind == .Resizable || type == Types.Scalar(*graph.types, .String)) {
+            term: s32 = -1
+            if shape.kind == .Array {
+                operand: [1]s32 = .{shape.value}
+                term = Terms.Add(*graph.terms, .Unary, Types.Scalar(*graph.types, .S64), operand[:], .Cast)
+            } else if owner.term >= 0 && graph.terms.nodes[owner.term].kind == .String {
+                term = Terms.Integer(*graph.terms, Types.Scalar(*graph.types, .S64),
+                    cast(u64)graph.terms.nodes[owner.term].byte_count)
+            }
+            if !Value(graph, result, owner.guard, Types.Scalar(*graph.types, .S64), term, span) { return false }
+            continue
+        }
+        if shape.kind == .Pointer { type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type] }
+        if Abstract(graph, type) {
+            if owner.category != .Value { return Fail(graph, span, "source abstract member requires a value") }
+            projection := Types.Member(*graph.types, type, name)
+            next := site; next.guard = owner.guard
+            if projection < 0 || !Constrain(graph, .Member, next, type, projection, -1, span) ||
+                !Value(graph, result, owner.guard, projection, -1, span, owner.writable) { return false }
+            continue
+        }
+        if VectorElement(graph, type) >= 0 {
+            if owner.category == .Type || name != "count" && name != "capacity" { return Fail(graph, span, "source Vec storage is private") }
+            if !Value(graph, result, owner.guard, Types.Scalar(*graph.types, .S64), -1, span) { return false }
+            continue
+        }
+        if shape.kind == .Builtin && shape.identity == cast(s32)Types.Builtin.SourceLocation {
+            if !LocationMember(graph, result, site, owner, name, span) { return false }
+            continue
+        }
+        record_type: s32 = 0
+        if shape.kind == .Application {
+            record_type = type + 1
+            type = Types.Child(*graph.types, type, 0); shape = graph.types.nodes[type]
+        }
+        if shape.kind != .Nominal { return Fail(graph, span, "source member owner is not a record, enum or module") }
+        source := Source(graph, shape.instance)
+        declaration := source.declarations[shape.identity]
+        member := declaration.first_member
+        visits: s32 = 0
+        while member >= 0 {
+            if member >= source.declaration_count || visits >= source.declaration_count { return Fail(graph, span, "cyclic source declaration member list") }
+            field := source.declarations[member]
+            if IR.CText(field.name) == name {
+                guard := Environment.MaskGuard(graph.environment, shape.instance, field.guard, owner.guard)
+                if guard == -2 { result.pending = true; break }
+                if guard < 0 { return false }
+                field_site := Site.{instance = shape.instance, owner = 0, statement = -1,
+                    depth = -1, declaration = shape.identity + 1, guard = guard, record_type = record_type}
+                if field.kind == .FIELD {
+                    if owner.category == .Type { return Fail(graph, span, "source instance field requires a record value") }
+                    bound: Result
+                    defer DisposeResult(*bound)
+                    if !BindType(graph, *bound, field_site, field.type_root) { return false }
+                    if bound.pending { result.pending = true; break }
+                    for alternative: bound.values[:] {
+                        term: s32 = -1
+                        if owner.term >= 0 {
+                            operands: [1]s32 = .{owner.term}
+                            term = Terms.Add(*graph.terms, .Member, alternative.target, operands[:], identity = member)
+                        }
+                        if !Value(graph, result, alternative.guard, alternative.target, term, span, owner.writable) { return false }
+                    }
+                } else if field.kind == .ENUM_VALUE && owner.category == .Type {
+                    operands: []s32
+                    term := Terms.Add(*graph.terms, .Symbol, type, operands, identity = member)
+                    if !Value(graph, result, guard, type, term, span) { return false }
+                } else { return Fail(graph, span, "source member is unavailable in this value category") }
+            }
+            member = field.next_member; visits += 1
+        }
+    }
+    return Healthy(graph, span)
+}
+
+Defined :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.ZirSourceSpan) -> bool {
+    query: Environment.NameQuery
+    defer Environment.DisposeQuery(*query)
+    if !Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span) { return false }
+    if query.pending { result.pending = true; return true }
+    available: s32 = 0
+    for candidate: query.candidates[:] {
+        symbol := graph.environment.symbols[candidate.symbol]
+        if symbol.kind != .Declaration { continue }
+        declaration := Source(graph, symbol.instance).declarations[symbol.index]
+        if declaration.kind != .BINDING && declaration.kind != .MODULE_PARAMETER { continue }
+        values: Result
+        if !BindSymbol(graph, *values, candidate.symbol, candidate.guard) { DisposeResult(*values); return false }
+        if values.pending { result.pending = true; DisposeResult(*values); return true }
+        for value: values.values[:] {
+            if value.category == .Value && value.term >= 0 { available = Decisions.Any(*graph.environment.boolean, available, value.guard) }
+        }
+        DisposeResult(*values)
+    }
+    for input: graph.inputs[:] {
+        if input.name == name && (input.instance == -1 || input.instance == site.instance) {
+            available = Decisions.Any(*graph.environment.boolean, available,
+                Decisions.All(*graph.environment.boolean, site.guard, input.availability))
+        }
+    }
+    return Value(graph, result, site.guard, Types.Scalar(*graph.types, .Bool), Terms.Boolean(*graph.terms, available), span)
+}
+
+BinaryOperator :: (text: string) -> Terms.Operator {
+    if text == "+" { return .Add } else if text == "-" { return .Subtract }
+    else if text == "*" { return .Multiply } else if text == "/" { return .Divide } else if text == "%" { return .Remainder }
+    else if text == "<<" { return .ShiftLeft } else if text == ">>" { return .ShiftRight }
+    else if text == "&" { return .BitAnd } else if text == "|" { return .BitOr } else if text == "^" { return .BitXor }
+    else if text == "==" { return .Equal } else if text == "!=" { return .NotEqual }
+    else if text == "<" { return .Less } else if text == "<=" { return .LessEqual }
+    else if text == ">" { return .Greater } else if text == ">=" { return .GreaterEqual }
+    else if text == "&&" { return .And } else if text == "||" { return .Or }
+    return .None
+}
+
+BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, right: *Result,
+    operation: Terms.Operator, span: IR.ZirSourceSpan, index: s32, left_root: s32, right_root: s32) -> bool {
+    for a: left.values[:] {
+        for b: right.values[:] {
+            guard := Decisions.All(*graph.environment.boolean, a.guard, b.guard)
+            if guard == 0 { continue }
+            if a.category == .Module || b.category == .Module { return Fail(graph, span, "module is not a binary value") }
+            common := a.type
+            if Builtin(graph, common) == cast(s32)Types.Builtin.IntegerLiteral ||
+                Builtin(graph, common) == cast(s32)Types.Builtin.RealLiteral ||
+                Builtin(graph, common) == cast(s32)Types.Builtin.Null || Widens(graph, common, b.type) { common = b.type }
+            comparison := operation == .Equal || operation == .NotEqual || operation == .Less || operation == .LessEqual || operation == .Greater || operation == .GreaterEqual
+            logical := operation == .And || operation == .Or
+            if logical { common = Types.Scalar(*graph.types, .Bool) }
+            x: Bound
+            y: Bound
+            // Each pair intersects the original alternatives. Mutating the
+            // outer loop value would discard later right-hand alternatives.
+            guarded_a := a; guarded_b := b
+            guarded_a.guard = guard; guarded_b.guard = guard
+            next := site; next.guard = guard
+            if !Coerce(graph, *x, next, guarded_a, common, span, left_root) ||
+                !Coerce(graph, *y, next, guarded_b, common, span, right_root) { return false }
+            if comparison && operation != .Equal && operation != .NotEqual && !Numeric(graph, common) && !Abstract(graph, common) {
+                return Fail(graph, span, "source ordering requires numeric operands")
+            }
+            if !comparison && !logical && !Numeric(graph, common) && !Abstract(graph, common) { return Fail(graph, span, "source arithmetic requires numeric operands") }
+            if operation == .Remainder || operation == .ShiftLeft || operation == .ShiftRight ||
+                operation == .BitAnd || operation == .BitOr || operation == .BitXor {
+                if !Integral(graph, common) && !Abstract(graph, common) { return Fail(graph, span, "source bit operation requires integer operands") }
+            }
+            type := ifx comparison || logical then Types.Scalar(*graph.types, .Bool) else common
+            term: s32 = -1
+            if x.term >= 0 && y.term >= 0 { term = Terms.Binary(*graph.terms, type, operation, x.term, y.term) }
+            if !Value(graph, result, guard, type, term, span) { return false }
+        }
+    }
+    return Healthy(graph, span)
+}
+
+ImplicitEnumRoot :: (syntax: *IR.ZirFunction, root: s32) -> bool {
+    if syntax == null || root < 0 || root >= syntax.expr_count || syntax.exprs[root].kind != .IDENT { return false }
+    name := IR.CText(syntax.exprs[root].name)
+    return name.count > 1 && name[0] == #char "."
+}
+
+ContextualBinary :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
+    index: s32, operation: Terms.Operator) -> bool {
+    syntax := Expressions(graph, site)
+    left_implicit := ImplicitEnumRoot(syntax, node.left)
+    right_implicit := ImplicitEnumRoot(syntax, node.right)
+    if left_implicit && right_implicit { return Fail(graph, node.span, "source implicit enum comparison requires a typed operand") }
+    left: Result; right: Result
+    defer DisposeResult(*left); defer DisposeResult(*right)
+    if !left_implicit && !right_implicit {
+        if !Visit(graph, *left, site, node.left) || !Visit(graph, *right, site, node.right) { return false }
+        if left.pending || right.pending { result.pending = true; return true }
+        return BinaryValues(graph, result, site, *left, *right, operation, node.span, index, node.left, node.right)
+    }
+    known: Result
+    defer DisposeResult(*known)
+    if !Visit(graph, *known, site, ifx left_implicit then node.right else node.left) { return false }
+    if known.pending { result.pending = true; return true }
+    for value: known.values[:] {
+        next := site; next.guard = value.guard
+        contextual: Result; single: Result
+        defer DisposeResult(*contextual); defer DisposeResult(*single)
+        if !Put(graph, *single, value, node.span) ||
+            !Visit(graph, *contextual, next, ifx left_implicit then node.left else node.right, value.type) { return false }
+        if contextual.pending { result.pending = true; continue }
+        if left_implicit {
+            if !BinaryValues(graph, result, next, *contextual, *single, operation, node.span, index, node.left, node.right) { return false }
+        } else if !BinaryValues(graph, result, next, *single, *contextual, operation, node.span, index, node.left, node.right) { return false }
+    }
+    return Healthy(graph, node.span)
+}
+
+VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.ZirExpr, expected: s32) -> bool {
+    if node.kind == .INT || node.kind == .FLOAT || node.kind == .STRING {
+        term: s32 = -1
+        if node.kind == .INT { term = Terms.IntegerLiteral(*graph.terms, IR.CText(node.text)) }
+        else if node.kind == .FLOAT { term = Terms.RealLiteral(*graph.terms, IR.CText(node.text)) }
+        else { term = Terms.StringLiteral(*graph.terms, IR.CText(node.text)) }
+        return term >= 0 && Value(graph, result, site.guard, graph.terms.nodes[term].type, term, node.span)
+    }
+    if node.kind == .CALLER_LOCATION { return CallerLocationValue(graph, result, site, node.span) }
+    if node.kind == .DEFINED { return Defined(graph, result, site, IR.CText(node.name), node.span) }
+    if node.kind == .IDENT {
+        name := IR.CText(node.name)
+        if name == "true" || name == "false" {
+            return Value(graph, result, site.guard, Types.Scalar(*graph.types, .Bool), Terms.Boolean(*graph.terms, cast(s32)(name == "true")), node.span)
+        }
+        if name == "null" {
+            type := Types.Scalar(*graph.types, .Null)
+            empty: []s32
+            return Value(graph, result, site.guard, type, Terms.Add(*graph.terms, .Integer, type, empty), node.span)
+        }
+        if name.count > 1 && name[0] == #char "." && expected >= 0 {
+            owner: Result
+            defer DisposeResult(*owner)
+            return PutType(graph, *owner, site.guard, expected, node.span) &&
+                MemberValues(graph, result, site, *owner, name[1:], node.span)
+        }
+        if name == "OS" || name == "CPU" || name == "TARGET" { return ResolveQualified(graph, result, site, name, node.span) }
+        type := ScalarName(graph, name)
+        if type < 0 { type = FindBinder(graph, site, name) }
+        if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
+        if node.is_this != 0 { return ProcedureValue(graph, result, site, site.function, node.span) }
+        return ResolveQualified(graph, result, site, name, node.span)
+    }
+    if node.kind == .PROCEDURE_LITERAL { return ProcedureValue(graph, result, site, node.authored_function, node.span) }
+    if node.kind == .PROCEDURE_NAME {
+        if site.function <= 0 { return Fail(graph, node.span, "#procedure_name requires a source procedure") }
+        name := Source(graph, site.instance).functions[site.function - 1].syntax.name[:]
+        text := IR.BufferText(name)
+        bytes: Vec(u8)
+        defer VecFree(bytes)
+        for byte: text { if !VecPush(bytes, byte) { return Fail(graph, node.span, "cannot record a source procedure name") } }
+        return Value(graph, result, site.guard, Types.Scalar(*graph.types, .String), Terms.StringBytes(*graph.terms, bytes[:]), node.span)
+    }
+    if node.kind == .MEMBER || node.kind == .POINTER_MEMBER {
+        owner: Result
+        defer DisposeResult(*owner)
+        if !Visit(graph, *owner, site, node.left) { return false }
+        if owner.pending { result.pending = true; return true }
+        return MemberValues(graph, result, site, *owner, IR.CText(node.name), node.span)
+    }
+    if node.kind == .BINARY {
+        operation := BinaryOperator(IR.BufferText(node.op[:]))
+        if operation == .And || operation == .Or { return LogicalExpression(graph, result, site, node, index, operation) }
+        if operation == .None { return Fail(graph, node.span, "unknown source binary operator") }
+        return ContextualBinary(graph, result, site, node, index, operation)
+    }
+    if node.kind == .UNARY { return UnaryExpression(graph, result, site, node, index) }
+    if node.kind == .CONDITIONAL { return ConditionalExpression(graph, result, site, node, index, expected) }
+    if node.kind == .CALL { return CallExpression(graph, result, site, node, index, expected) }
+    if node.kind == .CAST || node.kind == .SIZE_OF || node.kind == .TYPE_INFO { return TypedExpression(graph, result, site, node, index) }
+    if node.kind == .INDEX || node.kind == .SLICE { return IndexExpression(graph, result, site, node, index) }
+    if node.kind == .COMPOUND { return CompoundExpression(graph, result, site, node, index, expected) }
+    if node.kind == .COMPILE_TIME {
+        // A compile-time execution marker is a value only after the execution
+        // visitor has checked its owner. It cannot masquerade as native true.
+        return Oblige(graph, .ConstantCall, site, index, node.span) &&
+            Fail(graph, node.span, "source compile-time execution has not been checked")
+    }
+    return Fail(graph, node.span, "source expression kind has no completed semantic visitor")
+}
+
+#scope_export
+Visit :: (graph: *Graph, result: *Result, site: Site, index: s32, expected: s32 = -1) -> bool {
+    syntax := Expressions(graph, site)
+    if syntax == null || index < 0 || index >= syntax.expr_count { return Fail(graph,
+        graph.environment.modules[site.instance].module.span, "source expression root is missing") }
+    node := syntax.exprs[index]
+    if site.guard == 0 { return true }
+    if !Enter(graph, Work.{.Expression, site.instance, site.function, site.owner, index, site.guard}, node.span) { return false }
+    defer Leave(graph)
+    if !VisitCore(graph, result, site, index, node, expected) || !Healthy(graph, node.span) { return false }
+    if result.pending { return true }
+    if !RequireCoverage(graph, result, site.guard, node.span) { return false }
+    for value: result.values[:] {
+        if !VecPush(graph.facts, Fact.{site, index, value}) { return Fail(graph, node.span, "cannot record checked source expression facts") }
+    }
+    return true
+}
+
+#load "authored_expression.zi";

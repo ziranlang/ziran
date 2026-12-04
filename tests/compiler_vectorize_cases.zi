@@ -3,17 +3,17 @@
 #import "std/text_tools"
 #import "std/file_tree_linux"
 #import "std/byte_text_linux"
-using IR :: #import "compiler_lowered_ir"
-using Link :: #import "compiler_exec_link"
-using Opt :: #import "compiler_opt"
-using Vectorizer :: #import "compiler_vectorize"
-using Machine :: #import "compiler_machine_ir"
-using Lower :: #import "compiler_machine_lower"
-using RegAlloc :: #import "compiler_regalloc"
-using Pipeline :: #import "compiler_machine_pipeline"
-using X64 :: #import "compiler_x86_64"
-using Target :: #import "compiler_target"
-using Verify :: #import "compiler_lowered_verify"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Opt :: #import, file "../cmd/compiler/opt/opt.zi";
+using Vectorizer :: #import, file "../cmd/compiler/machine/vectorize.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Lower :: #import, file "../cmd/compiler/machine/machine_lower.zi";
+using RegAlloc :: #import, file "../cmd/compiler/machine/regalloc.zi";
+using Pipeline :: #import, file "../cmd/compiler/machine/machine_pipeline.zi";
+using X64 :: #import, file "../cmd/compiler/targets/x86_64/x86_64.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
 using Vectors :: #import "std/vec"
 
 GuardPlacement :: (test: *NativeTest, program: LirProgram, function: LirFunction, loop: VectorLoop) -> bool {

@@ -1,0 +1,130 @@
+IR :: #import, file "../ir/ir.zi";
+Environment :: #import, file "authored_check.zi";
+Decisions :: #import, file "authored_guard.zi";
+Services :: #import, file "../host/services.zi";
+
+// Structural procedure-type qualifiers. Effect proof and ABI layout remain
+// separate semantic work even when this declaration contract is valid.
+READS_ARGUMENTS :: 1;
+C_CALL :: 2;
+Properties :: struct { reads_arguments: bool; c_call: bool }
+Report :: struct { properties: Properties; supported: bool; span: IR.ZirSourceSpan; detail: string }
+Backend :: struct { c_guard: s32; other_guard: s32; pending: bool; span: IR.ZirSourceSpan; detail: string }
+Flags :: (properties: Properties) -> s32 {
+    return (ifx properties.reads_arguments then READS_ARGUMENTS else 0) | (ifx properties.c_call then C_CALL else 0)
+}
+
+#scope_file
+Fail :: (report: *Report, span: IR.ZirSourceSpan, detail: string) -> bool {
+    report.span = span; report.detail = detail; return false
+}
+BackendFail :: (report: *Backend, span: IR.ZirSourceSpan, detail: string) -> bool {
+    report.span = span; report.detail = detail; return false
+}
+Read :: (source: *IR.ZirAuthoredSource, head: s32, procedure_type: bool, foreign: bool, report: *Report) -> bool {
+    report.* = .{supported = true}
+    if source == null { empty: IR.ZirSourceSpan; return Fail(report, empty, "source procedure contract is missing") }
+    index := head; visits: s32 = 0
+    while index >= 0 {
+        if index >= source.attribute_count || visits >= source.attribute_count {
+            empty: IR.ZirSourceSpan; return Fail(report, empty, "cyclic source procedure contract attributes")
+        }
+        node := source.attributes[index]
+        name := IR.CText(node.name)
+        if name == "#reads" || name == "#c_call" {
+            if node.value >= 0 { return Fail(report, node.span, "source procedure type qualifier does not take arguments") }
+            if name == "#reads" {
+                if report.properties.reads_arguments { return Fail(report, node.span, "duplicate source #reads qualifier") }
+                if !procedure_type && !foreign { return Fail(report, node.span, "source #reads requires a procedure type or foreign declaration") }
+                report.properties.reads_arguments = true
+            } else {
+                if report.properties.c_call { return Fail(report, node.span, "duplicate source #c_call qualifier") }
+                if !procedure_type { return Fail(report, node.span, "source #c_call requires a procedure type") }
+                report.properties.c_call = true
+            }
+        } else if procedure_type { report.supported = false }
+        index = node.next; visits += 1
+    }
+    return true
+}
+
+Visibility :: (environment: *Environment.Graph, instance: s32, declaration: IR.ZirAuthoredDeclaration,
+    use: IR.ZirSourceSpan, guard: s32) -> s32 {
+    source := environment.modules[instance].module.authored_source
+    remaining := guard; visible: s32 = 0; head := declaration.visibility; visits: s32 = 0
+    same_file := IR.CText(Services.SpanPath(declaration.span)) == IR.CText(Services.SpanPath(use))
+    while head >= 0 && remaining != 0 {
+        if head >= source.visibility_count || visits >= source.visibility_count { return -1 }
+        event := source.visibility[head]
+        active := Environment.MaskGuard(environment, instance, event.guard, remaining)
+        if active < 0 { return active }
+        if event.scope != .FILE || same_file { visible = Decisions.Any(*environment.boolean, visible, active) }
+        remaining = Decisions.All(*environment.boolean, remaining, Decisions.Not(*environment.boolean, active))
+        head = event.previous; visits += 1
+    }
+    return ifx remaining == 0 && !environment.boolean.failed then visible else -1
+}
+
+#scope_export
+ReadType :: (source: *IR.ZirAuthoredSource, type: s32, report: *Report) -> bool {
+    report.* = .{}
+    if source == null || type < 0 || type >= source.type_count {
+        empty: IR.ZirSourceSpan; return Fail(report, empty, "source procedure type contract identity is missing")
+    }
+    node := source.types[type]
+    return Read(source, node.attributes, node.kind == .PROCEDURE, false, report)
+}
+ReadFunction :: (source: *IR.ZirAuthoredSource, function: s32, report: *Report) -> bool {
+    report.* = .{}
+    if source == null || function <= 0 || function > source.function_count {
+        empty: IR.ZirSourceSpan; return Fail(report, empty, "source procedure declaration contract identity is missing")
+    }
+    node := source.functions[function - 1]
+    return Read(source, node.attributes, false, IR.CText(node.foreign_library) != "", report)
+}
+
+// Source-local library lookup is independent of selected native imports and
+// expression bindings. A symbolic backend partition stays a partition.
+ForeignBackend :: (environment: *Environment.Graph, instance: s32, function: s32,
+    guard: s32, report: *Backend) -> bool {
+    report.* = .{}
+    if environment == null || instance < 0 || cast(s64)instance >= environment.modules.count ||
+        guard < 0 || cast(s64)guard >= environment.boolean.decisions.count {
+        empty: IR.ZirSourceSpan; return BackendFail(report, empty, "invalid source foreign backend request")
+    }
+    source := environment.modules[instance].module.authored_source
+    if function <= 0 || function > source.function_count { empty: IR.ZirSourceSpan; return BackendFail(report, empty, "source foreign backend procedure is missing") }
+    owner := source.functions[function - 1]
+    name := IR.CText(owner.foreign_library)
+    coverage: s32 = 0
+    for index: 0..source.declaration_count - 1 {
+        declaration := source.declarations[index]
+        if declaration.kind != .LIBRARY || declaration.parent != 0 || IR.CText(declaration.name) != name { continue }
+        active := Environment.MaskGuard(environment, instance, declaration.guard, guard)
+        if active == -2 { report.pending = true; continue }
+        if active < 0 { return BackendFail(report, declaration.span, "source foreign backend guard failed") }
+        if active == 0 { continue }
+        active = Visibility(environment, instance, declaration, owner.syntax.span, active)
+        if active == -2 { report.pending = true; continue }
+        if active < 0 { return BackendFail(report, declaration.span, "source foreign backend visibility failed") }
+        if active == 0 { continue }
+        if Decisions.All(*environment.boolean, coverage, active) != 0 { return BackendFail(report, declaration.span, "source foreign backend library declarations overlap") }
+        if declaration.attributes >= 0 { report.pending = true; continue }
+        if declaration.value_root < 0 || declaration.value_root >= source.declaration_expressions.expr_count { return BackendFail(report, declaration.span, "source foreign backend literal is missing") }
+        expression := source.declaration_expressions.exprs[declaration.value_root]
+        token := IR.CText(expression.text)
+        if expression.kind != .STRING || token.count < 3 || token[0] != #char "\"" || token[token.count - 1] != #char "\"" {
+            return BackendFail(report, declaration.span, "source foreign backend requires a nonempty literal")
+        }
+        target := token[1:token.count - 1]
+        for byte: target {
+            if byte < 0x20 || byte == #char "\"" || byte == #char "\\" { return BackendFail(report, declaration.span, "source foreign backend literal contains a forbidden character") }
+        }
+        other := target == "host_api" || target.count >= 3 && target[0:3] == "go:"
+        if other { report.other_guard = Decisions.Any(*environment.boolean, report.other_guard, active) }
+        else { report.c_guard = Decisions.Any(*environment.boolean, report.c_guard, active) }
+        coverage = Decisions.Any(*environment.boolean, coverage, active)
+    }
+    if !report.pending && !Decisions.Implies(*environment.boolean, guard, coverage) { return BackendFail(report, owner.syntax.span, "source foreign backend library does not cover its declaration") }
+    return !environment.boolean.failed
+}

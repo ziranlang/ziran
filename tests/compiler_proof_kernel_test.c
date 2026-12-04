@@ -1,4 +1,4 @@
-#include "compiler_proof_kernel.h"
+#include "proof_kernel.h"
 #include <assert.h>
 #include <inttypes.h>
 #include <stdarg.h>
@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The kernel is generated from cmd/compiler_proof_kernel.zi. Two checks:
+/* The kernel is generated from cmd/compiler/laws/proof_kernel.zi. Two checks:
  * an independent exhaustive interpretation of every accepted claim at a small
  * width (the corpus is also consumed by the Lean oracle), and a trace of
  * every public result, term table and remaining budget whose hash must equal
@@ -19,7 +19,7 @@ static unsigned random_number(void)
 }
 static int node(ProofKernel *k, ProofOp op, int type, int a, int b, int c, uint64_t value)
 {
-    return compiler_proof_kernel_Node(k, op, type, a, b, c, value);
+    return proof_kernel_Node(k, op, type, a, b, c, value);
 }
 static int binary(ProofKernel *k, ProofOp op, int type, int a, int b)
 {
@@ -31,13 +31,13 @@ static int leaf(ProofKernel *k, ProofOp op, int type, uint64_t value)
 }
 static int add_type(ProofKernel *k, unsigned width, int is_unsigned, uint64_t identity)
 {
-    return compiler_proof_kernel_TypeAdd(k, (ProofType){width, is_unsigned, identity});
+    return proof_kernel_TypeAdd(k, (ProofType){width, is_unsigned, identity});
 }
 static ProofKernel *kernel_new(void)
 {
     ProofKernel *k = malloc(sizeof(*k));
     assert(k);
-    compiler_proof_kernel_Init(k);
+    proof_kernel_Init(k);
     return k;
 }
 
@@ -99,7 +99,7 @@ static void exhaustive(FILE *out)
         }
         if(i % 3 == 1) rhs = binary(k, ProofOp_Add, 1, rhs, leaf(k, ProofOp_Const, 1, 1));
         int goal = binary(k, ProofOp_Eq, 0, lhs, rhs);
-        int proved = compiler_proof_kernel_Close(k, goal, 1, 1, 1);
+        int proved = proof_kernel_Close(k, goal, 1, 1, 1);
         if(proved) {
             accepted++;
             for(unsigned x = 0; x < 16; x++) for(unsigned y = 0; y < 16; y++)
@@ -213,13 +213,13 @@ static void golden_trace(void)
         }
         trace("goal=%d lhs=%d rhs=%d\n", goal, lhs, rhs);
         trace_terms(k);
-        report(k, "equal-ring", compiler_proof_kernel_Equal(k, lhs, rhs, 1));
-        report(k, "equal-plain", compiler_proof_kernel_Equal(k, lhs, rhs, 0));
-        report(k, "rewrite", compiler_proof_kernel_Rewrite(k, goal, lhs, rhs, 0));
+        report(k, "equal-ring", proof_kernel_Equal(k, lhs, rhs, 1));
+        report(k, "equal-plain", proof_kernel_Equal(k, lhs, rhs, 0));
+        report(k, "rewrite", proof_kernel_Rewrite(k, goal, lhs, rhs, 0));
         for(int flags = 0; flags < 8; flags++) {
             char name[32];
             snprintf(name, sizeof(name), "close-%d%d%d", flags & 1, (flags >> 1) & 1, (flags >> 2) & 1);
-            report(k, name, compiler_proof_kernel_Close(k, goal, flags & 1, (flags >> 1) & 1, (flags >> 2) & 1));
+            report(k, name, proof_kernel_Close(k, goal, flags & 1, (flags >> 1) & 1, (flags >> 2) & 1));
         }
         trace_terms(k);
         free(k);
@@ -229,23 +229,23 @@ static void golden_trace(void)
     ProofKernel *k = kernel_new();
     for(int i = 0; i < 40; i++) trace("type %d -> %d\n", i, add_type(k, 8, i % 2, (uint64_t)i));
     report(k, "types", k->type_count);
-    compiler_proof_kernel_Init(k);
+    proof_kernel_Init(k);
     int t32 = add_type(k, 32, 1, 0), last = -2;
     for(int i = 0; i < 5000 && last != -1; i++)
         last = leaf(k, ProofOp_Const, t32, (uint64_t)i << 8 | (unsigned)i);
     report(k, "terms", last);
-    compiler_proof_kernel_Init(k);
+    proof_kernel_Init(k);
     t32 = add_type(k, 32, 0, 0);
     int x = leaf(k, ProofOp_Var, t32, 0), y = leaf(k, ProofOp_Var, t32, 1);
     int p = binary(k, ProofOp_Add, t32, x, y), q = binary(k, ProofOp_Add, t32, y, x);
     for(int i = 0; i < 7; i++) {
         p = binary(k, ProofOp_Mul, t32, p, p); q = binary(k, ProofOp_Mul, t32, q, q);
-        report(k, "power", compiler_proof_kernel_Equal(k, p, q, 1));
+        report(k, "power", proof_kernel_Equal(k, p, q, 1));
     }
-    compiler_proof_kernel_Init(k);
+    proof_kernel_Init(k);
     int yes = leaf(k, ProofOp_Const, 0, 1);
     k->budget = 0;
-    report(k, "budget", compiler_proof_kernel_Close(k, yes, 1, 1, 1));
+    report(k, "budget", proof_kernel_Close(k, yes, 1, 1, 1));
     assert(k->exhausted);
     free(k);
 }

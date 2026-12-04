@@ -1,6 +1,6 @@
-#include "compiler_edit.h"
-#include "compiler_document.h"
-#include "compiler_overlay.h"
+#include "semantic_edit.h"
+#include "document.h"
+#include "overlay.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

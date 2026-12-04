@@ -9,6 +9,10 @@ headed, with whole TypeScript projects as the flagship milestone, is in
 
 ## Compiler pipeline
 
+Implementation files live under `cmd/compiler/`, grouped by phase, output
+language and CPU target. The [compiler structure and efficiency analysis](../plans/2026-12-04-compiler-structure.md)
+maps those folders and identifies the remaining sharing opportunities.
+
 Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7). WebAssembly lowers from verified ZX through `zx2wasm`. C, Go and TypeScript export from checked ZIR through `zi2c`, `zi2go` and `zi2ts`.
 
 The frontend checks imports, types, expressions, laws and ownership rules before

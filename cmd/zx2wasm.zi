@@ -2,10 +2,10 @@
 // the portable instruction engine; this command only parses its options,
 // reads the bounded input, lowers and writes the module atomically.
 
-IR :: #import "compiler_ir"
-Wasm :: #import "compiler_zx_wasm_types"
-CLI :: #import "compiler_cli"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+Wasm :: #import, file "compiler/wasm/zx_wasm_types.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -13,9 +13,9 @@ compiler :: #system_library "ziran";
 CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }
 StaticText :: struct { data: *u8; count: usize }
 
-LowerExecutable :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #foreign compiler "ziran_engine_compiler_zx_wasm_LowerExecutable";
-LowerExecutableUnbounded :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #foreign compiler "ziran_engine_compiler_zx_wasm_LowerExecutableUnbounded";
-ImageFree :: (image: *Wasm.ZxWasmImage) #foreign compiler "ziran_engine_compiler_zx_wasm_ImageFree";
+LowerExecutable :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #foreign compiler "ziran_engine_zx_wasm_LowerExecutable";
+LowerExecutableUnbounded :: (zx: *u8, size: usize, image: *Wasm.ZxWasmImage) -> bool #foreign compiler "ziran_engine_zx_wasm_LowerExecutableUnbounded";
+ImageFree :: (image: *Wasm.ZxWasmImage) #foreign compiler "ziran_engine_zx_wasm_ImageFree";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 SetFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
 GeneratedOutputOpen :: (path: *u8, temp: *u8, size: usize) -> *void #foreign compiler "GeneratedOutputOpen";

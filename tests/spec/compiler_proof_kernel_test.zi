@@ -1,4 +1,4 @@
-Kernel :: #import "compiler_proof_kernel";
+Kernel :: #import, file "../../cmd/compiler/laws/proof_kernel.zi";
 
 Random :: struct { state: u32 }
 Next :: (random: *Random) -> u32 {

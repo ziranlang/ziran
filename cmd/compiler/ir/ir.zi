@@ -1,0 +1,962 @@
+// The intermediate representation records shared by the compiler core.
+// C includes the generated ir.h through zir.h; `#c` spells each
+// field and enum constant the way C reads it. This module owns the tree
+// shape and source spans; frontend_ir allocates them.
+
+ZIR_PATH_MAX :: 1024
+ZIR_NAME_MAX :: 128
+// Fixed text buffers. Kept statement and expression text, such as a large
+// table literal, has no length cap; saved IR bounds it by its read budget.
+ZIR_TEXT_MAX :: 4096
+
+ZirImportKind :: enum s32 #c "ZIR_IMPORT_" { OPEN :: 1; MODULE; EXTERN }
+
+ZirExternKind :: enum s32 #c "ZIR_EXTERN_" { NONE; HOST; GO; C }
+
+ZirStmtKind :: enum s32 #c "ZIR_STMT_" {
+    UNKNOWN
+    BLOCK_OPEN
+    BLOCK_CLOSE
+    DECL
+    ASSIGN
+    EXPR
+    IF
+    WHILE
+    FOR
+    CASE
+    RETURN
+    BREAK
+    CONTINUE
+    DEFER
+    UNUSED
+    UNREACHABLE
+    IF_CASE
+    CASE_THROUGH  // authored-only arm fallthrough; consumed by checked lowering
+    PROCEDURE  // source-only lexical procedure declaration
+}
+
+ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
+    UNKNOWN
+    IDENT
+    INT
+    FLOAT
+    STRING
+    CALL
+    BINARY
+    UNARY
+    MEMBER
+    POINTER_MEMBER
+    INDEX
+    CAST
+    COMPOUND
+    SIZE_OF
+    CONDITIONAL
+    FIELD_INIT
+    SLICE
+    COMPILE_TIME
+    OWNED_CLOSURE
+    OWNED_CAPTURE_DROP
+    OWNED_LAMBDA  // frontend-only, contextualized before saving
+    JSX_CHILDREN  // frontend-only aggregate or deferred child body
+    SCOPED_CLOSURE  // borrowed environment and checked invoke slot
+    TYPE_INFO
+    DEFINED  // authored condition pool only; never an executable expression
+    PROCEDURE_NAME  // symbolic #procedure_name(), bound to its source function
+    CALLER_LOCATION  // source parameter default; bound at the eventual call
+    PROCEDURE_LITERAL  // source-only lexical function identity
+}
+
+// Per-thread target selection, shared by the checker, parser, and host tools.
+ZirTargetFacts :: struct {
+    target: s32
+    os: s32
+    cpu: s32
+    options: *u8 #c "const char *"
+}
+
+ZirSourceSpan :: struct {
+    context: *u8 #c "struct CompilerContext *"  // in-memory owner of the source-file number
+    file: s32  // SourceFile number of the path; read it with SpanPath
+    line: s32
+    column: s32
+    end_line: s32
+    end_column: s32
+}
+
+// The fixed token buffer belongs to the C frontend. Length is the full
+// source length even when the spelling is truncated to fit.
+ZirToken :: struct {
+    kind: s32
+    truncated: s32
+    length: usize
+    text: [ZIR_TEXT_MAX]u8 #c "char"
+    span: ZirSourceSpan
+}
+
+ZirLexer :: struct {
+    src: *u8 #c "const char *"
+    path: *u8 #c "const char *"
+    length: usize
+    pos: usize
+    line: s32
+    column: s32
+}
+
+ZirImport :: struct {
+    kind: ZirImportKind
+    extern_kind: ZirExternKind
+    is_public: s32
+    is_file_private: s32
+    is_package_private: s32  // `#scope_package`: visible to modules of one package
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    target: [ZIR_PATH_MAX]u8 #c "char"
+    extern_symbol: [ZIR_NAME_MAX]u8 #c "char"
+    extern_library: [ZIR_PATH_MAX]u8 #c "char"  // authored native #system_library target
+    declaration_module: [ZIR_NAME_MAX]u8 #c "char"  // projected foreign declaration's canonical owner
+    signature: [ZIR_TEXT_MAX]u8 #c "char"
+    args: [ZIR_TEXT_MAX]u8 #c "char"  // parsed extern parameters
+    return_type: [ZIR_NAME_MAX]u8 #c "char"
+    must_use: s32
+    is_varargs: s32  // trailing `..any` extern parameter accepts extra call arguments
+    go_results: s32  // direct Go results populate the declared result record in field order
+    go_field: s32  // one Go receiver argument reads its declared native field
+    go_defer: s32  // a standalone call schedules its Go foreign target at function exit
+    go_variadic: s32  // expand the final slice parameter into native Go variadic arguments
+    // `#reads`: the foreign procedure only reads its string and byte
+    // arguments during the call.
+    reads_arguments: s32
+    is_data: s32
+    // `#import "module"(NAME = value, ...)`: the import's parameter list as
+    // NAME=value entries joined by commas, integers in decimal; KeepText, and
+    // NULL or "" for none.
+    parameters: *u8 #c "const char *"
+    required: s32
+    is_using: s32  // `using Alias :: #import` re-exports public names
+    span: ZirSourceSpan
+    resolved_module: *ZirModule #c "const struct ZirModule *"  // borrowed from the checked program set
+}
+
+ZirStmtNames :: union {
+    name: *u8 #c "const char *"  // declaration binding; KeepName
+    assembly_text: *u8 #c "const char *"  // BLOCK_OPEN: optional #asm variants; KeepText
+}
+
+ZirStmt :: struct {
+    kind: ZirStmtKind
+    // Authored identity survives lowering and cleanup copies. Zero means generated
+    // without an authored counterpart; part identifies a lowered loop operation.
+    authored_id: s32
+    authored_part: s32
+    authored_step: s32  // source loop identity for generated advance operations
+    cleanup_kind: ZirStmtKind  // authored DEFER: EXPR/ASSIGN, UNKNOWN for a block
+    is_constant: s32  // lexical compile-time declaration; never runtime storage
+    is_using: s32  // template namespace activation; lowered in checked bodies
+    is_parallel: s32  // `#parallel for` region; serial lowering, checked rules
+    is_gpu: s32  // `#parallel_gpu for` region; pointers rejected pre-offload
+    checks: s32  // under `#checks`: its accesses keep their defensive checks
+    text: *u8 #c "const char *"  // shared and immutable: assign KeepText(...)
+    is_else: s32  // checked branch role; source text is diagnostic only
+    loop_id: s32  // checked loop identity for named control flow
+    target_id: s32  // target loop for named break/continue; zero means innermost
+    for_form: s32  // on a lowered for loop's while: 1 counts, 2 walks a collection
+    for_step: s32  // on a counting loop's step: that loop's loop_id
+    expr_root: s32  // index into enclosing function exprs, or -1
+    lhs_root: s32  // structured assignment destination, or -1
+    declared_type_root: s32
+    using names: ZirStmtNames #c "union"
+    type: *u8 #c "const char *"  // declared or inferred type; KeepName
+    using_filter: *u8 #c "const char *"  // pending using declaration filter; KeepName
+    assignment_op: [4]u8 #c "char"
+    span: ZirSourceSpan
+}
+
+ZirExpr :: struct {
+    kind: ZirExprKind
+    is_function_value: s32  // declaration bound to an expected slot signature
+    is_this: s32  // #this resolves to the enclosing procedure despite shadowing
+    checked: s32  // parsed under `#checks`: its accesses keep their checks
+    is_global_value: s32  // derived global binding; private checked snapshots retain it
+    is_move: s32  // derived owned-binding consumption; private snapshots retain it
+    text_owned: s32  // derived owned Text result; private snapshots retain it
+    slot_type: *u8 #c "const char *"  // lexical callable signature, empty for ordinary calls; KeepName
+    text: *u8 #c "const char *"  // shared and immutable: assign KeepText(...)
+    name: *u8 #c "const char *"  // KeepName
+    argument_name: *u8 #c "const char *"  // name on a call argument, if supplied; KeepName
+    argument_index: s32  // checked callee parameter position, or -1
+    authored_function: s32  // source-only procedure literal identity, 0 otherwise
+    authored_type: s32  // source-only type syntax root, -1 without an explicit type
+    op: [8]u8 #c "char"
+    left: s32
+    right: s32
+    first_child: s32
+    next_sibling: s32
+    third: s32  // false conditional arm or slice upper bound, or -1
+    type: *u8 #c "const char *"  // resolved type, empty means unresolved; KeepName
+    span: ZirSourceSpan
+}
+
+ZirFunction :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    args_text: *u8 #c "const char *"  // parameters; read with FunctionArgs, set with KeepParameters
+    default_args_text: *u8 #c "const char *"  // declaration parameters with defaults; FunctionDefaultArgs
+    using_parameters: u64  // template parameter namespace flags
+    return_type: [ZIR_NAME_MAX]u8 #c "char"
+    must_use: s32  // #must requires callers to keep the result
+    inlining: s32  // ZIR_INLINE_ALWAYS for #inline, ZIR_INLINE_COLD for #cold
+    simd_target: s32  // #target: generated C picks the best x86-64 SIMD tier
+    assembly_text: *u8 #c "const char *"  // optional #asm variants; immutable kept text
+    is_conversion: s32  // `Name :: #as (source: Type) -> Result`
+    go_method: [ZIR_NAME_MAX]u8 #c "char"  // native receiver adapter; first parameter is the receiver
+    go_variadic: s32
+    go_method_results: s32  // flatten the result record into Go multiple results
+    effect_class: [12]u8 #c "char"  // pure | observing | mutating | external
+    exported: s32
+    retained_root: s32  // command-selected bundle root; not serialized
+    export_symbol: [ZIR_NAME_MAX]u8 #c "char"  // optional #program_export linker name
+    is_extern: s32
+    extern_kind: ZirExternKind
+    is_public: s32  // function emitted in generated interfaces
+    is_file_private: s32
+    is_package_private: s32  // `#scope_package`: visible to modules of one package
+    is_template: s32  // Jai $T procedure declaration; no native body
+    is_specialization: s32  // checked instance generated from a template
+    is_global_initializer: s32  // private startup body generated from a global
+    template_param: [ZIR_NAME_MAX]u8 #c "char"
+    template_contract: *u8 #c "const char *"  // canonical checked symbolic body; immutable kept text
+    template_module: [ZIR_NAME_MAX]u8 #c "char"  // checked specialization's generic declaration owner
+    template_name: [ZIR_NAME_MAX]u8 #c "char"  // original generic declaration name; span disambiguates private names
+    template_original_name: [ZIR_NAME_MAX]u8 #c "char"  // declaration identity before private-name rewriting
+    template_original_module: [ZIR_NAME_MAX]u8 #c "char"  // specialization symbol's owner before package rebinding
+    pointer_storage_views: *u8 #c "const char *"  // return then parameters: p explicit NativePtr, - inferred; immutable kept text
+    specialization_type: [ZIR_NAME_MAX]u8 #c "char"
+    modify_predicate: *u8 #c "const char *"
+    overload_name: [ZIR_NAME_MAX]u8 #c "char"  // source name shared by overloads; name is unique
+    checked: s32  // shared checker resolved the function without errors
+    from_ir: s32  // in-memory only: expression graph came from saved IR
+    is_native_arrow: s32  // frontend-generated procedure eligible for owned capture lowering
+    capture_environment: [ZIR_NAME_MAX]u8 #c "char"  // checked allocation borrowed for this invocation
+    default_helpers_created: s32  // in-memory only: source helper pass ran
+    uses_host: s32  // direct or transitive host services or retained-state access
+    extern_target: [ZIR_NAME_MAX]u8 #c "char"  // resolved #foreign library/symbol
+    extern_symbol: [ZIR_NAME_MAX]u8 #c "char"  // stripped C symbol for c.* externs
+    extern_library: [ZIR_PATH_MAX]u8 #c "char"  // authored native #system_library target
+    span: ZirSourceSpan
+    // Normalized authored lexical body, retained before cleanup expansion.
+    // Expressions/types are obtained from checked stmts with the same identity;
+    // this body is never executed or parsed as unchecked source on export.
+    authored_stmts: *ZirStmt
+    authored_count: s32
+    authored_origin: s32  // in-memory loop-lowering builder state
+    authored_next_part: s32
+    stmts: *ZirStmt
+    stmt_count: s32
+    stmt_cap: s32
+    exprs: *ZirExpr
+    expr_count: s32
+    expr_cap: s32
+    authored_name: *u8 #c "const char *"  // kept spelling before private-name rewriting
+}
+
+// Every expression of one tree, depth first. PENDING must have room for
+// every expression of the function, since each is pushed at most once.
+ZirExprWalk :: struct {
+    fn: *ZirFunction #c "const ZirFunction *"
+    pending: *s32 #c "int *"
+    count: s32
+}
+
+ZirGlobal :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    type: [ZIR_TEXT_MAX]u8 #c "char"
+    // Shared and immutable: assign KeepText(...); a raw #string table can
+    // exceed a line.
+    init: *u8 #c "const char *"
+    is_static: s32  // internal linkage in generated native code
+    is_file_private: s32
+    native_name_collision: s32  // in-memory: another global maps to this native name
+    span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
+}
+
+// A Ziran `Name :: value` constant emitted into generated target interfaces.
+ZirDefine :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    // Shared and immutable: assign KeepText(...); a raw #string table can
+    // exceed a line.
+    value: *u8 #c "const char *"
+    is_public: s32  // visible to importing modules
+    is_file_private: s32
+    is_package_private: s32  // `#scope_package`: visible to modules of one package
+    requires_open_enum: s32  // unresolved source alias, cleared by checking
+    native_name_collision: s32  // in-memory: another constant maps to this native name
+    span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
+}
+
+// One `#module_parameters` entry: the parameter's declared type and default,
+// and the value the program's imports bound it to. The module sees the bound
+// value as an ordinary `NAME :: value` constant.
+ZirModuleParameter :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    type: [ZIR_NAME_MAX]u8 #c "char"  // bool, string, an integer or a float type
+    default_value: *u8 #c "const char *"  // literal; KeepText
+    value: *u8 #c "const char *"  // literal bound for this program; KeepText
+    span: ZirSourceSpan
+}
+
+ZirAssert :: struct {
+    condition: [ZIR_TEXT_MAX]u8 #c "char"  // compile-time Ziran expression
+    message: [ZIR_TEXT_MAX]u8 #c "char"
+    span: ZirSourceSpan
+}
+
+ZirUsing :: struct {
+    path: [ZIR_NAME_MAX]u8 #c "char"
+    filter: [160]u8 #c "char"  // compact only/except/map filter: "O:a,b", "E:c", or "M:new=old"
+    is_file_private: s32
+    span: ZirSourceSpan
+}
+
+ZirLawEvidence :: struct {
+    method: [16]u8 #c "char"  // structural | evaluation | exhaustive | kernel
+    domain: [ZIR_TEXT_MAX]u8 #c "char"
+    cases_checked: u64
+    counterexample: [ZIR_TEXT_MAX]u8 #c "char"  // JSON object, empty when absent
+    waived: s32
+}
+
+ZirProofStepKind :: enum s32 #c "ZIR_PROOF_" {
+    UNFOLD :: 1
+    CASES
+    REWRITE
+    USE
+    REFL
+    RING
+    ORDER
+}
+
+ZirProofStep :: struct {
+    kind: ZirProofStepKind
+    target: [ZIR_NAME_MAX]u8 #c "char"
+    term_root: s32  // theorem application in the proof's terms graph
+    span: ZirSourceSpan
+}
+
+ZirProof :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    source: [ZIR_TEXT_MAX]u8 #c "char"  // diagnostic only after parsing
+    span: ZirSourceSpan
+    steps: *ZirProofStep
+    step_count: s32
+    terms: ZirFunction  // checked theorem arguments; never executable code
+    owner: *ZirModule #c "const struct ZirModule *"  // borrowed, never serialized
+}
+
+// A `#law NAME kind payload;` obligation (see LANGUAGE_DIRECTION.md).
+ZirLaw :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    kind: [16]u8 #c "char"
+    payload: [ZIR_TEXT_MAX]u8 #c "char"
+    span: ZirSourceSpan
+    evidence: ZirLawEvidence
+    claim: *ZirFunction  // typed theorem proposition, null for other kinds
+    proof: *ZirProof #c "const ZirProof *"  // associated certificate, borrowed, never saved
+    // In-memory EvaluateLaw result, reused while module and proof match.
+    evaluated_in: *ZirModule #c "const struct ZirModule *"
+    evaluated_proof: *ZirProof #c "const ZirProof *"
+    evaluated_status: s32
+    evaluated_detail: *u8 #c "const char *"  // KeepText
+}
+
+// A `#law_waive NAME reason;` declaration.
+ZirLawWaiver :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    reason: [ZIR_TEXT_MAX]u8 #c "char"
+    span: ZirSourceSpan
+}
+
+// A `Name :: struct { fields }` type declaration. body holds the raw field
+// lines (one per line, no braces).
+ZirType :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    body: [ZIR_TEXT_MAX * 2]u8 #c "char"
+    template_params: [ZIR_NAME_MAX]u8 #c "char"  // generic record parameters
+    template_name: [ZIR_NAME_MAX]u8 #c "char"  // specialization or checked direct origin
+    template_args: [ZIR_TEXT_MAX]u8 #c "char"
+    foreign_target: [ZIR_PATH_MAX]u8 #c "char"  // opaque Go type: go:package.Type
+    is_procedure_type: s32  // named procedure type; body holds parameters
+    is_c_call: s32  // procedure type uses the native C callback ABI
+    // `#reads`: each procedure stored in the type only reads its string
+    // parameters and the string fields of its record parameters.
+    reads_arguments: s32
+    procedure_return_type: [ZIR_NAME_MAX]u8 #c "char"
+    is_public: s32  // visible to importing modules
+    is_file_private: s32
+    is_package_private: s32  // `#scope_package`: visible to modules of one package
+    is_enum: s32  // 'Name :: enum': emit typedef enum, not struct
+    is_union: s32  // fields share storage
+    is_go_anonymous: s32  // Go aliases the record's unnamed struct identity
+    is_enum_flags: s32
+    is_enum_specified: s32
+    enum_backing: [ZIR_NAME_MAX]u8 #c "char"  // checked integer storage type
+    c_prefix: [ZIR_NAME_MAX]u8 #c "char"  // `#c "PREFIX"`: C spells members PREFIX+name
+    is_record_template: s32
+    is_type_instance: s32  // unresolved until imports are linked
+    is_synthetic_application: s32  // private name made from a direct type call
+    is_owned_vec: s32  // specialized standard Vec storage
+    is_owned_callable: s32  // owned state + checked invoke and cleanup slots
+    is_scoped_callable: s32  // borrowed state + checked invoke slot
+    requires_all_fields: s32  // record literals must supply each declared field
+    is_map: s32  // Go map; body records the private key/value types
+    is_extern: s32  // host-owned record or opaque foreign type
+    is_abi_incomplete: s32  // native ABI treats the complete record as opaque
+    is_results: s32  // holds the results of a procedure with several, value_0...
+    native_name_mangled: s32  // in-memory: shared spelling or target keyword
+    span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
+}
+
+ZirTypeField :: struct {
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    type: [ZIR_NAME_MAX]u8 #c "char"
+    go_tag: [512]u8 #c "char"  // checked #go_tag string literal; Go reflection metadata
+    c_type: [ZIR_NAME_MAX]u8 #c "char"  // `#c "TYPE"`: the C header's spelling
+    note: [512]u8 #c "char"
+    is_using: s32
+}
+
+// Source conditions are retained separately from the selected executable graph.
+// Guard edges refer to earlier nodes; 0 is true and 1 is false. A condition's
+// expression root belongs to ZirAuthoredSource.conditions, not a procedure.
+ZirGuardKind :: enum s32 #c "ZIR_GUARD_" {
+    ALWAYS
+    NEVER
+    CONDITION
+    NOT
+    ALL
+    ANY
+}
+
+ZirGuard :: struct {
+    kind: ZirGuardKind
+    left: s32
+    right: s32
+    expr_root: s32
+    evaluation_guard: s32  // environment in which a condition is checked
+    span: ZirSourceSpan
+}
+
+ZirAuthoredArm :: struct {
+    // Arm and chain identities are one-based indices in the module's arm table.
+    chain: s32
+    parent_arm: s32
+    parent_guard: s32
+    previous_tests: s32
+    condition: s32  // false for the final else arm
+    guard: s32
+    function_index: s32  // native function index, -1 without a native function
+    authored_function: s32  // one-based source function; 0 at file scope
+    source_anchor: s32
+    source_end: s32
+    // File-scope arms use -1 for both statement positions. Closed body arms
+    // have an exclusive end >= anchor, pending stable checked-root binding.
+    statement_anchor: s32
+    statement_end: s32
+    closed: s32
+    lexical_depth: s32  // compile-time braces do not create a lexical scope
+    selected: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredImport :: struct {
+    declaration_id: s32  // one-based table position, distinct even for equal aliases
+    arm: s32
+    guard: s32
+    native_index: s32  // -1 when this declaration is inactive
+    visibility: s32  // guarded visibility history; scalar flags are not bound yet
+    visibility_first: s32
+    visibility_count: s32
+    declaration: ZirImport
+}
+
+ZirVisibilityKind :: enum s32 #c "ZIR_VISIBILITY_" {
+    EXPORT
+    MODULE
+    FILE
+    PACKAGE
+}
+
+// A scope directive updates visibility only under its guard. Import records
+// bind to a history head, so an inactive sibling's directive cannot leak into
+// their visibility. Entry 0 is the source file's default exported scope.
+ZirAuthoredVisibility :: struct {
+    previous: s32
+    guard: s32
+    scope: ZirVisibilityKind
+    span: ZirSourceSpan
+}
+
+// A declaration's visibility is a disjoint symbolic partition of its guard.
+// These guards describe the authored scope directives; no build profile is
+// evaluated to construct the partition.
+ZirAuthoredVisibilityCase :: struct {
+    guard: s32
+    scope: ZirVisibilityKind
+}
+
+ZirAuthoredUsingMode :: enum s32 { ALL; ONLY; EXCEPT; MAP }
+
+ZirAuthoredUsing :: struct {
+    path: *u8 #c "const char *"  // validated binding or enum name, optionally qualified
+    mode: ZirAuthoredUsingMode
+    first: s32
+    count: s32
+}
+
+ZirAuthoredUsingEntry :: struct {
+    name: *u8 #c "const char *"
+    member: *u8 #c "const char *"
+}
+
+// Lexical statements from every arm precede checking and cleanup lowering.
+// Native anchors are diagnostic links; inactive statements have no native
+// counterpart. The checker must bind the source body's own expression pool.
+ZirAuthoredStatement :: struct {
+    activation: ZirAuthoredUsing
+    arm: s32
+    guard: s32
+    lexical_depth: s32
+    native_anchor: s32
+    loop_kind: s32  // 0 non-loop, 1 range, 2 collection
+    loop_value: *u8 #c "const char *"
+    loop_index: *u8 #c "const char *"
+    loop_first: s32
+    loop_last: s32
+    loop_collection: s32
+    loop_reverse: s32
+    loop_pointer: s32
+    complete_match: s32
+    case_values: s32  // sibling-linked expression roots, -1 for no selectors
+    case_default: s32
+    type_root: s32  // declared type in the source type pool, -1 when inferred
+    local_function: s32  // one-based lexical procedure declaration, 0 otherwise
+    expects_value: s32
+    expects_lhs: s32
+    control_target_valid: s32  // BREAK/CONTINUE: 1 valid (including unnamed), 0 invalid; 0 otherwise
+    body_form: s32  // 0 no body, 1 braced, 2 one following statement
+    body_begin: s32  // first body statement, -1 with no body
+    body_end: s32  // exclusive content end: index of the explicit closing node, -1 with no body
+}
+
+// Unbound source type syntax. Expression roots use the indicated source
+// function's pool; function 0 means declaration_expressions. Names are kept
+// identifiers, never a serialized type spelling to parse again.
+ZirAuthoredTypeKind :: enum s32 {
+    UNKNOWN
+    INFERRED
+    NAME
+    THIS
+    TEMPLATE
+    POINTER
+    SLICE
+    RESIZABLE
+    ARRAY
+    APPLY
+    TYPE_OF
+    PROCEDURE
+    VARARGS
+    RESULTS
+    VALUE_ARGUMENT
+}
+
+ZirAuthoredType :: struct {
+    kind: ZirAuthoredTypeKind
+    name: *u8 #c "const char *"
+    child: s32
+    next: s32
+    expression: s32
+    expression_function: s32
+    parameters: s32
+    result: s32
+    attributes: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredParameter :: struct {
+    name: *u8 #c "const char *"
+    type_root: s32
+    default_root: s32
+    expression_function: s32
+    next: s32
+    is_using: s32
+    is_template: s32  // a $NAME compile-time value parameter
+    span: ZirSourceSpan
+}
+
+ZirAuthoredDeclarationKind :: enum s32 {
+    UNKNOWN
+    GLOBAL
+    BINDING  // :: can bind a value or a type; resolved without reparsing
+    RECORD
+    UNION
+    ENUM
+    ENUM_FLAGS
+    FIELD
+    ENUM_VALUE
+    PROCEDURE_TYPE
+    OPAQUE
+    LIBRARY
+    USING
+    ASSERT
+    MODULE_PARAMETER
+}
+
+ZirAuthoredDeclaration :: struct {
+    activation: ZirAuthoredUsing
+    kind: ZirAuthoredDeclarationKind
+    name: *u8 #c "const char *"
+    arm: s32
+    guard: s32
+    visibility: s32
+    parent: s32  // one-based owning record/enum, 0 at file scope
+    first_member: s32
+    last_member: s32
+    next_member: s32
+    type_root: s32
+    value_root: s32
+    parameters: s32
+    closed: s32
+    is_using: s32
+    attributes: s32
+    foreign_library: *u8 #c "const char *"
+    foreign_symbol: *u8 #c "const char *"
+    span: ZirSourceSpan
+}
+
+ZirAuthoredProblem :: struct {
+    span: ZirSourceSpan
+    detail: *u8 #c "const char *"
+}
+
+ZirAuthoredAttribute :: struct {
+    name: *u8 #c "const char *"
+    value: s32  // expression pool selected by expression_function
+    expression_function: s32
+    next: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredFunction :: struct {
+    arm: s32
+    guard: s32
+    native_index: s32
+    visibility: s32
+    closed: s32
+    declaration: *u8 #c "const char *"  // diagnostic header, never replayed on export
+    parameters: s32
+    result_type: s32
+    signature_closed: s32
+    parent_function: s32  // lexical identity, independent of native hoisting
+    parent_statement: s32
+    attributes: s32
+    foreign_library: *u8 #c "const char *"
+    foreign_symbol: *u8 #c "const char *"
+    syntax: *ZirFunction  // heap stable while recursive capture grows function table
+    statements: *ZirAuthoredStatement  // one entry per syntax statement
+    statement_cap: s32
+}
+
+// Temporary initial-reader buffer. Freed when its lexical procedure closes;
+// source replay text is never retained in the checked source graph.
+ZirAuthoredCapture :: struct {
+    text: *u8
+    count: usize
+    capacity: usize
+    function: s32
+    depth: s32
+    span: ZirSourceSpan
+}
+
+// Parser-owned until guard bindings and inactive declarations have been checked.
+// This provisional graph is not part of the checked ZIR serialized format.
+ZirAuthoredSource :: struct {
+    guards: *ZirGuard
+    guard_count: s32
+    guard_cap: s32
+    conditions: ZirFunction
+    arms: *ZirAuthoredArm
+    arm_count: s32
+    arm_cap: s32
+    imports: *ZirAuthoredImport
+    import_count: s32
+    import_cap: s32
+    visibility: *ZirAuthoredVisibility
+    visibility_count: s32
+    visibility_cap: s32
+    visibility_head: s32
+    visibility_cases: *ZirAuthoredVisibilityCase
+    visibility_case_count: s32
+    visibility_case_cap: s32
+    functions: *ZirAuthoredFunction
+    function_count: s32
+    function_cap: s32
+    types: *ZirAuthoredType
+    type_count: s32
+    type_cap: s32
+    parameters: *ZirAuthoredParameter
+    parameter_count: s32
+    parameter_cap: s32
+    declarations: *ZirAuthoredDeclaration
+    declaration_count: s32
+    declaration_cap: s32
+    declaration_expressions: ZirFunction
+    using_entries: *ZirAuthoredUsingEntry
+    using_entry_count: s32
+    using_entry_cap: s32
+    problems: *ZirAuthoredProblem
+    problem_count: s32
+    problem_cap: s32
+    attributes: *ZirAuthoredAttribute
+    attribute_count: s32
+    attribute_cap: s32
+}
+
+// Selected #load expansions in parse order. Parent is its enclosing load's
+// one-based ordinal, or zero for the module file. The child span interns the
+// canonical source identity even for an empty companion.
+ZirSourceLoad :: struct {
+    site: ZirSourceSpan
+    child: ZirSourceSpan
+    requested: *u8 #c "const char *"
+    parent: s32
+    conditional_or_inserted: s32
+}
+
+ZirModule :: struct {
+    context: *u8 #c "struct CompilerContext *"  // lookup/cache owner; distinct from source origin
+    name: [ZIR_NAME_MAX]u8 #c "char"
+    source_path: [ZIR_PATH_MAX]u8 #c "char"
+    document: *u8 #c "const struct ZirDocument *"  // raw source identity; never serialized
+    authored_source: *ZirAuthoredSource  // owned, independent of native selection
+    source_loads: *ZirSourceLoad
+    source_load_count: s32
+    source_load_cap: s32
+    source_root: [ZIR_PATH_MAX]u8 #c "char"  // source-only path for call-site defaults
+    lookup_path: [ZIR_PATH_MAX]u8 #c "char"  // checker context; never serialized
+    // NAME when this module is the standard library's std/NAME, under any
+    // identity (NAME, std_NAME or a scoped package's); retained in saved IR.
+    standard_name: [ZIR_NAME_MAX]u8 #c "char"
+    // Package owner identity from the loaded package map ("root", "std",
+    // a dependency name, or empty outside a package); derived at load.
+    package: [ZIR_NAME_MAX]u8 #c "char"
+    span: ZirSourceSpan
+    globals: *ZirGlobal
+    global_count: s32
+    global_cap: s32
+    defines: *ZirDefine
+    define_count: s32
+    define_cap: s32
+    asserts: *ZirAssert
+    assert_count: s32
+    assert_cap: s32
+    usings: *ZirUsing  // source scope; references lower before saving IR
+    using_count: s32
+    using_cap: s32
+    laws: *ZirLaw
+    law_count: s32
+    law_cap: s32
+    law_waivers: *ZirLawWaiver
+    law_waiver_count: s32
+    law_waiver_cap: s32
+    proofs: *ZirProof
+    proof_count: s32
+    proof_cap: s32
+    types: *ZirType
+    type_count: s32
+    type_cap: s32
+    imports: *ZirImport
+    import_count: s32
+    import_cap: s32
+    functions: *ZirFunction
+    function_count: s32
+    function_cap: s32
+    parameters: *ZirModuleParameter  // `#module_parameters`, in declaration order
+    parameter_count: s32
+    parameter_cap: s32
+    // Bounds checks on every access in the module: `#checks` at its top
+    // level, or the build's --checks.
+    checks: s32
+    // Bundle composition provenance; derived from payload/library
+    // boundaries, never serialized. Library executable bodies follow the
+    // owned prefix.
+    bundle_library: *ZirModule #c "const struct ZirModule *"
+    bundle_own_functions: s32
+    bundle_own_laws: s32
+    bundle_own_waivers: s32
+    bundle_shared_functions: s32
+}
+
+// This marker cannot begin the hexadecimal checked-body seed.
+ZIR_CHECKED_CACHE_INTERFACE_ONLY :: 33;  // ASCII !
+
+ZirProgram :: struct {
+    context: *u8 #c "struct CompilerContext *"
+    context_retained: s32
+    owns_context: s32
+    retained_contexts: **u8 #c "struct CompilerContext **"
+    retained_context_count: s32
+    modules: *ZirModule
+    module_count: s32
+    module_cap: s32
+    checks: s32  // the build's --checks; a build option, never serialized
+    checked_cache_seed: [65]u8  // source and load key or fresh-interface marker; never serialized
+}
+
+// An owned load result retains its context and the canonical path and root
+// for each program, in input order followed by its resolved imports.
+ProgramSet :: struct {
+    context: *u8 #c "struct CompilerContext *"
+    owns_context: s32
+    // Root-only ownership. The side graph's sources.authored stays null;
+    // free the graph before releasing this set's borrowed native modules.
+    authored: *ZirAuthoredLoadGraph
+    programs: **ZirProgram
+    paths: **u8 #c "char **"
+    roots: **u8 #c "char **"
+    count: s32
+}
+
+// Loader storage for the symbolic source graph. Native modules are borrowed
+// by ordinal; only programs in `sources` are owned by this graph. A module
+// instance is an import-parameter environment, never a selected #if profile.
+ZirAuthoredModuleKind :: enum s32 #c "ZIR_AUTHORED_MODULE_" {
+    NATIVE
+    SOURCE
+}
+
+ZirAuthoredModuleInstance :: struct {
+    kind: ZirAuthoredModuleKind
+    program_index: s32
+    module_index: s32
+    has_site: s32
+    site: ZirImport  // full normalized parameters; target rewrite is private
+}
+
+// Declaration identities remain local to the owner's source table. Equal
+// aliases in different arms are separate edges even when targets coincide.
+// The guard belongs to the owner's module, not the target's guard table.
+ZirAuthoredImportBinding :: struct {
+    owner_instance: s32
+    declaration_id: s32
+    guard: s32
+    target_instance: s32
+}
+
+ZirAuthoredLoadGraph :: struct {
+    sources: ProgramSet
+    instances: *ZirAuthoredModuleInstance
+    instance_count: s32
+    instance_cap: s32
+    imports: *ZirAuthoredImportBinding
+    import_count: s32
+    import_cap: s32
+}
+
+// C text the records keep, read and written from Ziran. A kept string is
+// NUL-terminated and lives as long as the program; a fixed buffer ends at
+// its first NUL byte.
+#scope_file
+TextDescriptor :: struct { data: *u8; length: usize }
+ByteDescriptor :: struct { data: *u8; length: s64 }
+#scope_export
+CText :: (value: *u8) -> string {
+    result := ""
+    if value == null { return result }
+    length: usize = 0
+    while value[length] != 0 { length += 1 }
+    descriptor := cast(*TextDescriptor)(*result)
+    descriptor.data = value
+    descriptor.length = length
+    return result
+}
+// The C buffer DATA[0:COUNT] as a byte slice.
+CBuffer :: (data: *u8, count: usize) -> []u8 {
+    result: []u8
+    descriptor := cast(*ByteDescriptor)(*result)
+    descriptor.data = data
+    descriptor.length = cast(s64)count
+    return result
+}
+BufferText :: (buffer: []u8) -> string {
+    length: s64 = 0
+    while length < buffer.count && buffer[length] != 0 { length += 1 }
+    return TextView(buffer[0:length])
+}
+// Copy TEXT into OUTPUT with a closing NUL, cut to fit as C's copy_text
+// does; false when it was cut or holds a NUL byte.
+CopyText :: (output: []u8, text: string) -> bool {
+    if output.count == 0 { return false }
+    length := text.count
+    if length >= output.count { length = output.count - 1 }
+    clean := length == text.count
+    for i: 0..length - 1 {
+        output[i] = text[i]
+        if text[i] == 0 { clean = false }
+    }
+    output[length] = 0
+    return clean
+}
+
+// Public native functions and explicit raw exports can implement host imports.
+HostProviderVisible :: (function: *ZirFunction) -> bool {
+    return function.is_extern == 0 && function.is_template == 0 &&
+        (function.exported != 0 || (function.is_public != 0 && function.is_file_private == 0))
+}
+
+// Two modules share a package when both carry the same package-map owner
+// identity; modules loaded outside a package map share the implicit empty one.
+SamePackage :: (viewer: *ZirModule, owner: *ZirModule) -> bool {
+    if viewer == null || owner == null { return false }
+    return CText(cast(*u8)*viewer.package[0]) == CText(cast(*u8)*owner.package[0])
+}
+
+// Cross-module visibility of one declaration. Public names are always
+// visible; `#scope_package` names only inside their declaring package;
+// `#scope_file` names never cross modules (call sites compare file spans
+// for same-module file privacy).
+PackageVisible :: (viewer: *ZirModule, owner: *ZirModule, is_public: s32,
+                   is_package_private: s32, is_file_private: s32) -> bool {
+    if is_file_private != 0 { return false }
+    if is_public != 0 { return true }
+    return is_package_private != 0 && SamePackage(viewer, owner)
+}
+
+// Only generated callback invokes may give erased state a typed, invocation-local
+// lifetime. Persist and validate this provenance with the binding it describes.
+CaptureEnvironmentBinding :: (function: *ZirFunction) -> bool {
+    if function.capture_environment[0] == 0 { return false }
+    if function.is_native_arrow != 1 || function.is_file_private != 1 ||
+       function.is_extern != 0 || function.is_template != 0 ||
+       function.stmt_count == 0 || function.args_text == null { return false }
+    // Signature canonicalization changes whitespace when a checked graph is
+    // linked or loaded. Validate the hidden parameter's tokens in either form.
+    prefix := "__tsx_state:*u8"
+    args := CText(function.args_text)
+    matched: s64 = 0
+    for byte: args {
+        if byte == #char "," { break }
+        if byte == #char " " || (byte >= 9 && byte <= 13) { continue }
+        if matched >= prefix.count || byte != prefix[matched] { return false }
+        matched += 1
+    }
+    if matched != prefix.count { return false }
+    declaration := function.stmts[0]
+    if declaration.kind != .DECL || CText(declaration.names.name) != "__tsx_environment" ||
+       declaration.type[0] != #char "*" || CText(cast(*u8)*declaration.type[1]) != CText(*function.capture_environment[0]) ||
+       declaration.expr_root < 0 || declaration.expr_root >= function.expr_count { return false }
+    value := function.exprs[declaration.expr_root]
+    if value.kind != .CAST || CText(value.name) != CText(declaration.type) ||
+       value.right < 0 || value.right >= function.expr_count { return false }
+    state := function.exprs[value.right]
+    return state.kind == .IDENT && CText(state.name) == "__tsx_state"
+}

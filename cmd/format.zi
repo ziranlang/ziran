@@ -4,7 +4,7 @@ using Vectors :: #import "std/vec"
 #import "std/byte_text_linux"
 #import "std/c_string"
 #import "std/file_linux"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

@@ -1,5 +1,5 @@
 using Vectors :: #import "std/vec"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 // Native process transport for the package command. The argument vector goes
 // straight to execvp; package decisions and filesystem policy stay in callers.
 #scope_file

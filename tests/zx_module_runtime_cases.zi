@@ -1143,9 +1143,9 @@ main :: (argc: s32, argv: **u8) -> s32 {
 }
 
 #if !#defined(ZX_MODULE_HOSTED_TEST) {
-using Bundle :: #import "compiler_bundle"
-using Link :: #import "compiler_exec_link"
-using Lir :: #import "compiler_lowered_ir"
+using Bundle :: #import, file "../cmd/compiler/link/zx_bundle.zi";
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
 
 Provider :: (test: *NativeTest, compiler: string, fixtures: string, path: string, source: string) -> bool {
     command := string.[compiler, "--module-path", fixtures, "--library", "demo/counter", "--export", "counter:Add", "--export", "counter:Echo",

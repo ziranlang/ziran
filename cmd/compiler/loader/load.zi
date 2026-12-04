@@ -1,0 +1,3567 @@
+// Load and resolve explicit source or checked IR inputs and their module graph.
+IR :: #import, file "../ir/ir.zi";
+using Parser :: #import, file "../frontend/parse_types.zi";
+Packages :: #import, file "package_resolve.zi";
+Check :: #import, file "../check/check_types.zi";
+Serial :: #import, file "../ir/ir_serial.zi";
+Converted :: #import, file "converted_sources.zi";
+using Vectors :: #import "std/vec"
+
+Messages :: #import, file "context_types.zi";
+#import, file "../host/foreign.zi";
+#import, file "../ts/typescript_request.zi";
+
+#scope_file
+compiler :: #system_library "ziran";
+CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_count: s32) #foreign compiler "CompilerEmitPhase";
+libc :: #system_library "libc";
+
+AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+ExitProcess :: (status: s32) #foreign libc "exit";
+CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
+CompilerContextClose :: (context_local: *u8) -> s32 #foreign compiler "CompilerContextClose";
+CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
+CompilerContextDispose :: (context_local: *u8) #foreign compiler "CompilerContextDispose";
+CompilerContextOpen :: () -> *u8 #foreign compiler "CompilerContextOpen";
+CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
+Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
+DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
+DuplicatePrefix :: (text: *u8, limit: usize) -> *u8 #foreign compiler "DuplicatePrefix";
+ExecutablePath :: (output: *u8, capacity: usize) -> s32 #foreign compiler "ExecutablePath";
+ModuleParametersBind :: (module: *IR.ZirModule, parameters: *u8, site: IR.ZirSourceSpan, values: **u8, report: s32) -> s32 #foreign compiler "ModuleParametersBind";
+PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
+ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
+ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
+ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
+ProgramNew :: () -> *IR.ZirProgram #foreign compiler "ProgramNew";
+ProgramAddModule :: (program: *IR.ZirProgram, name: *u8, path: *u8, span: IR.ZirSourceSpan) -> *IR.ZirModule #foreign compiler "ProgramAddModule";
+ProgramFree :: (program: *IR.ZirProgram) #foreign compiler "ProgramFree";
+S15HostOS :: () -> s32 #foreign compiler "S15HostOS";
+SourceOverlayAllowed :: (path: *u8) -> s32 #foreign compiler "SourceOverlayAllowed";
+Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
+SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
+TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
+copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
+getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
+memchr :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memchr";
+memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
+memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
+parse_module_with_imports :: (path: *u8, root: *u8, resolver: ZirCompileImportResolver, context_local: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "parse_module_with_imports";
+strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
+SetTypeScriptProjectionRequest :: (path: *u8) -> *u8 #foreign compiler;
+TypeScriptProjectionRequest :: () -> *u8 #foreign compiler;
+CacheExitHandler :: #type () #c_call;
+Sha256Add :: (hash: *void, bytes: *u8, count: usize) #foreign compiler "Sha256Add";
+Sha256Begin :: (hash: *void) #foreign compiler "Sha256Begin";
+Sha256End :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
+SourceOverlayRead :: (path: *u8, count: *usize) -> *u8 #foreign compiler "SourceOverlayRead";
+CompilerTargetFacts :: () -> IR.ZirTargetFacts #foreign compiler "CompilerTargetFacts";
+atexit :: (handler: CacheExitHandler) -> s32 #foreign libc "atexit";
+ferror :: (stream: *void) -> s32 #foreign libc "ferror";
+rewind :: (stream: *void) #foreign libc "rewind";
+fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
+fread :: (output: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fread";
+fwrite :: (input: *void, size: usize, count: usize, stream: *void) -> usize #foreign libc "fwrite";
+memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
+DocumentDigest :: (bytes: *void, count: usize, hex: *u8) #foreign compiler "DocumentDigest";
+DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
+DocumentFind :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentFind";
+DocumentMarkRewritten :: (path: *u8) #foreign compiler "DocumentMarkRewritten";
+ModuleAddUsing :: (module: *IR.ZirModule, path: *u8, span: IR.ZirSourceSpan) -> *IR.ZirUsing #foreign compiler "ModuleAddUsing";
+SpanEnd :: (path: *u8, line: s32, column: s32, end_line: s32, end_column: s32) -> IR.ZirSourceSpan #foreign compiler "SpanEnd";
+
+
+ParserArray32__u8 :: struct {
+    items: [32]*u8
+}
+
+LoadContext :: struct {
+    set: *IR.ProgramSet
+    root: *u8
+    module_paths: **u8
+    module_path_names: **u8
+    module_path_count: s32
+    defines: **u8
+    define_count: s32
+    active: ParserArray32__u8
+    active_count: s32
+    packages: *Packages.ZirPackageMap
+    converted: Converted.SourceMap
+    // Resolve-only subcontexts borrow this map without copying owned vectors.
+    converted_view: *Converted.SourceMap
+    declaration_graph: bool
+    site: *IR.ZirImport
+    typescript_request: *u8
+    typescript_inputs: *u8
+    typescript_inputs_length: usize
+    // Symbolic source loading resolves paths through the ordinary resolver,
+    // then loads each exact module-parameter environment in a separate graph.
+    resolve_only: bool
+    resolved_path: *u8
+    resolved_root: *u8
+    resolved_identity: *u8
+    authored: *IR.ZirAuthoredLoadGraph
+    authored_native: *IR.ProgramSet
+    authored_last: s32
+}
+
+load_converted :: (context: *LoadContext) -> *Converted.SourceMap {
+    if context.converted_view != null { return context.converted_view }
+    return *context.converted
+}
+
+ParserArray2048_u8 :: struct {
+    items: [2048]u8
+}
+
+ParserArray3072_u8 :: struct {
+    items: [3072]u8
+}
+
+LoadImportBuffers :: struct {
+    directory: ParserArray2048_u8
+    owner_file: ParserArray3072_u8
+    mapped_path: ParserArray3072_u8
+    parent: ParserArray3072_u8
+    module_root: ParserArray3072_u8
+    candidate: ParserArray3072_u8
+}
+
+ParserArray1024_u8 :: struct {
+    items: [1024]u8
+}
+
+ParserArray128_u8 :: struct {
+    items: [128]u8
+}
+
+ParserArray5__IR_ZirModule :: struct {
+    items: [5]*IR.ZirModule
+}
+
+ParserArray4096_u8 :: struct {
+    items: [4096]u8
+}
+
+ParserArray14_u8 :: struct {
+    items: [14]u8
+}
+
+ToolchainStandardDirectory_resolved: s32;
+ToolchainStandardDirectory_directory: ParserArray1024_u8;
+ToolchainIncludeDirectory_resolved: s32;
+ToolchainIncludeDirectory_directory: ParserArray1024_u8;
+canonical_standard_directory_resolved: s32;
+canonical_standard_directory_directory: *u8;
+PersistenceSet0 :: (p: *u8, value: u8) -> u8 { p[0] = value; return value }
+
+PersistencePost1 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return old }
+
+PersistenceSet2 :: (p: *IR.ProgramSet, value: IR.ProgramSet) -> IR.ProgramSet { p[0] = value; return value }
+
+PersistencePost3 :: (p: **u8) -> *u8 { old := p[0]; p[0] = cast(*u8)(cast(usize)p[0] + size_of(u8)); return old }
+
+PersistencePost4 :: (p: *usize) -> usize { old := p[0]; p[0] = p[0] + 1; return old }
+
+PersistencePost5 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] - 1; return old }
+
+PersistenceSet6 :: (p: **u8, value: *u8) -> *u8 { p[0] = value; return value }
+
+
+#scope_file
+load_import_frame: u8;
+load_import_scratch :: (context_local: *LoadContext, owner_source: *u8, owner_root: *u8, import_local: *IR.ZirImport) -> s32 {
+    buffers := cast(*LoadImportBuffers)ParserScratchTake(*load_import_frame, size_of(LoadImportBuffers))
+    defer ParserScratchRelease(*load_import_frame, cast(*void)buffers)
+    return load_import_with_buffers(context_local, owner_source, owner_root, import_local, buffers)
+}
+
+
+#scope_file
+toolchain_directory_usable :: (path: *u8, probe_file: *u8) -> s32 {
+    probe: ParserArray1024_u8
+    return cast(s32)((snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s/%s"), path, probe_file) < cast(s32)(cast(usize)size_of(ParserArray1024_u8))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
+}
+
+
+#scope_file
+toolchain_directory :: (name: *u8, probe_file: *u8, variable: *u8, built: *u8, directory: *u8, size: usize) {
+    (directory)[0] = cast(u8)(0)
+    configured: *u8 = getenv(variable)
+    if ((configured != cast(*u8)((null))) && ((configured)[0] != 0)) {
+        if (toolchain_directory_usable(configured, probe_file) != 0) {
+            copy_text(directory, size, configured)
+        }
+        return
+    }
+    executable: ParserArray1024_u8
+    length: s32 = ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(ParserArray1024_u8))
+    if (length > 0) {
+        (executable).items[length] = cast(u8)(0)
+        {
+            up: s32 = 0
+            while check_loop_1 := (up < 3) {
+                slash: *u8 = strrchr(cast(*u8)(*((executable).items)), 47)
+                if (slash == cast(*u8)((null))) {
+                    break check_loop_1
+                }
+                PersistenceSet0(slash, cast(u8)(0))
+                if (up == 0) {
+                    PersistencePost1(*(up))
+                    continue check_loop_1
+                }
+                candidate: ParserArray1024_u8
+                if ((snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s/%s"), cast(*u8)(*((executable).items)), name) < cast(s32)(cast(usize)size_of(ParserArray1024_u8))) && (toolchain_directory_usable(cast(*u8)(*((candidate).items)), probe_file) != 0)) {
+                    copy_text(directory, size, cast(*u8)(*((candidate).items)))
+                    return
+                }
+                PersistencePost1(*(up))
+            }
+        }
+    }
+    if (((built)[0] != 0) && (toolchain_directory_usable(built, probe_file) != 0)) {
+        copy_text(directory, size, built)
+    }
+}
+
+
+#scope_export
+ToolchainStandardDirectory :: () -> *u8 {
+    if !(ToolchainStandardDirectory_resolved != 0) {
+        toolchain_directory(ParserCString("std"), ParserCString("text.zi"), ParserCString("ZIRAN_STD"), CompilerBuiltinDirectory(0), cast(*u8)(*((ToolchainStandardDirectory_directory).items)), cast(usize)size_of(ParserArray1024_u8))
+    }
+    ToolchainStandardDirectory_resolved = 1
+    return (ifx ((ToolchainStandardDirectory_directory).items[0] != 0) then cast(*u8)(*((ToolchainStandardDirectory_directory).items)) else null)
+}
+
+
+#scope_export
+ToolchainIncludeDirectory :: () -> *u8 {
+    if !(ToolchainIncludeDirectory_resolved != 0) {
+        toolchain_directory(ParserCString("include"), ParserCString("zir_string.h"), ParserCString("ZIRAN_INCLUDE"), CompilerBuiltinDirectory(1), cast(*u8)(*((ToolchainIncludeDirectory_directory).items)), cast(usize)size_of(ParserArray1024_u8))
+    }
+    ToolchainIncludeDirectory_resolved = 1
+    return (ifx ((ToolchainIncludeDirectory_directory).items[0] != 0) then cast(*u8)(*((ToolchainIncludeDirectory_directory).items)) else null)
+}
+
+
+#scope_export
+#program_export "ProgramsFree"
+ProgramsFree :: (set: *IR.ProgramSet) {
+    if set.authored != null {
+        ProgramsFreeAuthored(set.authored)
+        CompilerFree(cast(*void)set.authored)
+        set.authored = null
+    }
+    {
+        i: s32 = 0
+        while check_loop_2 := (i < (set).count) {
+            ProgramFree(((set).programs)[i])
+            CompilerFree(cast(*void)((cast(**u8)set.paths)[i]))
+            CompilerFree(cast(*void)((cast(**u8)set.roots)[i]))
+            PersistencePost1(*(i))
+        }
+    }
+    CompilerFree(cast(*void)((set).programs))
+    CompilerFree(cast(*void)((set).paths))
+    CompilerFree(cast(*void)((set).roots))
+    if ((set).owns_context != 0) {
+        CompilerContextDispose(set.context)
+    }
+    PersistenceSet2(set, IR.ProgramSet.{})
+}
+
+
+#scope_file
+module_named :: (set: *IR.ProgramSet, target: *u8) -> s32 {
+    {
+        i: s32 = 0
+        while check_loop_3 := (i < (set).count) {
+            {
+                m: s32 = 0
+                while check_loop_4 := (m < (((set).programs)[i]).module_count) {
+                    if (strcmp(cast(*u8)(*((((((set).programs)[i]).modules)[m]).name)), target) == 0) {
+                        return 1
+                    }
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+module_loaded :: (set: *IR.ProgramSet, target: *u8) -> s32 {
+    {
+        i: s32 = 0
+        while check_loop_5 := (i < (set).count) {
+            {
+                m: s32 = 0
+                while check_loop_6 := (m < (((set).programs)[i]).module_count) {
+                    module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[i]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                    stem: ParserArray1024_u8
+                    length: usize
+                    if (strcmp(cast(*u8)(*((module).name)), target) == 0) {
+                        return 1
+                    }
+                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8))) {
+                        PersistencePost1(*(m))
+                        continue check_loop_6
+                    }
+                    length = strlen(cast(*u8)(*((stem).items)))
+                    if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
+                        (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
+                    }
+                    if (strcmp(cast(*u8)(*((stem).items)), target) == 0) {
+                        return 1
+                    }
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+module_path_package :: (context_local: *LoadContext, source: *u8) -> *u8 {
+    package: *u8 = null
+    longest: usize = cast(usize)(0)
+    {
+        i: s32 = 0
+        while check_loop_7 := (i < (context_local).module_path_count) {
+            directory: *u8 = ((context_local).module_paths)[i]
+            length: usize = strlen(directory)
+            if ((((((context_local).module_path_names)[i] == cast(*u8)((null))) || (length <= longest)) || (strncmp(source, directory, length) != 0)) || (cast(s32)(cast(s8)((source)[length])) != 47)) {
+                PersistencePost1(*(i))
+                continue check_loop_7
+            }
+            package = ((context_local).module_path_names)[i]
+            longest = length
+            PersistencePost1(*(i))
+        }
+    }
+    return package
+}
+
+
+#scope_file
+package_scoped :: (context_local: *LoadContext, package: *u8) -> s32 {
+    if (((context_local).packages != cast(*Packages.ZirPackageMap)((null))) || (package == cast(*u8)((null)))) {
+        return 0
+    }
+    {
+        i: s32 = 0
+        while check_loop_8 := (i < (context_local).module_path_count) {
+            if ((((context_local).module_path_names)[i] != cast(*u8)((null))) && (strcmp(((context_local).module_path_names)[i], package) == 0)) {
+                return 1
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+package_identity :: (package: *u8, module: *u8, output: *u8, size: usize) -> s32 {
+    written := snprintf(output, size, ParserCString("%s__%s"), package, module)
+    if written <= 0 || cast(usize)written >= size { return 0 }
+    for index: cast(s32)0..written - 1 {
+        if output[index] == #char "-" { output[index] = #char "_" }
+    }
+    return cast(s32)((written > 0) && (cast(usize)(written) < size))
+}
+
+
+// Sources outside the manifest module roots belong to the root package, but
+// their filename is not an exported module identity. Keep that namespace
+// separate and stable across --root choices and project relocations.
+#scope_file
+private_source_identity :: (map: *Packages.ZirPackageMap, path: *u8, module: *IR.ZirModule) -> s32 {
+    relative: *u8 = null
+    for index: 0..map.root_count - 1 {
+        root := *map.roots[index]
+        if IR.CText(root.id) != "root" { continue }
+        length := strlen(root.path)
+        if strncmp(path, root.path, length) == 0 && path[length] == #char "/" {
+            relative = cast(*u8)(cast(usize)path + length + 1)
+            break
+        }
+    }
+    if relative == null { return 0 }
+    hash: CacheHash
+    digest: CacheDigest
+    hex: CacheHex
+    Sha256Begin(cast(*void)*hash)
+    Sha256Add(cast(*void)*hash, relative, strlen(relative))
+    Sha256End(cast(*void)*hash, *digest.bytes[0])
+    cache_hex_encode(*digest, *hex)
+    return cast(s32)(snprintf(*module.name[0], IR.ZIR_NAME_MAX,
+        ParserCString("root__source_%s"), *hex.items[0]) < IR.ZIR_NAME_MAX)
+}
+
+
+#scope_file
+import_loaded :: (context_local: *LoadContext, import_local: *IR.ZirImport, path: *u8) {
+    canonical: *u8 = CanonicalPath(path)
+    set: *IR.ProgramSet = (context_local).set
+    if (canonical != cast(*u8)((null))) {
+        mapped := Converted.Find(load_converted(context_local), canonical)
+        authored := ifx mapped != null then mapped.authored else canonical
+        {
+            i: s32 = 0
+            while check_loop_10 := (i < (set).count) {
+                if ((strcmp((cast(**u8)set.paths)[i], authored) == 0) && ((((set).programs)[i]).module_count == 1)) {
+                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
+                }
+                PersistencePost1(*(i))
+            }
+        }
+    }
+    CompilerFree(cast(*void)(canonical))
+}
+
+
+#scope_file
+TypeScriptSourceEnd :: (source: string) -> s64 {
+    count := source.count
+    if count > 4 && (source[count - 4:] == ".tsx" || source[count - 4:] == ".mts" || source[count - 4:] == ".cts") { return count - 4 }
+    if count > 3 && source[count - 3:] == ".ts" { return count - 3 }
+    return -1
+}
+typescript_request_record :: (context_local: *LoadContext, path: *u8) -> s32 {
+    if strchr(path, 10) != null || strchr(path, 13) != null {
+        Diagnostic(Span(path, 1, 1), ParserCString("ts2zi.input.path"), ParserCString("a TypeScript input path cannot contain a line break"))
+        return 0
+    }
+    length := strlen(path)
+    previous := context_local.typescript_inputs_length
+    grown := cast(*u8)CompilerMalloc(previous + length + cast(usize)2)
+    if grown == null { DiagnosticOutOfMemory(); return 0 }
+    if previous > cast(usize)0 { unused memcpy(cast(*void)grown, cast(*void)context_local.typescript_inputs, previous) }
+    unused memcpy(cast(*void)(cast(usize)grown + previous), cast(*void)path, length)
+    grown[previous + length] = 10
+    grown[previous + length + cast(usize)1] = 0
+    CompilerFree(cast(*void)context_local.typescript_inputs)
+    context_local.typescript_inputs = grown
+    context_local.typescript_inputs_length = previous + length + cast(usize)1
+    return 1
+}
+
+typescript_request_write :: (context_local: *LoadContext) -> s32 {
+    file: *void = CompilerFopen(context_local.typescript_request, ParserCString("wb"))
+    written: s32 = -1
+    closed: s32 = -1
+    if file != null {
+        written = fputs(context_local.typescript_inputs, file)
+        closed = CompilerFclose(file)
+    }
+    if file == null || written < 0 || closed != 0 {
+        Diagnostic(Span(context_local.typescript_request, 1, 1), ParserCString("ts2zi.request"),
+            ParserCString("cannot write the TypeScript conversion request: %s"), context_local.typescript_request)
+        return 0
+    }
+    return 1
+}
+
+TypeScriptModuleBoundary :: (path: *u8, root: *u8, end: s64) -> *IR.ZirProgram {
+    source := IR.CText(path)
+    begin := end
+    while begin > 0 && source[begin - 1] != #char "/" { begin -= 1 }
+    if end - begin > IR.ZIR_NAME_MAX || end == begin { return null }
+    name := DuplicatePrefix(*source[begin], cast(usize)(end - begin))
+    if name == null { return null }
+    defer CompilerFree(cast(*void)name)
+    program := ProgramNew()
+    if program == null { return null }
+    module := ProgramAddModule(program, name, path, Span(path, 1, 1))
+    if module == null {
+        ProgramFree(program)
+        return null
+    }
+    unused IR.CopyText(module.source_root[:], IR.CText(root))
+    return program
+}
+
+#scope_file
+typescript_storage_push :: (modules: *Vec(*IR.ZirModule), target: *IR.ZirModule) {
+    for index: 0..modules.count - 1 { if (<<modules)[index] == target { return } }
+    if !VecPush(<<modules, target) { DiagnosticOutOfMemory(); ExitProcess(1); unreachable }
+}
+
+typescript_storage_declared :: (module: *IR.ZirModule, name: string, local: bool) -> bool {
+    for index: 0..module.type_count - 1 {
+        candidate := *module.types[index]
+        if IR.CText(*candidate.name[0]) != name { continue }
+        if candidate.is_file_private != 0 &&
+           (!local || (module.lookup_path[0] != 0 &&
+            IR.CText(*module.lookup_path[0]) != IR.CText(SpanPath(candidate.span)))) { continue }
+        return true
+    }
+    return false
+}
+
+#scope_export
+#program_export "RequireTypeScriptStorageType"
+RequireTypeScriptStorageType :: (module: *IR.ZirModule, type_name: *u8) {
+    request := TypeScriptProjectionRequest()
+    if request == null || module == null { return }
+    spelling := IR.CText(type_name)
+    alias_end: s64 = 0
+    name_end := spelling.count
+    for index: 0..spelling.count - 1 {
+        if spelling[index] == #char "." && alias_end == 0 { alias_end = index }
+        if spelling[index] == #char "(" { name_end = index; break }
+    }
+    name := spelling[:name_end]
+    if alias_end > 0 { name = spelling[alias_end + 1:name_end] }
+    if alias_end == 0 && typescript_storage_declared(module, name, true) { return }
+    // Match ordinary type lookup: local imports enter the search, then only
+    // visible `using` re-exports cross further module boundaries. A native
+    // declaration shadows re-exports even when it is inaccessible to the user.
+    modules: Vec(*IR.ZirModule)
+    defer VecFree(modules)
+    if alias_end == 0 { typescript_storage_push(*modules, module) }
+    for index: 0..module.import_count - 1 {
+        item := *module.imports[index]
+        target := item.resolved_module
+        if target == null || (item.is_file_private != 0 && module.lookup_path[0] != 0 &&
+            IR.CText(*module.lookup_path[0]) != IR.CText(SpanPath(item.span))) { continue }
+        if alias_end > 0 {
+            if item.kind != IR.ZirImportKind.MODULE || IR.CText(*item.name[0]) != spelling[:alias_end] { continue }
+        } else if item.kind != IR.ZirImportKind.OPEN && (item.kind != IR.ZirImportKind.MODULE || item.is_using == 0) { continue }
+        typescript_storage_push(*modules, target)
+    }
+    cursor: s64 = ifx alias_end == 0 then 1 else 0
+    while cursor < modules.count {
+        scope := modules[cursor]
+        cursor += 1
+        if typescript_storage_declared(scope, name, false) { continue }
+        source := SpanPath(scope.span)
+        if scope.type_count == 0 && PathIsAbsolute(source) != 0 &&
+           TypeScriptSourceEnd(IR.CText(source)) >= 0 && strchr(source, 10) == null && strchr(source, 13) == null {
+            file := CompilerFopen(request, ParserCString("ab"))
+            if file == null { return }
+            unused fputs(source, file)
+            unused fputs(ParserCString("\n"), file)
+            unused fclose(file)
+            continue
+        }
+        for index: 0..scope.import_count - 1 {
+            item := *scope.imports[index]
+            if item.resolved_module == null || item.is_using == 0 ||
+               !IR.PackageVisible(module, scope, item.is_public, item.is_package_private, item.is_file_private) ||
+               (item.kind != IR.ZirImportKind.OPEN && item.kind != IR.ZirImportKind.MODULE) { continue }
+            typescript_storage_push(*modules, item.resolved_module)
+        }
+    }
+}
+
+#scope_file
+add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identity: *u8) -> s32 {
+    set: *IR.ProgramSet = (context_local).set
+    canonical: *u8 = CanonicalPath(path)
+    lexical: *u8 = null
+    program: *IR.ZirProgram
+    if (canonical == cast(*u8)((null))) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.input"), ParserCString("cannot open module input: %s"), path)
+        return 0
+    }
+    mapped := Converted.Find(load_converted(context_local), canonical)
+    if mapped != null && strcmp(canonical, mapped.authored) != 0 {
+        CompilerFree(cast(*void)canonical)
+        canonical = CompilerStrdup(mapped.authored)
+        if canonical == null { DiagnosticOutOfMemory(); return 0 }
+    }
+    if !(SourceOverlayAllowed(canonical) != 0) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.input"), ParserCString("module import escapes the edit root and explicit search roots: %s"), path)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    if context_local.resolve_only {
+        CompilerFree(cast(*void)context_local.resolved_path)
+        CompilerFree(cast(*void)context_local.resolved_root)
+        CompilerFree(cast(*void)context_local.resolved_identity)
+        context_local.resolved_path = canonical
+        context_local.resolved_root = CompilerStrdup(root)
+        context_local.resolved_identity = ifx identity != null then CompilerStrdup(identity) else null
+        return cast(s32)(context_local.resolved_root != null &&
+            (identity == null || context_local.resolved_identity != null))
+    }
+    if context_local.authored != null {
+        existing := authored_find_instance(context_local, canonical, context_local.site)
+        if existing == -2 { CompilerFree(cast(*void)canonical); return 0 }
+        if existing >= 0 {
+            context_local.authored_last = existing
+            CompilerFree(cast(*void)canonical)
+            return 1
+        }
+    }
+    {
+        i: s32 = 0
+        while check_loop_11 := (context_local.authored == null && i < (set).count) {
+            if (strcmp((cast(**u8)set.paths)[i], canonical) == 0) {
+                CompilerFree(cast(*void)(canonical))
+                return 1
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    {
+        i: s32 = 0
+        while check_loop_12 := (i < (context_local).active_count) {
+            if (strcmp(((context_local).active).items[i], canonical) == 0) {
+                Diagnostic(Span(path, 1, 1), ParserCString("module.compile_cycle"), ParserCString("cyclic compile-time import: %s"), path)
+                CompilerFree(cast(*void)(canonical))
+                return 0
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    if ((context_local).active_count == 32) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.compile_depth"), ParserCString("compile-time import chain is too deep"))
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    slash: *u8 = strrchr(path, 47)
+    if (S15HostOS() == 1) {
+        backslash: *u8 = strrchr(path, 92)
+        if ((backslash != cast(*u8)((null))) && ((slash == cast(*u8)((null))) || (backslash > slash))) {
+            slash = backslash
+        }
+    }
+    parent_length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(path)) / cast(isize)size_of(u8)))))
+    if (S15HostOS() == 1) {
+        if ((parent_length > cast(usize)(0)) && (cast(s32)(cast(s8)((path)[(parent_length - cast(usize)(1))])) == 58)) {
+            PersistencePost4(*(parent_length))
+        }
+    }
+    parent_path: *u8 = (ifx (parent_length == cast(usize)(0)) then CompilerStrdup((ifx (slash == path) then ParserCString("/") else ParserCString("."))) else DuplicatePrefix(path, parent_length))
+    parent: *u8 = (ifx (parent_path == cast(*u8)((null))) then null else CanonicalPath(parent_path))
+    CompilerFree(cast(*void)(parent_path))
+    if (parent != cast(*u8)((null))) {
+        leaf: *u8 = (ifx (slash == cast(*u8)((null))) then path else cast(*u8)(cast(usize)(slash) + cast(usize)(1) * size_of(u8)))
+        length: usize = ((strlen(parent) + strlen(leaf)) + cast(usize)(2))
+        lexical = cast(*u8)(CompilerMalloc(length))
+        if (lexical != cast(*u8)((null))) {
+            snprintf(lexical, length, ParserCString("%s/%s"), parent, leaf)
+        }
+        CompilerFree(cast(*void)(parent))
+    }
+    ((context_local).active).items[PersistencePost1(*((context_local).active_count))] = canonical
+    lexical_length: usize = (ifx (lexical == cast(*u8)((null))) then cast(usize)(0) else strlen(lexical))
+    ts_end := TypeScriptSourceEnd(IR.CText(canonical))
+    if mapped != null {
+        program = frontend_load(context_local, mapped.generated, context_local.converted.root, strlen(mapped.generated), mapped.generated)
+        if program != null && !Converted.RestoreMetadata(*context_local.converted, mapped, program) {
+            Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.signature"), ParserCString("invalid converted pointer storage signature"))
+            ProgramFree(program)
+            program = null
+        }
+    } else if context_local.declaration_graph && ts_end >= 0 {
+        program = TypeScriptModuleBoundary(canonical, root, ts_end)
+    } else if ts_end >= 0 && context_local.typescript_request != null {
+        program = ifx typescript_request_record(context_local, canonical) != 0 then TypeScriptModuleBoundary(canonical, root, ts_end) else null
+    } else if ts_end >= 0 {
+        Diagnostic(Span(canonical, 1, 1), ParserCString("ts2zi.conversion_required"), ParserCString("TypeScript source requires a checked ts2zi module"))
+        program = null
+    } else if lexical != null {
+        program = frontend_load(context_local, lexical, root, lexical_length, canonical)
+    }
+    PersistencePost5(*((context_local).active_count))
+    CompilerFree(cast(*void)(lexical))
+    if (program == cast(*IR.ZirProgram)((null))) {
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    if (identity != cast(*u8)((null))) {
+        if (((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), identity) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+            Diagnostic(Span(path, 1, 1), ParserCString("module.identity"), ParserCString("directory module has an invalid identity: %s"), identity)
+            ProgramFree(program)
+            CompilerFree(cast(*void)(canonical))
+            return 0
+        }
+        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), identity)
+    }
+    scope: *u8 = module_path_package(context_local, canonical)
+    found: *u8 = module_path_package(context_local, path)
+    if found != null && (scope == null || strcmp(scope, found) != 0) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.package_path"),
+            ParserCString("module %s of package %s at %s resolves to %s, outside its module path; build in the project with ziran build, which loads packages from the package map"),
+            cast(*u8)(*((((program).modules)[0]).name)), found, path, canonical)
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    if (!(Serial.PathIsIR(path) != 0) && (package_scoped(context_local, scope) != 0)) {
+        scoped: ParserArray128_u8
+        if ((((program).module_count != 1) || !(package_identity(scope, cast(*u8)(*((((program).modules)[0]).name)), cast(*u8)(*((scoped).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), cast(*u8)(*((scoped).items))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+            Diagnostic(Span(path, 1, 1), ParserCString("module.identity"), ParserCString("package module has an invalid identity: %s"), path)
+            ProgramFree(program)
+            CompilerFree(cast(*void)(canonical))
+            return 0
+        }
+        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((scoped).items)))
+    }
+    if (((context_local).packages != cast(*Packages.ZirPackageMap)((null))) && !(Serial.PathIsIR(path) != 0)) {
+        mapped: *u8 = Packages.PackageModuleName((context_local).packages, canonical)
+        owner: *u8 = Packages.PackageOwner((context_local).packages, canonical)
+        if (owner == cast(*u8)((null))) {
+            Diagnostic(Span(path, 1, 1), ParserCString("package.scope"), ParserCString("source file is outside the package graph: %s"), path)
+            ProgramFree(program)
+            CompilerFree(cast(*void)(canonical))
+            return 0
+        }
+        if ((strcmp(owner, ParserCString("root")) != 0) && (mapped == cast(*u8)((null)))) {
+            Diagnostic(Span(path, 1, 1), ParserCString("package.module"), ParserCString("source file is not a declared package module: %s"), path)
+            ProgramFree(program)
+            CompilerFree(cast(*void)(canonical))
+            return 0
+        }
+        if mapped == null {
+            if program.module_count != 1 || private_source_identity(context_local.packages, canonical, *program.modules[0]) == 0 {
+                Diagnostic(Span(path, 1, 1), ParserCString("package.identity"), ParserCString("cannot assign a private source module identity: %s"), path)
+                ProgramFree(program)
+                CompilerFree(cast(*void)canonical)
+                return 0
+            }
+        } else {
+            if ((((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), mapped) >= cast(s32)(cast(usize)size_of(ParserArray128_u8)))) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), mapped) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+                Diagnostic(Span(path, 1, 1), ParserCString("package.identity"), ParserCString("invalid mapped module identity"))
+                ProgramFree(program)
+                CompilerFree(cast(*void)(canonical))
+                return 0
+            }
+        }
+    } else {
+        if ((context_local).packages != cast(*Packages.ZirPackageMap)((null))) {
+            mapped: *u8 = Packages.PackageModuleName((context_local).packages, canonical)
+            if ((mapped != cast(*u8)((null))) && (((program).module_count != 1) ||
+                !Packages.PackageRemapSaved(context_local.packages, canonical, *program.modules[0]) ||
+                (strcmp(cast(*u8)(*((((program).modules)[0]).name)), mapped) != 0))) {
+                Diagnostic(Span(path, 1, 1), ParserCString("package.identity"), ParserCString("saved package module does not declare its mapped identity %s"), mapped)
+                ProgramFree(program)
+                CompilerFree(cast(*void)(canonical))
+                return 0
+            }
+        }
+    }
+    if ((program).module_count == 1) {
+        loaded: *IR.ZirModule = *((program).modules)[0]
+        standard: [IR.ZIR_NAME_MAX]u8
+        standard_module_name(context_local, canonical, *standard[0], size_of(type_of(standard)))
+        // Relocating checked standard modules does not change their declaration
+        // identity. A source path still derives that identity from the roots.
+        if standard[0] != 0 || Serial.PathIsIR(canonical) == 0 {
+            copy_text(*loaded.standard_name[0], cast(usize)IR.ZIR_NAME_MAX, *standard[0])
+        }
+        // Authoritative package identity: the package map decides which
+        // modules share `#scope_package` visibility, for source and saved
+        // IR alike. A mapped owner overrides the serialized name; without
+        // one, a saved module keeps its serialized package and a freshly
+        // parsed module stays in the implicit shared package (empty name).
+        package_owner: *u8 = (ifx ((context_local).packages == cast(*Packages.ZirPackageMap)((null))) then cast(*u8)((null)) else Packages.PackageOwner((context_local).packages, canonical))
+        if (package_owner != cast(*u8)((null))) {
+            copy_text(cast(*u8)(*((loaded).package)), cast(usize)IR.ZIR_NAME_MAX, package_owner)
+        }
+    }
+    {
+        m: s32 = 0
+        while check_loop_13 := (m < (program).module_count) {
+            if context_local.authored == null && (module_named(set, cast(*u8)(*((((program).modules)[m]).name))) != 0) {
+                Diagnostic((((program).modules)[m]).span, ParserCString("module.duplicate"), ParserCString("duplicate module identity: %s"), cast(*u8)(*((((program).modules)[m]).name)))
+                ProgramFree(program)
+                CompilerFree(cast(*void)(canonical))
+                return 0
+            }
+            PersistencePost1(*(m))
+        }
+    }
+    if (((((set).count == 2147483647) || (cast(usize)((set).count) >= ((cast(usize)-1) / cast(usize)size_of(*IR.ZirProgram)))) || (cast(usize)((set).count) >= ((cast(usize)-1) / cast(usize)size_of(*u8)))) || (cast(usize)((set).count) >= ((cast(usize)-1) / cast(usize)size_of(*u8)))) {
+        Diagnostic(Span(path, 1, 1), ParserCString("module.limit"), ParserCString("module graph exceeds addressable storage"))
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    programs: **IR.ZirProgram = cast(**IR.ZirProgram)(CompilerRealloc(cast(*void)((set).programs), (cast(usize)((((set).count + 1))) * cast(usize)size_of(*IR.ZirProgram))))
+    if (programs == cast(**IR.ZirProgram)((null))) {
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    (set).programs = programs
+    paths: **u8 = cast(**u8)(CompilerRealloc(cast(*void)((set).paths), (cast(usize)((((set).count + 1))) * cast(usize)size_of(*u8))))
+    if (paths == cast(**u8)((null))) {
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    (set).paths = paths
+    roots: **u8 = cast(**u8)(CompilerRealloc(cast(*void)((set).roots), (cast(usize)((((set).count + 1))) * cast(usize)size_of(*u8))))
+    if (roots == cast(**u8)((null))) {
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    (set).roots = roots
+    saved_root: *u8 = CompilerStrdup(root)
+    if (saved_root == cast(*u8)((null))) {
+        ProgramFree(program)
+        CompilerFree(cast(*void)(canonical))
+        return 0
+    }
+    ((set).programs)[(set).count] = program
+    paths[set.count] = canonical
+    roots[set.count] = saved_root
+    PersistencePost1(*((set).count))
+    if context_local.authored != null {
+        return authored_record_program(context_local, set.count - 1)
+    }
+    return 1
+}
+
+
+#scope_file
+path_within :: (path: *u8, directory: *u8) -> s32 {
+    length: usize = strlen(directory)
+    return cast(s32)((strncmp(path, directory, length) == 0) && ((cast(s32)(cast(s8)((path)[length])) == 47) || (cast(s32)(cast(s8)((directory)[(length - cast(usize)(1))])) == 47)))
+}
+
+
+#scope_file
+standard_search_path :: (context_local: *LoadContext, i: s32) -> s32 {
+    directory: *u8 = ((context_local).module_paths)[i]
+    base: *u8 = strrchr(directory, 47)
+    probe: ParserArray2048_u8
+    if (((context_local).module_path_names)[i] != cast(*u8)((null))) {
+        return cast(s32)(strcmp(((context_local).module_path_names)[i], ParserCString("std")) == 0)
+    }
+    return cast(s32)((((base != cast(*u8)((null))) && (strcmp(cast(*u8)(cast(usize)(base) + cast(usize)(1) * size_of(u8)), ParserCString("std")) == 0)) && (snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/text.zi"), directory) < cast(s32)(cast(usize)size_of(ParserArray2048_u8)))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
+}
+
+
+#scope_file
+canonical_standard_directory :: () -> *u8 {
+    if (!(canonical_standard_directory_resolved != 0) && (ToolchainStandardDirectory() != cast(*u8)((null)))) {
+        canonical_standard_directory_directory = CanonicalPath(ToolchainStandardDirectory())
+    }
+    canonical_standard_directory_resolved = 1
+    return canonical_standard_directory_directory
+}
+
+
+#scope_file
+standard_source :: (context_local: *LoadContext, path: *u8) -> s32 {
+    standard: *u8 = canonical_standard_directory()
+    {
+        i: s32 = 0
+        while check_loop_14 := (i < (context_local).module_path_count) {
+            if ((standard_search_path(context_local, i) != 0) && (path_within(path, ((context_local).module_paths)[i]) != 0)) {
+                return 1
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return cast(s32)((standard != cast(*u8)((null))) && (path_within(path, standard) != 0))
+}
+
+
+#scope_file
+standard_module_name :: (context_local: *LoadContext, path: *u8, name: *u8, size: usize) {
+    owner: *u8 = (ifx ((context_local).packages == cast(*Packages.ZirPackageMap)((null))) then null else Packages.PackageOwner((context_local).packages, path))
+    leaf: *u8 = strrchr(path, 47)
+    length: usize
+    (name)[0] = cast(u8)(0)
+    if (!(standard_source(context_local, path) != 0) && ((owner == cast(*u8)((null))) || (strcmp(owner, ParserCString("std")) != 0))) {
+        return
+    }
+    leaf = (ifx (leaf == cast(*u8)((null))) then path else cast(*u8)(cast(usize)(leaf) + cast(usize)(1) * size_of(u8)))
+    length = strlen(leaf)
+    if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(leaf) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
+        length -= cast(usize)(3)
+    } else {
+        if ((length > cast(usize)(4)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(leaf) + cast(usize)(length) * size_of(u8))) - cast(usize)(4) * size_of(u8)), ParserCString(".zir")) == 0)) {
+            length -= cast(usize)(4)
+        } else {
+            return
+        }
+    }
+    if (length < size) {
+        snprintf(name, size, ParserCString("%.*s"), cast(s32)(length), leaf)
+    }
+}
+
+
+#scope_file
+SourceCandidates :: struct { items: [7]*u8 }
+
+module_candidate :: (directory: *u8, target: *u8, path: *u8, size: usize) -> s32 {
+    suffixes: SourceCandidates = .{items = .{ParserCString(".zi"), ParserCString(".ts"), ParserCString(".tsx"), ParserCString(".zir"), ParserCString("/module.zi"), ParserCString("/module.ts"), ParserCString("/module.tsx")}}
+    {
+        i: usize = cast(usize)(0)
+        while check_loop_15 := (i < 7) {
+            if ((snprintf(path, size, ParserCString("%s/%s%s"), directory, target, (suffixes).items[i]) < cast(s32)(size)) && (CompilerPathIsRegular(path) != 0)) {
+                return 1
+            }
+            PersistencePost4(*(i))
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+loaded_module_path :: (set: *IR.ProgramSet, target: *u8) -> *u8 {
+    {
+        i: s32 = 0
+        while check_loop_16 := (i < (set).count) {
+            {
+                m: s32 = 0
+                while check_loop_17 := (m < (((set).programs)[i]).module_count) {
+                    module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[i]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                    stem: ParserArray1024_u8
+                    length: usize
+                    if (strcmp(cast(*u8)(*((module).name)), target) == 0) {
+                        return (cast(**u8)set.paths)[i]
+                    }
+                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8))) {
+                        PersistencePost1(*(m))
+                        continue check_loop_17
+                    }
+                    length = strlen(cast(*u8)(*((stem).items)))
+                    if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
+                        (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
+                    }
+                    if (strcmp(cast(*u8)(*((stem).items)), target) == 0) {
+                        return (cast(**u8)set.paths)[i]
+                    }
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return null
+}
+
+
+#scope_file
+input_root :: (context_local: *LoadContext, input: *u8, canonical_root: *u8) -> *u8 {
+    canonical: *u8 = CanonicalPath(input)
+    root: *u8 = canonical_root
+    if ((canonical == cast(*u8)((null))) || (path_within(canonical, canonical_root) != 0)) {
+        CompilerFree(cast(*void)(canonical))
+        return root
+    }
+    {
+        i: s32 = 0
+        while check_loop_18 := (i < (context_local).module_path_count) {
+            if (path_within(canonical, ((context_local).module_paths)[i]) != 0) {
+                root = ((context_local).module_paths)[i]
+                break check_loop_18
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    CompilerFree(cast(*void)(canonical))
+    return root
+}
+
+
+#scope_file
+add_program :: (context_local: *LoadContext, path: *u8, root: *u8) -> s32 {
+    return add_program_named(context_local, path, root, null)
+}
+
+
+#scope_file
+module_target_part :: (part: *u8, length: usize) -> s32 {
+    if ((length == cast(usize)(0)) || (!(isalpha(cast(s32)(((cast(u8)((part)[0]))))) != 0) && (cast(s32)(cast(s8)((part)[0])) != 95))) {
+        return 0
+    }
+    {
+        i: usize = cast(usize)(0)
+        while check_loop_19 := (i < length) {
+            if (!(isalnum(cast(s32)(((cast(u8)((part)[i]))))) != 0) && (cast(s32)(cast(s8)((part)[i])) != 95)) {
+                return 0
+            }
+            PersistencePost4(*(i))
+        }
+    }
+    return 1
+}
+
+
+#scope_file
+module_target :: (target: *u8) -> s32 {
+    part: *u8 = target
+    {
+        while check_loop_20 := true {
+            slash: *u8 = strchr(part, 47)
+            length: usize = (ifx (slash == cast(*u8)((null))) then strlen(part) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(part)) / cast(isize)size_of(u8)))))
+            if !(module_target_part(part, length) != 0) {
+                return 0
+            }
+            if (slash == cast(*u8)((null))) {
+                return 1
+            }
+            part = cast(*u8)(cast(usize)(slash) + cast(usize)(1) * size_of(u8))
+        }
+    }
+    unreachable
+}
+
+
+#scope_file
+try_module :: (context_local: *LoadContext, directory: *u8, load_root: *u8, target: *u8, prefer_ir: s32, import_local: *IR.ZirImport) -> s32 {
+    candidate: ParserArray2048_u8
+    extensions: SourceCandidates = .{items = .{(ifx prefer_ir != 0 then ParserCString(".zir") else ParserCString(".zi")), ParserCString(".ts"), ParserCString(".tsx"), (ifx prefer_ir != 0 then ParserCString(".zi") else ParserCString(".zir")), ParserCString("/module.zi"), ParserCString("/module.ts"), ParserCString("/module.tsx")}}
+    {
+        i: s32 = 0
+        while check_loop_21 := (i < 7) {
+            if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s%s"), directory, target, (extensions).items[i]) >= cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+                PersistencePost1(*(i))
+                continue check_loop_21
+            }
+            if !(CompilerPathIsRegular(cast(*u8)(*((candidate).items))) != 0) {
+                PersistencePost1(*(i))
+                continue check_loop_21
+            }
+            if !(add_program(context_local, cast(*u8)(*((candidate).items)), load_root) != 0) {
+                return (-1)
+            }
+            import_loaded(context_local, import_local, cast(*u8)(*((candidate).items)))
+            return 1
+            PersistencePost1(*(i))
+        }
+    }
+    if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s/module.zi"), directory, target) < cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+        if (CompilerPathIsRegular(cast(*u8)(*((candidate).items))) != 0) {
+            module_root: ParserArray2048_u8
+            if (snprintf(cast(*u8)(*((module_root).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s"), directory, target) >= cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+                return (-1)
+            }
+            if !(add_program_named(context_local, cast(*u8)(*((candidate).items)), cast(*u8)(*((module_root).items)), target) != 0) {
+                return (-1)
+            }
+            import_loaded(context_local, import_local, cast(*u8)(*((candidate).items)))
+            return 1
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+plain_candidate :: (context_local: *LoadContext, owner_path: *u8, owner_root: *u8, name: *u8,
+    directory: *ParserArray2048_u8, output: *ParserArray3072_u8) -> *u8 {
+    slash := strrchr(owner_path, #char "/")
+    path := *output.items[0]
+    size: usize = size_of(ParserArray3072_u8)
+    if slash != null {
+        length := cast(usize)slash - cast(usize)owner_path
+        if length < size_of(ParserArray2048_u8) {
+            unused memcpy(cast(*void)*directory.items[0], cast(*void)owner_path, length)
+            directory.items[length] = 0
+            if module_candidate(*directory.items[0], name, path, size) != 0 { return path }
+        }
+    }
+    if ((module_candidate(owner_root, name, path, size) != 0) || (module_candidate((context_local).root, name, path, size) != 0)) {
+        return path
+    }
+    {
+        i: s32 = 0
+        while check_loop_22 := (i < (context_local).module_path_count) {
+            if ((((context_local).module_path_names)[i] == cast(*u8)((null))) && (module_candidate(((context_local).module_paths)[i], name, path, size) != 0)) {
+                return path
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return null
+}
+
+
+#scope_file
+load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_root: *u8, import_local: *IR.ZirImport, buffers: *LoadImportBuffers) -> s32 {
+    set: *IR.ProgramSet = (context_local).set
+    home: *u8 = null
+    name: ParserArray128_u8
+    if (snprintf(cast(*u8)(*((name).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((import_local).target))) >= cast(s32)(cast(usize)size_of(ParserArray128_u8))) {
+        return (-1)
+    }
+    {
+        pass: s32 = 0
+        while check_loop_23 := ((home == cast(*u8)((null))) && (pass < 2)) {
+            {
+                i: s32 = 0
+                while check_loop_24 := ((home == cast(*u8)((null))) && (i < (context_local).module_path_count)) {
+                    if ((((cast(s32)(((context_local).module_path_names)[i] != cast(*u8)((null)))) == (cast(s32)(pass == 0))) && (standard_search_path(context_local, i) != 0)) && (module_candidate(((context_local).module_paths)[i], cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+                        home = ((context_local).module_paths)[i]
+                    }
+                    PersistencePost1(*(i))
+                }
+            }
+            PersistencePost1(*(pass))
+        }
+    }
+    if (((home == cast(*u8)((null))) && (ToolchainStandardDirectory() != cast(*u8)((null)))) && (module_candidate(ToolchainStandardDirectory(), cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+        home = ToolchainStandardDirectory()
+    }
+    if (home == cast(*u8)((null))) {
+        return (-1)
+    }
+    canonical: *u8 = CanonicalPath(cast(*u8)(*(((buffers).candidate).items)))
+    if (canonical == cast(*u8)((null))) {
+        return (-1)
+    }
+    {
+        i: s32 = 0
+        while check_loop_25 := (i < (set).count) {
+            if (strcmp((cast(**u8)set.paths)[i], canonical) == 0) {
+                if ((((set).programs)[i]).module_count == 1) {
+                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
+                }
+                CompilerFree(cast(*void)(canonical))
+                return 1
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    claimer: *u8 = loaded_module_path(set, cast(*u8)(*((name).items)))
+    found: *u8 = null
+    if (claimer == cast(*u8)((null))) {
+        plain: *u8 = plain_candidate(context_local, owner_path, owner_root, cast(*u8)(*((name).items)), *buffers.directory, *buffers.mapped_path)
+        claimer = PersistenceSet6(*(found), (ifx (plain == cast(*u8)((null))) then null else CanonicalPath(plain)))
+    }
+    claimed: s32 = cast(s32)(((claimer != cast(*u8)((null))) && (strcmp(claimer, canonical) != 0)) && !(standard_source(context_local, claimer) != 0))
+    CompilerFree(cast(*void)(found))
+    CompilerFree(cast(*void)(canonical))
+    if !(claimed != 0) {
+        if (module_loaded(set, cast(*u8)(*((name).items))) != 0) {
+            return 1
+        }
+        return cast(s32)(try_module(context_local, home, home, cast(*u8)(*((name).items)), 0, import_local) > 0)
+    }
+    identity: ParserArray128_u8
+    if (snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("std_%s"), cast(*u8)(*((name).items))) >= cast(s32)(cast(usize)size_of(ParserArray128_u8))) {
+        Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("standard module identity is too long: std/%s"), cast(*u8)(*((name).items)))
+        return 0
+    }
+    length: usize = strlen(cast(*u8)(*(((buffers).candidate).items)))
+    snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s"), home)
+    if ((length > cast(usize)(10)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).candidate).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(10) * size_of(u8)), ParserCString("/module.zi")) == 0)) {
+        snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s"), cast(s32)(((length - cast(usize)(10)))), cast(*u8)(*(((buffers).candidate).items)))
+    }
+    if !(add_program_named(context_local, cast(*u8)(*(((buffers).candidate).items)), cast(*u8)(*(((buffers).module_root).items)), cast(*u8)(*((identity).items))) != 0) {
+        return 0
+    }
+    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+    return 1
+}
+
+
+#scope_file
+package_file_allowed :: (context_local: *LoadContext, owner_source: *u8, import_local: *IR.ZirImport, path: *u8) -> s32 {
+    if ((context_local).packages == cast(*Packages.ZirPackageMap)((null))) {
+        return 1
+    }
+    canonical: *u8 = CanonicalPath(path)
+    owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
+    defer CompilerFree(cast(*void)canonical)
+    mapped := ifx canonical != null then Converted.Find(load_converted(context_local), canonical) else null
+    authored := ifx mapped != null then mapped.authored else canonical
+    target_owner := ifx authored != null then Packages.PackageOwner(context_local.packages, authored) else null
+    allowed: s32 = cast(s32)(((owner != cast(*u8)((null))) && (target_owner != cast(*u8)((null)))) && (strcmp(owner, target_owner) == 0))
+    if !(allowed != 0) {
+        Diagnostic((import_local).span, ParserCString("package.scope"), ParserCString("explicit import must stay inside its owning package: %s"), path)
+    }
+    return allowed
+}
+
+
+#scope_file
+load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, owner_root: *u8, import_local: *IR.ZirImport, buffers: *LoadImportBuffers) -> s32 {
+    set: *IR.ProgramSet = (context_local).set
+    target: *u8 = cast(*u8)(*((import_local).target))
+    owner_path: *u8 = owner_source
+    prefer_ir: s32 = Serial.PathIsIR(owner_source)
+    explicit_path: s32 = cast(s32)((strncmp(cast(*u8)(*((import_local).signature)), ParserCString("file:"), cast(usize)(5)) == 0) || (strncmp(cast(*u8)(*((import_local).signature)), ParserCString("dir:"), cast(usize)(4)) == 0))
+    // Checked imports retain a relative filename when their module identity
+    // differs from the authored IR output path. Never substitute its identity.
+    saved_file_import := prefer_ir != 0 && strncmp(*import_local.signature[0], ParserCString("ir:"), 3) == 0
+    if saved_file_import && context_local.packages != null &&
+        Packages.PackageModuleName(context_local.packages, owner_source) != null {
+        owner := Packages.PackageOwner(context_local.packages, owner_source)
+        // Declared saved modules still resolve through their dependency map.
+        // Only root-package private source imports need a saved filename.
+        saved_file_import = owner != null && IR.CText(owner) == "root" &&
+            strncmp(target, ParserCString("root__source_"), 13) == 0
+    }
+    if saved_file_import {
+        slash := strrchr(owner_source, #char "/")
+        if slash == null { return 0 }
+        length := cast(s32)(cast(usize)slash - cast(usize)owner_source)
+        candidate := *buffers.candidate.items[0]
+        if snprintf(candidate, size_of(ParserArray3072_u8), ParserCString("%.*s/%s"),
+            length, owner_source, *import_local.signature[3]) >= cast(s32)size_of(ParserArray3072_u8) { return 0 }
+        if Serial.PathIsIR(candidate) == 0 || add_program(context_local, candidate, owner_root) == 0 { return 0 }
+        canonical := CanonicalPath(candidate)
+        defer { CompilerFree(cast(*void)canonical) }
+        for p: 0..set.count - 1 {
+            if canonical == null || strcmp(set.paths[p], canonical) != 0 { continue }
+            program := set.programs[p]
+            for m: 0..program.module_count - 1 {
+                if strcmp(*program.modules[m].name[0], target) == 0 { return 1 }
+            }
+        }
+        Diagnostic(import_local.span, ParserCString("module.identity"),
+            ParserCString("saved import %s does not declare module identity %s"), candidate, target)
+        return 0
+    }
+    if ((((context_local).packages != cast(*Packages.ZirPackageMap)((null))) && (prefer_ir != 0)) && (Packages.PackageModuleName((context_local).packages, owner_source) != cast(*u8)((null)))) {
+        owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
+        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolveSaved((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+            Diagnostic((import_local).span, ParserCString("package.not_found"), ParserCString("saved import %s is outside the dependency scope of %s"), target, owner_source)
+            return 0
+        }
+        return add_program(context_local, cast(*u8)(*(((buffers).mapped_path).items)), owner_root)
+    }
+    if ((((context_local).packages != cast(*Packages.ZirPackageMap)((null))) && !(prefer_ir != 0)) && !(explicit_path != 0)) {
+        if (((import_local).resolved_module != cast(*IR.ZirModule)((null))) && (module_loaded(set, cast(*u8)(*((import_local).target))) != 0)) {
+            return 1
+        }
+        owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
+        mapped_name: ParserArray128_u8
+        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolve((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(ParserArray3072_u8), cast(*u8)(*((mapped_name).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) {
+            choices: *u8 = (ifx (owner == cast(*u8)((null))) then null else Packages.PackageAmbiguity((context_local).packages, owner, target))
+            if (choices != cast(*u8)((null))) {
+                Diagnostic((import_local).span, ParserCString("package.ambiguous"), ParserCString("module %s is exported by more than one dependency; import one of %s"), target, choices)
+            } else {
+                if (strchr(target, 47) != cast(*u8)((null))) {
+                    Diagnostic((import_local).span, ParserCString("package.not_found"), ParserCString("module %s is not exported by a direct dependency; ziran pkg list shows the importable modules"), target)
+                } else {
+                    Diagnostic((import_local).span, ParserCString("package.not_found"), ParserCString("module %s is not in package %s or its direct dependencies (%s)"), target, (ifx (owner == cast(*u8)((null))) then ParserCString("?") else owner), owner_source)
+                }
+            }
+            return 0
+        }
+        snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((mapped_name).items)))
+        // Reuse is decided by the mapped canonical file in add_program_named,
+        // never by an unrelated source that happens to have the same name.
+        snprintf(cast(*u8)(*(((buffers).parent).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s"), cast(*u8)(*(((buffers).mapped_path).items)))
+        slash: *u8 = strrchr(cast(*u8)(*(((buffers).parent).items)), 47)
+        if (slash == cast(*u8)((null))) {
+            return 0
+        }
+        PersistenceSet0(slash, cast(u8)(0))
+        return add_program_named(context_local, cast(*u8)(*(((buffers).mapped_path).items)), cast(*u8)(*(((buffers).parent).items)), (ifx (strcmp(cast(*u8)(cast(usize)(slash) + cast(usize)(1) * size_of(u8)), ParserCString("module.zi")) == 0) then cast(*u8)(*((mapped_name).items)) else null))
+    }
+    standard_import: s32 = 0
+    named: s32 = 0
+    if prefer_ir == 0 && explicit_path == 0 && strchr(target, 47) != null {
+        prefix: usize = cast(usize)(((cast(isize)(cast(usize)(strchr(target, 47)) - cast(usize)(target)) / cast(isize)size_of(u8))))
+        {
+            i: s32 = 0
+            while check_loop_26 := (i < (context_local).module_path_count) {
+                if (((((context_local).module_path_names)[i] != cast(*u8)((null))) && (strlen(((context_local).module_path_names)[i]) == prefix)) && (strncmp(((context_local).module_path_names)[i], target, prefix) == 0)) {
+                    named = 1
+                }
+                PersistencePost1(*(i))
+            }
+        }
+        if (!(named != 0) && (strncmp(target, ParserCString("std/"), cast(usize)(4)) != 0)) {
+            Diagnostic((import_local).span, ParserCString("package.project"), ParserCString("package import %s needs a project (run with --project next to a ziran.toml that depends on it) or --module-path %.*s=DIR"), target, cast(s32)(prefix), target)
+            return 0
+        }
+        package: ParserArray128_u8
+        snprintf(cast(*u8)(*((package).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(prefix), target)
+        memmove(cast(*void)(cast(*u8)(*((import_local).target))), cast(*void)(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(target) + cast(usize)(prefix) * size_of(u8))) + cast(usize)(1) * size_of(u8))), (strlen(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(target) + cast(usize)(prefix) * size_of(u8))) + cast(usize)(1) * size_of(u8))) + cast(usize)(1)))
+        standard_import = cast(s32)((strcmp(cast(*u8)(*((package).items)), ParserCString("std")) == 0) && !(package_scoped(context_local, cast(*u8)(*((package).items))) != 0))
+        if ((named != 0) && !(standard_import != 0)) {
+            identity: ParserArray128_u8
+            snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), target)
+            if ((package_scoped(context_local, cast(*u8)(*((package).items))) != 0) && !(package_identity(cast(*u8)(*((package).items)), target, cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) {
+                Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("package module identity is too long: %s/%s"), cast(*u8)(*((package).items)), target)
+                return 0
+            }
+            if (module_loaded(set, cast(*u8)(*((identity).items))) != 0) {
+                snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+                return 1
+            }
+            {
+                i: s32 = 0
+                while check_loop_27 := (i < (context_local).module_path_count) {
+                    if ((((context_local).module_path_names)[i] == cast(*u8)((null))) || (strcmp(((context_local).module_path_names)[i], cast(*u8)(*((package).items))) != 0)) {
+                        PersistencePost1(*(i))
+                        continue check_loop_27
+                    }
+                    result: s32 = try_module(context_local, ((context_local).module_paths)[i], ((context_local).module_paths)[i], target, prefer_ir, import_local)
+                    if (result != 0) {
+                        return cast(s32)(result > 0)
+                    }
+                    PersistencePost1(*(i))
+                }
+            }
+            Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find %s/%s in --module-path %s=DIR"), cast(*u8)(*((package).items)), target, cast(*u8)(*((package).items)))
+            return 0
+        }
+    }
+    if (!(prefer_ir != 0) && (cast(s32)(cast(s8)((SpanPath((import_local).span))[0])) != 0)) {
+        if (PathIsAbsolute(SpanPath((import_local).span)) != 0) {
+            owner_path = SpanPath((import_local).span)
+        } else {
+            if (CompilerPathIsRegular(SpanPath((import_local).span)) != 0) {
+                owner_path = SpanPath((import_local).span)
+            } else {
+                if (snprintf(cast(*u8)(*(((buffers).owner_file).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s/%s"), owner_root, SpanPath((import_local).span)) < cast(s32)(cast(usize)size_of(ParserArray3072_u8))) {
+                    owner_path = cast(*u8)(*(((buffers).owner_file).items))
+                }
+            }
+        }
+    }
+    if (standard_import != 0) {
+        result: s32 = load_standard_import(context_local, owner_path, owner_root, import_local, buffers)
+        if (result >= 0) {
+            return result
+        }
+        if (named != 0) {
+            Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find std/%s in --module-path std=DIR"), target)
+            return 0
+        }
+    }
+    if explicit_path != 0 {
+        converted_owner := Converted.Find(load_converted(context_local), owner_source)
+        if converted_owner != null { owner_path = converted_owner.authored }
+    }
+    slash: *u8 = strrchr(owner_path, 47)
+    if (!(prefer_ir != 0) && (strncmp(cast(*u8)(*((import_local).signature)), ParserCString("dir:"), cast(usize)(4)) == 0)) {
+        directory_length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
+        if ((((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(4) * size_of(u8))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s/module.zi"), cast(*u8)(*(((buffers).module_root).items))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
+            Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported directory module: %s"), cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(4) * size_of(u8)))
+            return 0
+        }
+        if !(package_file_allowed(context_local, owner_source, import_local, cast(*u8)(*(((buffers).candidate).items))) != 0) {
+            return 0
+        }
+        if !(add_program_named(context_local, cast(*u8)(*(((buffers).candidate).items)), cast(*u8)(*(((buffers).module_root).items)), target) != 0) {
+            return 0
+        }
+        import_loaded(context_local, import_local, cast(*u8)(*(((buffers).candidate).items)))
+        return 1
+    }
+    if (!(prefer_ir != 0) && (strncmp(cast(*u8)(*((import_local).signature)), ParserCString("file:"), cast(usize)(5)) == 0)) {
+        directory_length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
+        if (((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
+            Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported file: %s"), cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8)))
+            return 0
+        }
+        if !(package_file_allowed(context_local, owner_source, import_local, cast(*u8)(*(((buffers).candidate).items))) != 0) {
+            return 0
+        }
+        canonical: *u8 = CanonicalPath(cast(*u8)(*(((buffers).candidate).items)))
+        if (canonical == cast(*u8)((null))) {
+            Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported file: %s"), cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8)))
+            return 0
+        }
+        parent: *u8 = strrchr(canonical, 47)
+        if (parent == cast(*u8)((null))) {
+            CompilerFree(cast(*void)(canonical))
+            return 0
+        }
+        PersistenceSet0(parent, cast(u8)(0))
+        loaded: s32 = add_program(context_local, cast(*u8)(*(((buffers).candidate).items)), canonical)
+        CompilerFree(cast(*void)(canonical))
+        if (loaded != 0) {
+            import_loaded(context_local, import_local, cast(*u8)(*(((buffers).candidate).items)))
+        }
+        return loaded
+    }
+    owner_package: *u8 = module_path_package(context_local, owner_source)
+    if (!(prefer_ir != 0) && (package_scoped(context_local, owner_package) != 0)) {
+        identity: ParserArray128_u8
+        if !(package_identity(owner_package, target, cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8)) != 0) {
+            Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("package module identity is too long: %s"), target)
+            return 0
+        }
+        result: s32 = module_loaded(set, cast(*u8)(*((identity).items)))
+        if (((result == 0) && (slash != cast(*u8)((null)))) && (cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))) < cast(usize)size_of(ParserArray2048_u8))) {
+            memcpy(cast(*void)(cast(*u8)(*(((buffers).directory).items))), cast(*void)(owner_path), cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
+            ((buffers).directory).items[(cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8))] = cast(u8)(0)
+            result = try_module(context_local, cast(*u8)(*(((buffers).directory).items)), owner_root, target, prefer_ir, import_local)
+        }
+        {
+            i: s32 = 0
+            while check_loop_28 := ((result == 0) && (i < (context_local).module_path_count)) {
+                if ((((context_local).module_path_names)[i] != cast(*u8)((null))) && (strcmp(((context_local).module_path_names)[i], owner_package) == 0)) {
+                    result = try_module(context_local, ((context_local).module_paths)[i], ((context_local).module_paths)[i], target, prefer_ir, import_local)
+                }
+                PersistencePost1(*(i))
+            }
+        }
+        if (result > 0) {
+            snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+        }
+        if (result != 0) {
+            return cast(s32)(result > 0)
+        }
+    }
+    if (module_loaded(set, target) != 0) {
+        return 1
+    }
+    if (slash != cast(*u8)((null))) {
+        length: usize = cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8))))
+        if (length < cast(usize)size_of(ParserArray2048_u8)) {
+            memcpy(cast(*void)(cast(*u8)(*(((buffers).directory).items))), cast(*void)(owner_path), length)
+            ((buffers).directory).items[length] = cast(u8)(0)
+            result: s32 = try_module(context_local, cast(*u8)(*(((buffers).directory).items)), owner_root, target, prefer_ir, import_local)
+            if (result != 0) {
+                return cast(s32)(result > 0)
+            }
+        }
+    }
+    result: s32 = try_module(context_local, owner_root, owner_root, target, prefer_ir, import_local)
+    if (result != 0) {
+        return cast(s32)(result > 0)
+    }
+    if (strcmp((context_local).root, owner_root) != 0) {
+        result = try_module(context_local, (context_local).root, (context_local).root, target, prefer_ir, import_local)
+        if (result != 0) {
+            return cast(s32)(result > 0)
+        }
+    }
+    {
+        i: s32 = 0
+        while check_loop_29 := (i < (context_local).module_path_count) {
+            if (((context_local).module_path_names)[i] != cast(*u8)((null))) {
+                PersistencePost1(*(i))
+                continue check_loop_29
+            }
+            result = try_module(context_local, ((context_local).module_paths)[i], ((context_local).module_paths)[i], target, prefer_ir, import_local)
+            if (result != 0) {
+                return cast(s32)(result > 0)
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    {
+        i: s32 = 0
+        while check_loop_30 := (i < (context_local).module_path_count) {
+            if ((((context_local).module_path_names)[i] == cast(*u8)((null))) || (strcmp(((context_local).module_path_names)[i], ParserCString("std")) != 0)) {
+                PersistencePost1(*(i))
+                continue check_loop_30
+            }
+            result = try_module(context_local, ((context_local).module_paths)[i], ((context_local).module_paths)[i], target, prefer_ir, import_local)
+            if (result != 0) {
+                return cast(s32)(result > 0)
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    standard: *u8 = ToolchainStandardDirectory()
+    if (standard != cast(*u8)((null))) {
+        result = try_module(context_local, standard, standard, target, prefer_ir, import_local)
+        if (result != 0) {
+            return cast(s32)(result > 0)
+        }
+    }
+    package: *u8 = module_path_package(context_local, owner_source)
+    {
+        i: s32 = 0
+        while check_loop_31 := ((package != cast(*u8)((null))) && (i < (context_local).module_path_count)) {
+            if ((((context_local).module_path_names)[i] == cast(*u8)((null))) || (strcmp(((context_local).module_path_names)[i], package) != 0)) {
+                PersistencePost1(*(i))
+                continue check_loop_31
+            }
+            result = try_module(context_local, ((context_local).module_paths)[i], ((context_local).module_paths)[i], target, prefer_ir, import_local)
+            if (result != 0) {
+                return cast(s32)(result > 0)
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported module: %s"), target)
+    return 0
+}
+
+
+#scope_file
+load_import :: (context_local: *LoadContext, owner_source: *u8, owner_root: *u8, import_local: *IR.ZirImport) -> s32 {
+    previous: *IR.ZirImport = (context_local).site
+    (context_local).site = import_local
+    loaded: s32 = load_import_scratch(context_local, owner_source, owner_root, import_local)
+    (context_local).site = previous
+    return loaded
+}
+
+
+#scope_file
+loaded_import_target :: (set: *IR.ProgramSet, program: *IR.ZirProgram, import_local: *IR.ZirImport) -> *IR.ZirModule {
+    fallback: *IR.ZirModule = null
+    {
+        p: s32 = (-1)
+        while check_loop_32 := (p < (set).count) {
+            candidates: *IR.ZirProgram = (ifx (p < 0) then program else ((set).programs)[p])
+            {
+                m: s32 = 0
+                while check_loop_33 := (m < (candidates).module_count) {
+                    candidate: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((candidates).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                    stem: ParserArray1024_u8
+                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
+                    length: usize = strlen(cast(*u8)(*((stem).items)))
+                    if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
+                        (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
+                    }
+                    if strcmp(*import_local.target[0], *candidate.name[0]) == 0 {
+                        return candidate
+                    }
+                    if fallback == null && strcmp(*import_local.target[0], *stem.items[0]) == 0 {
+                        fallback = candidate
+                    }
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(p))
+        }
+    }
+    return fallback
+}
+
+
+#scope_file
+same_parameters :: (module: *IR.ZirModule, values: **u8) -> s32 {
+    {
+        i: s32 = 0
+        while check_loop_34 := (i < (module).parameter_count) {
+            if (strcmp((values)[i], (((module).parameters)[i]).value) != 0) {
+                return 0
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    return 1
+}
+
+
+#scope_file
+check_module_parameters :: (set: *IR.ProgramSet) -> s32 {
+    ok: s32 = 1
+    total: s32 = 0
+    parameterized: s32 = 0
+    {
+        p: s32 = 0
+        while check_loop_35 := (p < (set).count) {
+            {
+                m: s32 = 0
+                while check_loop_36 := (m < (((set).programs)[p]).module_count) {
+                    module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                    PersistencePost1(*(total))
+                    parameterized |= cast(s32)((module).parameter_count > 0)
+                    {
+                        i: s32 = 0
+                        while check_loop_37 := (i < (module).import_count) {
+                            parameterized |= cast(s32)(((((module).imports)[i]).parameters != cast(*u8)((null))) && (cast(s32)(cast(s8)(((((module).imports)[i]).parameters)[0])) != 0))
+                            PersistencePost1(*(i))
+                        }
+                    }
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(p))
+        }
+    }
+    if !(parameterized != 0) {
+        return 1
+    }
+    bound: **IR.ZirModule = cast(**IR.ZirModule)(AllocateOrExit((cast(usize)(((total + 1))) * cast(usize)size_of(*IR.ZirModule))))
+    agreeing: **IR.ZirImport = cast(**IR.ZirImport)(AllocateOrExit((cast(usize)(((total + 1))) * cast(usize)size_of(*IR.ZirImport))))
+    bound_count: s32 = 0
+    {
+        pass: s32 = 0
+        while check_loop_38 := ((ok != 0) && (pass < 2)) {
+            {
+                p: s32 = 0
+                while check_loop_39 := ((ok != 0) && (p < (set).count)) {
+                    {
+                        m: s32 = 0
+                        while check_loop_40 := ((ok != 0) && (m < (((set).programs)[p]).module_count)) {
+                            module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                            {
+                                i: s32 = 0
+                                while check_loop_41 := ((ok != 0) && (i < (module).import_count)) {
+                                    import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
+                                    if ((cast(s32)((import_local).kind) != cast(s32)(1)) && (cast(s32)((import_local).kind) != cast(s32)(2))) {
+                                        PersistencePost1(*(i))
+                                        continue check_loop_41
+                                    }
+                                    target: *IR.ZirModule = loaded_import_target(set, ((set).programs)[p], import_local)
+                                    parameters: *u8 = (ifx ((import_local).parameters != cast(*u8)((null))) then (import_local).parameters else ParserCString(""))
+                                    if ((target == cast(*IR.ZirModule)((null))) || (((target).parameter_count == 0) && (cast(s32)(cast(s8)((parameters)[0])) == 0))) {
+                                        PersistencePost1(*(i))
+                                        continue check_loop_41
+                                    }
+                                    values: **u8 = cast(**u8)(AllocateOrExit((cast(usize)((((target).parameter_count + 1))) * cast(usize)size_of(*u8))))
+                                    known: s32 = ModuleParametersBind(target, parameters, (import_local).span, values, cast(s32)(pass == 1))
+                                    origin: s32 = 0
+                                    while check_loop_42 := ((origin < bound_count) && ((bound)[origin] != target)) {
+                                        PersistencePost1(*(origin))
+                                    }
+                                    if ((((pass == 0) && (known != 0)) && (same_parameters(target, values) != 0)) && (origin == bound_count)) {
+                                        (bound)[bound_count] = target
+                                        (agreeing)[PersistencePost1(*(bound_count))] = import_local
+                                    } else {
+                                        if ((pass == 1) && !(known != 0)) {
+                                            ok = 0
+                                        } else {
+                                            if ((pass == 1) && !(same_parameters(target, values) != 0)) {
+                                                k: s32 = 0
+                                                while check_loop_43 := (strcmp((values)[k], (((target).parameters)[k]).value) == 0) {
+                                                    PersistencePost1(*(k))
+                                                }
+                                                parameter: *IR.ZirModuleParameter = cast(*IR.ZirModuleParameter)(cast(usize)((target).parameters) + cast(usize)(k) * size_of(IR.ZirModuleParameter))
+                                                if (origin < bound_count) {
+                                                    Diagnostic((import_local).span, ParserCString("module.parameter_conflict"), ParserCString("this import binds %s = %s of module %s, but the import at %s:%d binds %s = %s; one program binds a module's parameters once"), cast(*u8)(*((parameter).name)), (values)[k], cast(*u8)(*((target).name)), SpanPath(((agreeing)[origin]).span), (((agreeing)[origin]).span).line, cast(*u8)(*((parameter).name)), (parameter).value)
+                                                } else {
+                                                    Diagnostic((import_local).span, ParserCString("module.parameter_conflict"), ParserCString("this import binds %s = %s of module %s, but the program already loaded it with %s = %s; one program binds a module's parameters once"), cast(*u8)(*((parameter).name)), (values)[k], cast(*u8)(*((target).name)), cast(*u8)(*((parameter).name)), (parameter).value)
+                                                }
+                                                ok = 0
+                                            }
+                                        }
+                                    }
+                                    CompilerFree(cast(*void)(values))
+                                    PersistencePost1(*(i))
+                                }
+                            }
+                            PersistencePost1(*(m))
+                        }
+                    }
+                    PersistencePost1(*(p))
+                }
+            }
+            PersistencePost1(*(pass))
+        }
+    }
+    CompilerFree(cast(*void)(bound))
+    CompilerFree(cast(*void)(agreeing))
+    return ok
+}
+
+
+#scope_file
+early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_local: *IR.ZirImport) -> *IR.ZirModule {
+    found: *IR.ZirModule = null
+    candidates: ParserArray5__IR_ZirModule
+    candidate_count: s32 = 0
+    total: s32 = 0
+    {
+        p: s32 = (-1)
+        while check_loop_44 := (p < ((context_local).set).count) {
+            program: *IR.ZirProgram = (ifx (p < 0) then current else (((context_local).set).programs)[p])
+            {
+                m: s32 = 0
+                while check_loop_45 := (m < (program).module_count) {
+                    candidate: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((program).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                    stem: ParserArray1024_u8
+                    length: usize
+                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
+                    length = strlen(cast(*u8)(*((stem).items)))
+                    if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
+                        (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
+                    }
+                    if strcmp(*import_local.target[0], *candidate.name[0]) == 0 {
+                        return candidate
+                    }
+                    if strcmp(*import_local.target[0], *stem.items[0]) != 0 {
+                        PersistencePost1(*(m))
+                        continue check_loop_45
+                    }
+                    if (found == candidate) {
+                        PersistencePost1(*(m))
+                        continue check_loop_45
+                    }
+                    PersistencePost1(*(total))
+                    if (candidate_count < cast(s32)(((cast(usize)size_of(ParserArray5__IR_ZirModule) / cast(usize)size_of(*IR.ZirModule))))) {
+                        (candidates).items[PersistencePost1(*(candidate_count))] = candidate
+                    }
+                    found = candidate
+                    PersistencePost1(*(m))
+                }
+            }
+            PersistencePost1(*(p))
+        }
+    }
+    if (total > 1) {
+        listing: ParserArray4096_u8
+        used: usize = cast(usize)(0)
+        (listing).items[0] = cast(u8)(0)
+        {
+            i: s32 = 0
+            while check_loop_46 := (i < candidate_count) {
+                written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*(((candidates).items[i]).source_path)))
+                if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - used))) {
+                    break check_loop_46
+                }
+                used += cast(usize)(written)
+                PersistencePost1(*(i))
+            }
+        }
+        if ((total > candidate_count) && ((used + cast(usize)size_of(ParserArray14_u8)) < cast(usize)size_of(ParserArray4096_u8))) {
+            written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString(" (%d more)"), (total - candidate_count))
+            if ((written > 0) && (cast(usize)(written) < (cast(usize)size_of(ParserArray4096_u8) - used))) {
+                used += cast(usize)(written)
+            }
+        }
+        Diagnostic((import_local).span, ParserCString("module.ambiguous"), ParserCString("ambiguous Ziran import: %s matches %d modules: %s; keep one file or import the module by its unique path"), cast(*u8)(*((import_local).target)), total, cast(*u8)(*((listing).items)))
+        return null
+    }
+    return found
+}
+
+
+#scope_file
+condition_needs_open_layout :: (module: *IR.ZirModule, condition: *u8) -> s32 {
+    {
+        cursor: *u8 = condition
+        while check_loop_47 := ((PersistenceSet6(*(cursor), strstr(cursor, ParserCString("size_of(")))) != cast(*u8)((null))) {
+            start_local: *u8 = cast(*u8)(cast(usize)(cursor) + cast(usize)(8) * size_of(u8))
+            end_local: *u8 = start_local
+            depth: s32 = 1
+            while check_loop_48 := (((end_local)[0] != 0) && (depth > 0)) {
+                if (cast(s32)(cast(s8)((end_local)[0])) == 40) {
+                    PersistencePost1(*(depth))
+                } else {
+                    if (cast(s32)(cast(s8)((end_local)[0])) == 41) {
+                        PersistencePost5(*(depth))
+                    }
+                }
+                if (depth > 0) {
+                    PersistencePost3(*(end_local))
+                }
+            }
+            if ((depth != 0) || (cast(usize)(((cast(isize)(cast(usize)(end_local) - cast(usize)(start_local)) / cast(isize)size_of(u8)))) >= cast(usize)(4096))) {
+                cursor = cast(*u8)(cast(usize)(cursor) + cast(usize)(8) * size_of(u8))
+                continue check_loop_47
+            }
+            type: ParserArray4096_u8
+            memcpy(cast(*void)(cast(*u8)(*((type).items))), cast(*void)(start_local), cast(usize)(((cast(isize)(cast(usize)(end_local) - cast(usize)(start_local)) / cast(isize)size_of(u8)))))
+            (type).items[(cast(isize)(cast(usize)(end_local) - cast(usize)(start_local)) / cast(isize)size_of(u8))] = cast(u8)(0)
+            size: usize
+            alignment: usize
+            if !(TypeLayout(module, cast(*u8)(*((type).items)), *(size), *(alignment)) != 0) {
+                return 1
+            }
+            cursor = cast(*u8)(cast(usize)(cursor) + cast(usize)(8) * size_of(u8))
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+condition_needs_import :: (condition: *u8, import_local: *IR.ZirImport, need_open_layout: s32) -> s32 {
+    if ((cast(s32)((import_local).kind) == cast(s32)(1)) && (need_open_layout != 0)) {
+        return 1
+    }
+    {
+        p: *u8 = condition
+        while check_loop_49 := ((p)[0] != 0) {
+            if ((cast(s32)(cast(s8)((p)[0])) == 34) || (cast(s32)(cast(s8)((p)[0])) == 39)) {
+                quote: u8 = (PersistencePost3(*(p)))[0]
+                while check_loop_50 := (((p)[0] != 0) && (cast(s32)(cast(s8)((p)[0])) != cast(s32)(cast(s8)(quote)))) {
+                    if ((cast(s32)(cast(s8)((p)[0])) == 92) && ((p)[1] != 0)) {
+                        PersistencePost3(*(p))
+                    }
+                    PersistencePost3(*(p))
+                }
+                if ((p)[0] != 0) {
+                    PersistencePost3(*(p))
+                }
+                continue check_loop_49
+            }
+            if (!(isalpha(cast(s32)(((cast(u8)((p)[0]))))) != 0) && (cast(s32)(cast(s8)((p)[0])) != 95)) {
+                PersistencePost3(*(p))
+                continue check_loop_49
+            }
+            start_local: *u8 = p
+            while check_loop_51 := ((isalnum(cast(s32)(((cast(u8)((p)[0]))))) != 0) || (cast(s32)(cast(s8)((p)[0])) == 95)) {
+                PersistencePost3(*(p))
+            }
+            next: *u8 = p
+            while check_loop_52 := (isspace(cast(s32)(((cast(u8)((next)[0]))))) != 0) {
+                PersistencePost3(*(next))
+            }
+            length: usize = cast(usize)(((cast(isize)(cast(usize)(p) - cast(usize)(start_local)) / cast(isize)size_of(u8))))
+            if ((((cast(s32)((import_local).kind) == cast(s32)(2)) && (cast(s32)(cast(s8)((next)[0])) == 46)) && (strlen(cast(*u8)(*((import_local).name))) == length)) && (strncmp(start_local, cast(*u8)(*((import_local).name)), length) == 0)) {
+                return 1
+            }
+            if ((((((cast(s32)((import_local).kind) == cast(s32)(1)) && (cast(s32)(cast(s8)((next)[0])) == 40)) && ((start_local == condition) || (cast(s32)(cast(s8)((start_local)[(-1)])) != 46))) && !((length == cast(usize)(7)) && (strncmp(start_local, ParserCString("defined"), cast(usize)(7)) == 0))) && !((length == cast(usize)(7)) && (strncmp(start_local, ParserCString("size_of"), cast(usize)(7)) == 0))) && !((length == cast(usize)(7)) && (strncmp(start_local, ParserCString("type_of"), cast(usize)(7)) == 0))) {
+                return 1
+            }
+        }
+    }
+    return 0
+}
+
+
+#scope_file
+early_resolve_imports :: (opaque: *void, program: *IR.ZirProgram, module: *IR.ZirModule, source_path: *u8, root: *u8, condition: *u8) -> s32 {
+    context_local: *LoadContext = cast(*LoadContext)(opaque)
+    frontend_cache_resolves += 1
+    if context_local.authored != null {
+        return authored_early_imports(context_local, module, source_path, root, condition)
+    }
+    load_all: s32 = cast(s32)(condition == cast(*u8)((null)))
+    need_open_layout: s32 = cast(s32)(!(load_all != 0) && (condition_needs_open_layout(module, condition) != 0))
+    {
+        i: s32 = 0
+        while check_loop_53 := (i < (module).import_count) {
+            import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
+            if ((cast(s32)((import_local).kind) != cast(s32)(1)) && (cast(s32)((import_local).kind) != cast(s32)(2))) {
+                PersistencePost1(*(i))
+                continue check_loop_53
+            }
+            if (!(load_all != 0) && !(condition_needs_import(condition, import_local, need_open_layout) != 0)) {
+                PersistencePost1(*(i))
+                continue check_loop_53
+            }
+            target: *IR.ZirModule = (ifx ((context_local).packages == cast(*Packages.ZirPackageMap)((null))) then early_target(context_local, program, import_local) else null)
+            if (target == cast(*IR.ZirModule)((null))) {
+                if !(load_import(context_local, source_path, root, import_local) != 0) {
+                    return 0
+                }
+                target = early_target(context_local, program, import_local)
+            }
+            if (target == cast(*IR.ZirModule)((null))) {
+                Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot link compile-time import: %s"), cast(*u8)(*((import_local).target)))
+                return 0
+            }
+            (import_local).resolved_module = target
+            SymbolLookupsChanged()
+            PersistencePost1(*(i))
+        }
+    }
+    return 1
+}
+
+
+#scope_file
+promote_input :: (context_local: *LoadContext, path: *u8, position: s32) -> s32 {
+    canonical := CanonicalPath(path)
+    if canonical == null {
+        return 0
+    }
+    defer CompilerFree(cast(*void)canonical)
+    mapped := Converted.Find(load_converted(context_local), canonical)
+    authored := ifx mapped != null then mapped.authored else canonical
+    set := context_local.set
+    programs := set.programs
+    paths := cast(**u8)set.paths
+    roots := cast(**u8)set.roots
+    for i: 0..set.count-1 {
+        if strcmp(paths[i], authored) != 0 {
+            continue
+        }
+        if i < position {
+            return 1
+        }
+        program := programs[i]
+        saved_path := paths[i]
+        saved_root := roots[i]
+        count := cast(usize)(i - position)
+        memmove(cast(*void)*programs[position + 1], cast(*void)*programs[position], count * size_of(*IR.ZirProgram))
+        memmove(cast(*void)*paths[position + 1], cast(*void)*paths[position], count * size_of(*u8))
+        memmove(cast(*void)*roots[position + 1], cast(*void)*roots[position], count * size_of(*u8))
+        programs[position] = program
+        paths[position] = saved_path
+        roots[position] = saved_root
+        return 1
+    }
+    return 0
+}
+
+
+#scope_export
+ProgramsLoad :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, inputs: **u8, input_count: s32) -> s32 {
+    return ProgramsLoadWithDefines(set, root, module_paths, module_path_count, null, 0, inputs, input_count)
+}
+
+
+#scope_file
+ProgramsLoadWithDefines_in_context :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8) -> s32 {
+    profile_started: u64
+    canonical_root: *u8
+    canonical_paths: **u8
+    path_names: **u8
+    context_local := LoadContext.{set = set, declaration_graph = declaration_graph}
+    requested := getenv(ParserCString(TypeScriptRequestVariable))
+    if !declaration_graph && requested != null && requested[0] != 0 { context_local.typescript_request = requested }
+    defer CompilerFree(cast(*void)context_local.typescript_inputs)
+    ok: s32
+    package_path: *u8
+    while goto_done := true {
+        profile_started = ProfileStart()
+        canonical_root = CanonicalPath(root)
+        canonical_paths = null
+        path_names = null
+        ok = 0
+        PersistenceSet2(set, IR.ProgramSet.{})
+        if (((((canonical_root == cast(*u8)((null))) || (input_count <= 0)) || (module_path_count < 0)) || (define_count < 0)) || ((define_count > 0) && (defines == cast(**u8)((null))))) {
+            Diagnostic(Span(root, 1, 1), ParserCString("module.root"), ParserCString("module root is unavailable"))
+            break goto_done
+        }
+        canonical_paths = cast(**u8)(CompilerCalloc(cast(usize)(module_path_count), cast(usize)size_of(*u8)))
+        path_names = cast(**u8)(CompilerCalloc(cast(usize)(module_path_count), cast(usize)size_of(*u8)))
+        if ((module_path_count > 0) && ((canonical_paths == cast(**u8)((null))) || (path_names == cast(**u8)((null))))) {
+            break goto_done
+        }
+        {
+            i: s32 = 0
+            while check_loop_55 := (i < module_path_count) {
+                directory: *u8 = (module_paths)[i]
+                equals: *u8 = strchr(directory, 61)
+                if ((((equals != cast(*u8)((null))) && (equals > directory)) && (memchr(cast(*void)(directory), 47, cast(usize)(((cast(isize)(cast(usize)(equals) - cast(usize)(directory)) / cast(isize)size_of(u8))))) == (null))) && (module_target_part(directory, cast(usize)(((cast(isize)(cast(usize)(equals) - cast(usize)(directory)) / cast(isize)size_of(u8))))) != 0)) {
+                    (path_names)[i] = DuplicatePrefix(directory, cast(usize)(((cast(isize)(cast(usize)(equals) - cast(usize)(directory)) / cast(isize)size_of(u8)))))
+                    if ((path_names)[i] == cast(*u8)((null))) {
+                        break goto_done
+                    }
+                    directory = cast(*u8)(cast(usize)(equals) + cast(usize)(1) * size_of(u8))
+                }
+                (canonical_paths)[i] = CanonicalPath(directory)
+                if ((canonical_paths)[i] == cast(*u8)((null))) {
+                    Diagnostic(Span((module_paths)[i], 1, 1), ParserCString("module.path"), ParserCString("module search path is unavailable"))
+                    break goto_done
+                }
+                PersistencePost1(*(i))
+            }
+        }
+        (context_local).root = canonical_root
+        (context_local).module_paths = cast(**u8)(canonical_paths)
+        (context_local).module_path_names = cast(**u8)(path_names)
+        (context_local).module_path_count = module_path_count
+        (context_local).defines = defines
+        (context_local).define_count = define_count
+        if source_map != null && source_map[0] != 0 {
+            bytes := cache_read_text(source_map, cast(usize)64 * 1024 * 1024)
+            parsed := bytes != null && Converted.Read(*context_local.converted, source_map, bytes) &&
+                Converted.Activate(source_map, bytes)
+            CompilerFree(cast(*void)bytes)
+            if !parsed {
+                Diagnostic(Span(source_map, 1, 1), ParserCString("module.converted_manifest"), ParserCString("invalid converted source manifest: %s"), source_map)
+                break goto_done
+            }
+        }
+        package_path = getenv(ParserCString("ZIRAN_PACKAGE_MAP"))
+        if ((package_path != cast(*u8)((null))) && (cast(s32)(cast(s8)((package_path)[0])) != 0)) {
+            (context_local).packages = Packages.PackageMapLoad(package_path)
+            if ((context_local).packages == cast(*Packages.ZirPackageMap)((null))) {
+                break goto_done
+            }
+        }
+        {
+            i: s32 = 0
+            while check_loop_56 := (i < input_count) {
+                if (!(add_program(*(context_local), (inputs)[i], input_root(*(context_local), (inputs)[i], canonical_root)) != 0) || !(promote_input(*context_local, (inputs)[i], i) != 0)) {
+                    break goto_done
+                }
+                PersistencePost1(*(i))
+            }
+        }
+        {
+            p: s32 = 0
+            while check_loop_57 := (p < (set).count) {
+                {
+                    m: s32 = 0
+                    while check_loop_58 := (m < (((set).programs)[p]).module_count) {
+                        module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
+                        {
+                            i: s32 = 0
+                            while check_loop_59 := (i < (module).import_count) {
+                                import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
+                                if (((cast(s32)((import_local).kind) != cast(s32)(1)) && (cast(s32)((import_local).kind) != cast(s32)(2))) || !(module_target(cast(*u8)(*((import_local).target))) != 0)) {
+                                    PersistencePost1(*(i))
+                                    continue check_loop_59
+                                }
+                                if !(load_import(*(context_local), (cast(**u8)set.paths)[p], (cast(**u8)set.roots)[p], import_local) != 0) {
+                                    break goto_done
+                                }
+                                PersistencePost1(*(i))
+                            }
+                        }
+                        PersistencePost1(*(m))
+                    }
+                }
+                PersistencePost1(*(p))
+            }
+        }
+        if !(check_module_parameters(set) != 0) {
+            break goto_done
+        }
+        if context_local.typescript_inputs_length > cast(usize)0 {
+            if typescript_request_write(*context_local) == 0 { break goto_done }
+            ExitProcess(TypeScriptRequestStatus)
+        }
+        ok = 1
+        break
+    }
+    {
+        i: s32 = 0
+        while check_loop_60 := (i < module_path_count) {
+            if (canonical_paths != cast(**u8)((null))) {
+                CompilerFree(cast(*void)((canonical_paths)[i]))
+            }
+            if (path_names != cast(**u8)((null))) {
+                CompilerFree(cast(*void)((path_names)[i]))
+            }
+            PersistencePost1(*(i))
+        }
+    }
+    CompilerFree(cast(*void)(canonical_paths))
+    CompilerFree(cast(*void)(path_names))
+    CompilerFree(cast(*void)(canonical_root))
+    Converted.Free(*context_local.converted)
+    Packages.PackageMapFree((context_local).packages)
+    if !(ok != 0) {
+        ProgramsFree(set)
+    }
+    ProfileEnd(ParserCString("load"), profile_started)
+    return ok
+}
+
+
+#scope_export
+ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 {
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, false, getenv(ParserCString("ZIRAN_CONVERTED_SOURCES")))
+}
+
+#scope_export
+#program_export "ProgramsLoadDeclarations"
+ProgramsLoadDeclarations :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 {
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true, null)
+}
+
+#program_export "ProgramsLoadProjectedDeclarations"
+ProgramsLoadProjectedDeclarations :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8,
+    define_count: s32, inputs: **u8, input_count: s32, source_map: *u8, request: *u8) -> s32 {
+    return LoadProgramGraph(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, true, source_map, request)
+}
+
+#program_export "ProgramsLoadConverted"
+ProgramsLoadConverted :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32,
+    inputs: **u8, input_count: s32, source_map: *u8) -> s32 {
+    if LoadProgramGraph(set, root, module_paths, module_path_count, null, 0, inputs, input_count, false, source_map) == 0 { return 0 }
+    for index: cast(s32)0..set.count - 1 {
+        program := set.programs[index]
+        for module: cast(s32)0..program.module_count - 1 {
+            program.modules[module].checks = 1
+        }
+    }
+    return 1
+}
+
+#scope_file
+LoadProgramGraph :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32, declaration_graph: bool, source_map: *u8, request: *u8 = null) -> s32 {
+    CompilerEmitPhase(.LoadStarted, 0, input_count)
+    previous: *u8 = CompilerContextCurrent()
+    owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
+    if !(owner != null) {
+        DiagnosticOutOfMemory()
+        CompilerEmitPhase(.LoadFinished, 0, 0)
+        return 0
+    }
+    CompilerContextSelect(owner)
+    previous_request := SetTypeScriptProjectionRequest(request)
+    result: s32 = ProgramsLoadWithDefines_in_context(set, root, module_paths, module_path_count, defines, define_count, inputs, input_count, declaration_graph, source_map)
+    unused SetTypeScriptProjectionRequest(previous_request)
+    CompilerContextSelect(previous)
+    if (result != 0) {
+        set.context = owner
+        (set).owns_context = cast(s32)(!(previous != null))
+    } else {
+        if !(previous != null) {
+            CompilerContextClose(owner)
+        }
+    }
+    CompilerEmitPhase(.LoadFinished, result, ifx result != 0 then set.count else 0)
+    return result
+}
+
+
+// ---- Frontend cache -------------------------------------------------------
+// Parsing is the frontend's largest repeated cost: every build parses every
+// imported module again although the module's bytes and the inputs a parse
+// can observe rarely move. A clean parse is written in the saved-IR format
+// under a digest over every input the parse can observe (the toolchain
+// executable, the module text, its root, the import site's parameter
+// binding, the defines, the module paths, the package map and the target),
+// and the next build loads that entry instead of parsing. Only whole modules
+// are reused; checking always runs on the loaded IR.
+//
+// The IR codec stores what a checked module needs, not what the parse
+// leaves behind, so each entry has a .meta sidecar with the facts the
+// checker reads from the parse: whether the text was rewritten and the
+// file-scope `using` declarations with their spans. The document identity
+// is rebuilt from the same source text. A module that consulted an imported
+// module while parsing (#if conditions, #run, default parameter inference)
+// or spliced other files (#load, #insert) is never stored, so the module's
+// own digest is a sound key. Nothing is published unless the process exits
+// without a single diagnostic, so a failed build never fills the cache.
+// Linux only: --lint is recognised through /proc/self/cmdline because lint
+// warnings need a fresh parse.
+
+#scope_file
+CacheDigits :: struct { items: [17]u8 }
+CacheLine :: struct { items: [160]u8 }
+CacheSuffix :: struct { items: [32]u8 }
+CacheDigest :: struct { bytes: [32]u8 }
+CacheHex :: struct { items: [65]u8 }
+CachePath :: struct { items: [4096]u8 }
+CacheHash :: struct { bytes: [128]u8 }
+CacheUsingLine :: struct { items: [2048]u8 }
+CacheMeta :: struct {
+    text: *u8  // whole sidecar; the caller frees it
+    lines: *u8  // first using line inside text
+    rewritten: s32
+    count: s32
+}
+CacheCursor :: struct { at: *u8; delimiter: u8 }
+CacheSink :: struct { text: *u8; capacity: usize; used: usize }
+CachePending :: struct {
+    key: CacheHex
+    tmp: CachePath
+    digest: CacheHex
+    meta: *u8  // parse sidecar body; freed when the entry commits or is discarded
+    checked: bool
+}
+cache_hex_digits: CacheDigits = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
+frontend_cache_state: s32;
+frontend_cache_directory: CachePath;
+frontend_cache_diagnostics: s32;
+frontend_cache_exit_registered: s32;
+frontend_cache_pending: *CachePending;
+frontend_cache_pending_count: s32;
+frontend_cache_executable: CacheDigest;
+frontend_cache_executable_state: s32;
+frontend_cache_resolves: s32;
+
+FrontendCacheHour :: 3600;
+FrontendCacheHours :: 168;
+FrontendCacheSweepInterval :: 900;
+FrontendCacheDefaultBytes :: 8589934592;
+FrontendCacheName :: struct { items: [71]u8 }
+
+#scope_export
+#program_export "FrontendCacheDiagnostic"
+FrontendCacheDiagnostic :: () {
+    frontend_cache_diagnostics += 1
+}
+
+
+#scope_file
+cache_hex_encode :: (digest: *CacheDigest, hex: *CacheHex) {
+    for i: 0..31 {
+        at: usize = cast(usize)(i) * cast(usize)(2)
+        (hex).items[at] = cache_hex_digits.items[cast(s32)((digest).bytes[i] >> 4)]
+        (hex).items[at + 1] = cache_hex_digits.items[cast(s32)((digest).bytes[i] & 15)]
+    }
+    (hex).items[64] = 0
+}
+
+
+cache_hash_text :: (hash: *CacheHash, text: *u8) {
+    if text == null { return }
+    Sha256Add(cast(*void)hash, text, strlen(text))
+}
+
+
+cache_hash_file :: (hash: *CacheHash, path: *u8) -> s32 {
+    file := CompilerFopen(path, ParserCString("rb"))
+    if file == null { return 0 }
+    defer CompilerFclose(file)
+    return cache_hash_stream(hash, file)
+}
+
+cache_hash_stream :: (hash: *CacheHash, file: *void) -> s32 {
+    buffer: *u8 = cast(*u8)CompilerMalloc(cast(usize)(65536))
+    if buffer == null { return 0 }
+    defer CompilerFree(cast(*void)buffer)
+    while true {
+        read: usize = fread(cast(*void)buffer, 1, cast(usize)(65536), file)
+        if read == 0 { break }
+        Sha256Add(cast(*void)hash, buffer, read)
+    }
+    return cast(s32)(ferror(file) == 0)
+}
+
+
+cache_sorted_defines :: (defines: **u8, count: s32) -> **u8 {
+    order: **u8 = cast(**u8)CompilerMalloc(cast(usize)(count + 1) * size_of(*u8))
+    if order == null { return null }
+    for i: 0..count-1 { order[i] = defines[i] }
+    for i: 1..count-1 {
+        at: s32 = i
+        while (at > 0) && (strcmp(order[at - 1], order[at]) > 0) {
+            moved: *u8 = order[at - 1]
+            order[at - 1] = order[at]
+            order[at] = moved
+            at -= 1
+        }
+    }
+    return order
+}
+
+
+cache_entry_path :: (output: *CachePath, key: *CacheHex, suffix: *u8) -> s32 {
+    written: s32 = snprintf(cast(*u8)(*(((output).items))), cast(usize)size_of(CachePath), ParserCString("%s/%s%s"), cast(*u8)(*((frontend_cache_directory).items)), cast(*u8)(*((key).items)), suffix)
+    return cast(s32)((written > 0) && (cast(usize)(written) < cast(usize)size_of(CachePath)))
+}
+
+// True when the process was started with --lint as an exact argument. An
+// unreadable command line (other systems, embedded callers) disables the
+// cache rather than guessing.
+frontend_cache_lint_argument :: () -> s32 {
+    file: *void = CompilerFopen(ParserCString("/proc/self/cmdline"), ParserCString("rb"))
+    if file == null { return 1 }
+    defer CompilerFclose(file)
+    text: *u8 = cast(*u8)CompilerMalloc(cast(usize)(65537))
+    if text == null { return 1 }
+    defer CompilerFree(cast(*void)text)
+    total: usize = 0
+    while total < cast(usize)(65536) {
+        read: usize = fread(cast(*void)(cast(usize)text + total), 1, cast(usize)(65536) - total, file)
+        if read == 0 { break }
+        total += read
+    }
+    if (ferror(file) != 0) || (total == cast(usize)(65536)) { return 1 }
+    text[total] = 0
+    at: usize = 0
+    while at < total {
+        end: usize = at
+        while (end < total) && (text[end] != 0) { end += 1 }
+        if ((end - at) == cast(usize)(6)) && (memcmp(cast(*void)(cast(usize)text + at), cast(*void)ParserCString("--lint"), cast(usize)(6)) == 0) { return 1 }
+        at = end + 1
+    }
+    return 0
+}
+
+
+cache_mkdir_parents :: (path: *u8) {
+    partial: CachePath
+    copy_text(cast(*u8)(*(((partial).items))), cast(usize)size_of(CachePath), path)
+    at: usize = 1
+    while (partial).items[at] != 0 {
+        if (partial).items[at] == 47 {
+            (partial).items[at] = 0
+            unused mkdir(cast(*u8)(*(((partial).items))), 493)
+            (partial).items[at] = 47
+        }
+        at += 1
+    }
+    unused mkdir(path, 493)
+}
+
+
+frontend_cache_budget :: () -> u64 {
+    configured := getenv(ParserCString("ZIRAN_FRONTEND_CACHE_MAX_BYTES"))
+    if (configured == null) || (configured[0] == 0) { return FrontendCacheDefaultBytes }
+    budget: u64 = 0
+    at: usize = 0
+    while configured[at] != 0 {
+        byte := configured[at]
+        if (byte < 48) || (byte > 57) || (budget > cast(u64)1844674407370955160) ||
+           ((budget == cast(u64)1844674407370955160) && (byte > 53)) {
+            return FrontendCacheDefaultBytes
+        }
+        budget = budget * cast(u64)10 + cast(u64)(byte - 48)
+        at += 1
+    }
+    return budget
+}
+
+
+frontend_cache_entry_kind :: (name: *u8) -> s32 {
+    for i: 0..63 {
+        byte := name[i]
+        if !((byte >= 48 && byte <= 57) || (byte >= 97 && byte <= 102)) { return 0 }
+    }
+    suffix := cast(*u8)(cast(usize)name + cast(usize)64)
+    if strcmp(suffix, ParserCString(".zfc")) == 0 { return 1 }
+    if strcmp(suffix, ParserCString(".meta")) == 0 { return 2 }
+    if strcmp(suffix, ParserCString(".exe")) == 0 { return 3 }
+    if strcmp(suffix, ParserCString(".zcc")) == 0 { return 4 }
+    if strcmp(suffix, ParserCString(".cmeta")) == 0 { return 5 }
+    return 0
+}
+
+
+// Count a parse and its meta together. An orphaned meta is a separate entry.
+frontend_cache_entry_age :: (directory: *void, name: *u8, now: s64, bytes: *u64, paired: *u8) -> s64 {
+    kind := frontend_cache_entry_kind(name)
+    if kind == 0 { return -1 }
+    accessed: s64 = 0
+    modified: s64 = 0
+    if CompilerDirectoryFileUsage(directory, name, *accessed, *modified, bytes) == 0 { return -1 }
+    last_used: s64 = ifx accessed > modified then accessed else modified
+    extension := ifx kind == 1 then ParserCString(".meta") else ifx kind == 4 then ParserCString(".cmeta") else ifx kind == 5 then ParserCString(".zcc") else ParserCString(".zfc")
+    unused memcpy(cast(*void)paired, cast(*void)name, cast(usize)64)
+    copy_text(cast(*u8)(cast(usize)paired + cast(usize)64), cast(usize)7, extension)
+    other_bytes: u64 = 0
+    if kind == 3 {
+        paired[0] = 0
+    } else if CompilerDirectoryFileUsage(directory, paired, *accessed, *modified, *other_bytes) != 0 {
+        if kind == 2 || kind == 5 { return -1 }
+        if accessed > last_used { last_used = accessed }
+        if modified > last_used { last_used = modified }
+        <<bytes += other_bytes
+    } else {
+        paired[0] = 0
+    }
+    if (last_used < 0) || (last_used > now) { return 0 }
+    return (now - last_used) / FrontendCacheHour
+}
+
+
+frontend_cache_evict :: (directory: *void, name: *u8, paired: *u8) -> bool {
+    if CompilerDirectoryUnlink(directory, name) == 0 { return false }
+    if paired[0] != 0 { unused CompilerDirectoryUnlink(directory, paired) }
+    return true
+}
+
+
+// Cache removals are ordinary misses. Only one compiler sweeps at a time.
+// Bucket by age to keep memory constant even with millions of legacy files.
+frontend_cache_maintain :: () {
+    directory := CompilerDirectoryTryLock(cast(*u8)(*((frontend_cache_directory).items)))
+    if directory == null { return }
+    defer CompilerDirectoryClose(directory)
+    now := CompilerWallSeconds()
+    if now <= FrontendCacheHour * FrontendCacheHours { return }
+    marker := ParserCString(".swept")
+    accessed: s64 = 0
+    swept: s64 = 0
+    bytes: u64 = 0
+    if (CompilerDirectoryFileUsage(directory, marker, *accessed, *swept, *bytes) != 0) &&
+       (swept <= now) && (swept > now - FrontendCacheSweepInterval) { return }
+
+    histogram: [FrontendCacheHours]u64
+    other: FrontendCacheName
+    paired := cast(*u8)(*((other).items))
+    while true {
+        name := CompilerDirectoryNext(directory)
+        if name == null { break }
+        age := frontend_cache_entry_age(directory, name, now, *bytes, paired)
+        if age < 0 { continue }
+        if age >= FrontendCacheHours { unused frontend_cache_evict(directory, name, paired) }
+        else { histogram[age] += bytes }
+    }
+
+    budget := frontend_cache_budget()
+    for age: 0..FrontendCacheHours-1 {
+        if histogram[age] > budget {
+            remaining := histogram[age] - budget
+            CompilerDirectoryRewind(directory)
+            while true {
+                name := CompilerDirectoryNext(directory)
+                if name == null { break }
+                file_age := frontend_cache_entry_age(directory, name, now, *bytes, paired)
+                if (file_age > age) || ((file_age == age) && (remaining > 0)) {
+                    if frontend_cache_evict(directory, name, paired) && (file_age == age) {
+                        remaining -= ifx bytes > remaining then remaining else bytes
+                    }
+                }
+            }
+            break
+        }
+        budget -= histogram[age]
+    }
+    CompilerDirectoryTouch(directory, marker)
+}
+
+
+frontend_cache_directory_resolve :: () -> s32 {
+    written: s32 = -1
+    configured: *u8 = getenv(ParserCString("ZIRAN_FRONTEND_CACHE_DIR"))
+    if (configured != null) && (configured[0] != 0) {
+        written = snprintf(cast(*u8)(*((frontend_cache_directory).items)), cast(usize)size_of(CachePath), ParserCString("%s"), configured)
+    } else {
+        base: *u8 = getenv(ParserCString("XDG_CACHE_HOME"))
+        if (base != null) && (base[0] != 0) {
+            written = snprintf(cast(*u8)(*((frontend_cache_directory).items)), cast(usize)size_of(CachePath), ParserCString("%s/ziran/frontend"), base)
+        } else {
+            home: *u8 = getenv(ParserCString("HOME"))
+            if (home == null) || (home[0] == 0) { return 0 }
+            written = snprintf(cast(*u8)(*((frontend_cache_directory).items)), cast(usize)size_of(CachePath), ParserCString("%s/.cache/ziran/frontend"), home)
+        }
+    }
+    if (written <= 0) || (cast(usize)(written) >= cast(usize)size_of(CachePath)) { return 0 }
+    cache_mkdir_parents(cast(*u8)(*((frontend_cache_directory).items)))
+    // Register before publication; atexit runs the newer callback first.
+    unused atexit(frontend_cache_maintain)
+    return 1
+}
+
+
+frontend_cache_enabled :: () -> s32 {
+    if frontend_cache_state != 0 { return cast(s32)(frontend_cache_state > 0) }
+    frontend_cache_state = -1
+    disabled: *u8 = getenv(ParserCString("ZIRAN_FRONTEND_CACHE"))
+    if (disabled != null) && (strcmp(disabled, ParserCString("0")) == 0) { return 0 }
+    if frontend_cache_lint_argument() != 0 { return 0 }
+    if frontend_cache_directory_resolve() == 0 { return 0 }
+    frontend_cache_state = 1
+    return 1
+}
+
+
+// The toolchain executable is hashed once per process: every module key
+// includes it, and hashing megabytes per module would cost more than the
+// parse the cache saves.
+frontend_cache_executable_name :: (path: *u8, name: *CacheHex) -> s32 {
+    fields: [7]u64
+    if FileVersion(path, *fields[0]) == 0 { return 0 }
+    hash: CacheHash
+    digest: CacheDigest
+    Sha256Begin(cast(*void)*hash)
+    cache_hash_text(*hash, ParserCString("ziran-frontend-executable/1"))
+    Sha256Add(cast(*void)*hash, cast(*u8)*fields[0], size_of([7]u64))
+    Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
+    cache_hex_encode(*digest, name)
+    return 1
+}
+
+
+cache_hex_value :: (byte: u8) -> s32 {
+    if byte >= 48 && byte <= 57 { return cast(s32)byte - 48 }
+    if byte >= 97 && byte <= 102 { return cast(s32)byte - 87 }
+    return -1
+}
+
+
+frontend_cache_executable_read :: (memo: *CachePath, digest: *CacheDigest) -> s32 {
+    file: *void = CompilerFopen(cast(*u8)(*(((memo).items))), ParserCString("rb"))
+    if file == null { return 0 }
+    text: CacheHex
+    read: usize = fread(cast(*void)*((text).items[0]), 1, size_of(CacheHex), file)
+    failed := ferror(file)
+    closed := CompilerFclose(file)
+    if read != cast(usize)64 || failed != 0 || closed != 0 { return 0 }
+    for i: 0..31 {
+        high := cache_hex_value((text).items[i * 2])
+        low := cache_hex_value((text).items[i * 2 + 1])
+        if high < 0 || low < 0 { return 0 }
+        (digest).bytes[i] = cast(u8)(high * 16 + low)
+    }
+    return 1
+}
+
+
+frontend_cache_executable_write :: (name: *CacheHex) {
+    suffix: CacheSuffix
+    snprintf(cast(*u8)(*((suffix).items)), cast(usize)size_of(CacheSuffix), ParserCString(".%d.exe.tmp"), getpid())
+    tmp: CachePath
+    memo: CachePath
+    if (cache_entry_path(*tmp, name, cast(*u8)(*((suffix).items))) == 0) || (cache_entry_path(*memo, name, ParserCString(".exe")) == 0) { return }
+    text: CacheHex
+    cache_hex_encode(*frontend_cache_executable, *text)
+    file: *void = CompilerFopen(cast(*u8)(*(((tmp).items))), ParserCString("wb"))
+    if file == null { return }
+    written: s32 = fprintf(file, ParserCString("%s"), cast(*u8)(*((text).items)))
+    closed := CompilerFclose(file)
+    if written != 64 || closed != 0 || rename(cast(*u8)(*(((tmp).items))), cast(*u8)(*(((memo).items)))) != 0 {
+        unused remove(cast(*u8)(*(((tmp).items))))
+    }
+}
+
+
+frontend_cache_executable_prepare :: () {
+    frontend_cache_executable_state = -1
+    executable: ParserArray1024_u8
+    if ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(ParserArray1024_u8)) <= 0 { return }
+    path := cast(*u8)(*((executable).items))
+    name: CacheHex
+    memo: CachePath
+    named := (frontend_cache_executable_name(path, *name) != 0) && (cache_entry_path(*memo, *name, ParserCString(".exe")) != 0)
+    remembered: CacheDigest
+    if named && (frontend_cache_executable_read(*memo, *remembered) != 0) {
+        frontend_cache_executable = remembered
+        frontend_cache_executable_state = 1
+        return
+    }
+    hash: CacheHash
+    Sha256Begin(cast(*void)*hash)
+    if cache_hash_file(*hash, path) == 0 { return }
+    Sha256End(cast(*void)*hash, cast(*u8)(*((frontend_cache_executable).bytes)))
+    frontend_cache_executable_state = 1
+    after: CacheHex
+    if named && (frontend_cache_executable_name(path, *after) != 0) && (strcmp(cast(*u8)(*((name).items)), cast(*u8)(*((after).items))) == 0) {
+        frontend_cache_executable_write(*name)
+    }
+}
+
+
+// Every input a parse of `source` can observe. The toolchain executable is
+// hashed whole: a rebuilt parser must never read an older toolchain's IR.
+// The text is hashed with its length so a trailing newline cannot be
+// confused with the separator that follows it.
+frontend_cache_prepare :: (context_local: *LoadContext, source: *u8, canonical: *u8, root: *u8, text: *u8, key: *CacheHex) -> s32 {
+    if frontend_cache_enabled() == 0 { return 0 }
+    if text == null { return 0 }
+    hash: CacheHash
+    Sha256Begin(cast(*void)*hash)
+    cache_hash_text(*hash, ParserCString("ziran-frontend-cache/2\n"))
+    version: CacheSuffix
+    snprintf(cast(*u8)(*((version).items)), cast(usize)size_of(CacheSuffix), ParserCString("%d\n"), Serial.ZirFormatVersion())
+    cache_hash_text(*hash, cast(*u8)(*((version).items)))
+    cache_hash_text(*hash, source)
+    cache_hash_text(*hash, ParserCString("\n"))
+    cache_hash_text(*hash, root)
+    cache_hash_text(*hash, ParserCString("\n"))
+    if frontend_cache_executable_state == 0 { frontend_cache_executable_prepare() }
+    if frontend_cache_executable_state < 0 { return 0 }
+    Sha256Add(cast(*void)*hash, cast(*u8)(*((frontend_cache_executable).bytes)), cast(usize)(32))
+    length: usize = strlen(text)
+    Sha256Add(cast(*void)*hash, cast(*u8)(*length), cast(usize)size_of(usize))
+    Sha256Add(cast(*void)*hash, text, length)
+    // The import site's parameter binding shapes the parse itself
+    // (#module_parameters choose which declarations exist), so a module
+    // parsed under one binding is never reused under another.
+    if (context_local).site != null { cache_hash_text(*hash, ((context_local).site).parameters) }
+    cache_hash_text(*hash, ParserCString("\n"))
+    defines: **u8 = cache_sorted_defines((context_local).defines, (context_local).define_count)
+    if defines == null { return 0 }
+    defer CompilerFree(cast(*void)defines)
+    for i: 0..(context_local).define_count-1 {
+        cache_hash_text(*hash, defines[i])
+        cache_hash_text(*hash, ParserCString("\n"))
+    }
+    cache_hash_text(*hash, ParserCString("paths\n"))
+    for i: 0..(context_local).module_path_count-1 {
+        cache_hash_text(*hash, ((context_local).module_paths)[i])
+        cache_hash_text(*hash, ParserCString("|"))
+        cache_hash_text(*hash, ((context_local).module_path_names)[i])
+        cache_hash_text(*hash, ParserCString("\n"))
+    }
+    cache_hash_text(*hash, ParserCString("package\n"))
+    package_path: *u8 = getenv(ParserCString("ZIRAN_PACKAGE_MAP"))
+    if (package_path != null) && (package_path[0] != 0) {
+        cache_hash_text(*hash, package_path)
+        cache_hash_text(*hash, ParserCString("\n"))
+        if cache_hash_file(*hash, package_path) == 0 { return 0 }
+    }
+    cache_hash_text(*hash, ParserCString("target\n"))
+    facts: IR.ZirTargetFacts = CompilerTargetFacts()
+    cache_hash_text(*hash, facts.options)
+    cache_hash_text(*hash, ParserCString("\n"))
+    digest: CacheDigest
+    Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
+    cache_hex_encode(*digest, key)
+    return 1
+}
+
+
+// Whole file as NUL-terminated text, or null when it cannot be read whole
+// within LIMIT. A null byte inside the file is a failure: the text would
+// end early and hash differently from what the parser reads.
+cache_read_text :: (path: *u8, limit: usize) -> *u8 {
+    file: *void = CompilerFopen(path, ParserCString("rb"))
+    if file == null { return null }
+    defer CompilerFclose(file)
+    capacity: usize = 65536
+    text: *u8 = cast(*u8)CompilerMalloc(capacity)
+    if text == null { return null }
+    used: usize = 0
+    failed: s32 = 0
+    while true {
+        if (capacity - used) < cast(usize)(2) {
+            if capacity >= limit { failed = 1; break }
+            grown: *u8 = cast(*u8)CompilerRealloc(cast(*void)text, capacity * cast(usize)(2))
+            if grown == null { failed = 1; break }
+            text = grown
+            capacity = capacity * cast(usize)(2)
+        }
+        read: usize = fread(cast(*void)(cast(usize)text + used), 1, capacity - used - cast(usize)(1), file)
+        if read == cast(usize)(0) { break }
+        used += read
+    }
+    if (ferror(file) != 0) || (memchr(cast(*void)text, 0, used) != null) { failed = 1 }
+    if failed != 0 {
+        CompilerFree(cast(*void)text)
+        return null
+    }
+    text[used] = 0
+    return text
+}
+
+
+// The module text when the cache may serve it: null when an editor overlay
+// replaces the file or the text splices other files, whose content the
+// module's own digest does not cover.
+cache_source_text :: (source: *u8, canonical: *u8) -> *u8 {
+    if frontend_cache_enabled() == 0 { return null }
+    overlay: usize = 0
+    if (SourceOverlayRead(canonical, *overlay) != null) || (SourceOverlayRead(source, *overlay) != null) { return null }
+    text: *u8 = cache_read_text(source, cast(usize)(64) * cast(usize)(1024) * cast(usize)(1024))
+    if text == null { return null }
+    if (strstr(text, ParserCString("#load")) != null) || (strstr(text, ParserCString("#insert")) != null) {
+        CompilerFree(cast(*void)text)
+        return null
+    }
+    return text
+}
+
+
+// Sidecar text: fields separated by '|' and lines by '\n'. A field that
+// never ends makes the whole read a miss, never a diagnostic. The cursor
+// remembers the delimiter that ended the last field.
+cache_field :: (cursor: *CacheCursor) -> *u8 {
+    start: *u8 = (cursor).at
+    (cursor).delimiter = 0
+    if start == null { return null }
+    at: *u8 = start
+    while ((at[0] != 0) && (at[0] != 124) && (at[0] != 10)) { at = cast(*u8)(cast(usize)at + cast(usize)(1)) }
+    (cursor).delimiter = at[0]
+    if at[0] == 0 {
+        (cursor).at = null
+        return null
+    }
+    at[0] = 0
+    (cursor).at = cast(*u8)(cast(usize)at + cast(usize)(1))
+    return start
+}
+
+
+cache_field_separator :: (cursor: *CacheCursor) -> s32 {
+    return cast(s32)((cursor).delimiter == 124)
+}
+
+
+cache_field_line_end :: (cursor: *CacheCursor) -> s32 {
+    return cast(s32)((cursor).delimiter == 10)
+}
+
+
+cache_parse_number :: (text: *u8) -> s64 {
+    if text == null { return -1 }
+    value: s64 = 0
+    at: usize = 0
+    if text[at] == 0 { return -1 }
+    while text[at] != 0 {
+        digit: u8 = text[at]
+        if (digit < 48) || (digit > 57) { return -1 }
+        value = (value * cast(s64)(10)) + cast(s64)(digit - 48)
+        if value > cast(s64)(2147483647) { return -1 }
+        at += 1
+    }
+    return value
+}
+
+
+// A text field the sidecar can carry: non-empty, without a delimiter.
+cache_text_field :: (text: *u8) -> s32 {
+    if (text == null) || (text[0] == 0) { return 0 }
+    at: usize = 0
+    while text[at] != 0 {
+        if (text[at] == 124) || (text[at] == 10) { return 0 }
+        at += 1
+    }
+    return 1
+}
+
+
+cache_sink_append :: (sink: *CacheSink, text: *u8) -> s32 {
+    length: usize = strlen(text)
+    needed: usize = ((sink).used + length) + cast(usize)(1)
+    if needed > (sink).capacity {
+        capacity: usize = (ifx ((sink).capacity != 0) then (sink).capacity else cast(usize)(1024))
+        while capacity < needed { capacity = capacity * cast(usize)(2) }
+        grown: *u8 = cast(*u8)CompilerRealloc(cast(*void)(sink).text, capacity)
+        if grown == null { return 0 }
+        (sink).text = grown
+        (sink).capacity = capacity
+    }
+    memcpy(cast(*void)(cast(usize)(sink).text + (sink).used), cast(*void)text, length + cast(usize)(1))
+    (sink).used += length
+    return 1
+}
+
+
+// is_file_private|line|column|end_line|end_column|filter|span path|path
+cache_using_line :: (using: *IR.ZirUsing, line: *CacheUsingLine) -> s32 {
+    span_path: *u8 = SpanPath((using).span)
+    path: *u8 = cast(*u8)(*((using).path))
+    filter: *u8 = cast(*u8)(*((using).filter))
+    if (cache_text_field(span_path) == 0) || (cache_text_field(path) == 0) { return 0 }
+    if cache_text_field(filter) == 0 { return 0 }
+    written: s32 = snprintf(cast(*u8)(*((line).items)), cast(usize)size_of(CacheUsingLine), ParserCString("%d|%d|%d|%d|%d|%s|%s|%s\n"), (using).is_file_private, ((using).span).line, ((using).span).column, ((using).span).end_line, ((using).span).end_column, filter, span_path, path)
+    return cast(s32)((written > 0) && (cast(usize)(written) < cast(usize)size_of(CacheUsingLine)))
+}
+
+
+// The sidecar body of a stored parse: whether the parser rewrote the text
+// and every file-scope `using`, none of which the IR codec stores.
+frontend_cache_sidecar :: (program: *IR.ZirProgram) -> *u8 {
+    sink: CacheSink
+    (sink).text = null
+    (sink).capacity = 0
+    (sink).used = 0
+    module: *IR.ZirModule = (program).modules
+    document: *Check.ZirDocument = cast(*Check.ZirDocument)((module).document)
+    rewritten: s32 = cast(s32)((document != null) && ((document).rewritten != 0))
+    head: CacheLine
+    snprintf(cast(*u8)(*((head).items)), cast(usize)size_of(CacheLine), ParserCString("rewritten|%d\nusing|%d\n"), rewritten, (module).using_count)
+    if cache_sink_append(*sink, cast(*u8)(*((head).items))) == 0 {
+        CompilerFree(cast(*void)(sink).text)
+        return null
+    }
+    line: CacheUsingLine
+    for i: 0..(module).using_count-1 {
+        using: *IR.ZirUsing = cast(*IR.ZirUsing)(cast(usize)(module).usings + cast(usize)(i) * size_of(IR.ZirUsing))
+        if cache_using_line(using, *line) == 0 {
+            CompilerFree(cast(*void)(sink).text)
+            return null
+        }
+        if cache_sink_append(*sink, cast(*u8)(*((line).items))) == 0 {
+            CompilerFree(cast(*void)(sink).text)
+            return null
+        }
+    }
+    return (sink).text
+}
+
+
+// The meta file records the digest of the entry it describes, then the
+// parse facts the codec leaves out. A truncated, damaged or older entry is
+// a miss, never a diagnostic. The caller frees (meta).text; the using
+// lines that follow the header are read by the restore, which validates
+// each one.
+cache_read_meta :: (path: *CachePath, meta: *CacheMeta, expected: *CacheHex) -> s32 {
+    (meta).text = null
+    (meta).lines = null
+    (meta).rewritten = 0
+    (meta).count = 0
+    text: *u8 = cache_read_text(cast(*u8)(*(((path).items))), cast(usize)(4) * cast(usize)(1024) * cast(usize)(1024))
+    if text == null { return 0 }
+    cursor: CacheCursor = .{at = text, delimiter = 0}
+    format: *u8 = cache_field(*cursor)
+    if (format == null) || (cache_field_line_end(*cursor) == 0) || (strcmp(format, ParserCString("ziran-frontend-cache 2")) != 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    tag: *u8 = cache_field(*cursor)
+    if (tag == null) || (cache_field_separator(*cursor) == 0) || (strcmp(tag, ParserCString("zir")) != 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    digest: *u8 = cache_field(*cursor)
+    if (digest == null) || (cache_field_line_end(*cursor) == 0) || (strlen(digest) != cast(usize)(64)) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    for i: 0..63 {
+        digit: u8 = digest[i]
+        if !(((digit >= 48) && (digit <= 57)) || ((digit >= 97) && (digit <= 102))) {
+            CompilerFree(cast(*void)text)
+            return 0
+        }
+        (expected).items[i] = digit
+    }
+    (expected).items[64] = 0
+    tag = cache_field(*cursor)
+    if (tag == null) || (cache_field_separator(*cursor) == 0) || (strcmp(tag, ParserCString("rewritten")) != 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    value: *u8 = cache_field(*cursor)
+    if (value == null) || (cache_field_line_end(*cursor) == 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    number: s64 = cache_parse_number(value)
+    if (number < 0) || (number > 1) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    (meta).rewritten = cast(s32)(number)
+    tag = cache_field(*cursor)
+    if (tag == null) || (cache_field_separator(*cursor) == 0) || (strcmp(tag, ParserCString("using")) != 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    value = cache_field(*cursor)
+    if (value == null) || (cache_field_line_end(*cursor) == 0) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    number = cache_parse_number(value)
+    if (number < 0) || (number > 65536) {
+        CompilerFree(cast(*void)text)
+        return 0
+    }
+    (meta).count = cast(s32)(number)
+    (meta).text = text
+    (meta).lines = (cursor).at
+    return 1
+}
+
+
+// What the codec leaves out, rebuilt as the parse left it: the document
+// identity from the same text with its rewritten flag, the file-scope
+// usings with their spans, and the source root. All under the module's
+// context, where the parse would have recorded them. Any malformed line
+// fails the whole entry.
+frontend_cache_restore_module :: (module: *IR.ZirModule, source: *u8, root: *u8, text: *u8, meta: *CacheMeta) -> s32 {
+    previous: *u8 = CompilerContextSelect((module).context)
+    defer CompilerContextSelect(previous)
+    if DocumentRecord(source, text, strlen(text)) == null { return 0 }
+    (module).document = cast(*u8)(DocumentFind(source))
+    if (module).document == null { return 0 }
+    if (meta).rewritten != 0 { DocumentMarkRewritten(source) }
+    cursor: CacheCursor = .{at = (meta).lines, delimiter = 0}
+    for i: 0..(meta).count-1 {
+        private_text: *u8 = cache_field(*cursor)
+        if (private_text == null) || (cache_field_separator(*cursor) == 0) { return 0 }
+        line_text: *u8 = cache_field(*cursor)
+        if (line_text == null) || (cache_field_separator(*cursor) == 0) { return 0 }
+        column_text: *u8 = cache_field(*cursor)
+        if (column_text == null) || (cache_field_separator(*cursor) == 0) { return 0 }
+        end_line_text: *u8 = cache_field(*cursor)
+        if (end_line_text == null) || (cache_field_separator(*cursor) == 0) { return 0 }
+        end_column_text: *u8 = cache_field(*cursor)
+        if (end_column_text == null) || (cache_field_separator(*cursor) == 0) { return 0 }
+        filter: *u8 = cache_field(*cursor)
+        if (filter == null) || (filter[0] == 0) || (cache_field_separator(*cursor) == 0) { return 0 }
+        span_path: *u8 = cache_field(*cursor)
+        if (span_path == null) || (span_path[0] == 0) || (cache_field_separator(*cursor) == 0) { return 0 }
+        path: *u8 = cache_field(*cursor)
+        if (path == null) || (path[0] == 0) || (cache_field_line_end(*cursor) == 0) { return 0 }
+        private_value: s64 = cache_parse_number(private_text)
+        line_value: s64 = cache_parse_number(line_text)
+        column_value: s64 = cache_parse_number(column_text)
+        end_line_value: s64 = cache_parse_number(end_line_text)
+        end_column_value: s64 = cache_parse_number(end_column_text)
+        if (private_value < 0) || (private_value > 1) { return 0 }
+        if (line_value < 0) || (column_value < 0) || (end_line_value < 0) || (end_column_value < 0) { return 0 }
+        using: *IR.ZirUsing = ModuleAddUsing(module, path, SpanEnd(span_path, cast(s32)(line_value), cast(s32)(column_value), cast(s32)(end_line_value), cast(s32)(end_column_value)))
+        if using == null { return 0 }
+        copy_text(cast(*u8)(*((using).filter)), cast(usize)size_of(type_of((using).filter)), filter)
+        (using).is_file_private = cast(s32)(private_value)
+    }
+    if ((cursor).at == null) || (((cursor).at)[0] != 0) { return 0 }
+    if root != null {
+        canonical_root: *u8 = CanonicalPath(root)
+        copy_text(cast(*u8)(*((module).source_root)), cast(usize)size_of(type_of((module).source_root)), (ifx (canonical_root != null) then canonical_root else root))
+        CompilerFree(cast(*void)canonical_root)
+    }
+    return 1
+}
+
+
+frontend_cache_load :: (key: *CacheHex, source: *u8, root: *u8, text: *u8) -> *IR.ZirProgram {
+    meta_path: CachePath
+    zir: CachePath
+    meta: CacheMeta
+    expected: CacheHex
+    actual: CacheHex
+    digest: CacheDigest
+    hash: CacheHash
+    hashed: s32
+    file: *void
+    program: *IR.ZirProgram
+    if cache_entry_path(*meta_path, key, ParserCString(".meta")) == 0 { return null }
+    if cache_entry_path(*zir, key, ParserCString(".zfc")) == 0 { return null }
+    if cache_read_meta(*meta_path, *meta, *expected) == 0 { return null }
+    Sha256Begin(cast(*void)*hash)
+    hashed = cache_hash_file(*hash, cast(*u8)(*(((zir).items))))
+    Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
+    cache_hex_encode(*digest, *actual)
+    if (hashed == 0) || (memcmp(cast(*void)(*((expected).items)), cast(*void)(*((actual).items)), cast(usize)(64)) != 0) {
+        CompilerFree(cast(*void)(meta).text)
+        return null
+    }
+    file = CompilerFopen(cast(*u8)(*(((zir).items))), ParserCString("rb"))
+    if file == null {
+        CompilerFree(cast(*void)(meta).text)
+        return null
+    }
+    program = Serial.ProgramReadUnvalidated(file, cast(*u8)(*(((zir).items))))
+    unused CompilerFclose(file)
+    if program == null {
+        CompilerFree(cast(*void)(meta).text)
+        return null
+    }
+    if ((program).module_count != 1) || (frontend_cache_restore_module((program).modules, source, root, text, *meta) == 0) {
+        ProgramFree(program)
+        CompilerFree(cast(*void)(meta).text)
+        return null
+    }
+    CompilerFree(cast(*void)(meta).text)
+    frontend_cache_reset_parsed(program)
+    return program
+}
+
+
+literal_cleanup :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
+    name := IR.CText(*function.name[0])
+    if name.count <= 5 || name[name.count - 5:] != "_drop" { return false }
+    for f: 0..module.function_count - 1 {
+        candidate := *module.functions[f]
+        if candidate.is_native_arrow == 1 && IR.CText(*candidate.name[0]) == name[:name.count - 5] { return true }
+    }
+    return false
+}
+
+frontend_cache_reset_parsed :: (program: *IR.ZirProgram) {
+    for m: 0..(program).module_count-1 {
+        module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)(program).modules + cast(usize)(m) * size_of(IR.ZirModule))
+        for f: 0..(module).function_count-1 {
+            function: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)(module).functions + cast(usize)(f) * size_of(IR.ZirFunction))
+            (function).from_ir = ifx literal_cleanup(module, function) then 1 else 0
+        }
+        for l: 0..(module).law_count-1 {
+            law: *IR.ZirLaw = cast(*IR.ZirLaw)(cast(usize)(module).laws + cast(usize)(l) * size_of(IR.ZirLaw))
+            if (law).claim != null { ((law).claim).from_ir = 0 }
+        }
+        for p: 0..(module).proof_count-1 {
+            proof: *IR.ZirProof = cast(*IR.ZirProof)(cast(usize)(module).proofs + cast(usize)(p) * size_of(IR.ZirProof))
+            ((proof).terms).from_ir = 0
+        }
+    }
+}
+
+
+cache_write_meta :: (path: *CachePath, digest: *CacheHex, body: *u8) -> s32 {
+    file: *void = CompilerFopen(cast(*u8)(*(((path).items))), ParserCString("wb"))
+    if file == null { return 0 }
+    written: s32 = fprintf(file, ParserCString("ziran-frontend-cache 2\nzir|%s\n%s"), cast(*u8)(*((digest).items)), body)
+    closed: s32 = CompilerFclose(file)
+    return cast(s32)((written > 0) && (closed == 0))
+}
+
+
+frontend_cache_discard :: () {
+    for i: 0..frontend_cache_pending_count-1 {
+        entry: *CachePending = cast(*CachePending)(cast(usize)frontend_cache_pending + cast(usize)(i) * size_of(CachePending))
+        unused remove(cast(*u8)(*(((entry).tmp).items)))
+        CompilerFree(cast(*void)(entry).meta)
+        (entry).meta = null
+    }
+    frontend_cache_pending_count = 0
+}
+
+
+// Publish at exit. The entry renames before its meta: a process that dies
+// in between leaves a new entry beside the old meta, whose digest no
+// longer matches, so the pair reads as a miss.
+checked_cache_write_meta :: (path: *CachePath, entry: *CachePending) -> s32 {
+    file := CompilerFopen(*path.items[0], ParserCString("wb"))
+    if file == null { return 0 }
+    written := fprintf(file, ParserCString("ziran-checked-module-cache 2\n%s\n%s\n"),
+        *entry.key.items[0], *entry.digest.items[0])
+    closed := CompilerFclose(file)
+    return cast(s32)(written > 0 && closed == 0)
+}
+
+frontend_cache_commit :: () {
+    if frontend_cache_diagnostics != 0 {
+        frontend_cache_discard()
+        return
+    }
+    for i: 0..frontend_cache_pending_count-1 {
+        entry: *CachePending = cast(*CachePending)(cast(usize)frontend_cache_pending + cast(usize)(i) * size_of(CachePending))
+        zir: CachePath
+        meta: CachePath
+        meta_tmp: CachePath
+        suffix: CacheSuffix
+        payload_extension := ifx entry.checked then ParserCString(".zcc") else ParserCString(".zfc")
+        meta_extension := ifx entry.checked then ParserCString(".cmeta") else ParserCString(".meta")
+        snprintf(*suffix.items[0], size_of(CacheSuffix), ParserCString(".%d%s.tmp"), getpid(), meta_extension)
+        if cache_entry_path(*zir, *entry.key, payload_extension) == 0 ||
+            cache_entry_path(*meta, *entry.key, meta_extension) == 0 || cache_entry_path(*meta_tmp, *entry.key, *suffix.items[0]) == 0 {
+            unused remove(cast(*u8)(*(((entry).tmp).items)))
+            CompilerFree(cast(*void)(entry).meta)
+            (entry).meta = null
+            continue
+        }
+        written := ifx entry.checked then checked_cache_write_meta(*meta_tmp, entry) else cache_write_meta(*meta_tmp, *entry.digest, entry.meta)
+        if written == 0 {
+            unused remove(cast(*u8)(*(((entry).tmp).items)))
+            unused remove(cast(*u8)(*(((meta_tmp).items))))
+            CompilerFree(cast(*void)(entry).meta)
+            (entry).meta = null
+            continue
+        }
+        if rename(cast(*u8)(*(((entry).tmp).items)), cast(*u8)(*((zir).items))) != 0 {
+            unused remove(cast(*u8)(*(((entry).tmp).items)))
+            unused remove(cast(*u8)(*(((meta_tmp).items))))
+            CompilerFree(cast(*void)(entry).meta)
+            (entry).meta = null
+            continue
+        }
+        if rename(cast(*u8)(*(((meta_tmp).items))), cast(*u8)(*((meta).items))) != 0 {
+            unused remove(cast(*u8)(*(((meta_tmp).items))))
+        }
+        CompilerFree(cast(*void)(entry).meta)
+        (entry).meta = null
+    }
+    frontend_cache_pending_count = 0
+}
+
+
+// Write the parse now, while the program is complete, and publish it when
+// the process exits cleanly. The entry joins the pending list only once
+// its file and sidecar exist, so a discard never touches a half-made
+// entry. A repeated key (a long-lived editor session) replaces its
+// earlier entry so the pending list stays bounded.
+frontend_cache_store :: (key: *CacheHex, program: *IR.ZirProgram, checked: bool = false, requests: *u8 = null, request_bytes: s32 = 0) {
+    body := ifx checked then cast(*u8)null else frontend_cache_sidecar(program)
+    if !checked && body == null { return }
+    suffix: CacheSuffix
+    snprintf(cast(*u8)(*((suffix).items)), cast(usize)size_of(CacheSuffix), ParserCString(".%d.tmp"), getpid())
+    tmp: CachePath
+    if cache_entry_path(*tmp, key, cast(*u8)(*((suffix).items))) == 0 {
+        CompilerFree(cast(*void)body)
+        return
+    }
+    file: *void = CompilerFopen(cast(*u8)(*(((tmp).items))), ParserCString("wb"))
+    if file == null {
+        CompilerFree(cast(*void)body)
+        return
+    }
+    hash: CacheHash
+    Sha256Begin(cast(*void)*hash)
+    written: s32 = 0
+    if !checked || (fwrite(cast(*void)*request_bytes, size_of(s32), 1, file) == 1 &&
+        (request_bytes == 0 || fwrite(cast(*void)requests, 1, cast(usize)request_bytes, file) == cast(usize)request_bytes)) {
+        if checked {
+            Sha256Add(cast(*void)*hash, cast(*u8)*request_bytes, size_of(s32))
+            if request_bytes > 0 { Sha256Add(cast(*void)*hash, requests, cast(usize)request_bytes) }
+        }
+        written = Serial.ProgramWriteCacheQuiet(program, file, checked, cast(*void)*hash)
+    }
+    closed: s32 = CompilerFclose(file)
+    if written == 0 || closed != 0 {
+        unused remove(cast(*u8)(*(((tmp).items))))
+        CompilerFree(cast(*void)body)
+        return
+    }
+    digest: CacheDigest
+    Sha256End(cast(*void)*hash, cast(*u8)(*((digest).bytes)))
+    entry: *CachePending
+    for i: 0..frontend_cache_pending_count-1 {
+        existing: *CachePending = cast(*CachePending)(cast(usize)frontend_cache_pending + cast(usize)(i) * size_of(CachePending))
+        if strcmp(cast(*u8)(*(((existing).key).items)), cast(*u8)(*((key).items))) == 0 {
+            unused remove(cast(*u8)(*(((existing).tmp).items)))
+            CompilerFree(cast(*void)(existing).meta)
+            entry = existing
+            break
+        }
+    }
+    if entry == null {
+        grown: *CachePending = cast(*CachePending)CompilerRealloc(cast(*void)frontend_cache_pending, cast(usize)(frontend_cache_pending_count + 1) * size_of(CachePending))
+        if grown == null {
+            unused remove(cast(*u8)(*(((tmp).items))))
+            CompilerFree(cast(*void)body)
+            return
+        }
+        frontend_cache_pending = grown
+        entry = cast(*CachePending)(cast(usize)grown + cast(usize)frontend_cache_pending_count * size_of(CachePending))
+        (entry).meta = null
+        frontend_cache_pending_count += 1
+    }
+    cache_hex_encode(*digest, *(entry).digest)
+    (entry).key = (key)[0]
+    (entry).tmp = tmp
+    (entry).meta = body
+    entry.checked = checked
+    if frontend_cache_exit_registered == 0 {
+        if atexit(frontend_cache_commit) != 0 {
+            frontend_cache_discard()
+            frontend_cache_state = -1
+            return
+        }
+        frontend_cache_exit_registered = 1
+    }
+    ProfileCount(ifx checked then ParserCString("checked_cache_store") else ParserCString("frontend_cache_store"))
+}
+
+
+#scope_export
+#program_export "CheckedCacheWrite"
+CheckedCacheWrite :: (key: *u8, program: *IR.ZirProgram, requests: *u8, request_bytes: s32) {
+    if frontend_cache_diagnostics != 0 || !checked_cache_enabled() { return }
+    frontend_cache_store(cast(*CacheHex)key, program, true, requests, request_bytes)
+}
+
+// Read and verify the payload on one descriptor so replacement by another
+// compiler cannot change the bytes between verification and decoding.
+#scope_export
+#program_export "CheckedCacheRead"
+CheckedCacheRead :: (key: *u8, requests: **u8, request_bytes: *s32) -> *IR.ZirProgram {
+    if !checked_cache_enabled() { return null }
+    payload: CachePath
+    manifest: CachePath
+    if cache_entry_path(*payload, cast(*CacheHex)key, ParserCString(".zcc")) == 0 ||
+        cache_entry_path(*manifest, cast(*CacheHex)key, ParserCString(".cmeta")) == 0 { return null }
+    prefix := "ziran-checked-module-cache 2\n"
+    text := cache_read_text(*manifest.items[0], cast(usize)prefix.count + 130)
+    if text == null { return null }
+    defer CompilerFree(cast(*void)text)
+    record := IR.CText(text)
+    if record.count != prefix.count + 130 || record[:prefix.count] != prefix ||
+        record[prefix.count:prefix.count + 64] != IR.CText(key) || record[prefix.count + 64] != 10 ||
+        record[record.count - 1] != 10 { return null }
+    file := CompilerFopen(*payload.items[0], ParserCString("rb"))
+    if file == null { return null }
+    defer CompilerFclose(file)
+    hash: CacheHash
+    digest: CacheDigest
+    hex: CacheHex
+    Sha256Begin(cast(*void)*hash)
+    if cache_hash_stream(*hash, file) == 0 { return null }
+    Sha256End(cast(*void)*hash, *digest.bytes[0])
+    cache_hex_encode(*digest, *hex)
+    if record[prefix.count + 65:record.count - 1] != IR.CText(*hex.items[0]) { return null }
+    rewind(file)
+    length: s32
+    if fread(cast(*void)*length, size_of(s32), 1, file) != 1 || length < 0 || length > 16 * 1024 * 1024 { return null }
+    items: *u8 = null
+    if length > 0 {
+        items = cast(*u8)CompilerMalloc(cast(usize)length)
+        if items == null { return null }
+        if fread(cast(*void)items, 1, cast(usize)length, file) != cast(usize)length {
+            CompilerFree(cast(*void)items)
+            return null
+        }
+    }
+    program := Serial.ProgramReadCheckedQuiet(file, *payload.items[0])
+    if program == null { CompilerFree(cast(*void)items); return null }
+    requests[0] = items
+    request_bytes[0] = length
+    return program
+}
+
+#scope_file
+checked_cache_enabled :: () -> bool {
+    setting := getenv(ParserCString("ZIRAN_CHECKED_CACHE"))
+    return (setting == null || strcmp(setting, ParserCString("0")) != 0) && frontend_cache_enabled() != 0
+}
+
+#scope_file
+checked_cache_seed :: (program: *IR.ZirProgram, key: *CacheHex) {
+    if program == null || program.module_count != 1 || !checked_cache_enabled() { return }
+    document := cast(*Check.ZirDocument)program.modules[0].document
+    if document == null || document.rewritten != 0 { return }
+    program.checked_cache_seed = key.items
+}
+
+#scope_file
+cache_document_matches :: (document: *Check.ZirDocument, text: *u8) -> bool {
+    if document == null { return false }
+    source_bytes := strlen(text)
+    if source_bytes != document.bytes { return false }
+    digest: CacheHex
+    DocumentDigest(cast(*void)text, source_bytes, *digest.items[0])
+    return strcmp(*digest.items[0], *document.sha256.items[0]) == 0
+}
+
+// The module loader: saved IR loads as before; source either comes back
+// from the cache or is parsed and, when the parse was clean and
+// self-contained, stored for the next build.
+frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: usize, canonical: *u8) -> *IR.ZirProgram {
+    source_path := IR.CText(lexical)
+    if source_path.count < 3 || source_path[source_path.count - 3:] != ".zi" {
+        if Serial.PathIsIR(lexical) != 0 { return Serial.ProgramLoad(lexical, root) }
+        Diagnostic(Span(lexical, 1, 1), ParserCString("module.source_format"), ParserCString("module input requires Ziran source, checked IR or a converted source entry: %s"), lexical)
+        return null
+    }
+    // A provisional symbolic source graph cannot be recovered from format81.
+    if context_local.authored != null {
+        return parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)(early_resolve_imports),
+            cast(*void)context_local, context_local.defines, context_local.define_count, context_local.site)
+    }
+    text: *u8 = cache_source_text(lexical, canonical)
+    defer CompilerFree(cast(*void)text)
+    key: CacheHex
+    if frontend_cache_prepare(context_local, lexical, canonical, root, text, *key) == 0 {
+        return parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)(early_resolve_imports), cast(*void)(context_local), (context_local).defines, (context_local).define_count, (context_local).site)
+    }
+    cached: *IR.ZirProgram = frontend_cache_load(*key, lexical, root, text)
+    if cached != null {
+        checked_cache_seed(cached, *key)
+        ProfileCount(ParserCString("frontend_cache_hit"))
+        return cached
+    }
+    ProfileCount(ParserCString("frontend_cache_miss"))
+    before: s32 = frontend_cache_diagnostics
+    resolves: s32 = frontend_cache_resolves
+    program: *IR.ZirProgram = parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)(early_resolve_imports), cast(*void)(context_local), (context_local).defines, (context_local).define_count, (context_local).site)
+    if (program == null) || ((program).module_count != 1) || (frontend_cache_diagnostics != before) { return program }
+    // A parse that consulted an imported module (#if conditions, #run,
+    // default parameter inference) depends on that module's content, which
+    // this module's own digest does not cover. Every consult goes through the
+    // import resolver, so its invocation count is the signal.
+    module := program.modules
+    document := cast(*Check.ZirDocument)module.document
+    if frontend_cache_resolves != resolves {
+        // A freshly parsed interface can contribute to its callers' keys.
+        // Keep file-scope using state out until the interface hash covers it.
+        if checked_cache_enabled() && document != null && document.rewritten == 0 &&
+            module.using_count == 0 && cache_document_matches(document, text) {
+            program.checked_cache_seed[0] = IR.ZIR_CHECKED_CACHE_INTERFACE_ONLY
+        }
+        return program
+    }
+    if !cache_document_matches(document, text) { return program }
+    checked_cache_seed(program, *key)
+    frontend_cache_store(*key, program)
+    return program
+}
+
+// Symbolic imports keep their declaration identities and module-parameter
+// environments independently of the native program's selected import table.
+#scope_file
+
+authored_module :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLoadGraph,
+    instance_index: s32) -> *IR.ZirModule {
+    if instance_index < 0 || instance_index >= graph.instance_count { return null }
+    instance := graph.instances[instance_index]
+    set := ifx instance.kind == .NATIVE then native else *graph.sources
+    if instance.program_index < 0 || instance.program_index >= set.count { return null }
+    program := set.programs[instance.program_index]
+    if instance.module_index < 0 || instance.module_index >= program.module_count { return null }
+    return *program.modules[instance.module_index]
+}
+
+authored_add_instance :: (graph: *IR.ZirAuthoredLoadGraph, kind: IR.ZirAuthoredModuleKind,
+    program_index: s32, module_index: s32, site: *IR.ZirImport) -> s32 {
+    if graph.instance_count == graph.instance_cap {
+        if graph.instance_cap > 1073741823 { DiagnosticOutOfMemory(); return -1 }
+        capacity := ifx graph.instance_cap == 0 then 16 else graph.instance_cap * 2
+        if cast(usize)capacity > cast(usize)-1 / size_of(IR.ZirAuthoredModuleInstance) {
+            DiagnosticOutOfMemory(); return -1
+        }
+        items := cast(*IR.ZirAuthoredModuleInstance)CompilerRealloc(cast(*void)graph.instances,
+            cast(usize)capacity * size_of(IR.ZirAuthoredModuleInstance))
+        if items == null { DiagnosticOutOfMemory(); return -1 }
+        graph.instances = items
+        graph.instance_cap = capacity
+    }
+    index := graph.instance_count
+    instance := *graph.instances[index]
+    unused ClearBytes(cast(*void)instance, 0, size_of(IR.ZirAuthoredModuleInstance))
+    instance.kind = kind
+    instance.program_index = program_index
+    instance.module_index = module_index
+    if site != null {
+        instance.has_site = 1
+        instance.site = site[0]
+        instance.site.resolved_module = null
+    }
+    graph.instance_count += 1
+    return index
+}
+
+authored_add_binding :: (graph: *IR.ZirAuthoredLoadGraph,
+    binding: IR.ZirAuthoredImportBinding) -> bool {
+    if graph.import_count == graph.import_cap {
+        if graph.import_cap > 1073741823 { DiagnosticOutOfMemory(); return false }
+        capacity := ifx graph.import_cap == 0 then 32 else graph.import_cap * 2
+        if cast(usize)capacity > cast(usize)-1 / size_of(IR.ZirAuthoredImportBinding) {
+            DiagnosticOutOfMemory(); return false
+        }
+        items := cast(*IR.ZirAuthoredImportBinding)CompilerRealloc(cast(*void)graph.imports,
+            cast(usize)capacity * size_of(IR.ZirAuthoredImportBinding))
+        if items == null { DiagnosticOutOfMemory(); return false }
+        graph.imports = items
+        graph.import_cap = capacity
+    }
+    graph.imports[graph.import_count] = binding
+    graph.import_count += 1
+    return true
+}
+
+authored_find_instance :: (context: *LoadContext, path: *u8, site: *IR.ZirImport) -> s32 {
+    graph := context.authored
+    for index: 0..graph.instance_count - 1 {
+        instance := graph.instances[index]
+        set := ifx instance.kind == .NATIVE then context.authored_native else *graph.sources
+        if strcmp(set.paths[instance.program_index], path) != 0 { continue }
+        module := authored_module(context.authored_native, graph, index)
+        if module == null { continue }
+        // A saved program may contain several modules at the same file path.
+        if set.programs[instance.program_index].module_count != 1 &&
+            (site == null || strcmp(*site.target[0], *module.name[0]) != 0) { continue }
+        parameters := ifx site != null && site.parameters != null then site.parameters else ParserCString("")
+        span := ifx site != null then site.span else module.span
+        values := cast(**u8)CompilerCalloc(cast(usize)module.parameter_count + 1, size_of(*u8))
+        if values == null { DiagnosticOutOfMemory(); return -2 }
+        same := ModuleParametersBind(module, parameters, span, values, 0) != 0 &&
+            same_parameters(module, values) != 0
+        CompilerFree(cast(*void)values)
+        if same { return index }
+    }
+    return -1
+}
+
+authored_record_program :: (context: *LoadContext, program_index: s32) -> s32 {
+    graph := context.authored
+    program := graph.sources.programs[program_index]
+    selected: s32 = -1
+    for index: 0..program.module_count - 1 {
+        ordinal := authored_add_instance(graph, .SOURCE, program_index, index, context.site)
+        if ordinal < 0 { return 0 }
+        if program.module_count == 1 || (context.site != null &&
+            strcmp(*context.site.target[0], *program.modules[index].name[0]) == 0) {
+            selected = ordinal
+        }
+    }
+    context.authored_last = selected
+    return cast(s32)(selected >= 0)
+}
+
+authored_load_import :: (context: *LoadContext, source_path: *u8, root: *u8,
+    declaration: *IR.ZirImport) -> s32 {
+    // The ordinary resolver writes a local declaration and captures the exact
+    // canonical file, root and directory-module identity. Its empty set keeps
+    // unrelated module names from satisfying this edge by spelling alone.
+    empty: IR.ProgramSet
+    resolver := LoadContext.{set = *empty, root = context.root,
+        module_paths = context.module_paths, module_path_names = context.module_path_names,
+        module_path_count = context.module_path_count, defines = context.defines,
+        define_count = context.define_count, packages = context.packages,
+        converted_view = load_converted(context), resolve_only = true}
+    defer {
+        CompilerFree(cast(*void)resolver.resolved_path)
+        CompilerFree(cast(*void)resolver.resolved_root)
+        CompilerFree(cast(*void)resolver.resolved_identity)
+    }
+    local := declaration[0]
+    local.resolved_module = null
+    if load_import(*resolver, source_path, root, *local) == 0 || resolver.resolved_path == null { return -1 }
+    previous := context.site
+    context.site = declaration
+    defer { context.site = previous }
+    context.authored_last = -1
+    if add_program_named(context, resolver.resolved_path, resolver.resolved_root,
+        resolver.resolved_identity) == 0 { return -1 }
+    return context.authored_last
+}
+
+authored_early_imports :: (context: *LoadContext, module: *IR.ZirModule,
+    source_path: *u8, root: *u8, condition: *u8) -> s32 {
+    all := condition == null
+    open_layout := cast(s32)(!all && condition_needs_open_layout(module, condition) != 0)
+    for index: 0..module.import_count - 1 {
+        item := *module.imports[index]
+        if item.kind != .OPEN && item.kind != .MODULE { continue }
+        if !all && condition_needs_import(condition, item, open_layout) == 0 { continue }
+        target := authored_load_import(context, source_path, root, item)
+        if target < 0 { return 0 }
+        item.resolved_module = authored_module(context.authored_native, context.authored, target)
+        if item.resolved_module == null { return 0 }
+        SymbolLookupsChanged()
+    }
+    return 1
+}
+
+authored_load_all :: (context: *LoadContext) -> s32 {
+    graph := context.authored
+    cursor: s32 = 0
+    while cursor < graph.instance_count {
+        owner := cursor
+        instance := graph.instances[owner]
+        cursor += 1
+        set := ifx instance.kind == .NATIVE then context.authored_native else *graph.sources
+        module := authored_module(context.authored_native, graph, owner)
+        if module == null { return 0 }
+        source := module.authored_source
+        if source == null { continue }
+        for index: 0..source.import_count - 1 {
+            // Parsing another instance can grow all graph buffers. Keep only
+            // stable module-owned source entries across that call.
+            item := *source.imports[index]
+            if item.declaration.kind != .OPEN && item.declaration.kind != .MODULE { continue }
+            target := authored_load_import(context, set.paths[instance.program_index],
+                set.roots[instance.program_index], *item.declaration)
+            if target < 0 || !authored_add_binding(graph, .{owner_instance = owner,
+                declaration_id = item.declaration_id, guard = item.guard, target_instance = target}) { return 0 }
+        }
+    }
+    return 1
+}
+
+#scope_export
+#program_export "ProgramsFreeAuthored"
+ProgramsFreeAuthored :: (graph: *IR.ZirAuthoredLoadGraph) {
+    if graph == null { return }
+    ProgramsFree(*graph.sources)
+    CompilerFree(cast(*void)graph.instances)
+    CompilerFree(cast(*void)graph.imports)
+    graph[0] = .{}
+}
+
+// Explicit and deliberately uncalled until the checker can bind all authored
+// roots. The native set and its context must outlive this borrowed graph.
+#program_export "ProgramsLoadAuthoredImports"
+ProgramsLoadAuthoredImports :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLoadGraph,
+    root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32) -> s32 {
+    if native == null || graph == null || graph.sources.count != 0 || graph.instance_count != 0 ||
+        graph.import_count != 0 || module_path_count < 0 || define_count < 0 ||
+        (module_path_count > 0 && module_paths == null) || (define_count > 0 && defines == null) { return 0 }
+    previous := CompilerContextCurrent()
+    if native.context == null { return 0 }
+    CompilerContextSelect(native.context)
+    defer { CompilerContextSelect(previous) }
+    context := LoadContext.{set = *graph.sources, defines = defines, define_count = define_count,
+        authored = graph, authored_native = native, authored_last = -1}
+    canonical := CanonicalPath(root)
+    if canonical == null { return 0 }
+    context.root = canonical
+    defer { CompilerFree(cast(*void)canonical) }
+    paths := cast(**u8)CompilerCalloc(cast(usize)module_path_count, size_of(*u8))
+    names := cast(**u8)CompilerCalloc(cast(usize)module_path_count, size_of(*u8))
+    defer {
+        for cleanup_index: 0..module_path_count - 1 {
+            if paths != null { CompilerFree(cast(*void)paths[cleanup_index]) }
+            if names != null { CompilerFree(cast(*void)names[cleanup_index]) }
+        }
+        CompilerFree(cast(*void)paths)
+        CompilerFree(cast(*void)names)
+        Converted.Free(*context.converted)
+        Packages.PackageMapFree(context.packages)
+    }
+    if module_path_count > 0 && (paths == null || names == null) { DiagnosticOutOfMemory(); return 0 }
+    for index: 0..module_path_count - 1 {
+        directory := module_paths[index]
+        equals := strchr(directory, #char "=")
+        if equals != null && equals > directory &&
+            memchr(cast(*void)directory, #char "/", cast(usize)equals - cast(usize)directory) == null &&
+            module_target_part(directory, cast(usize)equals - cast(usize)directory) != 0 {
+            names[index] = DuplicatePrefix(directory, cast(usize)equals - cast(usize)directory)
+            if names[index] == null { DiagnosticOutOfMemory(); return 0 }
+            directory = cast(*u8)(cast(usize)equals + 1)
+        }
+        paths[index] = CanonicalPath(directory)
+        if paths[index] == null { return 0 }
+    }
+    context.module_paths = paths
+    context.module_path_names = names
+    context.module_path_count = module_path_count
+    package_path := getenv(ParserCString("ZIRAN_PACKAGE_MAP"))
+    if package_path != null && package_path[0] != 0 {
+        context.packages = Packages.PackageMapLoad(package_path)
+        if context.packages == null { return 0 }
+    }
+    source_map := getenv(ParserCString("ZIRAN_CONVERTED_SOURCES"))
+    if source_map != null && source_map[0] != 0 {
+        bytes := cache_read_text(source_map, cast(usize)64 * 1024 * 1024)
+        parsed := bytes != null && Converted.Read(*context.converted, source_map, bytes) &&
+            Converted.Activate(source_map, bytes)
+        CompilerFree(cast(*void)bytes)
+        if !parsed { return 0 }
+    }
+    graph.sources.context = native.context
+    // Seed every native ordinal once, before appending source-only instances.
+    for p: 0..native.count - 1 {
+        for m: 0..native.programs[p].module_count - 1 {
+            if authored_add_instance(graph, .NATIVE, p, m, null) < 0 {
+                ProgramsFreeAuthored(graph); return 0
+            }
+        }
+    }
+    if authored_load_all(*context) == 0 { ProgramsFreeAuthored(graph); return 0 }
+    return 1
+}
+
+#scope_export
+#program_export "ResolveTypeScriptImport"
+ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, module_paths: **u8,
+    path_count: s32, output: *u8, capacity: usize) -> s32 {
+    package_path := getenv(ParserCString("ZIRAN_PACKAGE_MAP"))
+    packages: *Packages.ZirPackageMap
+    if package_path != null && package_path[0] != 0 {
+        packages = Packages.PackageMapLoad(package_path)
+        if packages == null { return -1 }
+    }
+    defer { if packages != null { Packages.PackageMapFree(packages) } }
+    name := IR.CText(import_name)
+    candidate: ParserArray3072_u8
+    path := *candidate.items[0]
+    size: usize = size_of(ParserArray3072_u8)
+    explicit := name.count >= 2 && (name[:2] == "./" || name.count >= 3 && name[:3] == "../")
+    if explicit {
+        if !((name.count > 3 && name[name.count - 3:] == ".zi") ||
+             (name.count > 4 && name[name.count - 4:] == ".zir")) { return 0 }
+        slash := strrchr(source, #char "/")
+        if slash == null { return 0 }
+        count := cast(s32)(cast(usize)slash - cast(usize)source)
+        if snprintf(path, size, ParserCString("%.*s/%s"), count, source, import_name) >= cast(s32)size { return -1 }
+    } else if packages != null {
+        owner := Packages.PackageOwner(packages, source)
+        identity: ParserArray128_u8
+        if owner == null { return 0 }
+        if Packages.PackageResolve(packages, owner, import_name, path, size,
+            *identity.items[0], size_of(ParserArray128_u8)) == 0 {
+            if Packages.PackageAmbiguity(packages, owner, import_name) != null {
+                Diagnostic(Span(source, 1, 1), ParserCString("package.ambiguous"),
+                    ParserCString("module %s is exported by more than one dependency"), import_name)
+                return -1
+            }
+            return 0
+        }
+    } else {
+        if module_target(import_name) == 0 { return 0 }
+        separator := strchr(import_name, #char "/")
+        found := false
+        if separator != null {
+            prefix_count := cast(usize)separator - cast(usize)import_name
+            local := cast(*u8)(cast(usize)separator + 1)
+            for index: 0..path_count - 1 {
+                directory := module_paths[index]
+                equals := strchr(directory, #char "=")
+                if equals != null && cast(usize)equals - cast(usize)directory == prefix_count &&
+                    strncmp(directory, import_name, prefix_count) == 0 {
+                    found = module_candidate(cast(*u8)(cast(usize)equals + 1), local, path, size) != 0
+                    if found { break }
+                }
+            }
+            if !found && prefix_count == 3 && name[:3] == "std" {
+                standard := ToolchainStandardDirectory()
+                found = standard != null && module_candidate(standard, local, path, size) != 0
+            }
+        } else {
+            directory: ParserArray2048_u8
+            context: LoadContext = .{root = root}
+            found = plain_candidate(*context, source, root, import_name, *directory, *candidate) != null
+            for index: 0..path_count - 1 {
+                if found { break }
+                directory := module_paths[index]
+                if strchr(directory, #char "=") == null {
+                    found = module_candidate(directory, import_name, path, size) != 0
+                }
+            }
+        }
+        if !found { return 0 }
+    }
+    if CompilerPathIsRegular(path) == 0 { return 0 }
+    canonical := CanonicalPath(path)
+    if canonical == null { return 0 }
+    defer CompilerFree(cast(*void)canonical)
+    if explicit && packages != null {
+        owner := Packages.PackageOwner(packages, source)
+        target := Packages.PackageOwner(packages, canonical)
+        if owner == null || target == null || strcmp(owner, target) != 0 {
+            Diagnostic(Span(source, 1, 1), ParserCString("package.scope"),
+                ParserCString("explicit import must stay inside its owning package: %s"), import_name)
+            return -1
+        }
+    }
+    if snprintf(output, capacity, ParserCString("%s"), canonical) >= cast(s32)capacity { return -1 }
+    return 1
+}

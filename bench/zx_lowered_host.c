@@ -6,9 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include "compiler_exec_link.h"
-#include "compiler_exec.h"
-#include "compiler_lowered_ir.h"
+#include "exec_link.h"
+#include "exec.h"
+#include "lowered_ir.h"
 
 static int64_t inputs[3];
 
@@ -44,9 +44,9 @@ static unsigned char *read_file(const char *path, size_t *size) {
 }
 
 static int run(LirExecInstance *instance, long long *value) {
-    LirExecResult result = compiler_exec_LirExecRun(instance);
+    LirExecResult result = exec_LirExecRun(instance);
     if(result.problem != LirExecProblem_None) {
-        String name = compiler_exec_LirExecProblemName(result.problem);
+        String name = exec_LirExecProblemName(result.problem);
         fprintf(stderr, "lowered run failed: %.*s\n", (int)name.length, name.data);
         return 0;
     }
@@ -62,10 +62,10 @@ int main(int argc, char **argv) {
     double start = ms();
     size_t size = 0; unsigned char *bytes = read_file(argv[2], &size); if(!bytes) return 3;
     ZxExecOwner owner = {0};
-    ZxExecResult read = compiler_exec_link_ZxExecRead(&owner, (String){(char *)bytes, size}, compiler_lowered_ir_LirDefaultLimits());
+    ZxExecResult read = exec_link_ZxExecRead(&owner, (String){(char *)bytes, size}, lowered_ir_LirDefaultLimits());
     free(bytes);
     if(read.problem != ZxExecProblem_None) return 3;
-    LirProgram program = compiler_exec_link_ZxExecReadProgram(&owner);
+    LirProgram program = exec_link_ZxExecReadProgram(&owner);
     const LirFunction *functions = program.functions.data;
     int32_t host = -1;
     for(int64_t index = 0; index < program.functions.length; index++)
@@ -74,12 +74,12 @@ int main(int argc, char **argv) {
     if(host < 0) return 3;
     double loaded = ms();
     LirExecPlan plan = {0}; LirExecInstance instance = {0};
-    LirExecLimits limits = compiler_exec_LirExecDefaultLimits();
+    LirExecLimits limits = exec_LirExecDefaultLimits();
     // Like the old VM and TinyCC runs being compared, a run has no fuel budget.
     limits.work = INT64_MAX; limits.fuel = INT64_MAX;
-    if(compiler_exec_LirExecPlanBuild(program, compiler_lowered_ir_LirDefaultLimits(), &plan).problem != LirExecProblem_None ||
-       compiler_exec_LirExecInstanceOpen(&plan, limits, 1, &instance).problem != LirExecProblem_None ||
-       compiler_exec_LirExecBindHost(&instance, host, (LirExecHostCall){NULL, input}, NULL) != LirExecProblem_None) return 4;
+    if(exec_LirExecPlanBuild(program, lowered_ir_LirDefaultLimits(), &plan).problem != LirExecProblem_None ||
+       exec_LirExecInstanceOpen(&plan, limits, 1, &instance).problem != LirExecProblem_None ||
+       exec_LirExecBindHost(&instance, host, (LirExecHostCall){NULL, input}, NULL) != LirExecProblem_None) return 4;
     inputs[0] = seed; inputs[1] = rounds; inputs[2] = kind;
     double opened = ms();
     long long checksum = 0; double first = 0, warm_ms = 0, measured = 0; int warmup_count = 0;
@@ -102,8 +102,8 @@ int main(int argc, char **argv) {
     fprintf(stderr, "ziran: lowered portable engine executed revision-28 instructions\n");
     if(checksum != expected) { fprintf(stderr, "checksum %lld != %lld\n", checksum, expected); return 6; }
     printf("{\"load_ms\":%.9f,\"instantiate_ms\":%.9f,\"first_ms\":%.9f,\"warm_ms\":%.9f,\"checksum\":%lld,\"batches\":%d}\n", loaded-start, opened-loaded, first, end-measured, checksum, batches);
-    compiler_exec_LirExecInstanceClose(&instance);
-    compiler_exec_LirExecPlanFree(&plan);
-    compiler_exec_link_ZxExecReadFree(&owner);
+    exec_LirExecInstanceClose(&instance);
+    exec_LirExecPlanFree(&plan);
+    exec_link_ZxExecReadFree(&owner);
     return 0;
 }

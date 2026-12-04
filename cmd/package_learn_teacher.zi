@@ -1,8 +1,8 @@
 // Offline promotion of C-teacher proposals. The input is evidence, never code:
 // only closed, independently tested rule families can enter the source table.
 #import "package_common"
-#import "compiler_learning_policy"
-#import "compiler_learning_fixture"
+#import, file "compiler/learning/learning_policy.zi";
+#import, file "compiler/learning/learning_fixture.zi";
 #import "std/json_document"
 #import "std/process_run_linux"
 #import "std/text_tools"

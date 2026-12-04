@@ -2,7 +2,7 @@
 // such as clangd how generated C is compiled. It lists a directory and
 // resolves paths through the POSIX C library.
 #import "file_linux"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 #scope_file
 libc :: #system_library "libc";
 CcCopyDescriptor :: (source: *CcDescriptor, destination: *string,

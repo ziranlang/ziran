@@ -26,7 +26,7 @@ Native :: #import "std/guest_host";
     Platform :: #import "zx_runner_platform";
 }
 using Vectors :: #import "std/vec"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

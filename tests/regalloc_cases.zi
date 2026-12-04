@@ -1,11 +1,11 @@
-using Lir :: #import "compiler_lowered_ir"
-using Lower :: #import "compiler_machine_lower"
-using Image :: #import "compiler_machine_image"
-using Machine :: #import "compiler_machine_ir"
-using Verify :: #import "compiler_machine_verify"
-using Allocated :: #import "compiler_machine_verify_allocated"
-using RegAlloc :: #import "compiler_regalloc"
-using Target :: #import "compiler_target"
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Lower :: #import, file "../cmd/compiler/machine/machine_lower.zi";
+using Image :: #import, file "../cmd/compiler/machine/machine_image.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Verify :: #import, file "../cmd/compiler/machine/machine_verify.zi";
+using Allocated :: #import, file "../cmd/compiler/machine/machine_verify_allocated.zi";
+using RegAlloc :: #import, file "../cmd/compiler/machine/regalloc.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 
 // Types: 0 void, 1 bool, 2 s64, 3 f64, 4 record {s64, s64}.
 // Constants: 0 = 0, 1 = 1, 2 = 7 (s64); 3 = 1.0, 4 = 2.0 (f64); 5 = 2^40 + 7 (s64), too wide

@@ -342,14 +342,14 @@ close the full upgrade's feature or validation gates.
 
 ## Implementation and local tests
 
-- [Lowered schema](../cmd/compiler_lowered_ir.zi) and
-  [verifier](../cmd/compiler_lowered_verify.zi).
-- [Instruction codec](../cmd/compiler_exec_serial.zi),
-  [wire format](lowered-format.md), [portable engine](../cmd/compiler_exec.zi).
-- [Executable container binding](../cmd/compiler_exec_link.zi) and
-  [format](zx-executable-format.md); [machine IR](../cmd/compiler_machine_ir.zi),
-  [lowering](../cmd/compiler_machine_lower.zi) and [verifier](../cmd/compiler_machine_verify.zi).
-- [Checked-language adapter](../cmd/compiler_zir_lower.zi),
+- [Lowered schema](../cmd/compiler/ir/lowered_ir.zi) and
+  [verifier](../cmd/compiler/ir/lowered_verify.zi).
+- [Instruction codec](../cmd/compiler/runtime/exec_serial.zi),
+  [wire format](lowered-format.md), [portable engine](../cmd/compiler/runtime/exec.zi).
+- [Executable container binding](../cmd/compiler/runtime/exec_link.zi) and
+  [format](zx-executable-format.md); [machine IR](../cmd/compiler/machine/machine_ir.zi),
+  [lowering](../cmd/compiler/machine/machine_lower.zi) and [verifier](../cmd/compiler/machine/machine_verify.zi).
+- [Checked-language adapter](../cmd/compiler/ir/zir_lower.zi),
   [CLI](../cmd/zi2zx/main.c), [build integration](../assembly.mk).
 - [Source/saved-IR integration tests](../tests/assembly_cases.zi),
   [verifier fixtures](../tests/spec/compiler_lowered_verify_test.zi),
@@ -362,7 +362,7 @@ close the full upgrade's feature or validation gates.
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY make
 make CHECK_FILTER=direct_assembly check
-make CHECK_FILTER=compiler_lowered_verify check
+make CHECK_FILTER=lowered_verify check
 sh tests/lowered_serial.sh build/bin/ziran
 make CHECK_FILTER=lowered_exec check
 sh tests/machine_elf.sh build/bin/ziran

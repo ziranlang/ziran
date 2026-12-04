@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compiler sources are grouped by phase, language and CPU under
+  `cmd/compiler/`, with explicit file imports and matching bootstrap metadata.
+  Module filenames no longer repeat the `compiler_` prefix.
 - Native compiler commands publish complete executable replacements atomically,
   preserving running readers during rebuilds and the prior executable after a
   failed link.

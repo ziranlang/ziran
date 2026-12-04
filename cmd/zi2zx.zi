@@ -3,23 +3,23 @@
 // lowering/engine assembly set keep their C entry points; this file holds the
 // command decisions, the library linkage text and the run preflight.
 
-IR :: #import "compiler_ir"
-CLI :: #import "compiler_cli"
-Lowered :: #import "compiler_lowered_ir"
-Exec :: #import "compiler_exec"
-Opt :: #import "compiler_opt"
-Lowering :: #import "compiler_zir_lower"
-ZxRun :: #import "compiler_zx_run"
-ExecLink :: #import "compiler_exec_link"
-Host :: #import "compiler_host_api"
-BundleMod :: #import "compiler_bundle"
-Check :: #import "compiler_check_types"
-NativeArtifacts :: #import "compiler_zx_native_artifacts"
+IR :: #import, file "compiler/ir/ir.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+Lowered :: #import, file "compiler/ir/lowered_ir.zi";
+Exec :: #import, file "compiler/runtime/exec.zi";
+Opt :: #import, file "compiler/opt/opt.zi";
+Lowering :: #import, file "compiler/ir/zir_lower.zi";
+ZxRun :: #import, file "compiler/runtime/zx_run.zi";
+ExecLink :: #import, file "compiler/runtime/exec_link.zi";
+Host :: #import, file "compiler/host/host_api.zi";
+BundleMod :: #import, file "compiler/link/zx_bundle.zi";
+Check :: #import, file "compiler/check/check_types.zi";
+NativeArtifacts :: #import, file "compiler/runtime/zx_native_artifacts.zi";
 BuildScript :: #import "std/compiler_build"
 Package :: #import "package_common"
 #import "std/byte_text_linux"
 using Vectors :: #import "std/vec"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";

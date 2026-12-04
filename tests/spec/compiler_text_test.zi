@@ -1,4 +1,4 @@
-#import "compiler_text"
+#import, file "../../cmd/compiler/support/source_text.zi";
 #import "std/vec"
 
 CheckDecode :: (source: string, expected: string) -> bool {

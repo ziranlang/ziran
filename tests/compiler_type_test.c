@@ -1,5 +1,5 @@
 #include "zir_string.h"
-#include "compiler_type.h"
+#include "type.h"
 #include "zir.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -15,12 +15,12 @@ static void fields(void)
     unsigned char workspace[512];
     memset(workspace, 123, sizeof(workspace));
     const char *body = "using base: Base; name: string #go_tag \"json:\\\"name\\\"\"";
-    RecordField first = compiler_type_NextField(text(body), 0, false, 128, 128,
+    RecordField first = type_NextField(text(body), 0, false, 128, 128,
                                                (Slice){workspace, 511});
     assert(first.status == 1 && first.is_using);
     assert(StringEqual(first.name, text("base")) && first.name.data == body + 6);
     assert(StringEqual(first.type, text("Base")));
-    RecordField second = compiler_type_NextField(text(body), first.next, false, 128, 128,
+    RecordField second = type_NextField(text(body), first.next, false, 128, 128,
                                                 (Slice){workspace, 511});
     assert(second.status == 1 && !second.is_using);
     assert(StringEqual(second.name, text("name")));
@@ -28,10 +28,10 @@ static void fields(void)
     assert(StringEqual(second.tag, text("\"json:\\\"name\\\"\"")));
     assert(second.tag.data == strstr(body, "\"json:"));
     assert(workspace[511] == 123);
-    assert(compiler_type_NextField(text(body), second.next, false, 128, 128,
+    assert(type_NextField(text(body), second.next, false, 128, 128,
                                    (Slice){workspace, 511}).status == 0);
-    assert(compiler_type_NextField((String){0}, 0, false, 128, 128, (Slice){0}).status == 0);
-    assert(compiler_type_NextField(text("x: s64"), -1, false, 128, 128, (Slice){0}).status == -1);
+    assert(type_NextField((String){0}, 0, false, 128, 128, (Slice){0}).status == 0);
+    assert(type_NextField(text("x: s64"), -1, false, 128, 128, (Slice){0}).status == -1);
 
     ZirType *record = calloc(1, sizeof(*record));
     assert(record != NULL);
@@ -188,18 +188,18 @@ static void containers(void)
     assert(!ArrayElementType("[1]s64", element, 3, &count) && count == 1048576);
     assert(!ArrayElementType(NULL, element, sizeof(element), NULL));
     const char *source = "[42] *Thing \t";
-    ElementType parsed = compiler_type_ArrayElement(text(source));
+    ElementType parsed = type_ArrayElement(text(source));
     assert(parsed.valid && parsed.capacity == 42 && parsed.element.data == source + 5);
     assert(StringEqual(parsed.element, text("*Thing")));
-    assert(!compiler_type_ArrayElement((String){0}).valid);
-    assert(!compiler_type_SliceElement((String){0}).valid);
+    assert(!type_ArrayElement((String){0}).valid);
+    assert(!type_SliceElement((String){0}).valid);
 }
 
 static void foreign_symbols(void)
 {
     char package[128], receiver[128], symbol[128];
     const char *go = "go:example.org/lib.(*Writer).Write";
-    ForeignCall parsed = compiler_type_GoCall(text(go), 128);
+    ForeignCall parsed = type_GoCall(text(go), 128);
     assert(parsed.kind == 2 && parsed.module.data == go + 3);
     assert(parsed.receiver.data == strstr(go, "*Writer"));
     assert(parsed.symbol.data == strstr(go, "Write") + strlen("Writer)."));
@@ -218,7 +218,7 @@ static void foreign_symbols(void)
     assert(!GoForeignTargetValid("go:builtin.any.more"));
     assert(!GoForeignTargetValid(NULL));
 
-    assert(!compiler_type_GoCall((String){0}, 128).kind);
+    assert(!type_GoCall((String){0}, 128).kind);
 }
 
 int main(void)
@@ -227,12 +227,12 @@ int main(void)
     indexed_fields();
     containers();
     foreign_symbols();
-    assert(compiler_type_ProcedureTypeSupported(text("c"), true));
-    assert(!compiler_type_ProcedureTypeSupported(text("cpp"), true));
-    assert(compiler_type_ProcedureTypeSupported(text("go"), true));
-    assert(compiler_type_ProcedureTypeSupported(text("go"), false));
-    assert(compiler_type_ProcedureTypeSupported(text("zx"), true));
-    assert(!compiler_type_ProcedureTypeSupported((String){0}, false));
+    assert(type_ProcedureTypeSupported(text("c"), true));
+    assert(!type_ProcedureTypeSupported(text("cpp"), true));
+    assert(type_ProcedureTypeSupported(text("go"), true));
+    assert(type_ProcedureTypeSupported(text("go"), false));
+    assert(type_ProcedureTypeSupported(text("zx"), true));
+    assert(!type_ProcedureTypeSupported((String){0}, false));
     assert(BuiltinTypeName("s64") && !BuiltinTypeName("integer") && !BuiltinTypeName(NULL));
     assert(MapPrimitiveName("MapGet") && !MapPrimitiveName("MapGetX") && !MapPrimitiveName(NULL));
     return 0;

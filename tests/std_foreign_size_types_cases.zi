@@ -4,7 +4,7 @@
 #import "std/file_tree_linux"
 #import "std/json_document"
 #import "std/text_tools"
-Code :: #import "compiler_scan"
+Code :: #import, file "../cmd/compiler/frontend/scan.zi";
 using Vectors :: #import "std/vec"
 
 SizedToken :: (source: string, tokens: []Code.Scan, index: s64) -> string {

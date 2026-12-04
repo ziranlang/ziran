@@ -178,7 +178,7 @@ func (c *converter) pointerIndexTemporaries(stmts []ast.Stmt) int {
 	}
 	for _, id := range values {
 		obj := c.object(id)
-		c.bindings[obj] = binding{name: c.expr(initial[obj])}
+		c.bindings[obj] = binding{name: c.expr(initial[obj]), source: initial[obj]}
 	}
 	return len(values)
 }
@@ -252,4 +252,57 @@ func (c *converter) pointerOffset(value *ast.StarExpr) (ast.Expr, ast.Expr) {
 		return nil, nil
 	}
 	return bridge.Args[0], index.Args[0]
+}
+
+// Completing &*p checks p for nil. A generated capture used exactly once
+// cannot later be assigned, addressed or captured by a closure as well. Its
+// value is therefore non-nil at that sole use, even when the capture itself is
+// substituted. Keep the first check; only repeated checks of that capture fold.
+func (c *converter) indexCheckedAddresses(body *ast.BlockStmt) {
+	c.checkedAddresses = nil
+	if !c.active.generated {
+		return
+	}
+	c.checkedAddresses = make(map[types.Object]bool)
+	ast.Inspect(body, func(n ast.Node) bool {
+		stmt, ok := n.(ast.Stmt)
+		if !ok {
+			return true
+		}
+		id, exp := initializedValue(stmt)
+		if id == nil || c.uses[c.object(id)] != 1 {
+			return true
+		}
+		address, ok := ast.Unparen(exp).(*ast.UnaryExpr)
+		if !ok || address.Op != token.AND {
+			return true
+		}
+		if _, checked := ast.Unparen(address.X).(*ast.StarExpr); checked {
+			c.checkedAddresses[c.object(id)] = true
+		}
+		return true
+	})
+}
+
+// A repeated check of an immutable, already checked pointer is just a binding
+// read. Recover that alias before emitting its destination or index captures.
+func (c *converter) inlineCheckedAddress(stmt ast.Stmt) bool {
+	id, exp := generatedValue(stmt)
+	if id == nil || c.uses[c.object(id)] != 1 {
+		return false
+	}
+	address, ok := ast.Unparen(exp).(*ast.UnaryExpr)
+	if !ok || address.Op != token.AND {
+		return false
+	}
+	checked, ok := ast.Unparen(address.X).(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	pointer := ident(checked.X)
+	if pointer == nil || !c.checkedAddresses[c.object(pointer)] {
+		return false
+	}
+	c.bindings[c.object(id)] = binding{name: c.expr(pointer), source: pointer}
+	return true
 }

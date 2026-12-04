@@ -200,7 +200,7 @@ func (c *converter) prepareNativeStartup() {
 			sig := types.NewSignatureType(nil, nil, nil, types.NewTuple(), types.NewTuple(), false)
 			fn := types.NewFunc(name.Pos(), pkg, name.Name, sig)
 			c.info.Defs[name] = fn
-			c.bindings[fn] = binding{owner, name.Name}
+			c.bindings[fn] = binding{module: owner, name: name.Name}
 			decl := &ast.FuncDecl{Name: name, Type: &ast.FuncType{Func: initializer.Rhs.Pos(), Params: &ast.FieldList{}}, Body: &ast.BlockStmt{Lbrace: initializer.Rhs.Pos(), List: []ast.Stmt{&ast.AssignStmt{Lhs: lhs, Tok: token.ASSIGN, TokPos: initializer.Rhs.Pos(), Rhs: []ast.Expr{initializer.Rhs}}}, Rbrace: initializer.Rhs.End()}}
 			owner.file.Decls = append(owner.file.Decls, decl)
 			state.calls = append(state.calls, fn)

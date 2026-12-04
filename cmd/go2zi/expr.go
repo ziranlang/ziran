@@ -119,6 +119,13 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return "(" + left + " " + e.Op.String() + " " + right + ")"
 	case *ast.UnaryExpr:
+		if c.active.generated && e.Op == token.AND {
+			if checked, ok := ast.Unparen(e.X).(*ast.StarExpr); ok {
+				if id := ident(checked.X); id != nil && c.checkedAddresses[c.object(id)] {
+					return c.expr(id)
+				}
+			}
+		}
 		if e.Op == token.AND && c.managed != nil && !c.active.generated {
 			if literal, ok := ast.Unparen(e.X).(*ast.CompositeLit); ok && managedResultIndirect(c.info.TypeOf(literal)) {
 				t := c.info.TypeOf(literal)

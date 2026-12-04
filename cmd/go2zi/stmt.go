@@ -187,6 +187,9 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 				}
 			}
 		}
+		if depth > 0 && kind == token.VAR {
+			c.retainTemporary(obj)
+		}
 		name := c.ref(obj)
 		if c.active.generated && depth == 0 && kind == token.VAR && c.negativeZeroConstant(s) {
 			writeLine(out, depth, name+" :: -0.0;")
@@ -208,6 +211,13 @@ func (c *converter) values(kind token.Token, s *ast.ValueSpec, out io.Writer, de
 		if id.Name == "_" {
 			c.fail(id, "blank variable declarations require preserving their initializer side effects")
 			return
+		}
+		if c.active.generated && s.Type != nil && len(s.Values) == 1 && strings.HasPrefix(name, "go_capture_") && types.Identical(c.info.TypeOf(s.Values[0]), obj.Type()) {
+			switch ast.Unparen(s.Values[0]).(type) {
+			case *ast.Ident, *ast.SelectorExpr:
+				writeLine(out, depth, name+" := "+c.exprAs(s.Values[0], obj.Type())+";")
+				continue
+			}
 		}
 		var typ string
 		if len(s.Values) > i && c.simdResult(s.Values[i]) != "" {
@@ -364,6 +374,7 @@ func (c *converter) function(d *ast.FuncDecl, out io.Writer) {
 		c.resultType = sig.Results().At(0).Type()
 	}
 	c.indexAutomaticUnused(d.Body)
+	c.indexCheckedAddresses(d.Body)
 	c.indexVectorCleanups(d.Body)
 	if c.managed == nil {
 		c.block(d.Body.List, out, 1, nil)
@@ -485,6 +496,9 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 	}
 	for i := 0; i < len(stmts) && c.err == nil; i++ {
 		if c.active.generated && i+1 < len(stmts) {
+			if c.inlineCheckedAddress(stmts[i]) {
+				continue
+			}
 			if count := c.pointerIndexTemporaries(stmts[i:]); count > 0 {
 				i += count - 1
 				continue
@@ -576,11 +590,20 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i += count - 1
 				continue
 			}
+			if text, ok := c.negatedReturnTemporary(stmts[i], stmts[i+1]); ok {
+				writeLine(out, depth, "return "+text+";")
+				i++
+				continue
+			}
 			if count := c.inlineExpressionTemporaries(stmts[i:]); count > 0 {
 				i += count - 1
 				continue
 			}
 			if i+2 < len(stmts) && c.shortCircuitTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
+				i++
+				continue
+			}
+			if i+2 < len(stmts) && c.numericBooleanTemporary(stmts[i], stmts[i+1], stmts[i+2]) {
 				i++
 				continue
 			}
@@ -618,11 +641,6 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				continue
 			}
 			if c.inlineReturnTemporary(stmts[i], stmts[i+1]) {
-				continue
-			}
-			if text, ok := c.negatedReturnTemporary(stmts[i], stmts[i+1]); ok {
-				writeLine(out, depth, "return "+text+";")
-				i++
 				continue
 			}
 			if c.inlineValueTemporary(stmts[i], stmts[i+1:]...) {
@@ -696,9 +714,17 @@ func (c *converter) fullBoundedView(view *ast.SliceExpr) bool {
 }
 
 func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
+	id, exp := initializedValue(stmt)
+	if id == nil || !strings.HasPrefix(id.Name, "value_") {
+		return nil, nil
+	}
+	return id, exp
+}
+
+func initializedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
 	if def, ok := stmt.(*ast.AssignStmt); ok && def.Tok == token.DEFINE && len(def.Lhs) == 1 && len(def.Rhs) == 1 {
 		id := ident(def.Lhs[0])
-		if id != nil && strings.HasPrefix(id.Name, "value_") {
+		if id != nil {
 			return id, def.Rhs[0]
 		}
 	}
@@ -711,7 +737,7 @@ func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
 		return nil, nil
 	}
 	spec := gen.Specs[0].(*ast.ValueSpec)
-	if len(spec.Names) != 1 || len(spec.Values) != 1 || !strings.HasPrefix(spec.Names[0].Name, "value_") {
+	if len(spec.Names) != 1 || len(spec.Values) != 1 {
 		return nil, nil
 	}
 	return spec.Names[0], spec.Values[0]
@@ -763,7 +789,7 @@ func (c *converter) stagedMutation(first, middle, last ast.Stmt) (string, bool) 
 	}
 	obj := c.object(value)
 	previous, bound := c.bindings[obj]
-	c.bindings[obj] = binding{name: c.exprAs(init, obj.Type())}
+	c.bindings[obj] = binding{name: c.exprAs(init, obj.Type()), source: init}
 	text, matched := c.mutation(first, assign)
 	if bound {
 		c.bindings[obj] = previous
@@ -839,7 +865,7 @@ func (c *converter) inlineValueTemporary(first ast.Stmt, following ...ast.Stmt) 
 			return false
 		}
 	}
-	c.bindings[c.object(value)] = binding{name: c.exprAs(init, c.object(value).Type())}
+	c.bindings[c.object(value)] = binding{name: c.exprAs(init, c.object(value).Type()), source: init}
 	return true
 }
 
@@ -884,7 +910,7 @@ func (c *converter) inlineReturnTemporary(first, second ast.Stmt) bool {
 	if !callback && !cast {
 		return false
 	}
-	c.bindings[obj] = binding{name: c.expr(spec.Values[0])}
+	c.bindings[obj] = binding{name: c.expr(spec.Values[0]), source: spec.Values[0]}
 	return true
 }
 
@@ -1161,6 +1187,11 @@ func (c *converter) assignment(s *ast.AssignStmt, out io.Writer, depth int) {
 		return
 	}
 	lhs, rhs := s.Lhs[0], s.Rhs[0]
+	if s.Tok == token.DEFINE {
+		if id := ident(lhs); id != nil {
+			c.retainTemporary(c.object(id))
+		}
+	}
 	if id := ident(lhs); id != nil && id.Name == "_" {
 		if c.active.generated && c.autoUnused[s] {
 			return
@@ -1510,7 +1541,7 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 	}
 	obj := c.object(spec.Names[0])
 	a, ok := obj.Type().(*types.Array)
-	if !ok || a.Len() == 0 || a.Len() > int64(len(stmts)-2) || int64(c.uses[obj]) != a.Len()+1 {
+	if !ok || a.Len() > int64(len(stmts)-2) || int64(c.uses[obj]) != a.Len()+1 {
 		return "", 0
 	}
 	values := make([]ast.Expr, a.Len())

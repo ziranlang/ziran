@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- C recovery preserves small-integer promotions through wrapping arithmetic
+  and repeated conversion, retaining value-changing intermediate casts.
 - Typed scalar constants retain their casts and widths inside functions,
   arrays and scalar re-exports. Representable nonzero subnormal constants
   remain valid, and literal float casts retain shared constant tables.

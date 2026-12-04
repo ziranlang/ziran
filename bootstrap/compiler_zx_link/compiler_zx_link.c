@@ -154,7 +154,7 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
         value_2 = &(value_4->exprs[value_5]);
     }
     ZirExpr* expr = value_2;
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
         uint8_t* value_6 = (uint8_t*)expr->name;
         String value_7 = StringLiteral("true");
         uint8_t* value_8 = (void *)0;
@@ -177,7 +177,7 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
         }
     }
     uint8_t* op = &(expr->op[0]);
-    bool value_16 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
+    bool value_16 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY;
     bool value_17 = value_16;
     if (value_17) {
         uint8_t* value_18 = op;
@@ -203,7 +203,7 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
         }
         return value_24;
     }
-    bool value_25 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_25 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY;
     bool value_26 = value_25;
     if (value_26) {
         uint8_t* value_27 = op;
@@ -257,7 +257,7 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
         }
         return compiler_zx_link_ConstantBool(fn, expr->right, (int32_t)((uint32_t)depth + 1u));
     }
-    bool value_52 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_52 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY;
     bool value_53 = value_52;
     if (value_53) {
         uint8_t* value_54 = op;
@@ -301,61 +301,60 @@ compiler_zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth)
             value_75 = &(value_77->exprs[value_78]);
         }
         ZirExpr* right = value_75;
-        bool value_79 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1)) && ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
+        bool value_79 = ((ZirExprKind)(left->kind)) == ZIR_EXPR_IDENT && ((ZirExprKind)(right->kind)) == ZIR_EXPR_IDENT;
         bool value_80 = value_79;
-        bool value_81 = value_80;
-        if (value_81) {
-            uint8_t* value_82 = (uint8_t*)left->name;
-            String value_83 = StringLiteral("null");
-            uint8_t* value_84 = (void *)0;
+        if (value_80) {
+            uint8_t* value_81 = (uint8_t*)left->name;
+            String value_82 = StringLiteral("null");
+            uint8_t* value_83 = (void *)0;
             {
-                String value_86 = value_83;
-                value_84 = ((StaticText*)(&(value_86)))->data;
+                String value_85 = value_82;
+                value_83 = ((StaticText*)(&(value_85)))->data;
             }
-            bool value_87 = compiler_zx_link_Same(value_82, value_84);
-            value_81 = value_87;
+            bool value_86 = compiler_zx_link_Same(value_81, value_83);
+            value_80 = value_86;
         }
-        bool value_88 = value_81;
-        bool value_89 = value_88;
-        if (value_89) {
-            uint8_t* value_90 = (uint8_t*)right->name;
-            String value_91 = StringLiteral("null");
-            uint8_t* value_92 = (void *)0;
+        bool value_87 = value_80;
+        bool value_88 = value_87;
+        if (value_88) {
+            uint8_t* value_89 = (uint8_t*)right->name;
+            String value_90 = StringLiteral("null");
+            uint8_t* value_91 = (void *)0;
             {
-                String value_94 = value_91;
-                value_92 = ((StaticText*)(&(value_94)))->data;
+                String value_93 = value_90;
+                value_91 = ((StaticText*)(&(value_93)))->data;
             }
-            bool value_95 = compiler_zx_link_Same(value_90, value_92);
-            value_89 = value_95;
+            bool value_94 = compiler_zx_link_Same(value_89, value_91);
+            value_88 = value_94;
         }
-        if (value_89) {
-            uint8_t* value_96 = op;
-            String value_97 = StringLiteral("==");
-            uint8_t* value_98 = (void *)0;
+        if (value_88) {
+            uint8_t* value_95 = op;
+            String value_96 = StringLiteral("==");
+            uint8_t* value_97 = (void *)0;
             {
-                String value_100 = value_97;
-                value_98 = ((StaticText*)(&(value_100)))->data;
+                String value_99 = value_96;
+                value_97 = ((StaticText*)(&(value_99)))->data;
             }
-            bool value_101 = compiler_zx_link_Same(value_96, value_98);
-            int32_t value_102 = 0;
-            if (value_101) {
-                value_102 = 1;
+            bool value_100 = compiler_zx_link_Same(value_95, value_97);
+            int32_t value_101 = 0;
+            if (value_100) {
+                value_101 = 1;
             } else {
-                value_102 = 0;
+                value_101 = 0;
             }
-            return value_102;
+            return value_101;
         }
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CONDITIONAL) {
         int32_t condition = compiler_zx_link_ConstantBool(fn, expr->left, (int32_t)((uint32_t)depth + 1u));
         if (condition >= 0) {
-            int32_t value_103 = 0;
+            int32_t value_102 = 0;
             if (condition != 0) {
-                value_103 = expr->right;
+                value_102 = expr->right;
             } else {
-                value_103 = expr->third;
+                value_102 = expr->third;
             }
-            return compiler_zx_link_ConstantBool(fn, value_103, (int32_t)((uint32_t)depth + 1u));
+            return compiler_zx_link_ConstantBool(fn, value_102, (int32_t)((uint32_t)depth + 1u));
         }
     }
     return -1;
@@ -379,9 +378,9 @@ compiler_zx_link_StatementClose(ZirFunction* fn, int32_t begin, int32_t end)
             }
             ZirStmt* statement = value_1;
             ZirStmtKind kind = (ZirStmtKind)(statement->kind);
-            if (kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(1))) {
+            if (kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_BLOCK_OPEN) {
                 depth = (int32_t)((uint32_t)depth + 1u);
-            } else if (kind == ((ZirStmtKind)(2))) {
+            } else if (kind == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
                 if (depth == 0) {
                     return i;
@@ -420,7 +419,7 @@ compiler_zx_link_AppendStatement(ZirFunction* to, ZirStmt* statement)
 bool
 compiler_zx_link_StopsControl(ZirStmtKind kind)
 {
-    return kind == ((ZirStmtKind)(10)) || kind == ((ZirStmtKind)(15)) || kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(12));
+    return kind == ZIR_STMT_RETURN || kind == ZIR_STMT_UNREACHABLE || kind == ZIR_STMT_BREAK || kind == ZIR_STMT_CONTINUE;
 }
 
 bool
@@ -451,7 +450,7 @@ compiler_zx_link_CopyLiveBranches(ZirFunction* from, ZirFunction* to, int32_t be
             ZirStmt live = *(head);
             if (known == 1 && !unknown) {
                 ZirStmtKind* value_4 = &(live.kind);
-                (*value_4) = (ZirStmtKind)(1);
+                (*value_4) = ZIR_STMT_BLOCK_OPEN;
                 int32_t* value_5 = &(live.expr_root);
                 (*value_5) = -1;
                 int32_t* value_6 = &(live.is_else);
@@ -555,7 +554,7 @@ compiler_zx_link_CopyLiveBranches(ZirFunction* from, ZirFunction* to, int32_t be
             value_44 = &(value_46->stmts[value_47]);
         }
         ZirStmt* following = value_44;
-        if (((ZirStmtKind)(following->kind)) != ((ZirStmtKind)(6)) || following->is_else == 0) {
+        if (((ZirStmtKind)(following->kind)) != ZIR_STMT_IF || following->is_else == 0) {
             break;
         }
     }
@@ -597,7 +596,7 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
             value_10 = &(value_12->stmts[value_13]);
         }
         ZirStmt* statement = value_10;
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(6)) && statement->is_else == 0) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF && statement->is_else == 0) {
             int32_t next = 0;
             bool chain_stops = false;
             bool value_14 = compiler_zx_link_CopyLiveBranches(from, to, i, end, depth, &(next), &(chain_stops));
@@ -612,12 +611,12 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
             }
             continue;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(7)) || ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_WHILE || ((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN) {
             int32_t close = compiler_zx_link_StatementClose(from, i, end);
             if (close < 0) {
                 return false;
             }
-            bool value_16 = ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(7));
+            bool value_16 = ((ZirStmtKind)(statement->kind)) != ZIR_STMT_WHILE;
             if (value_16 || compiler_zx_link_ConstantBool(from, statement->expr_root, 0) != 0) {
                 bool body_stops = false;
                 ZirFunction* value_17 = to;
@@ -687,7 +686,7 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
                 if (value_33) {
                     return false;
                 }
-                if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && body_stops) {
+                if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN && body_stops) {
                     bool* value_51 = &((*(stops)));
                     (*value_51) = true;
                     break;
@@ -728,12 +727,11 @@ compiler_zx_link_CopyLiveSequence(ZirFunction* from, ZirFunction* to, int32_t be
         bool value_67 = false;
         {
             ZirStmtKind value_69 = (ZirStmtKind)(value_66);
-            bool value_70 = value_69 == ((ZirStmtKind)(10)) || value_69 == ((ZirStmtKind)(15)) || value_69 == ((ZirStmtKind)(11));
-            value_67 = value_70 || value_69 == ((ZirStmtKind)(12));
+            value_67 = value_69 == ZIR_STMT_RETURN || value_69 == ZIR_STMT_UNREACHABLE || value_69 == ZIR_STMT_BREAK || value_69 == ZIR_STMT_CONTINUE;
         }
         if (value_67) {
-            bool* value_71 = &((*(stops)));
-            (*value_71) = true;
+            bool* value_70 = &((*(stops)));
+            (*value_70) = true;
             break;
         }
         i = (int32_t)((uint32_t)i + 1u);
@@ -760,7 +758,7 @@ compiler_zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t*
         value_0 = &(value_2->exprs[value_3]);
     }
     ZirExpr* expr = value_0;
-    if (fold_constants && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
+    if (fold_constants && ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CONDITIONAL) {
         int32_t known = compiler_zx_link_ConstantBool(from, expr->left, 0);
         if (known >= 0) {
             int32_t value_4 = 0;
@@ -837,7 +835,7 @@ compiler_zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t*
         }
     }
     uint8_t* op = &(expr->op[0]);
-    bool value_40 = fold_constants && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_40 = fold_constants && ((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY;
     bool value_41 = value_40;
     if (value_41) {
         uint8_t* value_42 = op;
@@ -921,7 +919,7 @@ compiler_zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t*
             ZirExpr* value_81 = &((*(constant)));
             (*value_81) = *(expr);
             ZirExprKind* value_82 = &(constant->kind);
-            (*value_82) = (ZirExprKind)(1);
+            (*value_82) = ZIR_EXPR_IDENT;
             const char ** value_83 = &(constant->name);
             uint8_t* value_84 = (void *)0;
             if (left != 0) {
@@ -1687,7 +1685,7 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
                 value_12 = &(value_14->imports[value_15]);
             }
             ZirImport* imported = value_12;
-            if (((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3))) {
+            if (((ZirImportKind)(imported->kind)) == ZIR_IMPORT_EXTERN) {
                 compiler_zx_link_MarkSignatureFields(module, &(imported->args[0]), &(imported->return_type[0]), uses);
             }
             if (i == range_last_12) {
@@ -1811,7 +1809,7 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
                         value_56 = &(value_58->exprs[value_59]);
                     }
                     ZirExpr* expr = value_56;
-                    bool value_60 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9));
+                    bool value_60 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_POINTER_MEMBER;
                     if (value_60 && expr->left >= 0 && expr->left < fn->expr_count) {
                         ZirFunction* value_61 = fn;
                         int32_t value_62 = expr->left;
@@ -1823,10 +1821,10 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
                         }
                         ZirExpr* record = value_63;
                         compiler_zx_link_MarkMemberField(module, (uint8_t*)record->type, (uint8_t*)expr->name, uses);
-                    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(12))) {
+                    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPOUND) {
                         compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->name, uses);
                     } else {
-                        bool value_67 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5));
+                        bool value_67 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CALL;
                         bool value_68 = value_67;
                         if (value_68) {
                             uint8_t* value_69 = (uint8_t*)expr->name;
@@ -1853,9 +1851,9 @@ compiler_zx_link_MarkModuleFields(ZirModule* module, uint8_t* entry_module, uint
                         }
                         if (value_68) {
                             compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->type, uses);
-                        } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(13)) && expr->name[0] != 0) {
+                        } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_SIZE_OF && expr->name[0] != 0) {
                             compiler_zx_link_MarkAllFields(module, (uint8_t*)expr->name, uses);
-                        } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11)) && expr->right >= 0 && expr->right < fn->expr_count) {
+                        } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST && expr->right >= 0 && expr->right < fn->expr_count) {
                             ZirFunction* value_82 = fn;
                             int32_t value_83 = expr->right;
                             ZirExpr* value_84 = (void *)0;
@@ -2111,7 +2109,7 @@ compiler_zx_link_PruneRecordFields(ZirProgram* program, uint8_t* entry_module, u
 int64_t
 compiler_zx_link_SlotReference(ZirModule* module, ZirExpr* expression, Slice slots)
 {
-    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1)) || expression->is_global_value == 0) {
+    if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_IDENT || expression->is_global_value == 0) {
         return -1LL;
     }
     ZirModule* owner = (void *)0;
@@ -2364,7 +2362,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 value_50 = &(value_52->stmts[value_53]);
                             }
                             ZirStmt* statement = value_50;
-                            bool value_54 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)statement->names.assembly_text) != ((void *)0);
+                            bool value_54 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)statement->names.assembly_text) != ((void *)0);
                             if (value_54 && statement->names.assembly_text[0] != 0) {
                                 bool cleanup_return_3 = false;
                                 free((slots).data);
@@ -2401,7 +2399,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 value_60 = &(value_62->exprs[value_63]);
                             }
                             ZirExpr* expression = value_60;
-                            bool value_64 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+                            bool value_64 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
                             bool value_65 = value_64;
                             if (value_65) {
                                 String value_66 = StringLiteral("&");
@@ -2502,7 +2500,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 e = (int32_t)((uint32_t)e + 1u);
                                 continue;
                             }
-                            bool value_100 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(6));
+                            bool value_100 = ((ZirExprKind)(expression->kind)) != ZIR_EXPR_BINARY;
                             bool value_101 = value_100;
                             if (!value_101) {
                                 String value_102 = StringLiteral("==");
@@ -2549,7 +2547,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                             }
                             ZirExpr* right = value_119;
                             int64_t index = -1LL;
-                            bool value_123 = ((ZirExprKind)(left->kind)) == ((ZirExprKind)(1));
+                            bool value_123 = ((ZirExprKind)(left->kind)) == ZIR_EXPR_IDENT;
                             bool value_124 = value_123;
                             if (value_124) {
                                 uint8_t* value_125 = (uint8_t*)left->name;
@@ -2568,7 +2566,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                                 Slice value_133 = {(slots).data, (slots).count};
                                 index = compiler_zx_link_SlotReference(value_131, value_132, SliceRangeAt(value_133, 0LL, slots.count, sizeof(*(slots).data)));
                             }
-                            bool value_134 = ((ZirExprKind)(right->kind)) == ((ZirExprKind)(1));
+                            bool value_134 = ((ZirExprKind)(right->kind)) == ZIR_EXPR_IDENT;
                             bool value_135 = value_134;
                             if (value_135) {
                                 uint8_t* value_136 = (uint8_t*)right->name;
@@ -2602,7 +2600,7 @@ compiler_zx_link_FoldUnwrittenGlobals(ZirProgram* program)
                             }
                             bool equal = compiler_zx_link_Same(&(expression->op[0]), value_146);
                             ZirExprKind* value_149 = &(expression->kind);
-                            (*value_149) = (ZirExprKind)(1);
+                            (*value_149) = ZIR_EXPR_IDENT;
                             const char ** value_150 = &(expression->name);
                             uint8_t* value_151 = (void *)0;
                             if (equal) {
@@ -2687,8 +2685,8 @@ compiler_zx_link_SafeDiscard(ZirFunction* function, int32_t root, int32_t depth)
     }
     ZirExpr* expression = value_0;
     ZirExprKind kind = (ZirExprKind)(expression->kind);
-    bool value_4 = kind != ((ZirExprKind)(1)) && kind != ((ZirExprKind)(2)) && kind != ((ZirExprKind)(3)) && kind != ((ZirExprKind)(4));
-    if (value_4 && kind != ((ZirExprKind)(8)) && kind != ((ZirExprKind)(12)) && kind != ((ZirExprKind)(15))) {
+    bool value_4 = kind != ZIR_EXPR_IDENT && kind != ZIR_EXPR_INT && kind != ZIR_EXPR_FLOAT && kind != ZIR_EXPR_STRING;
+    if (value_4 && kind != ZIR_EXPR_MEMBER && kind != ZIR_EXPR_COMPOUND && kind != ZIR_EXPR_FIELD_INIT) {
         return false;
     }
     bool value_5 = compiler_zx_link_SafeDiscard(function, expression->left, (int32_t)((uint32_t)depth + 1u));
@@ -2742,21 +2740,21 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
                 value_1 = &(value_3->stmts[value_4]);
             }
             ZirStmt* statement = value_1;
-            if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(2))) {
+            if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_CLOSE) {
                 if (st == range_last_4) {
                     break;
                 }
                 st = (int32_t)((uint32_t)st + 1u);
                 continue;
             }
-            if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1)) && (((uint8_t*)statement->names.assembly_text) == ((void *)0) || statement->names.assembly_text[0] == 0)) {
+            if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN && (((uint8_t*)statement->names.assembly_text) == ((void *)0) || statement->names.assembly_text[0] == 0)) {
                 if (st == range_last_4) {
                     break;
                 }
                 st = (int32_t)((uint32_t)st + 1u);
                 continue;
             }
-            bool value_5 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(14));
+            bool value_5 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_UNUSED;
             if (value_5 && compiler_zx_link_SafeDiscard(function, statement->expr_root, 0)) {
                 if (st == range_last_4) {
                     break;
@@ -2764,7 +2762,7 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
                 st = (int32_t)((uint32_t)st + 1u);
                 continue;
             }
-            if (((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(10))) {
+            if (((ZirStmtKind)(statement->kind)) != ZIR_STMT_RETURN) {
                 return false;
             }
             if (statement->expr_root < 0) {
@@ -2778,54 +2776,53 @@ compiler_zx_link_LiteralResult(ZirFunction* function, ZirExpr** result)
                 value_7 = &(value_9->exprs[value_10]);
             }
             ZirExpr* value = value_7;
-            bool value_11 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(2)) || ((ZirExprKind)(value->kind)) == ((ZirExprKind)(3));
+            bool value_11 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_INT || ((ZirExprKind)(value->kind)) == ZIR_EXPR_FLOAT;
             bool value_12 = value_11;
-            bool value_13 = value_12;
-            if (!value_13) {
-                bool value_14 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(1));
-                bool value_15 = value_14;
-                if (value_15) {
-                    uint8_t* value_16 = (uint8_t*)value->name;
-                    String value_17 = StringLiteral("true");
-                    uint8_t* value_18 = (void *)0;
+            if (!value_12) {
+                bool value_13 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_IDENT;
+                bool value_14 = value_13;
+                if (value_14) {
+                    uint8_t* value_15 = (uint8_t*)value->name;
+                    String value_16 = StringLiteral("true");
+                    uint8_t* value_17 = (void *)0;
                     {
-                        String value_20 = value_17;
-                        value_18 = ((StaticText*)(&(value_20)))->data;
+                        String value_19 = value_16;
+                        value_17 = ((StaticText*)(&(value_19)))->data;
                     }
-                    bool value_21 = compiler_zx_link_Same(value_16, value_18);
-                    bool value_22 = value_21;
-                    if (!value_22) {
-                        uint8_t* value_23 = (uint8_t*)value->name;
-                        String value_24 = StringLiteral("false");
-                        uint8_t* value_25 = (void *)0;
+                    bool value_20 = compiler_zx_link_Same(value_15, value_17);
+                    bool value_21 = value_20;
+                    if (!value_21) {
+                        uint8_t* value_22 = (uint8_t*)value->name;
+                        String value_23 = StringLiteral("false");
+                        uint8_t* value_24 = (void *)0;
                         {
-                            String value_27 = value_24;
-                            value_25 = ((StaticText*)(&(value_27)))->data;
+                            String value_26 = value_23;
+                            value_24 = ((StaticText*)(&(value_26)))->data;
                         }
-                        bool value_28 = compiler_zx_link_Same(value_23, value_25);
-                        value_22 = value_28;
+                        bool value_27 = compiler_zx_link_Same(value_22, value_24);
+                        value_21 = value_27;
                     }
-                    value_15 = value_22;
+                    value_14 = value_21;
                 }
-                value_13 = value_15;
+                value_12 = value_14;
             }
-            bool literal = value_13;
+            bool literal = value_12;
             if (!literal) {
                 return false;
             }
-            ZirExpr** value_29 = &((*(result)));
-            (*value_29) = value;
+            ZirExpr** value_28 = &((*(result)));
+            (*value_28) = value;
             return true;
         }
     }
-    String value_30 = StringLiteral("void");
-    uint8_t* value_31 = (void *)0;
+    String value_29 = StringLiteral("void");
+    uint8_t* value_30 = (void *)0;
     {
-        String value_33 = value_30;
-        value_31 = ((StaticText*)(&(value_33)))->data;
+        String value_32 = value_29;
+        value_30 = ((StaticText*)(&(value_32)))->data;
     }
-    bool value_34 = compiler_zx_link_Same(&(function->return_type[0]), value_31);
-    return value_34 || (function->return_type)[0] == 0;
+    bool value_33 = compiler_zx_link_Same(&(function->return_type[0]), value_30);
+    return value_33 || (function->return_type)[0] == 0;
 }
 
 bool
@@ -2870,7 +2867,7 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                                 value_10 = &(value_12->exprs[value_13]);
                             }
                             ZirExpr* call = value_10;
-                            if (((ZirExprKind)(call->kind)) != ((ZirExprKind)(5)) || call->slot_type[0] != 0) {
+                            if (((ZirExprKind)(call->kind)) != ZIR_EXPR_CALL || call->slot_type[0] != 0) {
                                 if (e == range_last_5) {
                                     break;
                                 }
@@ -2934,9 +2931,9 @@ compiler_zx_link_FoldTrivialCalls(ZirProgram* program)
                                             value_22 = &(value_24->stmts[value_25]);
                                         }
                                         ZirStmt* statement = value_22;
-                                        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(5)) && statement->expr_root == e) {
+                                        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_EXPR && statement->expr_root == e) {
                                             ZirStmtKind* value_26 = &(statement->kind);
-                                            (*value_26) = (ZirStmtKind)(14);
+                                            (*value_26) = ZIR_STMT_UNUSED;
                                             int32_t* value_27 = &(statement->expr_root);
                                             (*value_27) = -1;
                                             found = true;
@@ -3520,7 +3517,7 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
                 value_1 = &(value_3->exprs[value_4]);
             }
             ZirExpr* expr = value_1;
-            bool value_5 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
+            bool value_5 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST;
             bool value_6 = value_5;
             if (value_6) {
                 bool value_7 = compiler_zx_link_MarkType(program, scope, (uint8_t*)expr->name, keep_types, &(changed));
@@ -3529,7 +3526,7 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
             if (value_6) {
                 return false;
             }
-            if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(5))) {
+            if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_CALL) {
                 if (e == range_last_4) {
                     break;
                 }
@@ -3547,7 +3544,7 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
                     value_9 = &(value_11->exprs[value_12]);
                 }
                 ZirExpr* member = value_9;
-                if (((ZirExprKind)(member->kind)) != ((ZirExprKind)(8)) || member->left < 0 || member->left >= graph->expr_count) {
+                if (((ZirExprKind)(member->kind)) != ZIR_EXPR_MEMBER || member->left < 0 || member->left >= graph->expr_count) {
                     if (e == range_last_4) {
                         break;
                     }
@@ -3562,7 +3559,7 @@ compiler_zx_link_MarkProofGraph(ZirProgram* program, ZirModule* scope, ZirFuncti
                     value_14 = &(value_16->exprs[value_17]);
                 }
                 ZirExpr* base = value_14;
-                if (((ZirExprKind)(base->kind)) != ((ZirExprKind)(1))) {
+                if (((ZirExprKind)(base->kind)) != ZIR_EXPR_IDENT) {
                     if (e == range_last_4) {
                         break;
                     }
@@ -3916,8 +3913,8 @@ compiler_zx_link_ReadFunctionGlobals(GlobalUses* uses, ZirModule* module, ZirFun
                 value_0 = &(value_2->exprs[value_3]);
             }
             ZirExpr* expression = value_0;
-            bool named_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] != 0 && expression->name[0] != 0;
-            if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1)) && !named_call) {
+            bool named_call = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL && expression->slot_type[0] != 0 && expression->name[0] != 0;
+            if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_IDENT && !named_call) {
                 if (e == range_last_1) {
                     break;
                 }
@@ -5219,7 +5216,7 @@ compiler_zx_link_MarkGlobalFunctions(ZirProgram* program, ZirModule* module, Zir
                 ZirExpr* expression = value_1;
                 ZirModule* owner = (void *)0;
                 ZirFunction* function = (void *)0;
-                bool value_5 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(8));
+                bool value_5 = ((ZirExprKind)(expression->kind)) != ZIR_EXPR_IDENT && ((ZirExprKind)(expression->kind)) != ZIR_EXPR_MEMBER;
                 bool value_6 = value_5;
                 bool value_7 = value_6;
                 if (!value_7) {
@@ -5309,7 +5306,7 @@ compiler_zx_link_CallsInto(ZirModule* module, uint8_t* keep, ZirModule* target)
                         value_5 = &(value_7->exprs[value_8]);
                     }
                     ZirExpr* expression = value_5;
-                    bool direct_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] == 0;
+                    bool direct_call = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL && expression->slot_type[0] == 0;
                     if (!direct_call && expression->is_function_value == 0) {
                         if (e == range_last_5) {
                             break;
@@ -5376,7 +5373,7 @@ compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* targ
                     ZirExpr* expression = value_5;
                     ZirModule* owner = (void *)0;
                     ZirGlobal* global = (void *)0;
-                    bool value_9 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1));
+                    bool value_9 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT;
                     bool value_10 = value_9;
                     if (value_10) {
                         uint8_t* value_11 = (uint8_t*)expression->name;
@@ -5404,7 +5401,7 @@ compiler_zx_link_NamesGlobalOf(ZirModule* module, uint8_t* keep, ZirModule* targ
 bool
 compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* keep, uint8_t** keep_all, GlobalUses* uses, uint8_t** keep_types, uint8_t** keep_defines, ZirImport* imported)
 {
-    if (((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3))) {
+    if (((ZirImportKind)(imported->kind)) == ZIR_IMPORT_EXTERN) {
         {
             int32_t range_first_1 = 0;
             int32_t range_last_1 = (int32_t)((uint32_t)(module->function_count) - 1u);
@@ -5437,7 +5434,7 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
                             value_5 = &(value_7->exprs[value_8]);
                         }
                         ZirExpr* expression = value_5;
-                        bool value_9 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) || (imported->is_data != 0 && ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)));
+                        bool value_9 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL || (imported->is_data != 0 && ((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT);
                         bool value_10 = value_9;
                         if (value_10 && compiler_zx_link_Same((uint8_t*)expression->name, &(imported->name[0]))) {
                             return true;
@@ -5457,7 +5454,7 @@ compiler_zx_link_ImportIsUsed(ZirProgram* program, ZirModule* module, uint8_t* k
         return false;
     }
     ZirModule* dependency = (ZirModule*)imported->resolved_module;
-    bool value_11 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(2));
+    bool value_11 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_OPEN && ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_MODULE;
     if (value_11 || dependency == ((void *)0)) {
         return false;
     }
@@ -5589,7 +5586,7 @@ compiler_zx_link_AliasPathPasses(ZirModule* caller, uint8_t* name, ZirModule* mo
                     value_0 = &(value_2->imports[value_3]);
                 }
                 ZirImport* candidate = value_0;
-                bool value_4 = ((ZirImportKind)(candidate->kind)) != ((ZirImportKind)(2)) || ((ZirModule*)candidate->resolved_module) == ((void *)0);
+                bool value_4 = ((ZirImportKind)(candidate->kind)) != ZIR_IMPORT_MODULE || ((ZirModule*)candidate->resolved_module) == ((void *)0);
                 bool value_5 = value_4;
                 bool value_6 = value_5;
                 if (!value_6) {
@@ -5667,7 +5664,7 @@ compiler_zx_link_AliasCallsCollect(LinkState* state)
                                 value_10 = &(value_12->exprs[value_13]);
                             }
                             ZirExpr* expression = value_10;
-                            bool direct_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] == 0;
+                            bool direct_call = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL && expression->slot_type[0] == 0;
                             if (!direct_call && expression->is_function_value == 0) {
                                 if (e == range_last_6) {
                                     break;
@@ -6259,7 +6256,7 @@ compiler_zx_link_MarkVerificationRoots(LinkState* state)
                         int32_t s = range_first_31;
                         if (s <= range_last_31) for (;;) {
                             ZirProofStep* step = &(proof->steps[s]);
-                            if (((ZirProofStepKind)(step->kind)) == ((ZirProofStepKind)(1)) && (step->target)[0] != 0) {
+                            if (((ZirProofStepKind)(step->kind)) == ZIR_PROOF_UNFOLD && (step->target)[0] != 0) {
                                 compiler_zx_link_MarkProofFunction(program, scope, &(step->target[0]), state->keep);
                                 compiler_zx_link_MarkProofFunction(program, module, &(step->target[0]), state->keep);
                             }
@@ -6326,7 +6323,7 @@ compiler_zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expres
                 value_1 = &(value_3->imports[value_4]);
             }
             ZirImport* imported = value_1;
-            bool value_5 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
+            bool value_5 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN;
             bool value_6 = value_5;
             if (!value_6) {
                 bool value_7 = compiler_zx_link_Same(&(imported->name[0]), (uint8_t*)expression->name);
@@ -6340,7 +6337,7 @@ compiler_zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expres
                 continue;
             }
             external = imported;
-            bool value_8 = ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+            bool value_8 = ((ZirExternKind)(imported->extern_kind)) == ZIR_EXTERN_HOST;
             bool value_9 = value_8 && compiler_zx_link_BoundToZiran(&(imported->target[0]));
             bool value_10 = value_9;
             bool value_11 = value_10 && compiler_zx_link_KeepHostProvider(program, imported, keep, changed) != 1;
@@ -6681,14 +6678,14 @@ compiler_zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
                         value_65 = &(value_67->exprs[value_68]);
                     }
                     ZirExpr* expression = value_65;
-                    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(5)) && expression->is_function_value == 0) {
+                    if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_CALL && expression->is_function_value == 0) {
                         if (e == range_last_38) {
                             break;
                         }
                         e = (int32_t)((uint32_t)e + 1u);
                         continue;
                     }
-                    bool value_69 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+                    bool value_69 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL;
                     bool value_70 = value_69;
                     if (value_70) {
                         bool value_71 = expression->slot_type[0] != 0;
@@ -6796,8 +6793,8 @@ compiler_zx_link_MarkFunctionTypes(LinkState* state, ZirModule* module, ZirFunct
             if (!value_14) {
                 return false;
             }
-            bool value_15 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-            bool value_16 = value_15 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13));
+            bool value_15 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_COMPOUND;
+            bool value_16 = value_15 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SIZE_OF;
             bool value_17 = value_16;
             if (value_17) {
                 bool value_18 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->name, keep_types, changed);
@@ -6953,7 +6950,7 @@ compiler_zx_link_MarkModuleTypes(LinkState* state, int32_t m, int32_t* changed)
                 value_6 = &(value_8->imports[value_9]);
             }
             ZirImport* imported = value_6;
-            bool value_10 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3));
+            bool value_10 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN;
             bool value_11 = value_10;
             if (!value_11) {
                 LinkState* value_12 = state;
@@ -7828,7 +7825,7 @@ compiler_zx_link_KeepModuleClosure(LinkState* state)
                         ZirImport* imported = value_6;
                         ZirModule* dependency = (ZirModule*)imported->resolved_module;
                         int32_t d = compiler_zx_link_ModuleIndex(program, dependency);
-                        bool value_10 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                        bool value_10 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE;
                         bool value_11 = value_10 && d >= 0;
                         bool value_12 = value_11;
                         if (value_12) {
@@ -7906,7 +7903,7 @@ compiler_zx_link_KeepModuleClosure(LinkState* state)
                             bool value_34 = imported->is_using != 0;
                             bool value_35 = value_34;
                             if (!value_35) {
-                                bool value_36 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                                bool value_36 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE;
                                 bool value_37 = value_36;
                                 bool value_38 = value_37 && compiler_zx_link_ReexportsKept(&(state->uses), (ZirModule*)imported->resolved_module, state->keep, state->keep_types);
                                 value_35 = value_38;
@@ -8705,7 +8702,7 @@ compiler_zx_link_BoundToZiran(uint8_t* target)
 bool
 compiler_zx_link_IsHostCapability(ZirImport* imported)
 {
-    return ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+    return ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(imported->extern_kind)) == ZIR_EXTERN_HOST;
 }
 
 bool
@@ -9238,14 +9235,14 @@ compiler_zx_link_SameHostDeclaration(ZirModule* left_owner, ZirImport* left, Zir
     bool value_2 = false;
     {
         ZirImport* value_4 = left;
-        value_2 = ((ZirImportKind)(value_4->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_4->extern_kind)) == ((ZirExternKind)(1));
+        value_2 = ((ZirImportKind)(value_4->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(value_4->extern_kind)) == ZIR_EXTERN_HOST;
     }
     bool value_5 = value_2;
     if (value_5) {
         bool value_6 = false;
         {
             ZirImport* value_8 = right;
-            value_6 = ((ZirImportKind)(value_8->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_8->extern_kind)) == ((ZirExternKind)(1));
+            value_6 = ((ZirImportKind)(value_8->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(value_8->extern_kind)) == ZIR_EXTERN_HOST;
         }
         value_5 = value_6;
     }
@@ -9396,7 +9393,7 @@ BindHostProvider(ZirProgram* program, uint8_t* spec)
                         bool value_60 = false;
                         {
                             ZirImport* value_62 = value_59;
-                            value_60 = ((ZirImportKind)(value_62->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_62->extern_kind)) == ((ZirExternKind)(1));
+                            value_60 = ((ZirImportKind)(value_62->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(value_62->extern_kind)) == ZIR_EXTERN_HOST;
                         }
                         if (value_60 && compiler_zx_link_Same(&(imported->name[0]), &(source_function[0]))) {
                             if (matched != ((void *)0)) {
@@ -9771,7 +9768,7 @@ BindHostModule(ZirProgram* program, uint8_t* spec)
                     bool value_35 = false;
                     {
                         ZirImport* value_37 = value_34;
-                        value_35 = ((ZirImportKind)(value_37->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(value_37->extern_kind)) == ((ZirExternKind)(1));
+                        value_35 = ((ZirImportKind)(value_37->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(value_37->extern_kind)) == ZIR_EXTERN_HOST;
                     }
                     if (!value_35 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
                         if (i == range_last_22) {
@@ -10572,7 +10569,7 @@ compiler_zx_link_BindNativeGoExports(ZirProgram* program)
                         value_6 = &(value_8->imports[value_9]);
                     }
                     ZirImport* imported = value_6;
-                    bool value_10 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || (((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(3)) && ((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(1)));
+                    bool value_10 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN || (((ZirExternKind)(imported->extern_kind)) != ZIR_EXTERN_C && ((ZirExternKind)(imported->extern_kind)) != ZIR_EXTERN_HOST);
                     bool value_11 = value_10;
                     if (value_11 || compiler_zx_link_BoundToZiran(&(imported->target[0]))) {
                         if (i == range_last_2) {
@@ -10818,7 +10815,7 @@ compiler_zx_link_FunctionUses(ZirModule* module, ZirFunction* function, ZirFunct
                 value_0 = &(value_2->exprs[value_3]);
             }
             ZirExpr* expression = value_0;
-            bool direct_call = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && expression->slot_type[0] == 0;
+            bool direct_call = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL && expression->slot_type[0] == 0;
             if (!direct_call && expression->is_function_value == 0) {
                 if (e == range_last_0) {
                     break;

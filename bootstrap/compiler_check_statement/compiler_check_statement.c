@@ -3074,7 +3074,7 @@ compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int3
         int32_t position = range_first_6;
         if (position <= range_last_6) for (;;) {
             ZirStmt* node = &(fn->authored_stmts[position]);
-            if (node->authored_id == origin && ((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(16))) {
+            if (node->authored_id == origin && ((ZirStmtKind)(node->kind)) == ZIR_STMT_IF_CASE) {
                 first = position;
                 break;
             }
@@ -3095,7 +3095,7 @@ compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int3
         int32_t position = range_first_18;
         if (position <= range_last_18) for (;;) {
             ZirStmt* node = &(fn->authored_stmts[position]);
-            if (((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(2))) {
+            if (((ZirStmtKind)(node->kind)) == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
                 if (depth == 0) {
                     last = position;
@@ -3113,7 +3113,7 @@ compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int3
                     }
                     value_1 = value_5;
                 }
-                if (value_1 != 0 || (((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(13)) && ((ZirStmtKind)(node->cleanup_kind)) == ((ZirStmtKind)(0)))) {
+                if (value_1 != 0 || (((ZirStmtKind)(node->kind)) == ZIR_STMT_DEFER && ((ZirStmtKind)(node->cleanup_kind)) == ZIR_STMT_UNKNOWN)) {
                     depth = (int32_t)((uint32_t)depth + 1u);
                 }
             }
@@ -3158,7 +3158,7 @@ compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int3
             (*value_14) = -1;
             while (cursor < last) {
                 ZirStmt* node = &(fn->authored_stmts[cursor]);
-                if (node->authored_id == wanted && ((ZirStmtKind)(node->kind)) == ((ZirStmtKind)(9))) {
+                if (node->authored_id == wanted && ((ZirStmtKind)(node->kind)) == ZIR_STMT_CASE) {
                     int32_t* value_15 = &(arms[arm]);
                     (*value_15) = cursor;
                     cursor = (int32_t)((uint32_t)cursor + 1u);
@@ -3218,7 +3218,7 @@ compiler_check_statement_if_case_retain_lowering(Checker* c, int32_t index, int3
                 int32_t body_end = arms[((int32_t)((uint32_t)arm + 1u))];
                 if (through[arm] != 0) {
                     body_end = (int32_t)((uint32_t)body_end - 1u);
-                    if (body_end <= arms[arm] || ((ZirStmtKind)((fn->authored_stmts[body_end]).kind)) != ((ZirStmtKind)(17))) {
+                    if (body_end <= arms[arm] || ((ZirStmtKind)((fn->authored_stmts[body_end]).kind)) != ZIR_STMT_CASE_THROUGH) {
                         valid = false;
                     }
                 }
@@ -4138,10 +4138,10 @@ compiler_check_statement_lower_if_case_with_buffers(Checker* c, int32_t index, u
                             if (value_129) {
                                 goto zir_loop_break_2;
                             }
-                            ZirStmtKind arm_kind = (ZirStmtKind)((ZirStmtKind)(6));
+                            ZirStmtKind arm_kind = (ZirStmtKind)(ZIR_STMT_IF);
                             if (arm == 0 && default_arm == 0) {
                                 length = zir_encoded_foreign_cc4938222caf8951____ziran_foreign_61((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(CheckArray4096_u8)), compiler_check_types_CheckCString(StringLiteral("{")));
-                                arm_kind = (ZirStmtKind)(1);
+                                arm_kind = ZIR_STMT_BLOCK_OPEN;
                             }
                             size_t value_132 = (size_t)(output);
                             int32_t value_133 = compiler_check_types_CheckPost0(&(next));
@@ -5836,7 +5836,7 @@ private_check_mark_expr_moves(Checker* c, int32_t index)
             return;
         }
         bool value_8 = (int32_t)(((ZirExprKind)((c->fn->exprs[right]).kind))) == 12 || (int32_t)(((ZirExprKind)((c->fn->exprs[right]).kind))) == 5;
-        if (value_8 || ((ZirExprKind)((c->fn->exprs[right]).kind)) == ((ZirExprKind)(18))) {
+        if (value_8 || ((ZirExprKind)((c->fn->exprs[right]).kind)) == ZIR_EXPR_OWNED_CLOSURE) {
             private_check_mark_expr_moves(c, right);
             return;
         }
@@ -6049,7 +6049,7 @@ private_check_check_vec_call_results(Checker* c, int32_t index, int32_t transfer
         }
     }
     int32_t value_18 = 0;
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(18))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_OWNED_CLOSURE) {
         value_18 = 1;
     }
     private_check_check_vec_call_results(c, expr->left, value_18, 0);

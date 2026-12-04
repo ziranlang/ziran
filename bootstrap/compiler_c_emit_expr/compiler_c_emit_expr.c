@@ -409,7 +409,7 @@ static void
 compiler_c_emit_expr_EmitIndent(Emitter* e)
 {
     uint8_t* value_0 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1 = StringLiteral("\t");
         uint8_t* value_2 = (void *)0;
         {
@@ -462,19 +462,19 @@ compiler_c_emit_expr_EmitChecksAt(Emitter* e, int32_t expr)
 static bool
 compiler_c_emit_expr_IndexInRange(Emitter* e, int32_t index, int32_t count)
 {
-    return compiler_c_range_IndexInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ((ZirTarget)(0)), index, (int64_t)(count));
+    return compiler_c_range_IndexInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ZirTarget_ZIR_C, index, (int64_t)(count));
 }
 
 static bool
 compiler_c_emit_expr_IndexBelowCount(Emitter* e, int32_t index, int32_t base)
 {
-    return compiler_c_range_IndexBelowCount(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ((ZirTarget)(0)), index, base);
+    return compiler_c_range_IndexBelowCount(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ZirTarget_ZIR_C, index, base);
 }
 
 static bool
 compiler_c_emit_expr_SliceRangeInRange(Emitter* e, int32_t index, int32_t capacity)
 {
-    return compiler_c_range_SliceRangeInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ((ZirTarget)(0)), index, capacity);
+    return compiler_c_range_SliceRangeInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ZirTarget_ZIR_C, index, capacity);
 }
 
 static bool
@@ -484,16 +484,16 @@ compiler_c_emit_expr_PlainWideOperand(ZirFunction* fn, int32_t index, int32_t de
         return false;
     }
     ZirExpr* expr = &(fn->exprs[index]);
-    bool value_0 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(2)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1));
-    if (value_0 || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(13)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(17))) {
+    bool value_0 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_INT || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_SIZE_OF;
+    if (value_0 || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPILE_TIME) {
         return true;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER) {
         bool value_1 = expr->left >= 0 && expr->left < fn->expr_count && ((uint8_t*)(fn->exprs[expr->left]).type)[0] != 42;
         bool value_2 = value_1;
         return value_2 && compiler_c_emit_expr_PlainWideOperand(fn, expr->left, (int32_t)((uint32_t)depth + 1u));
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY) {
         String value_3 = StringLiteral("+");
         uint8_t* value_4 = (void *)0;
         {
@@ -525,7 +525,7 @@ compiler_c_emit_expr_PlainWideOperand(ZirFunction* fn, int32_t index, int32_t de
         }
         return value_14 && compiler_c_emit_expr_PlainWideOperand(fn, expr->right, (int32_t)((uint32_t)depth + 1u));
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY) {
         String value_20 = StringLiteral("+");
         uint8_t* value_21 = (void *)0;
         {
@@ -591,7 +591,7 @@ compiler_c_emit_expr_PlainWideOperand(ZirFunction* fn, int32_t index, int32_t de
         bool value_55 = value_49 && compiler_c_emit_expr_PlainWideOperand(fn, expr->left, (int32_t)((uint32_t)depth + 1u));
         return value_55 && compiler_c_emit_expr_PlainWideOperand(fn, expr->right, (int32_t)((uint32_t)depth + 1u));
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST) {
         bool value_56 = expr->right >= 0 && expr->right < fn->expr_count;
         bool value_57 = value_56 && zir_foreign_compiler_c_emit_expr__CWidth(zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)expr->name)) != 0;
         bool value_58 = value_57;
@@ -606,7 +606,7 @@ static void
 compiler_c_emit_expr_ConditionalBranch(Emitter* e, int32_t branch, uint8_t* type, uint8_t* out, size_t size, uint8_t* scratch, size_t scratch_size)
 {
     zir_emit_emit_expr(e, branch, type, out, size);
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(1)) || branch < 0 || branch >= e->fn->expr_count) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO || branch < 0 || branch >= e->fn->expr_count) {
         return;
     }
     uint8_t* from = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[branch]).type);
@@ -655,7 +655,7 @@ compiler_c_emit_expr_ConditionalBranch(Emitter* e, int32_t branch, uint8_t* type
 static void
 compiler_c_emit_expr_EmitMapCall(Emitter* e, ZirExpr* expr, uint8_t* out, size_t size)
 {
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO) {
         ZirExpr* value_0 = expr;
         String value_1 = StringLiteral("map operations require the Go target");
         uint8_t* value_2 = (void *)0;
@@ -1046,7 +1046,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         zir_emit_fresh(e, &(tmp[0]));
         zir_emit_declare(e, &(tmp[0]), (uint8_t*)(e->fn->exprs[first]).type, &(buffers->vector[0]));
         uint8_t* value_16 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_17 = StringLiteral("");
             uint8_t* value_18 = (void *)0;
             {
@@ -1200,7 +1200,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         zir_emit_declare(value_90, &(result_name[0]), value_92, value_96);
         zir_emit_fresh(e, &(grown[0]));
         zir_emit_fresh(e, &(index[0]));
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             uint8_t capacity[128] = {0};
             zir_emit_fresh(e, &(capacity[0]));
             compiler_c_emit_expr_EmitIndent(e);
@@ -1253,7 +1253,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             zir_foreign_compiler_c_emit_expr__fprintf(value_119, value_121, &(requested[0]), &(buffers->vector[0]));
             int32_t* value_124 = &(e->indent);
             (*value_124) = (int32_t)((uint32_t)((*value_124)) + 1u);
-            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), ZirTarget_ZIR_GO);
             if (scalar != ((void *)0)) {
                 zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
             } else {
@@ -1741,12 +1741,12 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             value_368 = ((compiler_c_emit_expr_StaticText*)(&(value_370)))->data;
         }
         zir_emit_declare(value_362, &(result_name[0]), value_364, value_368);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             uint8_t go_grown[128] = {0};
             uint8_t capacity[128] = {0};
             zir_emit_fresh(e, &(go_grown[0]));
             zir_emit_fresh(e, &(capacity[0]));
-            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), ZirTarget_ZIR_GO);
             if (scalar != ((void *)0)) {
                 zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
             } else {
@@ -2024,7 +2024,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         }
         if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
             uint8_t* value_515 = (void *)0;
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 String value_516 = StringLiteral("if !%s {\n");
                 uint8_t* value_517 = (void *)0;
                 {
@@ -2118,7 +2118,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             }
             zir_emit_emit_expr(value_554, value_555, value_557, &(buffers->index[0]), 4096);
         }
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             if (get) {
                 compiler_c_emit_expr_EmitIndent(e);
                 void* value_560 = e->out;
@@ -2313,13 +2313,13 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             value_653 = ((compiler_c_emit_expr_StaticText*)(&(value_655)))->data;
         }
         zir_emit_declare(value_647, &(result_name[0]), value_649, value_653);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             uint8_t capacity[128] = {0};
             uint8_t front[128] = {0};
             zir_emit_fresh(e, &(grown[0]));
             zir_emit_fresh(e, &(capacity[0]));
             zir_emit_fresh(e, &(front[0]));
-            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), ZirTarget_ZIR_GO);
             if (scalar != ((void *)0)) {
                 zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
             } else {
@@ -2705,7 +2705,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         }
         zir_emit_emit_expr(value_850, value_851, value_853, &(buffers->high[0]), 4096);
         zir_emit_fresh(e, &(view[0]));
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             Emitter* value_856 = e;
             bool value_857 = false;
             {
@@ -2828,7 +2828,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             value_922 = ((compiler_c_emit_expr_StaticText*)(&(value_924)))->data;
         }
         zir_emit_declare(value_916, &(result_name[0]), value_918, value_922);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             compiler_c_emit_expr_EmitIndent(e);
             void* value_925 = e->out;
             String value_926 = StringLiteral("%s = func() (ok bool) {\n");
@@ -3020,7 +3020,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
     if (zir_foreign_compiler_c_emit_expr__strcmp(value_1018, value_1020) == 0) {
         uint8_t finished[128] = {0};
         zir_emit_fresh(e, &(finished[0]));
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             Emitter* value_1023 = e;
             String value_1024 = StringLiteral("string");
             uint8_t* value_1025 = (void *)0;
@@ -3106,7 +3106,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             zir_foreign_compiler_c_emit_expr__fprintf(value_1066, value_1068, &(buffers->vector[0]));
         }
         uint8_t* value_1071 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_1072 = StringLiteral("Capacity");
             uint8_t* value_1073 = (void *)0;
             {
@@ -3125,7 +3125,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         }
         uint8_t* cap_field = value_1071;
         uint8_t* value_1080 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_1081 = StringLiteral("Count");
             uint8_t* value_1082 = (void *)0;
             {
@@ -3144,7 +3144,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         }
         uint8_t* cnt_field = value_1080;
         uint8_t* value_1089 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_1090 = StringLiteral("");
             uint8_t* value_1091 = (void *)0;
             {
@@ -3188,7 +3188,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
     if (zir_foreign_compiler_c_emit_expr__CEmitterTypeContainsVec(e->module, &(element[0]), 0) != 0) {
         uint8_t index[128] = {0};
         zir_emit_fresh(e, &(index[0]));
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             compiler_c_emit_expr_EmitIndent(e);
             void* value_1109 = e->out;
             String value_1110 = StringLiteral("for %s := int64(0); %s < %s.Count; %s++ {\n");
@@ -3212,7 +3212,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         int32_t* value_1119 = &(e->indent);
         (*value_1119) = (int32_t)((uint32_t)((*value_1119)) + 1u);
         uint8_t* value_1120 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_1121 = StringLiteral("Data");
             uint8_t* value_1122 = (void *)0;
             {
@@ -3251,7 +3251,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         zir_foreign_compiler_c_emit_expr__fputs(value_1136, e->out);
     }
     uint8_t* value_1139 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1140 = StringLiteral("Capacity");
         uint8_t* value_1141 = (void *)0;
         {
@@ -3270,7 +3270,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
     }
     uint8_t* cap_field = value_1139;
     uint8_t* value_1148 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1149 = StringLiteral("Count");
         uint8_t* value_1150 = (void *)0;
         {
@@ -3289,7 +3289,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
     }
     uint8_t* cnt_field = value_1148;
     uint8_t* value_1157 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1158 = StringLiteral("");
         uint8_t* value_1159 = (void *)0;
         {
@@ -3315,7 +3315,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
         value_1168 = ((compiler_c_emit_expr_StaticText*)(&(value_1170)))->data;
     }
     if (zir_foreign_compiler_c_emit_expr__strcmp(value_1166, value_1168) == 0) {
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             compiler_c_emit_expr_EmitIndent(e);
             void* value_1171 = e->out;
             String value_1172 = StringLiteral("%s.Data = nil\n");
@@ -3354,7 +3354,7 @@ compiler_c_emit_expr_EmitVecCallWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* 
             value_1188 = ((compiler_c_emit_expr_StaticText*)(&(value_1190)))->data;
         }
         zir_foreign_compiler_c_emit_expr__fprintf(value_1186, value_1188, &(buffers->vector[0]), cap_field, semi);
-    } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         compiler_c_emit_expr_EmitIndent(e);
         void* value_1191 = e->out;
         String value_1192 = StringLiteral("%s.Data = %s.Data[:0]\n");
@@ -3457,7 +3457,7 @@ compiler_c_emit_expr_NativeSizeExpression(Emitter* e, uint8_t* type, uint8_t* ou
     }
     if (type[0] == 42) {
         uint8_t* value_27 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_28 = StringLiteral("unsafe.Sizeof((*byte)(nil))");
             uint8_t* value_29 = (void *)0;
             {
@@ -3477,7 +3477,7 @@ compiler_c_emit_expr_NativeSizeExpression(Emitter* e, uint8_t* type, uint8_t* ou
         zir_foreign_compiler_c_emit_expr__copy_text(out, size, value_27);
         return;
     }
-    bool value_36 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+    bool value_36 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
     if (value_36 && zir_foreign_compiler_c_emit_expr__SliceElementType(type, (void *)0, 0) != 0) {
         String value_37 = StringLiteral("unsafe.Sizeof([]byte(nil))");
         uint8_t* value_38 = (void *)0;
@@ -3495,7 +3495,7 @@ compiler_c_emit_expr_NativeSizeExpression(Emitter* e, uint8_t* type, uint8_t* ou
         ZirResolveTarget value_41 = e->resolve;
         value_41(e->context, type, &(mapped[0]), 128 * 2);
     }
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_42 = StringLiteral("unsafe.Sizeof(*new(%s))");
         uint8_t* value_43 = (void *)0;
         {
@@ -3526,7 +3526,7 @@ compiler_c_emit_expr_CBraceList(Emitter* e, ZirExpr* expr, uint8_t* type, int32_
         value_0 = value_1;
     }
     ZirType* record = value_0;
-    bool value_2 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) || (is_array && braced == 0) || (!is_array && (((ZirTarget)(e->target)) != ((ZirTarget)(0)) || record == ((void *)0)));
+    bool value_2 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO || (is_array && braced == 0) || (!is_array && (((ZirTarget)(e->target)) != ZirTarget_ZIR_C || record == ((void *)0)));
     bool value_3 = value_2;
     if (value_3 || zir_foreign_compiler_c_emit_expr__CTypeHasZeroArray(e->module, type) != 0) {
         return false;
@@ -3586,7 +3586,7 @@ compiler_c_emit_expr_CBraceList(Emitter* e, ZirExpr* expr, uint8_t* type, int32_
         (*value_28) = 0;
         int32_t* value_29 = &(e->braced_initializer);
         int32_t value_30 = 0;
-        if (braced != 0 && ((ZirExprKind)((e->fn->exprs[entry->right]).kind)) == ((ZirExprKind)(12))) {
+        if (braced != 0 && ((ZirExprKind)((e->fn->exprs[entry->right]).kind)) == ZIR_EXPR_COMPOUND) {
             value_30 = 1;
         } else {
             value_30 = 0;
@@ -3936,7 +3936,7 @@ compiler_c_emit_expr_ConstantArrayLiteral(Emitter* e, int32_t index, uint8_t* ty
     }
     ZirExpr* expr = &(e->fn->exprs[index]);
     uint8_t* canon = zir_foreign_compiler_c_emit_expr__CCanonical(type);
-    bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(12)) || expr->first_child < 0;
+    bool value_0 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_COMPOUND || expr->first_child < 0;
     bool value_1 = value_0 || zir_foreign_compiler_c_emit_expr__ArrayElementType(canon, &(element[0]), 128, (void *)0) == 0;
     bool value_2 = value_1;
     if (value_2 || zir_foreign_compiler_c_emit_expr__CTypeHasZeroArray(e->module, canon) != 0) {
@@ -3991,7 +3991,7 @@ compiler_c_emit_expr_ConstantArrayLiteral(Emitter* e, int32_t index, uint8_t* ty
         if (!value_22) {
             return false;
         }
-        bool value_23 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(7));
+        bool value_23 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_UNARY;
         bool value_24 = value_23;
         if (value_24) {
             String value_25 = StringLiteral("-");
@@ -4006,11 +4006,11 @@ compiler_c_emit_expr_ConstantArrayLiteral(Emitter* e, int32_t index, uint8_t* ty
         if (value_24 && value->right >= 0 && value->right < e->fn->expr_count && !boolean) {
             value = &(e->fn->exprs[value->right]);
         }
-        bool value_30 = !(((ZirExprKind)(value->kind)) == ((ZirExprKind)(2)) && !boolean) && !(((ZirExprKind)(value->kind)) == ((ZirExprKind)(3)) && real);
+        bool value_30 = !(((ZirExprKind)(value->kind)) == ZIR_EXPR_INT && !boolean) && !(((ZirExprKind)(value->kind)) == ZIR_EXPR_FLOAT && real);
         bool value_31 = value_30;
         bool value_32 = value_31;
         if (value_32) {
-            bool value_33 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(1)) && boolean && value->is_move == 0;
+            bool value_33 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_IDENT && boolean && value->is_move == 0;
             bool value_34 = value_33;
             if (value_34) {
                 uint8_t* value_35 = (uint8_t*)value->name;
@@ -4416,7 +4416,7 @@ compiler_c_emit_expr_SharedConstantTable(Emitter* e, int32_t index, uint8_t* typ
         value_62 = (uint8_t*)(((size_t)(value_64) + value_65));
     }
     uint8_t* eq = value_62;
-    if (((ZirTarget)(tables->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(tables->target)) == ZirTarget_ZIR_GO) {
         void* value_66 = tables->out;
         String value_67 = StringLiteral("var %s = %s%s%s\n\n");
         uint8_t* value_68 = (void *)0;
@@ -4442,7 +4442,7 @@ compiler_c_emit_expr_ConstantTableBase(Emitter* e, int32_t index, uint8_t* out, 
 {
     ConstantTables* tables = compiler_c_emit_expr_GetConstantTables();
     ZirExpr* expr = &(e->fn->exprs[index]);
-    bool value_0 = tables == ((void *)0) || ((ZirTarget)(tables->target)) != ((ZirTarget)(e->target)) || ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(12));
+    bool value_0 = tables == ((void *)0) || ((ZirTarget)(tables->target)) != ((ZirTarget)(e->target)) || ((ZirExprKind)(expr->kind)) != ZIR_EXPR_COMPOUND;
     bool value_1 = value_0;
     bool value_2 = value_1;
     if (!value_2) {
@@ -4464,7 +4464,7 @@ zir_emit_emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_
 {
     (void)sizeof("ziran.c.export-root");
     ZirExpr* expr = &(e->fn->exprs[index]);
-    bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(12));
+    bool value_0 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_COMPOUND;
     bool value_1 = value_0;
     if (!value_1) {
         bool value_2 = compiler_c_emit_expr_ConstantArrayLiteral(e, index, (uint8_t*)expr->type, 0);
@@ -4475,7 +4475,7 @@ zir_emit_emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_
     }
     bool value_3 = compiler_c_emit_expr_ConstantTableBase(e, index, out, size);
     if (!value_3) {
-        if (((ZirTarget)(e->target)) != ((ZirTarget)(0))) {
+        if (((ZirTarget)(e->target)) != ZirTarget_ZIR_C) {
             return 0;
         }
         Emitter* value_4 = e;
@@ -4493,12 +4493,12 @@ compiler_c_emit_expr_ConstantTableRow(Emitter* e, int32_t index, uint8_t* out, s
 {
     ZirExpr* expr = &(e->fn->exprs[index]);
     int32_t capacity = 0;
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(12))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPOUND) {
         int32_t* value_0 = &((*(pure)));
         (*value_0) = 1;
         return compiler_c_emit_expr_ConstantTableBase(e, index, out, size);
     }
-    bool value_1 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(10));
+    bool value_1 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_INDEX;
     bool value_2 = value_1 || zir_foreign_compiler_c_emit_expr__ArrayElementType((uint8_t*)expr->type, (void *)0, 0, (void *)0) == 0;
     bool value_3 = value_2;
     bool value_4 = value_3 || zir_foreign_compiler_c_emit_expr__ArrayElementType((uint8_t*)(e->fn->exprs[expr->left]).type, (void *)0, 0, &(capacity)) == 0;
@@ -4528,7 +4528,7 @@ compiler_c_emit_expr_ConstantTableRow(Emitter* e, int32_t index, uint8_t* out, s
             value_14 = 0;
         }
         (*value_13) = value_14;
-        bool value_15 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+        bool value_15 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
         bool value_16 = value_15;
         if (value_16) {
             Emitter* value_17 = e;
@@ -4538,7 +4538,7 @@ compiler_c_emit_expr_ConstantTableRow(Emitter* e, int32_t index, uint8_t* out, s
                 Emitter* value_21 = value_17;
                 int32_t value_22 = value_18;
                 int32_t value_23 = capacity;
-                value_19 = compiler_c_range_IndexInRange(value_21->ranges, value_21->fn, value_21->module, ((ZirTarget)(value_21->target)) == ((ZirTarget)(0)), value_22, (int64_t)(value_23));
+                value_19 = compiler_c_range_IndexInRange(value_21->ranges, value_21->fn, value_21->module, ((ZirTarget)(value_21->target)) == ZirTarget_ZIR_C, value_22, (int64_t)(value_23));
             }
             value_16 = value_19;
         }
@@ -4553,7 +4553,7 @@ compiler_c_emit_expr_ConstantTableRow(Emitter* e, int32_t index, uint8_t* out, s
             }
             int32_t value_30 = zir_foreign_compiler_c_emit_expr__snprintf(value_24, value_25, value_27, base, at);
             compiler_c_emit_expr_CheckFormat(value_30, size);
-        } else if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+        } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
             uint8_t* value_31 = out;
             size_t value_32 = size;
             String value_33 = StringLiteral("ZIRAN_INDEX(%s, %d, %s)");
@@ -4853,7 +4853,7 @@ compiler_c_emit_expr_LooseOperand(Emitter* e, int32_t child, uint8_t* op, uint8_
 {
     ZirExpr* operand = &(e->fn->exprs[child]);
     int32_t parent = compiler_c_emit_expr_OperatorRank(op);
-    bool value_0 = ((ZirExprKind)(operand->kind)) != ((ZirExprKind)(6));
+    bool value_0 = ((ZirExprKind)(operand->kind)) != ZIR_EXPR_BINARY;
     if (value_0 || zir_emit_enclosed(text) == 0) {
         return;
     }
@@ -5094,7 +5094,7 @@ compiler_c_emit_expr_OwnedCallableField(ZirType* record, ZirTarget target, uint8
             continue;
         }
         zir_foreign_compiler_c_emit_expr__CTargetFieldName(record, target, &(field->name[0]), out, size);
-        if (target == ((ZirTarget)(1))) {
+        if (target == ZirTarget_ZIR_GO) {
             zir_foreign_compiler_c_emit_expr__go_field_ident(out, out, size);
         }
         return;
@@ -5158,7 +5158,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
         value_24 = ((compiler_c_emit_expr_StaticText*)(&(value_26)))->data;
     }
     compiler_c_emit_expr_OwnedCallableField(record, value_22, value_24, &(release[0]), 128);
-    bool scoped = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(22));
+    bool scoped = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_SCOPED_CLOSURE;
     if ((state)[0] == 0 || (invoke)[0] == 0 || (!scoped && (release)[0] == 0)) {
         String value_27 = StringLiteral("owned callable record has unexpected storage");
         uint8_t* value_28 = (void *)0;
@@ -5182,7 +5182,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
             value_32 = ((compiler_c_emit_expr_StaticText*)(&(value_34)))->data;
         }
         compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(text, 4096, value_32, &(environment[0])), 4096);
-    } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_35 = StringLiteral("new(%s)");
         uint8_t* value_36 = (void *)0;
         {
@@ -5208,7 +5208,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
     }
     compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(pointer_type[0]), 128 * 2, value_44, (uint8_t*)expr->name), 128 * 2);
     zir_emit_declare(e, &(slot[0]), &(pointer_type[0]), text);
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO) {
         compiler_c_emit_expr_EmitIndent(e);
         void* value_47 = e->out;
         String value_48 = StringLiteral("if (%s == NULL) { abort(); }\n");
@@ -5221,7 +5221,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
     }
     zir_emit_emit_expr(e, expr->left, (uint8_t*)expr->name, source, 4096);
     compiler_c_emit_expr_EmitIndent(e);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         void* value_52 = e->out;
         String value_53 = StringLiteral("(*%s) = %s\n");
         uint8_t* value_54 = (void *)0;
@@ -5245,7 +5245,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
     zir_foreign_compiler_c_emit_expr__ZeroRecord(e, (uint8_t*)expr->type, text, 4096);
     zir_emit_declare(e, &(owned[0]), (uint8_t*)expr->type, text);
     compiler_c_emit_expr_EmitIndent(e);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         void* value_62 = e->out;
         String value_63 = StringLiteral("%s.%s = (*uint8)(unsafe.Pointer(%s))\n");
         uint8_t* value_64 = (void *)0;
@@ -5266,7 +5266,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
     }
     zir_emit_emit_expr(e, expr->right, (uint8_t*)(e->fn->exprs[expr->right]).type, source, 4096);
     compiler_c_emit_expr_EmitIndent(e);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         void* value_72 = e->out;
         String value_73 = StringLiteral("%s.%s = %s\n");
         uint8_t* value_74 = (void *)0;
@@ -5297,7 +5297,7 @@ compiler_c_emit_expr_EmitOwnedClosure(Emitter* e, ZirExpr* expr, uint8_t* out, s
     }
     zir_emit_emit_expr(e, expr->third, (uint8_t*)(e->fn->exprs[expr->third]).type, source, 4096);
     compiler_c_emit_expr_EmitIndent(e);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         void* value_83 = e->out;
         String value_84 = StringLiteral("%s.%s = %s\n");
         uint8_t* value_85 = (void *)0;
@@ -5348,7 +5348,7 @@ compiler_c_emit_expr_EmitOwnedCaptureDrop(Emitter* e, ZirExpr* expr)
     value_7(e->context, (uint8_t*)expr->name, &(mapped[0]), 128 * 2);
     uint8_t capture[128] = {0};
     zir_emit_fresh(e, &(capture[0]));
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_8 = StringLiteral("(*%s)(unsafe.Pointer(%s))");
         uint8_t* value_9 = (void *)0;
         {
@@ -5374,7 +5374,7 @@ compiler_c_emit_expr_EmitOwnedCaptureDrop(Emitter* e, ZirExpr* expr)
     }
     compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(pointer_type[0]), 128 * 2, value_17, (uint8_t*)expr->name), 128 * 2);
     zir_emit_declare(e, &(capture[0]), &(pointer_type[0]), text);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         compiler_c_emit_expr_EmitIndent(e);
         void* value_20 = e->out;
         String value_21 = StringLiteral("if %s != nil {\n");
@@ -5405,7 +5405,7 @@ compiler_c_emit_expr_EmitOwnedCaptureDrop(Emitter* e, ZirExpr* expr)
     }
     compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(text, 4096, value_32, &(capture[0])), 4096);
     zir_emit_drop_owned_value(e, text, (uint8_t*)expr->name, e->module, 0);
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO) {
         compiler_c_emit_expr_EmitIndent(e);
         void* value_35 = e->out;
         String value_36 = StringLiteral("free(%s);\n");
@@ -5491,7 +5491,7 @@ compiler_c_emit_expr_EmitPointerSlice(Emitter* e, ZirExpr* expr, EmitExprBuffers
     }
     zir_emit_declare(value_21, &(temp[0]), value_23, &(buffers->high[0]));
     zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->high[0]), 4096, &(temp[0]));
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_26 = StringLiteral("unsafe.Slice(%s, %s)[%s:%s:%s]");
         uint8_t* value_27 = (void *)0;
         {
@@ -5532,7 +5532,7 @@ compiler_c_emit_expr_EmitStringByteAddress(Emitter* e, ZirExpr* expr, EmitExprBu
         value_1 = ((compiler_c_emit_expr_StaticText*)(&(value_3)))->data;
     }
     bool value_4 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1) != 0;
-    bool value_5 = value_4 || ((ZirExprKind)(operand->kind)) != ((ZirExprKind)(10));
+    bool value_5 = value_4 || ((ZirExprKind)(operand->kind)) != ZIR_EXPR_INDEX;
     bool value_6 = value_5;
     if (!value_6) {
         uint8_t* value_7 = (uint8_t*)(e->fn->exprs[operand->left]).type;
@@ -5576,7 +5576,7 @@ compiler_c_emit_expr_EmitStringByteAddress(Emitter* e, ZirExpr* expr, EmitExprBu
         value_27 = ((compiler_c_emit_expr_StaticText*)(&(value_29)))->data;
     }
     zir_emit_emit_expr(value_24, value_25, value_27, &(buffers->b[0]), 4096);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_30 = StringLiteral("&unsafe.Slice(unsafe.StringData(%s), len(%s))[%s]");
         uint8_t* value_31 = (void *)0;
         {
@@ -5624,7 +5624,7 @@ compiler_c_emit_expr_EmitTextView(Emitter* e, ZirExpr* expr, uint8_t* out, size_
             value_9 = ((compiler_c_emit_expr_StaticText*)(&(value_11)))->data;
         }
         zir_foreign_compiler_c_emit_expr__CEmitFieldPath(value_5, value_6, value_7, value_9, 0, &(buffers->a[0]), &(bytes[0]), 128 * 4);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             zir_emit_fresh(e, &(temp[0]));
             compiler_c_emit_expr_EmitIndent(e);
             void* value_12 = e->out;
@@ -5670,7 +5670,7 @@ compiler_c_emit_expr_EmitTextView(Emitter* e, ZirExpr* expr, uint8_t* out, size_
         value_35 = ((compiler_c_emit_expr_StaticText*)(&(value_37)))->data;
     }
     zir_emit_emit_expr(value_32, value_33, value_35, &(buffers->a[0]), 4096);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         zir_emit_fresh(e, &(temp[0]));
         Emitter* value_38 = e;
         String value_39 = StringLiteral("[]u8");
@@ -5787,7 +5787,7 @@ compiler_c_emit_expr_GoNegativeLiteralDigits(uint8_t* text, uint8_t** digits)
 static bool
 compiler_c_emit_expr_EmitCPointerCast(Emitter* e, uint8_t* type, uint8_t* operand_type, uint8_t* operand, uint8_t* out, size_t size)
 {
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(0))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_C) {
         return false;
     }
     ZirType* target = zir_foreign_compiler_c_emit_expr__CFindType(e->module, type, (void *)0);
@@ -5976,9 +5976,9 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
     if (value_38) {
         type = zir_foreign_compiler_c_emit_expr__CCanonical(expected);
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(13))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_SIZE_OF) {
         compiler_c_emit_expr_NativeSizeExpression(e, (uint8_t*)expr->name, &(buffers->a[0]), 4096);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_40 = StringLiteral("%s(%s)");
             uint8_t* value_41 = (void *)0;
             {
@@ -5991,9 +5991,9 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, &(buffers->a[0]));
         }
         pure = 1;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(12))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPOUND) {
         ConstantTables* tables = compiler_c_emit_expr_GetConstantTables();
-        bool value_45 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) && braced != 0 && tables != ((void *)0) && ((ZirTarget)(tables->target)) == ((ZirTarget)(1));
+        bool value_45 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && braced != 0 && tables != ((void *)0) && ((ZirTarget)(tables->target)) == ZirTarget_ZIR_GO;
         bool value_46 = value_45;
         if (value_46 && compiler_c_emit_expr_ConstantArrayLiteral(e, index, type, 0)) {
             compiler_c_emit_expr_SharedConstantTable(e, index, type, out, size);
@@ -6001,7 +6001,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             (*value_47) = 1;
             return;
         }
-        bool value_48 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+        bool value_48 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
         if (value_48 && zir_foreign_compiler_c_emit_expr__ArrayElementType(type, (void *)0, 0, (void *)0) != 0) {
             zir_emit_fresh(e, &(temp[0]));
             zir_emit_declare(e, &(temp[0]), type, (void *)0);
@@ -6026,7 +6026,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             (*value_53) = 1;
             return;
         }
-        bool value_54 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+        bool value_54 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
         if (value_54 && zir_foreign_compiler_c_emit_expr__expression_calls(e->fn, index) == 0) {
             pure = 1;
             ZirResolveTarget value_55 = e->resolve;
@@ -6129,7 +6129,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             (*value_104) = 1;
             return;
         } else {
-            bool value_105 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+            bool value_105 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
             if (value_105 && compiler_c_emit_expr_ConstantArrayLiteral(e, index, type, 0)) {
                 bool value_106 = array_operand == 0;
                 bool value_107 = value_106;
@@ -6180,7 +6180,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 while (child >= 0) {
                     ZirExpr* field = &(e->fn->exprs[child]);
                     uint8_t field_name[128] = {0};
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         zir_foreign_compiler_c_emit_expr__go_field_ident((uint8_t*)field->name, &(field_name[0]), 128);
                     } else {
                         ZirType* value_116 = zir_foreign_compiler_c_emit_expr__CFieldRecord(e->module, type, (void *)0);
@@ -6206,7 +6206,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 return;
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_POINTER_MEMBER) {
         uint8_t* base_type = (uint8_t*)(e->fn->exprs[expr->left]).type;
         int32_t capacity = 0;
         uint8_t* value_124 = (uint8_t*)expr->name;
@@ -6266,7 +6266,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     zir_foreign_compiler_c_emit_expr__Diagnostic(value_144, value_146, value_150);
                     zir_foreign_compiler_c_emit_expr__exit(1);
                 }
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     String value_153 = StringLiteral("int64(len(%s))");
                     uint8_t* value_154 = (void *)0;
                     {
@@ -6295,11 +6295,11 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 bool value_166 = zir_foreign_compiler_c_emit_expr__strcmp(value_161, value_163) == 0;
                 if (value_166 && zir_foreign_compiler_c_emit_expr__ArrayElementType(base_type, (void *)0, 0, &(capacity)) != 0) {
                     if (capacity == 0) {
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             uint8_t element[128] = {0};
                             uint8_t mapped[256] = {0};
                             zir_foreign_compiler_c_emit_expr__ArrayElementType(base_type, &(element[0]), 128, (void *)0);
-                            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+                            uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), ZirTarget_ZIR_GO);
                             if (scalar != ((void *)0)) {
                                 zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128 * 2, scalar);
                             } else {
@@ -6322,7 +6322,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             }
                             zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, value_173);
                         }
-                    } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         String value_176 = StringLiteral("&(%s)[0]");
                         uint8_t* value_177 = (void *)0;
                         {
@@ -6357,7 +6357,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         value_187 = value_193;
                     }
                     if (value_187) {
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             String value_194 = StringLiteral("int64(len(%s))");
                             uint8_t* value_195 = (void *)0;
                             {
@@ -6401,7 +6401,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(16))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_SLICE) {
         uint8_t* base_type = (uint8_t*)(e->fn->exprs[expr->left]).type;
         uint8_t element[128] = {0};
         uint8_t mapped[128] = {0};
@@ -6432,7 +6432,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 zir_emit_emit_expr(value_213, value_214, value_216, &(buffers->source[0]), 4096);
                 int32_t base_pure = e->pure;
                 bool handled = false;
-                bool value_219 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                bool value_219 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                 bool value_220 = value_219 && zir_emit_plain_identifier(&(buffers->source[0])) != 0;
                 bool value_221 = value_220;
                 bool value_222 = value_221 && zir_foreign_compiler_c_emit_expr__expression_calls(e->fn, expr->right) == 0;
@@ -6577,7 +6577,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                 }
                 if (!handled) {
-                    bool value_285 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+                    bool value_285 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
                     bool value_286 = value_285 && zir_emit_plain_identifier(&(buffers->source[0])) != 0;
                     bool value_287 = value_286;
                     bool value_288 = value_287 && zir_foreign_compiler_c_emit_expr__strlen(&(buffers->source[0])) < 128;
@@ -6589,7 +6589,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         zir_foreign_compiler_c_emit_expr__copy_text(&(view[0]), 128, &(buffers->source[0]));
                     } else {
                         zir_emit_fresh(e, &(view[0]));
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             compiler_c_emit_expr_EmitIndent(e);
                             void* value_292 = e->out;
                             String value_293 = StringLiteral("%s := %s\n");
@@ -6644,7 +6644,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         high_pure = e->pure;
                     } else {
                         uint8_t* value_318 = (void *)0;
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             String value_319 = StringLiteral("len(%s)");
                             uint8_t* value_320 = (void *)0;
                             {
@@ -6700,7 +6700,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->high[0]), 4096, value_339, &(view[0])), 4096);
                         }
                     }
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         Emitter* value_342 = e;
                         int32_t value_343 = expr->left;
                         bool value_344 = false;
@@ -6775,7 +6775,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     zir_emit_emit_expr(e, expr->left, base_type, &(buffers->source[0]), 4096);
                 }
                 int32_t base_pure = e->pure;
-                if (array && capacity > 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (array && capacity > 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     if (expr->right >= 0) {
                         Emitter* value_378 = e;
                         int32_t value_379 = expr->right;
@@ -6927,8 +6927,8 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                 } else {
                     zir_emit_fresh(e, &(view[0]));
-                    if (array && capacity == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
-                        uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), (ZirTarget)(1));
+                    if (array && capacity == 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
+                        uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(&(element[0]), ZirTarget_ZIR_GO);
                         if (scalar != ((void *)0)) {
                             zir_foreign_compiler_c_emit_expr__copy_text(&(mapped[0]), 128, scalar);
                         } else {
@@ -6955,14 +6955,14 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         }
                         zir_foreign_compiler_c_emit_expr__fprintf(value_455, value_457, &(view[0]));
                     } else {
-                        bool value_460 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) && !array;
+                        bool value_460 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && !array;
                         bool value_461 = value_460 && zir_emit_plain_identifier(&(buffers->source[0])) != 0;
                         bool value_462 = value_461;
                         bool value_463 = value_462 && zir_foreign_compiler_c_emit_expr__expression_calls(e->fn, expr->right) == 0;
                         bool value_464 = value_463;
                         if (value_464 && zir_foreign_compiler_c_emit_expr__expression_calls(e->fn, expr->third) == 0) {
                             zir_foreign_compiler_c_emit_expr__copy_text(&(view[0]), 128, &(buffers->source[0]));
-                        } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             compiler_c_emit_expr_EmitIndent(e);
                             void* value_465 = e->out;
                             String value_466 = StringLiteral("%s := %s[:]\n");
@@ -6994,7 +6994,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             zir_foreign_compiler_c_emit_expr__fprintf(value_475, value_477, &(view[0]), &(buffers->source[0]));
                         }
                     }
-                    if (((ZirTarget)(e->target)) != ((ZirTarget)(1)) && expr->right < 0 && expr->third < 0) {
+                    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO && expr->right < 0 && expr->third < 0) {
                         pure = base_pure;
                         zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, &(view[0]));
                     } else {
@@ -7031,7 +7031,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             high_pure = e->pure;
                         } else {
                             uint8_t* value_496 = (void *)0;
-                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                 String value_497 = StringLiteral("int64(len(%s))");
                                 uint8_t* value_498 = (void *)0;
                                 {
@@ -7058,7 +7058,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             value_505 = 0;
                         }
                         pure = value_505;
-                        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                             Emitter* value_506 = e;
                             int32_t value_507 = expr->left;
                             bool value_508 = false;
@@ -7128,7 +7128,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                                 Emitter* value_538 = value_534;
                                 int32_t value_539 = value_535;
                                 int32_t value_540 = cap_arg;
-                                value_536 = compiler_c_range_SliceRangeInRange(value_538->ranges, value_538->fn, value_538->module, ((ZirTarget)(value_538->target)) == ((ZirTarget)(0)), value_539, value_540);
+                                value_536 = compiler_c_range_SliceRangeInRange(value_538->ranges, value_538->fn, value_538->module, ((ZirTarget)(value_538->target)) == ZirTarget_ZIR_C, value_539, value_540);
                             }
                             uint8_t* value_541 = (void *)0;
                             if (value_536) {
@@ -7162,19 +7162,19 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(10))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_INDEX) {
         uint8_t* base_type = (uint8_t*)(e->fn->exprs[expr->left]).type;
         int32_t capacity = 0;
         int32_t base_pure = 1;
         if (compiler_c_emit_expr_ConstantTableBase(e, expr->left, &(buffers->a[0]), 4096)) {
         } else {
-            bool value_555 = ((ZirExprKind)((e->fn->exprs[expr->left]).kind)) == ((ZirExprKind)(10));
+            bool value_555 = ((ZirExprKind)((e->fn->exprs[expr->left]).kind)) == ZIR_EXPR_INDEX;
             if (value_555 && compiler_c_emit_expr_ConstantTableRow(e, expr->left, &(buffers->a[0]), 4096, &(base_pure))) {
             } else if (zir_foreign_compiler_c_emit_expr__MemberPath(e->fn, expr->left) != 0) {
                 zir_emit_emit_destination(e, expr->left, &(buffers->a[0]), 4096);
                 base_pure = e->pure;
             } else {
-                bool value_556 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+                bool value_556 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
                 bool value_557 = value_556 && zir_foreign_compiler_c_emit_expr__ArrayElementType(base_type, (void *)0, 0, (void *)0) != 0;
                 bool value_558 = value_557;
                 if (value_558 && compiler_c_emit_expr_PlainWideOperand(e->fn, expr->right, 0)) {
@@ -7205,7 +7205,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         pure = value_567;
         bool fixed_array = zir_foreign_compiler_c_emit_expr__ArrayElementType(base_type, (void *)0, 0, &(capacity)) != 0;
         bool value_568 = zir_foreign_compiler_c_emit_expr__VecElementType(e->module, base_type, (void *)0, 0) != 0;
-        if (value_568 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+        if (value_568 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
             Emitter* value_569 = e;
             int32_t value_570 = expr->right;
             bool value_571 = false;
@@ -7249,7 +7249,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 Emitter* value_593 = value_588;
                 int32_t value_594 = value_589;
                 int32_t value_595 = value_590;
-                value_591 = compiler_c_range_IndexBelowCount(value_593->ranges, value_593->fn, value_593->module, ((ZirTarget)(value_593->target)) == ((ZirTarget)(0)), value_594, value_595);
+                value_591 = compiler_c_range_IndexBelowCount(value_593->ranges, value_593->fn, value_593->module, ((ZirTarget)(value_593->target)) == ZirTarget_ZIR_C, value_594, value_595);
             }
             int32_t value_596 = 0;
             if (!value_591) {
@@ -7259,7 +7259,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             int32_t checked = value_596;
             zir_emit_slice_index(e, base_type, &(buffers->a[0]), &(buffers->b[0]), checked, &(buffers->result[0]), 4096);
-        } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && base_type[0] == 42) {
+        } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && base_type[0] == 42) {
             zir_emit_go_pointer_index(e, base_type, &(buffers->a[0]), &(buffers->b[0]), (uint8_t*)(e->fn->exprs[expr->right]).type, &(buffers->result[0]), 4096);
         } else {
             uint8_t* value_597 = base_type;
@@ -7270,7 +7270,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 value_599 = ((compiler_c_emit_expr_StaticText*)(&(value_601)))->data;
             }
             if (zir_foreign_compiler_c_emit_expr__strcmp(value_597, value_599) == 0) {
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
                     String value_602 = StringLiteral("%s[%s]");
                     uint8_t* value_603 = (void *)0;
@@ -7288,7 +7288,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         Emitter* value_611 = value_606;
                         int32_t value_612 = value_607;
                         int32_t value_613 = value_608;
-                        value_609 = compiler_c_range_IndexBelowCount(value_611->ranges, value_611->fn, value_611->module, ((ZirTarget)(value_611->target)) == ((ZirTarget)(0)), value_612, value_613);
+                        value_609 = compiler_c_range_IndexBelowCount(value_611->ranges, value_611->fn, value_611->module, ((ZirTarget)(value_611->target)) == ZirTarget_ZIR_C, value_612, value_613);
                     }
                     if (value_609) {
                         zir_emit_postfix_base(&(buffers->a[0]), &(buffers->source[0]), 4096);
@@ -7312,7 +7312,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                 }
             } else {
-                bool value_623 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+                bool value_623 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
                 bool value_624 = value_623;
                 if (value_624) {
                     Emitter* value_625 = e;
@@ -7334,7 +7334,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                     compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_632, &(buffers->a[0]), &(buffers->b[0])), 4096);
                 } else {
-                    bool value_635 = ((ZirTarget)(e->target)) == ((ZirTarget)(0)) && fixed_array && capacity > 0;
+                    bool value_635 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C && fixed_array && capacity > 0;
                     bool value_636 = value_635;
                     if (value_636) {
                         Emitter* value_637 = e;
@@ -7344,7 +7344,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             Emitter* value_641 = value_637;
                             int32_t value_642 = value_638;
                             int32_t value_643 = capacity;
-                            value_639 = compiler_c_range_IndexInRange(value_641->ranges, value_641->fn, value_641->module, ((ZirTarget)(value_641->target)) == ((ZirTarget)(0)), value_642, (int64_t)(value_643));
+                            value_639 = compiler_c_range_IndexInRange(value_641->ranges, value_641->fn, value_641->module, ((ZirTarget)(value_641->target)) == ZirTarget_ZIR_C, value_642, (int64_t)(value_643));
                         }
                         value_636 = value_639;
                     }
@@ -7356,7 +7356,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             value_645 = ((compiler_c_emit_expr_StaticText*)(&(value_647)))->data;
                         }
                         compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_645, &(buffers->a[0]), &(buffers->b[0])), 4096);
-                    } else if (((ZirTarget)(e->target)) == ((ZirTarget)(0)) && fixed_array && capacity > 0) {
+                    } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C && fixed_array && capacity > 0) {
                         String value_648 = StringLiteral("ZIRAN_INDEX(%s, %d, %s)");
                         uint8_t* value_649 = (void *)0;
                         {
@@ -7378,7 +7378,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(17))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPILE_TIME) {
         String value_657 = StringLiteral("false");
         uint8_t* value_658 = (void *)0;
         {
@@ -7387,15 +7387,15 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         }
         zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, value_658);
         pure = 1;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(18)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(22))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_OWNED_CLOSURE || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_SCOPED_CLOSURE) {
         compiler_c_emit_expr_EmitOwnedClosure(e, expr, out, size);
         return;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(19))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_OWNED_CAPTURE_DROP) {
         compiler_c_emit_expr_EmitOwnedCaptureDrop(e, expr);
         uint8_t* value_661 = &(out[0]);
         (*value_661) = 0;
         return;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
         if (expr->is_function_value != 0) {
             zir_foreign_compiler_c_emit_expr__emit_function_value(e, index, &(buffers->result[0]), 4096);
         } else {
@@ -7408,7 +7408,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             if (zir_foreign_compiler_c_emit_expr__strcmp(value_662, value_664) == 0) {
                 uint8_t* value_667 = (void *)0;
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     String value_668 = StringLiteral("nil");
                     uint8_t* value_669 = (void *)0;
                     {
@@ -7451,19 +7451,19 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 pure = 1;
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(4))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_STRING) {
         if (zir_foreign_compiler_c_emit_expr__strlen((uint8_t*)expr->text) >= 4096 / 4) {
             size_t capacity = (zir_foreign_compiler_c_emit_expr__strlen((uint8_t*)expr->text) * 4) + 64;
             void* value_682 = zir_foreign_compiler_c_emit_expr__AllocateOrExit(capacity);
             uint8_t* lit = (uint8_t*)(value_682);
             uint8_t name[128] = {0};
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 EmitGoStringViewLiteral(expr, lit, capacity);
             } else {
                 zir_foreign_compiler_c_emit_expr__EmitStringLiteral(expr, (ZirTarget)(e->target), lit, capacity);
             }
             zir_emit_fresh(e, &(name[0]));
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                 if (CStringLiteralBytes(lit) > 4095) {
                     uint8_t declaration[160] = {0};
                     String value_683 = StringLiteral("static const char %s");
@@ -7507,12 +7507,12 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             zir_foreign_compiler_c_emit_expr__free((void*)(lit));
             pure = 1;
         } else {
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 EmitGoStringViewLiteral(expr, &(buffers->a[0]), 4096);
             } else {
                 zir_foreign_compiler_c_emit_expr__EmitStringLiteral(expr, (ZirTarget)(e->target), &(buffers->a[0]), 4096);
             }
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                 String value_701 = StringLiteral("StringLiteral(%s)");
                 uint8_t* value_702 = (void *)0;
                 {
@@ -7525,11 +7525,11 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             pure = 1;
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(2))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_INT) {
         zir_emit_literal(e, expr, type, 0, &(buffers->result[0]), 4096);
         compiler_c_emit_expr_EnumConstant(e, type, (uint8_t*)expr->text, &(buffers->result[0]), 4096);
         pure = 1;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(3))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_FLOAT) {
         zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->result[0]), 4096, (uint8_t*)expr->text);
         size_t n = zir_foreign_compiler_c_emit_expr__strlen(&(buffers->result[0]));
         if (n > 0 && ((buffers->result)[(n - 1)] == 102 || (buffers->result)[(n - 1)] == 70)) {
@@ -7537,9 +7537,9 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             (*value_705) = 0;
         }
         double lit_val = zir_foreign_compiler_c_emit_expr__strtod(&(buffers->result[0]), (void *)0);
-        bool value_706 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) && lit_val == 0.0;
+        bool value_706 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && lit_val == 0.0;
         if (value_706 && zir_foreign_compiler_c_emit_expr__ZirSignbit(lit_val) != 0) {
-            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(1));
+            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, ZirTarget_ZIR_GO);
             bool value_707 = native != ((void *)0);
             bool value_708 = value_707;
             if (value_708) {
@@ -7591,8 +7591,8 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
                 compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_729, &(buffers->a[0])), 4096);
             }
-            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(0));
-            bool value_732 = ((ZirTarget)(e->target)) == ((ZirTarget)(0)) && native != ((void *)0);
+            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, ZirTarget_ZIR_C);
+            bool value_732 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C && native != ((void *)0);
             bool value_733 = value_732;
             if (value_733) {
                 uint8_t* value_734 = native;
@@ -7617,7 +7617,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             pure = 1;
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CALL) {
         uint8_t* destination = e->array_destination;
         uint8_t** value_744 = &(e->array_destination);
         (*value_744) = (void *)0;
@@ -7650,7 +7650,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 ZirResolveTarget value_756 = e->resolve;
                 value_756(e->context, target, &(mapped[0]), 128 * 2);
             }
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 uint8_t* value_757 = out;
                 size_t value_758 = size;
                 String value_759 = StringLiteral("new(%s)");
@@ -7687,7 +7687,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         bool value_777 = zir_foreign_compiler_c_emit_expr__strcmp(value_772, value_774) == 0;
         if (value_777 && expr->first_child >= 0) {
             zir_emit_emit_expr(e, expr->first_child, (uint8_t*)(e->fn->exprs[expr->first_child]).type, &(buffers->a[0]), 4096);
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 compiler_c_emit_expr_EmitIndent(e);
                 void* value_778 = e->out;
                 String value_779 = StringLiteral("_ = %s\n");
@@ -7734,7 +7734,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 zir_emit_emit_expr(e, expr->first_child, type, &(buffers->a[0]), 4096);
                 pure = e->pure;
                 uint8_t* value_797 = (void *)0;
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     String value_798 = StringLiteral("math.Sqrt(%s)");
                     uint8_t* value_799 = (void *)0;
                     {
@@ -7769,7 +7769,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
                 zir_emit_emit_expr(e, expr->first_child, type, &(buffers->a[0]), 4096);
                 pure = e->pure;
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     String value_811 = StringLiteral("");
                     uint8_t* value_812 = (void *)0;
                     {
@@ -8057,7 +8057,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             (*value_960) = 0;
                             return;
                         } else {
-                            bool value_961 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+                            bool value_961 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
                             if (value_961 && zir_foreign_compiler_c_emit_expr__ArrayElementType(type, (void *)0, 0, (void *)0) != 0) {
                                 if (destination != ((void *)0)) {
                                     zir_foreign_compiler_c_emit_expr__copy_text(&(temp[0]), 128, destination);
@@ -8103,7 +8103,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                                 }
                                 if (zir_foreign_compiler_c_emit_expr__strcmp(value_971, value_973) == 0) {
                                     uint8_t* value_976 = (void *)0;
-                                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                         String value_977 = StringLiteral("");
                                         uint8_t* value_978 = (void *)0;
                                         {
@@ -8142,7 +8142,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(14))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CONDITIONAL) {
         Emitter* value_992 = e;
         int32_t value_993 = expr->left;
         String value_994 = StringLiteral("bool");
@@ -8155,7 +8155,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         zir_emit_fresh(e, &(temp[0]));
         ZirType* declared = zir_foreign_compiler_c_emit_expr__CFindType(e->module, type, (void *)0);
         if (declared != ((void *)0) && declared->is_procedure_type != 0) {
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                 String value_998 = StringLiteral("(%s){0}");
                 uint8_t* value_999 = (void *)0;
                 {
@@ -8165,7 +8165,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->b[0]), 4096, value_999, type), 4096);
             } else {
                 uint8_t* value_1002 = (void *)0;
-                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     String value_1003 = StringLiteral("nil");
                     uint8_t* value_1004 = (void *)0;
                     {
@@ -8191,7 +8191,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         }
         zir_emit_declare(e, &(temp[0]), type, &(buffers->b[0]));
         uint8_t* value_1011 = (void *)0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             String value_1012 = StringLiteral("if %s {\n");
             uint8_t* value_1013 = (void *)0;
             {
@@ -8245,7 +8245,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         int32_t* value_1034 = &(e->pure);
         (*value_1034) = 1;
         return;
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY) {
         uint8_t* operand_type = type;
         uint8_t* value_1035 = type;
         String value_1036 = StringLiteral("bool");
@@ -8317,7 +8317,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             value_1061 = value_1067;
         }
         bool slot_compare = value_1061;
-        bool value_1073 = ((ZirExprKind)((e->fn->exprs[expr->left]).kind)) == ((ZirExprKind)(1));
+        bool value_1073 = ((ZirExprKind)((e->fn->exprs[expr->left]).kind)) == ZIR_EXPR_IDENT;
         bool value_1074 = value_1073;
         if (value_1074) {
             uint8_t* value_1075 = (uint8_t*)(e->fn->exprs[expr->left]).name;
@@ -8331,7 +8331,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             value_1074 = value_1080;
         }
         bool left_is_null = value_1074;
-        bool value_1081 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(1));
+        bool value_1081 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ZIR_EXPR_IDENT;
         bool value_1082 = value_1081;
         if (value_1082) {
             uint8_t* value_1083 = (uint8_t*)(e->fn->exprs[expr->right]).name;
@@ -8354,7 +8354,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             int32_t value_expr = value_1089;
             zir_emit_emit_expr(e, value_expr, operand_type, &(buffers->a[0]), 4096);
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 String value_1090 = StringLiteral("%s %s nil");
                 uint8_t* value_1091 = (void *)0;
                 {
@@ -8411,7 +8411,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             }
             bool value_1118 = zir_foreign_compiler_c_emit_expr__strcmp(value_1113, value_1115) == 0;
             bool value_1119 = value_1118 && zir_foreign_compiler_c_emit_expr__CWidth(operand_type) == 64;
-            bool wide_compare = value_1119 && ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+            bool wide_compare = value_1119 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
             bool value_1120 = wide_compare;
             bool value_1121 = value_1120;
             if (value_1121) {
@@ -8431,7 +8431,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
             bool value_1128 = value_1127;
             bool value_1129 = value_1128;
             if (value_1129) {
-                bool value_1130 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                bool value_1130 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                 bool value_1131 = value_1130 || zir_foreign_compiler_c_emit_expr__expression_calls(e->fn, expr->right) == 0;
                 value_1129 = value_1131;
             }
@@ -8468,7 +8468,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->a[0]), 4096, &(temp[0]));
                 left_pure = 1;
             }
-            bool value_1145 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+            bool value_1145 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
             bool value_1146 = value_1145;
             if (value_1146) {
                 uint8_t* value_1147 = (uint8_t*)expr->type;
@@ -8529,7 +8529,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     (*value_1173) = scratch;
                     int32_t* value_1174 = &(e->call_in_place);
                     int32_t value_1175 = 0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                         value_1175 = 1;
                     } else {
                         value_1175 = 0;
@@ -8585,7 +8585,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                     zir_emit_declare(value_1190, &(temp[0]), value_1192, &(buffers->a[0]));
                     uint8_t* value_1195 = (void *)0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         String value_1196 = StringLiteral("if %s%s {\n");
                         uint8_t* value_1197 = (void *)0;
                         {
@@ -8643,7 +8643,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                     zir_emit_emit_expr(value_1219, value_1220, value_1222, &(buffers->b[0]), 4096);
                     uint8_t* value_1225 = (void *)0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         String value_1226 = StringLiteral("");
                         uint8_t* value_1227 = (void *)0;
                         {
@@ -8744,7 +8744,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     value_1270 = 0;
                 }
                 pure = value_1270;
-                if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                     uint8_t native[256] = {0};
                     ZirResolveTarget value_1271 = e->resolve;
                     value_1271(e->context, operand_type, &(native[0]), 128 * 2);
@@ -8757,7 +8757,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     int32_t value_1276 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1273, &(native[0]), &(expr->op[0]), &(buffers->a[0]), &(buffers->b[0]));
                     compiler_c_emit_expr_CheckFormat(value_1276, 4096);
                     atom = 0;
-                } else if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                } else if (slot_compare && operand_slot->is_c_call == 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                     String value_1277 = StringLiteral("==");
                     uint8_t* value_1278 = (void *)0;
                     {
@@ -8793,7 +8793,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         value_1293 = ((compiler_c_emit_expr_StaticText*)(&(value_1295)))->data;
                     }
                     bool value_1296 = zir_foreign_compiler_c_emit_expr__strcmp(value_1291, value_1293) == 0;
-                    if (value_1296 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                    if (value_1296 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                         String value_1297 = StringLiteral("!=");
                         uint8_t* value_1298 = (void *)0;
                         {
@@ -8849,7 +8849,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         }
                     }
                     bool value_1325 = zir_foreign_compiler_c_emit_expr__CEnumFlagsType(e->module, type) != 0;
-                    if (value_1325 && ((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                    if (value_1325 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                         zir_foreign_compiler_c_emit_expr__copy_text(&(buffers->a[0]), 4096, &(buffers->result[0]));
                         String value_1326 = StringLiteral("(%s)(%s)");
                         uint8_t* value_1327 = (void *)0;
@@ -8863,11 +8863,11 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY) {
         if (compiler_c_emit_expr_EmitStringByteAddress(e, expr, buffers) != 0) {
             pure = 0;
         } else {
-            bool value_1330 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+            bool value_1330 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
             bool value_1331 = value_1330;
             if (value_1331) {
                 String value_1332 = StringLiteral("-");
@@ -8936,7 +8936,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     value_1365 = ((compiler_c_emit_expr_StaticText*)(&(value_1367)))->data;
                 }
                 bool value_1368 = zir_foreign_compiler_c_emit_expr__strcmp(&(expr->op[0]), value_1365) == 0;
-                if (value_1368 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2))) {
+                if (value_1368 && ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ZIR_EXPR_INT) {
                     zir_emit_literal(e, &(e->fn->exprs[expr->right]), type, 1, &(buffers->result[0]), 4096);
                     pure = 1;
                 } else {
@@ -8990,7 +8990,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         }
                         if (value_1387) {
                             uint8_t* value_1393 = (void *)0;
-                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                 String value_1394 = StringLiteral("^uint64(0)");
                                 uint8_t* value_1395 = (void *)0;
                                 {
@@ -9011,7 +9011,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             zir_emit_number(e, type, &(buffers->a[0]), (uint8_t*)(e->fn->exprs[expr->right]).type, ones, (void *)0, 10, &(buffers->result[0]), 4096);
                             atom = 0;
                         } else {
-                            bool value_1402 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                            bool value_1402 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                             bool value_1403 = value_1402;
                             if (value_1403) {
                                 String value_1404 = StringLiteral("~");
@@ -9024,7 +9024,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                                 value_1403 = value_1408;
                             }
                             if (value_1403) {
-                                uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(1));
+                                uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, ZirTarget_ZIR_GO);
                                 if (native != ((void *)0)) {
                                     String value_1409 = StringLiteral("^%s(%s)");
                                     uint8_t* value_1410 = (void *)0;
@@ -9093,10 +9093,10 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 }
             }
         }
-    } else if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11))) {
+    } else if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST) {
         uint8_t* declared_type = type;
         uint8_t* operand_type = (uint8_t*)(e->fn->exprs[expr->right]).type;
-        bool value_1440 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
+        bool value_1440 = ((ZirTarget)(e->target)) != ZirTarget_ZIR_GO;
         bool value_1441 = value_1440 && zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0;
         bool value_1442 = value_1441;
         bool value_1443 = value_1442;
@@ -9113,7 +9113,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
         if (enumeration != ((void *)0) && enumeration->is_enum != 0) {
             type = &(enumeration->enum_backing[0]);
         }
-        bool value_1446 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2));
+        bool value_1446 = ((ZirExprKind)((e->fn->exprs[expr->right]).kind)) == ZIR_EXPR_INT;
         bool value_1447 = value_1446 && zir_foreign_compiler_c_emit_expr__CWidth(type) >= 32;
         bool value_1448 = value_1447;
         if (value_1448 && zir_foreign_compiler_c_emit_expr__CSignedType(type) == 0) {
@@ -9194,7 +9194,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     }
                     zir_emit_declare(value_1483, &(temp[0]), value_1484, value_1486);
                     uint8_t* value_1489 = (void *)0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         String value_1490 = StringLiteral("if %s {\n");
                         uint8_t* value_1491 = (void *)0;
                         {
@@ -9219,7 +9219,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     int32_t* value_1500 = &(e->indent);
                     (*value_1500) = (int32_t)((uint32_t)((*value_1500)) + 1u);
                     uint8_t* value_1501 = (void *)0;
-                    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                         String value_1502 = StringLiteral("");
                         uint8_t* value_1503 = (void *)0;
                         {
@@ -9262,7 +9262,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                     (*value_1520) = 1;
                     return;
                 } else {
-                    bool value_1521 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                    bool value_1521 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                     bool value_1522 = value_1521;
                     if (value_1522) {
                         uint8_t* value_1523 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
@@ -9310,7 +9310,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         }
                         compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1543, &(native[0]), &(buffers->a[0])), 4096);
                     } else {
-                        bool value_1546 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                        bool value_1546 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                         bool value_1547 = value_1546;
                         if (value_1547) {
                             uint8_t* value_1548 = type;
@@ -9366,8 +9366,8 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             value_1562 = value_1571;
                         }
                         if (value_1562) {
-                            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(1));
-                            uint8_t* from = zir_foreign_compiler_c_emit_expr__CTargetType(zir_foreign_compiler_c_emit_expr__CCanonical(operand_type), (ZirTarget)(1));
+                            uint8_t* native = zir_foreign_compiler_c_emit_expr__CTargetType(type, ZirTarget_ZIR_GO);
+                            uint8_t* from = zir_foreign_compiler_c_emit_expr__CTargetType(zir_foreign_compiler_c_emit_expr__CCanonical(operand_type), ZirTarget_ZIR_GO);
                             String value_1578 = StringLiteral("func(value %s) %s { return %s(value) }(%s)");
                             uint8_t* value_1579 = (void *)0;
                             {
@@ -9378,7 +9378,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                         } else if (zir_foreign_compiler_c_emit_expr__CWidth(type) != 0) {
                             uint8_t* value_1582 = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
                             if (value_1582[0] == 102) {
-                                if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                     uint8_t* from = zir_foreign_compiler_c_emit_expr__CCanonical((uint8_t*)(e->fn->exprs[expr->right]).type);
                                     uint8_t* value_1583 = from;
                                     String value_1584 = StringLiteral("float64");
@@ -9470,17 +9470,17 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                             }
                         } else {
                             uint8_t cast_native[128] = {0};
-                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                 ZirResolveTarget value_1632 = e->resolve;
                                 value_1632(e->context, type, &(cast_native[0]), 128);
                             } else {
-                                if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+                                if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
                                     zir_foreign_compiler_c_emit_expr__CSlotTypeAtUse(type, (ZirTarget)(e->target), zir_emit_resolve_type_at_use, (void*)(e->module), &(cast_native[0]), 128);
                                 } else {
                                     zir_foreign_compiler_c_emit_expr__CSlotNativeType(type, (ZirTarget)(e->target), &(cast_native[0]), 128);
                                 }
                             }
-                            if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && type[0] == 42) {
+                            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && type[0] == 42) {
                                 uint8_t* value_1633 = zir_foreign_compiler_c_emit_expr__CCanonical(operand_type);
                                 if (value_1633[0] == 42) {
                                     String value_1634 = StringLiteral("(%s)(unsafe.Pointer(%s))");
@@ -9492,7 +9492,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                                     compiler_c_emit_expr_CheckFormat(zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1635, &(cast_native[0]), &(buffers->a[0])), 4096);
                                 } else {
                                     uint8_t operand_native[128] = {0};
-                                    uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(operand_type, (ZirTarget)(1));
+                                    uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(operand_type, ZirTarget_ZIR_GO);
                                     if (scalar == ((void *)0)) {
                                         ZirResolveTarget value_1638 = e->resolve;
                                         value_1638(e->context, operand_type, &(operand_native[0]), 128);
@@ -9507,7 +9507,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                                     int32_t value_1643 = zir_foreign_compiler_c_emit_expr__snprintf(&(buffers->result[0]), 4096, value_1640, &(cast_native[0]), scalar, &(buffers->a[0]));
                                     compiler_c_emit_expr_CheckFormat(value_1643, 4096);
                                 }
-                            } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+                            } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                                 uint8_t* neg_digits = (void *)0;
                                 String value_1644 = StringLiteral("u8");
                                 uint8_t* value_1645 = (void *)0;
@@ -9601,7 +9601,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
     bool value_1686 = call_in_place != 0;
     bool value_1687 = value_1686;
     if (value_1687) {
-        bool value_1688 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) || array_operand != 0;
+        bool value_1688 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO || array_operand != 0;
         bool value_1689 = value_1688 || zir_foreign_compiler_c_emit_expr__ArrayElementType(type, (void *)0, 0, (void *)0) == 0;
         value_1687 = value_1689;
     }
@@ -9609,7 +9609,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
     bool value_1690 = in_place;
     if (value_1690 || zir_emit_folds_text(e, &(buffers->result[0]), type) != 0) {
         bool value_1691 = zir_emit_plain_identifier(&(buffers->result[0])) == 0;
-        bool value_1692 = value_1691 || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11));
+        bool value_1692 = value_1691 || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST;
         if (value_1692 && zir_foreign_compiler_c_emit_expr__CEnumType(e->module, type) != 0) {
             uint8_t* scalar = zir_foreign_compiler_c_emit_expr__CTargetType(type, (ZirTarget)(e->target));
             uint8_t resolved[256] = {0};
@@ -9618,7 +9618,7 @@ compiler_c_emit_expr_EmitExprWithBuffers(Emitter* e, int32_t index, uint8_t* exp
                 value_1693(e->context, type, &(resolved[0]), 128 * 2);
                 scalar = &(resolved[0]);
             }
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 uint8_t* value_1694 = out;
                 size_t value_1695 = size;
                 String value_1696 = StringLiteral("%s(%s)");

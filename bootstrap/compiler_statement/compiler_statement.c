@@ -33,7 +33,7 @@ compiler_statement_SplitControlLine(String source)
         String previous = StringLiteral("");
         while (at < (int64_t)(source).length) {
             Scan token = compiler_scan_NextToken(source, at, 1, 1);
-            if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+            if (((TokenKind)(token.kind)) == TokenKind_Eof) {
                 break;
             }
             String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
@@ -52,7 +52,7 @@ compiler_statement_SplitControlLine(String source)
                 braces = (int32_t)((uint32_t)braces + 1u);
             } else if (StringEqual(spelling, StringLiteral("}"))) {
                 braces = (int32_t)((uint32_t)braces - 1u);
-            } else if (parens == 0 && brackets == 0 && braces == 0 && !StringEqual(previous, StringLiteral(".")) && ((TokenKind)(token.kind)) == ((TokenKind)(1))) {
+            } else if (parens == 0 && brackets == 0 && braces == 0 && !StringEqual(previous, StringLiteral(".")) && ((TokenKind)(token.kind)) == TokenKind_Ident) {
                 if (StringEqual(spelling, StringLiteral("ifx"))) {
                     break;
                 }
@@ -614,10 +614,10 @@ compiler_statement_Mentions(String source, String name)
     int64_t at = 0LL;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
-        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name)) {
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name)) {
             return true;
         }
         at = token.end;
@@ -634,16 +634,16 @@ compiler_statement_Changes(String source, String name, bool assignment)
     bool operand = false;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(spelling, name) && (address || (first && assignment))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && StringEqual(spelling, name) && (address || (first && assignment))) {
             return true;
         }
         address = StringEqual(spelling, StringLiteral("*")) && !operand;
-        bool value_0 = ((TokenKind)(token.kind)) == ((TokenKind)(1)) || ((TokenKind)(token.kind)) == ((TokenKind)(2)) || ((TokenKind)(token.kind)) == ((TokenKind)(3));
-        bool value_1 = value_0 || ((TokenKind)(token.kind)) == ((TokenKind)(4)) || ((TokenKind)(token.kind)) == ((TokenKind)(5));
+        bool value_0 = ((TokenKind)(token.kind)) == TokenKind_Ident || ((TokenKind)(token.kind)) == TokenKind_Int || ((TokenKind)(token.kind)) == TokenKind_Float;
+        bool value_1 = value_0 || ((TokenKind)(token.kind)) == TokenKind_String || ((TokenKind)(token.kind)) == TokenKind_Char;
         operand = ((value_1 || (StringEqual(spelling, StringLiteral(")")))) || StringEqual(spelling, StringLiteral("]")));
         first = false;
         at = token.end;
@@ -655,10 +655,10 @@ bool
 compiler_statement_PlainName(String source)
 {
     Scan token = compiler_scan_NextToken(source, 0LL, 1, 1);
-    bool value_0 = ((TokenKind)(token.kind)) == ((TokenKind)(1));
+    bool value_0 = ((TokenKind)(token.kind)) == TokenKind_Ident;
     if (value_0) {
         Scan value_1 = compiler_scan_NextToken(source, token.end, 1, 1);
-        value_0 = (((TokenKind)(value_1.kind)) == ((TokenKind)(0)));
+        value_0 = (((TokenKind)(value_1.kind)) == TokenKind_Eof);
     }
     return value_0;
 }

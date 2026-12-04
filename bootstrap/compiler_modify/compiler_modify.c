@@ -9,7 +9,7 @@ compiler_modify_ProcedureModify(String header)
     int64_t* value_0 = &(result.body_offset);
     (*value_0) = -1LL;
     Scan token = compiler_scan_NextToken(header, 0LL, 1, 1);
-    while ((((TokenKind)(token.kind)) != ((TokenKind)(0)) && (!StringEqual(StringRangeAt(header, (int64_t)token.begin, (int64_t)token.end), StringLiteral("("))))) {
+    while ((((TokenKind)(token.kind)) != TokenKind_Eof && (!StringEqual(StringRangeAt(header, (int64_t)token.begin, (int64_t)token.end), StringLiteral("("))))) {
         token = compiler_scan_NextToken(header, token.end, token.after_line, token.after_column);
     }
     int64_t closing = compiler_source_ClosingParenthesis(StringRangeAt(header, (int64_t)token.begin, (int64_t)header.length));
@@ -18,7 +18,7 @@ compiler_modify_ProcedureModify(String header)
     }
     token = compiler_scan_NextToken(header, (int64_t)(((uint64_t)(token.begin) + (uint64_t)closing) + UINT64_C(1)), 1, 1);
     int32_t depth = 0;
-    while (((TokenKind)(token.kind)) != ((TokenKind)(0))) {
+    while (((TokenKind)(token.kind)) != TokenKind_Eof) {
         String text = StringRangeAt(header, (int64_t)token.begin, (int64_t)token.end);
         if (depth == 0) {
             if (StringEqual(text, StringLiteral("{"))) {

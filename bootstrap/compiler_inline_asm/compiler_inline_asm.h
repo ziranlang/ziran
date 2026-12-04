@@ -740,7 +740,7 @@ compiler_inline_asm_BlockOperands_ziran_inline(BlockBindings* bindings)
 static inline bool
 compiler_inline_asm_OpensScope_ziran_inline(ZirStmtKind kind)
 {
-    return kind == ((ZirStmtKind)(1)) || kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8));
+    return kind == ZIR_STMT_BLOCK_OPEN || kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_FOR;
 }
 
 static inline uint8_t*
@@ -901,7 +901,7 @@ compiler_inline_asm_StatementAt_ziran_inline(ZirFunction* fn, int32_t index)
 static inline bool
 compiler_inline_asm_StatementHasAssembly_ziran_inline(ZirStmt* st)
 {
-    bool value_0 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)st->names.assembly_text) != ((void *)0);
+    bool value_0 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)st->names.assembly_text) != ((void *)0);
     return value_0 && st->names.assembly_text[0] != 0;
 }
 

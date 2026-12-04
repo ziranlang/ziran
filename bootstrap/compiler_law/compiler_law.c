@@ -62,7 +62,7 @@ compiler_law_RankName(int32_t rank)
 static bool
 compiler_law_ReferencesGlobal(ZirExpr* expression)
 {
-    return ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_global_value != 0;
+    return ((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT && expression->is_global_value != 0;
 }
 
 static bool
@@ -71,10 +71,10 @@ compiler_law_WritesThroughPointer(ZirFunction* fn, int32_t root)
     int32_t index = root;
     while (index >= 0 && index < fn->expr_count) {
         ZirExpr* expression = &(fn->exprs[index]);
-        bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9));
+        bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_POINTER_MEMBER;
         bool value_1 = value_0;
         if (!value_1) {
-            bool value_2 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+            bool value_2 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
             bool value_3 = value_2;
             if (value_3) {
                 Slice value_4 = {expression->op, 8};
@@ -86,7 +86,7 @@ compiler_law_WritesThroughPointer(ZirFunction* fn, int32_t root)
         if (value_1) {
             return true;
         }
-        if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(8))) {
+        if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_MEMBER) {
             return false;
         }
         index = expression->left;
@@ -103,7 +103,7 @@ compiler_law_ImportedCallee(ZirModule* module, String name)
         int32_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
             ZirImport* imported = &(module->imports[i]);
-            bool value_0 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3));
+            bool value_0 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_EXTERN;
             bool value_1 = value_0;
             if (value_1) {
                 Slice value_2 = {imported->name, 128};
@@ -184,11 +184,11 @@ static bool
 compiler_law_StatementWritesGlobal(ZirModule* module, ZirFunction* fn, int32_t index)
 {
     ZirStmt statement = fn->stmts[index];
-    if (((ZirStmtKind)(statement.kind)) != ((ZirStmtKind)(4)) || statement.lhs_root < 0) {
+    if (((ZirStmtKind)(statement.kind)) != ZIR_STMT_ASSIGN || statement.lhs_root < 0) {
         return false;
     }
     ZirExpr* lhs = &(fn->exprs[statement.lhs_root]);
-    if (((ZirExprKind)(lhs->kind)) != ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(lhs->kind)) != ZIR_EXPR_IDENT) {
         return false;
     }
     String name = compiler_ir_CText((uint8_t*)lhs->name);
@@ -221,7 +221,7 @@ compiler_law_BodyCallsExternal(ZirModule* module, ZirFunction* fn)
         if (e <= range_last_0) for (;;) {
             ZirExpr expression = fn->exprs[e];
             String name = compiler_ir_CText((uint8_t*)expression.name);
-            if (((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL) {
+            if (((ZirExprKind)(expression.kind)) != ZIR_EXPR_CALL || (int64_t)(name).length == 0LL) {
                 if (e == range_last_0) {
                     break;
                 }
@@ -394,14 +394,14 @@ compiler_law_EffectBase(ZirModule* module, ZirFunction* fn, ZirFunction** callee
         int32_t s = range_first_5;
         if (s <= range_last_5) for (;;) {
             ZirStmt statement = fn->stmts[s];
-            bool value_0 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root >= 0;
+            bool value_0 = ((ZirStmtKind)(statement.kind)) == ZIR_STMT_ASSIGN && statement.lhs_root >= 0;
             bool value_1 = value_0;
             if (value_1) {
                 ZirExpr* value_2 = &(fn->exprs[statement.lhs_root]);
                 bool value_3 = false;
                 {
                     ZirExpr* value_5 = value_2;
-                    value_3 = ((ZirExprKind)(value_5->kind)) == ((ZirExprKind)(1)) && value_5->is_global_value != 0;
+                    value_3 = ((ZirExprKind)(value_5->kind)) == ZIR_EXPR_IDENT && value_5->is_global_value != 0;
                 }
                 bool value_6 = value_3 || compiler_law_WritesThroughPointer(fn, statement.lhs_root);
                 value_1 = value_6;
@@ -427,13 +427,13 @@ compiler_law_EffectBase(ZirModule* module, ZirFunction* fn, ZirFunction** callee
             bool value_8 = false;
             {
                 ZirExpr* value_10 = value_7;
-                value_8 = ((ZirExprKind)(value_10->kind)) == ((ZirExprKind)(1)) && value_10->is_global_value != 0;
+                value_8 = ((ZirExprKind)(value_10->kind)) == ZIR_EXPR_IDENT && value_10->is_global_value != 0;
             }
             if (value_8) {
                 reads_global = true;
             }
             String name = compiler_ir_CText((uint8_t*)expression.name);
-            bool value_11 = ((ZirExprKind)(expression.kind)) != ((ZirExprKind)(5)) || (int64_t)(name).length == 0LL;
+            bool value_11 = ((ZirExprKind)(expression.kind)) != ZIR_EXPR_CALL || (int64_t)(name).length == 0LL;
             bool value_12 = value_11;
             if (!value_12) {
                 String value_13 = compiler_ir_CText((uint8_t*)expression.slot_type);
@@ -656,7 +656,7 @@ DeriveEffectClasses(ZirProgram** programs, int32_t count)
                                 int32_t range_last_9 = (int32_t)((uint32_t)(fn->expr_count) - 1u);
                                 int32_t e = range_first_9;
                                 if (e <= range_last_9) for (;;) {
-                                    if (((ZirExprKind)((fn->exprs[e]).kind)) == ((ZirExprKind)(5))) {
+                                    if (((ZirExprKind)((fn->exprs[e]).kind)) == ZIR_EXPR_CALL) {
                                         call_count = (int32_t)((uint32_t)call_count + 1u);
                                     }
                                     if (e == range_last_9) {

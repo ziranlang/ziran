@@ -1624,14 +1624,17 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                     }
                 }
                 enum_owner: *IR.ZirModule = cast(*IR.ZirModule)(null)
-                enumeration: *IR.ZirType = CFindType(m, *(ident)[0], *(enum_owner))
-                member: *u8 = cast(*u8)(cast(usize)(q) + cast(usize)(1) * size_of(u8))
-                end: *u8 = member
-                while true {
-                    if !((is_ident_char(cast(s32)((end)[0])) != 0)) { break }
-                    end = cast(*u8)(cast(usize)(end) + size_of(u8))
+                enumeration: *IR.ZirType = null
+                member: *u8 = null
+                if qualified_length < 1024 {
+                    split := strrchr(*qualified[0], #char ".")
+                    if split != null {
+                        split[0] = 0
+                        enumeration = CFindType(m, *qualified[0], *enum_owner)
+                        member = cast(*u8)(cast(usize)split + 1)
+                    }
                 }
-                length: usize = cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(member)) / cast(isize)size_of(u8))
+                length: usize = ifx member != null then strlen(member) else 0
                 if (((enumeration != cast(*IR.ZirType)(null)) && ((enumeration).is_enum != 0)) && (length < cast(usize)(256))) {
                     source_name: [256]u8
                     prefix: [256]u8
@@ -1654,7 +1657,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                         }
                         memcpy(cast(*void)(cast(*u8)(cast(usize)(dst) + cast(usize)(dn) * size_of(u8))), cast(*void)(*((buffers).mapped)[0]), length)
                         dn = (dn + length)
-                        p = end
+                        p = qualified_end
                         continue
                     }
                 }

@@ -967,7 +967,7 @@ compiler_parse_source_record_body_close(uint8_t* opening)
     String source = compiler_ir_CText(opening);
     Scan token = compiler_scan_NextToken(source, 0LL, 1, 1);
     int32_t depth = 0;
-    while (((TokenKind)(token.kind)) != ((TokenKind)(0))) {
+    while (((TokenKind)(token.kind)) != TokenKind_Eof) {
         String text = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
         if (StringEqual(text, StringLiteral("{"))) {
             depth = (int32_t)((uint32_t)depth + 1u);
@@ -1287,11 +1287,11 @@ compiler_parse_source_parse_modify_clause(uint8_t* t, uint8_t* file, int32_t lin
 {
     ZirSourceSpan span = zir_foreign_compiler_parse_source__Span(file, line, 1);
     ModifyClause clause = compiler_modify_ProcedureModify(compiler_ir_CText(t));
-    if (((ModifyStatus)(clause.status)) == ((ModifyStatus)(3))) {
+    if (((ModifyStatus)(clause.status)) == ModifyStatus_duplicate) {
         zir_foreign_compiler_parse_source__die_at(span, compiler_parse_types_ParserCString(StringLiteral("duplicate #modify procedure modifier")));
         abort();
     }
-    if (((ModifyStatus)(clause.status)) != ((ModifyStatus)(1)) || clause.body_offset < 0LL || zir_foreign_compiler_parse_source__contains_source_directive(t, compiler_parse_types_ParserCString(StringLiteral("#foreign"))) != 0) {
+    if (((ModifyStatus)(clause.status)) != ModifyStatus_present || clause.body_offset < 0LL || zir_foreign_compiler_parse_source__contains_source_directive(t, compiler_parse_types_ParserCString(StringLiteral("#foreign"))) != 0) {
         uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("#modify requires a parenthesized predicate and a polymorphic procedure body"));
         zir_foreign_compiler_parse_source__die_at(span, value_0);
         abort();
@@ -1629,12 +1629,12 @@ compiler_parse_source_finish_source_using(ZirStmt* statement, ZirStmtKind kind, 
 {
     int32_t* value_0 = &(statement->is_using);
     (*value_0) = 1;
-    if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3))) {
+    if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_DECL) {
         const char ** value_1 = &(statement->using_filter);
         uint8_t* value_2 = zir_foreign_compiler_parse_source__KeepName(filter);
         (*value_1) = (const char *)(value_2);
     }
-    if (kind != ((ZirStmtKind)(5))) {
+    if (kind != ZIR_STMT_EXPR) {
         return;
     }
     void* value_3 = zir_foreign_compiler_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
@@ -2817,13 +2817,13 @@ compiler_parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, ui
                         ZirVisibilityKind visibility = (ZirVisibilityKind)(0);
                         bool is_visibility = true;
                         if (StringEqual(directive, StringLiteral("#scope_export"))) {
-                            visibility = (ZirVisibilityKind)(0);
+                            visibility = ZIR_VISIBILITY_EXPORT;
                         } else if (StringEqual(directive, StringLiteral("#scope_module"))) {
-                            visibility = (ZirVisibilityKind)(1);
+                            visibility = ZIR_VISIBILITY_MODULE;
                         } else if (StringEqual(directive, StringLiteral("#scope_file"))) {
-                            visibility = (ZirVisibilityKind)(2);
+                            visibility = ZIR_VISIBILITY_FILE;
                         } else if (StringEqual(directive, StringLiteral("#scope_package"))) {
-                            visibility = (ZirVisibilityKind)(3);
+                            visibility = ZIR_VISIBILITY_PACKAGE;
                         } else {
                             is_visibility = false;
                         }
@@ -4881,7 +4881,7 @@ compiler_parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, ui
                                                                                                                                             if (zir_foreign_compiler_parse_source__starts_word(value_921, compiler_parse_types_ParserCString(StringLiteral("#insert"))) != 0) {
                                                                                                                                                 ZirFunction* value_922 = fn;
                                                                                                                                                 uint8_t* value_923 = t;
-                                                                                                                                                zir_foreign_compiler_parse_source__FunctionAddStmt(value_922, (ZirStmtKind)(5), value_923, zir_foreign_compiler_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                                                                zir_foreign_compiler_parse_source__FunctionAddStmt(value_922, ZIR_STMT_EXPR, value_923, zir_foreign_compiler_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                                                                             } else {
                                                                                                                                                 bool value_924 = (int32_t)((int8_t)(t[0])) == 35;
                                                                                                                                                 bool value_925 = value_924;
@@ -5479,7 +5479,7 @@ compiler_parse_source_bake_rewrite(String text, BakeGeneric* generics, int64_t c
         compiler_parse_source_bake_put(&(output), StringRangeAt(text, (int64_t)at, (int64_t)token.begin));
         String word = StringRangeAt(text, (int64_t)token.begin, (int64_t)token.end);
         bool found = false;
-        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && !StringEqual(previous, StringLiteral("."))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && !StringEqual(previous, StringLiteral("."))) {
             {
                 int64_t range_first_9 = 0LL;
                 int64_t range_last_9 = (int64_t)((uint64_t)count - UINT64_C(1));
@@ -5857,18 +5857,18 @@ compiler_parse_source_lower_baked_function(ZirModule* module, ZirDefine* definit
     Scan token = compiler_scan_NextToken(source, 0LL, 1, 1);
     token = compiler_scan_NextToken(source, token.end, token.after_line, token.after_column);
     int64_t begin = token.begin;
-    if (((TokenKind)(token.kind)) != ((TokenKind)(1))) {
+    if (((TokenKind)(token.kind)) != TokenKind_Ident) {
         ZirSourceSpan value_0 = span;
         zir_foreign_compiler_parse_source__die_at(value_0, compiler_parse_types_ParserCString(StringLiteral("#bake_arguments requires a named procedure and named constant arguments")));
         abort();
     }
-    while (((TokenKind)(token.kind)) == ((TokenKind)(1))) {
+    while (((TokenKind)(token.kind)) == TokenKind_Ident) {
         token = compiler_scan_NextToken(source, token.end, token.after_line, token.after_column);
         if (!StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), StringLiteral("."))) {
             break;
         }
         token = compiler_scan_NextToken(source, token.end, token.after_line, token.after_column);
-        if (((TokenKind)(token.kind)) != ((TokenKind)(1))) {
+        if (((TokenKind)(token.kind)) != TokenKind_Ident) {
             ZirSourceSpan value_1 = span;
             zir_foreign_compiler_parse_source__die_at(value_1, compiler_parse_types_ParserCString(StringLiteral("invalid #bake_arguments procedure name")));
             abort();
@@ -5998,7 +5998,7 @@ compiler_parse_source_lower_baked_function(ZirModule* module, ZirDefine* definit
                 name = compiler_scan_NextToken(declaration, name.end, 1, 1);
             }
             Scan colon = compiler_scan_NextToken(declaration, name.end, 1, 1);
-            if (((TokenKind)(name.kind)) != ((TokenKind)(1)) || !StringEqual(StringRangeAt(declaration, (int64_t)colon.begin, (int64_t)colon.end), StringLiteral(":"))) {
+            if (((TokenKind)(name.kind)) != TokenKind_Ident || !StringEqual(StringRangeAt(declaration, (int64_t)colon.begin, (int64_t)colon.end), StringLiteral(":"))) {
                 ZirSourceSpan value_40 = span;
                 zir_foreign_compiler_parse_source__die_at(value_40, compiler_parse_types_ParserCString(StringLiteral("#bake_arguments requires named typed procedure parameters")));
                 abort();
@@ -6414,7 +6414,7 @@ compiler_parse_source_lower_baked_function(ZirModule* module, ZirDefine* definit
             compiler_parse_source_bake_put(&(declaration), parameter->type);
             compiler_parse_source_bake_put(&(declaration), StringLiteral(" = "));
             compiler_parse_source_bake_put(&(declaration), compiler_ir_CText(parameter->value));
-            ZirStmt* value_144 = zir_foreign_compiler_parse_source__FunctionAddStmt(function, (ZirStmtKind)(3), declaration.data, span);
+            ZirStmt* value_144 = zir_foreign_compiler_parse_source__FunctionAddStmt(function, ZIR_STMT_DECL, declaration.data, span);
             if (value_144 == ((void *)0)) {
                 ZirSourceSpan value_145 = span;
                 zir_foreign_compiler_parse_source__die_at(value_145, compiler_parse_types_ParserCString(StringLiteral("out of memory lowering #bake_arguments constant")));
@@ -6431,9 +6431,9 @@ compiler_parse_source_lower_baked_function(ZirModule* module, ZirDefine* definit
     bool value_147 = StringEqual(compiler_ir_CText(result_type), StringLiteral("void"));
     ZirStmtKind value_148 = (ZirStmtKind)(0);
     if (value_147) {
-        value_148 = (ZirStmtKind)(5);
+        value_148 = ZIR_STMT_EXPR;
     } else {
-        value_148 = (ZirStmtKind)(10);
+        value_148 = ZIR_STMT_RETURN;
     }
     ZirStmt* value_149 = zir_foreign_compiler_parse_source__FunctionAddStmt(value_146, value_148, body.data, span);
     if (value_149 == ((void *)0)) {
@@ -7225,7 +7225,7 @@ compiler_parse_source_capture_authored_format_import(ZirModule* module, uint8_t*
                 int32_t expression = range_first_10;
                 if (expression <= range_last_10) for (;;) {
                     ZirExpr node = syntax->exprs[expression];
-                    if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(5)) && node.left < 0 && node.is_this == 0 && StringEqual(compiler_ir_CText((uint8_t*)node.name), StringLiteral("BuilderPrint"))) {
+                    if (((ZirExprKind)(node.kind)) == ZIR_EXPR_CALL && node.left < 0 && node.is_this == 0 && StringEqual(compiler_ir_CText((uint8_t*)node.name), StringLiteral("BuilderPrint"))) {
                         needed = true;
                     }
                     if (expression == range_last_10) {
@@ -7251,7 +7251,7 @@ compiler_parse_source_capture_authored_format_import(ZirModule* module, uint8_t*
             ZirAuthoredImport imported = source->imports[index];
             Slice value_0 = {imported.declaration.target, 1024};
             String target = compiler_ir_BufferText(value_0);
-            if (imported.guard == 0 && ((ZirImportKind)(imported.declaration.kind)) == ((ZirImportKind)(1)) && (StringEqual(target, StringLiteral("std/format")) || StringEqual(target, StringLiteral("format")))) {
+            if (imported.guard == 0 && ((ZirImportKind)(imported.declaration.kind)) == ZIR_IMPORT_OPEN && (StringEqual(target, StringLiteral("std/format")) || StringEqual(target, StringLiteral("format")))) {
                 return;
             }
             if (index == range_last_20) {
@@ -7744,7 +7744,7 @@ compiler_parse_source_mark_procedure_literals(ZirModule* module)
                 int32_t index = range_first_3;
                 if (index <= range_last_3) for (;;) {
                     ZirExpr value = ((module->functions[owner]).exprs)[index];
-                    if (((ZirExprKind)(value.kind)) != ((ZirExprKind)(20)) || value.first_child >= 0) {
+                    if (((ZirExprKind)(value.kind)) != ZIR_EXPR_OWNED_LAMBDA || value.first_child >= 0) {
                         if (index == range_last_3) {
                             break;
                         }

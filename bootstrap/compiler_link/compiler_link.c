@@ -90,7 +90,7 @@ compiler_link_CheckInline(ZirProgram** programs, int32_t count)
                                 if (e <= range_last_11) for (;;) {
                                     ZirExpr* call = &(function->exprs[e]);
                                     String callee = compiler_ir_CText((uint8_t*)call->name);
-                                    if (((ZirExprKind)(call->kind)) == ((ZirExprKind)(5)) && ((uint8_t*)call->name) != ((void *)0) && (StringEqual(callee, name) || ((int64_t)(overload).length > 0LL && StringEqual(callee, overload)))) {
+                                    if (((ZirExprKind)(call->kind)) == ZIR_EXPR_CALL && ((uint8_t*)call->name) != ((void *)0) && (StringEqual(callee, name) || ((int64_t)(overload).length > 0LL && StringEqual(callee, overload)))) {
                                         return compiler_link_Fail(call->span, StringLiteral("check.inline"), StringLiteral("#inline procedure "), name, StringLiteral(" calls itself"));
                                     }
                                     if (e == range_last_11) {
@@ -230,7 +230,7 @@ compiler_link_ModuleAlias(ZirModule* module, String name, int32_t limit)
         int32_t range_last_0 = (int32_t)((uint32_t)limit - 1u);
         int32_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
-            bool value_0 = ((ZirImportKind)((module->imports[i]).kind)) == ((ZirImportKind)(2));
+            bool value_0 = ((ZirImportKind)((module->imports[i]).kind)) == ZIR_IMPORT_MODULE;
             bool value_1 = value_0;
             if (value_1) {
                 Slice value_2 = {(module->imports[i]).name, 128};
@@ -270,7 +270,7 @@ compiler_link_AliasOpenImports(ZirProgram** programs, int32_t count)
                         int32_t range_last_5 = (int32_t)((uint32_t)sources - 1u);
                         int32_t i = range_first_5;
                         if (i <= range_last_5) for (;;) {
-                            bool value_0 = ((ZirImportKind)((module->imports[i]).kind)) != ((ZirImportKind)(1));
+                            bool value_0 = ((ZirImportKind)((module->imports[i]).kind)) != ZIR_IMPORT_OPEN;
                             if (value_0 || compiler_link_Aliased(module, i)) {
                                 if (i == range_last_5) {
                                     break;
@@ -294,7 +294,7 @@ compiler_link_AliasOpenImports(ZirProgram** programs, int32_t count)
                             String value_6 = name;
                             Slice value_7 = {(module->imports[i]).target, 1024};
                             String value_8 = compiler_ir_BufferText(value_7);
-                            ZirImport* value_9 = compiler_services_AddImport(value_5, (ZirImportKind)(2), value_6, value_8, StringLiteral("internal-open"), span);
+                            ZirImport* value_9 = compiler_services_AddImport(value_5, ZIR_IMPORT_MODULE, value_6, value_8, StringLiteral("internal-open"), span);
                             if (value_9 == ((void *)0)) {
                                 return compiler_link_Fail(span, StringLiteral("check.import"), StringLiteral("cannot allocate internal open import"), StringLiteral(""), StringLiteral(""));
                             }
@@ -330,7 +330,7 @@ compiler_link_Aliased(ZirModule* module, int32_t open)
         int32_t i = range_first_1;
         if (i <= range_last_1) for (;;) {
             ZirImport* import = &(module->imports[i]);
-            bool value_1 = ((ZirImportKind)(import->kind)) == ((ZirImportKind)(2));
+            bool value_1 = ((ZirImportKind)(import->kind)) == ZIR_IMPORT_MODULE;
             bool value_2 = value_1;
             if (value_2) {
                 Slice value_3 = {import->signature, 4096};
@@ -379,7 +379,7 @@ compiler_link_ResolveImports(ZirProgram** programs, int32_t count)
                             ZirImport* import = &(module->imports[i]);
                             const struct ZirModule ** value_0 = &(import->resolved_module);
                             (*value_0) = (const struct ZirModule *)(((void *)0));
-                            bool value_1 = ((ZirImportKind)(import->kind)) == ((ZirImportKind)(2));
+                            bool value_1 = ((ZirImportKind)(import->kind)) == ZIR_IMPORT_MODULE;
                             bool value_2 = value_1;
                             if (value_2) {
                                 ZirModule* value_3 = module;
@@ -394,7 +394,7 @@ compiler_link_ResolveImports(ZirProgram** programs, int32_t count)
                                 String value_9 = compiler_ir_BufferText(value_8);
                                 return compiler_link_Fail(value_7, StringLiteral("check.import"), StringLiteral("duplicate import alias: "), value_9, StringLiteral(""));
                             }
-                            if (((ZirImportKind)(import->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(import->kind)) != ((ZirImportKind)(2))) {
+                            if (((ZirImportKind)(import->kind)) != ZIR_IMPORT_OPEN && ((ZirImportKind)(import->kind)) != ZIR_IMPORT_MODULE) {
                                 if (i == range_last_4) {
                                     break;
                                 }
@@ -985,14 +985,14 @@ compiler_link_RenameCalls(ZirModule* module, Slice renames)
                 int32_t x = range_first_3;
                 if (x <= range_last_3) for (;;) {
                     ZirExpr* expression = &(caller->exprs[x]);
-                    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+                    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL;
                     bool value_1 = value_0;
                     if (value_1) {
                         String value_2 = compiler_ir_CText((uint8_t*)expression->slot_type);
                         int64_t value_3 = (int64_t)(value_2).length;
                         value_1 = (value_3 == 0LL);
                     }
-                    bool value_4 = value_1 || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && expression->is_function_value != 0);
+                    bool value_4 = value_1 || (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT && expression->is_function_value != 0);
                     bool value_5 = !value_4;
                     bool value_6 = value_5;
                     if (!value_6) {
@@ -1307,8 +1307,8 @@ compiler_link_RewriteReferences(ZirModule* module, Kind kind, String path, Strin
                     const char ** value_61 = &(expression->slot_type);
                     uint8_t* value_62 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->slot_type, Kept_Name);
                     (*value_61) = (const char *)(value_62);
-                    bool value_63 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-                    if (value_63 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5)) && template)) {
+                    bool value_63 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_COMPOUND;
+                    if (value_63 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SIZE_OF || (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL && template)) {
                         const char ** value_64 = &(expression->name);
                         uint8_t* value_65 = compiler_link_RewriteKept(&(edit), (uint8_t*)expression->name, Kept_Name);
                         (*value_64) = (const char *)(value_65);
@@ -1337,7 +1337,7 @@ compiler_link_Shadows(ZirType* type, String name)
     while (at >= 0LL && at < (int64_t)(source).length) {
         SourcePart part = compiler_text_NextSourcePart(source, at);
         Scan token = compiler_scan_NextToken(source, part.begin, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name)) {
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), name)) {
             return true;
         }
         at = part.next;
@@ -1360,10 +1360,10 @@ compiler_link_Rewrite(Edit* edit, String source, int64_t limit)
     int64_t copied = 0LL;
     String previous = StringLiteral("");
     Scan token = compiler_scan_NextToken(source, 0LL, 1, 1);
-    while (((TokenKind)(token.kind)) != ((TokenKind)(0))) {
+    while (((TokenKind)(token.kind)) != TokenKind_Eof) {
         Scan next = compiler_scan_NextToken(source, token.end, token.after_line, token.after_column);
         String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
-        bool value_1 = ((TokenKind)(token.kind)) == ((TokenKind)(1)) && StringEqual(spelling, edit->original) && !StringEqual(previous, StringLiteral("."));
+        bool value_1 = ((TokenKind)(token.kind)) == TokenKind_Ident && StringEqual(spelling, edit->original) && !StringEqual(previous, StringLiteral("."));
         if (value_1 && !StringEqual(StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end), StringLiteral(":"))) {
             bool value_2 = false;
             if ((StringRangeAt(source, (int64_t)copied, (int64_t)token.begin)).length == 0) {

@@ -275,7 +275,7 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                 int32_t i = range_first_32;
                 if (i <= range_last_32) for (;;) {
                     ZirImport* binding = &(module->imports[i]);
-                    if (((ZirImportKind)(binding->kind)) != ((ZirImportKind)(3))) {
+                    if (((ZirImportKind)(binding->kind)) != ZIR_IMPORT_EXTERN) {
                         if (i == range_last_32) {
                             break;
                         }
@@ -283,11 +283,11 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                         continue;
                     }
                     String value_30 = StringView(NULL, 0);
-                    if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(2))) {
+                    if (((ZirExternKind)(binding->extern_kind)) == ZIR_EXTERN_GO) {
                         value_30 = StringLiteral("go");
                     } else {
                         String value_31 = StringView(NULL, 0);
-                        if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(1))) {
+                        if (((ZirExternKind)(binding->extern_kind)) == ZIR_EXTERN_HOST) {
                             value_31 = StringLiteral("host");
                         } else {
                             value_31 = StringLiteral("c");
@@ -303,14 +303,14 @@ CheckTargetCapabilities(ZirProgram* program, uint8_t* target)
                         continue;
                     }
                     String value_32 = StringView(NULL, 0);
-                    if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(2))) {
+                    if (((ZirExternKind)(binding->extern_kind)) == ZIR_EXTERN_GO) {
                         value_32 = StringLiteral("ffi.go");
                     } else {
                         value_32 = StringLiteral("ffi.c");
                     }
                     String capability = value_32;
                     String message = StringLiteral("Go foreign imports require the Go target: %s");
-                    if (((ZirExternKind)(binding->extern_kind)) == ((ZirExternKind)(3))) {
+                    if (((ZirExternKind)(binding->extern_kind)) == ZIR_EXTERN_C) {
                         message = StringLiteral("C foreign imports require a native target or a checked host binding: %s");
                     }
                     DiagnosticDetails value_33 = {0};

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native C and Go exports resolve imported enum members through their full
+  qualified type identity, including public re-exports. Unique enum values
+  retain named constants when exported and recovered again instead of
+  becoming numeric casts.
 - Go type switches preserve each clause's checked binding, evaluate the guard
   once and retain loop transfers. Generated pointer bridges and complete raw
   pointer slice views recover their native operations. Erased vector, option

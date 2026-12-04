@@ -465,15 +465,15 @@ private_parse_lower_jai_multiline_strings(uint8_t* source, uint8_t* path)
     String input = compiler_frontend_parse_source_view(source);
     SourceRewrite result = compiler_source_RewriteRawStrings(input, compiler_ir_CBuffer((void *)0, 0), 128LL);
     ZirSourceSpan span = zir_foreign_compiler_frontend_parse__Span(path, result.line, result.column);
-    if (((SourceError)(result.error)) == ((SourceError)(1))) {
+    if (((SourceError)(result.error)) == SourceError_Delimiter) {
         zir_foreign_compiler_frontend_parse__die_at(span, compiler_parse_types_ParserCString(StringLiteral("#string requires an identifier delimiter")));
         abort();
     }
-    if (((SourceError)(result.error)) == ((SourceError)(2))) {
+    if (((SourceError)(result.error)) == SourceError_DelimiterLine) {
         zir_foreign_compiler_frontend_parse__die_at(span, compiler_parse_types_ParserCString(StringLiteral("#string delimiter must end its line")));
         abort();
     }
-    if (((SourceError)(result.error)) == ((SourceError)(3))) {
+    if (((SourceError)(result.error)) == SourceError_Unterminated) {
         uint8_t* value_0 = compiler_parse_types_ParserCString(StringLiteral("unterminated #string delimiter: %.*s"));
         size_t value_1 = (size_t)(result.marker_begin);
         uint8_t* value_2 = (void *)0;
@@ -1560,7 +1560,7 @@ private_parse_classify_extern_target(uint8_t* target, uint8_t* symbol, size_t ca
     uint8_t* value_0 = &(symbol[0]);
     (*value_0) = 0;
     if (target == ((void *)0) || target[0] == 0) {
-        return (ZirExternKind)(1);
+        return ZIR_EXTERN_HOST;
     }
     if (zir_encoded_foreign_4c4e498a0489e21d____ziran_foreign_31(target, compiler_parse_types_ParserCString(StringLiteral("c.")), 2) == 0) {
         uint8_t* value_1 = (void *)0;
@@ -1576,7 +1576,7 @@ private_parse_classify_extern_target(uint8_t* target, uint8_t* symbol, size_t ca
             abort();
         }
         zir_encoded_foreign_4c4e498a0489e21d____ziran_foreign_28(symbol, capacity, compiler_parse_types_ParserCString(StringLiteral("%s")), name);
-        return (ZirExternKind)(3);
+        return ZIR_EXTERN_C;
     }
     if (zir_encoded_foreign_4c4e498a0489e21d____ziran_foreign_31(target, compiler_parse_types_ParserCString(StringLiteral("go:")), 3) == 0) {
         if (zir_foreign_compiler_frontend_parse__GoForeignCallParts(target, (void *)0, 0, (void *)0, 0, (void *)0, 0) == 0) {
@@ -1584,14 +1584,14 @@ private_parse_classify_extern_target(uint8_t* target, uint8_t* symbol, size_t ca
             zir_foreign_compiler_frontend_parse__die_at(value_6, compiler_parse_types_ParserCString(StringLiteral("Go extern target requires a package path and valid symbol")));
             abort();
         }
-        return (ZirExternKind)(2);
+        return ZIR_EXTERN_GO;
     }
     uint8_t* dot = zir_encoded_foreign_4c4e498a0489e21d____ziran_foreign_33(target, 46);
     uint8_t* slash = zir_encoded_foreign_4c4e498a0489e21d____ziran_foreign_33(target, 47);
     if (dot != ((void *)0) && slash != ((void *)0) && (size_t)(slash) < (size_t)(dot)) {
-        return (ZirExternKind)(2);
+        return ZIR_EXTERN_GO;
     }
-    return (ZirExternKind)(1);
+    return ZIR_EXTERN_HOST;
 }
 
 int32_t

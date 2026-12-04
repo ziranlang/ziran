@@ -2881,7 +2881,7 @@ compiler_check_generic_Assignable(Graph* graph, int32_t expression)
         return false;
     }
     ZirExpr node = graph->function->exprs[expression];
-    if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(node.kind)) == ZIR_EXPR_IDENT) {
         if (((graph->expressions).data[expression]).binding >= 0) {
             return true;
         }
@@ -2889,7 +2889,7 @@ compiler_check_generic_Assignable(Graph* graph, int32_t expression)
         ZirModule* owner = (void *)0;
         return zir_foreign_compiler_check_generic__ResolveGlobal(graph->module, (uint8_t*)node.name, &(owner), &(global)) == 1;
     }
-    bool value_0 = ((ZirExprKind)(node.kind)) == ((ZirExprKind)(7));
+    bool value_0 = ((ZirExprKind)(node.kind)) == ZIR_EXPR_UNARY;
     bool value_1 = value_0;
     if (value_1) {
         uint8_t* value_2 = &(node.op[0]);
@@ -2903,8 +2903,8 @@ compiler_check_generic_Assignable(Graph* graph, int32_t expression)
     if (value_1) {
         return true;
     }
-    bool value_6 = ((ZirExprKind)(node.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(node.kind)) == ((ZirExprKind)(9));
-    if (value_6 || ((ZirExprKind)(node.kind)) == ((ZirExprKind)(10))) {
+    bool value_6 = ((ZirExprKind)(node.kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(node.kind)) == ZIR_EXPR_POINTER_MEMBER;
+    if (value_6 || ((ZirExprKind)(node.kind)) == ZIR_EXPR_INDEX) {
         int32_t left = compiler_check_generic_Root(graph, ((graph->expressions).data[node.left]).type);
         bool value_7 = left >= 0 && ((Kind)(((graph->types).data[left]).kind)) == Kind_Pointer;
         return value_7 || compiler_check_generic_Assignable(graph, node.left);
@@ -4332,7 +4332,7 @@ compiler_check_generic_OverloadMembers(Graph* graph, int32_t expression, String 
             }
             bool value_18 = false;
             if (dot >= 0LL) {
-                bool value_19 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(2));
+                bool value_19 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE;
                 bool value_20 = value_19;
                 if (value_20) {
                     uint8_t* value_21 = &(imported->name[0]);
@@ -4345,7 +4345,7 @@ compiler_check_generic_OverloadMembers(Graph* graph, int32_t expression, String 
                 }
                 value_18 = value_20;
             } else {
-                value_18 = ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(1)) || imported->is_using != 0;
+                value_18 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || imported->is_using != 0;
             }
             bool visible = value_18;
             if (!visible) {
@@ -5238,7 +5238,7 @@ compiler_check_generic_QualifiedName(Graph* graph, int32_t expression, Slice buf
         return StringLiteral("");
     }
     ZirExpr node = graph->function->exprs[expression];
-    if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(node.kind)) == ZIR_EXPR_IDENT) {
         uint8_t* value_0 = (uint8_t*)node.name;
         String value_1 = StringView(NULL, 0);
         {
@@ -5257,7 +5257,7 @@ compiler_check_generic_QualifiedName(Graph* graph, int32_t expression, Slice buf
         }
         return compiler_ir_BufferText(buffer);
     }
-    if (((ZirExprKind)(node.kind)) != ((ZirExprKind)(8)) || node.left < 0) {
+    if (((ZirExprKind)(node.kind)) != ZIR_EXPR_MEMBER || node.left < 0) {
         return StringLiteral("");
     }
     String left = compiler_check_generic_QualifiedName(graph, node.left, buffer, (int32_t)((uint32_t)depth + 1u));
@@ -5598,7 +5598,7 @@ compiler_check_generic_ContextualEnum(ZirExpr node)
         value_1 = compiler_ir_CText(value_3);
     }
     String name = value_1;
-    return (((ZirExprKind)(node.kind)) == ((ZirExprKind)(8)) && node.left < 0) || (((ZirExprKind)(node.kind)) == ((ZirExprKind)(1)) && (int64_t)(name).length > 1LL && (uint8_t)name.data[0] == 46);
+    return (((ZirExprKind)(node.kind)) == ZIR_EXPR_MEMBER && node.left < 0) || (((ZirExprKind)(node.kind)) == ZIR_EXPR_IDENT && (int64_t)(name).length > 1LL && (uint8_t)name.data[0] == 46);
 }
 
 int32_t
@@ -6273,7 +6273,7 @@ compiler_check_generic_Compound(Graph* graph, int32_t expression, int32_t expect
                 value_33 = compiler_ir_CText(value_35);
             }
             String value_36 = value_33;
-            if (((ZirExprKind)(item.kind)) != ((ZirExprKind)(15)) || item.right < 0 || (int64_t)(value_36).length == 0LL) {
+            if (((ZirExprKind)(item.kind)) != ZIR_EXPR_FIELD_INIT || item.right < 0 || (int64_t)(value_36).length == 0LL) {
                 int32_t cleanup_return_6 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic record literal requires named field initializers"), child);
                 free((children).data);
                 (children).data = NULL;
@@ -6457,21 +6457,21 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
     (*value_7) = -2;
     ZirExpr node = graph->function->exprs[expression];
     int32_t type = -1;
-    if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(node.kind)) == ZIR_EXPR_IDENT) {
         type = compiler_check_generic_Identifier(graph, expression, expected);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(2))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_INT) {
         type = compiler_check_generic_Add(graph, Kind_IntegerLiteral, (void *)0, StringLiteral(""), -1, 0LL);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(3))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_FLOAT) {
         type = compiler_check_generic_Add(graph, Kind_RealLiteral, (void *)0, StringLiteral(""), -1, 0LL);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(4))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_STRING) {
         type = compiler_check_generic_Add(graph, Kind_Named, (void *)0, StringLiteral("string"), -1, 0LL);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(5))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_CALL) {
         type = compiler_check_generic_Call(graph, expression, expected);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(node.kind)) == ((ZirExprKind)(9))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(node.kind)) == ZIR_EXPR_POINTER_MEMBER) {
         type = compiler_check_generic_Member(graph, expression, expected);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(6))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_BINARY) {
         type = compiler_check_generic_Binary(graph, expression);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(7))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_UNARY) {
         uint8_t* value_8 = &(node.op[0]);
         String value_9 = StringView(NULL, 0);
         {
@@ -6576,7 +6576,7 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
             (*value_45) = (int32_t)((uint32_t)((*value_45)) - 1u);
             return cleanup_return_7;
         }
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(10))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_INDEX) {
         int32_t receiver = compiler_check_generic_Infer(graph, node.left, -1, (int32_t)((uint32_t)depth + 1u));
         int32_t index = compiler_check_generic_Infer(graph, node.right, -1, (int32_t)((uint32_t)depth + 1u));
         bool value_46 = receiver < 0;
@@ -6592,7 +6592,7 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
             return cleanup_return_8;
         }
         type = compiler_check_generic_Index(graph, receiver, expression);
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(16))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_SLICE) {
         int32_t receiver = compiler_check_generic_Infer(graph, node.left, -1, (int32_t)((uint32_t)depth + 1u));
         int32_t at = compiler_check_generic_Root(graph, receiver);
         if (at < 0) {
@@ -6670,7 +6670,7 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
                 return cleanup_return_12;
             }
         }
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(11))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_CAST) {
         Graph* value_74 = graph;
         ZirModule* value_75 = graph->module;
         uint8_t* value_76 = (uint8_t*)node.name;
@@ -6690,7 +6690,7 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
             (*value_83) = (int32_t)((uint32_t)((*value_83)) - 1u);
             return cleanup_return_13;
         }
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(14))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_CONDITIONAL) {
         Graph* value_84 = graph;
         int32_t value_85 = node.left;
         int32_t value_86 = compiler_check_generic_Add(graph, Kind_Named, (void *)0, StringLiteral("bool"), -1, 0LL);
@@ -6711,7 +6711,7 @@ compiler_check_generic_Infer(Graph* graph, int32_t expression, int32_t expected,
             (*value_89) = (int32_t)((uint32_t)((*value_89)) - 1u);
             return cleanup_return_15;
         }
-    } else if (((ZirExprKind)(node.kind)) == ((ZirExprKind)(12))) {
+    } else if (((ZirExprKind)(node.kind)) == ZIR_EXPR_COMPOUND) {
         type = compiler_check_generic_Compound(graph, expression, expected);
     } else {
         int32_t cleanup_return_16 = compiler_check_generic_Unsupported(graph, StringLiteral("symbolic expression kind is unavailable"), expression);
@@ -7550,7 +7550,7 @@ compiler_check_generic_Complete(Graph* graph)
         int32_t index = range_first_25;
         if (index <= range_last_25) for (;;) {
             ZirExpr expression = graph->function->exprs[index];
-            if (((ZirExprKind)(expression.kind)) != ((ZirExprKind)(11)) || ((graph->expressions).data[index]).type < 0) {
+            if (((ZirExprKind)(expression.kind)) != ZIR_EXPR_CAST || ((graph->expressions).data[index]).type < 0) {
                 if (index == range_last_25) {
                     break;
                 }
@@ -7670,13 +7670,13 @@ compiler_check_generic_Statement(Graph* graph, int32_t index)
         compiler_check_generic_Unsupported(graph, StringLiteral("symbolic namespace activation is unavailable"), node.expr_root);
         return false;
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(1))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_BLOCK_OPEN) {
         return compiler_check_generic_OpenScope(graph);
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(2))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_BLOCK_CLOSE) {
         return compiler_check_generic_CloseScope(graph);
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(7))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_IF || ((ZirStmtKind)(node.kind)) == ZIR_STMT_WHILE) {
         bool value_0 = node.expr_root >= 0;
         bool value_1 = value_0;
         if (value_1) {
@@ -7690,7 +7690,7 @@ compiler_check_generic_Statement(Graph* graph, int32_t index)
         }
         return compiler_check_generic_OpenScope(graph);
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(3))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_DECL) {
         uint8_t* value_5 = (uint8_t*)node.type;
         String value_6 = StringView(NULL, 0);
         {
@@ -7771,7 +7771,7 @@ compiler_check_generic_Statement(Graph* graph, int32_t index)
         }
         return compiler_check_generic_AddBinding(graph, value_31, type, index, -1) >= 0;
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(4))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_ASSIGN) {
         int32_t type = compiler_check_generic_Infer(graph, node.lhs_root, -1, 0);
         bool value_34 = type < 0;
         if (!value_34) {
@@ -7912,7 +7912,7 @@ compiler_check_generic_Statement(Graph* graph, int32_t index)
         }
         return true;
     }
-    if (((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(10))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_RETURN) {
         if (node.expr_root >= 0) {
             return compiler_check_generic_Infer(graph, node.expr_root, graph->result, 0) >= 0;
         }
@@ -7920,13 +7920,11 @@ compiler_check_generic_Statement(Graph* graph, int32_t index)
         int32_t value_92 = compiler_check_generic_Add(graph, Kind_Named, (void *)0, StringLiteral("void"), -1, 0LL);
         return compiler_check_generic_Unify(graph, value_91, value_92, -1);
     }
-    bool value_93 = ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(5)) || ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(13));
-    if (value_93 || ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(14))) {
-        bool value_94 = node.expr_root >= 0;
-        return value_94 && compiler_check_generic_Infer(graph, node.expr_root, -1, 0) >= 0;
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_EXPR || ((ZirStmtKind)(node.kind)) == ZIR_STMT_DEFER || ((ZirStmtKind)(node.kind)) == ZIR_STMT_UNUSED) {
+        bool value_93 = node.expr_root >= 0;
+        return value_93 && compiler_check_generic_Infer(graph, node.expr_root, -1, 0) >= 0;
     }
-    bool value_95 = ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(11)) || ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(12));
-    if (value_95 || ((ZirStmtKind)(node.kind)) == ((ZirStmtKind)(15))) {
+    if (((ZirStmtKind)(node.kind)) == ZIR_STMT_BREAK || ((ZirStmtKind)(node.kind)) == ZIR_STMT_CONTINUE || ((ZirStmtKind)(node.kind)) == ZIR_STMT_UNREACHABLE) {
         return true;
     }
     compiler_check_generic_Unsupported(graph, StringLiteral("symbolic statement kind is unavailable"), node.expr_root);

@@ -384,7 +384,7 @@ static void
 compiler_c_emit_call_EmitIndent(Emitter* e)
 {
     uint8_t* value_0 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1 = StringLiteral("\t");
         uint8_t* value_2 = (void *)0;
         {
@@ -428,7 +428,7 @@ compiler_c_emit_call_OwnedCallField(Emitter* e, ZirType* record, uint8_t* wanted
             continue;
         }
         zir_foreign_compiler_c_emit_call__CTargetFieldName(record, (ZirTarget)(e->target), &(field->name[0]), out, size);
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
             zir_foreign_compiler_c_emit_call__go_field_ident(out, out, size);
         }
         return;
@@ -539,7 +539,7 @@ compiler_c_emit_call_GlobalFunctionSlot(ZirModule* module, ZirModule* scope, uin
     ZirType* slot = zir_foreign_compiler_c_emit_call__CFindType(scope, type, (void *)0);
     ZirModule* owner = (void *)0;
     ZirFunction* declaration = (void *)0;
-    bool value_0 = slot == ((void *)0) || slot->is_procedure_type == 0 || (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(8)));
+    bool value_0 = slot == ((void *)0) || slot->is_procedure_type == 0 || (((ZirExprKind)(expr->kind)) != ZIR_EXPR_IDENT && ((ZirExprKind)(expr->kind)) != ZIR_EXPR_MEMBER);
     bool value_1 = value_0;
     bool value_2 = value_1;
     if (!value_2) {
@@ -599,7 +599,7 @@ compiler_c_emit_call_GlobalTypeAtUse(ZirModule* module, ZirModule* scope, uint8_
         int32_t i = range_first_16;
         if (i <= range_last_16) for (;;) {
             ZirImport* imp = &(module->imports[i]);
-            if (((ZirImportKind)(imp->kind)) != ((ZirImportKind)(2)) || ((ZirModule*)imp->resolved_module) != scope) {
+            if (((ZirImportKind)(imp->kind)) != ZIR_IMPORT_MODULE || ((ZirModule*)imp->resolved_module) != scope) {
                 if (i == range_last_16) {
                     break;
                 }
@@ -642,28 +642,27 @@ compiler_c_emit_call_NormalizeGlobalConstants(ZirModule* module, ZirFunction* pr
         int32_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
             ZirExpr* expr = &(probe->exprs[i]);
-            bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(8));
-            if (value_0 || expr->is_function_value != 0) {
+            if ((((ZirExprKind)(expr->kind)) != ZIR_EXPR_IDENT && ((ZirExprKind)(expr->kind)) != ZIR_EXPR_MEMBER) || expr->is_function_value != 0) {
                 if (i == range_last_0) {
                     break;
                 }
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            uint8_t* value_1 = (void *)0;
-            if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
-                value_1 = (uint8_t*)expr->name;
+            uint8_t* value_0 = (void *)0;
+            if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
+                value_0 = (uint8_t*)expr->name;
             } else {
-                value_1 = (uint8_t*)expr->text;
+                value_0 = (uint8_t*)expr->text;
             }
-            uint8_t* name = value_1;
+            uint8_t* name = value_0;
             uint8_t* literal = (void *)0;
-            bool value_2 = zir_foreign_compiler_c_emit_call__BoundStringConstant(module, name, 0, &(literal)) == 1;
-            if (value_2 && literal != ((void *)0)) {
-                ZirExprKind* value_3 = &((probe->exprs[i]).kind);
-                (*value_3) = (ZirExprKind)(4);
-                const char ** value_4 = &((probe->exprs[i]).text);
-                (*value_4) = (const char *)(literal);
+            bool value_1 = zir_foreign_compiler_c_emit_call__BoundStringConstant(module, name, 0, &(literal)) == 1;
+            if (value_1 && literal != ((void *)0)) {
+                ZirExprKind* value_2 = &((probe->exprs[i]).kind);
+                (*value_2) = ZIR_EXPR_STRING;
+                const char ** value_3 = &((probe->exprs[i]).text);
+                (*value_3) = (const char *)(literal);
                 if (i == range_last_0) {
                     break;
                 }
@@ -672,11 +671,11 @@ compiler_c_emit_call_NormalizeGlobalConstants(ZirModule* module, ZirFunction* pr
             }
             uint8_t real[128] = {0};
             if (zir_foreign_compiler_c_emit_call__BoundRealConstant(module, name, 0, &(real[0]), (128) * (sizeof(uint8_t))) == 1) {
-                ZirExprKind* value_5 = &((probe->exprs[i]).kind);
-                (*value_5) = (ZirExprKind)(3);
-                const char ** value_6 = &((probe->exprs[i]).text);
-                uint8_t* value_7 = zir_foreign_compiler_c_emit_call__KeepText(&(real[0]));
-                (*value_6) = (const char *)(value_7);
+                ZirExprKind* value_4 = &((probe->exprs[i]).kind);
+                (*value_4) = ZIR_EXPR_FLOAT;
+                const char ** value_5 = &((probe->exprs[i]).text);
+                uint8_t* value_6 = zir_foreign_compiler_c_emit_call__KeepText(&(real[0]));
+                (*value_5) = (const char *)(value_6);
             }
             if (i == range_last_0) {
                 break;
@@ -693,7 +692,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
         return false;
     }
     ZirExpr* expr = &(emit->probe->exprs[index]);
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(12))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_COMPOUND) {
         uint8_t element[128] = {0};
         ZirType* record = (void *)0;
         ZirModule* record_owner = (void *)0;
@@ -704,7 +703,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
         if (!is_array && (record == ((void *)0) || record->is_enum != 0 || record->is_procedure_type != 0 || record->is_union != 0)) {
             return false;
         }
-        if (((ZirTarget)(emit->target)) == ((ZirTarget)(1))) {
+        if (((ZirTarget)(emit->target)) == ZirTarget_ZIR_GO) {
             uint8_t mapped[256] = {0};
             uint8_t visible[128] = {0};
             bool value_0 = emit->type_name == NULL;
@@ -806,7 +805,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
                 } else {
                     zir_foreign_compiler_c_emit_call__CTargetFieldName(record, (ZirTarget)(emit->target), &(field.name[0]), &(mapped[0]), 128 * 2);
                 }
-                if (((ZirTarget)(emit->target)) == ((ZirTarget)(1))) {
+                if (((ZirTarget)(emit->target)) == ZirTarget_ZIR_GO) {
                     bool value_44 = compiler_c_emit_call_AppendText(out, size, used, &(mapped[0]));
                     bool value_45 = !value_44;
                     if (!value_45) {
@@ -874,7 +873,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
             position = (int32_t)((uint32_t)position + 1u);
             child = entry->next_sibling;
         }
-        bool value_75 = position == 0 && ((ZirTarget)(emit->target)) != ((ZirTarget)(1));
+        bool value_75 = position == 0 && ((ZirTarget)(emit->target)) != ZirTarget_ZIR_GO;
         bool value_76 = value_75 && zir_foreign_compiler_c_emit_call__CTypeHasZeroArray(emit->module, type) == 0;
         bool value_77 = value_76;
         bool value_78 = value_77;
@@ -907,7 +906,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
     }
     ZirType* slot = compiler_c_emit_call_GlobalFunctionSlot(emit->module, scope, type, expr);
     if (slot != ((void *)0)) {
-        if (((ZirTarget)(emit->target)) == ((ZirTarget)(1)) && slot->is_c_call != 0) {
+        if (((ZirTarget)(emit->target)) == ZirTarget_ZIR_GO && slot->is_c_call != 0) {
             uint8_t wrapper[512] = {0};
             uint8_t native[256] = {0};
             ZirModule* value_94 = emit->module;
@@ -948,7 +947,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
             }
             return value_107;
         }
-        if (((ZirTarget)(emit->target)) == ((ZirTarget)(1)) || slot->is_c_call != 0) {
+        if (((ZirTarget)(emit->target)) == ZirTarget_ZIR_GO || slot->is_c_call != 0) {
             if (emit->scalar == NULL) {
                 return false;
             }
@@ -1013,7 +1012,7 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
         uint8_t wrapper[128] = {0};
         compiler_c_emit_call_GlobalSlotWrapperName(emit->module, emit->global, index, &(wrapper[0]), 128);
         uint8_t* value_137 = (void *)0;
-        if (((ZirTarget)(emit->target)) == ((ZirTarget)(0))) {
+        if (((ZirTarget)(emit->target)) == ZirTarget_ZIR_C) {
             String value_138 = StringLiteral("{NULL, ");
             uint8_t* value_139 = (void *)0;
             {
@@ -1052,24 +1051,23 @@ compiler_c_emit_call_EmitGlobalLiteralNode(GlobalLiteralEmit* emit, int32_t inde
     void* value_157 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096 * 2);
     uint8_t* scalar_buf = (uint8_t*)(value_157);
     uint8_t* value = (uint8_t*)expr->text;
-    bool value_158 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
-    bool value_159 = value_158;
-    if (value_159 && zir_foreign_compiler_c_emit_call__CWidth(zir_foreign_compiler_c_emit_call__CCanonical(type)) != 0) {
+    bool value_158 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY;
+    if (value_158 && zir_foreign_compiler_c_emit_call__CWidth(zir_foreign_compiler_c_emit_call__CCanonical(type)) != 0) {
         uint8_t* literal = (void *)0;
-        bool value_160 = zir_foreign_compiler_c_emit_call__EvaluateCompileLiteral(emit->module, value, emit->span, 0, &(literal), (void *)0) != 0;
-        if (value_160 && literal != ((void *)0)) {
+        bool value_159 = zir_foreign_compiler_c_emit_call__EvaluateCompileLiteral(emit->module, value, emit->span, 0, &(literal), (void *)0) != 0;
+        if (value_159 && literal != ((void *)0)) {
             value = literal;
         }
     }
     if (ScalarLiteral(type, value, (ZirTarget)(emit->target), emit->span, scalar_buf, 4096 * 2) == 0) {
-        bool value_161 = emit->scalar == NULL;
-        bool value_162 = value_161;
-        if (!value_162) {
-            ZirGlobalScalarRewrite value_163 = emit->scalar;
-            bool value_164 = value_163(emit->module, value, scalar_buf, 4096 * 2, emit->context) == 0;
-            value_162 = value_164;
+        bool value_160 = emit->scalar == NULL;
+        bool value_161 = value_160;
+        if (!value_161) {
+            ZirGlobalScalarRewrite value_162 = emit->scalar;
+            bool value_163 = value_162(emit->module, value, scalar_buf, 4096 * 2, emit->context) == 0;
+            value_161 = value_163;
         }
-        if (value_162) {
+        if (value_161) {
             bool cleanup_return_3 = false;
             {
                 zir_foreign_compiler_c_emit_call__free((void*)(scalar_buf));
@@ -1100,7 +1098,7 @@ EmitGlobalInitializer(ZirModule* module, ZirGlobal* global, ZirTarget target, Zi
     bool value_2 = root < 0;
     bool value_3 = value_2;
     if (!value_3) {
-        bool value_4 = ((ZirExprKind)((probe->exprs[root]).kind)) != ((ZirExprKind)(12));
+        bool value_4 = ((ZirExprKind)((probe->exprs[root]).kind)) != ZIR_EXPR_COMPOUND;
         bool value_5 = value_4;
         if (value_5) {
             ZirType* value_6 = compiler_c_emit_call_GlobalFunctionSlot(module, module, &(global->type[0]), &(probe->exprs[root]));
@@ -1199,7 +1197,7 @@ compiler_c_emit_call_VisitGlobalSlotsNode(ZirModule* module, ZirGlobal* global, 
         return;
     }
     ZirExpr* value = &(probe->exprs[index]);
-    if (((ZirExprKind)(value->kind)) == ((ZirExprKind)(12))) {
+    if (((ZirExprKind)(value->kind)) == ZIR_EXPR_COMPOUND) {
         uint8_t element[128] = {0};
         ZirModule* record_owner = (void *)0;
         bool is_array = zir_foreign_compiler_c_emit_call__ArrayElementType(type, &(element[0]), 128, (void *)0) != 0;
@@ -1488,7 +1486,7 @@ void
 EmitGlobalSlotWrappers(void* out, ZirModule* module, ZirGlobal* global, ZirTarget target, ZirResolveTarget resolver, void* context)
 {
     (void)sizeof("ziran.c.export-root");
-    if (target != ((ZirTarget)(0))) {
+    if (target != ZirTarget_ZIR_C) {
         return;
     }
     GlobalSlotOutput output = {.out = out, .target = target, .resolver = resolver, .context = context};
@@ -1534,7 +1532,7 @@ compiler_c_emit_call_CallParameterType(Emitter* e, ZirExpr* call, int32_t ordina
                 int32_t range_last_14 = (int32_t)((uint32_t)(e->module->import_count) - 1u);
                 int32_t i = range_first_14;
                 if (i <= range_last_14) for (;;) {
-                    bool value_10 = ((ZirImportKind)((e->module->imports[i]).kind)) == ((ZirImportKind)(3));
+                    bool value_10 = ((ZirImportKind)((e->module->imports[i]).kind)) == ZIR_IMPORT_EXTERN;
                     if (value_10 && zir_foreign_compiler_c_emit_call__strcmp(&(((e->module->imports[i]).name)[0]), (uint8_t*)call->name) == 0) {
                         signature = &(((e->module->imports[i]).args)[0]);
                         break;
@@ -1587,7 +1585,7 @@ static bool
 compiler_c_emit_call_ArrayArgumentCopiedByCallee(Emitter* e, ZirExpr* call, int32_t ordinal, int32_t argument)
 {
     ZirExpr* value = &(e->fn->exprs[argument]);
-    bool value_0 = ((ZirTarget)(e->target)) != ((ZirTarget)(0)) || call->slot_type[0] != 0 || ((ZirExprKind)(value->kind)) != ((ZirExprKind)(1));
+    bool value_0 = ((ZirTarget)(e->target)) != ZirTarget_ZIR_C || call->slot_type[0] != 0 || ((ZirExprKind)(value->kind)) != ZIR_EXPR_IDENT;
     bool value_1 = value_0 || ((uint8_t*)value->name) == ((void *)0);
     if (value_1 || zir_foreign_compiler_c_emit_call__ArrayValueType(zir_foreign_compiler_c_emit_call__CCanonical((uint8_t*)value->type)) == 0) {
         return false;
@@ -1750,14 +1748,13 @@ compiler_c_emit_call_LocalStorageRoot(ZirFunction* fn, int32_t index, uint8_t* n
         return false;
     }
     ZirExpr* expr = &(fn->exprs[index]);
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
         return zir_foreign_compiler_c_emit_call__strcmp((uint8_t*)expr->name, name) == 0;
     }
-    bool value_0 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(10));
-    if (value_0 || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_INDEX || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST) {
         return compiler_c_emit_call_LocalStorageRoot(fn, expr->left, name);
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY) {
         return compiler_c_emit_call_LocalStorageRoot(fn, expr->right, name);
     }
     return true;
@@ -1772,11 +1769,11 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
     }
     ZirExpr* expr = &(e->fn->exprs[index]);
     ZirExprKind k = (ZirExprKind)(expr->kind);
-    bool value_0 = k == ((ZirExprKind)(2)) || k == ((ZirExprKind)(3)) || k == ((ZirExprKind)(4)) || k == ((ZirExprKind)(13));
-    if (value_0 || k == ((ZirExprKind)(17)) || k == ((ZirExprKind)(5))) {
+    bool value_0 = k == ZIR_EXPR_INT || k == ZIR_EXPR_FLOAT || k == ZIR_EXPR_STRING || k == ZIR_EXPR_SIZE_OF || k == ZIR_EXPR_COMPILE_TIME;
+    if (value_0 || k == ZIR_EXPR_CALL) {
         return 0;
     }
-    if (k == ((ZirExprKind)(1))) {
+    if (k == ZIR_EXPR_IDENT) {
         {
             int32_t range_first_9 = 0;
             int32_t range_last_9 = (int32_t)((uint32_t)(e->module->define_count) - 1u);
@@ -1816,7 +1813,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
             int32_t i = range_first_24;
             if (i <= range_last_24) for (;;) {
                 ZirExpr* other = &(e->fn->exprs[i]);
-                bool value_1 = ((ZirExprKind)(other->kind)) == ((ZirExprKind)(16)) && other->left >= 0;
+                bool value_1 = ((ZirExprKind)(other->kind)) == ZIR_EXPR_SLICE && other->left >= 0;
                 bool value_2 = value_1;
                 if (value_2) {
                     uint8_t* value_3 = (uint8_t*)(e->fn->exprs[other->left]).type;
@@ -1833,7 +1830,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
                 if (value_9 && compiler_c_emit_call_LocalStorageRoot(e->fn, other->left, (uint8_t*)expr->name)) {
                     return 1;
                 }
-                bool value_10 = ((ZirExprKind)(other->kind)) == ((ZirExprKind)(7));
+                bool value_10 = ((ZirExprKind)(other->kind)) == ZIR_EXPR_UNARY;
                 bool value_11 = value_10;
                 if (value_11) {
                     String value_12 = StringLiteral("&");
@@ -1857,7 +1854,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
         }
         return 0;
     }
-    if (k == ((ZirExprKind)(8))) {
+    if (k == ZIR_EXPR_MEMBER) {
         bool value_18 = ((uint8_t*)(e->fn->exprs[expr->left]).type)[0] == 42;
         bool value_19 = value_18 || zir_emit_call_can_change(e, expr->left) != 0;
         int32_t value_20 = 0;
@@ -1868,7 +1865,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
         }
         return value_20;
     }
-    if (k == ((ZirExprKind)(10))) {
+    if (k == ZIR_EXPR_INDEX) {
         uint8_t* base = (uint8_t*)(e->fn->exprs[expr->left]).type;
         bool value_21 = base[0] != 91 || base[1] == 93;
         bool value_22 = value_21 || zir_emit_call_can_change(e, expr->left) != 0;
@@ -1882,7 +1879,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
         }
         return value_25;
     }
-    if (k == ((ZirExprKind)(7))) {
+    if (k == ZIR_EXPR_UNARY) {
         String value_26 = StringLiteral("*");
         uint8_t* value_27 = (void *)0;
         {
@@ -1908,7 +1905,7 @@ zir_emit_call_can_change(Emitter* e, int32_t index)
         }
         return value_36;
     }
-    if (k == ((ZirExprKind)(6)) || k == ((ZirExprKind)(11))) {
+    if (k == ZIR_EXPR_BINARY || k == ZIR_EXPR_CAST) {
         bool value_37 = zir_emit_call_can_change(e, expr->left) != 0;
         bool value_38 = value_37 || zir_emit_call_can_change(e, expr->right) != 0;
         int32_t value_39 = 0;
@@ -1990,7 +1987,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
                 }
                 zir_emit_fatal(expr, value_16);
             }
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 compiler_c_emit_call_EmitIndent(e);
                 void* value_19 = e->out;
                 String value_20 = StringLiteral("if (%s).%s == nil || (%s).%s == nil { panic(\"owned callable is empty\") }\n");
@@ -2029,7 +2026,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
                 n = (size_t)(value_39);
             }
             count = 2;
-        } else if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && slot != ((void *)0) && slot->is_c_call != 0) {
+        } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && slot != ((void *)0) && slot->is_c_call != 0) {
             uint8_t native[128] = {0};
             if (zir_foreign_compiler_c_emit_call__CNativeGoType(e->module, (uint8_t*)expr->slot_type, &(native[0]), 128) == 0) {
                 String value_40 = StringLiteral("cannot resolve C callback type");
@@ -2049,7 +2046,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
             int32_t value_48 = compiler_c_emit_call_CheckFormat(zir_foreign_compiler_c_emit_call__snprintf(text_buf, 4096, value_45, &(native[0]), &(callable[0])), 4096);
             n = (size_t)(value_48);
             count = 1;
-        } else if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+        } else if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
             if (slot != ((void *)0) && slot->is_c_call != 0) {
                 String value_49 = StringLiteral("%s(");
                 uint8_t* value_50 = (void *)0;
@@ -2207,7 +2204,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
             next = (e->fn->exprs[next]).next_sibling;
         }
         int32_t* value_123 = &(e->call_in_place);
-        bool value_124 = !has_named && later_reads == 0 && (((ZirTarget)(e->target)) == ((ZirTarget)(1)) || later_calls == 0);
+        bool value_124 = !has_named && later_reads == 0 && (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO || later_calls == 0);
         int32_t value_125 = 0;
         if (value_124) {
             value_125 = 1;
@@ -2226,7 +2223,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
         }
         (*value_126) = value_129;
         int32_t* value_130 = &(e->braced_initializer);
-        bool value_131 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) && ((ZirExprKind)((e->fn->exprs[child]).kind)) == ((ZirExprKind)(12));
+        bool value_131 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && ((ZirExprKind)((e->fn->exprs[child]).kind)) == ZIR_EXPR_COMPOUND;
         bool value_132 = value_131;
         bool value_133 = value_132 && zir_foreign_compiler_c_emit_call__ArrayValueType(zir_foreign_compiler_c_emit_call__CCanonical(&(argument_type[0]))) != 0;
         int32_t value_134 = 0;
@@ -2241,7 +2238,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
         TextStream argument_stream = {0};
         uint8_t* staged_text = (void *)0;
         size_t staged_size = 0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && pending_count > 0) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && pending_count > 0) {
             argument_output = zir_foreign_compiler_c_emit_call__ZirTextStreamOpen(&(argument_stream), &(staged_text), &(staged_size));
             if (argument_output == ((void *)0)) {
                 String value_135 = StringLiteral("cannot buffer Go call argument");
@@ -2327,7 +2324,7 @@ zir_emit_emit_call(Emitter* e, ZirExpr* expr, uint8_t* array_result, uint8_t* ou
             zir_foreign_compiler_c_emit_call__free((void*)(staged_text));
         }
         zir_foreign_compiler_c_emit_call__copy_text(arg_slot, 128, zir_emit_bare(arg_buf, plain_buf, 4096));
-        bool value_161 = ((ZirTarget)(e->target)) == ((ZirTarget)(1)) && !argument_captured;
+        bool value_161 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && !argument_captured;
         bool value_162 = value_161;
         if (value_162) {
             bool value_163 = zir_emit_expression_calls(e->fn, child) != 0;
@@ -2553,7 +2550,7 @@ void
 EmitSlotWrappers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolver, void* context)
 {
     (void)sizeof("ziran.c.export-root");
-    bool value_0 = target != ((ZirTarget)(0));
+    bool value_0 = target != ZirTarget_ZIR_C;
     if (value_0 || zir_foreign_compiler_c_emit_call__CanEmitBody(module, fn) == 0) {
         return;
     }
@@ -2787,7 +2784,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
     if (slot_owner == ((void *)0)) {
         slot_owner = e->module;
     }
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1)) && slot != ((void *)0) && slot->is_c_call != 0) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO && slot != ((void *)0) && slot->is_c_call != 0) {
         uint8_t wrapper[512] = {0};
         uint8_t native[256] = {0};
         ZirModule* value_5 = e->module;
@@ -2822,7 +2819,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
         }
         return;
     }
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
         if (slot != ((void *)0) && slot->is_c_call != 0) {
             uint8_t* value_19 = call_buf;
             String value_20 = StringLiteral("%s()");
@@ -2892,7 +2889,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
         }
         return;
     }
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         ZirModule* owner = (void *)0;
         ZirFunction* function = (void *)0;
         ZirModule* value_46 = e->module;
@@ -3002,7 +2999,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
             int32_t value_92 = zir_foreign_compiler_c_emit_call__snprintf(value_83, value_87, value_89, sep, &(parameter[0]));
             int32_t value_93 = compiler_c_emit_call_CheckFormat(value_92, 4096 - length);
             length = value_82 + (size_t)(value_93);
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 size_t value_94 = (size_t)(argument) * 4096;
                 uint8_t* value_95 = (void *)0;
                 {
@@ -3071,7 +3068,7 @@ zir_emit_emit_function_value(Emitter* e, int32_t index, uint8_t* out, size_t siz
     compiler_c_emit_call_CheckFormat(zir_foreign_compiler_c_emit_call__snprintf(value_125, 4096, value_127, (uint8_t*)value->name, args_buf), 4096);
     ZirResolveTarget value_130 = e->resolve;
     value_130(e->context, call_buf, res_buf, 4096);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         uint8_t result_type[128] = {0};
         uint8_t* value_131 = &(result_type[0]);
         (*value_131) = 0;
@@ -3174,10 +3171,10 @@ zir_emit_member_path(ZirFunction* fn, int32_t index)
 {
     (void)sizeof("ziran.c.export-root");
     ZirExpr* expr = &(fn->exprs[index]);
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
         return 1;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(10))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_INDEX) {
         bool value_0 = zir_foreign_compiler_c_emit_call__ArrayElementType((uint8_t*)(fn->exprs[expr->left]).type, (void *)0, 0, (void *)0) != 0;
         bool value_1 = value_0 && zir_emit_member_path(fn, expr->left) != 0;
         int32_t value_2 = 0;
@@ -3188,7 +3185,7 @@ zir_emit_member_path(ZirFunction* fn, int32_t index)
         }
         return value_2;
     }
-    bool value_3 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9));
+    bool value_3 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expr->kind)) == ZIR_EXPR_POINTER_MEMBER;
     bool value_4 = value_3;
     bool value_5 = value_4 && zir_emit_member_path(fn, expr->left) != 0;
     int32_t value_6 = 0;
@@ -3208,7 +3205,7 @@ zir_emit_expression_calls(ZirFunction* fn, int32_t index)
         return 0;
     }
     ZirExpr* expr = &(fn->exprs[index]);
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CALL) {
         return 1;
     }
     int32_t child = expr->first_child;
@@ -3375,7 +3372,7 @@ compiler_c_emit_call_PrintRunFlush(Emitter* e, PrintRun* run, int32_t format_exp
     void* value_1 = zir_foreign_compiler_c_emit_call__AllocateOrExit(4096);
     uint8_t* lit_buf = (uint8_t*)(value_1);
     ZirExpr piece = e->fn->exprs[format_expr];
-    if (run->values == 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (run->values == 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         compiler_c_emit_call_ZiranLiteralOf(&(run->plain[0]), run->plain_length, source_buf, 4096);
     } else {
         compiler_c_emit_call_ZiranLiteralOf(&(run->format[0]), run->format_length, source_buf, 4096);
@@ -3385,7 +3382,7 @@ compiler_c_emit_call_PrintRunFlush(Emitter* e, PrintRun* run, int32_t format_exp
     (*value_2) = (const char *)(value_3);
     EmitStringLiteral(&(piece), (ZirTarget)(e->target), lit_buf, 4096);
     compiler_c_emit_call_EmitIndent(e);
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         uint8_t* value_4 = (void *)0;
         if (run->values != 0) {
             String value_5 = StringLiteral("fmt.Printf(%s%s)\n");
@@ -3588,7 +3585,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
         zir_emit_fatal(expr, value_10);
     }
     bool one_statement = true;
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_GO) {
         {
             int32_t range_first_19 = 0;
             int32_t range_last_19 = (int32_t)((uint32_t)count - 1u);
@@ -3620,7 +3617,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
         int32_t value_18 = capture;
         int32_t value_19 = zir_emit_expression_calls(e->fn, child);
         capture = (int32_t)((uint32_t)value_18 | (uint32_t)value_19);
-        bool value_20 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
+        bool value_20 = ((ZirTarget)(e->target)) != ZirTarget_ZIR_GO;
         bool value_21 = value_20;
         if (value_21) {
             String value_22 = StringLiteral("float32");
@@ -3646,7 +3643,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
         if (value_21) {
             one_statement = false;
         }
-        bool value_33 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
+        bool value_33 = ((ZirTarget)(e->target)) != ZirTarget_ZIR_GO;
         bool value_34 = value_33;
         if (value_34) {
             String value_35 = StringLiteral("string");
@@ -3660,7 +3657,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
         }
         if (value_34) {
             size_t length = 0;
-            bool value_40 = ((ZirExprKind)((e->fn->exprs[child]).kind)) != ((ZirExprKind)(4));
+            bool value_40 = ((ZirExprKind)((e->fn->exprs[child]).kind)) != ZIR_EXPR_STRING;
             bool value_41 = value_40 || zir_foreign_compiler_c_emit_call__DecodeStringLiteral((uint8_t*)(e->fn->exprs[child]).text, bytes_buf, 4096, &(length)) == 0;
             bool value_42 = value_41;
             bool value_43 = value_42;
@@ -3697,7 +3694,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
         }
         bool value_51 = one_statement && later_calls == 0 && later_reads == 0;
         if (value_51) {
-            bool value_52 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+            bool value_52 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
             bool value_53 = value_52;
             if (!value_53) {
                 String value_54 = StringLiteral("string");
@@ -3755,7 +3752,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
                     }
                     zir_emit_fatal(expr, value_67);
                 }
-                bool value_70 = ((ZirTarget)(e->target)) != ((ZirTarget)(1));
+                bool value_70 = ((ZirTarget)(e->target)) != ZirTarget_ZIR_GO;
                 bool value_71 = value_70;
                 if (value_71) {
                     void* value_72 = zir_foreign_compiler_c_emit_call__memchr((void*)(bytes_buf), 0, length);
@@ -3801,12 +3798,12 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
             uint8_t* slot = value_81;
             int32_t child_idx = (children)[argument];
             argument = (int32_t)((uint32_t)argument + 1u);
-            if (((ZirExprKind)((e->fn->exprs[child_idx]).kind)) == ((ZirExprKind)(4))) {
+            if (((ZirExprKind)((e->fn->exprs[child_idx]).kind)) == ZIR_EXPR_STRING) {
                 size_t length = 0;
                 bool value_85 = zir_foreign_compiler_c_emit_call__DecodeStringLiteral((uint8_t*)(e->fn->exprs[child_idx]).text, bytes_buf, 4096, &(length)) != 0;
                 bool value_86 = value_85;
                 if (value_86) {
-                    bool value_87 = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
+                    bool value_87 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
                     bool value_88 = value_87;
                     if (!value_88) {
                         void* value_89 = zir_foreign_compiler_c_emit_call__memchr((void*)(bytes_buf), 0, length);
@@ -3838,7 +3835,7 @@ zir_emit_emit_print(Emitter* e, ZirExpr* expr)
                 }
                 compiler_c_emit_call_CheckFormat(zir_foreign_compiler_c_emit_call__snprintf(operand_buf, 4096, value_92, name), 4096);
             }
-            if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+            if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
                 String value_95 = StringLiteral("string");
                 uint8_t* value_96 = (void *)0;
                 {

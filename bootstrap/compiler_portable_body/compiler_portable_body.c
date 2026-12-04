@@ -199,7 +199,7 @@ compiler_portable_body_PortableType(ZirModule* module, uint8_t* type, TypePath* 
     bool value_3 = StringEqual(text, StringLiteral("null"));
     bool value_4 = value_3;
     if (!value_4) {
-        void* value_5 = TargetTypeZiran((void*)(type), (ZirTarget)(0));
+        void* value_5 = TargetTypeZiran((void*)(type), ZirTarget_ZIR_C);
         value_4 = (value_5 != ((void *)0));
     }
     if (value_4) {
@@ -283,25 +283,25 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
         return false;
     }
     ZirExprKind kind = (ZirExprKind)(expr->kind);
-    if (kind == ((ZirExprKind)(12))) {
+    if (kind == ZIR_EXPR_COMPOUND) {
         ZirType* record = zir_foreign_compiler_portable_body__CFindType(module, (uint8_t*)expr->name, (void *)0);
         bool value_9 = record == ((void *)0) || record->is_enum != 0 || record->is_procedure_type != 0;
         if (value_9 && zir_encoded_foreign_b3d08f26d3d99233____ziran_foreign_17((uint8_t*)expr->name, (void *)0, 0, (void *)0) == 0) {
             return false;
         }
-    } else if (kind == ((ZirExprKind)(11))) {
+    } else if (kind == ZIR_EXPR_CAST) {
         ZirType* record = zir_foreign_compiler_portable_body__CFindType(module, (uint8_t*)expr->name, (void *)0);
         bool named = record != ((void *)0) && (record->is_enum != 0 || (record->foreign_target)[0] != 0 || record->is_procedure_type != 0);
         bool value_10 = ((uint8_t*)expr->name) == ((void *)0) || expr->name[0] != 42;
         bool value_11 = value_10;
         if (value_11) {
-            void* value_12 = TargetTypeZiran((void*)(((uint8_t*)expr->name)), (ZirTarget)(0));
+            void* value_12 = TargetTypeZiran((void*)(((uint8_t*)expr->name)), ZirTarget_ZIR_C);
             value_11 = (value_12 == ((void *)0));
         }
         if (value_11 && !named) {
             return false;
         }
-    } else if (kind == ((ZirExprKind)(5))) {
+    } else if (kind == ZIR_EXPR_CALL) {
         bool indirect = ((uint8_t*)expr->name) == ((void *)0) || expr->name[0] == 0;
         bool value_13 = indirect;
         bool value_14 = value_13;
@@ -313,13 +313,13 @@ compiler_portable_body_PortableExpression(ZirModule* module, ZirFunction* fn, in
         if (value_14) {
             return false;
         }
-    } else if (kind == ((ZirExprKind)(18)) || kind == ((ZirExprKind)(22)) || kind == ((ZirExprKind)(19))) {
+    } else if (kind == ZIR_EXPR_OWNED_CLOSURE || kind == ZIR_EXPR_SCOPED_CLOSURE || kind == ZIR_EXPR_OWNED_CAPTURE_DROP) {
         ZirType* value_17 = zir_foreign_compiler_portable_body__CFindType(module, (uint8_t*)expr->name, (void *)0);
         bool value_18 = value_17 == ((void *)0);
         if (value_18 || compiler_portable_body_MemoType(module, (uint8_t*)expr->name) == 0) {
             return false;
         }
-    } else if ((int32_t)(kind) <= (int32_t)(((ZirExprKind)(0))) || (int32_t)(kind) > (int32_t)(((ZirExprKind)(17)))) {
+    } else if ((int32_t)(kind) <= (int32_t)(ZIR_EXPR_UNKNOWN) || (int32_t)(kind) > (int32_t)(ZIR_EXPR_COMPILE_TIME)) {
         return false;
     }
     bool value_19 = compiler_portable_body_PortableExpression(module, fn, expr->left, support);
@@ -356,21 +356,20 @@ compiler_portable_body_PortableDestination(ZirFunction* fn, int32_t index)
         return false;
     }
     ZirExpr* lhs = &(fn->exprs[index]);
-    bool value_0 = ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(1)) || ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(8));
-    bool value_1 = value_0 || ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(9)) || ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(10));
+    bool value_0 = ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_IDENT || ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_POINTER_MEMBER;
+    bool value_1 = value_0 || ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_INDEX;
     bool value_2 = value_1;
-    bool value_3 = value_2;
-    if (!value_3) {
-        bool value_4 = ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(7));
-        bool value_5 = value_4;
-        if (value_5) {
-            Slice value_6 = {lhs->op, 8};
-            bool value_7 = StringEqual(compiler_ir_BufferText(value_6), StringLiteral("*"));
-            value_5 = value_7;
+    if (!value_2) {
+        bool value_3 = ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_UNARY;
+        bool value_4 = value_3;
+        if (value_4) {
+            Slice value_5 = {lhs->op, 8};
+            bool value_6 = StringEqual(compiler_ir_BufferText(value_5), StringLiteral("*"));
+            value_4 = value_6;
         }
-        value_3 = value_5;
+        value_2 = value_4;
     }
-    return value_3;
+    return value_2;
 }
 
 int32_t
@@ -476,11 +475,11 @@ CanEmitBodyZiran(ZirModule* module, ZirFunction* fn, uint8_t* support)
         if (i <= range_last_3) for (;;) {
             ZirStmt* statement = &(fn->stmts[i]);
             ZirStmtKind kind = (ZirStmtKind)(statement->kind);
-            if (kind == ((ZirStmtKind)(3))) {
+            if (kind == ZIR_STMT_DECL) {
                 if (compiler_portable_body_MemoType(module, (uint8_t*)statement->type) == 0) {
                     return 0;
                 }
-            } else if (kind == ((ZirStmtKind)(4))) {
+            } else if (kind == ZIR_STMT_ASSIGN) {
                 ZirFunction* value_5 = fn;
                 int32_t value_6 = statement->lhs_root;
                 bool value_7 = false;
@@ -492,12 +491,12 @@ CanEmitBodyZiran(ZirModule* module, ZirFunction* fn, uint8_t* support)
                         goto value_8;
                     }
                     ZirExpr* value_11 = &(value_9->exprs[value_10]);
-                    bool value_12 = ((ZirExprKind)(value_11->kind)) == ((ZirExprKind)(1)) || ((ZirExprKind)(value_11->kind)) == ((ZirExprKind)(8));
-                    bool value_13 = value_12 || ((ZirExprKind)(value_11->kind)) == ((ZirExprKind)(9)) || ((ZirExprKind)(value_11->kind)) == ((ZirExprKind)(10));
+                    bool value_12 = ((ZirExprKind)(value_11->kind)) == ZIR_EXPR_IDENT || ((ZirExprKind)(value_11->kind)) == ZIR_EXPR_MEMBER;
+                    bool value_13 = value_12 || ((ZirExprKind)(value_11->kind)) == ZIR_EXPR_POINTER_MEMBER || ((ZirExprKind)(value_11->kind)) == ZIR_EXPR_INDEX;
                     bool value_14 = value_13;
                     bool value_15 = value_14;
                     if (!value_15) {
-                        bool value_16 = ((ZirExprKind)(value_11->kind)) == ((ZirExprKind)(7));
+                        bool value_16 = ((ZirExprKind)(value_11->kind)) == ZIR_EXPR_UNARY;
                         bool value_17 = value_16;
                         if (value_17) {
                             Slice value_18 = {value_11->op, 8};
@@ -513,9 +512,9 @@ CanEmitBodyZiran(ZirModule* module, ZirFunction* fn, uint8_t* support)
                     return 0;
                 }
             } else {
-                bool value_20 = kind != ((ZirStmtKind)(6)) && kind != ((ZirStmtKind)(1)) && kind != ((ZirStmtKind)(2)) && kind != ((ZirStmtKind)(7));
-                bool value_21 = value_20 && kind != ((ZirStmtKind)(10)) && kind != ((ZirStmtKind)(11)) && kind != ((ZirStmtKind)(12));
-                if (value_21 && kind != ((ZirStmtKind)(14)) && kind != ((ZirStmtKind)(5)) && kind != ((ZirStmtKind)(15))) {
+                bool value_20 = kind != ZIR_STMT_IF && kind != ZIR_STMT_BLOCK_OPEN && kind != ZIR_STMT_BLOCK_CLOSE && kind != ZIR_STMT_WHILE;
+                bool value_21 = value_20 && kind != ZIR_STMT_RETURN && kind != ZIR_STMT_BREAK && kind != ZIR_STMT_CONTINUE && kind != ZIR_STMT_UNUSED;
+                if (value_21 && kind != ZIR_STMT_EXPR && kind != ZIR_STMT_UNREACHABLE) {
                     return 0;
                 }
             }

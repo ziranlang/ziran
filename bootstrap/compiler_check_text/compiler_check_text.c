@@ -565,14 +565,14 @@ compiler_check_text_byte_element_flow(TextScope* scope, ZirModule* module, ZirFu
     if (parent < -1) {
         ZirStmt statement = fn->stmts[((int32_t)((uint32_t)(-2) - (uint32_t)parent))];
         int32_t value_0 = 0;
-        if (((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(4)) && statement.lhs_root == value) {
+        if (((ZirStmtKind)(statement.kind)) == ZIR_STMT_ASSIGN && statement.lhs_root == value) {
             value_0 = 0;
         } else {
             value_0 = 1;
         }
         return value_0;
     }
-    if (parent >= 0 && ((ZirExprKind)((fn->exprs[parent]).kind)) == ((ZirExprKind)(7))) {
+    if (parent >= 0 && ((ZirExprKind)((fn->exprs[parent]).kind)) == ZIR_EXPR_UNARY) {
         String operation = compiler_ir_CText(&(((fn->exprs[parent]).op)[0]));
         if (StringEqual(operation, StringLiteral("&"))) {
             return compiler_check_text_value_flow(scope, module, fn, parents, parent);
@@ -593,13 +593,13 @@ compiler_check_text_byte_value_flow(TextScope* scope, ZirModule* module, ZirFunc
         if (statement.expr_root != value) {
             return 0;
         }
-        if (((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(10))) {
+        if (((ZirStmtKind)(statement.kind)) == ZIR_STMT_RETURN) {
             return 2;
         }
-        if (((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(5)) || ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(14))) {
+        if (((ZirStmtKind)(statement.kind)) == ZIR_STMT_EXPR || ((ZirStmtKind)(statement.kind)) == ZIR_STMT_UNUSED) {
             return 1;
         }
-        bool value_0 = ((ZirStmtKind)(statement.kind)) == ((ZirStmtKind)(3)) && statement.lhs_root < 0 && statement.is_using == 0;
+        bool value_0 = ((ZirStmtKind)(statement.kind)) == ZIR_STMT_DECL && statement.lhs_root < 0 && statement.is_using == 0;
         if (value_0 && compiler_check_text_byte_view_type((uint8_t*)statement.type)) {
             return compiler_check_text_local_flow(scope, module, fn, parents, (int32_t)((uint32_t)(-2) - (uint32_t)parent));
         }
@@ -609,35 +609,35 @@ compiler_check_text_byte_value_flow(TextScope* scope, ZirModule* module, ZirFunc
         return 0;
     }
     ZirExpr expression = fn->exprs[parent];
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(5))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CALL) {
         if (StringEqual(compiler_ir_CText((uint8_t*)expression.name), StringLiteral("TextView"))) {
             return compiler_check_text_value_flow(scope, module, fn, parents, parent);
         }
         return compiler_check_text_argument_flow(scope, module, fn, parents, parent, value, (void *)0);
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10)) && expression.left == value) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX && expression.left == value) {
         return compiler_check_text_byte_element_flow(scope, module, fn, parents, parent);
     }
-    bool value_1 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_1 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_1 && StringEqual(compiler_ir_CText(&(expression.op[0])), StringLiteral("*"))) {
         return compiler_check_text_byte_element_flow(scope, module, fn, parents, parent);
     }
-    bool value_2 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8)) && expression.left == value;
+    bool value_2 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_MEMBER && expression.left == value;
     if (value_2 && StringEqual(compiler_ir_CText((uint8_t*)expression.name), StringLiteral("count"))) {
         return 1;
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(16)) && expression.left == value) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_SLICE && expression.left == value) {
         return compiler_check_text_value_flow(scope, module, fn, parents, parent);
     }
-    bool value_3 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(11));
+    bool value_3 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_CAST;
     if (value_3 && compiler_check_text_byte_view_type((uint8_t*)expression.type)) {
         return compiler_check_text_value_flow(scope, module, fn, parents, parent);
     }
-    bool value_4 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(6));
+    bool value_4 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_BINARY;
     if (value_4 && compiler_check_text_comparison(&(expression.op[0])) != 0) {
         return 1;
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(14)) && (expression.right == value || expression.third == value)) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CONDITIONAL && (expression.right == value || expression.third == value)) {
         return compiler_check_text_value_flow(scope, module, fn, parents, parent);
     }
     return 0;

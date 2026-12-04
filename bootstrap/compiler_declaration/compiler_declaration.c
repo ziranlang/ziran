@@ -530,7 +530,7 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
     bool foreign = false;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
@@ -538,7 +538,7 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
             break;
         }
         at = token.end;
-        if (((TokenKind)(token.kind)) != ((TokenKind)(6))) {
+        if (((TokenKind)(token.kind)) != TokenKind_Directive) {
             continue;
         }
         if (StringEqual(spelling, StringLiteral("#foreign"))) {
@@ -548,7 +548,7 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
             variadic_count = (int32_t)((uint32_t)variadic_count + 1u);
             Scan next = compiler_scan_NextToken(source, at, 1, 1);
             String following = StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end);
-            if (((TokenKind)(next.kind)) != ((TokenKind)(6)) && !StringEqual(following, StringLiteral("{"))) {
+            if (((TokenKind)(next.kind)) != TokenKind_Directive && !StringEqual(following, StringLiteral("{"))) {
                 variadic_arguments = true;
             }
         }
@@ -556,7 +556,7 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
             result_count = (int32_t)((uint32_t)result_count + 1u);
             Scan next = compiler_scan_NextToken(source, at, 1, 1);
             String following = StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end);
-            if (((TokenKind)(next.kind)) != ((TokenKind)(6)) && !StringEqual(following, StringLiteral("{"))) {
+            if (((TokenKind)(next.kind)) != TokenKind_Directive && !StringEqual(following, StringLiteral("{"))) {
                 result_arguments = true;
             }
         }
@@ -585,7 +585,7 @@ compiler_declaration_ParseGoMethod(String source, int64_t name_limit)
         at = (int64_t)((uint64_t)quoted_at + (uint64_t)(quoted.end));
         Scan next = compiler_scan_NextToken(source, at, 1, 1);
         String following = StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end);
-        if (((TokenKind)(next.kind)) != ((TokenKind)(6)) && !StringEqual(following, StringLiteral("{"))) {
+        if (((TokenKind)(next.kind)) != TokenKind_Directive && !StringEqual(following, StringLiteral("{"))) {
             DeclarationError* value_5 = &(result.error);
             (*value_5) = DeclarationError_GoMethodQuote;
             return result;
@@ -2527,7 +2527,7 @@ compiler_declaration_ParseForeign(String source, int64_t name_limit)
     int64_t at = 0LL;
     while (at < (int64_t)(declaration).length) {
         Scan token = compiler_scan_NextToken(declaration, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         String spelling = StringRangeAt(declaration, (int64_t)token.begin, (int64_t)token.end);
@@ -2537,7 +2537,7 @@ compiler_declaration_ParseForeign(String source, int64_t name_limit)
         if (StringEqual(spelling, StringLiteral("{"))) {
             body = true;
         }
-        if (((TokenKind)(token.kind)) == ((TokenKind)(6))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Directive) {
             if (StringEqual(spelling, StringLiteral("#foreign")) && directive < 0LL) {
                 directive = token.begin;
             }
@@ -2706,14 +2706,14 @@ compiler_declaration_ParseForeignData(String source, int64_t name_limit)
     int64_t at = (int64_t)((uint64_t)colon + UINT64_C(1));
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
         if (StringEqual(spelling, StringLiteral("/")) && token.end < (int64_t)(source).length && (uint8_t)source.data[token.end] == 47) {
             break;
         }
-        if (((TokenKind)(token.kind)) == ((TokenKind)(6))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Directive) {
             if (StringEqual(spelling, StringLiteral("#foreign")) && directive < 0LL) {
                 directive = token.begin;
             } else {
@@ -3304,17 +3304,17 @@ compiler_declaration_DefaultScopeIndependent(String source, int64_t token_limit)
     int64_t at = 0LL;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             return true;
         }
         String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(9)) || (int64_t)(spelling).length >= token_limit) {
+        if (((TokenKind)(token.kind)) == TokenKind_Unknown || (int64_t)(spelling).length >= token_limit) {
             return false;
         }
-        if (((TokenKind)(token.kind)) == ((TokenKind)(6)) && !StringEqual(spelling, StringLiteral("#char"))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Directive && !StringEqual(spelling, StringLiteral("#char"))) {
             return false;
         }
-        bool value_0 = ((TokenKind)(token.kind)) == ((TokenKind)(1)) && !StringEqual(spelling, StringLiteral("true")) && !StringEqual(spelling, StringLiteral("false"));
+        bool value_0 = ((TokenKind)(token.kind)) == TokenKind_Ident && !StringEqual(spelling, StringLiteral("true")) && !StringEqual(spelling, StringLiteral("false"));
         if (value_0 && !StringEqual(spelling, StringLiteral("null"))) {
             Scan next = compiler_scan_NextToken(source, token.end, 1, 1);
             if ((!StringEqual(previous, StringLiteral("{")) && !StringEqual(previous, StringLiteral(","))) || !StringEqual(StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end), StringLiteral("="))) {
@@ -3335,7 +3335,7 @@ compiler_declaration_RewriteProcedureName(String source, String name, Slice outp
     int64_t at = 0LL;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         int64_t comment = compiler_declaration_AfterComment(source, token.begin);
@@ -3344,7 +3344,7 @@ compiler_declaration_RewriteProcedureName(String source, String name, Slice outp
             continue;
         }
         at = token.end;
-        if (((TokenKind)(token.kind)) != ((TokenKind)(6)) || !StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), StringLiteral("#procedure_name"))) {
+        if (((TokenKind)(token.kind)) != TokenKind_Directive || !StringEqual(StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end), StringLiteral("#procedure_name"))) {
             continue;
         }
         Scan opening = compiler_scan_NextToken(source, at, 1, 1);
@@ -3377,7 +3377,7 @@ compiler_declaration_RewriteLocalNames(String source, Slice names, Slice output)
     int64_t at = 0LL;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         int64_t comment = compiler_declaration_AfterComment(source, token.begin);
@@ -3391,7 +3391,7 @@ compiler_declaration_RewriteLocalNames(String source, Slice names, Slice output)
             Scan next = compiler_scan_NextToken(source, token.end, 1, 1);
             label = StringEqual(StringRangeAt(source, (int64_t)next.begin, (int64_t)next.end), StringLiteral("="));
         }
-        if (((TokenKind)(token.kind)) == ((TokenKind)(1)) && !StringEqual(previous, StringLiteral(".")) && !label) {
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && !StringEqual(previous, StringLiteral(".")) && !label) {
             {
                 int64_t range_first_21 = 0LL;
                 int64_t range_last_21 = (int64_t)((uint64_t)((int64_t)(names).length) - UINT64_C(1));
@@ -3430,7 +3430,7 @@ compiler_declaration_RewriteSymmetric(String source, Slice header_output, Slice 
     int32_t depth = 0;
     while (at < (int64_t)(source).length) {
         Scan token = compiler_scan_NextToken(source, at, 1, 1);
-        if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             break;
         }
         int64_t comment = compiler_declaration_AfterComment(source, token.begin);
@@ -3447,7 +3447,7 @@ compiler_declaration_RewriteSymmetric(String source, Slice header_output, Slice 
         if (StringEqual(spelling, StringLiteral("{")) && depth == 1) {
             break;
         }
-        if (depth == 0 && ((TokenKind)(token.kind)) == ((TokenKind)(6)) && StringEqual(spelling, StringLiteral("#symmetric"))) {
+        if (depth == 0 && ((TokenKind)(token.kind)) == TokenKind_Directive && StringEqual(spelling, StringLiteral("#symmetric"))) {
             if (directive >= 0LL) {
                 DeclarationError* value_0 = &(result.error);
                 (*value_0) = DeclarationError_SymmetricModifier;

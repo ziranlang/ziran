@@ -1519,7 +1519,7 @@ static void
 compiler_parse_declaration_parse_import_record(ZirImport* record, uint8_t* path, int32_t line_no, ModuleImport declaration, int32_t scope_public, int32_t scope_package)
 {
     ZirSourceSpan span = zir_foreign_compiler_parse_declaration__Span(path, line_no, 1);
-    if (((DeclarationError)(declaration.error)) == ((DeclarationError)(10))) {
+    if (((DeclarationError)(declaration.error)) == DeclarationError_ImportMode) {
         String message = compiler_declaration_ErrorText((DeclarationError)(declaration.error));
         ZirSourceSpan value_0 = span;
         uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("%.*s: %.*s"));
@@ -2271,7 +2271,7 @@ private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_
         }
         ZirExternKind* value_31 = &(imp->extern_kind);
         (*value_31) = extern_kind;
-        if (extern_kind == ((ZirExternKind)(3))) {
+        if (extern_kind == ZIR_EXTERN_C) {
             zir_foreign_compiler_parse_declaration__copy_text((uint8_t*)(&(imp->extern_library)), (size_t)(1024LL), library_target);
         }
         int32_t* value_32 = &(imp->go_results);
@@ -2415,12 +2415,12 @@ compiler_parse_declaration_parse_foreign_data_line(ZirModule* module, uint8_t* p
         zir_foreign_compiler_parse_declaration__die_at(value_30, compiler_parse_types_ParserCString(StringLiteral("foreign data requires a scalar or pointer type: %s")), &(type.items[0]));
         abort();
     }
-    if (((ZirExternKind)(zir_foreign_compiler_parse_declaration__classify_extern_target(&(target.items[0]), &(symbol.items[0]), sizeof(ParserArray128_u8), path, line_no))) != ((ZirExternKind)(3))) {
+    if (((ZirExternKind)(zir_foreign_compiler_parse_declaration__classify_extern_target(&(target.items[0]), &(symbol.items[0]), sizeof(ParserArray128_u8), path, line_no))) != ZIR_EXTERN_C) {
         ZirSourceSpan value_31 = span;
         zir_foreign_compiler_parse_declaration__die_at(value_31, compiler_parse_types_ParserCString(StringLiteral("foreign data requires a C #system_library: %s")), &(name.items[0]));
         abort();
     }
-    ZirImport* imp = zir_foreign_compiler_parse_declaration__ModuleAddImport(module, (ZirImportKind)(3), &(name.items[0]), &(target.items[0]), line, 1, span);
+    ZirImport* imp = zir_foreign_compiler_parse_declaration__ModuleAddImport(module, ZIR_IMPORT_EXTERN, &(name.items[0]), &(target.items[0]), line, 1, span);
     if (imp == ((void *)0)) {
         return 1;
     }
@@ -2429,7 +2429,7 @@ compiler_parse_declaration_parse_foreign_data_line(ZirModule* module, uint8_t* p
     int32_t* value_33 = &(imp->is_package_private);
     (*value_33) = scope_package;
     ZirExternKind* value_34 = &(imp->extern_kind);
-    (*value_34) = (ZirExternKind)(3);
+    (*value_34) = ZIR_EXTERN_C;
     int32_t* value_35 = &(imp->is_data);
     (*value_35) = 1;
     zir_foreign_compiler_parse_declaration__copy_text(&(imp->extern_library[0]), 1024, library_target);
@@ -2888,7 +2888,7 @@ private_parse_lower_multiple_return(uint8_t* text, size_t size, uint8_t* record,
     String value_1 = compiler_parse_declaration_declaration_text(text);
     String value_2 = compiler_parse_declaration_declaration_text(record);
     ResultReturn result = compiler_declaration_RewriteResultReturn(value_1, value_2, count, compiler_parse_declaration_compiler_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(lowered)), 4095LL));
-    if (((DeclarationError)(result.error)) == ((DeclarationError)(50))) {
+    if (((DeclarationError)(result.error)) == DeclarationError_ReturnCount) {
         zir_foreign_compiler_parse_declaration__die_at(span, compiler_parse_types_ParserCString(StringLiteral("return gives %d values but the procedure has %d results")), result.values, count);
         abort();
     }

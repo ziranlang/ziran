@@ -556,7 +556,7 @@ DiagnosticOutOfMemory(void)
     (void)sizeof("ziran.c.export-root");
     zir_encoded_foreign_489b2bb91408caf2____ziran_foreign_33((void*)(&(diagnostic_diagnostic_errors)), 1);
     CompilerMessage value_0 = {0};
-    value_0.kind = (CompilerMessageKind)(4);
+    value_0.kind = CompilerMessageKind_Diagnostic;
     uint8_t* value_1 = compiler_parse_types_ParserCString(StringLiteral("error"));
     value_0.severity = value_1;
     uint8_t* value_2 = compiler_parse_types_ParserCString(StringLiteral("compiler.memory"));
@@ -775,7 +775,7 @@ compiler_diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code,
     int32_t value_4 = warning;
     uint8_t* value_5 = zir_foreign_compiler_diagnostic__SpanPath(span);
     zir_foreign_compiler_diagnostic__S15PlatformDiagnosticLog(value_4, value_5, span.line, span.column, (uint8_t*)(&(buffers->message.items)), code);
-    CompilerMessage event = {.kind = (CompilerMessageKind)(4), .span = span, .severity = severity, .code = code, .text = &(buffers->message.items[0])};
+    CompilerMessage event = {.kind = CompilerMessageKind_Diagnostic, .span = span, .severity = severity, .code = code, .text = &(buffers->message.items[0])};
     zir_foreign_compiler_diagnostic__CompilerEmitMessage(&(event));
     while (true) {
         bool check_loop_22 = zir_foreign_compiler_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;

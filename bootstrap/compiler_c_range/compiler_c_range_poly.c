@@ -359,9 +359,9 @@ compiler_c_range_poly_AtomRange(RangeFacts* f, int32_t atom, int32_t at, Range* 
         int32_t capacity = 0;
         bool value_1 = view < f->statements;
         bool value_2 = value_1 && compiler_c_range_values_Invariant(f, view);
-        if (value_2 && ((ZirStmtKind)((f->fn->stmts[view]).kind)) == ((ZirStmtKind)(3)) && (f->fn->stmts[view]).expr_root >= 0) {
+        if (value_2 && ((ZirStmtKind)((f->fn->stmts[view]).kind)) == ZIR_STMT_DECL && (f->fn->stmts[view]).expr_root >= 0) {
             ZirExpr* value = &(f->fn->exprs[(f->fn->stmts[view]).expr_root]);
-            bool value_3 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(16)) && value->right < 0 && value->third < 0 && value->left >= 0;
+            bool value_3 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_SLICE && value->right < 0 && value->third < 0 && value->left >= 0;
             bool value_4 = value_3 && ((uint8_t*)(f->fn->exprs[value->left]).type) != ((void *)0);
             bool value_5 = value_4 && compiler_c_range_facts_ArrayCapacity((uint8_t*)(f->fn->exprs[value->left]).type, &(capacity));
             if (value_5 && capacity >= 0) {
@@ -545,8 +545,8 @@ compiler_c_range_poly_ExpandBinding(RangeFacts* f, int32_t binding, Range own, i
 {
     ZirFunction* fn = f->fn;
     bool value_0 = compiler_c_range_values_Invariant(f, binding);
-    bool value_1 = !value_0 || binding >= f->statements || ((ZirStmtKind)((fn->stmts[binding]).kind)) != ((ZirStmtKind)(3));
-    if (value_1 || (fn->stmts[binding]).expr_root < 0 || ((ZirExprKind)((fn->exprs[(fn->stmts[binding]).expr_root]).kind)) == ((ZirExprKind)(14))) {
+    bool value_1 = !value_0 || binding >= f->statements || ((ZirStmtKind)((fn->stmts[binding]).kind)) != ZIR_STMT_DECL;
+    if (value_1 || (fn->stmts[binding]).expr_root < 0 || ((ZirExprKind)((fn->exprs[(fn->stmts[binding]).expr_root]).kind)) == ZIR_EXPR_CONDITIONAL) {
         return false;
     }
     int32_t value = (fn->stmts[binding]).expr_root;
@@ -611,7 +611,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
         return false;
     }
     ZirExprKind kind = (ZirExprKind)(expr->kind);
-    if (kind == ((ZirExprKind)(2))) {
+    if (kind == ZIR_EXPR_INT) {
         int64_t value = 0;
         bool value_2 = compiler_c_range_facts_LiteralValue((uint8_t*)expr->text, &(value));
         if (!value_2 || value < whole.low || value > whole.high) {
@@ -629,7 +629,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
             (*value_9) = 0;
         }
         return true;
-    } else if (kind == ((ZirExprKind)(11))) {
+    } else if (kind == ZIR_EXPR_CAST) {
         bool value_10 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->right]).type);
         bool value_11 = value_10;
         if (value_11) {
@@ -646,7 +646,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
         if (value_11) {
             return compiler_c_range_poly_ToPoly(f, expr->right, at, (int32_t)((uint32_t)depth + 1u), out);
         }
-    } else if (kind == ((ZirExprKind)(1))) {
+    } else if (kind == ZIR_EXPR_IDENT) {
         int32_t binding = f->binding_of[index];
         Range own = {0};
         bool value_17 = binding >= 0 && f->binding_type[binding] != ((void *)0);
@@ -681,7 +681,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
             }
             return true;
         }
-    } else if (kind == ((ZirExprKind)(8)) || kind == ((ZirExprKind)(9))) {
+    } else if (kind == ZIR_EXPR_MEMBER || kind == ZIR_EXPR_POINTER_MEMBER) {
         int32_t capacity = 0;
         int32_t field = compiler_c_range_values_FieldAtom(f, index);
         uint8_t* base = (uint8_t*)(fn->exprs[expr->left]).type;
@@ -711,7 +711,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
             }
             return true;
         }
-        bool value_48 = kind == ((ZirExprKind)(8));
+        bool value_48 = kind == ZIR_EXPR_MEMBER;
         bool value_49 = value_48 && compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
         if (value_49 && base != ((void *)0)) {
             bool value_50 = compiler_c_range_facts_ArrayCapacity(base, &(capacity));
@@ -732,7 +732,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
                 return true;
             }
             int32_t value_60 = 0;
-            if (((ZirExprKind)((fn->exprs[expr->left]).kind)) == ((ZirExprKind)(1))) {
+            if (((ZirExprKind)((fn->exprs[expr->left]).kind)) == ZIR_EXPR_IDENT) {
                 value_60 = f->binding_of[expr->left];
             } else {
                 value_60 = -1;
@@ -769,7 +769,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(7))) {
+    } else if (kind == ZIR_EXPR_UNARY) {
         bool value_79 = compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
         bool value_80 = value_79 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(a));
         bool value_81 = value_80 && a.low > (-INT64_C(9223372036854775807)-1) && ((int64_t)(UINT64_C(0) - (uint64_t)(a.high))) >= whole.low;
@@ -792,7 +792,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(6))) {
+    } else if (kind == ZIR_EXPR_BINARY) {
         bool value_91 = compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
         bool value_92 = value_91 && compiler_c_range_values_ExprRange(f, expr->left, 0, &(a));
         if (value_92 && compiler_c_range_values_ExprRange(f, expr->right, 0, &(b))) {
@@ -822,7 +822,7 @@ compiler_c_range_poly_ToPoly(RangeFacts* f, int32_t index, int32_t at, int32_t d
             }
         }
     }
-    bool value_102 = f->side != ((void *)0) && kind == ((ZirExprKind)(6));
+    bool value_102 = f->side != ((void *)0) && kind == ZIR_EXPR_BINARY;
     bool value_103 = value_102 && compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->left]).type);
     bool value_104 = value_103;
     bool value_105 = value_104;
@@ -882,10 +882,10 @@ compiler_c_range_poly_ShiftPoly(RangeFacts* f, ZirExpr* expr, Range a, Range who
     Poly scale = {0};
     Range result = {0};
     Poly left = {0};
-    if (((ZirExprKind)((fn->exprs[count]).kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)((fn->exprs[count]).kind)) == ZIR_EXPR_CAST) {
         count = (fn->exprs[count]).right;
     }
-    bool value_0 = ((ZirExprKind)((fn->exprs[count]).kind)) != ((ZirExprKind)(2));
+    bool value_0 = ((ZirExprKind)((fn->exprs[count]).kind)) != ZIR_EXPR_INT;
     bool value_1 = value_0;
     if (!value_1) {
         bool value_2 = compiler_c_range_facts_LiteralValue((uint8_t*)(fn->exprs[count]).text, &(shift));
@@ -1000,12 +1000,12 @@ compiler_c_range_poly_ConditionFacts(RangeFacts* f, int32_t condition, bool trut
         return;
     }
     ZirExpr* expr = &(f->fn->exprs[condition]);
-    bool value_0 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
+    bool value_0 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY;
     if (value_0 && compiler_c_range_facts_IsOp(expr, StringLiteral("!"))) {
         compiler_c_range_poly_ConditionFacts(f, expr->right, !truth, statement, (int32_t)((uint32_t)depth + 1u), facts);
         return;
     }
-    if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_BINARY) {
         return;
     }
     bool value_1 = compiler_c_range_facts_IsOp(expr, StringLiteral("&&"));
@@ -1211,7 +1211,7 @@ static void
 compiler_c_range_poly_AddValidFacts(RangeFacts* f, int32_t guard, bool truth, int32_t at, Gathered* into)
 {
     GuardFacts* facts = compiler_c_range_poly_GuardFactsOf(f, guard, truth);
-    bool loop = ((ZirStmtKind)((f->fn->stmts[guard]).kind)) == ((ZirStmtKind)(7));
+    bool loop = ((ZirStmtKind)((f->fn->stmts[guard]).kind)) == ZIR_STMT_WHILE;
     int32_t i = 0;
     while (facts != ((void *)0) && i < facts->count && into->count < into->max) {
         int32_t value_0 = 0;
@@ -1277,7 +1277,7 @@ compiler_c_range_poly_GatherFacts(RangeFacts* f, int32_t at, Poly* list, int32_t
         }
         ZirStmt* opener = &(f->fn->stmts[open]);
         int32_t value_3 = 0;
-        if (((ZirStmtKind)(opener->kind)) == ((ZirStmtKind)(6)) && opener->is_else != 0) {
+        if (((ZirStmtKind)(opener->kind)) == ZIR_STMT_IF && opener->is_else != 0) {
             value_3 = f->prev_branch[open];
         } else {
             value_3 = -1;
@@ -1295,7 +1295,7 @@ compiler_c_range_poly_GatherFacts(RangeFacts* f, int32_t at, Poly* list, int32_t
             }
             branch = value_4;
         }
-        if (opener->expr_root >= 0 && (((ZirStmtKind)(opener->kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(opener->kind)) == ((ZirStmtKind)(7)))) {
+        if (opener->expr_root >= 0 && (((ZirStmtKind)(opener->kind)) == ZIR_STMT_IF || ((ZirStmtKind)(opener->kind)) == ZIR_STMT_WHILE)) {
             compiler_c_range_poly_AddValidFacts(f, open, true, at, &(into));
         }
         x = open;
@@ -1627,7 +1627,7 @@ compiler_c_range_poly_ChoiceBranches(RangeFacts* f, int32_t atom, int32_t at, Po
         bool value_2 = compiler_c_range_values_Invariant(f, atom);
         value_1 = !value_2;
     }
-    bool value_3 = value_1 || ((ZirStmtKind)((fn->stmts[atom]).kind)) != ((ZirStmtKind)(3)) || (fn->stmts[atom]).expr_root < 0;
+    bool value_3 = value_1 || ((ZirStmtKind)((fn->stmts[atom]).kind)) != ZIR_STMT_DECL || (fn->stmts[atom]).expr_root < 0;
     bool value_4 = value_3 || f->binding_type[atom] == ((void *)0);
     bool value_5 = value_4;
     if (!value_5) {
@@ -1639,7 +1639,7 @@ compiler_c_range_poly_ChoiceBranches(RangeFacts* f, int32_t atom, int32_t at, Po
     }
     int32_t root = (fn->stmts[atom]).expr_root;
     ZirExpr* value = &(fn->exprs[root]);
-    bool value_7 = ((ZirExprKind)(value->kind)) == ((ZirExprKind)(14));
+    bool value_7 = ((ZirExprKind)(value->kind)) == ZIR_EXPR_CONDITIONAL;
     bool value_8 = value_7 && compiler_c_range_poly_ReadsUnchanged(f, root, atom, at);
     bool value_9 = value_8;
     bool value_10 = value_9 && compiler_c_range_values_ExprRange(f, value->right, 0, &(a));

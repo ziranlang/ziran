@@ -970,6 +970,20 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
         if capture.function == 0 { <<open_record = 0 }
         return
     }
+    if line.count >= 7 && line[0:7] == "#assert" &&
+        (line.count == 7 || AuthoredText.SpaceByte(line[7])) {
+        begin := AuthoredText.SkipSpace(line, 7, false)
+        body := AuthoredWithoutSemicolon(line[begin:])
+        part := AuthoredText.NextSourcePart(body, 0)
+        condition := AuthoredTrim(body[0:part.end])
+        message := ifx part.next < 0 then "" else AuthoredTrim(body[part.next:])
+        if message == "" { message = "\"Ziran #assert failed\"" }
+        index := AuthoredAddDeclaration(module, arm, 0, .ASSERT, "", span)
+        source.declarations[index].message = AuthoredServices.Keep(message)
+        source.declarations[index].value_root = AuthoredParse.ParseAuthoredExpression(
+            *source.declaration_expressions, module, condition, AuthoredOffsetSpan(line, begin, span))
+        return
+    }
     if AuthoredIsUsing(line) && AuthoredSourceSyntax.FindUnquoted(line, "#import", true) < 0 {
         activation: IR.ZirAuthoredUsing
         tail := AuthoredUsingClause(source, line, span, *activation)
@@ -1135,6 +1149,10 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
     for index: 0..source.declaration_count - 1 {
         declaration := *source.declarations[index]
         if declaration.kind == .UNKNOWN || declaration.closed != 1 ||
+            (declaration.kind == .ASSERT) != (IR.CText(declaration.message) != "") ||
+            declaration.kind == .ASSERT && (IR.CText(declaration.name) != "" || declaration.parent != 0 ||
+                declaration.type_root != -1 || declaration.parameters != -1 || declaration.attributes != -1 ||
+                declaration.is_using != 0 || IR.CText(declaration.foreign_library) != "" || IR.CText(declaration.foreign_symbol) != "") ||
             (declaration.kind == .USING) != (IR.CText(declaration.activation.path) != "") ||
             !AuthoredUsingComplete(source, declaration.activation) ||
             declaration.arm < 0 || declaration.arm > source.arm_count ||

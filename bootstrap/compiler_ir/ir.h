@@ -843,6 +843,7 @@ struct ZirAuthoredDeclaration {
     int32_t attributes;
     const char * foreign_library;
     const char * foreign_symbol;
+    const char * message;
     ZirSourceSpan span;
 };
 

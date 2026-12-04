@@ -236,6 +236,12 @@ Declarations :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
             node.kind == .GLOBAL && node.type_root < 0 && node.value_root < 0 {
             return Fail(report, .Declaration, index, 0, "source declaration operand is missing")
         }
+        if (node.kind == .ASSERT) != (IR.CText(node.message) != "") ||
+            node.kind == .ASSERT && (IR.CText(node.name) != "" || node.parent != 0 || node.type_root != -1 ||
+                node.parameters != -1 || node.attributes != -1 || node.is_using != 0 ||
+                IR.CText(node.foreign_library) != "" || IR.CText(node.foreign_symbol) != "") {
+            return Fail(report, .Declaration, index, 0, "source assertion diagnostic or declaration shape is invalid")
+        }
     }
     owners: Vec(s32)
     defer VecFree(owners)

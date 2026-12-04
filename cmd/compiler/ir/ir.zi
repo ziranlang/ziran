@@ -630,6 +630,7 @@ ZirAuthoredDeclaration :: struct {
     attributes: s32
     foreign_library: *u8 #c "const char *"
     foreign_symbol: *u8 #c "const char *"
+    message: *u8 #c "const char *"  // #assert diagnostic spelling, never an evaluated expression
     span: ZirSourceSpan
 }
 

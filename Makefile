@@ -64,6 +64,18 @@ endif
 
 BUILD_DIR ?= build
 BIN_DIR := $(BUILD_DIR)/bin
+
+# Publish executable files only after the linker or compiler has completed.
+# Existing readers keep the previous inode until a complete replacement is ready.
+define atomic-executable
+set -e; \
+linked_bin=$$(mktemp "$(dir $(1)).$(notdir $(1)).XXXXXX"); \
+trap 'rm -f "$$linked_bin"' EXIT; \
+trap 'exit 1' HUP INT TERM; \
+$(2); \
+chmod 755 "$$linked_bin"; \
+mv -f "$$linked_bin" "$(1)"
+endef
 # Generated seeds break the cycle between the compiler and its Ziran
 # modules. Normal tools always link freshly compiled .zi implementations.
 HOST_CC ?= cc
@@ -702,13 +714,7 @@ package-objects: $(PACKAGE_OBJECTS)
 # both compiles and links; linking in this recipe would miss the generated
 # objects on a clean build.
 package-link: $(PACKAGE_OBJECTS) | $(BIN_DIR)
-	@set -e; \
-	linked_bin=$$(mktemp "$(BIN_DIR)/.ziran.XXXXXX"); \
-	trap 'rm -f "$$linked_bin"' EXIT; \
-	trap 'exit 1' HUP INT TERM; \
-	$(CC) $(CFLAGS) -o "$$linked_bin" $(PACKAGE_OBJECTS) $(PACKAGE_LIBS); \
-	chmod 755 "$$linked_bin"; \
-	mv -f "$$linked_bin" "$(BIN_DIR)/ziran"
+	@$(call atomic-executable,$(BIN_DIR)/ziran,$(CC) $(CFLAGS) -o "$$linked_bin" $(PACKAGE_OBJECTS) $(PACKAGE_LIBS))
 
 $(BIN_DIR)/ziran: $(PACKAGE_C)/.generated $(HEADERS) | $(BIN_DIR)
 	+$(MAKE) --no-print-directory package-link
@@ -719,7 +725,7 @@ FORMAT_SOURCES := cmd/format.zi cmd/format_source.zi cmd/diagnostics.zi std/vec.
 $(BIN_DIR)/zi-fmt: $(FORMAT_SOURCES) $(BIN_DIR)/zi2c $(BUILD_DIR)/.compiler-flags | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry format:main $(ZIRAN_DEFINES) --root cmd --module-path std \
 	    -o $(FORMAT_C) cmd/format.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(FORMAT_C) -o $@ $(FORMAT_C)/*.c -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(FORMAT_C) -o "$$linked_bin" $(FORMAT_C)/*.c -lm)
 
 # ZX Runner, the `zx` command: hosts any .zx program in-process with the
 # runtime and answers its capabilities (cmd/zx_runner_capabilities.zi).
@@ -733,19 +739,18 @@ $(BIN_DIR)/zx: $(ZX_RUNNER_SOURCES) $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a $(BU
 	rm -rf $(ZX_RUNNER_C)
 	$(BIN_DIR)/zi2c --entry zx_runner:main $(ZIRAN_DEFINES) $(if $(ZX_WINDOW_LIBS),--define ZX_WINDOW) \
 	    --root cmd --module-path std -o $(ZX_RUNNER_C) cmd/zx_runner.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o $@ $(ZX_RUNNER_C)/*.c $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a \
-	    $(ZX_WINDOW_LIBS) $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZX_RUNNER_C) -o "$$linked_bin" $(ZX_RUNNER_C)/*.c $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(ZX_WINDOW_LIBS) $(RUNTIME_LIBS))
 
 EDIT_C := $(BUILD_DIR)/edit-c
 $(BIN_DIR)/zi-edit: cmd/edit.zi cmd/transport.zi cmd/format_source.zi cmd/diagnostics.zi std/json_document.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry edit:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(EDIT_C) cmd/edit.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(EDIT_C) -o $@ $(EDIT_C)/*.c $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(EDIT_C) -o "$$linked_bin" $(EDIT_C)/*.c $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm)
 
 ZI2ZIR_C := $(BUILD_DIR)/zi2zir-c
 ZI2ZIR_FILE_OBJECTS := $(addprefix $(BUILD_DIR)/obj/runtime-emit/,file_linux.o c_string.o)
 $(BIN_DIR)/zi2zir: cmd/zi2zir.zi cmd/compiler_cli.zi cmd/compiler_ir.zi std/file_linux.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2zir:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2ZIR_C) cmd/zi2zir.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZIR_C) -o $@ $(ZI2ZIR_C)/zi2zir.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZIR_C) -o "$$linked_bin" $(ZI2ZIR_C)/zi2zir.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) $(ZI2ZIR_FILE_OBJECTS) -lm)
 
 # ziran api's driver is Ziran too (cmd/zi_api.zi); its generated copy links the
 # frontend objects it reads through.
@@ -767,13 +772,12 @@ $(BIN_DIR)/zi-api: $(ZI_API_C)/.generated $(ZI_API_C)/zi_api.c $(FRONTEND_OBJECT
 	        *) set -- "$$@" "$$source" ;; \
 	    esac; \
 	done; \
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI_API_C) -o $@ "$$@" \
-	    $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI_API_C) -o "$$linked_bin" "$$@" $(FRONTEND_OBJECTS) $(BUNDLE_MODULE_OBJECT) -lm)
 
 INSPECT_C := $(BUILD_DIR)/inspect-c
 $(BIN_DIR)/zi-inspect: cmd/inspect.zi cmd/compiler_ir.zi $(BIN_DIR)/zi2c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry inspect:main $(ZIRAN_DEFINES) --root cmd -o $(INSPECT_C) cmd/inspect.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(INSPECT_C) -o $@ $(INSPECT_C)/inspect.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(INSPECT_C) -o "$$linked_bin" $(INSPECT_C)/inspect.c $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) -lm)
 
 RUNTIME_HEADERS := include/ziran_compiler.h include/zir_bounds.h include/zir_string_types.h include/zir_string.h include/zir_slice.h \
     include/zir_vec.h include/ziran_parallel.h include/ziran_simd.h \
@@ -860,15 +864,13 @@ $(ZI2C_C)/%.c: $(ZI2C_C)/.generated
 endif
 $(BIN_DIR)/zi2c: $(ZI2C_DRIVER) $(C_BACKEND_OBJECT) $(C_PRUNE_OBJECTS) \
     $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) $(RUNTIME_OBJECTS) | $(BIN_DIR)
-	$(NICE) $(CC) $(CFLAGS) $(ZI2C_INCLUDE) -o $@ $(ZI2C_DRIVER) $(C_BACKEND_OBJECT) $(C_PRUNE_OBJECTS) \
-	    $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) $(RUNTIME_OBJECTS) -lm
-	chmod 755 $@
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) $(ZI2C_INCLUDE) -o "$$linked_bin" $(ZI2C_DRIVER) $(C_BACKEND_OBJECT) $(C_PRUNE_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) $(RUNTIME_OBJECTS) -lm)
 
 ZI2GO_C := $(BUILD_DIR)/zi2go-c
 $(BIN_DIR)/zi2go: cmd/zi2go.zi cmd/compiler_cli.zi cmd/compiler_ir.zi $(BIN_DIR)/zi2c \
     $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zi2go:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2GO_C) cmd/zi2go.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2GO_C) -o $@ $(ZI2GO_C)/zi2go.c $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2GO_C) -o "$$linked_bin" $(ZI2GO_C)/zi2go.c $(GO_PORT_OBJECTS) $(BUNDLE_OBJECT) $(FRONTEND_OBJECTS) -lm)
 
 $(BIN_DIR)/ts2zi: $(wildcard cmd/ts2zi/*.go) cmd/ts2zi/go.mod cmd/ts2zi/go.sum | $(BIN_DIR)
 	@command -v $(GO) >/dev/null || { echo 'ts2zi requires a local Go toolchain' >&2; exit 1; }
@@ -911,7 +913,7 @@ $(C_SOURCE_CONVERTERS): %: $(BIN_DIR)/%
 
 $(C_SOURCE_CONVERTER_TARGETS): $(BIN_DIR)/%: $(wildcard cmd/c2zi/*.zi) $(wildcard std/*.zi) $(BIN_DIR)/zi2c | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --root cmd/c2zi --module-path std --entry $*:main --exe -o $(BUILD_DIR)/$*-c cmd/c2zi/$*.zi
-	install -D -m 755 $(BUILD_DIR)/$*-c/$* $@
+	$(call atomic-executable,$@,install -m 755 $(BUILD_DIR)/$*-c/$* "$$linked_bin")
 
 $(addprefix install-,$(C_SOURCE_CONVERTERS)): install-%: %
 	install -D -m 755 $(BIN_DIR)/$* $(USER_BIN)/$*
@@ -932,9 +934,7 @@ ZI2ZX_SUPPORT_MODULES := compiler_zx_native_artifacts package_artifact package_c
 ZI2ZX_SUPPORT_C := $(addprefix $(ZI2ZX_C)/,$(addsuffix .c,$(ZI2ZX_SUPPORT_MODULES)))
 $(BIN_DIR)/zi2zx: $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembly-core.o \
     $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZX_C) -I$(BUILD_DIR)/compiler-assembly -o $@ $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) \
-	    $(BUILD_DIR)/obj/assembly-core.o $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS) $(if $(DARWIN_TARGET)$(findstring android,$(TARGET_MACHINE)),,-lcrypto)
-	chmod 755 $@
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2ZX_C) -I$(BUILD_DIR)/compiler-assembly -o "$$linked_bin" $(ZI2ZX_C)/zi2zx.c $(ZI2ZX_SUPPORT_C) $(BUILD_DIR)/obj/assembly-core.o $(NATIVE_EXPORT_FLAGS) $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS) $(if $(DARWIN_TARGET)$(findstring android,$(TARGET_MACHINE)),,-lcrypto))
 
 # zx2wasm accepts only verified revision-30 ZX and uses the same lowerer object
 # as the embedding Wasm tier in libziran. The driver names the engine-prefixed
@@ -943,8 +943,7 @@ ZX2WASM_C := $(BUILD_DIR)/zx2wasm-c
 $(BIN_DIR)/zx2wasm: cmd/zx2wasm.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
     cmd/compiler_zx_wasm_types.zi $(BIN_DIR)/zi2c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry zx2wasm:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZX2WASM_C) cmd/zx2wasm.zi
-	$(NICE) $(CC) $(CFLAGS) -I$(ZX2WASM_C) -o $@ $(ZX2WASM_C)/zx2wasm.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
-	chmod 755 $@
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZX2WASM_C) -o "$$linked_bin" $(ZX2WASM_C)/zx2wasm.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 ifneq ($(BOOTSTRAP),1)
 ifeq ($(BOOTSTRAP_BIN),$(BUILD_DIR)/bootstrap/bin/zi2c)
@@ -1322,35 +1321,34 @@ update-bootstrap: $(BIN_DIR)/zi2c
 endif
 
 $(BIN_DIR)/bundle-link-test: $(call obj,tests/bundle_link_test.c) $(FRONTEND_OBJECTS) $(BUNDLE_OBJECT) | $(BIN_DIR)
-	$(CC) $(CFLAGS) -o $@ $^ $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(CFLAGS) -o "$$linked_bin" $^ $(RUNTIME_LIBS))
 
 $(BIN_DIR)/host-capability-test: tests/host_capability_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -o $@ tests/host_capability_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -o "$$linked_bin" tests/host_capability_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/record-host-test: tests/record_host_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/record_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/record-fields-by-name-test: tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/record_fields_by_name_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/array-host-test: tests/host_array_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_array_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/host_array_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/startup-graph-test: tests/startup_graph_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -I$(IR_C) -I$(NATIVE_NAMES_C) -o $@ \
-		tests/startup_graph_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -Ibootstrap/runtime -I$(IR_C) -I$(NATIVE_NAMES_C) -o "$$linked_bin" tests/startup_graph_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/process-host-test: tests/process_host_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/process_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/process_host_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/slice-host-test: tests/host_slice_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/host_slice_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/host_slice_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/native-wx-test: tests/native_wx_test.c bootstrap/runtime/zir_native_memory.h $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Ibootstrap/runtime -o $@ tests/native_wx_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Ibootstrap/runtime -o "$$linked_bin" tests/native_wx_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 $(BIN_DIR)/native-load-test: tests/native_load_test.c $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o $@ tests/native_load_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
+	$(call atomic-executable,$@,$(CC) $(SANITIZE_FLAGS) $(TEST_LINK_FLAGS) -D_GNU_SOURCE -std=c11 -Iinclude -o "$$linked_bin" tests/native_load_test.c $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))
 
 CHECK_RUNNER_SOURCES := tests/run_check.zi tests/check_support.zi tests/check_plan.zi \
     tests/check_go.zi tests/check_cache.zi tests/check_runner_test.zi
@@ -1360,7 +1358,7 @@ check_quote = '$(subst ','"'"',$(1))'
 $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)/zi2c | $(BIN_DIR)
 	$(BIN_DIR)/zi2c --entry run_check:main $(ZIRAN_DEFINES) --root tests --module-path std \
 	    -o $(CHECK_RUNNER_C) tests/run_check.zi
-	$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o $@ $(CHECK_RUNNER_C)/*.c -lm
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o "$$linked_bin" $(CHECK_RUNNER_C)/*.c -lm)
 
 check: all $(BIN_DIR)/tsgo $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test

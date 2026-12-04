@@ -3373,19 +3373,20 @@ ParseProofDeclaration(ZirModule* m, uint8_t* source, ZirSourceSpan span)
         return value_6;
     }
     Slice value_7 = {(clean).data, (clean).count};
-    CommentScan value_8 = source_StripComments(text, SliceRangeAt(value_7, 0LL, clean.count, sizeof(*(clean).data)), 0);
-    Slice value_9 = {(clean).data, (clean).count};
-    Slice value_10 = SliceRangeAt(value_9, 0LL, value_8.count, sizeof(*(clean).data));
-    String body = StringView((const char *)(value_10).data, (size_t)(value_10).length);
+    Slice value_8 = SliceRangeAt(value_7, 0LL, clean.count, sizeof(*(clean).data));
+    CommentScan value_9 = source_StripComments(text, value_8, 0, false);
+    Slice value_10 = {(clean).data, (clean).count};
+    Slice value_11 = SliceRangeAt(value_10, 0LL, value_9.count, sizeof(*(clean).data));
+    String body = StringView((const char *)(value_11).data, (size_t)(value_11).length);
     int64_t at = source_text_SkipSpace(body, 6LL, false);
     int64_t start = at;
     while (true) {
-        bool value_11 = at < (int64_t)(body).length;
-        if (value_11) {
-            bool value_12 = source_text_IdentifierByte((uint8_t)body.data[at]);
-            value_11 = (value_12 || (uint8_t)body.data[at] == 46);
+        bool value_12 = at < (int64_t)(body).length;
+        if (value_12) {
+            bool value_13 = source_text_IdentifierByte((uint8_t)body.data[at]);
+            value_12 = (value_13 || (uint8_t)body.data[at] == 46);
         }
-        if (!value_11) { break; }
+        if (!value_12) { break; }
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
     Spelled name = proof_C(StringRangeAt(body, (int64_t)start, (int64_t)at));
@@ -3394,31 +3395,31 @@ ParseProofDeclaration(ZirModule* m, uint8_t* source, ZirSourceSpan span)
     while (close > open && (uint8_t)body.data[close] != 125) {
         close = (int64_t)((uint64_t)close - UINT64_C(1));
     }
-    String value_13 = StringRangeAt(body, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)(int64_t)(body).length);
-    String value_14 = StringView(NULL, 0);
+    String value_14 = StringRangeAt(body, (int64_t)((int64_t)((uint64_t)close + UINT64_C(1))), (int64_t)(int64_t)(body).length);
+    String value_15 = StringView(NULL, 0);
     {
-        String value_16 = value_13;
-        SourceRange value_17 = source_text_TrimRange(value_16);
-        value_14 = StringRangeAt(value_16, (int64_t)value_17.begin, (int64_t)value_17.end);
+        String value_17 = value_14;
+        SourceRange value_18 = source_text_TrimRange(value_17);
+        value_15 = StringRangeAt(value_17, (int64_t)value_18.begin, (int64_t)value_18.end);
     }
-    String tail = value_14;
-    bool value_18 = at == start || (int64_t)((uint64_t)at - (uint64_t)start) >= 128LL || open == (int64_t)(body).length;
-    bool value_19 = value_18 || (uint8_t)body.data[open] != 123 || close == open || ((int64_t)(tail).length > 0LL && !StringEqual(tail, StringLiteral(";")));
-    if (value_19 || (int64_t)(((uint64_t)close - (uint64_t)open) - UINT64_C(1)) >= 4096LL) {
-        int32_t value_20 = 0;
+    String tail = value_15;
+    bool value_19 = at == start || (int64_t)((uint64_t)at - (uint64_t)start) >= 128LL || open == (int64_t)(body).length;
+    bool value_20 = value_19 || (uint8_t)body.data[open] != 123 || close == open || ((int64_t)(tail).length > 0LL && !StringEqual(tail, StringLiteral(";")));
+    if (value_20 || (int64_t)(((uint64_t)close - (uint64_t)open) - UINT64_C(1)) >= 4096LL) {
+        int32_t value_21 = 0;
         free((*value_0).data);
         (*value_0).data = NULL;
         (*value_0).capacity = 0;
         (*value_0).count = 0;
-        return value_20;
+        return value_21;
     }
     Long steps = proof_CLong(StringRangeAt(body, (int64_t)((int64_t)((uint64_t)open + UINT64_C(1))), (int64_t)close));
-    int32_t value_21 = zir_foreign_proof__ModuleAddProof(m, &(name.bytes[0]), &(steps.bytes[0]), span);
+    int32_t value_22 = zir_foreign_proof__ModuleAddProof(m, &(name.bytes[0]), &(steps.bytes[0]), span);
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_21;
+    return value_22;
 }
 
 int32_t

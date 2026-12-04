@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Source graph capture preserves all eight law kinds, waiver reasons,
+  quantified domains and proof steps across build branches. Copy and private
+  codec validation enforce their storage ownership and expression shapes.
 - ARMv7 and AArch64 ELF writers share static segment and startup-size
   planning, with their target headers, runtime code and relocation encodings.
 - Source graph capture preserves `#assert` conditions and diagnostic messages

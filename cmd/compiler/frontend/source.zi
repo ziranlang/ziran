@@ -346,20 +346,26 @@ RewriteRawStrings :: (source: string, output: []u8, marker_limit: s64) -> Source
 
 // The output may be the source's own storage: writes never pass unread bytes.
 // Comment depth survives physical lines; ordinary quotes end at a newline.
-StripComments :: (source: string, output: []u8, depth: s32) -> CommentScan {
+// Preserve columns when a syntax reader needs offsets into the original unit.
+StripComments :: (source: string, output: []u8, depth: s32, preserve_columns: bool = false) -> CommentScan {
     at: s64 = 0
     used: s64 = 0
     quote: u8 = 0
     while at < source.count {
         byte := source[at]
         if depth > 0 {
-            if Matches(source, at, "/*") { depth += 1; at += 2 }
+            if Matches(source, at, "/*") {
+                if preserve_columns { Put(output, *used, 32); Put(output, *used, 32) }
+                depth += 1; at += 2
+            }
             else if Matches(source, at, "*/") {
+                if preserve_columns { Put(output, *used, 32); Put(output, *used, 32) }
                 depth -= 1
                 at += 2
-                if depth == 0 { Put(output, *used, #char " ") }
+                if depth == 0 && !preserve_columns { Put(output, *used, #char " ") }
             } else {
                 if byte == #char "\n" { Put(output, *used, byte) }
+                else if preserve_columns { Put(output, *used, 32) }
                 at += 1
             }
         } else if quote != 0 {
@@ -373,8 +379,14 @@ StripComments :: (source: string, output: []u8, depth: s32) -> CommentScan {
             Put(output, *used, byte)
             at += 1
         } else if Matches(source, at, "//") {
-            while at < source.count && source[at] != #char "\n" { at += 1 }
-        } else if Matches(source, at, "/*") { depth = 1; at += 2 }
+            while at < source.count && source[at] != #char "\n" {
+                if preserve_columns { Put(output, *used, 32) }
+                at += 1
+            }
+        } else if Matches(source, at, "/*") {
+            if preserve_columns { Put(output, *used, 32); Put(output, *used, 32) }
+            depth = 1; at += 2
+        }
         else { Put(output, *used, byte); at += 1 }
     }
     return .{used, depth}

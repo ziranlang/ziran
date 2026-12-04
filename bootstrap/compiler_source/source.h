@@ -155,7 +155,7 @@ StatementKind source_ClassifyStatement(String source);
 void source_NormalizeRecordSeparators(Slice body, bool split_commas);
 bool source_ContainsDirective(String source, String directive);
 SourceRewrite source_RewriteRawStrings(String source, Slice output, int64_t marker_limit);
-CommentScan source_StripComments(String source, Slice output, int32_t depth);
+CommentScan source_StripComments(String source, Slice output, int32_t depth, bool preserve_columns);
 int32_t source_NetBlockBraces(String source);
 int64_t source_StatementSeparator(String source);
 ControlBlock source_SplitControlBlock(String source);

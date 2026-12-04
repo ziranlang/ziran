@@ -7,6 +7,7 @@ AuthoredScan :: #import, file "scan.zi";
 AuthoredText :: #import, file "../support/source_text.zi";
 AuthoredDeclarationSyntax :: #import, file "declaration.zi";
 AuthoredStatementSyntax :: #import, file "statement.zi";
+#load "parse_authored_law_shape.zi";
 
 #scope_export
 #program_export "AuthoredSourceEnsure"
@@ -228,6 +229,9 @@ Free :: (source: *IR.ZirAuthoredSource) {
     AuthoredFree(cast(*void)source.types)
     AuthoredFree(cast(*void)source.parameters)
     AuthoredFree(cast(*void)source.declarations)
+    AuthoredFree(cast(*void)source.laws)
+    AuthoredFree(cast(*void)source.law_domains)
+    AuthoredFree(cast(*void)source.law_steps)
     AuthoredFree(cast(*void)source.using_entries)
     AuthoredFree(cast(*void)source.problems)
     AuthoredFree(cast(*void)source.attributes)
@@ -262,6 +266,9 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     copy.types = cast(*IR.ZirAuthoredType)CopyRecords(cast(*void)source.types, source.type_count, size_of(IR.ZirAuthoredType))
     copy.parameters = cast(*IR.ZirAuthoredParameter)CopyRecords(cast(*void)source.parameters, source.parameter_count, size_of(IR.ZirAuthoredParameter))
     copy.declarations = cast(*IR.ZirAuthoredDeclaration)CopyRecords(cast(*void)source.declarations, source.declaration_count, size_of(IR.ZirAuthoredDeclaration))
+    copy.laws = cast(*IR.ZirAuthoredLaw)CopyRecords(cast(*void)source.laws, source.law_count, size_of(IR.ZirAuthoredLaw))
+    copy.law_domains = cast(*IR.ZirAuthoredLawDomain)CopyRecords(cast(*void)source.law_domains, source.law_domain_count, size_of(IR.ZirAuthoredLawDomain))
+    copy.law_steps = cast(*IR.ZirAuthoredLawStep)CopyRecords(cast(*void)source.law_steps, source.law_step_count, size_of(IR.ZirAuthoredLawStep))
     copy.using_entries = cast(*IR.ZirAuthoredUsingEntry)CopyRecords(cast(*void)source.using_entries,
         source.using_entry_count, size_of(IR.ZirAuthoredUsingEntry))
     copy.problems = cast(*IR.ZirAuthoredProblem)CopyRecords(cast(*void)source.problems, source.problem_count, size_of(IR.ZirAuthoredProblem))
@@ -277,6 +284,9 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
         source.type_count > 0 && copy.types == null ||
         source.parameter_count > 0 && copy.parameters == null ||
         source.declaration_count > 0 && copy.declarations == null ||
+        source.law_count > 0 && copy.laws == null ||
+        source.law_domain_count > 0 && copy.law_domains == null ||
+        source.law_step_count > 0 && copy.law_steps == null ||
         source.using_entry_count > 0 && copy.using_entries == null ||
         source.problem_count > 0 && copy.problems == null ||
         source.attribute_count > 0 && copy.attributes == null ||
@@ -296,6 +306,9 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     copy.type_count = source.type_count; copy.type_cap = source.type_count
     copy.parameter_count = source.parameter_count; copy.parameter_cap = source.parameter_count
     copy.declaration_count = source.declaration_count; copy.declaration_cap = source.declaration_count
+    copy.law_count = source.law_count; copy.law_cap = source.law_count
+    copy.law_domain_count = source.law_domain_count; copy.law_domain_cap = source.law_domain_count
+    copy.law_step_count = source.law_step_count; copy.law_step_cap = source.law_step_count
     copy.using_entry_count = source.using_entry_count; copy.using_entry_cap = source.using_entry_count
     copy.problem_count = source.problem_count; copy.problem_cap = source.problem_count
     copy.attribute_count = source.attribute_count; copy.attribute_cap = source.attribute_count
@@ -984,6 +997,7 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
             *source.declaration_expressions, module, condition, AuthoredOffsetSpan(line, begin, span))
         return
     }
+    if AuthoredCaptureLaw(module, arm, line, span) { return }
     if AuthoredIsUsing(line) && AuthoredSourceSyntax.FindUnquoted(line, "#import", true) < 0 {
         activation: IR.ZirAuthoredUsing
         tail := AuthoredUsingClause(source, line, span, *activation)
@@ -1106,6 +1120,10 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
     valid := true
     for index: 0..source.problem_count - 1 {
         AuthoredServices.Diagnose(source.problems[index].span, "authored.syntax", IR.CText(source.problems[index].detail))
+        valid = false
+    }
+    if !AuthoredLawShapeValidate(source) {
+        AuthoredServices.Diagnose(module.span, "authored.syntax", "source law or proof syntax is incomplete")
         valid = false
     }
     if !AuthoredExpressionsComplete(source, *source.conditions) { valid = false }
@@ -1823,4 +1841,200 @@ AddArm :: (source: *IR.ZirAuthoredSource, arm: IR.ZirAuthoredArm) -> s32 {
     source.arms[source.arm_count] = arm
     source.arm_count += 1
     return source.arm_count
+}
+
+// Initial-reader law capture.
+// Only structured roots survive this reader; native law payloads stay separate.
+#scope_file
+AuthoredLawWord :: (text: string, word: string) -> bool {
+    return text.count >= word.count && text[0:word.count] == word &&
+        (text.count == word.count || AuthoredText.SpaceByte(text[word.count]))
+}
+AuthoredLawExpression :: (module: *IR.ZirModule, text: string, span: IR.ZirSourceSpan) -> s32 {
+    return AuthoredParse.ParseAuthoredExpression(*module.authored_source.declaration_expressions,
+        module, AuthoredTrim(text), span)
+}
+AuthoredLawNameEnd :: (text: string) -> s64 {
+    at: s64 = 0
+    while at < text.count && (AuthoredText.IdentifierByte(text[at]) || text[at] == #char ".") { at += 1 }
+    return at
+}
+// Numeric tokens include decimal dots; scan the domain separator separately
+// while respecting quotes and nested calls, arrays and record expressions.
+AuthoredLawRange :: (text: string) -> s64 {
+    at: s64 = 0
+    depth: s32 = 0
+    while at < text.count {
+        if text[at] == #char "\"" || text[at] == #char "'" {
+            token := AuthoredScan.NextToken(text, at, 1, 1)
+            at = token.end
+            continue
+        }
+        byte := text[at]
+        if depth == 0 && byte == #char "." && at + 1 < text.count && text[at + 1] == #char "." { return at }
+        if byte == #char "(" || byte == #char "[" || byte == #char "{" { depth += 1 }
+        else if byte == #char ")" || byte == #char "]" || byte == #char "}" { depth -= 1 }
+        at += 1
+    }
+    return -1
+}
+AuthoredLawDomains :: (module: *IR.ZirModule, law_index: s32, text: string, span: IR.ZirSourceSpan) {
+    source := module.authored_source
+    text = AuthoredTrim(text)
+    if text == "" { return }
+    at: s64 = 0
+    while at < text.count {
+        part := AuthoredText.NextSourcePart(text, at)
+        item := AuthoredTrim(text[part.begin:part.end])
+        colon := AuthoredTop(item, ":")
+        if colon < 0 { AuthoredProblem(source, span, "law binding needs a name and domain"); return }
+        name := AuthoredTrim(item[0:colon])
+        domain := AuthoredTrim(item[colon + 1:])
+        node: IR.ZirAuthoredLawDomain = .{kind = .TYPED, name = AuthoredServices.KeepName(name),
+            type_root = -1, lower_root = -1, upper_root = -1, length_root = -1, span = span}
+        if source.laws[law_index].kind == .FORALL {
+            range := AuthoredLawRange(domain)
+            if range >= 0 {
+                node.kind = .RANGE
+                lower := AuthoredTrim(domain[0:range])
+                if lower.count > 0 && lower[0] == #char "[" {
+                    close := AuthoredClose(lower, "[", "]")
+                    if close < 0 { AuthoredProblem(source, span, "sequence law domain is unclosed"); return }
+                    node.kind = .SEQUENCE
+                    node.length_root = AuthoredLawExpression(module, lower[1:close], span)
+                    lower = AuthoredTrim(lower[close + 1:])
+                }
+                node.lower_root = AuthoredLawExpression(module, lower, span)
+                node.upper_root = AuthoredLawExpression(module, domain[range + 2:], span)
+            }
+        }
+        if node.kind == .TYPED { node.type_root = ParseSourceType(module, 0, *source.declaration_expressions, domain, span, 0) }
+        source.law_domains = cast(*IR.ZirAuthoredLawDomain)Grow(cast(*void)source.law_domains,
+            source.law_domain_count, *source.law_domain_cap, size_of(IR.ZirAuthoredLawDomain))
+        source.law_domains[source.law_domain_count] = node
+        source.law_domain_count += 1
+        source.laws[law_index].domain_count += 1
+        if part.next < 0 { break }
+        at = part.next
+        if AuthoredTrim(text[at:]) == "" { AuthoredProblem(source, span, "law binding list has a trailing comma") }
+    }
+}
+AuthoredLawSteps :: (module: *IR.ZirModule, law_index: s32, text: string, span: IR.ZirSourceSpan) {
+    source := module.authored_source
+    at: s64 = 0
+    while at < text.count {
+        begin := AuthoredText.SkipSpace(text, at, false)
+        if begin == text.count { break }
+        end := AuthoredTop(text[begin:], ";")
+        if end < 0 { AuthoredProblem(source, span, "proof step needs a terminating semicolon"); return }
+        end += begin
+        item := AuthoredTrim(text[begin:end])
+        token := AuthoredScan.NextToken(item, 0, 1, 1)
+        word := item[token.begin:token.end]
+        operand := AuthoredTrim(item[token.end:])
+        step: IR.ZirAuthoredLawStep = .{value_root = -1, span = AuthoredOffsetSpan(text, begin, span)}
+        words: [7]string = .{"unfold", "cases", "rewrite", "use", "refl", "ring", "order"}
+        for index: 0..6 { if words[index] == word { step.kind = cast(IR.ZirProofStepKind)(index + 1) } }
+        if step.kind == .UNFOLD { step.target = AuthoredServices.KeepName(operand) }
+        else if step.kind == .REWRITE || step.kind == .USE { step.value_root = AuthoredLawExpression(module, operand, step.span) }
+        else if operand != "" { AuthoredProblem(source, step.span, "proof step has an unexpected operand") }
+        source.law_steps = cast(*IR.ZirAuthoredLawStep)Grow(cast(*void)source.law_steps,
+            source.law_step_count, *source.law_step_cap, size_of(IR.ZirAuthoredLawStep))
+        source.law_steps[source.law_step_count] = step
+        source.law_step_count += 1
+        source.laws[law_index].step_count += 1
+        at = end + 1
+    }
+}
+AuthoredCaptureLaw :: (module: *IR.ZirModule, arm: s32, line: string, span: IR.ZirSourceSpan) -> bool {
+    waiver := AuthoredLawWord(line, "#law_waive")
+    proof := AuthoredLawWord(line, "#proof")
+    if !waiver && !proof && !AuthoredLawWord(line, "#law") { return false }
+    source := module.authored_source
+    prefix: s64 = ifx waiver then 10 else ifx proof then 6 else 4
+    body := AuthoredTrim(line[prefix:])
+    end := AuthoredLawNameEnd(body)
+    name := body[0:end]
+    body = AuthoredTrim(body[end:])
+    source.laws = cast(*IR.ZirAuthoredLaw)Grow(cast(*void)source.laws,
+        source.law_count, *source.law_cap, size_of(IR.ZirAuthoredLaw))
+    index := source.law_count
+    source.law_count += 1
+    source.laws[index] = .{name = AuthoredServices.KeepName(name), arm = arm,
+        guard = ifx arm > 0 then source.arms[arm - 1].guard else 0,
+        visibility = source.visibility_head, type_root = -1, value_root = -1,
+        first_domain = source.law_domain_count, first_step = source.law_step_count, span = span}
+    if proof {
+        source.laws[index].kind = .PROOF
+        // Logical proof units keep line comments until this reader, just as
+        // the selected proof parser does. Comment punctuation is not syntax.
+        clean := cast(*u8)AuthoredCalloc(cast(usize)body.count + 1, 1)
+        if clean == null { OutOfMemory() }
+        defer AuthoredFree(cast(*void)clean)
+        comment := AuthoredSourceSyntax.StripComments(body, clean[0:body.count], 0, true)
+        if comment.depth != 0 { AuthoredProblem(source, span, "proof comment is unclosed"); return true }
+        body = IR.CText(clean)
+        close := AuthoredClose(body, "{", "}")
+        if body.count == 0 || body[0] != #char "{" || close < 0 ||
+            (AuthoredTrim(body[close + 1:]) != "" && AuthoredTrim(body[close + 1:]) != ";") {
+            AuthoredProblem(source, span, "proof body is unclosed or has trailing syntax")
+            return true
+        }
+        AuthoredLawSteps(module, index, body[1:close], AuthoredOffsetSpan(line, line.count - body.count + 1, span))
+    } else {
+        if body.count == 0 || body[body.count - 1] != #char ";" {
+            AuthoredProblem(source, span, "law declaration needs a terminating semicolon")
+            return true
+        }
+        body = AuthoredTrim(body[0:body.count - 1])
+        if waiver {
+            source.laws[index].kind = .WAIVER
+            source.laws[index].value_root = AuthoredLawExpression(module, body, span)
+        } else {
+            token := AuthoredScan.NextToken(body, 0, 1, 1)
+            word := body[token.begin:token.end]
+            kinds: [8]IR.ZirAuthoredLawKind = .{.TYPE, .EFFECT, .BOUNDS, .ABI, .SIZE, .CUSTOM, .FORALL, .THEOREM}
+            words: [8]string = .{"type", "effect", "bounds", "abi", "size", "custom", "forall", "theorem"}
+            for position: 0..7 { if word == words[position] { source.laws[index].kind = kinds[position] } }
+            body = AuthoredTrim(body[token.end:])
+            kind := source.laws[index].kind
+            if kind == .TYPE || kind == .BOUNDS || kind == .SIZE || kind == .EFFECT {
+                comparison: s64 = -1
+                operators: [3]string = .{"==", ">=", "<="}
+                for position: 0..2 {
+                    found := AuthoredTop(body, operators[position])
+                    if found >= 0 && (comparison < 0 || found < comparison) {
+                        comparison = found
+                        source.laws[index].comparison = cast(IR.ZirAuthoredLawComparison)(position + 1)
+                    }
+                }
+                subject := ifx comparison < 0 then body else AuthoredTrim(body[0:comparison])
+                if kind == .EFFECT {
+                    source.laws[index].value_root = AuthoredLawExpression(module, subject, span)
+                    if comparison >= 0 {
+                        effect := AuthoredTrim(body[comparison + 2:])
+                        effects: [4]string = .{"pure", "observing", "mutating", "external"}
+                        matched := false
+                        for position: 0..3 {
+                            if effect == effects[position] { source.laws[index].effect = cast(IR.ZirAuthoredLawEffect)(position + 1); matched = true }
+                        }
+                        if !matched || source.laws[index].comparison != .EQUAL {
+                            AuthoredProblem(source, span, "effect law needs == and a known effect class")
+                        }
+                        source.laws[index].comparison = .NONE
+                    }
+                } else {
+                    source.laws[index].type_root = ParseSourceType(module, 0, *source.declaration_expressions, subject, span, 0)
+                    if comparison >= 0 { source.laws[index].value_root = AuthoredLawExpression(module, body[comparison + 2:], span) }
+                }
+            } else if kind == .FORALL || kind == .THEOREM {
+                arrow := AuthoredTop(body, "=>")
+                if arrow < 0 { AuthoredProblem(source, span, "quantified law needs => and a predicate"); return true }
+                AuthoredLawDomains(module, index, body[0:arrow], span)
+                source.laws[index].value_root = AuthoredLawExpression(module, body[arrow + 2:], span)
+            } else if kind == .ABI || kind == .CUSTOM { source.laws[index].value_root = AuthoredLawExpression(module, body, span) }
+        }
+    }
+    source.laws[index].closed = 1
+    return true
 }

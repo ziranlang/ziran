@@ -177,6 +177,34 @@ typedef int32_t ZirAuthoredDeclarationKind;
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredDeclaration
 typedef struct ZirAuthoredDeclaration ZirAuthoredDeclaration;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLawKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLawKind
+typedef int32_t ZirAuthoredLawKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLawComparison
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLawComparison
+typedef int32_t ZirAuthoredLawComparison;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLawEffect
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLawEffect
+typedef int32_t ZirAuthoredLawEffect;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredDomainKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredDomainKind
+typedef int32_t ZirAuthoredDomainKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLaw
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLaw
+typedef struct ZirAuthoredLaw ZirAuthoredLaw;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLawDomain
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLawDomain
+typedef struct ZirAuthoredLawDomain ZirAuthoredLawDomain;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredLawStep
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredLawStep
+typedef struct ZirAuthoredLawStep ZirAuthoredLawStep;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredProblem
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredProblem
 typedef struct ZirAuthoredProblem ZirAuthoredProblem;
@@ -847,6 +875,77 @@ struct ZirAuthoredDeclaration {
     ZirSourceSpan span;
 };
 
+enum {
+    ZirAuthoredLawKind_UNKNOWN = 0,
+    ZirAuthoredLawKind_TYPE = 1,
+    ZirAuthoredLawKind_EFFECT = 2,
+    ZirAuthoredLawKind_BOUNDS = 3,
+    ZirAuthoredLawKind_ABI = 4,
+    ZirAuthoredLawKind_SIZE = 5,
+    ZirAuthoredLawKind_CUSTOM = 6,
+    ZirAuthoredLawKind_FORALL = 7,
+    ZirAuthoredLawKind_THEOREM = 8,
+    ZirAuthoredLawKind_WAIVER = 9,
+    ZirAuthoredLawKind_PROOF = 10,
+};
+
+enum {
+    ZirAuthoredLawComparison_NONE = 0,
+    ZirAuthoredLawComparison_EQUAL = 1,
+    ZirAuthoredLawComparison_AT_LEAST = 2,
+    ZirAuthoredLawComparison_AT_MOST = 3,
+};
+
+enum {
+    ZirAuthoredLawEffect_UNSPECIFIED = 0,
+    ZirAuthoredLawEffect_PURE = 1,
+    ZirAuthoredLawEffect_OBSERVING = 2,
+    ZirAuthoredLawEffect_MUTATING = 3,
+    ZirAuthoredLawEffect_EXTERNAL = 4,
+};
+
+enum {
+    ZirAuthoredDomainKind_UNKNOWN = 0,
+    ZirAuthoredDomainKind_TYPED = 1,
+    ZirAuthoredDomainKind_RANGE = 2,
+    ZirAuthoredDomainKind_SEQUENCE = 3,
+};
+
+struct ZirAuthoredLaw {
+    ZirAuthoredLawKind kind;
+    const char * name;
+    int32_t arm;
+    int32_t guard;
+    int32_t visibility;
+    int32_t type_root;
+    int32_t value_root;
+    ZirAuthoredLawComparison comparison;
+    ZirAuthoredLawEffect effect;
+    int32_t first_domain;
+    int32_t domain_count;
+    int32_t first_step;
+    int32_t step_count;
+    int32_t closed;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredLawDomain {
+    ZirAuthoredDomainKind kind;
+    const char * name;
+    int32_t type_root;
+    int32_t lower_root;
+    int32_t upper_root;
+    int32_t length_root;
+    ZirSourceSpan span;
+};
+
+struct ZirAuthoredLawStep {
+    ZirProofStepKind kind;
+    const char * target;
+    int32_t value_root;
+    ZirSourceSpan span;
+};
+
 struct ZirAuthoredProblem {
     ZirSourceSpan span;
     const char * detail;
@@ -920,6 +1019,15 @@ struct ZirAuthoredSource {
     int32_t declaration_count;
     int32_t declaration_cap;
     ZirFunction declaration_expressions;
+    ZirAuthoredLaw* laws;
+    int32_t law_count;
+    int32_t law_cap;
+    ZirAuthoredLawDomain* law_domains;
+    int32_t law_domain_count;
+    int32_t law_domain_cap;
+    ZirAuthoredLawStep* law_steps;
+    int32_t law_step_count;
+    int32_t law_step_cap;
     ZirAuthoredUsingEntry* using_entries;
     int32_t using_entry_count;
     int32_t using_entry_cap;

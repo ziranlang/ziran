@@ -1,0 +1,98 @@
+// Structural law ownership shared by initial capture and private graph readers.
+// Symbol resolution and proof/effect evaluation belong to the guarded checker.
+AuthoredLawIR :: #import, file "../ir/ir.zi";
+AuthoredLawNames :: #import, file "source.zi";
+
+#scope_file
+AuthoredLawStorage :: (data: *void, count: s32, capacity: s32) -> bool {
+    return count >= 0 && capacity >= count && (count == 0 || data != null)
+}
+AuthoredLawOptional :: (root: s32, count: s32) -> bool { return root >= -1 && root < count }
+AuthoredLawRequired :: (root: s32, count: s32) -> bool { return root >= 0 && root < count }
+
+AuthoredLawQualified :: (syntax: *AuthoredLawIR.ZirFunction, root: s32) -> bool {
+    for fuel: 0..syntax.expr_count - 1 {
+        if !AuthoredLawRequired(root, syntax.expr_count) { return false }
+        node := syntax.exprs[root]
+        if !AuthoredLawNames.IdentifierText(AuthoredLawIR.CText(node.name), false) { return false }
+        if node.kind == .IDENT { return true }
+        if node.kind != .MEMBER { return false }
+        root = node.left
+    }
+    return false
+}
+AuthoredLawApplication :: (syntax: *AuthoredLawIR.ZirFunction, root: s32) -> bool {
+    if !AuthoredLawRequired(root, syntax.expr_count) { return false }
+    node := syntax.exprs[root]
+    return node.kind == .CALL && (ifx node.left == -1 then
+        AuthoredLawNames.IdentifierText(AuthoredLawIR.CText(node.name), true) else AuthoredLawQualified(syntax, node.left))
+}
+
+#scope_module
+AuthoredLawShapeValidate :: (source: *AuthoredLawIR.ZirAuthoredSource) -> bool {
+    if source == null ||
+        !AuthoredLawStorage(cast(*void)source.laws, source.law_count, source.law_cap) ||
+        !AuthoredLawStorage(cast(*void)source.law_domains, source.law_domain_count, source.law_domain_cap) ||
+        !AuthoredLawStorage(cast(*void)source.law_steps, source.law_step_count, source.law_step_cap) ||
+        !AuthoredLawStorage(cast(*void)source.declaration_expressions.exprs,
+            source.declaration_expressions.expr_count, source.declaration_expressions.expr_cap) { return false }
+    syntax := *source.declaration_expressions
+    domain_cursor: s32 = 0
+    step_cursor: s32 = 0
+    for index: 0..source.law_count - 1 {
+        law := source.laws[index]
+        qualified := law.kind == .WAIVER || law.kind == .PROOF
+        if law.kind <= AuthoredLawIR.ZirAuthoredLawKind.UNKNOWN || law.kind > AuthoredLawIR.ZirAuthoredLawKind.PROOF ||
+            !AuthoredLawNames.IdentifierText(AuthoredLawIR.CText(law.name), qualified) || law.closed != 1 ||
+            law.arm < 0 || law.arm > source.arm_count || !AuthoredLawRequired(law.guard, source.guard_count) ||
+            !AuthoredLawRequired(law.visibility, source.visibility_count) ||
+            law.first_domain != domain_cursor || law.domain_count < 0 || law.domain_count > source.law_domain_count - domain_cursor ||
+            law.first_step != step_cursor || law.step_count < 0 || law.step_count > source.law_step_count - step_cursor ||
+            !AuthoredLawOptional(law.type_root, source.type_count) || !AuthoredLawOptional(law.value_root, syntax.expr_count) ||
+            law.comparison < AuthoredLawIR.ZirAuthoredLawComparison.NONE || law.comparison > AuthoredLawIR.ZirAuthoredLawComparison.AT_MOST ||
+            law.effect < AuthoredLawIR.ZirAuthoredLawEffect.UNSPECIFIED || law.effect > AuthoredLawIR.ZirAuthoredLawEffect.EXTERNAL { return false }
+        typed := law.kind == .TYPE || law.kind == .BOUNDS || law.kind == .SIZE
+        if typed != (law.type_root >= 0) ||
+            law.kind != .BOUNDS && law.kind != .SIZE && law.comparison != .NONE ||
+            law.kind == .SIZE && law.comparison == .NONE ||
+            law.kind != .EFFECT && law.effect != .UNSPECIFIED { return false }
+        value := law.kind == .EFFECT || law.kind == .ABI || law.kind == .CUSTOM ||
+            law.kind == .FORALL || law.kind == .THEOREM || law.kind == .WAIVER || law.comparison != .NONE
+        if value != (law.value_root >= 0) ||
+            (law.kind == .EFFECT || law.kind == .ABI) && !AuthoredLawQualified(syntax, law.value_root) ||
+            law.kind == .WAIVER && syntax.exprs[law.value_root].kind != .STRING ||
+            law.kind != .FORALL && law.kind != .THEOREM && law.domain_count != 0 ||
+            law.kind == .FORALL && law.domain_count == 0 || law.kind != .PROOF && law.step_count != 0 { return false }
+        for offset: 0..law.domain_count - 1 {
+            domain := source.law_domains[domain_cursor + offset]
+            if !AuthoredLawNames.IdentifierText(AuthoredLawIR.CText(domain.name), false) ||
+                domain.kind <= AuthoredLawIR.ZirAuthoredDomainKind.UNKNOWN || domain.kind > AuthoredLawIR.ZirAuthoredDomainKind.SEQUENCE ||
+                !AuthoredLawOptional(domain.type_root, source.type_count) || !AuthoredLawOptional(domain.lower_root, syntax.expr_count) ||
+                !AuthoredLawOptional(domain.upper_root, syntax.expr_count) || !AuthoredLawOptional(domain.length_root, syntax.expr_count) ||
+                (domain.kind == .TYPED) != (domain.type_root >= 0) ||
+                (domain.kind != .TYPED) != (domain.lower_root >= 0 && domain.upper_root >= 0) ||
+                domain.kind == .TYPED && (domain.lower_root != -1 || domain.upper_root != -1) ||
+                (domain.kind == .SEQUENCE) != (domain.length_root >= 0) ||
+                law.kind == .THEOREM && domain.kind != .TYPED { return false }
+            for prior: 0..offset - 1 {
+                if AuthoredLawIR.CText(source.law_domains[domain_cursor + prior].name) == AuthoredLawIR.CText(domain.name) { return false }
+            }
+        }
+        closed := false
+        for offset: 0..law.step_count - 1 {
+            step := source.law_steps[step_cursor + offset]
+            if closed || cast(s32)step.kind < cast(s32)AuthoredLawIR.ZirProofStepKind.UNFOLD || step.kind > AuthoredLawIR.ZirProofStepKind.ORDER ||
+                !AuthoredLawOptional(step.value_root, syntax.expr_count) { return false }
+            application := step.kind == .REWRITE || step.kind == .USE
+            if application != (step.value_root >= 0) || application && !AuthoredLawApplication(syntax, step.value_root) { return false }
+            target := AuthoredLawIR.CText(step.target)
+            if step.kind == .UNFOLD {
+                if target != "" && !AuthoredLawNames.IdentifierText(target, true) { return false }
+            } else if target != "" { return false }
+            closed = step.kind >= AuthoredLawIR.ZirProofStepKind.USE
+        }
+        domain_cursor += law.domain_count
+        step_cursor += law.step_count
+    }
+    return domain_cursor == source.law_domain_count && step_cursor == source.law_step_count
+}

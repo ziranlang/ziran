@@ -54,15 +54,15 @@ int main(void)
 
     char line[] = "a/* outer /* nested */ tail */b // line\n\"/* quoted */\"";
     CommentScan comments = source_StripComments(text(line),
-                                                         (Slice){line, (int64_t)strlen(line)}, 0);
+                                               (Slice){line, (int64_t)strlen(line)}, 0, false);
     line[comments.count] = 0;
     assert(comments.depth == 0 && !strcmp(line, "a b \n\"/* quoted */\""));
     char first[] = "a /* nested";
-    comments = source_StripComments(text(first), (Slice){first, sizeof(first) - 1}, 0);
+    comments = source_StripComments(text(first), (Slice){first, sizeof(first) - 1}, 0, false);
     first[comments.count] = 0;
     assert(comments.depth == 1 && !strcmp(first, "a "));
     char second[] = "more /* deeper */ */b";
-    comments = source_StripComments(text(second), (Slice){second, sizeof(second) - 1}, comments.depth);
+    comments = source_StripComments(text(second), (Slice){second, sizeof(second) - 1}, comments.depth, false);
     second[comments.count] = 0;
     assert(comments.depth == 0 && !strcmp(second, " b"));
     assert(source_ClosingParenthesis(text("(\"unfinished\\")) == -1);

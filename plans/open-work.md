@@ -218,7 +218,9 @@ runs natively.
   widths, and typed literal constants preserve casts and shared float tables.
   Small-integer compound promotions also pass source and both IR comparisons;
   value-changing narrowing casts remain present during recovery.
-  Handwritten enum values also pass all three comparisons. Inlined call
+  Handwritten enum values also pass all three comparisons. Local and staged
+  zero initialization share one spelling, including zero after integer casts;
+  floating zero comparisons use floating literals. Inlined call
   recovery still drifts on the second conversion;
   further pointer, record and library cases remain open. Enable `fixpoint = true`
   only after all three comparisons pass in `tests/c_roundtrip_cases.zi`; test with

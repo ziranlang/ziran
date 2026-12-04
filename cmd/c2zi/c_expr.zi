@@ -1737,6 +1737,7 @@ CZero :: (c: *CTranslation, type_name: string) {
     else if TextHasPrefix(type_name, "*") { CPut(c, "null") }
     else if TextHasPrefix(type_name, "[") { CPut(c, ".[]") }
     else if CRecordNode(c, type_name) >= 0 { CPut(c, ".{}") }
+    else if type_name == "float32" || type_name == "float64" { CCastOpen(c, type_name); CPut(c, "0.0)") }
     else { CCastOpen(c, type_name); CPut(c, "0)") }
 }
 

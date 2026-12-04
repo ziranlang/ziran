@@ -93,8 +93,7 @@ $(ZI2TS_C)/%.c: $(ZI2TS_C)/.generated
 
 $(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c compiler_ts_backend.c compiler_lir_regions.c compiler_ts_source.c compiler_ts_null.c compiler_ts_generic.c path.c) \
     $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(NICE) $(CC) $(CFLAGS) -I$(ZI2TS_C) -I$(ASSEMBLY_C) -o $@ $^ $(RUNTIME_LIBS)
-	chmod 755 $@
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2TS_C) -I$(ASSEMBLY_C) -o "$$linked_bin" $^ $(RUNTIME_LIBS))
 
 # zx2native's driver is Ziran (cmd/zx2native.zi); the generated copy uses the
 # assembly set's own headers and links its unprefixed entry points.
@@ -108,6 +107,5 @@ $(ZX2NATIVE_C)/%.c: $(ZX2NATIVE_C)/.generated
 
 $(BIN_DIR)/zx2native: $(ZX2NATIVE_C)/zx2native.c \
     $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(NICE) $(CC) $(CFLAGS) -I$(ZX2NATIVE_C) -I$(BUILD_DIR)/compiler-assembly -o $@ \
-	    $(ZX2NATIVE_C)/zx2native.c $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS)
-	chmod 755 $@
+	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZX2NATIVE_C) -I$(BUILD_DIR)/compiler-assembly -o "$$linked_bin" \
+	    $(ZX2NATIVE_C)/zx2native.c $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a $(RUNTIME_LIBS))

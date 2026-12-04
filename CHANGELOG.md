@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native compiler commands publish complete executable replacements atomically,
+  preserving running readers during rebuilds and the prior executable after a
+  failed link.
+
 - Local `NAME :: value` declarations retain their compile-time identity through
   parsing, guarded authored checking, saved IR, and native targets. Scalar and
   aggregate values respect lexical scope, reject mutation and runtime inputs,

@@ -627,10 +627,10 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             CFail(c, node, "c2zi.increment.type", CTypeName(c, target))
             return true
         }
-        // The native exporter expresses wrapping scalar arithmetic as an
-        // assignment. Use that same form for generated direct-variable steps
-        // so the next C conversion does not change the recovered statement.
-        if c.generated && (type_name == "s32" || type_name == "s64") &&
+        // Use the native exporter's assignment form for a direct scalar
+        // step. The target is evaluated once and the operand keeps its type.
+        if (type_name == "s32" || type_name == "s64" || type_name == "u32" || type_name == "u64" ||
+            type_name == "float32" || type_name == "float64") &&
             CNodeKind(c, CTransparent(c, target)) == "DeclRefExpr" {
             CIndent(c)
             CExpr(c, target)
@@ -638,7 +638,7 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             CExpr(c, target)
             CPut(c, ifx op == "++" then " + " else " - ")
             CCastOpen(c, type_name)
-            CPut(c, "1))\n")
+            CPut(c, ifx type_name == "float32" || type_name == "float64" then "1.0))\n" else "1))\n")
             return true
         }
         CIndent(c)
@@ -707,7 +707,8 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
         left_type := CNodeType(c, left)
         right_type := CNodeType(c, right)
         computed := CType(c, CField(c, CMember(c, node, "computeResultType"), "qualType"))
-        if (left_type == "s32" || left_type == "s64") && left_type == computed && right_type == computed &&
+        if (left_type == "s32" || left_type == "s64" || left_type == "u32" || left_type == "u64" ||
+            left_type == "float32" || left_type == "float64") && left_type == computed && right_type == computed &&
             (op == "+=" || op == "-=" || op == "*=") && CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr" && !CEffect(c, right) {
             CIndent(c)
             CExpr(c, left)
@@ -2337,11 +2338,11 @@ CStatement :: (c: *CTranslation, node: s32, loop_context: *CLoop = null) {
             child = CNext(c, child)
         }
     } else if kind == "ParenExpr" || (kind == "CStyleCastExpr" && CField(c, node, "castKind") == "ToVoid") {
-        // Native output silences an unused array with (void)array. Its decay
-        // only computes an address; recovering it as an unused pointer adds
-        // an operation that was absent from the source on every export.
+        // A discarded non-volatile local read has no observable effect.
+        // Retain effects and volatile access, but do not manufacture an
+        // unused operation that disappears on the next native export.
         discarded := CTransparent(c, first)
-        if c.generated && kind == "CStyleCastExpr" && CNodeKind(c, discarded) == "DeclRefExpr" &&
+        if kind == "CStyleCastExpr" && CNodeKind(c, discarded) == "DeclRefExpr" &&
             CLocalIndex(c, CField(c, CRef(c, discarded), "id")) >= 0 &&
             TextFind(CTypeName(c, CRef(c, discarded)), "volatile") < 0 { return }
         if c.generated && CField(c, discarded, "castKind") == "ArrayToPointerDecay" &&

@@ -210,26 +210,13 @@ runs natively.
   `work/c2zi/next-corpus/README.md`. Test: `make check CHECK_FILTER=c_roundtrip`.
 - C converter fixpoint: extend the second-conversion source, checked IR and
   optimized LIR gate in `tests/roundtrip_ir.zi` to the remaining supported
-  fixtures. Twelve more existing fixtures cover enum values, byte text views,
-  arrays, cross-unit data, float conversions, compact branches and constant
-  shifts. Exact literal cast chains preserve value-changing intermediate
-  conversions. Complete generated scalar conditional chains recover without
-  moving effects or short-circuited reads. Integer zero negations, float32
-  underflow with signed zero and generated unused-local discards recover
-  stably. Operand-order, inline-linkage and range-latch fixtures also reproduce
-  their source, checked IR and optimized LIR; short-circuited effects remain
-  after first-operand captures, and fresh array results absorb redundant zeros.
-  Float truncation also passes those comparisons. Double literals retain their
-  widths, and typed literal constants preserve casts and shared float tables.
-  Small-integer compound promotions also pass source and both IR comparisons;
-  value-changing narrowing casts remain present during recovery.
-  Handwritten enum values also pass all three comparisons. Local and staged
-  zero initialization share one spelling, including zero after integer casts;
-  floating zero comparisons use floating literals. Inlined call
-  recovery still drifts on the second conversion;
-  further pointer, record and library cases remain open. Enable `fixpoint = true`
-  only after all three comparisons pass in `tests/c_roundtrip_cases.zi`; test with
-  `make check CHECK_FILTER=c_roundtrip`.
+  fixtures. Inlined calls still change the recovered source on the second
+  conversion in `pointer_offsets`, `initialized_writes` and
+  `native_constant_division`, although their native behavior matches.
+  Recover call structure and staged stores without changing inlining limits.
+  Further pointer, record and library cases remain open. Enable
+  `fixpoint = true` only after all three comparisons pass in
+  `tests/c_roundtrip_cases.zi`; test with `make check CHECK_FILTER=c_roundtrip`.
 
 ## Rejected research (do not adopt)
 

@@ -717,81 +717,88 @@ CConvert :: (c: *CTranslation, single_unit: bool) {
     CReadGeneratedStartup(c)
     // In a generated standalone executable, unreferenced private definitions can be left over from inlining.
     closed := c.generated && single_unit && CGlobalName(c, "main") != ""
-    declaration = CChild(c, root)
+    // Native C places declarations before storage and procedures. Keep that
+    // order on import too, while retaining source order within each group.
     emitted := false
-    while declaration >= 0 && c.diagnostic.code == "" {
-        c.declaration = declaration
-        CDeclarationSource(c, declaration, source)
-        CMarkDeclaration(c, declaration)
-        if CStartupSkipped(c, CField(c, declaration, "id")) ||
-            (closed && CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 &&
-            CUnusedGeneratedFunction(c, declaration, CBody(c, declaration))) {
-            declaration = CNext(c, declaration)
-            continue
-        }
-        if COwnTypeDeclaration(c, declaration) {
+    for group: 0..2 {
+        declaration = CChild(c, root)
+        while declaration >= 0 && c.diagnostic.code == "" {
             kind := CNodeKind(c, declaration)
-            if kind == "FunctionDecl" {
-                body := CBody(c, declaration)
-                id := CField(c, declaration, "id")
-                if id == c.float_to_int_helper || id == c.signed_bits_helper { unused body }
-                else if body >= 0 {
-                    CEmitLocalRecords(c, declaration)
-                    CFunction(c, declaration, body)
-                    emitted = true
-                }
-                else if CGlobalName(c, CField(c, declaration, "name")) == "" {
-                    name := CField(c, declaration, "name")
-                    external := CExternalBindingIndex(c, name, "FunctionDecl")
-                    if external < 0 {
-                        if CForeignTarget(c, declaration, declaration) == "" { CFail(c, declaration, "c2zi.function.external", name) }
+            declaration_group := ifx kind == "VarDecl" then 1 else ifx kind == "FunctionDecl" then 2 else 0
+            if declaration_group != group { declaration = CNext(c, declaration); continue }
+            c.declaration = declaration
+            CDeclarationSource(c, declaration, source)
+            CMarkDeclaration(c, declaration)
+            if CStartupSkipped(c, CField(c, declaration, "id")) ||
+                (closed && CNodeKind(c, declaration) == "FunctionDecl" && CBody(c, declaration) >= 0 &&
+                CUnusedGeneratedFunction(c, declaration, CBody(c, declaration))) {
+                declaration = CNext(c, declaration)
+                continue
+            }
+            if COwnTypeDeclaration(c, declaration) {
+                kind := CNodeKind(c, declaration)
+                if kind == "FunctionDecl" {
+                    body := CBody(c, declaration)
+                    id := CField(c, declaration, "id")
+                    if id == c.float_to_int_helper || id == c.signed_bits_helper { unused body }
+                    else if body >= 0 {
+                        CEmitLocalRecords(c, declaration)
+                        CFunction(c, declaration, body)
+                        emitted = true
                     }
-                    else if !CSameSignature(c.external_bindings[external].signature, CTypeName(c, declaration)) {
-                        CFail(c, declaration, "c2zi.function.external-type", name)
-                    }
-                }
-            } else if kind == "VarDecl" {
-                storage := CField(c, declaration, "storageClass")
-                if storage == "extern" && CChild(c, declaration) >= 0 && CForeignData(c, declaration) != "" { unused storage }
-                else if storage == "extern" && CChild(c, declaration) < 0 {
-                    name := CField(c, declaration, "name")
-                    if CGlobalVariable(c, name) < 0 {
-                        external := CExternalBindingIndex(c, name, "VarDecl")
-                        if external < 0 { CFail(c, declaration, "c2zi.variable.external", name) }
+                    else if CGlobalName(c, CField(c, declaration, "name")) == "" {
+                        name := CField(c, declaration, "name")
+                        external := CExternalBindingIndex(c, name, "FunctionDecl")
+                        if external < 0 {
+                            if CForeignTarget(c, declaration, declaration) == "" { CFail(c, declaration, "c2zi.function.external", name) }
+                        }
                         else if !CSameSignature(c.external_bindings[external].signature, CTypeName(c, declaration)) {
-                            CFail(c, declaration, "c2zi.variable.external-type", name)
+                            CFail(c, declaration, "c2zi.function.external-type", name)
                         }
                     }
-                } else {
-                    if storage == "static" { CLine(c, "#scope_file") }
-                    startup := CStartupIndex(c, CField(c, declaration, "id"))
-                    if startup >= 0 {
-                        type_name := CNodeType(c, declaration)
-                        CPut(c, CSourceName(c, CField(c, declaration, "name")))
-                        CPut(c, ": ")
-                        CPut(c, type_name)
-                        CPut(c, " = ")
-                        CStartupInitializer(c, startup, type_name)
-                        CPut(c, ";\n")
+                } else if kind == "VarDecl" {
+                    storage := CField(c, declaration, "storageClass")
+                    if storage == "extern" && CChild(c, declaration) >= 0 && CForeignData(c, declaration) != "" { unused storage }
+                    else if storage == "extern" && CChild(c, declaration) < 0 {
+                        name := CField(c, declaration, "name")
+                        if CGlobalVariable(c, name) < 0 {
+                            external := CExternalBindingIndex(c, name, "VarDecl")
+                            if external < 0 { CFail(c, declaration, "c2zi.variable.external", name) }
+                            else if !CSameSignature(c.external_bindings[external].signature, CTypeName(c, declaration)) {
+                                CFail(c, declaration, "c2zi.variable.external-type", name)
+                            }
+                        }
                     } else {
-                        CVariable(c, declaration, true)
+                        if storage == "static" { CLine(c, "#scope_file") }
+                        startup := CStartupIndex(c, CField(c, declaration, "id"))
+                        if startup >= 0 {
+                            type_name := CNodeType(c, declaration)
+                            CPut(c, CSourceName(c, CField(c, declaration, "name")))
+                            CPut(c, ": ")
+                            CPut(c, type_name)
+                            CPut(c, " = ")
+                            CStartupInitializer(c, startup, type_name)
+                            CPut(c, ";\n")
+                        } else {
+                            CVariable(c, declaration, true)
+                        }
+                        if storage == "static" { CLine(c, "#scope_export") }
+                        emitted = true
                     }
-                    if storage == "static" { CLine(c, "#scope_export") }
+                } else if kind == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
+                    CRecord(c, declaration)
                     emitted = true
-                }
-            } else if kind == "RecordDecl" && CFlag(c, declaration, "completeDefinition") {
+                } else if kind == "EnumDecl" && CChild(c, declaration) >= 0 {
+                    CValidateEnumConstants(c, declaration)
+                    emitted = true
+                } else if kind == "EmptyDecl" || kind == "TypedefDecl" || kind == "RecordDecl" { unused kind }
+                else { CUnsupported(c, declaration, "c2zi.declaration") }
+            } else if CNodeKind(c, declaration) == "RecordDecl" && CSystemRecord(c, declaration) {
                 CRecord(c, declaration)
                 emitted = true
-            } else if kind == "EnumDecl" && CChild(c, declaration) >= 0 {
-                CValidateEnumConstants(c, declaration)
-                emitted = true
-            } else if kind == "EmptyDecl" || kind == "TypedefDecl" || kind == "RecordDecl" { unused kind }
-            else { CUnsupported(c, declaration, "c2zi.declaration") }
-        } else if CNodeKind(c, declaration) == "RecordDecl" && CSystemRecord(c, declaration) {
-            CRecord(c, declaration)
-            emitted = true
+            }
+            declaration = CNext(c, declaration)
         }
-        declaration = CNext(c, declaration)
     }
     for index: 0..c.procedure_types.count - 1 {
         CLine(c, c.procedure_types[index].declaration)

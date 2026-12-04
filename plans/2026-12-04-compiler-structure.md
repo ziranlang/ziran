@@ -306,6 +306,25 @@ orders and full/entry-only fuel coverage. The earlier 36 allocation tables,
 initial threshold was 69,395. These are structural work and storage reductions,
 with no whole-compiler timing claim.
 
+## Indexed interval-use lookups
+
+Register allocation already writes each root's uses in nondecreasing position
+order. Block intervals and later splits retain contiguous slices of that
+order. A shared lower-bound search now skips earlier positions when finding
+the next required use, dividing an interval and reconciling a split boundary.
+Endpoint queries remain constant-time, and no index or cursor storage is
+added. Required-use selection and duplicate-position split boundaries retain
+their original order.
+
+The split-boundary lookup also stops at the current block's last position,
+instead of scanning every use of every coalesced member throughout the
+function. Its scan covers the queried position window after a logarithmic
+prefix lookup. Temporary checks against the original scans cover more than
+5.30 million required-use queries, 4.34 million interval splits and 280,000
+coalesced boundary queries, including empty slices, duplicate positions, lists
+with thousands of uses and extreme position values.
+These are algorithm and behavior checks, with no whole-compiler timing claim.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |

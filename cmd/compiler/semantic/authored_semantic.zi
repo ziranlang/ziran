@@ -57,6 +57,16 @@ WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 CallTarget :: struct { site: Site; expression: s32; binding: Bound }
+// Arguments stay in evaluation order; guarded alternatives share an ordinal.
+// Parameter and type name the required signature slot and type, or -1 while
+// an abstract invocation constraint still owns that mapping.
+InvocationArgument :: struct { site: Site; expression: s32; ordinal: s32; parameter: s32; type: s32; binding: Bound; span: IR.ZirSourceSpan }
+Invocation :: struct {
+    // Signature is instantiated for this call; declared_signature and callee
+    // preserve the original quantified declaration and its identity.
+    site: Site; expression: s32; callee: Bound; signature: s32; declared_signature: s32; type: s32; guard: s32
+    first_argument: s64; argument_count: s32
+}
 PrimitiveKind :: enum s32 { None; Sqrt; LeadingZeros; TrailingZeros; PopulationCount; ByteSwap }
 PrimitiveCall :: struct { site: Site; expression: s32; kind: PrimitiveKind; argument: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
@@ -87,6 +97,8 @@ Graph :: struct {
     active: Vec(Work)
     facts: Vec(Fact)
     calls: Vec(CallTarget)
+    invocations: Vec(Invocation)
+    invocation_arguments: Vec(InvocationArgument)
     primitives: Vec(PrimitiveCall)
     defaults: Vec(ParameterDefault)
     storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
@@ -272,6 +284,7 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.law_parameters); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
     VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
+    VecFree(graph.invocations); VecFree(graph.invocation_arguments)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 
@@ -367,3 +380,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "authored_procedure_value.zi";
 
 #load "authored_theorem_binding.zi";
+
+#load "authored_invocation.zi";

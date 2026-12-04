@@ -283,7 +283,9 @@ GenericCallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
         for binding: bindings {
             if binding < 0 { return Fail(graph, node.span, "cannot infer source generic call type without a concrete argument") }
         }
-        for argument: arguments {
+        checked_arguments: Vec(InvocationArgument)
+        defer VecFree(checked_arguments)
+        for argument, ordinal: arguments {
             wanted := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, Types.Child(*graph.types, signature_type, argument.parameter), node.span)
             if wanted < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
             use := argument.site; use.guard = state.guard
@@ -303,18 +305,25 @@ GenericCallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
                 value.guard = use.guard
                 if value.category == .Module || value.category == .Type { return Fail(graph, argument.span, "source call argument requires a value") }
                 none: []s32
-                if value.category == .Value && GenericCallMatch(graph, active, none, none, wanted, value.type) == .Exact { continue }
-                converted: Bound
-                if !Coerce(graph, *converted, use, value, wanted, argument.span, argument.expression) { return false }
+                converted := value
+                if value.category != .Value || GenericCallMatch(graph, active, none, none, wanted, value.type) != .Exact {
+                    if !Coerce(graph, *converted, use, value, wanted, argument.span, argument.expression) { return false }
+                }
+                if !VecPush(checked_arguments, InvocationArgument.{use, argument.expression, cast(s32)ordinal, argument.parameter, wanted, converted, argument.span}) {
+                    return Fail(graph, argument.span, "cannot retain typed source generic call argument")
+                }
             }
         }
         specialized := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, tuple, node.span)
         if specialized < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
         type := ifx result_count == 0 then Types.Scalar(*graph.types, .Void) else ifx result_count == 1 then Types.Child(*graph.types, specialized, 0) else specialized
-        if !Value(graph, result, state.guard, type, -1, node.span) { return false }
+        instantiated := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, signature_type, node.span)
+        if instantiated < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
+        if !RecordInvocation(graph, site, index, callee, signature_type, type, state.guard, checked_arguments[:], node.span, instantiated) ||
+            !Value(graph, result, state.guard, type, -1, node.span) { return false }
     }
     // Captures and discarded results use the declaration and its original
-    // quantified signature. Specialized value types are recorded by Visit.
+    // quantified signature. Invocation facts retain the specialized signature.
     return VecPush(graph.calls, CallTarget.{site, index, callee}) ||
         Fail(graph, node.span, "cannot record source call target")
 }

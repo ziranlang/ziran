@@ -28,6 +28,22 @@ MachineImageDataLayout :: struct {
     memory: s64
 }
 
+// Segment positions shared by the static ARM containers. Each target keeps
+// its runtime entry record beside this plan, outside the common calculation.
+MachineImageStaticLayout :: struct {
+    needs: MachineImageNeeds
+    headers: s64
+    text: s64
+    startup_size: s64
+    trap: s64
+    text_end: s64
+    constants: s64
+    constants_size: s64
+    data: s64
+    data_file: s64
+    data_layout: MachineImageDataLayout
+}
+
 #scope_file
 
 NoDiagnostic :: () -> MachineDiagnostic {
@@ -145,6 +161,70 @@ MachineImageDataMeasure :: (program: MachineProgram, needs: MachineImageNeeds,
     layout.size = at
     layout.memory = ifx needs.pointer then layout.arena + MachinePointerArenaBytes else at
     return NoDiagnostic()
+}
+
+// The static ARM containers share segment planning. Their header sizes and
+// text alignment differ; startup instructions, runtime emission and relocation
+// fields stay in the target writers. TEXT_END first holds the runtime start.
+MachineImageStaticPrepare :: (program: MachineProgram, code: MachineImage, layout: *MachineImageStaticLayout,
+    header_size: s64, program_header_size: s64, alignment: s64, page: s64,
+    trap_size: s64) -> MachineDiagnostic {
+    layout.needs = MachineImageFindNeeds(program, code.relocations)
+    writable_size: s64
+    diagnostic := MachineImageGlobalsMeasure(program, code, *layout.constants_size, *writable_size)
+    if diagnostic.problem != .None { return diagnostic }
+    diagnostic = MachineImageDataMeasure(program, layout.needs, writable_size, *layout.data_layout)
+    if diagnostic.problem != .None { return diagnostic }
+    layout.headers = ifx layout.data_layout.size > 0 then 2 else 1
+    layout.text = Align(header_size + layout.headers * program_header_size, alignment)
+    if layout.text <= 0 || layout.text > 2147483647 - page { return Problem(.Limit) }
+    // Both ARM entry stubs use four-byte instructions and seven extra words
+    // when setting up the stack limit.
+    words := program.initializers.count + 2
+    if layout.needs.stack { words += 7 }
+    end := layout.text + words * 4
+    layout.startup_size = words * 4 + (alignment - end % alignment) % alignment
+    if layout.startup_size > 2147483647 - layout.text - code.code.bytes.count - trap_size {
+        return Problem(.Limit)
+    }
+    end = layout.text + layout.startup_size + code.code.bytes.count
+    layout.trap = 0
+    if layout.needs.trap { layout.trap = end; end += trap_size }
+    layout.text_end = Align(end, alignment)
+    return NoDiagnostic()
+}
+
+// Runtime emission has measured RUNTIME_END before constants and the
+// writable segment are placed. No page carries both RX and RW bytes.
+MachineImageStaticFinish :: (layout: *MachineImageStaticLayout, runtime_end: s64,
+    alignment: s64, page: s64) -> MachineDiagnostic {
+    layout.text_end = runtime_end
+    if layout.text_end > 2147483647 - page { return Problem(.Limit) }
+    layout.constants = Align(layout.text_end, alignment)
+    read_end := layout.constants + layout.constants_size
+    if read_end > 2147483647 - page { return Problem(.Limit) }
+    layout.data_file = read_end
+    layout.data = read_end
+    if layout.data_layout.size > 0 {
+        layout.data_file = Align(read_end, page)
+        layout.data = layout.data_file + page
+    }
+    return NoDiagnostic()
+}
+
+MachineImageStaticResult :: (layout: *MachineImageStaticLayout, result: *$R) {
+    data := layout.data_layout
+    has_data := data.size > 0
+    result.size = layout.data_file + data.size
+    result.text_offset = layout.text
+    result.text_size = layout.constants + layout.constants_size - layout.text
+    result.startup_size = layout.startup_size
+    result.data_offset = ifx has_data then layout.data_file else 0
+    result.data_address = ifx has_data then layout.data else 0
+    result.data_size = data.size
+    result.fuel_offset = ifx data.fuel >= 0 then layout.data_file + data.fuel else -1
+    result.trap_status_offset = ifx data.trap_status >= 0 then layout.data_file + data.trap_status else -1
+    result.pointer_offset = ifx data.pointer_header >= 0 then layout.data_file + data.pointer_header else -1
 }
 
 // Output is already zeroed by the container. Addresses use the data segment's

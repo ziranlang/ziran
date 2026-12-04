@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ARMv7 and AArch64 ELF writers share static segment and startup-size
+  planning, with their target headers, runtime code and relocation encodings.
 - Source graph capture preserves `#assert` conditions and diagnostic messages
   in every build branch. Syntax and codec validation reject incomplete
   assertions and diagnostic data attached to other declaration kinds.

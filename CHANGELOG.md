@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The guarded source checker binds theorem parameters in their own law
+  scope. Universal Boolean values stay in typed propositions and cannot
+  become assumed build conditions; proof obligations remain explicit.
 - Guarded source assertion checking retains passing and failing build
   conditions with their original diagnostics. Source capture keeps each
   `#run` operand; unchecked execution requests remain pending semantic work.

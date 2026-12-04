@@ -7,7 +7,7 @@ using Vectors :: #import "std/vec"
 // declaration/input identity and operand identities, never expression text.
 // Strings own decoded bytes. A literal decoder only reads a literal token;
 // expressions and types always arrive as the parser's structured nodes.
-Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location; Configuration; Field; Zero }
+Kind :: enum s32 { Integer; Real; String; Boolean; Input; Symbol; TypeValue; Procedure; Unary; Binary; Call; Member; Index; Compound; Choice; SizeOf; TypeInfo; Location; Configuration; Field; Zero; Quantified; Conditional }
 Operator :: enum s32 { None; Negate; Complement; Not; Add; Subtract; Multiply; Divide; Remainder; ShiftLeft; ShiftRight; BitAnd; BitOr; BitXor; Equal; NotEqual; Less; LessEqual; Greater; GreaterEqual; And; Or; Cast }
 Node :: struct {
     kind: Kind
@@ -20,6 +20,7 @@ Node :: struct {
     count: s32
     first_byte: s64
     byte_count: s64
+    quantified: bool  // derived from the node and its operands, never configuration availability
 }
 Graph :: struct {
     types: *Types.Graph
@@ -93,6 +94,8 @@ AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
     node := Node.{kind = kind, type = type, operation = operation, identity = identity,
         integer = integer, negative = negative, first = graph.edges.count,
         count = cast(s32)operands.count, first_byte = graph.bytes.count, byte_count = data.count}
+    node.quantified = kind == .Quantified
+    for child: operands[:] { node.quantified = node.quantified || graph.nodes[child].quantified }
     for child: operands[:] { if !VecPush(graph.edges, child) { return Fail(graph, "out of memory recording checked operands") } }
     for byte: data[:] { if !VecPush(graph.bytes, byte) { return Fail(graph, "out of memory recording checked bytes") } }
     result := cast(s32)graph.nodes.count
@@ -207,6 +210,7 @@ BooleanDecision :: (graph: *Graph, value: s32) -> s32 {
     if !Valid(graph, value) { return Fail(graph, "checked Boolean value is missing") }
     node := graph.nodes[value]
     if node.type != Types.Scalar(graph.types, .Bool) { return Fail(graph, "compile-time condition requires bool") }
+    if node.quantified { return Fail(graph, "quantified law values cannot select build conditions") }
     if node.kind == .Boolean { return node.identity }
     if node.kind != .Input && node.kind != .Configuration {
         found := false
@@ -220,6 +224,11 @@ BooleanDecision :: (graph: *Graph, value: s32) -> s32 {
 
 Unary :: (graph: *Graph, type: s32, operation: Operator, value: s32) -> s32 {
     if !Valid(graph, value) { return Fail(graph, "checked unary operand is missing") }
+    if graph.nodes[value].quantified {
+        if operation == .Cast && graph.nodes[value].type == type { return value }
+        operands: [1]s32 = .{value}
+        return Add(graph, .Unary, type, operands[:], operation)
+    }
     if operation == .Not {
         decision := BooleanDecision(graph, value)
         if decision < 0 { return -1 }
@@ -265,6 +274,10 @@ ClosedType :: (graph: *Graph, type: s32) -> bool {
 
 Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32) -> s32 {
     if !Valid(graph, left) || !Valid(graph, right) { return Fail(graph, "checked binary operand is missing") }
+    if graph.nodes[left].quantified || graph.nodes[right].quantified {
+        operands: [2]s32 = .{left, right}
+        return Add(graph, .Binary, type, operands[:], operation)
+    }
     if operation == .And || operation == .Or {
         a := BooleanDecision(graph, left)
         b := BooleanDecision(graph, right)
@@ -356,10 +369,13 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
 
 Choice :: (graph: *Graph, type: s32, decision: s32, yes: s32, no: s32) -> s32 {
     if !Valid(graph, yes) || !Valid(graph, no) { return Fail(graph, "checked conditional alternative is missing") }
+    if graph.boolean == null || decision < 0 || cast(s64)decision >= graph.boolean.decisions.count {
+        return Fail(graph, "checked conditional decision is missing")
+    }
     if decision == 1 { return yes }
     if decision == 0 { return no }
     if yes == no { return yes }
-    if type == Types.Scalar(graph.types, .Bool) {
+    if type == Types.Scalar(graph.types, .Bool) && !graph.nodes[yes].quantified && !graph.nodes[no].quantified {
         a := BooleanDecision(graph, yes)
         b := BooleanDecision(graph, no)
         if a < 0 || b < 0 { return -1 }
@@ -369,4 +385,17 @@ Choice :: (graph: *Graph, type: s32, decision: s32, yes: s32, no: s32) -> s32 {
     }
     operands: [2]s32 = .{yes, no}
     return Add(graph, .Choice, type, operands[:], identity = decision)
+}
+
+// Value selection keeps universal variables in the proposition graph. Only
+// configuration predicates can become guarded availability decisions.
+Conditional :: (graph: *Graph, type: s32, condition: s32, yes: s32, no: s32) -> s32 {
+    if !Valid(graph, condition) || !Valid(graph, yes) || !Valid(graph, no) ||
+        graph.nodes[condition].type != Types.Scalar(graph.types, .Bool) ||
+        graph.nodes[yes].type != type || graph.nodes[no].type != type {
+        return Fail(graph, "checked conditional operands have incompatible types")
+    }
+    if !graph.nodes[condition].quantified { return Choice(graph, type, BooleanDecision(graph, condition), yes, no) }
+    operands: [3]s32 = .{condition, yes, no}
+    return Add(graph, .Conditional, type, operands[:])
 }

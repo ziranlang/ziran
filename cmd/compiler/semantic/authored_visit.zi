@@ -657,6 +657,9 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
     if node.kind == .DEFINED { return Defined(graph, result, site, IR.CText(node.name), node.span) }
     if node.kind == .IDENT {
         name := IR.CText(node.name)
+        matched: bool
+        if !LawParameterValue(graph, result, site, name, *matched, node.span) { return false }
+        if matched { return true }
         if name == "true" || name == "false" {
             return Value(graph, result, site.guard, Types.Scalar(*graph.types, .Bool), Terms.Boolean(*graph.terms, cast(s32)(name == "true")), node.span)
         }

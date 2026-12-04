@@ -1634,6 +1634,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
     i := begin
     while i < end {
         st := *e.fn.stmts[i]
+        if st.is_constant != 0 { i += 1; continue }
         if st.kind == .ASSIGN && NativeStep(e, st) { i += 1; continue }
         if st.kind == .DECL {
             if e.target == .ZIR_C && UnusedRangeIndex(e.fn, i) {

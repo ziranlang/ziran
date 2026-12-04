@@ -1631,6 +1631,11 @@ assignable :: (c: *Checker, index: s32) -> s32 {
     }
     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     if e.kind == .IDENT && e.is_this == 0 && foreign_data(c, e.name) != null { return 0 }
+    if e.kind == .MEMBER { return assignable(c, e.left) }
+    if e.kind == .INDEX && e.left >= 0 &&
+        ArrayElementType(c.fn.exprs[e.left].type, null, 0, null) != 0 {
+        return assignable(c, e.left)
+    }
     return cast(s32)(((((((((cast(s32)((e).kind) == 1) && !((e).is_this != 0)) && (strcmp((e).name, CheckCString("true")) != 0)) && (strcmp((e).name, CheckCString("false")) != 0)) && (strcmp((e).name, CheckCString("null")) != 0)) || (cast(s32)((e).kind) == 10)) || (cast(s32)((e).kind) == 8)) || (cast(s32)((e).kind) == 9)) || ((cast(s32)((e).kind) == 7) && !(strcmp(cast(*u8)(*((e).op)), CheckCString("*")) != 0)))
 }
 

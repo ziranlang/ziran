@@ -31,7 +31,9 @@ BuildArray :: (n: s64) -> [2]s64 {
     return s64.[n, n + 1]
 }
 BuildLabel :: () -> Label {
-    return Label.{.text = "hello", .number = 42}
+    TEXT :: "hello"
+    NUMBER :: 6 * 7
+    return Label.{.text = TEXT, .number = NUMBER}
 }
 MESSAGE :: #run Lib.Greeting("hello");
 FACTOR :: #run Lib.Scale(2.0);

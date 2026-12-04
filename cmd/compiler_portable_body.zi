@@ -249,6 +249,7 @@ CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction, support: *u8) -> s32
     for i: cast(s32)0..fn.stmt_count - 1 {
         statement := *fn.stmts[i]
         kind := statement.kind
+        if statement.is_constant != 0 { continue }
         if kind == .DECL {
             if MemoType(module, statement.type) == 0 { return 0 }
         } else if kind == .ASSIGN {

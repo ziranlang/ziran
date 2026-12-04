@@ -475,6 +475,13 @@ CanEmitBodyZiran(ZirModule* module, ZirFunction* fn, uint8_t* support)
         if (i <= range_last_3) for (;;) {
             ZirStmt* statement = &(fn->stmts[i]);
             ZirStmtKind kind = (ZirStmtKind)(statement->kind);
+            if (statement->is_constant != 0) {
+                if (i == range_last_3) {
+                    break;
+                }
+                i = (int32_t)((uint32_t)i + 1u);
+                continue;
+            }
             if (kind == ZIR_STMT_DECL) {
                 if (compiler_portable_body_MemoType(module, (uint8_t*)statement->type) == 0) {
                     return 0;

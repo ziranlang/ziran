@@ -26,12 +26,11 @@ Add :: (a: s32, b: s32) -> s32 {
 }
 // A parameter default; callers may name arguments: Scale(factor = 3, value = 2).
 Scale :: (value: s64, factor: s64 = 2) -> s64 { return value * factor }
-Log :: (message: string) {   // no result type: returns nothing
-    print("%\n", message)
-}
+Log :: (message: string) { print("%\n", message) } // no result type: returns nothing
 main :: () -> s32 {
+    LOCAL_LIMIT :: 2 * 5      // lexical compile-time value; no mutable storage
     x := 1                   // s64
-    y: s64 = 2
+    y: s64 = LOCAL_LIMIT / 5
     z: float64               // zero until assigned
     z = 1.5
     sum := cast(s32)y + Add(1, 2)
@@ -42,8 +41,11 @@ main :: () -> s32 {
 }
 ```
 
-Statements end at the newline; `;` only separates several on one line and ends
-file-scope variables and constants.
+Statements end at the newline; `;` separates statements and ends file-scope variables and constants.
+
+Local constants follow lexical scope and hold scalar or aggregate compile-time
+values built from literals and other constants. They cannot depend on runtime
+locals, be assigned to, or have their address taken.
 
 ## 2. Types
 
@@ -86,8 +88,7 @@ main :: () -> s32 {
 }
 ```
 
-Records have no methods: write `Area(rect)`, not `rect.Area()`. Field
-defaults are not supported; every field starts at zero.
+Records have no methods: write `Area(rect)`. Every field starts at zero; field defaults are unsupported.
 
 Use `type_info` to read a type's compile-time properties. Record fields can
 carry a string annotation for compile-time consumers.

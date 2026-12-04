@@ -882,6 +882,12 @@ func (l *lowerer) arrayLiteralAnnotation(node *ast.Node) *ast.Node {
 			}
 			return nil
 		case ast.KindCallExpression:
+			call := parent.AsCallExpression()
+			if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" &&
+				call.TypeArguments != nil && len(call.TypeArguments.Nodes) == 1 &&
+				len(call.Arguments.Nodes) == 1 && call.Arguments.Nodes[0] == node {
+				return call.TypeArguments.Nodes[0]
+			}
 			index := slices.Index(parent.Arguments(), node)
 			if sig := l.check.GetResolvedSignature(parent); index >= 0 && sig != nil && sig.Declaration() != nil {
 				params := sig.Declaration().Parameters()

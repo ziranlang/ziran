@@ -304,6 +304,11 @@ Body :: (source: *IR.ZirAuthoredSource, function_id: s32, report: *Report) -> bo
     for index: 0..syntax.stmt_count - 1 {
         node := syntax.stmts[index]
         metadata := function.statements[index]
+        if !Boolean(node.is_constant) || node.is_constant != 0 &&
+            (node.kind != .DECL || node.expr_root < 0 || metadata.type_root >= 0 ||
+             !Names.IdentifierText(IR.CText(node.names.name), false)) {
+            return Fail(report, .Statement, index, function_id, "source constant declaration is malformed")
+        }
         if cast(s32)node.kind <= cast(s32)IR.ZirStmtKind.UNKNOWN || cast(s32)node.kind > cast(s32)IR.ZirStmtKind.PROCEDURE ||
             !Optional(node.expr_root, syntax.expr_count) || !Optional(node.lhs_root, syntax.expr_count) ||
             !Optional(node.declared_type_root, syntax.expr_count) || !Optional(metadata.type_root, source.type_count) ||

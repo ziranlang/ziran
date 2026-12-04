@@ -185,6 +185,12 @@ ClassifyStatement :: (source: string) -> StatementKind {
     if StartsWord(source, "continue") || source == "continue;" { return .Continue }
     if StartsWord(source, "defer") { return .Defer }
     if StartsWord(source, "unused") { return .Unused }
+    constant := Find(source, "::")
+    if constant > 0 {
+        end: s64 = 0
+        while SourceIdentifier(Byte(source, end)) { end += 1 }
+        if SkipSpace(source, end) == constant && IdentifierText(source[0:end], false) { return .Declaration }
+    }
     colon := Find(source, ": ")
     if colon < 0 { colon = Find(source, ": [") }
     if colon > 0 && IdentifierText(source[0:colon], false) { return .Declaration }

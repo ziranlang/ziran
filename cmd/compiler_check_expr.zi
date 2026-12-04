@@ -2594,6 +2594,30 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((1)) {
+            binding_index := c.count
+            while binding_index > 0 {
+                binding_index -= 1
+                binding := *c.bindings[binding_index]
+                if binding.is_using_namespace != 0 || IR.BufferText(binding.name.items[:]) != IR.CText(e.name) { continue }
+                if binding.constant_root >= 0 {
+                    if c.assign_destination != 0 {
+                        error(c, e.span, CheckCString("compile-time constants are read-only"), e.name)
+                        return CheckCString("")
+                    }
+                    original := e[0]
+                    copied := copy_expression_tree(c, binding.constant_root)
+                    if copied < 0 { return CheckCString("") }
+                    c.conversions_applied = 1
+                    c.fn.exprs[index] = c.fn.exprs[copied]
+                    e = *c.fn.exprs[index]
+                    e.span = original.span
+                    e.next_sibling = original.next_sibling
+                    e.argument_name = original.argument_name
+                    e.argument_index = original.argument_index
+                    return expression_type(c, index)
+                }
+                break
+            }
             if ((e).is_this != 0) {
                 error(c, (e).span, CheckCString("#this needs a procedure type or call"), (e).name)
                 break check_switch_243

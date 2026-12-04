@@ -389,6 +389,7 @@ struct ZirStmt {
     int32_t authored_part;
     int32_t authored_step;
     ZirStmtKind cleanup_kind;
+    int32_t is_constant;
     int32_t is_using;
     int32_t is_parallel;
     int32_t is_gpu;

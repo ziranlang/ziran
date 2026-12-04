@@ -582,13 +582,17 @@ func (l *lowerer) call(node *ast.Node, keepTag bool) string {
 	}
 	if l.isNative(call.Expression) && call.Expression.Text() == "nativeInit" {
 		if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
-			return l.fail(node, "native.init_type", "nativeInit requires an explicit native record type")
+			return l.fail(node, "native.init_type", "nativeInit requires an explicit native value type")
 		}
 		if len(call.Arguments.Nodes) == 1 && l.inputParameter(call.Arguments.Nodes[0], call.TypeArguments.Nodes[0]) {
 			return l.expression(call.Arguments.Nodes[0])
 		}
+		if len(call.Arguments.Nodes) == 1 && call.Arguments.Nodes[0].Kind == ast.KindArrayLiteralExpression &&
+			l.nativeArrayType(l.check.GetTypeAtLocation(call.TypeArguments.Nodes[0])) {
+			return l.expression(call.Arguments.Nodes[0])
+		}
 		if len(call.Arguments.Nodes) != 1 || call.Arguments.Nodes[0].Kind != ast.KindObjectLiteralExpression {
-			return l.fail(node, "native.init_record", "nativeInit requires one record initializer or its NativeInput parameter")
+			return l.fail(node, "native.init_record", "nativeInit requires a record or fixed-array initializer, or its NativeInput parameter")
 		}
 		if l.synthetic(call.Expression) {
 			return l.recordValue(call.Arguments.Nodes[0])

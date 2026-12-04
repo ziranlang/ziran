@@ -1374,7 +1374,19 @@ compiler_zir_serial_describe_statement_fields(void* input, Field* output)
         value_205 = (Field){.offset = (size_t)(value_208) - (size_t)(value_207), .size = value_209, .kind = value_210};
     }
     (*value_203) = value_205;
-    return 24;
+    Field* value_211 = &(output[24]);
+    void* value_212 = (void*)(&(record->is_constant));
+    size_t value_213 = sizeof(int32_t);
+    Field value_214 = {0};
+    {
+        void* value_216 = input;
+        void* value_217 = value_212;
+        size_t value_218 = value_213;
+        FieldKind value_219 = (FieldKind)(FieldKind_Integer);
+        value_214 = (Field){.offset = (size_t)(value_217) - (size_t)(value_216), .size = value_218, .kind = value_219};
+    }
+    (*value_211) = value_214;
+    return 25;
 }
 
 static size_t
@@ -7232,6 +7244,9 @@ compiler_zir_serial_saved_authored_valid(ZirFunction* function)
             if (value_2 || node->authored_step < 0 || node->expr_root != -1 || node->lhs_root != -1 || node->declared_type_root != -1) {
                 return false;
             }
+            if (node->is_constant < 0 || node->is_constant > 1 || (node->is_constant != 0 && ((ZirStmtKind)(node->kind)) != ZIR_STMT_DECL)) {
+                return false;
+            }
             bool value_3 = ((ZirStmtKind)(node->kind)) == ZIR_STMT_CASE_THROUGH;
             bool value_4 = value_3;
             if (value_4) {
@@ -7247,15 +7262,15 @@ compiler_zir_serial_saved_authored_valid(ZirFunction* function)
                 return false;
             }
             {
-                int32_t range_first_17 = 0;
-                int32_t range_last_17 = (int32_t)((uint32_t)index - 1u);
-                int32_t previous = range_first_17;
-                if (previous <= range_last_17) for (;;) {
+                int32_t range_first_20 = 0;
+                int32_t range_last_20 = (int32_t)((uint32_t)index - 1u);
+                int32_t previous = range_first_20;
+                if (previous <= range_last_20) for (;;) {
                     ZirStmt* other = &(function->authored_stmts[previous]);
                     if (node->authored_id == other->authored_id && node->authored_part == other->authored_part) {
                         return false;
                     }
-                    if (previous == range_last_17) {
+                    if (previous == range_last_20) {
                         break;
                     }
                     previous = (int32_t)((uint32_t)previous + 1u);
@@ -7270,17 +7285,20 @@ compiler_zir_serial_saved_authored_valid(ZirFunction* function)
                 return false;
             }
             {
-                int32_t range_first_31 = 0;
-                int32_t range_last_31 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
-                int32_t candidate = range_first_31;
-                if (candidate <= range_last_31) for (;;) {
+                int32_t range_first_34 = 0;
+                int32_t range_last_34 = (int32_t)((uint32_t)(function->stmt_count) - 1u);
+                int32_t candidate = range_first_34;
+                if (candidate <= range_last_34) for (;;) {
                     ZirStmt* checked = &(function->stmts[candidate]);
                     if (node->authored_id != checked->authored_id || node->authored_part != checked->authored_part) {
-                        if (candidate == range_last_31) {
+                        if (candidate == range_last_34) {
                             break;
                         }
                         candidate = (int32_t)((uint32_t)candidate + 1u);
                         continue;
+                    }
+                    if (node->is_constant != checked->is_constant) {
+                        return false;
                     }
                     if (((ZirStmtKind)(node->kind)) == ZIR_STMT_CASE_THROUGH) {
                         return false;
@@ -8120,6 +8138,9 @@ compiler_zir_serial_validate_program(ZirProgram* program, SaveSite* site, bool c
                                 }
                                 (*value_315) = value_316;
                             }
+                            if (statement->is_constant < 0 || statement->is_constant > 1 || (statement->is_constant != 0 && (((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || (statement->expr_root < 0 && !pending_body) || statement->lhs_root != -1))) {
+                                return 0;
+                            }
                             bool value_317 = (int32_t)(((ZirStmtKind)(statement->kind))) <= 0 || (int32_t)(((ZirStmtKind)(statement->kind))) > 16;
                             bool value_318 = value_317 || ((int32_t)(((ZirStmtKind)(statement->kind))) == 16 && !pending_body) || (statement->is_else != 0 && statement->is_else != 1);
                             bool value_319 = value_318 || (statement->is_using != 0 && statement->is_using != 1);
@@ -8523,9 +8544,9 @@ compiler_zir_serial_write_program(ZirProgram* program, Writer* out, int32_t vali
     if (!value_6) {
         int64_t value_7 = 0;
         if (out->checked_payload) {
-            value_7 = 2LL;
+            value_7 = 3LL;
         } else {
-            value_7 = 83LL;
+            value_7 = 84LL;
         }
         bool value_8 = compiler_zir_serial_write_version(out, (uint32_t)(value_7)) != 0;
         value_6 = !value_8;
@@ -8619,7 +8640,7 @@ CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_onl
         int32_t* value_1 = &(projection.function_count);
         (*value_1) = 0;
     }
-    bool value_2 = compiler_zir_serial_write_version(&(writer), 2) != 0;
+    bool value_2 = compiler_zir_serial_write_version(&(writer), 3) != 0;
     bool result = value_2 && compiler_zir_serial_write_module(&(writer), &(projection)) != 0;
     compiler_zir_serial_writer_free_strings(&(writer));
     if (result) {
@@ -8667,7 +8688,7 @@ compiler_zir_serial_ProgramWriteCacheQuiet(ZirProgram* program, void* out, bool 
 int32_t
 compiler_zir_serial_ZirFormatVersion(void)
 {
-    return 83;
+    return 84;
 }
 
 static ZirProgram*
@@ -8728,13 +8749,13 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             if (!value_15) {
                 goto zir_loop_break_1;
             }
-            if (checked_payload && version != 2) {
+            if (checked_payload && version != 3) {
                 uint8_t** value_16 = &(reader.problem);
                 uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("unsupported private checked IR version"));
                 (*value_16) = value_17;
                 goto zir_loop_break_1;
             }
-            if (!checked_payload && version != 83) {
+            if (!checked_payload && version != 84) {
                 compiler_zir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_18 = zir_foreign_compiler_zir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(compiler_zir_serial_ParserArray1024_u8))) != 0;
                 if (!value_18) {
@@ -8760,7 +8781,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                     uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_26 = value_27;
                 }
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 83, value_25, value_26);
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 84, value_25, value_26);
                 uint8_t** value_28 = &(reader.problem);
                 (*value_28) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

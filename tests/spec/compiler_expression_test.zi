@@ -22,8 +22,11 @@ Characters :: () -> bool {
 
 Statements :: () -> bool {
     parts := Expression.StatementParts("answer : s32 = 1 + 2;", Source.StatementKind.Declaration)
-    if !parts.has_declaration || !parts.has_value || parts.name != "answer" || parts.type != "s32" ||
+    if !parts.has_declaration || parts.is_constant || !parts.has_value || parts.name != "answer" || parts.type != "s32" ||
     parts.value != " 1 + 2;" || parts.error != Expression.StatementExpressionError.None { return false }
+    parts = Expression.StatementParts("VALUE :: 6 * 7", Source.StatementKind.Declaration)
+    if !parts.has_declaration || !parts.is_constant || !parts.has_value || parts.name != "VALUE" ||
+    parts.type != "" || parts.value != "6 * 7" || parts.error != .None { return false }
     parts = Expression.StatementParts("value: [2]s32; ", Source.StatementKind.Declaration)
     if !parts.has_declaration || parts.has_value || parts.type != "[2]s32" { return false }
     parts = Expression.StatementParts("value: s32 #wrong", Source.StatementKind.Declaration)

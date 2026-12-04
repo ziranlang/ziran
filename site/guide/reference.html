@@ -25,12 +25,11 @@ Add :: (a: s32, b: s32) -&gt; s32 {
 }
 // A parameter default; callers may name arguments: Scale(factor = 3, value = 2).
 Scale :: (value: s64, factor: s64 = 2) -&gt; s64 { return value * factor }
-Log :: (message: string) {   // no result type: returns nothing
-    print(&quot;%\n&quot;, message)
-}
+Log :: (message: string) { print(&quot;%\n&quot;, message) } // no result type: returns nothing
 main :: () -&gt; s32 {
+    LOCAL_LIMIT :: 2 * 5      // lexical compile-time value; no mutable storage
     x := 1                   // s64
-    y: s64 = 2
+    y: s64 = LOCAL_LIMIT / 5
     z: float64               // zero until assigned
     z = 1.5
     sum := cast(s32)y + Add(1, 2)
@@ -40,8 +39,10 @@ main :: () -&gt; s32 {
     return 0
 }
 </code></pre>
-<p>Statements end at the newline; <code>;</code> only separates several on one line and ends
-file-scope variables and constants.</p>
+<p>Statements end at the newline; <code>;</code> separates statements and ends file-scope variables and constants.</p>
+<p>Local constants follow lexical scope and hold scalar or aggregate compile-time
+values built from literals and other constants. They cannot depend on runtime
+locals, be assigned to, or have their address taken.</p>
 <h2 id="2-types">2. Types</h2>
 <p>Scalars: <code>bool</code>, <code>s8 s16 s32 s64</code>, <code>u8 u16 u32 u64</code>, <code>int</code> (= <code>s64</code>),
 <code>float32 float64</code>, <code>string</code> (borrowed UTF-8 bytes with <code>.count</code>). Composite:
@@ -78,8 +79,7 @@ main :: () -&gt; s32 {
     return 0
 }
 </code></pre>
-<p>Records have no methods: write <code>Area(rect)</code>, not <code>rect.Area()</code>. Field
-defaults are not supported; every field starts at zero.</p>
+<p>Records have no methods: write <code>Area(rect)</code>. Every field starts at zero; field defaults are unsupported.</p>
 <p>Use <code>type_info</code> to read a type's compile-time properties. Record fields can
 carry a string annotation for compile-time consumers.</p>
 <pre><code class="language-zi">Measurement :: struct { value: s32 #note &quot;milliseconds&quot;; }

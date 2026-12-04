@@ -1246,6 +1246,7 @@ bind :: (c: *Checker, name: *u8, type: *u8, span: IR.ZirSourceSpan) {
     (((c).bindings)[(c).count]).span = span
     ((((c).bindings)[(c).count]).using_path).items[0] = cast(u8)(0)
     (((c).bindings)[(c).count]).depth = (c).depth
+    c.bindings[c.count].constant_root = -1
     (((c).bindings)[(c).count]).is_using_namespace = 0
     (((c).bindings)[(c).count]).is_enum_namespace = 0
     (((c).bindings)[(c).count]).root_index = (-1)
@@ -1486,6 +1487,7 @@ activate_using_filtered :: (c: *Checker, path: *u8, filter: *u8, span: IR.ZirSou
     copy_text(cast(*u8)(*(((namespace).using_path).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((using_path_storage_4[0]).items)))
     copy_text(cast(*u8)(*(((namespace).using_filter).items)), cast(usize)(cast(u64)size_of(CheckArray160_u8)), filter)
     (namespace).depth = (c).depth
+    namespace.constant_root = -1
     (namespace).is_using_namespace = 1
     (namespace).is_enum_namespace = 0
     (namespace).moved = 0

@@ -35041,6 +35041,10 @@ compiler_zir_lower_Sequence(AssemblyProgram* program, AssemblyFunction* function
         if (value_11 == 0) {
             return;
         }
+        if (statement->is_constant != 0) {
+            index = (int32_t)((uint32_t)index + 1u);
+            continue;
+        }
         if (statement->is_gpu != 0) {
             AssemblyProgram* value_24 = program;
             ZirSourceSpan value_25 = statement->span;

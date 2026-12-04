@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"go/types"
 	"io"
+	"maps"
 	"strconv"
 	"strings"
 )
@@ -635,8 +636,10 @@ func (c *converter) block(stmts []ast.Stmt, out io.Writer, depth int, post ast.S
 				i += count - 1
 				continue
 			}
-			if text, count := c.recordReturnTemporary(stmts[i:]); count > 0 {
-				writeLine(out, depth, text+";")
+			if text, count := c.recordTemporary(stmts[i:]); count > 0 {
+				if text != "" {
+					writeLine(out, depth, text+";")
+				}
 				i += count - 1
 				continue
 			}
@@ -1614,9 +1617,9 @@ func (c *converter) arrayTemporary(stmts []ast.Stmt) (string, int) {
 }
 
 // Record literals with array-valued fields are emitted through a fresh zeroed
-// destination. Only consume a complete, single-use construction and its return;
+// destination. Only consume a complete, single-use construction and its read;
 // field writes and staged field values must occur in their original order.
-func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
+func (c *converter) recordTemporary(stmts []ast.Stmt) (string, int) {
 	value, zero := generatedValue(stmts[0])
 	if value == nil {
 		return "", 0
@@ -1626,6 +1629,13 @@ func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
 	if !ok || record.NumFields() == 0 || !c.zeroValue(zero, obj.Type()) {
 		return "", 0
 	}
+	previous := maps.Clone(c.bindings)
+	matched := false
+	defer func() {
+		if !matched {
+			c.bindings = previous
+		}
+	}()
 	// Omitted fields keep the zero destination, so a leading run of distinct
 	// field stores is a literal naming only those fields.
 	seen := make(map[*types.Var]bool)
@@ -1641,6 +1651,26 @@ func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
 			}
 			at++
 			if at >= len(stmts) {
+				break
+			}
+		} else if _, declaration := stmts[at].(*ast.DeclStmt); declaration {
+			// An array-valued field is built before its store. Its fresh record
+			// destination has no address effects; use that proven local address
+			// as the context for the existing complete-array recovery.
+			for end := at + 1; end < len(stmts); end++ {
+				store, ok := stmts[end].(*ast.AssignStmt)
+				if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 {
+					continue
+				}
+				field, ok := ast.Unparen(store.Lhs[0]).(*ast.SelectorExpr)
+				if !ok || !sameExpr(c, field.X, value) {
+					continue
+				}
+				sequence := append([]ast.Stmt(nil), stmts[at:end]...)
+				sequence = append(sequence, &ast.AssignStmt{Lhs: []ast.Expr{value}, Tok: token.ASSIGN, Rhs: store.Rhs})
+				if text, count := c.arrayTemporary(sequence); text == "" && count == end-at {
+					at = end
+				}
 				break
 			}
 		}
@@ -1675,17 +1705,24 @@ func (c *converter) recordReturnTemporary(stmts []ast.Stmt) (string, int) {
 	if len(members) == 0 || c.uses[obj] != len(members)+1 || index >= len(stmts) {
 		return "", 0
 	}
-	prefix := "return "
-	if ret, ok := stmts[index].(*ast.ReturnStmt); !ok || len(ret.Results) != 1 || !sameExpr(c, ret.Results[0], value) {
-		def, ok := stmts[index].(*ast.AssignStmt)
-		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || ident(def.Lhs[0]) == nil || c.info.Defs[ident(def.Lhs[0])] == nil || !sameExpr(c, def.Rhs[0], value) {
-			return "", 0
-		}
-		prefix = c.expr(def.Lhs[0]) + " := "
-	}
 	fields := make([]string, len(members))
 	for i, member := range members {
 		fields[i] = c.field(member) + " = " + c.expr(values[i])
 	}
-	return prefix + c.typename(obj.Type(), value) + ".{" + strings.Join(fields, ", ") + "}", index + 1
+	literal := c.typename(obj.Type(), value) + ".{" + strings.Join(fields, ", ") + "}"
+	prefix := "return "
+	if ret, ok := stmts[index].(*ast.ReturnStmt); !ok || len(ret.Results) != 1 || !sameExpr(c, ret.Results[0], value) {
+		def, ok := stmts[index].(*ast.AssignStmt)
+		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 || ident(def.Lhs[0]) == nil || c.info.Defs[ident(def.Lhs[0])] == nil || !sameExpr(c, def.Rhs[0], value) {
+			if !c.firstStatementRead(obj, stmts[index]) {
+				return "", 0
+			}
+			c.bindings[obj] = binding{name: literal}
+			matched = true
+			return "", index
+		}
+		prefix = c.expr(def.Lhs[0]) + " := "
+	}
+	matched = true
+	return prefix + literal, index + 1
 }

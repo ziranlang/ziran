@@ -85,6 +85,7 @@ ParseAuthoredStatement :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s3
         statement.cleanup_kind = kind
     }
     parts := Expression.StatementParts(text, cast(Source.StatementKind)cast(s32)kind)
+    statement.is_constant = cast(s32)parts.is_constant
     statement.is_else = cast(s32)parts.is_else
     if kind == .WHILE {
         header := AuthoredLoopHeader(text)
@@ -247,6 +248,7 @@ Parser :: struct {
     authored_condition: bool
     symbolic_source: bool
     parameter_default: bool
+    in_initializer: bool
 }
 
 Token :: (p: *Parser) -> string { return p.source[p.token.begin:p.token.end] }
@@ -494,6 +496,9 @@ FieldType :: (p: *Parser, type_name: string, field_name: string, ordinal: s32) -
 }
 
 ParseInitializer :: (p: *Parser, start: s64, type: string, open: string, close: string) -> s32 {
+    saved_initializer := p.in_initializer
+    p.in_initializer = true
+    defer { p.in_initializer = saved_initializer }
     first: s32 = -1
     last: s32 = -1
     ordinal: s32 = 0
@@ -523,7 +528,13 @@ ParseInitializer :: (p: *Parser, start: s64, type: string, open: string, close: 
             }
             value = ParseInitializer(p, p.token.begin, nested_type, "{", "}")
             p.depth -= 1
-        } else { value = ParseBinary(p, 1) }
+        } else {
+            saved_expected := p.expected_type
+            literal_type := ifx type.count > 0 then type else saved_expected
+            p.expected_type = FieldType(p, literal_type, name, ordinal)
+            value = ParseBinary(p, 1)
+            p.expected_type = saved_expected
+        }
         ordinal += 1
         if value < 0 { p.failed = true; break }
         op := ""
@@ -790,8 +801,9 @@ ParsePrefix :: (p: *Parser) -> s32 {
     } else if Take(p, ".") {
         if Token(p) == "{" {
             result = ParseInitializer(p, start, "", "{", "}")
-        } else if Token(p) == "[" && (p.symbolic_source || IsArray(p.expected_type)) {
-            result = ParseInitializer(p, start, p.expected_type, "[", "]")
+        } else if Token(p) == "[" && (p.symbolic_source || IsArray(p.expected_type) || p.in_initializer) {
+            type := ifx IsArray(p.expected_type) then p.expected_type else ""
+            result = ParseInitializer(p, start, type, "[", "]")
         } else if p.token.kind != Scan.TokenKind.Ident { p.failed = true }
         else {
             // TODO: [IR.ZIR_NAME_MAX]u8 once an imported constant is an array capacity.

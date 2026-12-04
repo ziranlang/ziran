@@ -7256,6 +7256,7 @@ Sequence :: (program: *AssemblyProgram, function: *AssemblyFunction, begin: s32,
     while index < end && program.failed == 0 && function.current >= 0 {
         statement := *function.source.stmts[index]
         if Spend(program, statement.span) == 0 { return }
+        if statement.is_constant != 0 { index += 1; continue }
         // An `#asm` block is lowered from its ordinary body, like a
         // procedure with `#asm` variants. A `#parallel` loop runs its
         // iterations in order: the checker proved them independent, so any

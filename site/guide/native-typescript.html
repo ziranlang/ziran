@@ -258,8 +258,10 @@ apply as for Ziran storage. These operations need no wrappers or extra copies.</
 native actions for domain updates. A mutable native global can also be updated
 through <code>nativeSet(nativeRef(Model.scene), value)</code>; the common checker verifies
 that the referenced storage is mutable and that the write respects its lifetime.</p>
-<p><code>nativeInit&lt;T&gt;({...})</code> constructs a checked native record. Fields omitted from
-a native zero-initialized record receive their native defaults; the result
+<p><code>nativeInit&lt;T&gt;({...})</code> constructs a checked native record.
+<code>nativeInit&lt;NativeArray&lt;T, N&gt;&gt;([...])</code> constructs a fixed array with its checked
+element type and extent, including when used directly as an index receiver.
+Fields omitted from a native zero-initialized record receive their native defaults; the result
 has the full record type, so reading an omitted numeric field returns zero.
 For example, <code>nativeInit&lt;Rectangle&gt;({width: 100, height: 40})</code> initializes <code>x</code>
 and <code>y</code> to zero. Declared required fields remain required, including fields

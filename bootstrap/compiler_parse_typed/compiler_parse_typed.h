@@ -29,6 +29,7 @@ int32_t CheckRecordTypeArgument(ZirModule* module, uint8_t* type);
 int32_t CheckRecordValueArgument(ZirModule* module, uint8_t* type, CompileValue* value);
 int32_t private_parse_evaluate_typed_node_in_state(EvaluationState* evaluation, ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_evaluate_typed_node(ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
+int32_t CheckCompileNode(ZirModule* module, ZirFunction* function, int32_t index);
 void private_parse_CachedParseDone(ZirFunction* probe, ZirFunction* scratch);
 int32_t private_parse_evaluate_typed_expression_in_state(EvaluationState* evaluation, ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);
 int32_t private_parse_evaluate_typed_expression(ZirModule* module, ZirConsts* names, uint8_t* source, ZirSourceSpan span, int32_t depth, int32_t* fuel, CompileValue* result);

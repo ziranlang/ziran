@@ -2747,25 +2747,27 @@ private_check_bind(Checker* c, uint8_t* name, uint8_t* type, ZirSourceSpan span)
     (*value_33) = 0;
     int32_t* value_34 = &((c->bindings[c->count]).depth);
     (*value_34) = c->depth;
-    int32_t* value_35 = &((c->bindings[c->count]).is_using_namespace);
-    (*value_35) = 0;
-    int32_t* value_36 = &((c->bindings[c->count]).is_enum_namespace);
+    int32_t* value_35 = &((c->bindings[c->count]).constant_root);
+    (*value_35) = -1;
+    int32_t* value_36 = &((c->bindings[c->count]).is_using_namespace);
     (*value_36) = 0;
-    int32_t* value_37 = &((c->bindings[c->count]).root_index);
-    (*value_37) = -1;
-    int32_t* value_38 = &((c->bindings[c->count]).moved);
-    (*value_38) = 0;
-    int32_t* value_39 = &((c->bindings[c->count]).moved_path_count);
+    int32_t* value_37 = &((c->bindings[c->count]).is_enum_namespace);
+    (*value_37) = 0;
+    int32_t* value_38 = &((c->bindings[c->count]).root_index);
+    (*value_38) = -1;
+    int32_t* value_39 = &((c->bindings[c->count]).moved);
     (*value_39) = 0;
-    int32_t* value_40 = &((c->bindings[c->count]).touched);
+    int32_t* value_40 = &((c->bindings[c->count]).moved_path_count);
     (*value_40) = 0;
-    int32_t* value_41 = &((c->bindings[c->count]).borrow_count);
+    int32_t* value_41 = &((c->bindings[c->count]).touched);
     (*value_41) = 0;
-    int32_t* value_42 = &((c->bindings[c->count]).borrows_index);
-    (*value_42) = -1;
-    int32_t value_43 = compiler_check_types_CheckPost0(&(c->count));
-    uint8_t* value_44 = &((((c->bindings[value_43]).using_filter).items)[0]);
-    (*value_44) = 0;
+    int32_t* value_42 = &((c->bindings[c->count]).borrow_count);
+    (*value_42) = 0;
+    int32_t* value_43 = &((c->bindings[c->count]).borrows_index);
+    (*value_43) = -1;
+    int32_t value_44 = compiler_check_types_CheckPost0(&(c->count));
+    uint8_t* value_45 = &((((c->bindings[value_44]).using_filter).items)[0]);
+    (*value_45) = 0;
 }
 
 static uint8_t*
@@ -3153,22 +3155,24 @@ private_check_activate_using_filtered(Checker* c, uint8_t* path, uint8_t* filter
     zir_foreign_compiler_check__copy_text((uint8_t*)(&(namespace->using_filter.items)), (size_t)((uint64_t)(sizeof(CheckArray160_u8))), filter);
     int32_t* value_78 = &(namespace->depth);
     (*value_78) = c->depth;
-    int32_t* value_79 = &(namespace->is_using_namespace);
-    (*value_79) = 1;
-    int32_t* value_80 = &(namespace->is_enum_namespace);
-    (*value_80) = 0;
-    int32_t* value_81 = &(namespace->moved);
+    int32_t* value_79 = &(namespace->constant_root);
+    (*value_79) = -1;
+    int32_t* value_80 = &(namespace->is_using_namespace);
+    (*value_80) = 1;
+    int32_t* value_81 = &(namespace->is_enum_namespace);
     (*value_81) = 0;
-    int32_t* value_82 = &(namespace->moved_path_count);
+    int32_t* value_82 = &(namespace->moved);
     (*value_82) = 0;
-    int32_t* value_83 = &(namespace->touched);
+    int32_t* value_83 = &(namespace->moved_path_count);
     (*value_83) = 0;
-    int32_t* value_84 = &(namespace->borrow_count);
+    int32_t* value_84 = &(namespace->touched);
     (*value_84) = 0;
-    int32_t* value_85 = &(namespace->borrows_index);
-    (*value_85) = -1;
-    int32_t* value_86 = &(namespace->root_index);
-    (*value_86) = root_index;
+    int32_t* value_85 = &(namespace->borrow_count);
+    (*value_85) = 0;
+    int32_t* value_86 = &(namespace->borrows_index);
+    (*value_86) = -1;
+    int32_t* value_87 = &(namespace->root_index);
+    (*value_87) = root_index;
 }
 
 void

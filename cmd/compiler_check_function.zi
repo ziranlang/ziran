@@ -7,6 +7,34 @@ Generic :: #import "compiler_check_generic"
 #import "compiler_foreign"
 
 #scope_file
+constant_node :: (function: *IR.ZirFunction, index: s32, depth: s32 = 0) -> bool {
+    if index < 0 { return true }
+    if index >= function.expr_count || depth > 128 { return false }
+    node := function.exprs[index]
+    if node.kind == .IDENT {
+        name := IR.CText(node.name)
+        return name == "true" || name == "false" || name == "null"
+    }
+    if node.kind == .UNARY && (IR.BufferText(node.op[:]) == "&" ||
+        IR.BufferText(node.op[:]) == "*") { return false }
+    if node.kind != .INT && node.kind != .FLOAT && node.kind != .STRING &&
+        node.kind != .BINARY && node.kind != .UNARY && node.kind != .CAST &&
+        node.kind != .COMPOUND && node.kind != .FIELD_INIT && node.kind != .CONDITIONAL &&
+        node.kind != .MEMBER && node.kind != .INDEX { return false }
+    if !constant_node(function, node.left, depth + 1) ||
+        !constant_node(function, node.right, depth + 1) ||
+        !constant_node(function, node.third, depth + 1) { return false }
+    child := node.first_child
+    visits: s32 = 0
+    while child >= 0 {
+        if visits >= function.expr_count || !constant_node(function, child, depth + 1) { return false }
+        child = function.exprs[child].next_sibling
+        visits += 1
+    }
+    return true
+}
+
+#scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -15,6 +43,7 @@ AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
 CheckAssembly :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> s32 #foreign compiler "CheckAssembly";
+CheckCompileNode :: (module: *IR.ZirModule, function: *IR.ZirFunction, index: s32) -> s32 #foreign compiler "CheckCompileNode";
 CheckAssemblyBlock :: (function: *IR.ZirFunction, statement: s32, binding: S12Callback0, context: *void) -> s32 #foreign compiler "CheckAssemblyBlock";
 CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
@@ -535,6 +564,23 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                 if (!((fn).from_ir != 0) || ((fn).is_specialization != 0)) {
                     promote_using_tree(c, (st).lhs_root)
                     promote_using_tree(c, (st).expr_root)
+                }
+                if st.is_constant != 0 {
+                    before := c.errors
+                    value_type := expression_type(c, st.expr_root)
+                    st = *c.fn.stmts[i]
+                    if st.kind != .DECL || st.expr_root < 0 ||
+                        !constant_node(c.fn, st.expr_root) ||
+                        c.errors == before && CheckCompileNode(c.module, c.fn, st.expr_root) == 0 {
+                        error(c, st.span, CheckCString("local constant requires a compile-time value"), st.names.name)
+                    } else if c.errors == before {
+                        st.type = KeepName(value_type)
+                        count := c.count
+                        bind(c, st.names.name, st.type, st.span)
+                        if c.count > count { c.bindings[c.count - 1].constant_root = st.expr_root }
+                    }
+                    i += 1
+                    continue check_loop_17
                 }
                 if st.kind == .DECL && st.declared_type_root >= 0 {
                     saved_expected := c.expected_type

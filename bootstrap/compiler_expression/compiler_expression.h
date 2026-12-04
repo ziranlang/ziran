@@ -34,6 +34,7 @@ struct StatementExpression {
     String assignment;
     String modifier;
     bool has_declaration;
+    bool is_constant;
     bool has_value;
     bool is_else;
     StatementExpressionError error;

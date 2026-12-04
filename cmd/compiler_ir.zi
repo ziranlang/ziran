@@ -149,6 +149,7 @@ ZirStmt :: struct {
     authored_part: s32
     authored_step: s32  // source loop identity for generated advance operations
     cleanup_kind: ZirStmtKind  // authored DEFER: EXPR/ASSIGN, UNKNOWN for a block
+    is_constant: s32  // lexical compile-time declaration; never runtime storage
     is_using: s32  // template namespace activation; lowered in checked bodies
     is_parallel: s32  // `#parallel for` region; serial lowering, checked rules
     is_gpu: s32  // `#parallel_gpu for` region; pointers rejected pre-offload

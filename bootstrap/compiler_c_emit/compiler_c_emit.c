@@ -3493,7 +3493,9 @@ NativeGoType(ZirModule* module, uint8_t* type, uint8_t* dst, size_t dst_size)
     }
     ZirType* declared = value_76;
     if (declared != ((void *)0)) {
-        if (owner != ((void *)0)) {
+        if (declared->is_enum != 0 && declared->native_name_mangled == 0) {
+            zir_foreign_compiler_c_emit__camel_ident(&(declared->name[0]), dst, dst_size);
+        } else if (owner != ((void *)0)) {
             NativeTypeName(owner, declared, dst, dst_size);
         } else {
             uint8_t* value_78 = dst;

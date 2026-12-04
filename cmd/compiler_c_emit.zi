@@ -1320,7 +1320,9 @@ NativeGoType :: (module: *IR.ZirModule, type: *u8, dst: *u8, dst_size: usize) ->
     owner: *IR.ZirModule = null
     declared := ifx identish && module != null then CFindType(module, *t[0], *owner) else null
     if declared != null {
-        if owner != null { NativeTypeName(owner, declared, dst, dst_size) }
+        if declared.is_enum != 0 && declared.native_name_mangled == 0 {
+            camel_ident(*declared.name[0], dst, dst_size)
+        } else if owner != null { NativeTypeName(owner, declared, dst, dst_size) }
         else { snprintf(dst, dst_size, CStr("%s"), *declared.name[0]) }
         return 1
     }

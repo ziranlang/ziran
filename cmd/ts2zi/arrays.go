@@ -144,20 +144,6 @@ func (l *lowerer) arrayNumberBinding(symbol *ast.Symbol) bool {
 		ast.GetSourceFileOfNode(declaration) == l.file
 }
 
-func (l *lowerer) emitArrayNumberParameter(parameter *ast.Node, index int, name string, binding *bindingCell) {
-	value := l.arrayStage(parameter, fmt.Sprintf("(ifx frame.argumentCount > %d then frame.arguments[%d] else %s())", index, index, l.scalarOperation("Undefined")))
-	if initializer := parameter.Initializer(); initializer != nil {
-		l.line(parameter, "if "+value+".tag == .Undefined {")
-		l.line(initializer, value+" = "+l.scalarValue(initializer))
-		l.line(parameter, "}")
-	}
-	if binding != nil && binding.cell {
-		l.closureCellAlloc(binding, parameter, value, true)
-		return
-	}
-	l.line(parameter, name+": "+l.closureValueType()+" = "+value)
-}
-
 func (l *lowerer) arrayNumericUpdate(old, operator string, right *ast.Node) string {
 	operand := "1.0"
 	if right != nil {

@@ -254,7 +254,9 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 	plan.closures = closureFiles
 	plan.bindings = importedBindings
 	plan.orderModules(files, nativeText)
-	if len(entries) == 1 {
+	if len(entries) == 1 && closureFiles[entryModule] {
+		plan.entry = entryModule
+	} else if len(entries) == 1 {
 		for node := range exceptionsFor(program).entries {
 			file := ast.GetSourceFileOfNode(node)
 			module, _, _ := strings.Cut(entries[0], ":")

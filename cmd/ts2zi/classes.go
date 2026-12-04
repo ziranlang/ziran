@@ -127,8 +127,7 @@ func (l *lowerer) checkClassMethod(node *ast.Node) bool {
 func (l *lowerer) checkClassParameters(node *ast.Node, code string) bool {
 	for _, parameter := range node.Parameters() {
 		declaration := parameter.AsParameterDeclaration()
-		if declaration.Name().Kind != ast.KindIdentifier || declaration.Name().Text() == "this" || declaration.Initializer != nil ||
-			declaration.QuestionToken != nil || declaration.DotDotDotToken != nil || parameter.Modifiers() != nil {
+		if declaration.Name().Kind != ast.KindIdentifier || declaration.Name().Text() == "this" || parameter.Modifiers() != nil {
 			l.fail(parameter, code, "class parameters require ordinary named bindings")
 			return false
 		}

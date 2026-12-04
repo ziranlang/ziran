@@ -56,6 +56,7 @@ FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.Zir
 BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
 ParseExprTyped :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan, expected: *u8) -> s32 #foreign compiler "CompilerParseExprTyped";
 MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
@@ -534,6 +535,9 @@ ClearModuleCopy :: (to: *IR.ZirModule, from: *IR.ZirModule, context: *u8) {
     <<to = <<from
     to.context = context
     to.authored_source = null
+    to.source_loads = null
+    to.source_load_count = 0
+    to.source_load_cap = 0
     to.bundle_library = null
     to.bundle_shared_functions = 0
     to.globals = null
@@ -779,7 +783,7 @@ FunctionUses :: (module: *IR.ZirModule, function: *IR.ZirFunction, wanted: *IR.Z
         if !direct_call && expression.is_function_value == 0 { continue }
         owner: *IR.ZirModule = null
         callee: *IR.ZirFunction = null
-        if ResolveFunction(module, expression.name, *owner, *callee) == 1 && callee == wanted { return true }
+        if ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *owner, *callee) == 1 && callee == wanted { return true }
     }
     return false
 }

@@ -204,14 +204,32 @@ Declared :: (module: *IR.ZirModule, kind: Kind, index: s32) -> Entry {
 SetName :: (module: *IR.ZirModule, kind: Kind, index: s32, name: string) {
     if kind == .Function {
         function := *module.functions[index]
+        if function.authored_name == null || function.authored_name[0] == 0 {
+            function.authored_name = Services.KeepName(IR.BufferText(function.name[:]))
+        }
         if function.is_template != 0 && function.template_original_name[0] == 0 {
             IR.CopyText(function.template_original_name[:], IR.BufferText(function.name[:]))
         }
         IR.CopyText(function.name[:], name)
+    } else if kind == .Constant {
+        declaration := *module.defines[index]
+        if declaration.authored_name == null || declaration.authored_name[0] == 0 {
+            declaration.authored_name = Services.KeepName(IR.BufferText(declaration.name[:]))
+        }
+        IR.CopyText(declaration.name[:], name)
+    } else if kind == .Global {
+        declaration := *module.globals[index]
+        if declaration.authored_name == null || declaration.authored_name[0] == 0 {
+            declaration.authored_name = Services.KeepName(IR.BufferText(declaration.name[:]))
+        }
+        IR.CopyText(declaration.name[:], name)
+    } else {
+        declaration := *module.types[index]
+        if declaration.authored_name == null || declaration.authored_name[0] == 0 {
+            declaration.authored_name = Services.KeepName(IR.BufferText(declaration.name[:]))
+        }
+        IR.CopyText(declaration.name[:], name)
     }
-    else if kind == .Constant { IR.CopyText(module.defines[index].name[:], name) }
-    else if kind == .Global { IR.CopyText(module.globals[index].name[:], name) }
-    else { IR.CopyText(module.types[index].name[:], name) }
 }
 
 Duplicate :: (kind: Kind) -> string {

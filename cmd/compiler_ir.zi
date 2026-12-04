@@ -253,6 +253,7 @@ ZirFunction :: struct {
     exprs: *ZirExpr
     expr_count: s32
     expr_cap: s32
+    authored_name: *u8 #c "const char *"  // kept spelling before private-name rewriting
 }
 
 // Every expression of one tree, depth first. PENDING must have room for
@@ -273,6 +274,7 @@ ZirGlobal :: struct {
     is_file_private: s32
     native_name_collision: s32  // in-memory: another global maps to this native name
     span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
 }
 
 // A Ziran `Name :: value` constant emitted into generated target interfaces.
@@ -287,6 +289,7 @@ ZirDefine :: struct {
     requires_open_enum: s32  // unresolved source alias, cleared by checking
     native_name_collision: s32  // in-memory: another constant maps to this native name
     span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
 }
 
 // One `#module_parameters` entry: the parameter's declared type and default,
@@ -409,6 +412,7 @@ ZirType :: struct {
     is_results: s32  // holds the results of a procedure with several, value_0...
     native_name_mangled: s32  // in-memory: shared spelling or target keyword
     span: ZirSourceSpan
+    authored_name: *u8 #c "const char *"
 }
 
 ZirTypeField :: struct {
@@ -716,12 +720,26 @@ ZirAuthoredSource :: struct {
     attribute_cap: s32
 }
 
+// Selected #load expansions in parse order. Parent is its enclosing load's
+// one-based ordinal, or zero for the module file. The child span interns the
+// canonical source identity even for an empty companion.
+ZirSourceLoad :: struct {
+    site: ZirSourceSpan
+    child: ZirSourceSpan
+    requested: *u8 #c "const char *"
+    parent: s32
+    conditional_or_inserted: s32
+}
+
 ZirModule :: struct {
     context: *u8 #c "struct CompilerContext *"  // lookup/cache owner; distinct from source origin
     name: [ZIR_NAME_MAX]u8 #c "char"
     source_path: [ZIR_PATH_MAX]u8 #c "char"
     document: *u8 #c "const struct ZirDocument *"  // raw source identity; never serialized
     authored_source: *ZirAuthoredSource  // owned, independent of native selection
+    source_loads: *ZirSourceLoad
+    source_load_count: s32
+    source_load_cap: s32
     source_root: [ZIR_PATH_MAX]u8 #c "char"  // source-only path for call-site defaults
     lookup_path: [ZIR_PATH_MAX]u8 #c "char"  // checker context; never serialized
     // NAME when this module is the standard library's std/NAME, under any

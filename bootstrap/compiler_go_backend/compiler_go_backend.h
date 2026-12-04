@@ -239,7 +239,6 @@ struct ZirGoLocalName {
 struct ZirGoGlobalFunction {
     uint8_t source[256];
     uint8_t go[512];
-    uint8_t guard[256];
     ZirModule* module;
     ZirFunction* declaration;
     ZirModule* callback_module;
@@ -337,7 +336,6 @@ struct TxExprBuffers {
     uint8_t mapped[512];
     uint8_t raw[8192];
     uint8_t arg[8192];
-    uint8_t fname[512];
 };
 #endif
 #ifdef ZIRAN_COMPILER_GO_BACKEND_H_PRIVATE

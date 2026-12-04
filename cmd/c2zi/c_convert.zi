@@ -489,13 +489,15 @@ CEnumConstants :: (c: *CTranslation, node: s32) {
             number = exact
         }
         if number < -2147483648 || number > 2147483647 { CFail(c, member, "c2zi.enum.constant-width", name); return }
-        formatted: Vec(u8)
-        BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(c, name), number)
-        CPut(c, TextView(formatted[:]))
+        if !c.generated {
+            formatted: Vec(u8)
+            BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(c, name), number)
+            CPut(c, TextView(formatted[:]))
+        }
         number += 1
         member = CNext(c, member)
     }
-    CPut(c, "\n")
+    if !c.generated { CPut(c, "\n") }
 }
 
 CArrayParameterLocal :: (c: *CTranslation, parameter: s32, type_name: string, statement: s32) -> s32 {

@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+- Go type switches preserve each clause's checked binding, evaluate the guard
+  once and retain loop transfers. Generated pointer bridges and complete raw
+  pointer slice views recover their native operations. Erased vector, option
+  and result arguments distinguish `void` from byte types by their original
+  specialization identity while retaining nominal names and import qualifiers.
+  Indexed vector operations and complete recursive generated cleanup recover
+  their checked operations, including empty loops inside nested records.
+  Generated pointer integers recover their native width instead of creating
+  opaque aliases that break the following Go export. Generated scalar adapters
+  retain explicit casts for stable array indexing and preserve narrowing before
+  pointer conversions.
+- TypeScript round trips preserve required scalar overloads with multiple
+  arguments, open imports and package visibility. Selected nested and
+  interleaved loads retain their companion paths, declaration order and
+  private names through source export and saved IR, including empty companions.
+  The checked `.zir` format is now 83. Generic forwarding retains the overload
+  constraints and native scalar widths through multiple calls and recursive
+  dependencies. Native checker declarations expose the selected overload
+  member without changing grouped public signatures. CLI and browser
+  conversion preserve the same companion files and source maps;
+  unrepresentable forwarded dependencies report a named export gap.
+  Native C and Go calls and procedure values retain file-private import scope,
+  including inlined C bodies and saved IR.
+- C recovery preserves second-conversion source and checked/optimized IR for
+  twelve more existing fixtures, including byte text views, nested arrays,
+  cross-unit mutable data, float conversions, compact branches and constant
+  shifts. Literal integer cast chains retain every narrowing conversion that
+  changes the value. Generated materializations recover their value operations
+  and complete scalar conditional chains without changing evaluation order.
+  Range binders avoid the reserved `it_index` name,
+  and initialization proofs continue to reject partial writes and self-reads.
+  Compound global initializers fold negated integer casts before C and Go
+  emission, including wrapped signed byte values. Integer zero negations,
+  float32 underflow with signed zero and generated unused-local discards
+  recover stably on repeated conversions.
 - The provisional authored condition checker retains every OS, CPU and target
   alternative and resolves contextual enum comparisons in either operand order.
   Guarded imports wait only when they can supply the queried name. Qualified

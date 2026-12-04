@@ -1020,6 +1020,10 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 			c.nativeSwitchStatement(sw, s.Label, out, depth, post)
 			return
 		}
+		if sw, ok := s.Stmt.(*ast.TypeSwitchStmt); ok && !c.active.generated {
+			c.nativeTypeSwitchStatement(sw, s.Label, out, depth, post)
+			return
+		}
 		if loop, ok := s.Stmt.(*ast.RangeStmt); ok && !c.active.generated {
 			if basic, ok := c.info.TypeOf(loop.X).Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
 				defer c.enterLoop(nil)()
@@ -1039,6 +1043,12 @@ func (c *converter) statement(stmt ast.Stmt, out io.Writer, depth int, post ast.
 		c.rangeStatement(s, out, depth)
 	case *ast.SwitchStmt:
 		c.switchStatement(s, out, depth, post)
+	case *ast.TypeSwitchStmt:
+		if c.active.generated {
+			c.fail(s, "Go statement %T has no supported checked lowering", stmt)
+			return
+		}
+		c.nativeTypeSwitchStatement(s, nil, out, depth, post)
 	case *ast.DeferStmt:
 		if pkg, symbol := c.foreignSymbol(s.Call.Fun); pkg != "" {
 			line(c.foreignStatement(s.Call, pkg, symbol, " #go_defer") + ";")

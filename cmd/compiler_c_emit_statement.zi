@@ -73,7 +73,8 @@ CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.Zi
 TypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
 OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
 BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
-CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
 ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
 DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
@@ -404,7 +405,7 @@ ParallelRegionCaptures :: (module: *IR.ZirModule, fn: *IR.ZirFunction, region: *
                 if is_global { continue }
                 function_owner: *IR.ZirModule = null
                 function: *IR.ZirFunction = null
-                if CResolveFunction(module, expr.name, *function_owner, *function) == 1 { continue }
+                if CResolveFunctionAt(module, expr.name, SpanPath(expr.span), *function_owner, *function) == 1 { continue }
                 block_open: s32 = -1
                 depth: s32 = 0
                 s2 := region.while_index
@@ -688,7 +689,7 @@ EmitParallelWorker :: (e: *Emitter, fn: *IR.ZirFunction, region: *ParallelRegion
 
 #program_export
 EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
-                        target: Native.ZirTarget, resolve: CEmit.ZirResolveTarget, context: *void) {
+                        target: Native.ZirTarget, resolve: CEmit.ZirResolveTarget, context: *void, source_path_slot: **u8) {
     if FunctionHasParallelRegions(fn) == 0 { return }
     e := cast(*Emitter)AllocateOrExit(size_of(Emitter))
     region := cast(*ParallelRegion)AllocateOrExit(size_of(ParallelRegion))
@@ -701,6 +702,7 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction,
     e.target = target
     e.resolve = resolve
     e.context = context
+    e.source_path_slot = source_path_slot
     e.indent = 0
     e.locals = cast(*Local)calloc(cast(usize)fn.stmt_count + 65, size_of(Local))
     if e.locals == null { return }
@@ -1161,10 +1163,9 @@ InlineCallee :: (e: *Emitter, call: *IR.ZirExpr) -> *IR.ZirFunction {
     m := e.module
     if e.target != .ZIR_C || e.inline_depth >= INLINE_NESTING || call.slot_type[0] != 0 ||
        call.name[0] == 0 || strchr(call.name, #char ".") != null { return null }
+    owner: *IR.ZirModule = null
     fn: *IR.ZirFunction = null
-    for i: cast(s32)0..m.function_count - 1 {
-        if strcmp(*m.functions[i].name[0], call.name) == 0 { fn = *m.functions[i]; break }
-    }
+    if CResolveFunctionAt(m, call.name, SpanPath(call.span), *owner, *fn) != 1 || owner != m { return null }
     if fn == null || fn == e.fn || fn.is_template != 0 || fn.is_extern != 0 || fn.exported != 0 ||
        fn.simd_target != 0 || fn.is_global_initializer != 0 || fn.uses_host != 0 || fn.go_method[0] != 0 ||
        (fn.assembly_text != null && fn.assembly_text[0] != 0) || CNativeProgramMain(m, fn) != 0 ||
@@ -1203,14 +1204,9 @@ InlineCallee :: (e: *Emitter, call: *IR.ZirExpr) -> *IR.ZirFunction {
         if x.is_function_value != 0 { return null }
         if x.kind == .CALL && x.name[0] != 0 && strcmp(x.name, *fn.name[0]) == 0 { return null }
         if x.kind == .CALL && strchr(x.name, #char ".") == null {
-            own := false
-            for f: cast(s32)0..m.function_count - 1 {
-                if strcmp(*m.functions[f].name[0], x.name) == 0 &&
-                   m.functions[f].is_extern == 0 && m.functions[f].uses_host == 0 {
-                    own = true; break
-                }
-            }
-            if !own { return null }
+            callee: *IR.ZirFunction = null
+            if CResolveFunctionAt(m, x.name, SpanPath(x.span), *owner, *callee) != 1 ||
+               owner != m || callee == null || callee.is_extern != 0 || callee.uses_host != 0 { return null }
         }
         if x.kind == .IDENT {
             for g: cast(s32)0..m.global_count - 1 {
@@ -1316,6 +1312,10 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     inner.inline_jumps = 0
     inner.inline_depth = e.inline_depth + 1
     inner.ranges = RangeFactsMod.RangeFactsBuild(fn)
+    source_path_slot := inner.source_path_slot
+    saved_path := <<source_path_slot
+    <<source_path_slot = SpanPath(fn.span)
+    defer { <<source_path_slot = saved_path }
     EmitLineText(e, CStr("{"))
     inner.indent = e.indent + 1
     for p: cast(s32)0..count - 1 {
@@ -2031,7 +2031,7 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
 
 #program_export
 EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Native.ZirTarget,
-             resolver: CEmit.ZirResolveTarget, context: *void,
+             resolver: CEmit.ZirResolveTarget, context: *void, source_path_slot: **u8,
              assembly: ZirAssemblyBlockEmitter, assembly_context: *void) -> s32 {
     if CanEmitBody(module, fn) == 0 { return 0 }
     e := cast(*Emitter)CEmit.ScratchTake(*body_emitter_scratch, size_of(Emitter))
@@ -2048,6 +2048,7 @@ EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Nat
     e.target = target
     e.resolve = resolver
     e.context = context
+    e.source_path_slot = source_path_slot
     e.indent = 1
     e.minify = Val.zir_minify_output
     e.simd_tier = ifx target == .ZIR_C then EmitSimdTier() else null

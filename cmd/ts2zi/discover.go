@@ -328,8 +328,13 @@ func (session *nativeProjectionSession) convertStorageDependency(ctx context.Con
 			continue
 		}
 		module.Path = filepath.Join(directory, module.Path)
-		if err := session.host.write(filepath.Join(session.output, module.Path), module.text); err != nil {
-			return err
+		for index := range module.companions {
+			module.companions[index].Path = filepath.Join(directory, module.companions[index].Path)
+		}
+		for _, source := range append([]moduleOutput{module}, module.companions...) {
+			if err := session.host.write(filepath.Join(session.output, source.Path), source.text); err != nil {
+				return err
+			}
 		}
 		session.modules[module.Source] = module
 	}

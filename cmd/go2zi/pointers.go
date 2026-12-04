@@ -8,12 +8,24 @@ import (
 )
 
 // A native typed-pointer conversion exports through one unsafe.Pointer call.
-// Recover the entire conversion; arbitrary unsafe operations remain rejected.
+// Recover the entire conversion, including the exported address-arithmetic
+// bridges (*T)(unsafe.Pointer(uintptr-value)) and
+// uintptr(unsafe.Pointer(pointer)); arbitrary unsafe operations remain
+// rejected.
 func (c *converter) pointerCast(call *ast.CallExpr) ast.Expr {
 	if !c.active.generated || !c.info.Types[call.Fun].IsType() || len(call.Args) != 1 {
 		return nil
 	}
-	if _, ok := c.info.TypeOf(call).Underlying().(*types.Pointer); !ok {
+	underlying := c.info.TypeOf(call).Underlying()
+	if underlying == types.Typ[types.UnsafePointer] {
+		return nil
+	}
+	_, outerPointer := underlying.(*types.Pointer)
+	outerInteger := false
+	if basic, ok := underlying.(*types.Basic); ok && basic.Info()&types.IsInteger != 0 {
+		outerInteger = true
+	}
+	if !outerPointer && !outerInteger {
 		return nil
 	}
 	bridge, ok := ast.Unparen(call.Args[0]).(*ast.CallExpr)
@@ -24,10 +36,65 @@ func (c *converter) pointerCast(call *ast.CallExpr) ast.Expr {
 	if pkg != "unsafe" || name != "Pointer" {
 		return nil
 	}
-	if _, ok := c.info.TypeOf(bridge.Args[0]).Underlying().(*types.Pointer); !ok {
+	switch inner := c.info.TypeOf(bridge.Args[0]).Underlying().(type) {
+	case *types.Pointer:
+	case *types.Basic:
+		if inner.Info()&types.IsInteger == 0 || !outerPointer {
+			return nil
+		}
+	default:
 		return nil
 	}
+	// Fold an exported address bridge only when its checked scalar type is
+	// unchanged. A fixed-width to native-width conversion must still narrow.
+	if inner, ok := ast.Unparen(bridge.Args[0]).(*ast.CallExpr); ok {
+		if folded := c.castSource(inner); folded != nil &&
+			c.scalarCastIdentity(c.info.TypeOf(inner), c.info.TypeOf(folded), inner) {
+			return folded
+		}
+	}
 	return bridge.Args[0]
+}
+
+// A pointer slice exports through one unsafe.Slice reconstruction followed by
+// a full three-index view. Recover the raw pointer view; arbitrary unsafe
+// operations remain rejected.
+func (c *converter) unsafeSliceView(slice *ast.SliceExpr) (ast.Expr, bool) {
+	if !c.active.generated || slice.Low == nil || !slice.Slice3 || !sameExpr(c, slice.High, slice.Max) {
+		return nil, false
+	}
+	view, ok := ast.Unparen(slice.X).(*ast.CallExpr)
+	if !ok || len(view.Args) != 2 || view.Ellipsis.IsValid() {
+		return nil, false
+	}
+	if pkg, name := c.symbol(view.Fun); pkg != "unsafe" || name != "Slice" {
+		return nil, false
+	}
+	if !c.stableSliceOperand(view.Args[0]) || !c.stableSliceOperand(view.Args[1]) || !c.stableSliceOperand(slice.Low) || !c.stableSliceOperand(slice.High) {
+		return nil, false
+	}
+	if !sameExpr(c, view.Args[1], slice.High) {
+		return nil, false
+	}
+	if _, ok := c.info.TypeOf(view.Args[0]).Underlying().(*types.Pointer); !ok {
+		return nil, false
+	}
+	basic, ok := c.info.TypeOf(view.Args[1]).Underlying().(*types.Basic)
+	if !ok || basic.Info()&types.IsInteger == 0 {
+		return nil, false
+	}
+	return view.Args[0], true
+}
+
+// Accept only stable operand reads: named values or compile-time constants.
+// Effectful expressions could change nil, bounds, or panic semantics when the
+// equality of repeated operands is assumed or an operand is dropped.
+func (c *converter) stableSliceOperand(exp ast.Expr) bool {
+	if id := ident(exp); id != nil {
+		return c.object(id) != nil
+	}
+	_, ok := intValue(c, exp)
+	return ok
 }
 
 // Native pointer indexing stages an index and bounds unsafe.Slice to index+1.

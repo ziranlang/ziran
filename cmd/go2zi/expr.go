@@ -194,6 +194,11 @@ func (c *converter) expr(exp ast.Expr) string {
 		}
 		return c.expr(e.X) + "[" + c.expr(e.Index) + "]"
 	case *ast.SliceExpr:
+		if c.active.generated {
+			if pointer, ok := c.unsafeSliceView(e); ok {
+				return c.expr(pointer) + "[" + c.expr(e.Low) + ":" + c.expr(e.High) + "]"
+			}
+		}
 		if c.managed != nil && !c.active.generated {
 			if text, ok := c.nativeSliceExpression(e); ok {
 				return text
@@ -567,7 +572,8 @@ func (c *converter) call(e *ast.CallExpr) string {
 			return text
 		}
 		if c.active.generated && len(e.Args) == 1 && c.info.Types[e.Args[0]].Value == nil &&
-			types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) {
+			(types.Identical(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0])) ||
+				c.scalarCastIdentity(c.info.TypeOf(e.Fun), c.info.TypeOf(e.Args[0]), e)) {
 			return c.expr(e.Args[0])
 		}
 		if len(e.Args) != 1 {
@@ -731,6 +737,24 @@ func (c *converter) castSource(call *ast.CallExpr) ast.Expr {
 		return call.Args[0]
 	}
 	return nil
+}
+
+// Conversions whose checked scalar spellings match describe one value.
+// Native-width integers remain distinct from fixed-width integers.
+func (c *converter) scalarCastIdentity(target, source types.Type, node ast.Expr) bool {
+	tbasic, tok := types.Unalias(target).Underlying().(*types.Basic)
+	sbasic, sok := types.Unalias(source).Underlying().(*types.Basic)
+	if !tok || !sok {
+		return false
+	}
+	integerFloat := types.IsInteger | types.IsFloat
+	if tbasic.Info()&integerFloat == 0 || sbasic.Info()&integerFloat == 0 {
+		return false
+	}
+	if tbasic.Info()&types.IsComplex != 0 || sbasic.Info()&types.IsComplex != 0 {
+		return false
+	}
+	return c.typename(target, node) == c.typename(source, node)
 }
 
 func (c *converter) builtin(e *ast.CallExpr, name string) string {

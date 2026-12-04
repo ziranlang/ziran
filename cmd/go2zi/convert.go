@@ -1157,10 +1157,12 @@ func (c *converter) typename(t types.Type, node ast.Node) string {
 		case types.String, types.UntypedString:
 			return "string"
 		case types.Uintptr:
-			if !c.active.generated {
-				return "usize"
+			if c.active.generated {
+				if name := c.declaredOpaque("builtin", "uintptr"); name != "" {
+					return name
+				}
 			}
-			return c.opaque("builtin", "uintptr")
+			return "usize"
 		}
 	case *types.Pointer:
 		return "*" + c.typename(t.Elem(), node)
@@ -1277,7 +1279,7 @@ func (c *converter) library(pkg string) string {
 	return alias
 }
 
-func (c *converter) opaque(pkg, symbol string) string {
+func (c *converter) declaredOpaque(pkg, symbol string) string {
 	if obj := c.active.nativeTypes[pkg+"\x00"+symbol]; obj != nil {
 		return c.ref(obj)
 	}
@@ -1287,6 +1289,13 @@ func (c *converter) opaque(pkg, symbol string) string {
 				return c.ref(obj)
 			}
 		}
+	}
+	return ""
+}
+
+func (c *converter) opaque(pkg, symbol string) string {
+	if name := c.declaredOpaque(pkg, symbol); name != "" {
+		return name
 	}
 	alias := c.library(pkg)
 	key := " :: #type #foreign " + alias + " " + quote(symbol) + ";"

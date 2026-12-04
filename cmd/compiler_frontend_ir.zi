@@ -2135,6 +2135,7 @@ ProgramFree :: (program: *IR.ZirProgram) {
     for i: 0..program.module_count - 1 {
         module := *program.modules[i]
         AuthoredSourceFree(module.authored_source)
+        CompilerFree(cast(*void)module.source_loads)
         owned_functions := ifx module.bundle_shared_functions != 0 then module.bundle_own_functions else module.function_count
         for j: 0..owned_functions - 1 {
             function := *module.functions[j]

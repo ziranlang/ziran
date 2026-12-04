@@ -267,12 +267,14 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 		return err
 	}
 	for _, module := range modules {
-		path := filepath.Join(stage, module.Path)
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, []byte(module.text), 0644); err != nil {
-			return err
+		for _, source := range append([]moduleOutput{module}, module.companions...) {
+			path := filepath.Join(stage, source.Path)
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(path, []byte(source.text), 0644); err != nil {
+				return err
+			}
 		}
 	}
 	published := make([]moduleOutput, 0, len(modules))
@@ -363,51 +365,57 @@ func convertModules(ctx context.Context, fs vfs.FS, project, root string, source
 func encodeSourceMap(modules []moduleOutput) string {
 	var sourceMap strings.Builder
 	sourceMap.WriteString("ziran-sources-v4\n")
-	for _, module := range modules {
-		if module.injected {
-			continue
-		}
-		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Source)))
-		fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Path)))
-		sources := map[string]int{module.Source: 0}
-		sourceMap.WriteByte('1')
-		for _, line := range module.Lines {
-			if _, seen := sources[line.Path]; line.Line > 0 && !seen {
-				sources[line.Path] = len(sources)
-				sourceMap.WriteByte(' ')
-				sourceMap.WriteString(hex.EncodeToString([]byte(line.Path)))
+	for _, owner := range modules {
+		for _, module := range append([]moduleOutput{owner}, owner.companions...) {
+			if module.injected {
+				continue
 			}
-		}
-		sourceMap.WriteByte('\n')
-		specifiers := make(map[int]importPosition, len(module.imports))
-		for index, position := range module.imports {
-			if index > 0 {
-				sourceMap.WriteByte(' ')
-			}
-			fmt.Fprintf(&sourceMap, "%d %d %d", position.generatedLine, position.authoredLine, position.authoredCol)
-			specifiers[position.generatedLine] = position
-		}
-		sourceMap.WriteByte('\n')
-		for index, line := range module.Lines {
-			if index > 0 {
-				sourceMap.WriteByte(' ')
-			}
-			if specifier, ok := specifiers[index+1]; ok {
-				fmt.Fprintf(&sourceMap, "0:%d:%d", specifier.authoredLine, specifier.authoredCol)
-			} else if line.Line > 0 {
-				fmt.Fprintf(&sourceMap, "%d:%d:%d", sources[line.Path], line.Line, line.Column)
+			fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Source)))
+			fmt.Fprintln(&sourceMap, hex.EncodeToString([]byte(module.Path)))
+			sources := map[string]int{module.Source: 0}
+			if module.loadOnly {
+				sourceMap.WriteByte('0')
 			} else {
-				sourceMap.WriteByte('-')
+				sourceMap.WriteByte('1')
 			}
-		}
-		sourceMap.WriteByte('\n')
-		for index, view := range module.pointerViews {
-			if index > 0 {
-				sourceMap.WriteByte(' ')
+			for _, line := range module.Lines {
+				if _, seen := sources[line.Path]; line.Line > 0 && !seen {
+					sources[line.Path] = len(sources)
+					sourceMap.WriteByte(' ')
+					sourceMap.WriteString(hex.EncodeToString([]byte(line.Path)))
+				}
 			}
-			fmt.Fprintf(&sourceMap, "%x:%s", view.name, view.storage)
+			sourceMap.WriteByte('\n')
+			specifiers := make(map[int]importPosition, len(module.imports))
+			for index, position := range module.imports {
+				if index > 0 {
+					sourceMap.WriteByte(' ')
+				}
+				fmt.Fprintf(&sourceMap, "%d %d %d", position.generatedLine, position.authoredLine, position.authoredCol)
+				specifiers[position.generatedLine] = position
+			}
+			sourceMap.WriteByte('\n')
+			for index, line := range module.Lines {
+				if index > 0 {
+					sourceMap.WriteByte(' ')
+				}
+				if specifier, ok := specifiers[index+1]; ok {
+					fmt.Fprintf(&sourceMap, "0:%d:%d", specifier.authoredLine, specifier.authoredCol)
+				} else if line.Line > 0 {
+					fmt.Fprintf(&sourceMap, "%d:%d:%d", sources[line.Path], line.Line, line.Column)
+				} else {
+					sourceMap.WriteByte('-')
+				}
+			}
+			sourceMap.WriteByte('\n')
+			for index, view := range module.pointerViews {
+				if index > 0 {
+					sourceMap.WriteByte(' ')
+				}
+				fmt.Fprintf(&sourceMap, "%x:%s", view.name, view.storage)
+			}
+			sourceMap.WriteByte('\n')
 		}
-		sourceMap.WriteByte('\n')
 	}
 	return sourceMap.String()
 }

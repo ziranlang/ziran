@@ -187,6 +187,19 @@ AddImport :: (module: *IR.ZirModule, arm: s32, declaration: *IR.ZirImport) -> s3
 }
 
 #scope_export
+#program_export "AuthoredSourceAddLoad"
+AddLoad :: (module: *IR.ZirModule, parent: s32, site: IR.ZirSourceSpan,
+    child: IR.ZirSourceSpan, requested: string, conditional_or_inserted: bool) -> s32 {
+    module.source_loads = cast(*IR.ZirSourceLoad)Grow(cast(*void)module.source_loads,
+        module.source_load_count, *module.source_load_cap, size_of(IR.ZirSourceLoad))
+    module.source_loads[module.source_load_count] = .{site = site, child = child,
+        requested = AuthoredServices.Keep(requested), parent = parent,
+        conditional_or_inserted = cast(s32)conditional_or_inserted}
+    module.source_load_count += 1
+    return module.source_load_count
+}
+
+#scope_export
 #program_export "AuthoredSourceSetVisibility"
 SetVisibility :: (module: *IR.ZirModule, arm: s32, scope: IR.ZirVisibilityKind,
     span: IR.ZirSourceSpan) {

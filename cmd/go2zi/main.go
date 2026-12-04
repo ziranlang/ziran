@@ -337,7 +337,7 @@ func load(paths []string, profile build.Context, tags string) (*converter, error
 			}
 		}
 	}
-	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
+	c.info = &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object), Implicits: make(map[ast.Node]types.Object), Selections: make(map[*ast.SelectorExpr]*types.Selection)}
 	resolver, err := packageImporter(c.fset, paths[0], astFiles, profile, tags, c.info)
 	if err != nil {
 		return nil, err

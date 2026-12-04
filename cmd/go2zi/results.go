@@ -11,9 +11,10 @@ import (
 )
 
 type resultRecord struct {
-	owner          *module
-	value, failure types.Type
-	node           *ast.TypeSpec
+	owner                     *module
+	value, failure            types.Type
+	node                      *ast.TypeSpec
+	argument, failureArgument string
 }
 
 // Result's template is erased by zi2go. Recover it only from a generated
@@ -65,10 +66,11 @@ func (c *converter) indexResults() {
 						valid = false
 					}
 				}
-				if !valid || !c.resultIdentity(owner, obj, record) {
+				argument, failureArgument, matched := c.resultIdentity(owner, obj, record)
+				if !valid || !matched {
 					continue
 				}
-				c.results[obj] = resultRecord{owner, record.Field(1).Type(), record.Field(2).Type(), s}
+				c.results[obj] = resultRecord{owner, record.Field(1).Type(), record.Field(2).Type(), s, argument, failureArgument}
 				c.fields[record.Field(0)] = "is_ok"
 				c.fields[record.Field(1)] = "value"
 				c.fields[record.Field(2)] = "error"
@@ -79,49 +81,94 @@ func (c *converter) indexResults() {
 
 // The checker hashes the resolved template owner and argument declarations.
 // Matching that identity distinguishes Result from a lookalike generated record.
-func (c *converter) resultIdentity(owner *module, obj types.Object, record *types.Struct) bool {
-	value, ok := c.resultArgument(record.Field(1).Type())
-	if !ok {
-		return false
+func (c *converter) resultIdentity(owner *module, obj types.Object, record *types.Struct) (string, string, bool) {
+	for _, value := range c.resultArguments(record.Field(1).Type()) {
+		for _, failure := range c.resultArguments(record.Field(2).Type()) {
+			hash := fnv.New64a()
+			// type_application_hash intentionally omits the closing parenthesis.
+			fmt.Fprintf(hash, "%s\x00\x00Result(%s,%s", strings.TrimSuffix(path.Base(owner.source), ".zi"), value, failure)
+			if obj.Name() == fmt.Sprintf("__type_%016x", hash.Sum64()) {
+				return value, failure, true
+			}
+		}
 	}
-	failure, ok := c.resultArgument(record.Field(2).Type())
-	if !ok {
-		return false
-	}
-	hash := fnv.New64a()
-	// type_application_hash intentionally omits the closing parenthesis.
-	fmt.Fprintf(hash, "%s\x00\x00Result(%s,%s", strings.TrimSuffix(path.Base(owner.source), ".zi"), value, failure)
-	return obj.Name() == fmt.Sprintf("__type_%016x", hash.Sum64())
+	return "", "", false
 }
 
-func (c *converter) resultArgument(t types.Type) (string, bool) {
+// The exporter spells Ziran void as the Go byte type, so a byte argument may
+// recover either the u8 or the void spelling; the record name disambiguates
+// the original instantiation.
+func (c *converter) resultArguments(t types.Type) []string {
 	switch t := t.(type) {
 	case *types.Basic:
-		names := map[types.BasicKind]string{
-			types.Bool: "bool", types.Int: "isize", types.Int8: "s8", types.Int16: "s16", types.Int32: "s32", types.Int64: "s64",
-			types.Uint: "usize", types.Uint8: "u8", types.Uint16: "u16", types.Uint32: "u32", types.Uint64: "u64",
-			types.Float32: "float32", types.Float64: "float64", types.String: "string",
+		name, ok := resultBasicArguments[t.Kind()]
+		if !ok {
+			return nil
 		}
-		name, ok := names[t.Kind()]
-		return name, ok
+		if t.Kind() == types.Uint8 {
+			return []string{name, "void"}
+		}
+		return []string{name}
 	case *types.Pointer:
-		name, ok := c.resultArgument(t.Elem())
-		return "*" + name, ok
+		return prefixedArguments("*", c.resultArguments(t.Elem()))
 	case *types.Slice:
-		name, ok := c.resultArgument(t.Elem())
-		return "[]" + name, ok
+		return prefixedArguments("[]", c.resultArguments(t.Elem()))
 	case *types.Array:
-		name, ok := c.resultArgument(t.Elem())
-		return "[" + strconv.FormatInt(t.Len(), 10) + "]" + name, ok
+		return prefixedArguments("["+strconv.FormatInt(t.Len(), 10)+"]", c.resultArguments(t.Elem()))
 	case *types.Named:
 		if specializationName(t.Obj().Name()) {
-			return t.Obj().Name(), true
+			return []string{t.Obj().Name()}
 		}
-		return c.resultArgumentDeclaration(t.Obj())
+		if arg, ok := c.resultArgumentDeclaration(t.Obj()); ok {
+			return []string{arg}
+		}
+		return nil
 	case *types.Alias:
-		return c.resultArgumentDeclaration(t.Obj())
+		if arg, ok := c.resultArgumentDeclaration(t.Obj()); ok {
+			return []string{arg}
+		}
+		return nil
 	}
-	return "", false
+	return nil
+}
+
+// Render a recorded argument identity as source text. The matched identity
+// only chooses between the void and u8 spellings at byte leaves; nominal
+// leaves keep typename's local and import-qualified spellings instead of the
+// module:Type identity used for hashing.
+func (c *converter) argumentSpelling(t types.Type, identity string, node ast.Node) string {
+	switch t := t.(type) {
+	case *types.Pointer:
+		return "*" + c.argumentSpelling(t.Elem(), identity[1:], node)
+	case *types.Slice:
+		return "[]" + c.argumentSpelling(t.Elem(), identity[2:], node)
+	case *types.Array:
+		prefix := "[" + strconv.FormatInt(t.Len(), 10) + "]"
+		return prefix + c.argumentSpelling(t.Elem(), identity[len(prefix):], node)
+	case *types.Basic:
+		if t.Kind() == types.Uint8 && strings.HasPrefix(identity, "void") {
+			return "void"
+		}
+		return c.typename(t, node)
+	}
+	return c.typename(t, node)
+}
+
+func prefixedArguments(prefix string, arguments []string) []string {
+	if len(arguments) == 0 {
+		return nil
+	}
+	prefixed := make([]string, len(arguments))
+	for i, argument := range arguments {
+		prefixed[i] = prefix + argument
+	}
+	return prefixed
+}
+
+var resultBasicArguments = map[types.BasicKind]string{
+	types.Bool: "bool", types.Int: "isize", types.Int8: "s8", types.Int16: "s16", types.Int32: "s32", types.Int64: "s64",
+	types.Uint: "usize", types.Uint8: "u8", types.Uint16: "u16", types.Uint32: "u32", types.Uint64: "u64",
+	types.Float32: "float32", types.Float64: "float64", types.String: "string",
 }
 
 func (c *converter) resultArgumentDeclaration(obj types.Object) (string, bool) {
@@ -188,7 +235,7 @@ func (c *converter) resultName(result resultRecord) string {
 		}
 		name = alias + "." + name
 	}
-	return name + "(" + c.typename(result.value, result.node) + ", " + c.typename(result.failure, result.node) + ")"
+	return name + "(" + c.argumentSpelling(result.value, result.argument, result.node) + ", " + c.argumentSpelling(result.failure, result.failureArgument, result.node) + ")"
 }
 
 func (c *converter) restoreResultTemplate() {

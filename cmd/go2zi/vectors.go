@@ -16,6 +16,7 @@ type vectorRecord struct {
 	owner *module
 	elem  types.Type
 	node  *ast.TypeSpec
+	arg   string
 }
 
 // Recover only the checked specialization identity and exact exported layout.
@@ -73,16 +74,25 @@ func (c *converter) indexVectors() {
 						valid = false
 					}
 				}
-				arg, ok := c.resultArgument(data.Elem())
-				if !ok || !valid {
+				if !valid {
 					continue
 				}
-				hash := fnv.New64a()
-				fmt.Fprintf(hash, "vec\x00\x00Vec(%s", arg)
-				if obj.Name() != fmt.Sprintf("__type_%016x", hash.Sum64()) {
+				// Ziran void exports as the Go byte type, so a byte argument
+				// recovers either the u8 or the void spelling; the record name
+				// disambiguates the original instantiation.
+				arg := ""
+				for _, candidate := range c.resultArguments(data.Elem()) {
+					hash := fnv.New64a()
+					fmt.Fprintf(hash, "vec\x00\x00Vec(%s", candidate)
+					if obj.Name() == fmt.Sprintf("__type_%016x", hash.Sum64()) {
+						arg = candidate
+						break
+					}
+				}
+				if arg == "" {
 					continue
 				}
-				c.vectors[obj] = vectorRecord{owner, data.Elem(), s}
+				c.vectors[obj] = vectorRecord{owner, data.Elem(), s, arg}
 				c.fields[record.Field(1)] = "count"
 				c.fields[record.Field(2)] = "capacity"
 			}
@@ -100,7 +110,7 @@ func (c *converter) vectorName(vector vectorRecord) string {
 		}
 		name = alias + "." + name
 	}
-	return name + "(" + c.typename(vector.elem, vector.node) + ")"
+	return name + "(" + c.argumentSpelling(vector.elem, vector.arg, vector.node) + ")"
 }
 func (c *converter) restoreVectorTemplates() {
 	restored := make(map[*module]bool)

@@ -83,3 +83,8 @@ bootstrap reproducibility. `CHECK_FILTER=text` selects matching tests. The
 compiler uses maintained Ziran and C sources; bootstrap seeds live in
 `bootstrap/`. Refresh affected seeds with `make update-bootstrap` after
 compiler changes.
+
+Set `ZIRAN_TEST_CACHE_DIR` to an absolute directory to place the suite's private
+caches on another filesystem. Windows parity creates a private Wine prefix
+there for each run and removes it after stopping Wine. Test fixtures and
+executables remain under `build/tests`.

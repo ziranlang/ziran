@@ -58,6 +58,7 @@ void AuthoredSourceBindArmBody(ZirModule* module, int32_t arm, int32_t function_
 int32_t AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index);
 ZirStmt* AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks);
 int32_t AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration);
+int32_t AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted);
 void AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span);
 void AuthoredSourceFree(ZirAuthoredSource* source);
 ZirAuthoredSource* AuthoredSourceCopy(ZirAuthoredSource* source);

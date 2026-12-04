@@ -260,6 +260,9 @@ CForeignData :: (c: *CTranslation, reference: s32) -> string {
     if variable < 0 || CNodeKind(c, variable) != "VarDecl" { return "" }
     if CField(c, variable, "storageClass") != "extern" { return "" }
     name := CField(c, variable, "name")
+    // A generated sibling header can declare a global whose definition is
+    // in another input unit. It keeps that unit's ordinary mutable binding.
+    if CExternalBindingIndex(c, name, "VarDecl") >= 0 { return "" }
     label := CChild(c, variable)
     if label >= 0 {
         if CNodeKind(c, label) != "AsmLabelAttr" || CNext(c, label) >= 0 { return "" }

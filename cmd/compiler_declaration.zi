@@ -550,7 +550,7 @@ ImportDeclaration :: (source: string, name_limit: s64, path_limit: s64) -> Modul
             if result.mode == .Directory { result.error = .ImportDirSyntax }
             return result
         }
-        result.name = SymbolBeforeColons(source, name_limit)
+        result.name = SymbolBeforeColons(body, name_limit)
         result.named = result.name.count > 0
         result.path = result.target
         valid := result.path.count > 0 && result.path[0] != #char "/" &&

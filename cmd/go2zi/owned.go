@@ -101,8 +101,21 @@ func (c *converter) objectReads(obj types.Object, nodes []ast.Stmt) int {
 // Validate the entire recursive drop/clear, including loop bounds, cursor
 // identities, field order and every reset. A move clears without dropping the
 // transferred children; a drop visits children before resetting their owner.
+// Every value follows the exact DropOwnedValue/ClearOwnedValue traversal:
+// vectors, non-empty fixed arrays (empty loop bodies for content-free
+// elements) and every record field, whether or not it owns anything.
 func (c *converter) ownedSequence(t types.Type, owner ast.Expr, stmts []ast.Stmt, moving bool) int {
 	if !c.containsOwned(t) || len(stmts) == 0 {
+		return 0
+	}
+	return c.ownedShape(t, owner, stmts, moving)
+}
+
+// ownedShape matches the recursive drop/clear statement shape for a value of
+// any vector, array or record type. Only the record-field recursion descends
+// into non-owned members; every other caller already proved owned content.
+func (c *converter) ownedShape(t types.Type, owner ast.Expr, stmts []ast.Stmt, moving bool) int {
+	if len(stmts) == 0 {
 		return 0
 	}
 	if c.vectorType(t) {
@@ -120,19 +133,22 @@ func (c *converter) ownedSequence(t types.Type, owner ast.Expr, stmts []ast.Stmt
 	}
 	switch t := t.Underlying().(type) {
 	case *types.Array:
+		if t.Len() == 0 {
+			return 0
+		}
 		return c.ownedLoop(t.Elem(), owner, stmts, moving, false)
 	case *types.Struct:
 		consumed := 0
 		for i := 0; i < t.NumFields(); i++ {
 			field := t.Field(i)
-			if !c.containsOwned(field.Type()) {
+			if !c.emitsDropShape(field.Type()) {
 				continue
 			}
 			place := c.ownedMember(stmts[consumed:], owner, field)
 			if place == nil {
 				return 0
 			}
-			n := c.ownedSequence(field.Type(), place, stmts[consumed:], moving)
+			n := c.ownedShape(field.Type(), place, stmts[consumed:], moving)
 			if n == 0 {
 				return 0
 			}
@@ -141,6 +157,36 @@ func (c *converter) ownedSequence(t types.Type, owner ast.Expr, stmts []ast.Stmt
 		return consumed
 	}
 	return 0
+}
+
+// emitsDropShape reports whether DropOwnedValue renders any statement for a
+// value of this type: vectors, non-empty fixed arrays, and records holding
+// either, recursively. Scalars, empty arrays and all-scalar records render
+// nothing, so the emitter skips them entirely.
+func (c *converter) emitsDropShape(t types.Type) bool {
+	return c.emitsDropShapeType(t, make(map[types.Type]bool))
+}
+
+func (c *converter) emitsDropShapeType(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil || seen[t] {
+		return false
+	}
+	if c.vectorType(t) {
+		return true
+	}
+	switch u := t.Underlying().(type) {
+	case *types.Array:
+		return u.Len() != 0
+	case *types.Struct:
+		seen[t] = true
+		seen[u] = true
+		for i := 0; i < u.NumFields(); i++ {
+			if c.emitsDropShapeType(u.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	}
+	return false
 }
 func (c *converter) ownedElements(t types.Type, owner ast.Expr, stmts []ast.Stmt) int {
 	named, ok := types.Unalias(t).(*types.Named)
@@ -201,6 +247,18 @@ func (c *converter) ownedLoop(elem types.Type, owner ast.Expr, stmts []ast.Stmt,
 			return 0
 		}
 	}
+	if len(loop.Body.List) == 0 {
+		// A destructor loop over elements without owned content renders
+		// empty; the cursor must still belong to this loop alone.
+		if vector || c.containsOwned(elem) {
+			return 0
+		}
+		obj := c.object(cursor)
+		if c.uses[obj] != c.objectReads(obj, stmts[:1]) {
+			return 0
+		}
+		return 1
+	}
 	var item ast.Expr
 	for place := c.ownedPlace(loop.Body.List); place != nil; place = placeParent(place) {
 		access, ok := ast.Unparen(place).(*ast.IndexExpr)
@@ -216,7 +274,7 @@ func (c *converter) ownedLoop(elem types.Type, owner ast.Expr, stmts []ast.Stmt,
 			break
 		}
 	}
-	if item == nil || !types.Identical(c.info.TypeOf(item), elem) || c.ownedSequence(elem, item, loop.Body.List, moving) != len(loop.Body.List) {
+	if item == nil || !types.Identical(c.info.TypeOf(item), elem) || c.ownedShape(elem, item, loop.Body.List, moving) != len(loop.Body.List) {
 		return 0
 	}
 	obj := c.object(cursor)
@@ -270,7 +328,11 @@ func (c *converter) ownedDiscard(stmts []ast.Stmt) (string, int) {
 
 func (c *converter) vectorOperation(stmts []ast.Stmt) (string, int) {
 	owner := c.ownedPlace(stmts)
-	if owner == nil || !c.vectorType(c.info.TypeOf(owner)) || !c.vectorPushOwner(owner) {
+	if owner == nil || !c.vectorType(c.info.TypeOf(owner)) {
+		return "", 0
+	}
+	stable, _ := c.vectorIndexedOwnerPlace(owner)
+	if !c.vectorPushOwner(owner) && !stable {
 		return "", 0
 	}
 	n := c.ownedElements(c.info.TypeOf(owner), owner, stmts)

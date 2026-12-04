@@ -56,7 +56,8 @@ ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
 DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
 CompilerParseExprTyped :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *void, span: IR.ZirSourceSpan, expected: *void) -> s32 #foreign compiler "CompilerParseExprTyped";
@@ -129,10 +130,10 @@ OwnedCallField :: (e: *Emitter, record: *IR.ZirType, wanted: *u8, out: *u8, size
 
 #scope_export
 #program_export
-GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) {
+GoCallbackName :: (module: *IR.ZirModule, name: *u8, source_path: *u8, out: *u8, size: usize) {
     owner: *IR.ZirModule = null
     function: *IR.ZirFunction = null
-    if CResolveFunction(module, name, *owner, *function) != 1 || function == null {
+    if CResolveFunctionAt(module, name, source_path, *owner, *function) != 1 || function == null {
         Diagnostic(module.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
         exit(1)
     }
@@ -181,7 +182,7 @@ GlobalFunctionSlot :: (module: *IR.ZirModule, scope: *IR.ZirModule, type: *u8, e
     declaration: *IR.ZirFunction = null
     if slot == null || slot.is_procedure_type == 0 ||
        (expr.kind != .IDENT && expr.kind != .MEMBER) ||
-       CResolveFunction(module, expr.text, *owner, *declaration) != 1 ||
+       CResolveFunctionAt(module, expr.text, SpanPath(expr.span), *owner, *declaration) != 1 ||
        declaration.is_extern != 0 {
         return null
     }
@@ -322,7 +323,7 @@ EmitGlobalLiteralNode :: (emit: *GlobalLiteralEmit, index: s32, scope: *IR.ZirMo
         if emit.target == .ZIR_GO && slot.is_c_call != 0 {
             wrapper: [512]u8
             native: [IR.ZIR_NAME_MAX * 2]u8
-            GoCallbackName(emit.module, expr.text, *wrapper[0], 512)
+            GoCallbackName(emit.module, expr.text, SpanPath(expr.span), *wrapper[0], 512)
             if CNativeGoType(scope, type, *native[0], IR.ZIR_NAME_MAX * 2) == 0 { return false }
             return AppendText(out, size, used, *native[0]) && AppendText(out, size, used, CStr("(")) &&
                    AppendText(out, size, used, *wrapper[0]) && AppendText(out, size, used, CStr("_address())"))
@@ -348,7 +349,9 @@ EmitGlobalLiteralNode :: (emit: *GlobalLiteralEmit, index: s32, scope: *IR.ZirMo
     scalar_buf := cast(*u8)AllocateOrExit(IR.ZIR_TEXT_MAX * 2)
     defer { free(cast(*void)scalar_buf) }
     value := expr.text
-    if expr.kind == .CAST && CWidth(CCanonical(type)) != 0 {
+    // A recovered negative constant may negate a typed cast rather than a
+    // bare literal. Fold the complete scalar expression before target emission.
+    if (expr.kind == .CAST || expr.kind == .UNARY) && CWidth(CCanonical(type)) != 0 {
         literal: *u8 = null
         if EvaluateCompileLiteral(emit.module, value, emit.span, 0, *literal, null) != 0 && literal != null {
             value = literal
@@ -543,7 +546,7 @@ CallParameterType :: (e: *Emitter, call: *IR.ZirExpr, ordinal: s32, out: *u8, si
     } else {
         owner: *IR.ZirModule = null
         function: *IR.ZirFunction = null
-        if CResolveFunction(e.module, call.name, *owner, *function) == 1 && function != null {
+        if CResolveFunctionAt(e.module, call.name, SpanPath(call.span), *owner, *function) == 1 && function != null {
             signature = FunctionArgs(function)
         } else {
             for i: cast(s32)0..e.module.import_count - 1 {
@@ -586,7 +589,7 @@ ArrayArgumentCopiedByCallee :: (e: *Emitter, call: *IR.ZirExpr, ordinal: s32, ar
     }
     owner: *IR.ZirModule = null
     function: *IR.ZirFunction = null
-    if !local || CResolveFunction(e.module, call.name, *owner, *function) != 1 ||
+    if !local || CResolveFunctionAt(e.module, call.name, SpanPath(call.span), *owner, *function) != 1 ||
        function == null || owner == null || CanEmitBody(owner, function) == 0 {
         return false
     }
@@ -971,7 +974,7 @@ EmitFunctionValue :: (e: *Emitter, index: s32, out: *u8, size: usize) {
     if e.target == .ZIR_GO && slot != null && slot.is_c_call != 0 {
         wrapper: [512]u8
         native: [IR.ZIR_NAME_MAX * 2]u8
-        GoCallbackName(e.module, value.name, *wrapper[0], 512)
+        GoCallbackName(e.module, value.name, SpanPath(value.span), *wrapper[0], 512)
         if CNativeGoType(slot_owner, *slot.name[0], *native[0], IR.ZIR_NAME_MAX * 2) == 0 {
             Val.Fatal(value, CStr("cannot resolve C callback type"))
         }
@@ -999,7 +1002,7 @@ EmitFunctionValue :: (e: *Emitter, index: s32, out: *u8, size: usize) {
     if e.target == .ZIR_GO {
         owner: *IR.ZirModule = null
         function: *IR.ZirFunction = null
-        if CResolveFunction(e.module, value.name, *owner, *function) == 1 &&
+        if CResolveFunctionAt(e.module, value.name, SpanPath(value.span), *owner, *function) == 1 &&
            function != null && function.is_extern == 0 {
             // Keep the function itself. Per-use adapter literals would give
             // repeated conversions of one Zi procedure different identities.

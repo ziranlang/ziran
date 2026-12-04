@@ -765,7 +765,7 @@ FoldTrivialCalls :: (program: *IR.ZirProgram) -> bool {
                 if call.kind != .CALL || call.slot_type[0] != 0 { continue }
                 owner: *IR.ZirModule = null
                 callee: *IR.ZirFunction = null
-                if ResolveFunction(module, call.name, *owner, *callee) != 1 || callee == function { continue }
+                if ResolveFunctionAt(module, call.name, SpanPath(call.span), *owner, *callee) != 1 || callee == function { continue }
                 value: *IR.ZirExpr = null
                 if !LiteralResult(callee, *value) { continue }
                 safe := true

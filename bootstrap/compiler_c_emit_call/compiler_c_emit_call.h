@@ -137,7 +137,7 @@ struct PrintRun {
     int32_t values;
 };
 #endif
-void GoCallbackName(ZirModule* module, uint8_t* name, uint8_t* out, size_t size);
+void GoCallbackName(ZirModule* module, uint8_t* name, uint8_t* source_path, uint8_t* out, size_t size);
 int32_t EmitGlobalInitializer(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, uint8_t* out, size_t size);
 uint8_t* EmitGlobalInitializerText(ZirModule* module, ZirGlobal* global, ZirTarget target, ZirGlobalScalarRewrite scalar, ZirGlobalTypeRewrite type_name, ZirGlobalFieldRewrite field_name, void* context, int32_t* status);
 void VisitGlobalSlots(ZirModule* module, ZirGlobal* global, ZirGlobalSlotVisitor visitor, void* context);

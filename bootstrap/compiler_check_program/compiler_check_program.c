@@ -3524,6 +3524,10 @@ compiler_check_program_CheckGenericContracts(ZirProgram** programs, int32_t coun
                                     (graph).parameters.data = NULL;
                                     (graph).parameters.capacity = 0;
                                     (graph).parameters.count = 0;
+                                    free((graph).call_binders.data);
+                                    (graph).call_binders.data = NULL;
+                                    (graph).call_binders.capacity = 0;
+                                    (graph).call_binders.count = 0;
                                     return value_10;
                                 }
                             } else {
@@ -3571,6 +3575,10 @@ compiler_check_program_CheckGenericContracts(ZirProgram** programs, int32_t coun
                                     (graph).parameters.data = NULL;
                                     (graph).parameters.capacity = 0;
                                     (graph).parameters.count = 0;
+                                    free((graph).call_binders.data);
+                                    (graph).call_binders.data = NULL;
+                                    (graph).call_binders.capacity = 0;
+                                    (graph).call_binders.count = 0;
                                     return value_13;
                                 }
                                 const char ** value_14 = &(function->template_contract);
@@ -3614,6 +3622,10 @@ compiler_check_program_CheckGenericContracts(ZirProgram** programs, int32_t coun
                                 (graph).parameters.data = NULL;
                                 (graph).parameters.capacity = 0;
                                 (graph).parameters.count = 0;
+                                free((graph).call_binders.data);
+                                (graph).call_binders.data = NULL;
+                                (graph).call_binders.capacity = 0;
+                                (graph).call_binders.count = 0;
                                 break;
                             }
                             f = (int32_t)((uint32_t)f + 1u);
@@ -3653,6 +3665,10 @@ compiler_check_program_CheckGenericContracts(ZirProgram** programs, int32_t coun
                             (graph).parameters.data = NULL;
                             (graph).parameters.capacity = 0;
                             (graph).parameters.count = 0;
+                            free((graph).call_binders.data);
+                            (graph).call_binders.data = NULL;
+                            (graph).call_binders.capacity = 0;
+                            (graph).call_binders.count = 0;
                         }
                     }
                     if (m == range_last_1) {

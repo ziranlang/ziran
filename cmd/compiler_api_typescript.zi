@@ -484,7 +484,7 @@ GenericTypeName :: (context: *void, owner: *IR.ZirModule, name: string) -> strin
     return Type(state, owner, name)
 }
 GenericParameters :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction) -> string {
-    graph: Generic.Graph
+    graph := Generic.Graph.{project_overloads = true}
     defer Generic.Dispose(*graph)
     if !Generic.Build(*graph, module, fn) {
         if graph.error_expression >= 0 && graph.error_expression < fn.expr_count { state.span = fn.exprs[graph.error_expression].span }
@@ -854,8 +854,9 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
     index = 0
     while index < module.function_count {
         fn := *module.functions[index]; index += 1
-        name := IR.CText(*fn.overload_name[0]); if name.count == 0 { name = IR.CText(*fn.name[0]) }
-        if VisibleFunction(state, module, fn) && NamespaceTarget(state, module, name) == null {
+        if !VisibleFunction(state, module, fn) { continue }
+        name := FunctionName(fn)
+        if NamespaceTarget(state, module, name) == null {
             merged := MergedValue(state, module, name)
             if merged.count > 0 {
                 duplicate := false; earlier: s32 = 0
@@ -866,6 +867,34 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
                 if !duplicate { Append(*out, merged) }
             } else { Append(*out, Function(state, module, fn)) }
         }
+        // The source projection names an already selected scalar overload member.
+        if !state.checker_views || fn.overload_name[0] == 0 || fn.is_template != 0 || fn.is_extern != 0 ||
+            fn.is_conversion != 0 || fn.using_parameters != 0 ||
+            (fn.default_args_text != null && fn.default_args_text[0] != 0) || TextHasPrefix(name, "operator") { continue }
+        member := IR.CText(*fn.name[0])
+        if !Identifier(member) { continue }
+        result := IR.CText(ScalarType(*fn.return_type[0]))
+        if fn.return_type[0] != 0 && result.count == 0 { continue }
+        parameters := ParametersOf(fn.args_text)
+        if parameters == null || parameters.count == 0 { continue }
+
+        declaration_start := out.count
+        Append(*out, Join("export declare function ", member, "("))
+        position: s32 = 0
+        while position < parameters.count {
+            parameter := parameters.items.items[position]
+            if parameter.value_type == null { break }
+            scalar := IR.CText(ScalarType(parameter.value_type))
+            label := IR.CText(parameter.binding_name)
+            if scalar.count == 0 || scalar == "void" || !Identifier(label) { break }
+            if position > 0 { Append(*out, ", ") }
+            Append(*out, Join(ParameterName(parameters, position, label), ": ", ifx scalar == "bool" then "boolean" else scalar))
+            position += 1
+        }
+        if position != parameters.count { unused VecResize(out, declaration_start); continue }
+        if result.count == 0 { result = "void" }
+        if result == "bool" { result = "boolean" }
+        Append(*out, Join("): ", result, ";\n"))
     }
     Append(*out, "export {};\n"); return BuilderFinish(out)
 }
@@ -969,13 +998,27 @@ declare module "ziran:contracts" {
     export type ProgramExport<Procedure extends NativeProcedure, Name extends string = never> =
         { readonly [nativeContract]: [Procedure, Name] };
     const scalarOverload: unique symbol;
-    type ScalarProcedure = (value: never) => number | bigint | boolean | string | void;
+    type ScalarProcedure = (...values: never[]) => number | bigint | boolean | string | void;
     type OverloadScope = "file" | "module" | "package" | "export";
+    export type OverloadFile<Declaration extends NativeProcedure | string, File extends number, Scope extends OverloadScope, Position extends number, Name extends string = ""> =
+        { readonly [scalarOverload]: [Declaration, File, Scope, Position, Name] };
+    export type OverloadLoad<Child extends number, Parent extends number, Position extends number, Request extends string> =
+        { readonly [scalarOverload]: [Child, Parent, Position, Request] };
+    export type OpenOverloads<Module extends object, Form extends "open" | "using", Scope extends OverloadScope, View extends boolean = false> =
+        { readonly [scalarOverload]: [Module, Form, Scope, View] };
     export type ScalarOverload<Procedure extends ScalarProcedure, Name extends string, Scope extends OverloadScope> =
         { readonly [scalarOverload]: [Procedure, Name, Scope] };
-    export function nativeOverload<const Members extends readonly ScalarOverload<ScalarProcedure, string, OverloadScope>[]>(
-        members: Members, value: NoInfer<Parameters<Members[number][typeof scalarOverload][0]>[0]>):
-        ReturnType<Members[number][typeof scalarOverload][0]>;
+    // Generic binders expose positional constraints in TypeScript. Ziran checks
+    // the complete argument tuple against the ordered group after re-import.
+    type OverloadArguments<Shape extends unknown[], All extends unknown[] = Shape> =
+        Shape extends unknown[] ? { [Index in keyof Shape]: Extract<All, { length: Shape["length"] }>[Index & keyof All] } : never;
+    type OverloadResult<Procedure extends ScalarProcedure, Arity extends number> = Procedure extends ScalarProcedure
+        ? Arity extends Parameters<Procedure>["length"] ? ReturnType<Procedure> : never : never;
+    export function nativeOverload<
+        const Members extends readonly ScalarOverload<ScalarProcedure, string, OverloadScope>[],
+        Args extends OverloadArguments<Parameters<Members[number][typeof scalarOverload][0]>>
+    >(members: Members, ...values: Args): OverloadResult<Members[number][typeof scalarOverload][0], Args["length"]>;
+    export const nativeOpenOverload: typeof nativeOverload;
     export function checks<T>(value: T): T;
     export function run<T>(value: T): T;
     export function modify(predicate: boolean): void;

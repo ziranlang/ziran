@@ -4,6 +4,7 @@ Json :: #import "std/json_document"
 #import "c_foreign"
 #import "c_format"
 #import "std/text_tools"
+Float :: #import "std/float_text"
 
 CComparison :: (op: string) -> bool {
     return op == "==" || op == "!=" || op == "<" || op == "<=" || op == ">" || op == ">="
@@ -42,6 +43,13 @@ CEffect :: (c: *CTranslation, node: s32) -> bool {
 
 CMarkAddress :: (c: *CTranslation, node: s32) {
     kind := CNodeKind(c, node)
+    if kind == "ArraySubscriptExpr" {
+        // Taking an element's address exposes the array, not its index.
+        // An address operation inside the index still needs its own scan.
+        CMarkAddress(c, CChild(c, node))
+        CFindAddresses(c, CChild(c, node, 1))
+        return
+    }
     if kind == "DeclRefExpr" {
         ref := CRef(c, node)
         ref_kind := CNodeKind(c, ref)
@@ -382,6 +390,31 @@ CFloatText :: (c: *CTranslation, node: s32, type_name: string, value: string) ->
     return token
 }
 
+// Follow only constant floating operations, rounding at every C cast.
+CFloatConstant :: (c: *CTranslation, node: s32) -> (number: float64, exact: bool) {
+    value := CTransparent(c, node)
+    type_name := CNodeType(c, value)
+    if type_name != "float32" && type_name != "float64" { return 0.0, false }
+    kind := CNodeKind(c, value)
+    number: float64
+    if kind == "FloatingLiteral" {
+        parsed, valid := Float.ParseFloat64(CField(c, value, "value"))
+        if !valid { return 0.0, false }
+        number = parsed
+    } else if kind == "UnaryOperator" && (CField(c, value, "opcode") == "-" || CField(c, value, "opcode") == "+") {
+        parsed, valid := CFloatConstant(c, CChild(c, value))
+        if !valid { return 0.0, false }
+        number = ifx CField(c, value, "opcode") == "-" then -parsed else parsed
+    } else if (kind == "CStyleCastExpr" || kind == "ImplicitCastExpr") &&
+        (CField(c, value, "castKind") == "FloatingCast" || CField(c, value, "castKind") == "NoOp") {
+        parsed, valid := CFloatConstant(c, CChild(c, value))
+        if !valid { return 0.0, false }
+        number = parsed
+    } else { return 0.0, false }
+    if type_name == "float32" { number = cast(float64)(cast(float32)(number)) }
+    return number, true
+}
+
 CCheckedFloatCast :: (c: *CTranslation, node: s32, type_name: string) -> bool {
     if !CIsInteger(type_name) || c.float_to_int_helper == "" { return false }
     call := CTransparent(c, CChild(c, node))
@@ -668,25 +701,50 @@ CSignedOperand :: (c: *CTranslation, node: s32, sign: string) -> s32 {
     return -1
 }
 
-CWrappingArithmetic :: (c: *CTranslation, node: s32, sign: string) -> bool {
-    if !c.generated || CNodeKind(c, node) != "CStyleCastExpr" || (sign != "s32" && sign != "s64") { return false }
-    value := CTransparent(c, CChild(c, node))
-    if CNodeKind(c, value) != "BinaryOperator" { return false }
+CWrappingValue :: (c: *CTranslation, node: s32, sign: string) -> s32 {
+    value := CTransparent(c, node)
     unsigned := ifx sign == "s32" then "u32" else "u64"
-    if CType(c, CTypeName(c, value)) != unsigned { return false }
+    while CNodeKind(c, value) == "CStyleCastExpr" && CType(c, CTypeName(c, value)) == unsigned &&
+        CType(c, CTypeName(c, CChild(c, value))) == unsigned {
+        value = CTransparent(c, CChild(c, value))
+    }
+    return value
+}
+
+CWrappingOperand :: (c: *CTranslation, node: s32, sign: string) -> bool {
+    value := CWrappingValue(c, node, sign)
+    if CSignedOperand(c, value, sign) >= 0 { return true }
+    unsigned := ifx sign == "s32" then "u32" else "u64"
     op := CField(c, value, "opcode")
-    if op != "+" && op != "-" && op != "*" { return false }
-    left := CSignedOperand(c, CChild(c, value), sign)
-    right := CSignedOperand(c, CChild(c, value, 1), sign)
-    if left < 0 || right < 0 { return false }
-    if CUnsequenced(c, left, right) { CFail(c, node, "c2zi.expression.evaluation-order", op); return true }
+    return CNodeKind(c, value) == "BinaryOperator" && CType(c, CTypeName(c, value)) == unsigned &&
+        (op == "+" || op == "-" || op == "*") && CWrappingOperand(c, CChild(c, value), sign) &&
+        CWrappingOperand(c, CChild(c, value, 1), sign)
+}
+
+CWriteWrappingOperand :: (c: *CTranslation, node: s32, sign: string) {
+    value := CWrappingValue(c, node, sign)
+    operand := CSignedOperand(c, value, sign)
+    if operand >= 0 { CExpr(c, operand, false, sign); return }
+    op := CField(c, value, "opcode")
+    left := CChild(c, value)
+    right := CChild(c, value, 1)
+    if CUnsequenced(c, left, right) { CFail(c, node, "c2zi.expression.evaluation-order", op); return }
     CPut(c, "(")
-    CExpr(c, left, false, sign)
+    CWriteWrappingOperand(c, left, sign)
     CPut(c, " ")
     CPut(c, op)
     CPut(c, " ")
-    CExpr(c, right, false, sign)
+    CWriteWrappingOperand(c, right, sign)
     CPut(c, ")")
+}
+
+CWrappingArithmetic :: (c: *CTranslation, node: s32, sign: string) -> bool {
+    if !c.generated || CNodeKind(c, node) != "CStyleCastExpr" || (sign != "s32" && sign != "s64") { return false }
+    value := CTransparent(c, CChild(c, node))
+    unsigned := ifx sign == "s32" then "u32" else "u64"
+    if CNodeKind(c, value) != "BinaryOperator" || CType(c, CTypeName(c, value)) != unsigned ||
+        !CWrappingOperand(c, value, sign) { return false }
+    CWriteWrappingOperand(c, value, sign)
     return true
 }
 
@@ -1176,8 +1234,12 @@ CWriteBinary :: (c: *CTranslation, node: s32, boolean: bool) {
     CPut(c, " ")
     if logical { CCondition(c, right) }
     else if (op == "<<" || op == ">>") && CType(c, CTypeName(c, left)) != CType(c, CTypeName(c, right)) {
-        CCastOpen(c, CNodeType(c, left))
-        CExpr(c, right)
+        target := CNodeType(c, left)
+        amount, exact := CExactIntegerLiteral(c, right)
+        CCastOpen(c, target)
+        if c.generated && exact && amount >= 0 && amount < CSize(c, target) * 8 {
+            BuilderPrint(*c.output, "%", amount)
+        } else { CExpr(c, right) }
         CPut(c, ")")
     } else { CExpr(c, right) }
     CPut(c, ")")
@@ -1199,6 +1261,38 @@ CPreservedInteger :: (c: *CTranslation, node: s32) -> s32 {
         value = inner
     }
     return value
+}
+
+// Every intermediate C cast must preserve the literal before it can be removed.
+CExactIntegerLiteral :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    type_name := CNodeType(c, value)
+    if !CIsInteger(type_name) { return 0, false }
+    number: s64
+    if kind == "IntegerLiteral" {
+        parsed, valid := TextInteger(CField(c, value, "value"))
+        if !valid { return 0, false }
+        number = parsed
+    } else if (kind == "CStyleCastExpr" || kind == "ImplicitCastExpr") &&
+        (CField(c, value, "castKind") == "IntegralCast" || CField(c, value, "castKind") == "NoOp") {
+        parsed, valid := CExactIntegerLiteral(c, CChild(c, value))
+        if !valid { return 0, false }
+        number = parsed
+    } else if kind == "UnaryOperator" && (CField(c, value, "opcode") == "-" || CField(c, value, "opcode") == "+") {
+        parsed, valid := CExactIntegerLiteral(c, CChild(c, value))
+        if !valid || parsed == -9223372036854775807 - 1 { return 0, false }
+        number = ifx CField(c, value, "opcode") == "-" then -parsed else parsed
+    } else { return 0, false }
+    width := CSize(c, type_name) * 8
+    if width < 8 || width > 64 { return 0, false }
+    if type_name[0] == #char "u" {
+        if number < 0 || width < 64 && cast(u64)number >= (cast(u64)1 << cast(u64)width) { return 0, false }
+    } else if width < 64 {
+        bound := cast(s64)1 << (width - 1)
+        if number < -bound || number >= bound { return 0, false }
+    }
+    return number, true
 }
 
 CWriteCall :: (c: *CTranslation, node: s32, array_result: bool = false) {
@@ -1480,7 +1574,10 @@ CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool
     if CType(c, CTypeName(c, left)) == result_type { CExpr(c, left) }
     else { CCastOpen(c, result_type); CExpr(c, left); CPut(c, ")") }
     BuilderPrint(*c.output, " % ", op)
-    if narrowed != "" { CExpr(c, right, false, result_type) }
+    amount, exact := CExactIntegerLiteral(c, right)
+    if shift && exact && amount >= 0 && amount < CSize(c, result_type) * 8 {
+        BuilderPrint(*c.output, "cast(%)(%)", result_type, amount)
+    } else if narrowed != "" { CExpr(c, right, false, result_type) }
     else if CType(c, CTypeName(c, right)) == type_name { CExpr(c, right) }
     else {
         CCastOpen(c, type_name)
@@ -1702,7 +1799,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         if size <= 0 { CFail(c, value, "c2zi.sizeof.type", spelling); return }
         literal: Vec(u8)
         BuilderPrint(*literal, "%", size)
-        CCastOpen(c, CNodeType(c, value))
+        CCastOpen(c, ifx literal_type != "" then literal_type else CNodeType(c, value))
         CPut(c, TextView(literal[:]))
         CPut(c, ")")
     } else if kind == "DeclRefExpr" {
@@ -1736,8 +1833,24 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             while declaration >= 0 {
                 if CNodeKind(c, declaration) == "EnumDecl" && COwnTypeDeclaration(c, declaration) {
                     member := CChild(c, declaration)
+                    number: s64 = 0
                     while member >= 0 {
-                        if CField(c, member, "id") == CField(c, ref, "id") { CPut(c, CSourceName(c, name)); return }
+                        if c.generated {
+                            initializer := CChild(c, member)
+                            if initializer >= 0 {
+                                exact, valid := TextInteger(CField(c, initializer, "value"))
+                                if CNodeKind(c, initializer) != "ConstantExpr" || !valid {
+                                    CFail(c, member, "c2zi.enum.constant-value", CField(c, member, "name")); return
+                                }
+                                number = exact
+                            }
+                        }
+                        if CField(c, member, "id") == CField(c, ref, "id") {
+                            if c.generated { BuilderPrint(*c.output, "cast(%)(%)", ifx literal_type != "" then literal_type else "s32", number) }
+                            else { CPut(c, CSourceName(c, name)) }
+                            return
+                        }
+                        number += 1
                         member = CNext(c, member)
                     }
                 }
@@ -1814,12 +1927,31 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
                 CCheckedOperator(c, CChild(c, extended), type_name) { return }
         }
         if CWrappingArithmetic(c, value, type_name) { return }
+        if c.generated && cast_kind == "FloatingCast" && type_name == "float32" {
+            number, exact := CFloatConstant(c, value)
+            if exact && number == 0.0 {
+                CPut(c, ifx 1.0 / number < 0.0 then "cast(float32)((-0.0))" else "cast(float32)(0.0)")
+                return
+            }
+        }
         if type_name == CType(c, CTypeName(c, child)) { CExpr(c, child); return }
+        if c.generated && cast_kind == "IntegralCast" {
+            number, exact := CExactIntegerLiteral(c, value)
+            if exact {
+                if number < 0 {
+                    BuilderPrint(*c.output, "(-cast(%)(%))", type_name, -number)
+                } else { BuilderPrint(*c.output, "cast(%)(%)", type_name, number) }
+                return
+            }
+        }
         // A literal can take the cast's integral type directly. Keeping its
         // original C int cast introduces a transient narrowing/widening chain
         // that the native exporter folds on the next conversion.
         if cast_kind == "IntegralCast" && CIsInteger(type_name) &&
-            CNodeKind(c, CTransparent(c, child)) == "IntegerLiteral" {
+            (CNodeKind(c, CTransparent(c, child)) == "IntegerLiteral" ||
+            CNodeKind(c, CTransparent(c, child)) == "UnaryExprOrTypeTraitExpr" && CField(c, CTransparent(c, child), "name") == "sizeof" ||
+            c.generated && CNodeKind(c, CTransparent(c, child)) == "DeclRefExpr" &&
+            CNodeKind(c, CRef(c, CTransparent(c, child))) == "EnumConstantDecl") {
             CExpr(c, child, false, type_name)
             return
         }
@@ -1828,6 +1960,13 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, ")")
     } else if kind == "BinaryOperator" { CWriteBinary(c, value, boolean) }
     else if kind == "UnaryOperator" {
+        if c.generated && (op == "-" || op == "+") {
+            number, exact := CExactIntegerLiteral(c, value)
+            if exact && number == 0 {
+                BuilderPrint(*c.output, "cast(%)(0)", CNodeType(c, value))
+                return
+            }
+        }
         if op == "&" && CNodeKind(c, CTransparent(c, child)) == "UnaryOperator" &&
             CField(c, CTransparent(c, child), "opcode") == "*" {
             CExpr(c, CChild(c, CTransparent(c, child)))

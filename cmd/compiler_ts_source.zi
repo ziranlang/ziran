@@ -4,6 +4,8 @@ Parse :: #import "compiler_parse_types"
 Null :: #import "compiler_ts_null"
 Generic :: #import "compiler_check_generic"
 GenericTS :: #import "compiler_ts_generic"
+Paths :: #import "std/path"
+Services :: #import "compiler_services"
 using Vectors :: #import "vec"
 
 #scope_file
@@ -45,6 +47,12 @@ ImportUse :: struct {
     named: bool
     synthetic: bool
     names: Vec(string)
+    overload_open: bool
+    overload_reference: bool
+    open_binding: bool
+    selected_overload: bool
+    overload_alias: string
+    view_prefix: string
 }
 
 Emitter :: struct {
@@ -59,6 +67,10 @@ Emitter :: struct {
     contracts: s32
     program_export: bool
     scalar_overloads: bool
+    overload_files: Vec(s32)
+    file_positions: Vec(IR.ZirSourceSpan)
+    file_names: Vec(FileName)
+    source_file: s32
     foreign: bool
     skipped: Vec(s32)
     packages: *Packages.ZirPackageMap
@@ -75,6 +87,15 @@ ResultBinding :: struct {
     receiver: string
     field: string
     name: string
+}
+
+FileName :: struct {
+    internal: string
+    native: string
+    projected: string
+    file: s32
+    private: bool
+    constant: bool
 }
 
 Rename :: struct {
@@ -105,7 +126,8 @@ CONTRACT_UNARY :: 128
 CONTRACT_SCALAR_ASSIGN :: 256
 CONTRACT_UNREACHABLE :: 512
 CONTRACT_OVERLOAD :: 1024
-CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign", "nativeUnreachable", "nativeOverload"]
+CONTRACT_OPEN_OVERLOAD :: 2048
+CONTRACT_NAMES :: string.["nativePtrAt", "nativePtrCast", "nativePtrSetAt", "nativeZero", "typeInfo", "nativePtrFromInteger", "nativeBinary", "nativeUnary", "nativeScalarAssign", "nativeUnreachable", "nativeOverload", "nativeOpenOverload"]
 
 FLAVOR_NONE :: 0
 FLAVOR_PTR :: 1
@@ -236,18 +258,27 @@ DeclaresThrough :: (module: *IR.ZirModule, name: string, depth: s32 = 0) -> bool
     return false
 }
 
-Use :: (out: *Emitter, name: string) {
-    if name.count == 0 || Declares(out.module, name) { return }
+Use :: (out: *Emitter, name: string) -> string {
+    if name.count == 0 { return name }
+    if out.overload_files.count == 0 {
+        if Declares(out.module, name) { return name }
+    } else {
+        for item: out.file_names[:] {
+            if item.native == name && (!item.private || item.file == out.source_file) { return name }
+        }
+    }
     for pass: 0..1 {
         for index: 0..out.imports.count - 1 {
             use := *out.imports[index]
-            if !use.open { continue }
+            if !use.open || !SourceImportVisible(out, use.source) { continue }
             if pass == 0 && !Declares(use.module, name) || pass == 1 && !DeclaresThrough(use.module, name) { continue }
-            for known: use.names[:] { if known == name { return } }
+            projected := GenericTS.Join(use.view_prefix, name)
+            for known: use.names[:] { if known == name { return projected } }
             unused Remember(use, name)
-            return
+            return projected
         }
     }
+    return name
 }
 
 TypeTail :: (text: string) -> s64 {
@@ -271,7 +302,7 @@ Resolve :: (out: *Emitter, name: string) -> Scope {
         alias := name[:index]
         for position: 0..out.imports.count - 1 {
             use := *out.imports[position]
-            if use.source != null && use.source.kind == .MODULE && use.module != null && Text(*use.source.name[0]) == alias {
+            if use.source != null && SourceImportVisible(out, use.source) && use.source.kind == .MODULE && use.module != null && Text(*use.source.name[0]) == alias {
                 return .{module = use.module, name = name[index + 1:]}
             }
         }
@@ -280,11 +311,15 @@ Resolve :: (out: *Emitter, name: string) -> Scope {
     return .{name = name}
 }
 
-DeclaredType :: (module: *IR.ZirModule, name: string) -> *IR.ZirType {
+DeclaredType :: (module: *IR.ZirModule, name: string, file: s32 = 0) -> *IR.ZirType {
+    visible: *IR.ZirType = null
     for index: 0..module.type_count - 1 {
-        if Text(*module.types[index].name[0]) == name { return *module.types[index] }
+        item := *module.types[index]
+        if Text(*item.name[0]) != name { continue }
+        if file == 0 || item.span.file == file { return item }
+        if item.is_file_private == 0 { visible = item }
     }
-    return null
+    return visible
 }
 
 TypeHome :: (module: *IR.ZirModule, name: string) -> *IR.ZirModule {
@@ -310,19 +345,24 @@ TypeHome :: (module: *IR.ZirModule, name: string) -> *IR.ZirModule {
     return null
 }
 
-TypeIn :: (module: *IR.ZirModule, name: string) -> *IR.ZirType {
+TypeIn :: (out: *Emitter, module: *IR.ZirModule, name: string) -> *IR.ZirType {
     name = DeclarationName(name)
     home := TypeHome(module, name)
     if home == null { return null }
-    return DeclaredType(home, name)
+    file := ifx out.overload_files.count > 0 && home == out.module then out.source_file else 0
+    return DeclaredType(home, name, file)
 }
 
-FunctionIn :: (module: *IR.ZirModule, name: string) -> *IR.ZirFunction {
+FunctionIn :: (module: *IR.ZirModule, name: string, file: s32 = 0) -> *IR.ZirFunction {
     if module == null { return null }
+    visible: *IR.ZirFunction = null
     for index: 0..module.function_count - 1 {
-        if Text(*module.functions[index].name[0]) == name { return *module.functions[index] }
+        function := *module.functions[index]
+        if Text(*function.name[0]) != name { continue }
+        if file == 0 || function.span.file == file { return function }
+        if function.is_file_private == 0 { visible = function }
     }
-    return null
+    return visible
 }
 
 ModuleNamed :: (out: *Emitter, scope: *IR.ZirModule, name: string) -> *IR.ZirModule {
@@ -347,17 +387,17 @@ ModuleNamed :: (out: *Emitter, scope: *IR.ZirModule, name: string) -> *IR.ZirMod
 }
 
 ImportedTypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirModule {
-    if TypeIn(context, name) != null { return context }
+    if TypeIn(out, context, name) != null { return context }
     if context != null {
         for index: 0..context.import_count - 1 {
             imported := cast(*IR.ZirModule)context.imports[index].resolved_module
-            if context.imports[index].kind == .OPEN && TypeIn(imported, name) != null { return imported }
+            if context.imports[index].kind == .OPEN && TypeIn(out, imported, name) != null { return imported }
         }
     }
-    if TypeIn(out.module, name) != null { return out.module }
+    if TypeIn(out, out.module, name) != null { return out.module }
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
-        if use.open && TypeIn(use.module, name) != null { return use.module }
+        if use.open && TypeIn(out, use.module, name) != null { return use.module }
     }
     return null
 }
@@ -370,7 +410,7 @@ TypeOwner :: (out: *Emitter, context: *IR.ZirModule, name: string) -> *IR.ZirMod
         scope := ifx context != null then context else out.module
         for position: 0..scope.import_count - 1 {
             source := *scope.imports[position]
-            if source.kind == .MODULE && Text(*source.name[0]) == alias {
+            if source.kind == .MODULE && (scope != out.module || SourceImportVisible(out, source)) && Text(*source.name[0]) == alias {
                 return TypeHome(cast(*IR.ZirModule)source.resolved_module, name[index + 1:])
             }
         }
@@ -399,14 +439,15 @@ FindFunction :: (out: *Emitter, name: string, owner: **IR.ZirModule = null) -> *
         if found != null && owner != null { owner.* = scope.module }
         return found
     }
-    found := FunctionIn(out.module, name)
+    file := ifx out.overload_files.count > 0 then out.source_file else 0
+    found := FunctionIn(out.module, name, file)
     if found != null {
         if owner != null { owner.* = out.module }
         return found
     }
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
-        if !use.open { continue }
+        if !use.open || !SourceImportVisible(out, use.source) { continue }
         found = FunctionIn(use.module, name)
         if found != null {
             if owner != null { owner.* = use.module }
@@ -470,7 +511,7 @@ TypeFrom :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSo
     if type == "float64" { Put(out, "number"); return }
     if type == "void" || type == "string" || IntegerType(type) || type == "float32" { Put(out, type); return }
     owner := TypeOwner(out, context, type)
-    record := TypeIn(owner, LocalName(type))
+    record := TypeIn(out, owner, LocalName(type))
     if record != null && (record.is_synthetic_application != 0 || record.is_type_instance != 0) {
         template := Text(*record.template_name[0])
         if template.count == 0 { Gap(out, span, CString("type instance without its generic declaration")); return }
@@ -513,7 +554,7 @@ StorageFrom :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.Zi
         Put(out, ">")
         return
     }
-    record := ifx type.count > 0 && type[0] != #char "[" then TypeIn(TypeOwner(out, context, type), LocalName(type)) else null
+    record := ifx type.count > 0 && type[0] != #char "[" then TypeIn(out, TypeOwner(out, context, type), LocalName(type)) else null
     if record != null && record.is_procedure_type != 0 {
         Put(out, "NativeNullableProcedure<")
         TypeFrom(out, context, type, span)
@@ -704,27 +745,32 @@ TypeList :: (out: *Emitter, context: *IR.ZirModule, text: string, open: string, 
     Put(out, close)
 }
 
-OpenFor :: (out: *Emitter, home: *IR.ZirModule, local: string, exact: bool) -> bool {
+SourceImportVisible :: (out: *Emitter, source: *IR.ZirImport) -> bool {
+    return source == null || source.is_file_private == 0 || source.span.file == out.source_file
+}
+
+OpenFor :: (out: *Emitter, home: *IR.ZirModule, local: string, exact: bool) -> string {
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
-        if use.module == null || (!use.open && !use.named && !use.synthetic) { continue }
+        if use.module == null || !SourceImportVisible(out, use.source) || (!use.open && !use.named && !use.synthetic) { continue }
         if exact && use.module != home || !exact && TypeHome(use.module, local) != home { continue }
-        for known: use.names[:] { if known == local { return true } }
+        projected := GenericTS.Join(use.view_prefix, local)
+        for known: use.names[:] { if known == local { return projected } }
         unused Remember(use, local)
-        return true
+        return projected
     }
-    return false
+    return ""
 }
 
 AliasFor :: (out: *Emitter, home: *IR.ZirModule, local: string, exact: bool) -> string {
     for index: 0..out.module.import_count - 1 {
         source := *out.module.imports[index]
         alias := Text(*source.name[0])
-        if source.kind != .MODULE || Hidden(alias) { continue }
+        if source.kind != .MODULE || Hidden(alias) || !SourceImportVisible(out, source) { continue }
         imported := cast(*IR.ZirModule)source.resolved_module
         if exact && imported != home || !exact && TypeHome(imported, local) != home { continue }
         builder: Vec(u8)
-        BuilderAppend(builder, alias)
+        BuilderAppend(builder, FileSpelling(out, alias, source.span.file))
         BuilderAppend(builder, ".")
         BuilderAppend(builder, local)
         return BuilderFinish(builder)
@@ -758,13 +804,15 @@ ForeignName :: (out: *Emitter, context: *IR.ZirModule, name: string) -> string {
 }
 
 OutName :: (out: *Emitter, home: *IR.ZirModule, local: string) -> string {
-    if home == out.module { return local }
+    if home == out.module { return FileSpelling(out, local, out.source_file) }
     direct := AliasFor(out, home, local, true)
     if direct != "" { return direct }
-    if OpenFor(out, home, local, true) { return local }
+    direct = OpenFor(out, home, local, true)
+    if direct != "" { return direct }
     through := AliasFor(out, home, local, false)
     if through != "" { return through }
-    if OpenFor(out, home, local, false) { return local }
+    through = OpenFor(out, home, local, false)
+    if through != "" { return through }
     if Declares(out.module, local) { Gap(out, out.module.span, CString("imported type name collides with a local name")); return local }
     use := ImportUse.{module = PublicHome(out, home, local), synthetic = true}
     named := Remember(*use, local)
@@ -789,7 +837,7 @@ ZeroIn :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSour
         return
     }
     owner := TypeOwner(out, context, type)
-    record := TypeIn(owner, LocalName(type))
+    record := TypeIn(out, owner, LocalName(type))
     if record != null && record.is_enum != 0 {
         member := EnumZeroMember(record)
         if member == "" { Gap(out, span, CString("enum without a zero member")); return }
@@ -828,7 +876,7 @@ LiteralZero :: (out: *Emitter, context: *IR.ZirModule, record: *IR.ZirType, leav
             continue
         }
         owner := TypeOwner(out, context, type)
-        nested := TypeIn(owner, LocalName(type))
+        nested := TypeIn(out, owner, LocalName(type))
         if nested == null || nested.is_enum != 0 || nested.is_union != 0 || nested.is_procedure_type != 0 || nested.is_owned_vec != 0 { return false }
         if nested == record || !LiteralZero(out, owner, nested, leaves, depth + 1) { return false }
     }
@@ -907,8 +955,8 @@ Enum :: (out: *Emitter, type: *IR.ZirType) {
     defer VecFree(members)
     if !EnumMembers(type, *members) { Gap(out, type.span, CString("enum members")); return }
     if backing == "s64" {
-        name := Text(*type.name[0])
-        if type.is_file_private == 0 { Put(out, "export ") }
+        name := FileSpelling(out, Text(*type.name[0]), type.span.file)
+        if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
         Put(out, "const ")
         Put(out, name)
         Put(out, " = {\n")
@@ -922,7 +970,7 @@ Enum :: (out: *Emitter, type: *IR.ZirType) {
             Put(out, "n,\n")
         }
         Put(out, "} as const;\n")
-        if type.is_file_private == 0 { Put(out, "export ") }
+        if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
         Put(out, "type ")
         Put(out, name)
         Put(out, " = (typeof ")
@@ -932,9 +980,9 @@ Enum :: (out: *Emitter, type: *IR.ZirType) {
         Put(out, "];\n")
         return
     }
-    if type.is_file_private == 0 { Put(out, "export ") }
+    if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
     Put(out, "enum ")
-    Put(out, Text(*type.name[0]))
+    Put(out, FileSpelling(out, Text(*type.name[0]), type.span.file))
     Put(out, " {\n")
     next: s64 = 0
     for member, index: members[:] {
@@ -1077,7 +1125,7 @@ Literal :: (out: *Emitter, expr: *IR.ZirExpr, expected: string) {
     }
     name := Text(expr.name)
     if name.count > 0 && NameStart(name[0]) {
-        Put(out, Reference(out, name))
+        Put(out, Reference(out, FileSpelling(out, name, out.source_file, true)))
         return
     }
     Put(out, text)
@@ -1228,7 +1276,7 @@ Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
         return
     }
     owner := TypeOwner(out, out.module, type)
-    record := TypeIn(owner, LocalName(type))
+    record := TypeIn(out, owner, LocalName(type))
     if record != null && record.is_results != 0 {
         Put(out, "[")
         offset: usize = 0
@@ -1298,8 +1346,17 @@ Converted :: (name: string) -> bool {
 
 Reference :: (out: *Emitter, name: string) -> string {
     if !Converted(name) {
-        Use(out, name)
-        return name
+        if out.overload_files.count > 0 {
+            for byte, dot: name {
+                if byte != #char "." { continue }
+                prefix := FileSpelling(out, name[:dot], out.source_file)
+                if prefix != name[:dot] { return GenericTS.Join(prefix, name[dot:]) }
+                break
+            }
+            projected := FileSpelling(out, name, out.source_file)
+            if projected != name { return projected }
+        }
+        return Use(out, name)
     }
     for byte, index: name {
         if byte != #char "." { continue }
@@ -1309,7 +1366,7 @@ Reference :: (out: *Emitter, name: string) -> string {
         for part, at: rest { if part == #char "." { imported = rest[:at]; break } }
         for position: 0..out.imports.count - 1 {
             use := *out.imports[position]
-            if !use.named || Text(*use.source.name[0]) != alias { continue }
+            if !use.named || !SourceImportVisible(out, use.source) || Text(*use.source.name[0]) != alias { continue }
             for known: use.names[:] { if known == imported { return rest } }
             unused Remember(use, imported)
             return rest
@@ -1327,8 +1384,10 @@ GenericScalarResult :: (out: *Emitter, index: s32) -> bool {
     return at >= 0 && out.generic.types[at].kind == .Binder
 }
 
-OverloadDescriptor :: (function: *IR.ZirFunction) -> string {
-    return GenericTS.Join(Text(*function.name[0]), "Contract")
+OverloadDescriptor :: (out: *Emitter, function: *IR.ZirFunction, owner: *IR.ZirModule) -> string {
+    name := Text(*function.name[0])
+    if owner == out.module { name = FileSpelling(out, name, function.span.file) }
+    return GenericTS.Join(name, "Contract")
 }
 
 OverloadScalar :: (type: string) -> bool {
@@ -1338,16 +1397,20 @@ OverloadScalar :: (type: string) -> bool {
 CheckOverloadMember :: (out: *Emitter, function: *IR.ZirFunction, span: IR.ZirSourceSpan) -> bool {
     parameters := ParametersOf(function.args_text)
     if function.is_template != 0 || function.is_extern != 0 || function.is_conversion != 0 ||
-        parameters == null || parameters.count != 1 || function.using_parameters != 0 {
-        Gap(out, span, CString("overload member without a single non-generic scalar parameter")); return false
+        parameters == null || parameters.count == 0 || function.using_parameters != 0 {
+        Gap(out, span, CString("overload member requires a non-generic procedure with scalar parameters")); return false
     }
-    argument := ParameterType(function, 0)
     result := Trim(Text(*function.return_type[0]))
-    if !OverloadScalar(argument) || result != "" && result != "void" && !OverloadScalar(result) {
-        Gap(out, span, CString("overload member with a non-scalar parameter or result")); return false
+    if result != "" && result != "void" && !OverloadScalar(result) {
+        Gap(out, span, CString("overload member with a non-scalar result")); return false
     }
-    if DefaultValue(function, ParameterNamed(function, 0)) != "" {
-        Gap(out, span, CString("overload member with a default argument")); return false
+    for position: 0..parameters.count - 1 {
+        if !OverloadScalar(ParameterType(function, position)) {
+            Gap(out, span, CString("overload member with a non-scalar parameter")); return false
+        }
+        if DefaultValue(function, ParameterNamed(function, position)) != "" {
+            Gap(out, span, CString("overload member with a default argument")); return false
+        }
     }
     return true
 }
@@ -1363,33 +1426,56 @@ EmitOverload :: (out: *Emitter, index: s32, checked: Generic.Resolution) {
         members[0].owner != checked.owner || members[0].declaration != checked.declaration {
         Gap(out, expr.span, CString("symbolic overload without checked declaration identities")); return
     }
-    argument := expr.first_child
-    if argument < 0 || Expr(out, argument).next_sibling >= 0 || Text(Expr(out, argument).argument_name) != "" {
-        Gap(out, expr.span, CString("symbolic overload requires a single positional argument")); return
-    }
-    for member: members[:] {
-        if member.owner != checked.owner {
-            Gap(out, expr.span, CString("symbolic overload spanning multiple declaration modules")); return
-        }
-        if !CheckOverloadMember(out, *member.owner.functions[member.declaration], expr.span) { return }
-    }
-    if !IR.SamePackage(out.module, checked.owner) {
-        base := Text(*checked.owner.functions[checked.declaration].overload_name[0])
-        for ordinal: 0..checked.owner.function_count - 1 {
-            member := *checked.owner.functions[ordinal]
-            if member.is_package_private != 0 && Text(*member.overload_name[0]) == base {
-                Gap(out, expr.span, CString("symbolic overload crossing a package boundary with package-scoped members")); return
+    open := name == Text(*checked.owner.functions[checked.declaration].overload_name[0])
+    alias := ""
+    if !open {
+        for byte, dot: name {
+            if byte != #char "." { continue }
+            for position: 0..out.imports.count - 1 {
+                use := *out.imports[position]
+                if use.source != null && SourceImportVisible(out, use.source) && use.source.kind == .MODULE && use.module == checked.owner && Text(*use.source.name[0]) == name[:dot] {
+                    use.overload_reference = true
+                    alias = FileSpelling(out, name[:dot], use.source.span.file); break
+                }
             }
+            break
+        }
+        if alias == "" { Gap(out, expr.span, CString("symbolic overload group without its declaring namespace")); return }
+    }
+    out.contracts |= ifx open then CONTRACT_OPEN_OVERLOAD else CONTRACT_OVERLOAD
+    Put(out, ifx open then "nativeOpenOverload([" else "nativeOverload([")
+    for member, ordinal: members[:] {
+        function := *member.owner.functions[member.declaration]
+        if !CheckOverloadMember(out, function, expr.span) { return }
+        if ordinal > 0 { Put(out, ", ") }
+        descriptor := OverloadDescriptor(out, function, member.owner)
+        if open && member.owner != out.module {
+            found := false
+            for position: 0..out.imports.count - 1 {
+                use := *out.imports[position]
+                if use.module != member.owner || use.source == null || !use.open && use.source.is_using == 0 { continue }
+                if use.source.is_file_private != 0 && use.source.span.file != expr.span.file { continue }
+                use.overload_open = true
+                Put(out, FileSpelling(out, use.overload_alias, use.source.span.file)); Put(out, "."); Put(out, descriptor)
+                found = true; break
+            }
+            if !found { Gap(out, expr.span, CString("symbolic overload member has no direct open import")); return }
+        } else {
+            if alias != "" { Put(out, alias); Put(out, ".") }
+            Put(out, descriptor)
         }
     }
-    out.contracts |= CONTRACT_OVERLOAD
-    Put(out, "nativeOverload([")
-    for member, ordinal: members[:] {
-        if ordinal > 0 { Put(out, ", ") }
-        Put(out, OutName(out, member.owner, OverloadDescriptor(*member.owner.functions[member.declaration])))
+    Put(out, "]")
+    argument := expr.first_child
+    while argument >= 0 {
+        child := Expr(out, argument)
+        if Text(child.argument_name) != "" {
+            Gap(out, child.span, CString("symbolic overload requires positional arguments")); return
+        }
+        Put(out, ", ")
+        Emit(out, argument, "", PREC_CONDITIONAL)
+        argument = child.next_sibling
     }
-    Put(out, "], ")
-    Emit(out, argument, "", PREC_CONDITIONAL)
     Put(out, ")")
 }
 
@@ -1436,13 +1522,20 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
                 return
             }
         }
+        if out.overload_files.count > 0 && expr.is_global_value == 0 && expr.is_function_value == 0 {
+            if Local(out, name) { Put(out, Mapped(out, name)); return }
+            name = FileSpelling(out, name, out.source_file, true)
+        }
         Put(out, Reference(out, Mapped(out, name)))
     } else if expr.kind == .INT {
         Literal(out, expr, expected)
     } else if expr.kind == .FLOAT {
         Put(out, Text(expr.text))
     } else if expr.kind == .STRING {
-        if Text(expr.name).count > 0 { Put(out, Reference(out, Text(expr.name))) } else { Put(out, Text(expr.text)) }
+        if Text(expr.name).count > 0 {
+            name := FileSpelling(out, Text(expr.name), out.source_file, true)
+            Put(out, Reference(out, name))
+        } else { Put(out, Text(expr.text)) }
     } else if expr.kind == .BINARY {
         op := Text(cast(*u8)*expr.op[0])
         precedence := BinaryPrecedence(op)
@@ -1494,7 +1587,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
             if value.kind == .COMPOUND && value.first_child < 0 {
                 name := Text(value.name)
                 owner := TypeOwner(out, out.module, name)
-                if GenericZeroStorage(TypeIn(owner, DeclarationName(name))) {
+                if GenericZeroStorage(TypeIn(out, owner, DeclarationName(name))) {
                     Zero(out, ExprType(out, index), expr.span)
                     return
                 }
@@ -1557,7 +1650,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     } else if expr.kind == .CAST {
         target := Trim(Text(expr.name))
         if !IntegerType(target) && !FloatType(target) && target != "bool" {
-            enum := TypeIn(TypeOwner(out, out.module, target), LocalName(target))
+            enum := TypeIn(out, TypeOwner(out, out.module, target), LocalName(target))
             operand := ifx expr.right >= 0 then Expr(out, expr.right) else null
             member := ""
             if enum != null && enum.is_enum != 0 && operand != null {
@@ -1611,6 +1704,23 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         native := foreign != "" || OwnForeign(out, name)
         owner: *IR.ZirModule = null
         callee := ifx native then null else FindFunction(out, name, *owner)
+        if callee != null && callee.overload_name[0] != 0 && owner != out.module {
+            for byte, dot: name {
+                if byte != #char "." { continue }
+                for position: 0..out.imports.count - 1 {
+                    use := *out.imports[position]
+                    if use.source == null || use.source.kind != .MODULE || use.module != owner || Text(*use.source.name[0]) != name[:dot] { continue }
+                    use.overload_reference = true
+                    if !use.open_binding { break }
+                    use.selected_overload = true
+                    Put(out, use.overload_alias); Put(out, name[dot:]); Put(out, "(")
+                    Arguments(out, expr.first_child, callee, expr.span, false, owner)
+                    Put(out, ")")
+                    return
+                }
+                break
+            }
+        }
         if callee != null && ZeroFactory(name) && expr.first_child < 0 {
             out.contracts |= CONTRACT_ZERO
             Put(out, "nativeZero<")
@@ -1651,7 +1761,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
 ResultSlot :: (out: *Emitter, left: s32, field: string) -> string {
     type := ExprType(out, left)
     if type == "" { return "" }
-    record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
+    record := TypeIn(out, TypeOwner(out, out.module, type), LocalName(type))
     prefix := "value_"
     if record == null || record.is_results == 0 || field.count <= prefix.count || field[:prefix.count] != prefix || !Digits(field[prefix.count:]) { return "" }
     return field[prefix.count:]
@@ -1857,7 +1967,7 @@ ResultsGroup :: (out: *Emitter, index: s32) -> s32 {
     statement := Statement(out, index)
     if statement.expr_root < 0 || Expr(out, statement.expr_root).kind != .CALL { return 0 }
     type := Trim(StatementType(out, index))
-    record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
+    record := TypeIn(out, TypeOwner(out, out.module, type), LocalName(type))
     if record == null || record.is_results == 0 { return 0 }
     name := Text(statement.names.name)
     count: s32 = 0
@@ -1897,7 +2007,7 @@ ResultsDeclaration :: (out: *Emitter, index: s32) -> bool {
     statement := Statement(out, index)
     if statement.expr_root < 0 || Expr(out, statement.expr_root).kind != .CALL { return false }
     type := Trim(StatementType(out, index))
-    record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
+    record := TypeIn(out, TypeOwner(out, out.module, type), LocalName(type))
     if record == null || record.is_results == 0 { return false }
     // A native result record is represented by separate local bindings. A
     // homogeneous TypeScript tuple variable instead denotes a native array.
@@ -1945,7 +2055,7 @@ ProcedureStorage :: (out: *Emitter, index: s32) -> bool {
     if expr.kind != .MEMBER && expr.kind != .POINTER_MEMBER && !(expr.kind == .IDENT && ParameterOf(out.fn, Text(expr.name)) == "") { return false }
     type := Trim(ExprType(out, index))
     if type.count == 0 || type[0] == #char "*" || type[0] == #char "[" { return false }
-    record := TypeIn(TypeOwner(out, out.module, type), LocalName(type))
+    record := TypeIn(out, TypeOwner(out, out.module, type), LocalName(type))
     return record != null && record.is_procedure_type != 0
 }
 
@@ -2817,7 +2927,7 @@ InputName :: (name: string) -> string {
 InputParameter :: (out: *Emitter, function: *IR.ZirFunction, type: string) -> bool {
     text := Trim(type)
     if function.is_file_private != 0 || text.count == 0 || text[0] == #char "*" || text[0] == #char "[" || text[0] == #char "$" { return false }
-    record := TypeIn(TypeOwner(out, out.module, text), LocalName(text))
+    record := TypeIn(out, TypeOwner(out, out.module, text), LocalName(text))
     return record != null && record.is_enum == 0 && record.is_union == 0 && record.is_procedure_type == 0 && record.is_owned_callable == 0 &&
         record.is_scoped_callable == 0 && record.is_results == 0 && record.is_owned_vec == 0 && record.is_extern == 0
 }
@@ -2871,17 +2981,179 @@ AuthoredView :: (out: *Emitter, function: *IR.ZirFunction, body: *IR.ZirStmt) ->
     return true
 }
 
-OverloadScope :: (function: *IR.ZirFunction) -> string {
-    if function.is_file_private != 0 { return "file" }
-    if function.is_package_private != 0 { return "package" }
-    if function.is_public != 0 { return "export" }
+DeclarationScope :: (file_private: s32, package_private: s32, public: s32) -> string {
+    if file_private != 0 { return "file" }
+    if package_private != 0 { return "package" }
+    if public != 0 { return "export" }
     return "module"
+}
+
+OverloadScope :: (function: *IR.ZirFunction) -> string {
+    return DeclarationScope(function.is_file_private, function.is_package_private, function.is_public)
+}
+
+OverloadFileNumber :: (out: *Emitter, source: s32) -> s64 {
+    for file, index: out.overload_files[:] { if source == file { return index + 1 } }
+    return 0
+}
+
+LoadTree :: (out: *Emitter) -> bool {
+    module := out.module
+    for index: 0..module.source_load_count - 1 {
+        load := *module.source_loads[index]
+        if load.conditional_or_inserted != 0 {
+            Gap(out, load.site, CString("conditional or inserted #load in an overload module")); return false
+        }
+        if load.child.file == module.span.file || OverloadFileNumber(out, load.child.file) > 0 {
+            Gap(out, load.site, CString("repeated #load of one overload companion")); return false
+        }
+        requested := Text(load.requested)
+        for byte: requested {
+            if byte < 32 || byte == #char "\"" || byte == #char ":" {
+                Gap(out, load.site, CString("overload companion path cannot be emitted")); return false
+            }
+        }
+        parent := Text(Services.SpanPath(load.site))
+        child := Text(Services.SpanPath(load.child))
+        directory: s64 = 0
+        for byte, position: parent { if byte == #char "/" { directory = position + 1 } }
+        prefix := ifx parent[0] == #char "/" then "" else "/"
+        path := GenericTS.Join(prefix, parent[:directory], requested)
+        expected := ifx child[0] == #char "/" then child else GenericTS.Join("/", child)
+        scratch: [IR.ZIR_PATH_MAX]u8
+        if Paths.CleanAbsolute(path, scratch[:]) != expected {
+            Gap(out, load.site, CString("overload companion path differs from its canonical source identity")); return false
+        }
+        if !VecPush(out.overload_files, load.child.file) || !VecPush(out.file_positions, load.site) { return false }
+    }
+    return true
+}
+
+RecordFileName :: (out: *Emitter, name: string, span: IR.ZirSourceSpan, private: s32,
+                   authored: *u8 = null, constant: bool = false) {
+    native := Text(authored)
+    if native == "" { native = name }
+    else {
+        if private == 0 || !NameStart(native[0]) {
+            Gap(out, span, CString("invalid authored name of a file-private declaration")); return
+        }
+        for byte: native {
+            if !NamePart(byte) || byte == #char "." {
+                Gap(out, span, CString("invalid authored name of a file-private declaration")); return
+            }
+        }
+    }
+    if name == "" || !VecPush(out.file_names, FileName.{internal = name, native = native, file = span.file,
+        private = private != 0, constant = constant}) {
+        out.failed = true
+    }
+}
+
+PlanFileNames :: (out: *Emitter) {
+    module := out.module
+    for index: 0..module.function_count - 1 {
+        item := *module.functions[index]
+        if EmitsFunction(item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
+    }
+    for index: 0..module.define_count - 1 {
+        item := *module.defines[index]
+        RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name, true)
+    }
+    for index: 0..module.type_count - 1 {
+        item := *module.types[index]
+        if EmitsRecord(item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
+    }
+    for index: 0..module.global_count - 1 {
+        item := *module.globals[index]
+        RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name)
+    }
+    for *use: out.imports[:] {
+        item := use.source
+        if item == null || item.kind != .MODULE || use.open_binding || use.named { continue }
+        RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private)
+    }
+    for *item: out.file_names[:] {
+        if !item.private { continue }
+        collision := item.internal != item.native
+        for other: out.file_names[:] {
+            if other.file == item.file || other.native != item.native { continue }
+            collision = true
+            break
+        }
+        if !collision { continue }
+        prefix := GenericTS.Join("__zi_file_", GenericTS.Number(OverloadFileNumber(out, item.file)), "_")
+        projected := GenericTS.Join(prefix, item.native)
+        for declared: out.file_names[:] {
+            if declared.native == projected || declared.internal == projected || declared.projected == projected {
+                Gap(out, module.span, CString("projected private overload file name collides with a declaration")); return
+            }
+        }
+        item.projected = projected
+    }
+}
+
+FileSpelling :: (out: *Emitter, name: string, file: s32, authored_constant: bool = false) -> string {
+    for item: out.file_names[:] {
+        if item.file == file && item.internal == name && item.projected != "" { return item.projected }
+    }
+    if authored_constant {
+        for item: out.file_names[:] {
+            if item.file == file && item.constant && item.native == name && item.projected != "" { return item.projected }
+        }
+    }
+    return name
+}
+
+FilePosition :: (out: *Emitter, span: IR.ZirSourceSpan) -> s64 {
+    position: s64 = 1
+    for other: out.file_positions[:] {
+        if span.file == other.file && (other.line < span.line || other.line == span.line && other.column < span.column) {
+            position += 1
+        }
+    }
+    return position
+}
+
+ScopedFileExport :: (out: *Emitter, scope: string) -> bool {
+    return ifx out.overload_files.count > 0 then scope == "export" || scope == "package" else scope != "file"
+}
+
+FileDeclaration :: (out: *Emitter, span: IR.ZirSourceSpan, kind: string, name: string, scope: string) {
+    if out.overload_files.count == 0 { return }
+    number := OverloadFileNumber(out, span.file)
+    if number == 0 && span.file != out.module.span.file {
+        Gap(out, span, CString("declaration lacks an authored overload companion load")); return
+    }
+    if out.file == null {
+        for previous: out.file_positions[:] {
+            if previous.file == span.file && previous.line == span.line && previous.column == span.column {
+                Gap(out, span, CString("overload file declarations share an authored position")); return
+            }
+        }
+        if !VecPush(out.file_positions, span) { out.failed = true }
+        return
+    }
+    native := name
+    for item: out.file_names[:] {
+        if item.file == span.file && item.internal == name { native = item.native; break }
+    }
+    name = FileSpelling(out, name, span.file)
+    descriptor := GenericTS.Join("__zi_overload_file_", kind, GenericTS.Join("_", name))
+    if Declares(out.module, descriptor) || ImportAlias(out.module, descriptor) || FunctionIn(out.module, descriptor) != null {
+        Gap(out, span, CString("overload file descriptor collides with a module declaration")); return
+    }
+    Put(out, "declare const "); Put(out, descriptor); Put(out, ": OverloadFile<\"")
+    Put(out, kind); Put(out, ":"); Put(out, name); Put(out, "\", "); Put(out, GenericTS.Number(number))
+    Put(out, ", \""); Put(out, scope); Put(out, "\", ")
+    Put(out, GenericTS.Number(FilePosition(out, span)))
+    if name != native { Put(out, ", \""); Put(out, native); Put(out, "\"") }
+    Put(out, ">;\n")
 }
 
 OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
     base := Text(*function.overload_name[0])
     name := Text(*function.name[0])
-    descriptor := OverloadDescriptor(function)
+    descriptor := OverloadDescriptor(out, function, out.module)
     ordinal: s64 = 0
     for index: 0..out.module.function_count - 1 {
         member := *out.module.functions[index]
@@ -2891,7 +3163,7 @@ OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
         }
         if Text(*member.overload_name[0]) != base && Text(*member.name[0]) != base { continue }
         if member.span.file != function.span.file && (member.is_file_private != 0 || function.is_file_private != 0) {
-            Gap(out, function.span, CString("file-scoped overloads across multiple source files")); return
+            continue
         }
         if Text(*member.overload_name[0]) != base {
             Gap(out, function.span, CString("overload group shares its name with a separate procedure")); return
@@ -2907,7 +3179,7 @@ OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
     out.scalar_overloads = true
     if function.is_public != 0 || function.is_package_private != 0 { Put(out, "export ") }
     Put(out, "declare const "); Put(out, descriptor)
-    Put(out, ": ScalarOverload<typeof "); Put(out, name)
+    Put(out, ": ScalarOverload<typeof "); Put(out, FileSpelling(out, name, function.span.file))
     Put(out, ", \""); Put(out, base); Put(out, "\", \""); Put(out, OverloadScope(function)); Put(out, "\">;\n")
 }
 
@@ -2915,7 +3187,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     overload := Text(*function.overload_name[0]) != ""
     if overload && !CheckOverloadMember(out, function, function.span) { return }
     if function.is_extern != 0 { Gap(out, function.span, CString("foreign procedure")); return }
-    graph: Generic.Graph
+    graph := Generic.Graph.{project_overloads = true}
     defer Generic.Dispose(*graph)
     previous := out.generic
     defer out.generic = previous
@@ -2952,11 +3224,11 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     unused VecResize(out.bounds, 0)
     unused VecResize(out.results, 0)
     PlanRenames(out)
-    if ifx overload then function.is_public != 0 || function.is_package_private != 0 else function.is_file_private == 0 {
+    if ifx overload then function.is_public != 0 || function.is_package_private != 0 else ScopedFileExport(out, OverloadScope(function)) {
         Put(out, "export ")
     }
     Put(out, "function ")
-    Put(out, Text(*function.name[0]))
+    Put(out, FileSpelling(out, Text(*function.name[0]), function.span.file))
     if function.is_template != 0 { Put(out, "<"); Put(out, generic_parameters); Put(out, ">") }
     Put(out, "(")
     inputs: Vec(s32)
@@ -3016,9 +3288,11 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     out.depth = 0
     Put(out, "}\n")
     if overload { OverloadDeclaration(out, function) }
+    FileDeclaration(out, function.span, "procedure", Text(*function.name[0]), OverloadScope(function))
     if program_export {
-        name := Text(*function.name[0])
-        symbol := ifx function.export_symbol[0] != 0 then Text(*function.export_symbol[0]) else name
+        native := Text(*function.name[0])
+        name := FileSpelling(out, native, function.span.file)
+        symbol := ifx function.export_symbol[0] != 0 then Text(*function.export_symbol[0]) else native
         out.program_export = true
         Put(out, "export declare const ")
         Put(out, name)
@@ -3108,8 +3382,7 @@ ConstantText :: (out: *Emitter, text: string) {
             start := index
             while index < text.count && NamePart(text[index]) { index += 1 }
             name := text[start:index]
-            Use(out, name)
-            Put(out, name)
+            Put(out, Reference(out, name))
             continue
         }
         if byte >= #char "0" && byte <= #char "9" {
@@ -3159,7 +3432,7 @@ TypedPrefix :: (parser: *LiteralParser) {
 
 LiteralRecord :: (out: *Emitter, parser: *LiteralParser, type: string) -> bool {
     owner := TypeOwner(out, out.module, type)
-    record := TypeIn(owner, LocalName(type))
+    record := TypeIn(out, owner, LocalName(type))
     if record == null || record.is_union != 0 || record.is_enum != 0 { return false }
     home := TypeHome(owner, LocalName(type))
     names: Vec(string)
@@ -3344,9 +3617,9 @@ Define :: (out: *Emitter, define: *IR.ZirDefine) {
     while value.count > 2 && value[0] == #char "(" && value[value.count - 1] == #char ")" && IntegerLiteral(Trim(value[1:value.count - 1])) {
         value = Trim(value[1:value.count - 1])
     }
-    if define.is_file_private == 0 { Put(out, "export ") }
+    if ScopedFileExport(out, DeclarationScope(define.is_file_private, define.is_package_private, define.is_public)) { Put(out, "export ") }
     Put(out, "const ")
-    Put(out, Text(*define.name[0]))
+    Put(out, FileSpelling(out, Text(*define.name[0]), define.span.file))
     if IntegerLiteral(value) {
         Put(out, " = ")
         Put(out, value)
@@ -3381,9 +3654,9 @@ Define :: (out: *Emitter, define: *IR.ZirDefine) {
 
 ProcedureType :: (out: *Emitter, type: *IR.ZirType) {
     if type.is_c_call != 0 { Gap(out, type.span, CString("C callback type")); return }
-    if type.is_file_private == 0 { Put(out, "export ") }
+    if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
     Put(out, "type ")
-    Put(out, Text(*type.name[0]))
+    Put(out, FileSpelling(out, Text(*type.name[0]), type.span.file))
     Put(out, " = (")
     body := Trim(Text(*type.body[0]))
     if body.count > 0 {
@@ -3419,15 +3692,25 @@ TypeParameters :: (out: *Emitter, text: string) -> bool {
     return true
 }
 
+EmitsRecord :: (type: *IR.ZirType) -> bool {
+    return !GenericZeroStorage(type) && (type.is_enum != 0 || type.is_union != 0 || type.is_procedure_type != 0 ||
+        type.is_synthetic_application == 0 && type.is_type_instance == 0 && type.is_results == 0 && type.template_args[0] == 0)
+}
+
+EmitsFunction :: (function: *IR.ZirFunction) -> bool {
+    name := Text(*function.name[0])
+    return function.is_global_initializer == 0 && function.is_specialization == 0 && !Hidden(name) && !DefaultHelper(name)
+}
+
 Record :: (out: *Emitter, type: *IR.ZirType) {
     if GenericZeroStorage(type) { return }
     if type.is_enum != 0 { Enum(out, type); return }
     if type.is_union != 0 { Gap(out, type.span, CString("union declaration")); return }
     if type.is_procedure_type != 0 { ProcedureType(out, type); return }
     if type.is_synthetic_application != 0 || type.is_type_instance != 0 || type.is_results != 0 || type.template_args[0] != 0 { return }
-    if type.is_file_private == 0 { Put(out, "export ") }
+    if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
     Put(out, "interface ")
-    Put(out, Text(*type.name[0]))
+    Put(out, FileSpelling(out, Text(*type.name[0]), type.span.file))
     if type.template_params[0] != 0 && !TypeParameters(out, Text(*type.template_params[0])) {
         Gap(out, type.span, CString("generic record parameters"))
         return
@@ -3466,6 +3749,11 @@ Specifier :: (out: *Emitter, module: *IR.ZirModule) {
 }
 
 Spelling :: (out: *Emitter, use: *ImportUse) {
+    if (use.overload_open || use.overload_reference) && use.module.standard_name[0] == 0 && IR.SamePackage(out.module, use.module) {
+        name := Text(*use.module.name[0])
+        owner := PackageOf(name)
+        if owner != "root" { Put(out, name[owner.count + 2:]); return }
+    }
     visible := PackageSpelling(out, use.module)
     if visible != "" { Put(out, visible); return }
     Specifier(out, use.module)
@@ -3519,7 +3807,9 @@ PackageOf :: (name: string) -> string {
 }
 
 Imports :: (out: *Emitter) {
-    if out.foreign || out.program_export || out.scalar_overloads {
+    overload_opens := false
+    for *use: out.imports[:] { if use.overload_open { overload_opens = true; break } }
+    if out.foreign || out.program_export || out.scalar_overloads || overload_opens || out.overload_files.count > 0 {
         Put(out, "import type { ")
         if out.foreign { Put(out, "Foreign") }
         if out.program_export {
@@ -3529,6 +3819,14 @@ Imports :: (out: *Emitter) {
         if out.scalar_overloads {
             if out.foreign || out.program_export { Put(out, ", ") }
             Put(out, "ScalarOverload")
+        }
+        if overload_opens {
+            if out.foreign || out.program_export || out.scalar_overloads { Put(out, ", ") }
+            Put(out, "OpenOverloads")
+        }
+        if out.overload_files.count > 0 {
+            if out.foreign || out.program_export || out.scalar_overloads || overload_opens { Put(out, ", ") }
+            Put(out, "OverloadFile, OverloadLoad")
         }
         Put(out, " } from \"ziran:contracts\";\n")
     }
@@ -3543,24 +3841,70 @@ Imports :: (out: *Emitter) {
         }
         Put(out, " } from \"ziran:contracts\";\n")
     }
+    if out.file != null && out.overload_files.count > 0 {
+        for index: 0..out.module.source_load_count - 1 {
+            load := *out.module.source_loads[index]
+            child := GenericTS.Number(cast(s64)index + 1)
+            descriptor := GenericTS.Join("__zi_overload_load_", child)
+            if Declares(out.module, descriptor) || ImportAlias(out.module, descriptor) || FunctionIn(out.module, descriptor) != null {
+                Gap(out, load.site, CString("overload load descriptor collides with a module declaration")); return
+            }
+            Put(out, "declare const "); Put(out, descriptor); Put(out, ": OverloadLoad<")
+            Put(out, child); Put(out, ", "); Put(out, GenericTS.Number(cast(s64)load.parent)); Put(out, ", ")
+            Put(out, GenericTS.Number(FilePosition(out, load.site)))
+            Put(out, ", \""); Put(out, Text(load.requested)); Put(out, "\">;\n")
+        }
+    }
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
-        if use.module == null { continue }
+        if use.module == null || use.open_binding && !use.selected_overload { continue }
+        if out.overload_files.count > 0 && (use.synthetic || use.open_binding || use.named) {
+            if use.selected_overload || use.names.count > 0 {
+                Gap(out, out.module.span, CString("synthetic or named import in an authored overload load tree")); return
+            }
+            continue
+        }
+        if use.overload_open {
+            alias := use.overload_alias
+            projected := FileSpelling(out, alias, use.source.span.file)
+            Put(out, "import * as "); Put(out, projected); Put(out, " from \""); Spelling(out, use); Put(out, "\";\n")
+            scope := DeclarationScope(use.source.is_file_private, use.source.is_package_private, use.source.is_public)
+            FileDeclaration(out, use.source.span, "import", alias, scope)
+            Put(out, "declare const "); Put(out, projected); Put(out, "OpenOverloads: OpenOverloads<typeof "); Put(out, projected)
+            Put(out, ifx use.open then ", \"open\", \"" else ", \"using\", \"")
+            Put(out, scope); Put(out, "\"")
+            if out.overload_files.count > 0 && use.open && use.names.count > 0 { Put(out, ", true") }
+            Put(out, ">;\n")
+            if !use.open { continue }
+        }
         if use.open || use.named || use.synthetic {
             if use.names.count == 0 { continue }
             Put(out, "import { ")
             for name, index: use.names[:] {
                 if index > 0 { Put(out, ", ") }
                 Put(out, name)
+                if use.view_prefix != "" {
+                    projected := GenericTS.Join(use.view_prefix, name)
+                    if Declares(out.module, projected) || ImportAlias(out.module, projected) || FunctionIn(out.module, projected) != null {
+                        Gap(out, use.source.span, CString("open overload import view collides with a module declaration")); return
+                    }
+                    Put(out, " as "); Put(out, projected)
+                }
             }
             Put(out, " } from \"")
         } else {
             Put(out, "import * as ")
-            Put(out, Text(*use.source.name[0]))
+            alias := ifx use.selected_overload then use.overload_alias else Text(*use.source.name[0])
+            Put(out, FileSpelling(out, alias, use.source.span.file))
             Put(out, " from \"")
         }
         Spelling(out, use)
         Put(out, "\";\n")
+        if use.source != null && !use.open && !use.named && !use.synthetic {
+            alias := ifx use.selected_overload then use.overload_alias else Text(*use.source.name[0])
+            scope := DeclarationScope(use.source.is_file_private, use.source.is_package_private, use.source.is_public)
+            FileDeclaration(out, use.source.span, "import", alias, scope)
+        }
     }
 }
 
@@ -3578,6 +3922,7 @@ ForeignDeclarations :: (out: *Emitter) {
         name := Text(*source.name[0])
         owner := Text(*source.declaration_module[0])
         if source.kind != .EXTERN || Hidden(name) || owner != "" && owner != Text(*module.name[0]) { continue }
+        if out.overload_files.count > 0 { Gap(out, source.span, CString("foreign declaration in an authored overload load tree")); return }
         if source.is_varargs != 0 { Gap(out, source.span, CString("variadic foreign procedure")); return }
         if source.is_file_private == 0 { Put(out, "export ") }
         Put(out, "declare const ")
@@ -3610,15 +3955,23 @@ ForeignDeclarations :: (out: *Emitter) {
 
 Body :: (out: *Emitter) {
     module := out.module
+    out.source_file = out.module.span.file
     ForeignDeclarations(out)
     if out.failed { return }
     for index: 0..module.define_count - 1 {
         if out.failed { return }
-        Define(out, *module.defines[index])
+        item := *module.defines[index]
+        out.source_file = item.span.file
+        Define(out, item)
+        FileDeclaration(out, item.span, "constant", Text(*item.name[0]), DeclarationScope(item.is_file_private, item.is_package_private, item.is_public))
     }
     for index: 0..module.type_count - 1 {
         if out.failed { return }
-        Record(out, *module.types[index])
+        item := *module.types[index]
+        if !EmitsRecord(item) { continue }
+        out.source_file = item.span.file
+        Record(out, item)
+        FileDeclaration(out, item.span, "type", Text(*item.name[0]), DeclarationScope(item.is_file_private, item.is_package_private, item.is_public))
     }
     for index: 0..module.global_count - 1 {
         global := *module.globals[index]
@@ -3626,20 +3979,24 @@ Body :: (out: *Emitter) {
         type := Text(*global.type[0])
         initial := ""
         if global.init != null && global.init[0] != 0 { initial = Trim(Text(global.init)) }
-        if global.is_file_private == 0 { Put(out, "export ") }
+        out.source_file = global.span.file
+        scope := DeclarationScope(global.is_file_private, 0, cast(s32)(global.is_static == 0))
+        if ScopedFileExport(out, scope) { Put(out, "export ") }
         Put(out, "let ")
-        Put(out, name)
+        Put(out, FileSpelling(out, name, global.span.file))
         Put(out, ": ")
         Storage(out, type, global.span)
         Put(out, " = ")
         if initial == "" || ZeroText(initial) { Zero(out, type, global.span) }
         else if !GlobalLiteral(out, initial, type) { Gap(out, global.span, CString("global initializer")); return }
         Put(out, ";\n")
+        FileDeclaration(out, global.span, "global", name, scope)
     }
     for index: 0..module.function_count - 1 {
         if out.failed { return }
         function := *module.functions[index]
-        if function.is_global_initializer != 0 || function.is_specialization != 0 || Hidden(Text(*function.name[0])) || DefaultHelper(Text(*function.name[0])) { continue }
+        if !EmitsFunction(function) { continue }
+        out.source_file = function.span.file
         Function(out, function)
     }
 }
@@ -3648,6 +4005,15 @@ Body :: (out: *Emitter) {
 
 EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
     out := Emitter.{module = module}
+    defer VecFree(out.overload_files)
+    defer VecFree(out.file_positions)
+    defer VecFree(out.file_names)
+    overloads := false
+    for index: 0..module.function_count - 1 {
+        function := *module.functions[index]
+        if EmitsFunction(function) && Text(*function.overload_name[0]) != "" { overloads = true; break }
+    }
+    if overloads && !LoadTree(*out) { return false }
     map_path := getenv(CString("ZIRAN_PACKAGE_MAP"))
     if map_path != null && map_path[0] != 0 {
         out.packages = PackageMapLoad(map_path)
@@ -3657,6 +4023,7 @@ EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
         }
     }
     defer { if out.packages != null { PackageMapFree(out.packages) } }
+    view_serial: s64 = 0
     for index: 0..module.import_count - 1 {
         source := *module.imports[index]
         name := Text(*source.name[0])
@@ -3664,18 +4031,50 @@ EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
         named := source.kind == .MODULE && Converted(name)
         overload_prefix := "__zi_overload_"
         overload_alias := name.count > overload_prefix.count && name[:overload_prefix.count] == overload_prefix
-        if source.kind == .MODULE && Hidden(name) && !named && !overload_alias { continue }
-        use := ImportUse.{source = source, module = cast(*IR.ZirModule)source.resolved_module, open = source.kind == .OPEN, named = named}
+        open_binding := source.kind == .MODULE && Text(*source.signature[0]) == "internal-open"
+        if source.kind == .MODULE && Hidden(name) && !named && !overload_alias && !open_binding { continue }
+        exact := out.overload_files.count > 0 && !open_binding
+        use := ImportUse.{source = source, module = cast(*IR.ZirModule)source.resolved_module, open = source.kind == .OPEN, named = named, open_binding = open_binding,
+            overload_open = exact && (source.kind == .OPEN || source.is_using != 0)}
+        if exact && use.open {
+            use.view_prefix = GenericTS.Join("__zi_open_view_", GenericTS.Number(view_serial), "_")
+            view_serial += 1
+        }
         if !VecPush(out.imports, use) { return false }
     }
+    if out.overload_files.count > 0 { PlanFileNames(*out) }
+    if out.failed { return false }
     Body(*out)
     if out.failed { return false }
+    open_serial: s64 = 0
+    selected_serial: s64 = 0
+    for position: 0..out.imports.count - 1 {
+        use := *out.imports[position]
+        if !use.overload_open && !use.selected_overload { continue }
+        if use.overload_open && !use.open { use.overload_alias = Text(*use.source.name[0]); continue }
+        prefix := ifx use.selected_overload then "__zi_overload_selected_" else "__zi_overload_open_"
+        serial := ifx use.selected_overload then *selected_serial else *open_serial
+        while true {
+            alias := GenericTS.Join(prefix, GenericTS.Number(serial.*))
+            serial.* += 1
+            if Declares(module, alias) || ImportAlias(module, alias) { continue }
+            use.overload_alias = alias
+            break
+        }
+    }
+    out.source_file = out.module.span.file
+    if out.overload_files.count > 0 {
+        Imports(*out)
+        if out.failed { return false }
+    }
     out.file = file
     Imports(*out)
+    if out.failed { return false }
     blank := out.contracts != 0 || out.program_export || out.foreign || out.scalar_overloads
     for position: 0..out.imports.count - 1 {
         use := *out.imports[position]
-        if use.module != null && (!use.open && !use.named && !use.synthetic || use.names.count > 0) { blank = true; break }
+        if use.module != null && (!use.open_binding || use.selected_overload) &&
+            (!use.open && !use.named && !use.synthetic || use.names.count > 0) { blank = true; break }
     }
     if blank { Put(*out, "\n") }
     Body(*out)

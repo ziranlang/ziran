@@ -37,6 +37,7 @@ Emitter :: struct {
     target: Native.ZirTarget
     resolve: CEmit.ZirResolveTarget
     context: *void
+    source_path_slot: **u8
     assembly: ZirAssemblyBlockEmitter
     assembly_context: *void
     indent: s32

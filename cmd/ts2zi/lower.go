@@ -24,6 +24,8 @@ type moduleOutput struct {
 	Lines        []sourceSpan `json:"lines"`
 	injected     bool         `json:"-"`
 	text         string
+	companions   []moduleOutput
+	loadOnly     bool
 	imports      []importPosition
 	pointerViews []functionPointerViews
 	bootLine     int
@@ -59,6 +61,16 @@ type lowerer struct {
 	bindings             map[*ast.Symbol]string
 	programExports       map[*ast.Node]programExport
 	scalarOverloads      map[*ast.Node]scalarOverload
+	overloadFiles        map[*ast.Node]overloadFile
+	overloadLoads        map[int]overloadLoad
+	overloadCaller       *ast.Node
+	companionText        *strings.Builder
+	overloadImportSerial int
+	overloadOpens        map[*ast.Node]overloadOpen
+	overloadOpenViews    map[*ast.Node]*ast.Node
+	overloadNames        map[*ast.Symbol]string
+	overloadPackageRoots []overloadPackageRoot
+	overloadPackagesRead bool
 	zeroFactories        map[string]string
 	used                 map[string]bool
 	globals              string
@@ -285,6 +297,14 @@ func lowerProject(ctx context.Context, program *compiler.Program, globals string
 		}
 		outputs = append(outputs, converted[file.FileName()])
 	}
+	for _, output := range outputs {
+		for _, companion := range output.companions {
+			if previous := used[companion.Path]; previous != "" {
+				return nil, frontendError{code: "contract.overload_file", message: "overload companion path also belongs to " + previous.AsString()}
+			}
+			used[companion.Path] = tspath.RootedFilePath(output.Source)
+		}
+	}
 	plan.addDiagnostics(outputs, exceptionsFor(program), rewrites)
 	return outputs, nil
 }
@@ -311,9 +331,40 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.analyzeClosureModule()
 	}
 	l.beginCore(file)
+	l.collectOverloadOpens()
+	l.collectProgramExports()
+	l.collectOverloadFiles()
+	l.collectScalarOverloads()
+	if l.err != nil {
+		return moduleOutput{}, l.err
+	}
+	var fragmentText strings.Builder
+	var fragment moduleOutput
+	var fragments map[*ast.Node]moduleOutput
+	var declarationOrder []*ast.Node
+	if len(l.overloadFiles) != 0 || len(l.overloadLoads) != 0 {
+		fragments = make(map[*ast.Node]moduleOutput)
+	}
+	beginFragment := func() {
+		if fragments != nil {
+			fragment = moduleOutput{}
+			l.companionText, l.output = &fragmentText, &fragment
+		}
+	}
+	endFragment := func(node *ast.Node) {
+		if fragments != nil {
+			fragment.text = fragmentText.String()
+			fragments[node] = fragment
+			fragmentText.Reset()
+			l.companionText, l.output = nil, &output
+			declarationOrder = append(declarationOrder, node)
+		}
+	}
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration {
+			beginFragment()
 			l.lowerImport(node, nativeModules)
+			endFragment(node)
 		}
 	}
 	if l.closureValues {
@@ -325,14 +376,12 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.plainContext = true
 		l.emitPlainContextPrelude()
 	}
-	l.collectProgramExports()
-	l.collectScalarOverloads()
 	l.emitClassEntries()
 	for _, node := range file.Statements.Nodes {
 		if node.Kind == ast.KindImportDeclaration || l.roundTrip && (roundTripDeclaration(node) || roundTripIntegerAlias(node)) {
 			continue
 		}
-		if node.Kind == ast.KindTypeAliasDeclaration && l.valueTagged(l.check.GetTypeAtLocation(node.Type())) {
+		if node.Kind == ast.KindTypeAliasDeclaration && (l.valueTagged(l.check.GetTypeAtLocation(node.Type())) || fragments != nil && l.checkedWideEnumerationAlias(node)) {
 			continue
 		}
 		if node.Kind == ast.KindInterfaceDeclaration && l.managedValueType(l.check.GetTypeAtLocation(node.Name())) {
@@ -342,6 +391,17 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			l.recordAlias(l.check.GetSymbolAtLocation(node.Name()), node, node)
 			continue
 		}
+		if node.Kind == ast.KindVariableStatement {
+			declarations := node.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes
+			if len(declarations) == 1 {
+				typ := declarations[0].Type()
+				if fragments != nil && (l.contractType(typ, "OverloadFile") || l.contractType(typ, "OverloadLoad") || l.contractType(typ, "ScalarOverload") ||
+					l.contractType(typ, "ProgramExport") || l.contractType(typ, "OpenOverloads")) {
+					continue
+				}
+			}
+		}
+		file := l.overloadFiles[node]
 		scope := "#scope_file"
 		if ast.GetCombinedModifierFlags(node)&ast.ModifierFlagsExport != 0 {
 			scope = "#scope_export"
@@ -349,12 +409,25 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		if member, ok := l.scalarOverloads[node]; ok {
 			scope = "#scope_" + member.scope
 		}
+		if file.scope != "" {
+			scope = "#scope_" + file.scope
+		}
 		if l.closureValues {
 			l.routeClosureDeclaration(node, scope)
 			continue
 		}
+		l.overloadCaller = node
+		beginFragment()
 		l.line(node, scope)
 		l.declaration(node)
+		endFragment(node)
+	}
+	l.overloadCaller = nil
+	if l.err != nil {
+		return moduleOutput{}, l.err
+	}
+	if fragments != nil && !l.renderOverloadFiles(&output, declarationOrder, fragments) {
+		return moduleOutput{}, l.err
 	}
 	if l.closureValues {
 		l.emitClosureModuleInit()
@@ -459,6 +532,10 @@ func (l *lowerer) line(node *ast.Node, text string) {
 }
 
 func (l *lowerer) writeLine(line emittedLine) {
+	text := &l.text
+	if l.companionText != nil {
+		text = l.companionText
+	}
 	l.output.Lines = append(l.output.Lines, line.span)
 	for {
 		open := strings.IndexByte(line.text, 0)
@@ -467,15 +544,15 @@ func (l *lowerer) writeLine(line emittedLine) {
 				if index > 0 {
 					l.output.Lines = append(l.output.Lines, line.span)
 				}
-				l.text.WriteString(chunk)
-				l.text.WriteByte('\n')
+				text.WriteString(chunk)
+				text.WriteByte('\n')
 			}
 			return
 		}
-		l.text.WriteString(line.text[:open])
+		text.WriteString(line.text[:open])
 		id, tail, _ := strings.Cut(line.text[open+1:], "\x00")
 		index, _ := strconv.Atoi(id)
-		l.text.WriteByte('\n')
+		text.WriteByte('\n')
 		for _, inner := range l.bodies[index] {
 			l.writeLine(inner)
 		}
@@ -495,6 +572,16 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 		l.lowerContractImport(node)
 		return
 	}
+	if opened := l.overloadOpenViews[node]; opened != nil {
+		if len(l.overloadLoads) == 0 || l.overloadFiles[opened].scope == "" {
+			l.fail(node, "contract.overload_open", "an open import view requires an authored overload file import")
+			return
+		}
+		for _, entry := range decl.ImportClause.AsImportClause().NamedBindings.Elements() {
+			l.imports[l.check.GetSymbolAtLocation(entry.Name())] = l.name(entry.PropertyNameOrName())
+		}
+		return
+	}
 	resolved := l.program.GetResolvedModuleFromModuleSpecifier(l.file, decl.ModuleSpecifier)
 	if !resolved.IsResolved() {
 		l.fail(node, "module.unresolved", "tsgo could not resolve "+decl.ModuleSpecifier.Text())
@@ -512,19 +599,45 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 		}
 		bindings = clause.NamedBindings
 	}
-	alias := fmt.Sprintf("__ts_import_%d", len(l.output.Lines))
+	serial := len(l.output.Lines)
+	if l.companionText != nil {
+		serial = l.overloadImportSerial
+		l.overloadImportSerial++
+	}
+	alias := fmt.Sprintf("__ts_import_%d", serial)
 	if bindings != nil && bindings.Kind == ast.KindNamespaceImport {
 		alias = l.declaredName(bindings.Name())
+	}
+	open := l.overloadOpens[node]
+	if file := l.overloadFiles[node]; file.scope != "" {
+		open.scope = file.scope
+	}
+	prefix := alias + " :: "
+	switch open.form {
+	case "open":
+		prefix = ""
+	case "using":
+		prefix = "using " + prefix
+	}
+	emitImport := func(target string, file bool) {
+		if open.scope != "" && open.scope != "module" {
+			l.line(node, "#scope_"+open.scope)
+		}
+		keyword := "#import "
+		if file {
+			keyword = "#import, file "
+		}
+		l.line(node, prefix+keyword+quoteZiran(target)+";")
 	}
 	spelling := decl.ModuleSpecifier.Text()
 	relative := strings.HasPrefix(spelling, "./") || strings.HasPrefix(spelling, "../")
 	if resolved.IsCustomResolution && !relative && !filepath.IsAbs(spelling) {
-		l.line(node, fmt.Sprintf("%s :: #import %s;", alias, quoteZiran(spelling)))
+		emitImport(spelling, false)
 	} else if native := nativeModules[resolved.ResolvedFileName.AsString()]; native != "" {
 		if relative && resolved.IsCustomResolution {
-			l.line(node, fmt.Sprintf("%s :: #import, file %s;", alias, quoteZiran(spelling)))
+			emitImport(spelling, true)
 		} else {
-			l.line(node, fmt.Sprintf("%s :: #import %s;", alias, quoteZiran(native)))
+			emitImport(native, false)
 		}
 	} else {
 		if l.outputs[resolved.ResolvedFileName] == "" {
@@ -536,13 +649,16 @@ func (l *lowerer) lowerImport(node *ast.Node, nativeModules map[string]string) {
 			l.fail(node, "module.path", err.Error())
 			return
 		}
-		l.line(node, fmt.Sprintf("%s :: #import, file %s;", alias, quoteZiran(filepath.ToSlash(path))))
+		emitImport(filepath.ToSlash(path), true)
 	}
 	if l.outputs[resolved.ResolvedFileName] != "" {
 		l.noteModuleDependency(node, alias)
 	}
 	span := l.span(decl.ModuleSpecifier)
 	l.output.imports = append(l.output.imports, importPosition{len(l.output.Lines), span.Line, span.Column})
+	if open.scope != "" && open.scope != "module" {
+		l.line(node, "#scope_module")
+	}
 	if bindings == nil {
 		return
 	}
@@ -593,6 +709,9 @@ func (l *lowerer) reference(node *ast.Node) string {
 	if ref := l.bindings[symbol]; ref != "" {
 		return ref
 	}
+	if ref := l.overloadNames[symbol]; ref != "" {
+		return ref
+	}
 	return l.name(node)
 }
 
@@ -621,6 +740,9 @@ func (l *lowerer) startLocalBindings() {
 
 func (l *lowerer) declaredName(node *ast.Node) string {
 	name := l.name(node)
+	if projected := l.overloadNames[l.check.GetSymbolAtLocation(node)]; projected != "" {
+		name = projected
+	}
 	if l.globals != "" {
 		switch name {
 		case "NativeRef", "NativePtr", "NativeNullableRef", "NativeNullableProcedure", "NativeInput", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":

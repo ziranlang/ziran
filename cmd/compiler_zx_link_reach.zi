@@ -821,7 +821,7 @@ MarkGlobalFunctions :: (program: *IR.ZirProgram, module: *IR.ZirModule, global: 
             owner: *IR.ZirModule = null
             function: *IR.ZirFunction = null
             if (expression.kind != .IDENT && expression.kind != .MEMBER) ||
-               ResolveFunction(module, expression.text, *owner, *function) != 1 || owner == null || function == null { continue }
+               ResolveFunctionAt(module, expression.text, SpanPath(global.span), *owner, *function) != 1 || owner == null || function == null { continue }
             if imported != null {
                 if ReexportsModule(uses, imported, owner) { used = true }
                 continue
@@ -850,7 +850,8 @@ CallsInto :: (module: *IR.ZirModule, keep: *u8, target: *IR.ZirModule) -> bool {
             if !direct_call && expression.is_function_value == 0 { continue }
             owner: *IR.ZirModule = null
             callee: *IR.ZirFunction = null
-            if ResolveFunction(module, expression.name, *owner, *callee) == 1 && owner == target && callee != null { return true }
+            if ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *owner, *callee) == 1 &&
+               owner == target && callee != null { return true }
         }
     }
     return false
@@ -1146,7 +1147,7 @@ FollowCall :: (state: *LinkState, module: *IR.ZirModule, expression: *IR.ZirExpr
     }
     owner: *IR.ZirModule = null
     callee: *IR.ZirFunction = null
-    if ResolveFunction(module, expression.name, *owner, *callee) == 1 && owner != null && callee != null {
+    if ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *owner, *callee) == 1 && owner != null && callee != null {
         if KeepFunction(program, owner, callee, keep, changed) { return true }
         Diagnostic(expression.span, CStr("zx.call"), CStr("call is outside the linked program: %s"), expression.name)
         return false

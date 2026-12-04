@@ -1134,7 +1134,7 @@ compiler_declaration_ImportDeclaration(String source, int64_t name_limit, int64_
             return result;
         }
         String* value_55 = &(result.name);
-        (*value_55) = compiler_declaration_SymbolBeforeColons(source, name_limit);
+        (*value_55) = compiler_declaration_SymbolBeforeColons(body, name_limit);
         bool* value_56 = &(result.named);
         (*value_56) = (int64_t)(result.name).length > 0LL;
         String* value_57 = &(result.path);

@@ -635,15 +635,21 @@ CSourceName :: (c: *CTranslation, name: string) -> string {
     return name
 }
 
-CRegisterLocal :: (c: *CTranslation, node: s32) -> string {
+CRegisterLocal :: (c: *CTranslation, node: s32, range_binder: bool = false) -> string {
     name := CSourceName(c, CField(c, node, "name"))
-    for local: c.locals {
-        if local.name == name {
-            escaped: Vec(u8)
-            BuilderPrint(*escaped, "c2zi_local_%", node)
-            name = BuilderFinish(escaped)
-            break
-        }
+    // Generated C may declare the implicit index as an ordinary loop local.
+    // A Ziran range binder needs a distinct name; references keep its C id.
+    if range_binder && name == "it_index" { name = "c2zi_it_index" }
+    attempt: s64 = 0
+    while true {
+        duplicate := false
+        for local: c.locals { if local.name == name { duplicate = true; break } }
+        if !duplicate { break }
+        escaped: Vec(u8)
+        BuilderPrint(*escaped, "c2zi_local_%", node)
+        if attempt > 0 { BuilderPrint(*escaped, "_%", attempt) }
+        name = BuilderFinish(escaped)
+        attempt += 1
     }
     unused VecPush(c.locals, .{id = CField(c, node, "id"), name = name})
     return name

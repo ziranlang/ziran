@@ -17,6 +17,8 @@ AuthoredSourceAddFunction :: (module: *IR.ZirModule, arm: s32, function: *IR.Zir
 AuthoredSourceAddStatement :: (module: *IR.ZirModule, function_id: s32, arm: s32, lexical_depth: s32,
     native_anchor: s32, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan, checks: s32) -> *IR.ZirStmt #foreign authored_storage "AuthoredSourceAddStatement";
 AuthoredSourceAddImport :: (module: *IR.ZirModule, arm: s32, declaration: *IR.ZirImport) -> s32 #foreign authored_storage "AuthoredSourceAddImport";
+AuthoredSourceAddLoad :: (module: *IR.ZirModule, parent: s32, site: IR.ZirSourceSpan,
+    child: IR.ZirSourceSpan, requested: string, conditional_or_inserted: bool) -> s32 #foreign authored_storage "AuthoredSourceAddLoad";
 AuthoredSourceSetVisibility :: (module: *IR.ZirModule, arm: s32, scope: IR.ZirVisibilityKind,
     span: IR.ZirSourceSpan) #foreign authored_storage "AuthoredSourceSetVisibility";
 AuthoredSourceCaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,

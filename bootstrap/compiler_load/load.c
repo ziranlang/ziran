@@ -6734,7 +6734,7 @@ load_frontend_cache_load(CacheHex* key, uint8_t* source, uint8_t* root, uint8_t*
         zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(meta.text));
         return (void *)0;
     }
-    program = ir_serial_ProgramReadUnvalidated(file, (uint8_t*)(&(zir.items)));
+    program = ir_serial_ProgramReadParsedCacheQuiet(file, (uint8_t*)(&(zir.items)));
     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_77(file);
     if (program == ((void *)0)) {
         zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(meta.text));

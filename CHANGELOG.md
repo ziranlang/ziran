@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Parser caches retain authored syntax in a private payload, preserving source
+  graphs of imported modules across cold and warm builds.
+- Register allocation uses sorted position lookups for required uses and
+  interval splits, and limits split-boundary scans to the current block.
+- x86 relocation validation reuses the current function owner for prologue
+  fields instead of repeatedly searching every function.
+- The provisional source checker binds proof certificates through visible theorem
+  identities and checks typed scalar propositions with the existing kernel
+  under each build condition. Overlapping certificates fail; unsupported or
+  exhausted checks remain pending, with publication obligations retained.
 - The guarded source checker binds theorem parameters in their own law
   scope. Universal Boolean values stay in typed propositions and cannot
   become assumed build conditions; proof obligations remain explicit.

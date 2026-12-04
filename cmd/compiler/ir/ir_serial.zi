@@ -11,6 +11,8 @@ Messages :: #import, file "../loader/context_types.zi";
 #scope_file
 ZIR_FORMAT_VERSION :: 84
 ZIR_CHECKED_FORMAT_VERSION :: 3
+// Private parser caches retain the source graph as well as selected records.
+ZIR_PARSED_FORMAT_VERSION :: 1
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -110,6 +112,7 @@ Reader :: struct {
     last_bias: s64
     cursor: Expr.ExprStatementCursor
     checked_payload: bool
+    parsed_payload: bool
 }
 
 SavedModuleShape :: struct {
@@ -156,6 +159,7 @@ Writer :: struct {
     last_bias: s64
     cursor: Expr.ExprStatementCursor
     checked_payload: bool
+    parsed_payload: bool
     interface_hash: *void
     file_hash: *void
 }
@@ -1919,8 +1923,12 @@ write_module :: (out: *Writer, module: *IR.ZirModule) -> s32 {
         }
     }
     if out.interface_hash == null {
-        return write_records(out, cast(*void)module.source_loads, module.source_load_count,
-            size_of(IR.ZirSourceLoad), describe_source_load_fields)
+        if write_records(out, cast(*void)module.source_loads, module.source_load_count,
+            size_of(IR.ZirSourceLoad), describe_source_load_fields) == 0 { return 0 }
+        if out.parsed_payload {
+            if write_u32(out, cast(u32)(module.authored_source != null)) == 0 { return 0 }
+            if module.authored_source != null { return write_authored_source(out, module, require_complete = false) }
+        }
     }
     return 1
 }
@@ -2029,6 +2037,14 @@ read_module :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
     if !source_loads_valid(module) {
         reader.problem = ParserCString("invalid source load graph")
         return 0
+    }
+    if reader.parsed_payload {
+        present: u32
+        if read_u32(reader, *present) == 0 || present > 1 {
+            reader.problem = ParserCString("invalid parser-cache source presence")
+            return 0
+        }
+        if present != 0 { return read_authored_source(reader, module, require_complete = false) }
     }
     return 1
 }
@@ -2407,12 +2423,13 @@ write_program :: (program: *IR.ZirProgram, out: *Writer, validate: s32, report: 
         return report_write_problem(program, out, report)
     }
     if out.checked_payload { magic.items[3] = #char "C" }
+    if out.parsed_payload { magic.items[3] = #char "P" }
     site: SaveSite
     if validate != 0 && !(validate_program(program, *site, out.checked_payload) != 0) {
         if report != 0 { report_save_site(*site) }
         return 0
     }
-    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0)) || !(write_version(out, cast(u32)(ifx out.checked_payload then ZIR_CHECKED_FORMAT_VERSION else ZIR_FORMAT_VERSION)) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
+    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0)) || !(write_version(out, cast(u32)(ifx out.parsed_payload then ZIR_PARSED_FORMAT_VERSION else ifx out.checked_payload then ZIR_CHECKED_FORMAT_VERSION else ZIR_FORMAT_VERSION)) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
         return report_write_problem(program, out, report)
     }
     {
@@ -2458,10 +2475,11 @@ CheckedInterfaceDigest :: (module: *IR.ZirModule, digest: *u8, declarations_only
 }
 
 #scope_file
-ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool, report: s32 = 1, validate: s32 = 1, file_hash: *void = null) -> s32 {
+ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool, report: s32 = 1, validate: s32 = 1, file_hash: *void = null, parsed_payload: bool = false) -> s32 {
     started: u64 = ProfileStart()
     writer: Writer = .{out, cast(*u8)(CompilerMalloc(cast(usize)(65536)))}
     writer.checked_payload = checked_payload
+    writer.parsed_payload = parsed_payload
     writer.file_hash = file_hash
     result: s32 = cast(s32)((((writer).block != cast(*u8)((null))) && (out != (null))) && (write_program(program, *(writer), validate, report) != 0))
     writer_free_strings(*(writer))
@@ -2475,7 +2493,7 @@ ProgramWrite_with :: (program: *IR.ZirProgram, out: *void, checked_payload: bool
 // Hash each written block and suppress diagnostics from optional cache writes.
 // A parsed payload can contain placeholder expression records.
 ProgramWriteCacheQuiet :: (program: *IR.ZirProgram, out: *void, checked: bool, hash: *void) -> s32 {
-    return ProgramWrite_with(program, out, checked, 0, cast(s32)checked, hash)
+    return ProgramWrite_with(program, out, checked, 0, cast(s32)checked, hash, parsed_payload = !checked)
 }
 
 #scope_export
@@ -2485,7 +2503,7 @@ ZirFormatVersion :: () -> s32 {
 
 
 #scope_file
-ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool) -> *IR.ZirProgram {
+ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool, parsed_payload: bool) -> *IR.ZirProgram {
     magic: ParserArray4_u8
     mismatch: ParserArray2560_u8
     version: u32
@@ -2499,24 +2517,29 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload:
             return null
         }
         reader.checked_payload = checked_payload
+        reader.parsed_payload = parsed_payload
         (reader).context_local = CompilerContextCurrent()
         (reader).block = cast(*u8)(CompilerMalloc(cast(usize)(65536)))
         if ((reader).block == cast(*u8)((null))) {
             (reader).problem = ParserCString("out of memory reading IR")
             break goto_failed
         }
-        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ifx checked_payload then ParserCString("ZIRC") else ParserCString("ZIR\000")), cast(usize)size_of(ParserArray4_u8)) != 0)) {
+        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ifx parsed_payload then ParserCString("ZIRP") else ifx checked_payload then ParserCString("ZIRC") else ParserCString("ZIR\000")), cast(usize)size_of(ParserArray4_u8)) != 0)) {
             (reader).problem = ParserCString("invalid ZIR signature")
             break goto_failed
         }
         if !(read_version(*(reader), *(version)) != 0) {
             break goto_failed
         }
+        if parsed_payload && version != ZIR_PARSED_FORMAT_VERSION {
+            reader.problem = ParserCString("unsupported private parser-cache version")
+            break goto_failed
+        }
         if checked_payload && version != ZIR_CHECKED_FORMAT_VERSION {
             reader.problem = ParserCString("unsupported private checked IR version")
             break goto_failed
         }
-        if !checked_payload && version != cast(u32)ZIR_FORMAT_VERSION {
+        if !checked_payload && !parsed_payload && version != cast(u32)ZIR_FORMAT_VERSION {
             reader_path: ParserArray1024_u8
             if !(ExecutablePath(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8)) != 0) {
                 copy_text(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("this tool"))
@@ -2904,13 +2927,13 @@ ProgramReadCheckedQuiet :: (in: *void, path: *u8) -> *IR.ZirProgram {
 // still holds the parser's records, which the checked-IR validator rejects
 // and the checker rebuilds. The entry's digest is verified by the reader.
 #scope_export
-ProgramReadUnvalidated :: (in: *void, path: *u8) -> *IR.ZirProgram {
-    return ProgramRead_with(in, path, 0, false)
+ProgramReadParsedCacheQuiet :: (in: *void, path: *u8) -> *IR.ZirProgram {
+    return ProgramRead_with(in, path, 0, false, false, parsed_payload = true)
 }
 
 
 #scope_file
-ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool = true) -> *IR.ZirProgram {
+ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool = true, parsed_payload: bool = false) -> *IR.ZirProgram {
     memory: *void = CompilerMemoryPause()
     previous: *u8 = CompilerContextCurrent()
     owner: *u8 = (ifx (previous != null) then previous else CompilerContextOpen())
@@ -2920,7 +2943,7 @@ ProgramRead_with :: (in: *void, path: *u8, validate: s32, checked_payload: bool,
         return null
     }
     CompilerContextSelect(owner)
-    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate, checked_payload, report)
+    program: *IR.ZirProgram = ProgramRead_in_context(in, path, validate, checked_payload, report, parsed_payload)
     if ((program != null) && !((program).context_retained != 0)) {
         CompilerContextRetain(owner)
         (program).context_retained = 1
@@ -3282,8 +3305,8 @@ read_authored_syntax :: (reader: *Reader, syntax: *IR.ZirFunction) -> s32 {
 
 // The caller must check syntax and symbolic semantics before publishing this
 // graph. Missing source data is an error, never a selected-body replacement.
-write_authored_source :: (out: *Writer, module: *IR.ZirModule) -> s32 {
-    if module == null || !authored_source_links_valid(module.authored_source) || SerialAuthoredComplete(module) == 0 {
+write_authored_source :: (out: *Writer, module: *IR.ZirModule, require_complete: bool = true) -> s32 {
+    if module == null || !authored_source_links_valid(module.authored_source) || require_complete && SerialAuthoredComplete(module) == 0 {
         out.problem = ParserCString("incomplete authored source graph")
         return 0
     }
@@ -3348,7 +3371,7 @@ write_authored_source :: (out: *Writer, module: *IR.ZirModule) -> s32 {
     return 1
 }
 
-read_authored_source :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
+read_authored_source :: (reader: *Reader, module: *IR.ZirModule, require_complete: bool = true) -> s32 {
     if module.authored_source != null || reader.budget < size_of(IR.ZirAuthoredSource) {
         reader.problem = ParserCString("invalid authored source allocation")
         return 0
@@ -3424,7 +3447,7 @@ read_authored_source :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
             return 0
         }
     }
-    if !authored_source_links_valid(source) || SerialAuthoredComplete(module) == 0 {
+    if !authored_source_links_valid(source) || require_complete && SerialAuthoredComplete(module) == 0 {
         reader.problem = ParserCString("incomplete authored source graph")
         return 0
     }

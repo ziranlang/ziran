@@ -789,7 +789,10 @@ evaluate_typed_node_with_buffers_in_state :: (evaluation: *EvaluationState, prob
         else if choice_77 == cast(IR.ZirExprKind)((3)) {
             range_error: s32
             real = ParseDecimalRange(expression.text, *end, *range_error)
-            if range_error != 0 || end == expression.text || end[0] != 0 || S14Finite(real) == 0 {
+            // A rounded, nonzero subnormal is representable even though the
+            // decimal parser reports ERANGE. Keep rejecting overflow and
+            // literals that underflow all the way to zero.
+            if range_error != 0 && real == 0.0 || end == expression.text || end[0] != 0 || S14Finite(real) == 0 {
                 return 0
             }
             (result).kind = 2

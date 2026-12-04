@@ -70,6 +70,7 @@ int32_t MapTypePartsAtUse(ZirModule* module, uint8_t* name, uint8_t* key, size_t
 uint8_t* private_check_lower_compound_global(ZirModule* module, ZirGlobal* global, CompoundConstant* compound);
 void private_check_compound_qualifier_for_global(CompoundConstant* compound, uint8_t* expected_type);
 int32_t private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result);
+int32_t private_check_bound_typed_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result);
 int32_t private_check_array_capacity(ZirModule* module, uint8_t* type, int32_t* capacity);
 void private_check_normalize_array(ZirModule* module, uint8_t* type, size_t size);
 void private_check_normalize_template_array(ZirModule* module, uint8_t* type, size_t size, uint8_t* parameters);

@@ -384,6 +384,8 @@ static int32_t compiler_check_value_literal_compound_graph(ZirFunction* expressi
 static int32_t compiler_check_value_compound_type_at_use(ZirModule* module, CompoundConstant* compound, uint8_t* source, uint8_t* target, size_t size) ZIRAN_MAYBE_UNUSED;
 static void compiler_check_value_append_compound_text(CompoundText* out, uint8_t* part) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_value_render_compound_at_use(ZirFunction* expression, int32_t index, CompoundText* out, int32_t depth) ZIRAN_MAYBE_UNUSED;
+static bool compiler_check_value_typed_scalar_literal(ZirFunction* expression, int32_t index, int32_t depth) ZIRAN_MAYBE_UNUSED;
+static int32_t compiler_check_value_bound_literal_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result, bool scalar) ZIRAN_MAYBE_UNUSED;
 static void compiler_check_value_normalize_array_at(ZirModule* module, uint8_t* type, size_t size, int32_t depth, uint8_t* parameters) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_check_value_pointer_type(uint8_t* type) ZIRAN_MAYBE_UNUSED;
 static bool compiler_check_value_integer_fits(uint8_t* type, int64_t value) ZIRAN_MAYBE_UNUSED;
@@ -1703,9 +1705,23 @@ compiler_check_value_literal_compound_graph(ZirFunction* expression, int32_t ind
         }
         return value_5;
     }
+    if (((ZirExprKind)(node->kind)) == ZIR_EXPR_CAST) {
+        uint8_t* value_6 = zir_foreign_compiler_check_value__ScalarType((uint8_t*)node->name);
+        bool value_7 = value_6[0] == 0;
+        bool value_8 = value_7;
+        if (!value_8) {
+            uint8_t* value_9 = (uint8_t*)node->name;
+            bool value_10 = zir_foreign_compiler_check_value__strcmp(value_9, compiler_check_types_CheckCString(StringLiteral("void"))) == 0;
+            value_8 = value_10;
+        }
+        if (value_8) {
+            return 0;
+        }
+        return compiler_check_value_literal_compound_graph(expression, node->right, (int32_t)((uint32_t)depth + 1u));
+    }
     if (((ZirExprKind)(node->kind)) == ZIR_EXPR_UNARY) {
-        bool value_6 = zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
-        if (value_6 && zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("-"))) != 0) {
+        bool value_11 = zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
+        if (value_11 && zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("-"))) != 0) {
             return 0;
         }
         return compiler_check_value_literal_compound_graph(expression, node->right, (int32_t)((uint32_t)depth + 1u));
@@ -1720,8 +1736,8 @@ compiler_check_value_literal_compound_graph(ZirFunction* expression, int32_t ind
             return 0;
         }
         ZirExpr* field = &(expression->exprs[child]);
-        bool value_7 = ((ZirExprKind)(field->kind)) != ZIR_EXPR_FIELD_INIT;
-        if (value_7 || compiler_check_value_literal_compound_graph(expression, field->right, (int32_t)((uint32_t)depth + 1u)) == 0) {
+        bool value_12 = ((ZirExprKind)(field->kind)) != ZIR_EXPR_FIELD_INIT;
+        if (value_12 || compiler_check_value_literal_compound_graph(expression, field->right, (int32_t)((uint32_t)depth + 1u)) == 0) {
             return 0;
         }
         child = field->next_sibling;
@@ -2313,10 +2329,32 @@ private_check_compound_qualifier_for_global(CompoundConstant* compound, uint8_t*
     (*value_6) = 0;
 }
 
-int32_t
-private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result)
+static bool
+compiler_check_value_typed_scalar_literal(ZirFunction* expression, int32_t index, int32_t depth)
 {
-    (void)sizeof("ziran.c.export-root");
+    if (index < 0 || index >= expression->expr_count || depth > 128) {
+        return false;
+    }
+    ZirExpr* node = &(expression->exprs[index]);
+    if (((ZirExprKind)(node->kind)) == ZIR_EXPR_CAST) {
+        return compiler_check_value_literal_compound_graph(expression, index, depth) != 0;
+    }
+    bool value_0 = ((ZirExprKind)(node->kind)) != ZIR_EXPR_UNARY;
+    bool value_1 = value_0;
+    if (!value_1) {
+        bool value_2 = zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("+"))) != 0;
+        bool value_3 = value_2 && zir_foreign_compiler_check_value__strcmp(&(node->op[0]), compiler_check_types_CheckCString(StringLiteral("-"))) != 0;
+        value_1 = value_3;
+    }
+    if (value_1) {
+        return false;
+    }
+    return compiler_check_value_typed_scalar_literal(expression, node->right, (int32_t)((uint32_t)depth + 1u));
+}
+
+static int32_t
+compiler_check_value_bound_literal_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result, bool scalar)
+{
     if (depth > 128) {
         return -1;
     }
@@ -2337,14 +2375,23 @@ private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t 
     if (root < 0) {
         status = -1;
     } else {
-        bool value_2 = (int32_t)(((ZirExprKind)((((expression_storage_0[0]).exprs)[root]).kind))) == 12;
-        if (value_2 && compiler_check_value_literal_compound_graph(&(expression_storage_0[0]), root, 0) != 0) {
-            uint8_t** value_3 = &(result->literal);
-            (*value_3) = (uint8_t*)definition->value;
-            ZirModule** value_4 = &(result->owner);
-            (*value_4) = owner;
-            uint8_t* value_5 = &(result->qualifier.items[0]);
-            (*value_5) = 0;
+        bool value_2 = ((ZirExprKind)((expression_storage_0->exprs[root]).kind)) == ZIR_EXPR_COMPOUND;
+        bool value_3 = value_2;
+        if (!value_3) {
+            bool value_4 = scalar;
+            bool value_5 = value_4 && compiler_check_value_typed_scalar_literal(expression_storage_0, root, 0);
+            value_3 = value_5;
+        }
+        bool value_6 = value_3;
+        if (value_6 && compiler_check_value_literal_compound_graph(expression_storage_0, root, 0) != 0) {
+            uint8_t** value_7 = &(result->literal);
+            (*value_7) = (uint8_t*)definition->value;
+            ZirModule** value_8 = &(result->owner);
+            (*value_8) = owner;
+            bool* value_9 = &(result->is_scalar);
+            (*value_9) = ((ZirExprKind)((expression_storage_0->exprs[root]).kind)) != ZIR_EXPR_COMPOUND;
+            uint8_t* value_10 = &(result->qualifier.items[0]);
+            (*value_10) = 0;
             if (selected_import != (ZirImport*)(((void *)0)) && (int32_t)(((ZirImportKind)(selected_import->kind))) == 2) {
                 zir_foreign_compiler_check_value__copy_text((uint8_t*)(&(result->qualifier.items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (uint8_t*)(&(selected_import->name)));
             } else {
@@ -2357,9 +2404,29 @@ private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t 
             }
             status = 1;
         } else {
-            if ((int32_t)(((ZirExprKind)((((expression_storage_0[0]).exprs)[root]).kind))) == 1) {
-                status = private_check_bound_compound_constant(owner, (uint8_t*)(((expression_storage_0[0]).exprs)[root]).name, (int32_t)((uint32_t)depth + 1u), result);
-                if (status == 1 && owner != module) {
+            ZirExpr* reference = &(expression_storage_0->exprs[root]);
+            uint8_t* reference_name = (void *)0;
+            uint8_t qualified[128] = {0};
+            if (((ZirExprKind)(reference->kind)) == ZIR_EXPR_IDENT) {
+                reference_name = (uint8_t*)reference->name;
+            } else {
+                bool value_11 = ((ZirExprKind)(reference->kind)) == ZIR_EXPR_MEMBER && reference->left >= 0 && reference->left < expression_storage_0->expr_count;
+                if (value_11 && ((ZirExprKind)((expression_storage_0->exprs[reference->left]).kind)) == ZIR_EXPR_IDENT) {
+                    uint8_t* value_12 = compiler_check_types_CheckCString(StringLiteral("%s.%s"));
+                    int32_t length = zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_62(&(qualified[0]), (128) * (sizeof(uint8_t)), value_12, (uint8_t*)(expression_storage_0->exprs[reference->left]).name, (uint8_t*)reference->name);
+                    if (length < 0 || (size_t)(length) >= ((128) * (sizeof(uint8_t)))) {
+                        status = -1;
+                    } else {
+                        reference_name = &(qualified[0]);
+                    }
+                }
+            }
+            if (reference_name != ((void *)0)) {
+                status = compiler_check_value_bound_literal_constant(owner, reference_name, (int32_t)((uint32_t)depth + 1u), result, scalar);
+                if (status == 1 && result->is_scalar) {
+                    uint8_t* value_13 = &(result->qualifier.items[0]);
+                    (*value_13) = 0;
+                } else if (status == 1 && owner != module) {
                     if (result->owner != owner) {
                         status = 0;
                     } else {
@@ -2382,6 +2449,20 @@ private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t 
     int32_t cleanup_return_0 = status;
     zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)(expression_storage_0));
     return cleanup_return_0;
+}
+
+int32_t
+private_check_bound_compound_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result)
+{
+    (void)sizeof("ziran.c.export-root");
+    return compiler_check_value_bound_literal_constant(module, name, depth, result, false);
+}
+
+int32_t
+private_check_bound_typed_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result)
+{
+    (void)sizeof("ziran.c.export-root");
+    return compiler_check_value_bound_literal_constant(module, name, depth, result, true);
 }
 
 int32_t
@@ -5768,7 +5849,7 @@ private_check_reserve_compound_constants(ZirModule* module, ZirFunction* fn)
                     }
                 }
                 CompoundConstant compound = {0};
-                if (private_check_bound_compound_constant(module, (uint8_t*)(&((name_storage_0[0]).items)), 0, &(compound)) != 1) {
+                if (private_check_bound_typed_constant(module, (uint8_t*)(&((name_storage_0[0]).items)), 0, &(compound)) != 1) {
                     compiler_check_types_CheckPost0(&(i));
                     goto zir_loop_continue_1;
                 }
@@ -5825,7 +5906,18 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
     ZirFunction* value_1 = &(probe_storage_0[0]);
     (*value_1) = (ZirFunction){0};
     int32_t root = compiler_check_value_ParseExpr(&(probe_storage_0[0]), compound->owner, compound->literal, (c->fn->exprs[index]).span);
-    if (root < 0 || (int32_t)(((ZirExprKind)((((probe_storage_0[0]).exprs)[root]).kind))) != 12) {
+    bool value_2 = root < 0;
+    bool value_3 = value_2;
+    if (!value_3) {
+        bool value_4 = ((ZirExprKind)((probe_storage_0->exprs[root]).kind)) != ZIR_EXPR_COMPOUND;
+        bool value_5 = value_4;
+        if (value_5) {
+            bool value_6 = compiler_check_value_typed_scalar_literal(probe_storage_0, root, 0);
+            value_5 = !value_6;
+        }
+        value_3 = value_5;
+    }
+    if (value_3) {
         zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)((probe_storage_0[0]).exprs));
         int32_t cleanup_return_0 = 0;
         zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)(probe_storage_0));
@@ -5834,30 +5926,30 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
     size_t needed = ((size_t)(c->fn->expr_count) + (size_t)((probe_storage_0[0]).expr_count)) - (size_t)(1LL);
     if (needed > (size_t)(c->fn->expr_cap)) {
         size_t grown = needed + (needed / (size_t)(2LL));
-        bool value_2 = grown <= (size_t)(2147483647LL);
-        if (value_2) {
-            uint64_t value_3 = (uint64_t)(grown);
-            uint64_t value_4 = ZiDivU64(18446744073709551615ULL, (uint64_t)(sizeof(ZirExpr)));
-            value_2 = (value_3 <= value_4);
+        bool value_7 = grown <= (size_t)(2147483647LL);
+        if (value_7) {
+            uint64_t value_8 = (uint64_t)(grown);
+            uint64_t value_9 = ZiDivU64(18446744073709551615ULL, (uint64_t)(sizeof(ZirExpr)));
+            value_7 = (value_8 <= value_9);
         }
-        void* value_5 = (void *)0;
-        if (value_2) {
-            void* value_6 = zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_70((void*)(c->fn->exprs), (size_t)(((uint64_t)((uint64_t)(grown) * (uint64_t)(sizeof(ZirExpr))))));
-            value_5 = value_6;
+        void* value_10 = (void *)0;
+        if (value_7) {
+            void* value_11 = zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_70((void*)(c->fn->exprs), (size_t)(((uint64_t)((uint64_t)(grown) * (uint64_t)(sizeof(ZirExpr))))));
+            value_10 = value_11;
         } else {
-            value_5 = (void *)0;
+            value_10 = (void *)0;
         }
-        ZirExpr* expanded = (ZirExpr*)(value_5);
+        ZirExpr* expanded = (ZirExpr*)(value_10);
         if (expanded == (ZirExpr*)(((void *)0))) {
             zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)((probe_storage_0[0]).exprs));
             int32_t cleanup_return_1 = 0;
             zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)(probe_storage_0));
             return cleanup_return_1;
         }
-        ZirExpr** value_7 = &(c->fn->exprs);
-        (*value_7) = expanded;
-        int32_t* value_8 = &(c->fn->expr_cap);
-        (*value_8) = (int32_t)(grown);
+        ZirExpr** value_12 = &(c->fn->exprs);
+        (*value_12) = expanded;
+        int32_t* value_13 = &(c->fn->expr_cap);
+        (*value_13) = (int32_t)(grown);
     }
     {
         int32_t i = 0;
@@ -5874,24 +5966,24 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
                 }
                 CheckArray128_u8 qualified_storage_1_value = {0};
                 CheckArray128_u8* qualified_storage_1 = &(qualified_storage_1_value);
-                bool value_9 = compiler_check_value_compound_type_at_use(c->module, compound, (uint8_t*)node->name, (uint8_t*)(&((qualified_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8)))) != 0;
-                if (!value_9) {
+                bool value_14 = compiler_check_value_compound_type_at_use(c->module, compound, (uint8_t*)node->name, (uint8_t*)(&((qualified_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8)))) != 0;
+                if (!value_14) {
                     zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)((probe_storage_0[0]).exprs));
                     int32_t cleanup_return_2 = 0;
                     zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)(probe_storage_0));
                     return cleanup_return_2;
                 }
-                const char ** value_10 = &(node->name);
-                uint8_t* value_11 = zir_foreign_compiler_check_value__KeepName((uint8_t*)(&((qualified_storage_1[0]).items)));
-                (*value_10) = (const char *)(value_11);
+                const char ** value_15 = &(node->name);
+                uint8_t* value_16 = zir_foreign_compiler_check_value__KeepName((uint8_t*)(&((qualified_storage_1[0]).items)));
+                (*value_15) = (const char *)(value_16);
                 compiler_check_types_CheckPost0(&(i));
             }
             zir_loop_continue_1: ;
         }
         zir_loop_break_1: ;
     }
-    void* value_12 = zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_71((size_t)(((uint64_t)((uint64_t)((size_t)((probe_storage_0[0]).expr_count)) * (uint64_t)(sizeof(int32_t))))));
-    int32_t* map = (int32_t*)(value_12);
+    void* value_17 = zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_71((size_t)(((uint64_t)((uint64_t)((size_t)((probe_storage_0[0]).expr_count)) * (uint64_t)(sizeof(int32_t))))));
+    int32_t* map = (int32_t*)(value_17);
     if (map == (int32_t*)(((void *)0))) {
         zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)((probe_storage_0[0]).exprs));
         int32_t cleanup_return_3 = 0;
@@ -5906,15 +5998,15 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
             if (!check_loop_111) {
                 break;
             }
-            int32_t* value_13 = &(map[i]);
-            int32_t value_14 = 0;
+            int32_t* value_18 = &(map[i]);
+            int32_t value_19 = 0;
             if (i == root) {
-                value_14 = index;
+                value_19 = index;
             } else {
-                int32_t value_15 = compiler_check_types_CheckPost0(&(c->fn->expr_count));
-                value_14 = value_15;
+                int32_t value_20 = compiler_check_types_CheckPost0(&(c->fn->expr_count));
+                value_19 = value_20;
             }
-            (*value_13) = value_14;
+            (*value_18) = value_19;
             compiler_check_types_CheckPost0(&(i));
         }
     }
@@ -5925,8 +6017,8 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
             if (!check_loop_112) {
                 break;
             }
-            ZirExpr* value_16 = &(c->fn->exprs[map[i]]);
-            (*value_16) = ((probe_storage_0[0]).exprs)[i];
+            ZirExpr* value_21 = &(c->fn->exprs[map[i]]);
+            (*value_21) = ((probe_storage_0[0]).exprs)[i];
             compiler_check_types_CheckPost0(&(i));
         }
     }
@@ -5939,39 +6031,39 @@ private_check_inline_compound_constant(Checker* c, int32_t index, CompoundConsta
             }
             ZirExpr* node = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(map[i]) * sizeof(ZirExpr))));
             if (node->left >= 0) {
-                int32_t* value_17 = &(node->left);
-                (*value_17) = map[node->left];
+                int32_t* value_22 = &(node->left);
+                (*value_22) = map[node->left];
             }
             if (node->right >= 0) {
-                int32_t* value_18 = &(node->right);
-                (*value_18) = map[node->right];
+                int32_t* value_23 = &(node->right);
+                (*value_23) = map[node->right];
             }
             if (node->third >= 0) {
-                int32_t* value_19 = &(node->third);
-                (*value_19) = map[node->third];
+                int32_t* value_24 = &(node->third);
+                (*value_24) = map[node->third];
             }
             if (node->first_child >= 0) {
-                int32_t* value_20 = &(node->first_child);
-                (*value_20) = map[node->first_child];
+                int32_t* value_25 = &(node->first_child);
+                (*value_25) = map[node->first_child];
             }
             if (node->next_sibling >= 0) {
-                int32_t* value_21 = &(node->next_sibling);
-                (*value_21) = map[node->next_sibling];
+                int32_t* value_26 = &(node->next_sibling);
+                (*value_26) = map[node->next_sibling];
             }
             compiler_check_types_CheckPost0(&(i));
         }
     }
     ZirExpr* replacement = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    int32_t* value_22 = &(replacement->next_sibling);
-    (*value_22) = previous.next_sibling;
-    int32_t* value_23 = &(replacement->argument_index);
-    (*value_23) = previous.argument_index;
-    const char ** value_24 = &(replacement->argument_name);
-    (*value_24) = (const char *)(((uint8_t*)previous.argument_name));
-    ZirSourceSpan* value_25 = &(replacement->span);
-    (*value_25) = previous.span;
-    int32_t* value_26 = &(c->aggregate_rewritten);
-    (*value_26) = 1;
+    int32_t* value_27 = &(replacement->next_sibling);
+    (*value_27) = previous.next_sibling;
+    int32_t* value_28 = &(replacement->argument_index);
+    (*value_28) = previous.argument_index;
+    const char ** value_29 = &(replacement->argument_name);
+    (*value_29) = (const char *)(((uint8_t*)previous.argument_name));
+    ZirSourceSpan* value_30 = &(replacement->span);
+    (*value_30) = previous.span;
+    int32_t* value_31 = &(c->aggregate_rewritten);
+    (*value_31) = 1;
     zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)(map));
     zir_encoded_foreign_6d0830be4da0a0ed____ziran_foreign_64((void*)((probe_storage_0[0]).exprs));
     int32_t cleanup_return_4 = 1;

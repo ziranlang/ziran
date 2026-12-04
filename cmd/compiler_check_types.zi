@@ -102,6 +102,7 @@ CompoundConstant :: struct {
     literal: *u8
     qualifier: CheckArray128_u8
     owner: *IR.ZirModule
+    is_scalar: bool
 }
 
 CompoundText :: struct {

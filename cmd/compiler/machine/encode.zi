@@ -12,9 +12,6 @@ using Vectors :: #import "std/vec"
 CodeLimit :: 2147483647
 
 Layout :: struct {
-    function_begin: Vec(s64)
-    function_body: Vec(s64)
-    function_end: Vec(s64)
     block_begin: Vec(s64)
     relocation_of: Vec(s32)
 }
@@ -43,9 +40,6 @@ Spend :: (state: *$S, count: s64) -> bool {
 }
 
 LayoutFree :: (layout: *Layout) {
-    VecFree(layout.function_begin)
-    VecFree(layout.function_body)
-    VecFree(layout.function_end)
     VecFree(layout.block_begin)
     VecFree(layout.relocation_of)
 }
@@ -54,6 +48,98 @@ Filled :: (values: *Vec(s64), count: s64) -> bool {
     if !VecResizeBounded(<<values, count, count) { return false }
     for index: cast(s64)0..count - 1 { (<<values)[index] = -1 }
     return true
+}
+
+// Measure function records in their published storage. The machine image
+// creates its contiguous entry-offset view only after both passes succeed.
+LayoutPrepare :: (program: MachineProgram, layout: *$L, functions: *$F, instructions: *$I) -> bool {
+    if !Filled(*layout.block_begin, program.blocks.count) ||
+        !VecResizeBounded(<<functions, program.functions.count, program.functions.count) ||
+        !VecResizeBounded(<<instructions, program.instructions.count, program.instructions.count) ||
+        !VecResizeBounded(layout.relocation_of, program.instructions.count, program.instructions.count) { return false }
+    for index: cast(s64)0..program.functions.count - 1 {
+        (<<functions)[index].begin = -1
+        (<<functions)[index].body = -1
+        (<<functions)[index].end = -1
+    }
+    for index: cast(s64)0..program.instructions.count - 1 {
+        layout.relocation_of[index] = MachineNoId
+        (<<instructions)[index] = .{begin = -1, end = -1}
+    }
+    return true
+}
+
+// One source relocation per instruction, retaining its original diagnostic.
+LayoutRelocations :: (program: MachineProgram, source_ids: []s32) -> MachineDiagnostic {
+    for relocation_id: cast(s64)0..program.relocations.count - 1 {
+        relocation := program.relocations[relocation_id]
+        if source_ids[relocation.instruction] != MachineNoId {
+            diagnostic := NoDiagnostic()
+            diagnostic.problem = .Relocation
+            diagnostic.instruction = relocation.instruction
+            diagnostic.operand = relocation.operand
+            return diagnostic
+        }
+        source_ids[relocation.instruction] = cast(s32)relocation_id
+    }
+    return NoDiagnostic()
+}
+
+// Recording and writing must agree for every published offset.
+PlaceOffset :: (state: *$S, offset: *s64) -> bool {
+    if state.emit {
+        if <<offset != state.writer.at { return Fail(state, .Instruction) }
+    } else { <<offset = state.writer.at }
+    return true
+}
+
+PlaceFunctionBegin :: (state: *$S, index: s64) -> bool {
+    return PlaceOffset(state, *state.functions[index].begin)
+}
+
+// These operations move/reset complete encoder owners, including every
+// borrowed native view and its canonical machine-image storage.
+EncoderFree :: (owner: *$O) {
+    if owner == null { return }
+    owner.valid = false
+    owner.image = .{entry = MachineNoId}
+    VecFree(owner.code)
+    VecFree(owner.functions)
+    VecFree(owner.blocks)
+    VecFree(owner.instructions)
+    VecFree(owner.relocations)
+    MachineImageFree(*owner.machine_image)
+}
+
+EncoderMachineView :: (owner: *$O) -> MachineImage {
+    if owner == null || !owner.valid || !owner.machine_image.valid {
+        return .{version = MachineImageVersion, entry = MachineNoId}
+    }
+    return owner.machine_image.image
+}
+
+EncoderExchange :: (owner: *$O, built: *O) {
+    valid := owner.valid; owner.valid = built.valid; built.valid = valid
+    image := owner.image; owner.image = built.image; built.image = image
+    VecSwap(owner.code, built.code)
+    VecSwap(owner.functions, built.functions)
+    VecSwap(owner.blocks, built.blocks)
+    VecSwap(owner.instructions, built.instructions)
+    VecSwap(owner.relocations, built.relocations)
+    machine_valid := owner.machine_image.valid
+    owner.machine_image.valid = built.machine_image.valid
+    built.machine_image.valid = machine_valid
+    machine_image := owner.machine_image.image
+    owner.machine_image.image = built.machine_image.image
+    built.machine_image.image = machine_image
+    VecSwap(owner.machine_image.code, built.machine_image.code)
+    VecSwap(owner.machine_image.constants, built.machine_image.constants)
+    VecSwap(owner.machine_image.data, built.machine_image.data)
+    VecSwap(owner.machine_image.function_offsets, built.machine_image.function_offsets)
+    VecSwap(owner.machine_image.global_offsets, built.machine_image.global_offsets)
+    VecSwap(owner.machine_image.constant_offsets, built.machine_image.constant_offsets)
+    VecSwap(owner.machine_image.initializers, built.machine_image.initializers)
+    VecSwap(owner.machine_image.relocations, built.machine_image.relocations)
 }
 
 // Measure directly into the published instruction-range format. Writing
@@ -123,7 +209,7 @@ BlockTarget :: (state: *$S, block: s32) -> s64 {
 }
 
 FunctionTarget :: (state: *$S, function: s32) -> s64 {
-    return state.function_begin[function]
+    return state.functions[function].begin
 }
 
 ProbeSaved :: struct { writer: Bytes.ArmWriter; relocations: s64 }
@@ -205,10 +291,22 @@ ImageRelocationWidth :: (kind: NativeRelocationKind) -> s32 {
     return 4
 }
 
+// The compact function records are final. Build the contiguous machine-image
+// entry table once; body/end/unwind metadata remains in its published records.
+FunctionOffsets :: (output: *$O, limits: MachineLimits) -> bool {
+    count := output.functions.count
+    if !VecResizeBounded(output.machine_image.function_offsets, count, limits.bytes) { return false }
+    for index: cast(s64)0..count - 1 {
+        output.machine_image.function_offsets[index] = output.functions[index].begin
+    }
+    return true
+}
+
 // ARM encoders materialize halfwords or words. The target-neutral image
 // builder owns section planning, ownership transfer and validation.
 BuildMachineImage :: (program: MachineProgram, output: *$O,
-    function_begin: *Vec(s64), source_ids: []s32, limits: MachineLimits) -> bool {
+    source_ids: []s32, limits: MachineLimits) -> bool {
+    if !FunctionOffsets(output, limits) { return false }
     owner := *output.machine_image
     if !VecResizeBounded(owner.relocations, output.relocations.count, limits.bytes) { return false }
     for index: cast(s64)0..output.relocations.count - 1 {
@@ -219,5 +317,5 @@ BuildMachineImage :: (program: MachineProgram, output: *$O,
             relocation.offset, relocation.instruction, kind, ImageRelocationWidth(relocation.kind),
             relocation.symbol, relocation.addend)
     }
-    return MachineImageBuild(program, output.code[:], function_begin, limits, owner)
+    return MachineImageBuild(program, output.code[:], limits, owner)
 }

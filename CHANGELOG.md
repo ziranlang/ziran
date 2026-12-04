@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native encoders measure compact function records directly and share layout
+  preparation, offset agreement and owner lifecycle helpers. x86-64 stores
+  inline-assembly unwind metadata only for functions that use it, preserving
+  deterministic machine code and Windows unwind records.
+
 - C recovery keeps storage before procedures, preserves typed pointer offsets,
   and uses stable scalar update forms. Binary32 constants retain rounding at
   each cast and signed zero across repeated conversion.

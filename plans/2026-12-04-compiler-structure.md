@@ -131,15 +131,17 @@ each encoder owner.
 The native and target-neutral views borrow one code buffer from the enclosing
 encoder owner. Instruction ranges are measured in their final record format;
 the writing pass must reproduce them before their vector is transferred to
-the output. Block offsets and function entry offsets are also transferred.
+the output. Block offsets are also transferred. Compact function records are measured
+directly; the canonical entry-offset view is filled once after writing.
 Image relocation conversion reuses the encoder's existing one-source-per-
 instruction lookup instead of allocating another linked index. Cached images
 still own their code bytes independently.
 
-For nonempty tables this removes up to seven allocations per encoding. With
-`C` code bytes, `F` functions, `B` blocks, `I` instructions and `R` source
+For nonempty tables the code/range/block/relocation changes remove up to six allocations per
+encoding. With
+`C` code bytes, `B` blocks, `I` instructions and `R` source
 relocations, the eliminated duplicate logical storage is
-`C + 8F + 8B + 20I + 4R` bytes. This counts payload, excluding allocator
+`C + 8B + 20I + 4R` bytes. This counts payload, excluding allocator
 metadata and spare capacity; it is not a measured peak-RSS reduction. Code
 storage itself goes from two buffers to one. No compiler-wide timing or 80%
 speedup is established by this change.
@@ -181,11 +183,48 @@ instruction fields, runtime emission and ELF32/ELF64/PE headers. Each target's
 section validation order and limits remain explicit. These algorithmic and
 allocation changes do not establish a compiler-wide timing percentage.
 
+## Compact function layout
+
+The encoders measure directly into the function records they publish, instead
+of retaining separate begin/body/end tables and copying them into a second
+record vector. x86-64 also folds frame/cold offsets into those records. The
+writing pass must reproduce every recorded offset. Function entry offsets for
+`MachineImage` are filled once after writing; no body/end tables are rebuilt.
+
+x86-64 ordinary function records shrink from 200 to 40 bytes. Inline-assembly
+unwind frames (160 bytes each) live in a sparse vector, with a four-byte index
+per function only when the image contains inline assembly. PE layout validates
+those indices before reading the unwind records. Normal functions retain the
+same generated code, prologues and Windows unwind bytes.
+
+For `F` functions and `A` actual inline-assembly functions, simultaneous
+function-metadata payload changes from `240F` bytes (five temporary offset
+arrays plus published records) to `48F` when `A=0`, or `52F + 160A` when
+`A>0`. The ordinary-function case removes 80% of this specific payload and
+reduces its allocations from six to two. ARM function metadata changes from
+`48F` to `32F`, with four allocations becoming two. These counts exclude
+allocator overhead and other encoder data; they do not describe total memory
+or timing. Measure-only payload stays `40F` on x86-64 and `24F` on ARM.
+
+Shared layout preparation, duplicate-relocation diagnostics, offset agreement,
+owner release and owner exchange replace repeated target implementations.
+Target instruction selection, loop heads, cold traps and inline prologues
+remain explicit. The seven affected compiler files have 91 fewer maintained
+physical lines after adding the shared helpers.
+
+Temporary before/after probes cover 48 allocated programs across the three
+CPUs, with 1/2/17/257 functions, checked/plain and executable/loaded modes.
+Code bytes, function/block/instruction offsets, canonical sections,
+relocations and x86-64/AArch64 work counts match. Eighteen ELF/PE images also
+match byte for byte, including inline-assembly saves of RBX, R12 and XMM6;
+the inline Linux executable returns 42 before and after. These are correctness
+comparisons, not performance benchmarks.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
-| Encoder lifecycle | The shared section builder and layout transfers are implemented. `x86_64.zi`, `aarch64.zi` and `armv7.zi` still repeat output publication and measure/write orchestration. Share the remaining lifecycle only where target-specific state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
+| Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. The encoders still repeat some target-specific measure/write orchestration. Share remaining orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
 | Image planning | Canonical function/global offsets, section validation, global initializers and static ARM data/fuel/trap state are shared. Remaining common segment/text planning may move behind explicit ELF32/ELF64 header writers and target startup/relocation hooks where it removes net duplication. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Width/sign/opcode decisions recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |

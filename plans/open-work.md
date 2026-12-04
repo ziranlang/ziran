@@ -46,8 +46,9 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
-- Compiler sharing: finish encoder lifecycle and container segment/text
-  planning, then extend checked source-body sharing; global offset lookup,
+- Compiler sharing: finish target-specific measure/write orchestration and
+  container segment/text planning, then extend checked source-body sharing;
+  compact function layout, encoder owner lifecycle, global offset lookup,
   initialization and static ARM data planning are shared. Preserve target
   semantics and diagnostics. Baseline, candidate boundaries and acceptance gates:
   [compiler structure and efficiency](2026-12-04-compiler-structure.md).

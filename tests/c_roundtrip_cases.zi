@@ -1775,7 +1775,7 @@ int main(void) {
 }
 C
         },
-        .{name = "compound_promotion", code = 42, pipeline = true, handwritten = #string C
+        .{name = "compound_promotion", code = 42, pipeline = true, fixpoint = true, handwritten = #string C
 int main(void) {
     unsigned char count = 250;
     short offset = -6;

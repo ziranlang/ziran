@@ -690,9 +690,13 @@ CCondition :: (c: *CTranslation, node: s32) {
 
 CSignedOperand :: (c: *CTranslation, node: s32, sign: string) -> s32 {
     value := CTransparent(c, node)
-    if CNodeKind(c, value) == "CStyleCastExpr" {
+    unsigned := ifx sign == "s32" then "u32" else "u64"
+    if CNodeKind(c, value) == "CStyleCastExpr" && CNodeType(c, value) == unsigned {
         inner := CTransparent(c, CChild(c, value))
-        if CType(c, CTypeName(c, inner)) == sign { return inner }
+        source := CNodeType(c, inner)
+        if source == sign || CIsInteger(source) && CSize(c, source) < CSize(c, sign) {
+            return inner
+        }
     }
     if CNodeKind(c, value) == "IntegerLiteral" {
         number, ok := TextInteger(CField(c, value, "value"))
@@ -724,7 +728,15 @@ CWrappingOperand :: (c: *CTranslation, node: s32, sign: string) -> bool {
 CWriteWrappingOperand :: (c: *CTranslation, node: s32, sign: string) {
     value := CWrappingValue(c, node, sign)
     operand := CSignedOperand(c, value, sign)
-    if operand >= 0 { CExpr(c, operand, false, sign); return }
+    if operand >= 0 {
+        // Small C integers promote exactly before the unsigned wrapping
+        // operation. Recover that widening without erasing inner casts.
+        widened := CNodeType(c, operand) != sign && CNodeKind(c, operand) != "IntegerLiteral"
+        if widened { CCastOpen(c, sign) }
+        CExpr(c, operand, false, sign)
+        if widened { CPut(c, ")") }
+        return
+    }
     op := CField(c, value, "opcode")
     left := CChild(c, value)
     right := CChild(c, value, 1)
@@ -1936,7 +1948,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             }
         }
         if type_name == CType(c, CTypeName(c, child)) { CExpr(c, child); return }
-        if c.generated && cast_kind == "IntegralCast" {
+        if cast_kind == "IntegralCast" {
             number, exact := CExactIntegerLiteral(c, value)
             if exact {
                 if number < 0 {

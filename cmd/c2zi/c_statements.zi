@@ -748,13 +748,14 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
             CExpr(c, left)
             CPut(c, " = ")
             CCastOpen(c, left_type)
+            CPut(c, "(")
             CCastOpen(c, computed)
             CExpr(c, left)
             CPut(c, ") ")
             CPut(c, op[:op.count - 1])
             CPut(c, " ")
             CExpr(c, right)
-            CPut(c, ")\n")
+            CPut(c, "))\n")
             return true
         }
     }

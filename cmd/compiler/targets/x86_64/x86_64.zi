@@ -89,6 +89,9 @@ MachineX64Image :: struct {
     blocks: []s64
     instructions: []MachineX64Range
     relocations: []MachineX64Relocation
+    // Borrow the canonical section offsets from the enclosing machine-image owner.
+    global_offsets: []s64
+    constant_offsets: []s64
     entry: s32
 }
 
@@ -3382,6 +3385,8 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         MachineX64Free(output)
         return Failure(.Allocation)
     }
+    output.image.global_offsets = output.machine_image.image.global_offsets
+    output.image.constant_offsets = output.machine_image.image.constant_offsets
     output.valid = true
     return measured
 }

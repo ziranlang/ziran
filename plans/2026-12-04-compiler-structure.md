@@ -48,7 +48,8 @@ tool owns conversion. `semantic/` owns authored-language elaboration;
 and builds checked-source records. `runtime/` owns the instruction engine
 and executable instances; `host/` bridges compiler and operating-system
 services. `objects/` contains the current x86-64 ELF and PE container writers;
-ARM container writers remain beside their targets pending the sharing below.
+ARM headers and instruction relocations remain beside their targets; common
+container planning and initialization live in `objects/image_layout.zi`.
 
 Explicit relative file imports make dependencies visible. Basenames retain
 family names such as `ts_source.zi` and `c_emit.zi`, because module identities
@@ -152,12 +153,40 @@ offset/count agreement, target checks and final image validation remain.
 Complete native-owner exchanges move the borrowed code views with their
 buffers, and failures release transferred layout storage with the output.
 
+## Native container layout
+
+The ELF and PE containers borrow the encoder's canonical global/constant
+offset tables. Previously, every global and every global-address relocation
+walked the globals' prefix again. Shared section validation remains linear,
+while each subsequent global-address lookup is constant time. Global/address
+work changes from `O(G² + G*R)` to `O(G + R)` for `G` globals and `R` global
+relocation fields; this excludes other container work and output-byte writing.
+
+The ARM ELF writers consume `MachineImage` directly, including its function
+offsets. The pipeline no longer allocates and fills a target-specific
+function-extents vector: one allocation and `24F` logical payload bytes are
+removed per ARM executable with `F` functions. No replacement lookup storage
+is allocated. The borrowed views move with the existing encoder owner.
+
+The affected compiler sources have 209 fewer physical lines, including the
+new shared module. Temporary before/after probes produced 80 ARM ELF and
+16 x86-64 ELF/PE images with identical bytes; the eight Linux x86-64 cases
+also returned the expected result. ARM probes cover mixed global alignments,
+initializers, runtime state, pointer tables and rejected relocations.
+
+`objects/image_layout.zi` owns section-offset validation and global initializer
+writing for all three CPUs, plus the static ARM needs, runtime-state layout
+and pointer-table initialization. Target writers retain their startup code,
+instruction fields, runtime emission and ELF32/ELF64/PE headers. Each target's
+section validation order and limits remain explicit. These algorithmic and
+allocation changes do not establish a compiler-wide timing percentage.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
 | Encoder lifecycle | The shared section builder and layout transfers are implemented. `x86_64.zi`, `aarch64.zi` and `armv7.zi` still repeat output publication and measure/write orchestration. Share the remaining lifecycle only where target-specific state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
-| Image planning | `aarch64_elf.zi` and `armv7_elf.zi` repeat function extents, data/fuel/trap state and two-pass container layout. `x86_image.zi` already separates part of the x86 policy. Share architecture-neutral image needs and layout records, followed by explicit ELF32/ELF64 writers and target startup/relocation hooks. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
+| Image planning | Canonical function/global offsets, section validation, global initializers and static ARM data/fuel/trap state are shared. Remaining common segment/text planning may move behind explicit ELF32/ELF64 header writers and target startup/relocation hooks where it removes net duplication. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Width/sign/opcode decisions recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |
 | Frontend and cache work | The two largest folders are parsing and checking. Profile repeated parsing, canonical-path work, name lookup, hashing and cache restoration separately for cold and warm conversions. Reuse context-owned results only while their source, options and lookup generation remain valid. | Same diagnostics, compile-time execution, invalidation and full-conversion output; measure wall time, CPU time and peak memory on Alpha before and after each change. |

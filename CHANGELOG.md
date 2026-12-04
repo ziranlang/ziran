@@ -8,6 +8,10 @@
 - Native x86-64 Linux ELF and Windows PE implement `guest_process.Fail`
   directly, validating checked strings, preserving buffered stdout, writing
   the complete message to stderr and terminating with the requested status.
+- Native executable containers reuse the encoder's global offsets for direct
+  address lookup instead of repeated prefix scans. ARM ELF containers consume
+  the shared machine image without allocating a second function-extents table;
+  all native containers share global layout validation and initialization.
 - Native encoders share image section construction and reuse measured layout
   storage. The x86-64, AArch64 and ARMv7 paths publish one code buffer, transfer
   instruction and block offsets, and reuse their source-relocation lookup,

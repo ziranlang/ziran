@@ -990,16 +990,20 @@ TsxManagedClasses :: (test: *NativeTest) -> bool {
 class Base {
     count = 3;
     #value = 7;
-    constructor(value: number) {
+    constructor(value: number = 1, ...extra: number[]) {
         try {
-            this.count = value + this.#value;
+            this.count = value + this.#value + extra.length;
             return;
         } finally {
             this.count = this.count + 1;
         }
     }
     has(other: Base): boolean { return #value in other; }
-    read(): number { return this.count; }
+    read(active: boolean = true, text: string = "ok", value?: number): number {
+        return active && text === "ok" && value === undefined ? this.count : 0;
+    }
+    apply(callback: () => number): number { return callback(); }
+    applyRest(...callbacks: (() => number)[]): number { return callbacks[0]() + callbacks[1](); }
     clone(): Base {
         try {
             return new Base(this.count);
@@ -1011,8 +1015,49 @@ class Base {
 class Derived extends Base {
     override read(): number { return super.read() + 1; }
 }
+class RestDerived extends Base {
+    constructor(...values: number[]) { super(values[0], values[1], values[2]); }
+}
 class Broken extends null {}
+function ParameterDefaults(active: boolean = true, text: string = "ok", value: number = 42): boolean {
+    return active && text === "ok" && value === 42;
+}
+function LaterParameter(read: () => number = () => value, value: number = 42): number { return read(); }
+function CapturedParameter(value: number = 40): number {
+    const read = (): number => value;
+    value += 2;
+    return read();
+}
+function EarlyParameter(read: () => number = () => value, value: number = read()): number { return value; }
+function CollectRest(...values: number[]): number[] { return values; }
+function CapturedRest(...values: number[]): () => number {
+    const read = (): number => values[0];
+    values[0] += 1;
+    return read;
+}
+function RestText(...values: string[]): string {
+    const replace = (): string => { values[0] = "bad"; return values[1]; };
+    return values[0] + replace();
+}
+function RestInstances(expected: Base, ...values: Base[]): boolean { return values.length === 1 && values[0] === expected; }
 export function Verify(): boolean {
+    if (!ParameterDefaults() || !ParameterDefaults(undefined, undefined, undefined) || ParameterDefaults(false)) { return false; }
+    if (LaterParameter() !== 42 || LaterParameter(() => 13) !== 13 || CapturedParameter() !== 42) { return false; }
+    let tdz = false;
+    try { EarlyParameter(); } catch { tdz = true; }
+    const defaultBase = new Base();
+    if (!tdz || defaultBase.read() !== 9 || defaultBase.read(undefined, undefined, undefined) !== 9 ||
+        defaultBase.read(false) !== 0 || defaultBase.apply(() => 42) !== 42) { return false; }
+    const first = CollectRest(40, 2);
+    const second = CollectRest(40, 2);
+    const empty = CollectRest();
+    if (!Array.isArray(empty) || empty.length !== 0 || first === second || first.length !== 2 || first[1] !== 2) { return false; }
+    first[0] = 99;
+    if (second[0] !== 40 || CapturedRest(41)() !== 42 || RestText("o", "k") !== "ok") { return false; }
+    const restBase = new Base(1, 2, 3);
+    const restDerived = new RestDerived(1, 2, 3);
+    if (restBase.read() !== 11 || restDerived.read() !== 11 || !RestInstances(restBase, restBase) ||
+        restBase.applyRest(() => 40, () => 2) !== 42) { return false; }
     const value = new Derived(1);
     const clone = value.clone();
     if (!(value instanceof Base) || !(value instanceof Derived)) { return false; }
@@ -1297,7 +1342,37 @@ async function Plus(value: number): Promise<number> { return value + 1; }
 function Add(left: number, middle: number, right: number): number { return left + middle + right; }
 function Maybe(): number | undefined { return undefined; }
 function Present(): number | undefined { return 3; }
+function ParameterFailure(): number { throw 7; }
+async function AsyncDefaults(active: boolean = true, text: string = "ok", value: number = 40,
+    read: () => number = () => value): Promise<number> {
+    value += 2;
+    await 0;
+    return active && text === "ok" ? read() : 0;
+}
+async function AsyncOptional(value?: number): Promise<boolean> { await 0; return value === undefined; }
+async function AsyncLater(read: () => number = () => value, value: number = 42): Promise<number> { await 0; return read(); }
+async function AsyncParameterFailure(value: number = ParameterFailure()): Promise<number> { return value; }
+async function AsyncRest(prefix: number = 3, ...values: number[]): Promise<number> {
+    const read = (): number => values[0];
+    if (values.length === 0) { await 0; return prefix; }
+    values[0] += 1;
+    await 0;
+    return prefix + read() + values.length;
+}
+async function AsyncRestCallbacks(...values: (() => number)[]): Promise<number> {
+    await 0;
+    return values[0]() + values[1]();
+}
 async function Expressions(): Promise<void> {
+    if (await AsyncDefaults() !== 42 || await AsyncDefaults(undefined, undefined, undefined, undefined) !== 42 ||
+        await AsyncDefaults(false) !== 0 || await AsyncDefaults(true, "ok", 1, () => 13) !== 13) { throw 81; }
+    if (!(await AsyncOptional()) || !(await AsyncOptional(undefined)) || await AsyncOptional(0) ||
+        await AsyncLater() !== 42 || await AsyncLater(() => 13) !== 13) { throw 82; }
+    let defaultRejected = false;
+    try { await AsyncParameterFailure(); } catch (error) { defaultRejected = error === 7; }
+    if (!defaultRejected || await AsyncParameterFailure(42) !== 42) { throw 83; }
+    if (await AsyncRest() !== 3 || await AsyncRest(40, 0) !== 42 || await AsyncRest(undefined, 37) !== 42 ||
+        await AsyncRestCallbacks(() => 40, () => 2) !== 42) { throw 84; }
     let order = 0;
     const getOrder = (): number => order;
     const mark = (digit: number): number => { order = order * 10 + digit; return digit; };
@@ -1351,8 +1426,30 @@ TS
     unused NativeRun(test, lower[:])
     run_wasm := string.["node", CheckPath(test.repo, "scripts/site_target_wasm.cjs"), wasm]
     result := NativeRun(test, run_wasm[:], expected=1)
-    return !test.failed && NativeAssert(test, TextContains(result.error, "Uncaught (in promise) 121307") ||
-        TextContains(result.output, "Uncaught (in promise) 121307"), result.error)
+    if test.failed || !NativeAssert(test, TextContains(result.error, "Uncaught (in promise) 121307") ||
+        TextContains(result.output, "Uncaught (in promise) 121307"), result.error) { return false }
+    saved := CheckPath(root, "ir")
+    save := string.[test.ziran, "ir", "--root", root, "--entry", "conditions:main", "-o", saved, source]
+    unused NativeRun(test, save[:])
+    targets := string.["c", "go"]
+    for target: targets {
+        output := CheckPath(root, target)
+        arguments := string.[test.ziran, "build", CheckConcat("--target=", target), "--exe",
+            "--root", saved, "--entry", "conditions:main", "-o", output]
+        build_target: Vec(string)
+        for argument: arguments { VecPush(build_target, argument) }
+        if target == "go" { VecPush(build_target, "--pkg"); VecPush(build_target, "main") }
+        VecPush(build_target, CheckPath(saved, "conditions.zir"))
+        unused NativeRun(test, build_target[:])
+        if target == "go" {
+            compile := string.["env", "GO111MODULE=off", "go", "build", "-o", "program", "."]
+            unused NativeRun(test, compile[:], directory=output)
+        }
+        run_target := string.[CheckPath(output, ifx target == "c" then "conditions" else "program")]
+        actual := NativeRun(test, run_target[:], expected=1)
+        if test.failed || !NativeAssert(test, TextContains(actual.error, "Uncaught (in promise) 121307"), actual.error) { return false }
+    }
+    return !test.failed
 }
 
 TsxManagedNumericArrays :: (test: *NativeTest) -> bool {

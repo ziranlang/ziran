@@ -13,6 +13,8 @@ GoArgumentOrder :: (go: *GoCase) {
         argument = CheckConcat("KeepArgumentEvaluationOrderUnchanged(", CheckConcat(argument, ")"))
     }
     source := #string ZI
+__module_state :: enum s32 { Initial; Ready; }
+enum_state: __module_state;
 Mask8: u8 = ~cast(u8)0;
 complement_calls: s32 = 0;
 ComplementInput :: () -> usize {complement_calls+=1;return 1}
@@ -38,6 +40,9 @@ Observe :: (first: Record, second: Record, third: Record) -> s64 {
     return trace
 }
 main :: () -> s32 {
+    if enum_state != .Initial {return 3}
+    enum_state = .Ready
+    if enum_state != .Ready {return 3}
     if !Complement() {return 2}
     result:=Observe(First(),Second(),ARGUMENT)
     print("%\n", result)

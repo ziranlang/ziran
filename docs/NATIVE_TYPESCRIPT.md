@@ -74,13 +74,32 @@ In Ziran, `#import, file "screens/home.tsx";` imports a TSX module from a
 relative path. Default imports, re-exports and JavaScript packages are
 unsupported.
 
-Named functions support typed parameter defaults, evaluated only when omitted.
+At native procedure boundaries, named functions support typed parameter defaults,
+evaluated only when omitted.
 Initializers use declaration-module scope and can call checked native procedures;
 they cannot read the function's parameters. This follows native Ziran defaults.
 The native default `origin: Source_Code_Location = nativeCallerLocation()` receives
 the authored caller's filename, line and column, including ordinary JSX calls.
 Two components on the same source line have distinct columns. Defaults on
 arrow functions and procedure type signatures are currently rejected.
+
+Modules using managed closures bind supplied callback and scalar arguments from
+the same checked call frame. Omitted arguments become `undefined`; a default runs
+only for an omitted or explicitly `undefined` argument, never for `null`, `false`
+or zero. Defaults run in parameter order and may read earlier parameters or create
+closures over later parameters. Captured parameters keep their temporal dead zone
+until initialization. This also applies to managed class constructors, methods
+and async functions; an async parameter initializer that throws rejects its promise.
+Rest parameters with supported managed array element types collect the remaining
+arguments into a fresh array on each invocation. An empty rest parameter is an
+empty array. Captures and async suspension retain that array's identity and writes.
+
+Managed modules also have the supported object, array, closure, class and async
+operations exercised by `tests/native_tsx_cases.zi`. Strings in these modules use
+JavaScript UTF-16 units, and supported objects and arrays preserve shared identity.
+The native types and operations below describe the checked native boundary;
+they do not describe every managed TypeScript operation. Full language and
+standard-library coverage remains on the roadmap.
 
 ## Types and values
 
@@ -169,8 +188,8 @@ arrow functions and procedure type signatures are currently rejected.
 - A homogeneous tuple such as `[string, string]` is a fixed native array.
   Name a borrowed native slice `NativeSlice<T>`, in declarations and props
   too. `T[]` is TypeScript's array type: tsgo checks it as a JavaScript
-  array, so it does not accept a `NativeSlice<T>`, and JavaScript arrays are
-  on the roadmap. Slice literals need backing storage;
+  array, so it does not accept a `NativeSlice<T>`. Supported managed arrays use
+  their JavaScript representation. Slice literals need backing storage;
   `nativeSlice(values)` borrows the whole backing array, vector, string or
   slice. `nativeSlice(values, s32(start), s32(end))` borrows a checked subrange
   with explicit native integer bounds. Omitting the end borrows through the
@@ -364,7 +383,9 @@ These restrictions follow nested records, arrays and collection element types
 without a nesting cutoff. Recursive declarations are checked by their identity;
 adding another record layer cannot make a borrowed callback safe to retain.
 
-Classes, promises, async functions and type unions are not implemented yet. Generic record applications retain their declaring module
+Native value-record and callable storage does not represent JavaScript classes
+or promises; managed modules support the checked class, async and tagged-union
+operations described above. Generic record applications retain their declaring module
 and file scope: a local `Box<T>` and an imported `Domain.Box<T>` remain
 distinct, including inside nested applications. Import aliases for the same
 declaration share its identity.

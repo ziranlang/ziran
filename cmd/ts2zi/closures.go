@@ -468,6 +468,13 @@ func (l *lowerer) closureGuardText(node *ast.Node) string {
 		return text
 	}
 	if l.closureEntry != nil {
+		if asyncFunction(l.closureEntry.node) && l.async == nil {
+			// The async starter evaluates parameters before entering its step body.
+			// An abrupt parameter initializer rejects the already rooted promise.
+			return "if " + value + ".kind == .Throw { " +
+				l.asyncImport() + ".Reject(__ts_execution, __ts_activation.header.promise, " + value + ".value, " + value + ".site); " +
+				value + ".value = " + l.asyncImport() + ".PromiseValue(__ts_activation.header.promise); " + value + ".kind = .Normal; return }"
+		}
 		return "if " + value + ".kind == .Throw { return }"
 	}
 	return "if " + value + ".kind == .Throw { " + l.closuresOperation("AbortUncaught") + "(__ts_execution, " + l.closureCompletionPtr() + ") }"
@@ -614,36 +621,64 @@ func (l *lowerer) closureCellAlloc(binding *bindingCell, node *ast.Node, value s
 	l.line(node, l.closuresOperation("RootPointer")+"(__ts_execution, __ts_frame, "+fmt.Sprint(l.closureSlot())+", cast(*void)"+binding.variable+")")
 }
 
-func (l *lowerer) closureArgumentValueFromFrame(parameter *ast.Node, index int) string {
-	symbol := l.check.GetSymbolOfDeclaration(parameter)
-	storage := l.declaredType(symbol)
-	access := "frame.arguments[" + fmt.Sprint(index) + "]"
-	if l.arrayNumberBinding(symbol) || l.functionValueType(storage) || l.valueTagged(storage) {
-		return access
+// Call frames contain boxed JavaScript values, including for scalar parameters.
+// A missing argument is undefined; it must never index past the actual arguments.
+func (l *lowerer) closureArgumentValueFromFrame(index int) string {
+	return fmt.Sprintf("(ifx frame.argumentCount > %d then frame.arguments[%d] else %s())", index, index, l.scalarOperation("Undefined"))
+}
+
+func (l *lowerer) closureParameterValue(parameter *ast.Node, index int) string {
+	if parameter.AsParameterDeclaration().DotDotDotToken != nil {
+		return l.closureRestParameterValue(parameter, index)
 	}
-	return l.closureBox(parameter, access)
+	value := l.closureTemp("__ts_parameter")
+	l.line(parameter, value+" := "+l.closureFrameValue(parameter, l.closureArgumentValueFromFrame(index)))
+	if initializer := parameter.Initializer(); initializer != nil {
+		l.line(parameter, "if "+value+".tag == .Undefined {")
+		// Emit the initializer and any staged operations inside the branch, once.
+		l.line(initializer, value+" = "+l.closureFrameValue(initializer, l.closureArgumentValue(initializer)))
+		l.line(parameter, "}")
+	}
+	return value
+}
+
+func (l *lowerer) closureRestParameterValue(parameter *ast.Node, index int) string {
+	storage := l.declaredType(l.check.GetSymbolOfDeclaration(parameter))
+	if l.closureArrayElements(storage) == nil {
+		return l.fail(parameter, "parameter.rest_type", "rest parameters require a supported managed array type")
+	}
+	array := l.arrayStage(parameter, l.closureFrameValue(parameter, l.closuresOperation("ArrayNew")+"(__ts_execution, 0)"))
+	position := l.closureTemp("__ts_rest_index")
+	l.line(parameter, position+": s64 = "+fmt.Sprint(index))
+	l.line(parameter, "while "+position+" < frame.argumentCount {")
+	l.arrayThrowInvalidLength(parameter, "!"+l.closuresOperation("ArrayAppend")+"(__ts_execution, "+array+", frame.arguments["+position+"])")
+	l.line(parameter, position+" += 1")
+	l.line(parameter, "}")
+	return array
+}
+
+func (l *lowerer) emitClosureParameterCells(parameters []*ast.Node) {
+	// A default closure can capture a later parameter. Allocate its cell before
+	// evaluating any defaults, then initialize parameters from left to right.
+	for _, parameter := range parameters {
+		binding := l.capturedBinding(l.check.GetSymbolOfDeclaration(parameter))
+		if binding != nil && binding.cell {
+			l.closureCellAlloc(binding, parameter, l.scalarOperation("Undefined")+"()", false)
+		}
+	}
 }
 
 func (l *lowerer) emitClosureParameter(parameter *ast.Node, index int) {
 	symbol := l.check.GetSymbolOfDeclaration(parameter)
 	name := l.binding(parameter.Name())
 	storage := l.declaredType(symbol)
-	binding := l.capturedBinding(symbol)
-	if l.arrayNumberBinding(symbol) {
-		l.emitArrayNumberParameter(parameter, index, name, binding)
+	value := l.closureParameterValue(parameter, index)
+	if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
+		l.line(parameter, l.closuresOperation("CellInitialize")+"("+binding.variable+", "+value+")")
 		return
 	}
-	if binding != nil && binding.cell {
-		value := l.closureArgumentValueFromFrame(parameter, index)
-		if l.activeClassConstructor() != nil || l.activeClassReceiverEntry() {
-			value = fmt.Sprintf("frame.arguments[%d]", index)
-		}
-		l.closureCellAlloc(binding, parameter, value, true)
-		return
-	}
-	if l.functionValueType(storage) {
-		value := l.closureMissingParameter(parameter, index)
-		l.line(parameter, name+": "+l.closureValueType()+" = "+l.closureFrameValue(parameter, value))
+	if l.arrayNumberBinding(symbol) || l.valueTagged(storage) {
+		l.line(parameter, name+": "+l.closureValueType()+" = "+value)
 		return
 	}
 	var typ string
@@ -652,38 +687,7 @@ func (l *lowerer) emitClosureParameter(parameter *ast.Node, index int) {
 	} else {
 		typ = l.resolvedType(parameter, storage)
 	}
-	access := fmt.Sprintf("frame.arguments[%d]", index)
-	if parameter.Initializer() == nil {
-		switch scalarKinds(storage) {
-		case scalarNumber:
-			l.line(parameter, name+": "+typ+" = "+access+".number")
-		case scalarBoolean:
-			l.line(parameter, name+": "+typ+" = "+access+".number != 0.0")
-		case scalarString:
-			l.line(parameter, name+": "+typ+" = "+l.scalarOperation("StringRef")+"("+access+")")
-		default:
-			l.line(parameter, name+": "+typ+" = "+access)
-		}
-		return
-	}
-	guard := fmt.Sprintf("(ifx frame.argumentCount > %d then ", index)
-	switch scalarKinds(storage) {
-	case scalarNumber:
-		l.line(parameter, name+": "+typ+" = "+guard+"frame.arguments["+fmt.Sprint(index)+"].number else "+l.closureMissingParameter(parameter, index)+")")
-	case scalarBoolean:
-		l.line(parameter, name+": "+typ+" = "+guard+"frame.arguments["+fmt.Sprint(index)+"].number != 0.0 else false)")
-	case scalarString:
-		l.line(parameter, name+": "+typ+" = "+guard+l.scalarOperation("StringRef")+"(frame.arguments["+fmt.Sprint(index)+"]) else \"\")")
-	default:
-		l.line(parameter, name+": "+typ+" = "+guard+"frame.arguments["+fmt.Sprint(index)+"] else "+l.closureMissingParameter(parameter, index)+")")
-	}
-}
-
-func (l *lowerer) closureMissingParameter(parameter *ast.Node, index int) string {
-	if initializer := parameter.Initializer(); initializer != nil {
-		return l.closureArgumentValue(initializer)
-	}
-	return l.scalarOperation("Undefined") + "()"
+	l.line(parameter, name+": "+typ+" = "+l.asyncProject(value, symbol))
 }
 
 func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool) {
@@ -723,6 +727,7 @@ func (l *lowerer) beginClosureEntry(plan *closurePlan, name string, public bool)
 	if plan.classFields != nil {
 		l.emitInstanceFields(plan.classFields)
 	} else {
+		l.emitClosureParameterCells(decl.Parameters())
 		for index, parameter := range decl.Parameters() {
 			l.emitClosureParameter(parameter, index)
 		}

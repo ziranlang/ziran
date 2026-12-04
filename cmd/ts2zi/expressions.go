@@ -487,7 +487,18 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 		if !integers {
 			return l.unsupported(node, "binary_operator")
 		}
-	case ast.KindPlusToken, ast.KindMinusToken, ast.KindAsteriskToken, ast.KindSlashToken,
+	case ast.KindPlusToken:
+		if !l.nativeText && scalarKinds(leftType) == scalarString && scalarKinds(rightType) == scalarString {
+			leftValue := l.arrayReceiver(binary.Left)
+			rightValue := l.arrayReceiver(binary.Right)
+			value := l.closureFrameValue(node, l.closuresOperation("StringConcat")+"(__ts_execution, "+leftValue+", "+rightValue+")")
+			if keepTag {
+				return value
+			}
+			return l.scalarProjection(node, value)
+		}
+		fallthrough
+	case ast.KindMinusToken, ast.KindAsteriskToken, ast.KindSlashToken,
 		ast.KindLessThanToken, ast.KindLessThanEqualsToken, ast.KindGreaterThanToken, ast.KindGreaterThanEqualsToken:
 		if !integers && (scalarKinds(leftType) != scalarNumber || scalarKinds(rightType) != scalarNumber) {
 			if l.globals != "" && (left|right)&checker.TypeFlagsBigIntLike != 0 {

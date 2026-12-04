@@ -42,15 +42,17 @@ func staticInitializer(value *ast.Node) bool {
 }
 
 func moduleInitializes(file *ast.SourceFile, closures, nativeText bool) bool {
+	// Closure environments and function identities need preparation even when
+	// the module contains only function declarations.
+	if closures {
+		return true
+	}
 	for _, node := range file.Statements.Nodes {
-		if moduleWork(node) || closures && node.Kind == ast.KindClassDeclaration {
+		if moduleWork(node) {
 			return true
 		}
 		if nativeText || node.Kind != ast.KindVariableStatement || node.ModifierFlags()&ast.ModifierFlagsAmbient != 0 {
 			continue
-		}
-		if closures {
-			return true
 		}
 		list := node.AsVariableStatement().DeclarationList
 		for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
@@ -371,7 +373,8 @@ func hasModuleCall(node *ast.Node) bool {
 }
 
 func (l *lowerer) guardModuleEntry(node *ast.Node, context string) {
-	if l.core.ordered && l.core.plan.entry == l.file.FileName() && l.exceptions.entries[node] {
+	selectedClosure := l.closureEntryModule() && node.Name() != nil && l.declaredName(node.Name()) == l.entryName
+	if l.core.ordered && l.core.plan.entry == l.file.FileName() && (l.exceptions.entries[node] || selectedClosure) {
 		if l.managed == nil {
 			context = ""
 		}

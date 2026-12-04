@@ -12,13 +12,8 @@ type asyncField struct {
 	pointer string
 }
 
-type asyncCell struct {
-	field     string
-	parameter int
-}
-
 type asyncActivation struct {
-	cells       []asyncCell
+	cells       []string
 	name        string
 	step        string
 	layout      string
@@ -110,7 +105,7 @@ func (l *lowerer) asyncProject(value string, symbol *ast.Symbol) string {
 	}
 	switch scalarKinds(typ) {
 	case scalarNumber:
-		return value + ".number"
+		return l.scalarOperation("NumberProjection") + "(" + value + ")"
 	case scalarBoolean:
 		return "(" + value + ".number != 0.0)"
 	case scalarString:
@@ -143,18 +138,11 @@ func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActi
 		if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
 			binding.variable = "__ts_activation." + field
 			binding.root = true
-			parameter := -1
-			for index, candidate := range decl.Parameters() {
-				if candidate.Name() == node {
-					parameter = index
-				}
-			}
-			activation.cells = append(activation.cells, asyncCell{field, parameter})
+			activation.cells = append(activation.cells, field)
 		}
 	}
 	for _, parameter := range decl.Parameters() {
-		p := parameter.AsParameterDeclaration()
-		if p.Initializer != nil || p.QuestionToken != nil || p.DotDotDotToken != nil || parameter.Name().Kind != ast.KindIdentifier {
+		if parameter.Name().Kind != ast.KindIdentifier {
 			l.unsupported(parameter, "async_parameter")
 			return nil
 		}
@@ -367,6 +355,9 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 	if activation == nil || l.err != nil {
 		return true
 	}
+	priorAsync := l.async
+	l.async = nil
+	defer func() { l.async = priorAsync }()
 	l.asyncEmitActivationType(decl, activation)
 	plan.emittedEntry = name
 	scope := l.closureScopes[plan.node]
@@ -404,29 +395,24 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 	l.line(decl, "__ts_activation := cast(*"+activation.name+")__ts_closures.AllocRooted(__ts_execution, "+activation.layout+", null, null, null)")
 	l.line(decl, "__ts_closures.RootPointer(__ts_execution, __ts_frame, "+fmt.Sprint(l.closureSlot())+", cast(*void)__ts_activation)")
 	l.line(decl, "__ts_activation.header.environment = frame.callee.environment")
-	cellParameters := make(map[int]bool)
+	l.line(decl, "__ts_activation.header.promise = "+l.asyncImport()+".NewPromise(__ts_execution, cast(*void)__ts_activation)")
+	if len(plan.fields) != 0 {
+		l.line(decl, "__ts_env := cast(*"+plan.env+")__ts_activation.header.environment")
+	}
 	for _, cell := range activation.cells {
-		value, initialized := l.scalarOperation("Undefined")+"()", "false"
-		if cell.parameter >= 0 {
-			value, initialized = l.closureArgumentValueFromFrame(decl.Parameters()[cell.parameter], cell.parameter), "true"
-			cellParameters[cell.parameter] = true
-		}
-		l.line(decl, "__ts_activation."+cell.field+" = "+l.closuresOperation("CellNew")+"(__ts_execution, "+value+", "+initialized+")")
+		l.line(decl, "__ts_activation."+cell+" = "+l.closuresOperation("CellNew")+"(__ts_execution, "+l.scalarOperation("Undefined")+"(), false)")
 	}
 	for index, parameter := range decl.Parameters() {
-		if cellParameters[index] {
-			continue
-		}
-		access := fmt.Sprintf("frame.arguments[%d]", index)
+		value := l.closureParameterValue(parameter, index)
 		symbol := l.check.GetSymbolOfDeclaration(parameter)
-		storage := l.declaredType(symbol)
-		if l.functionValueType(storage) || l.closureObjectType(storage) {
-			l.line(parameter, activation.symbols[symbol]+" = "+access)
-			continue
+		if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
+			l.line(parameter, l.closuresOperation("CellInitialize")+"("+binding.variable+", "+value+")")
+		} else {
+			l.line(parameter, activation.symbols[symbol]+" = "+l.asyncProject(value, symbol))
 		}
-		l.line(parameter, activation.symbols[symbol]+" = "+l.asyncProject(access, symbol))
 	}
-	l.line(decl, "output.value = "+l.asyncImport()+".Start(__ts_execution, *__ts_activation.header, "+activation.step+")")
+	l.line(decl, l.asyncImport()+".Drive(__ts_execution, *__ts_activation.header, "+activation.step+", .{})")
+	l.line(decl, "output.value = "+l.asyncImport()+".PromiseValue(__ts_activation.header.promise)")
 	l.line(decl, "output.kind = .Normal")
 	plan.slots = l.frame.slots + 1
 	l.emitClosureAlias(plan, name, public, starter)
@@ -441,7 +427,6 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 	}
 	l.beginEntryHandler(decl, "<<output", "return", "", nil, nil)
 	l.line(decl, "__ts_resuming := __ts_activation.header.state != 0")
-	priorAsync := l.async
 	l.async = activation
 	if body := decl.Body(); body.Kind == ast.KindBlock {
 		for _, statement := range body.Statements() {

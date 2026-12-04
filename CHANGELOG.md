@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Managed TypeScript binds supplied callbacks and scalar parameters correctly,
+  applies defaults lazily for missing or undefined arguments, and initializes
+  captured parameter cells in order. Class and async parameters share this
+  behavior; async initializer failures reject their promise.
+- Managed rest parameters collect remaining arguments into a fresh rooted
+  array, including captured arrays, callbacks, class and async parameters.
+- Managed string addition joins rooted UTF-16 operands in evaluation order.
+- Go output uses the same enum type spelling at declarations and uses,
+  including private generated TypeScript module state.
+- Selected managed TypeScript entries initialize closure-only modules after
+  host binding, preserving startup through saved IR and Go output.
 - C recovery preserves small-integer promotions through wrapping arithmetic
   and repeated conversion, retaining value-changing intermediate casts.
 - Typed scalar constants retain their casts and widths inside functions,

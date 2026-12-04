@@ -1024,7 +1024,7 @@ DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
         if !DirectType(out, function.values[instruction.result]) { return "value_type" }
         if op == .Aggregate || op == .Negate || op >= .Add && op <= .Remainder { continue }
         if RoundtripInteger(out, type) {
-            if op == .BitAnd || op == .BitOr || op == .BitXor || op == .BitNot { continue }
+            if op == .BitAnd || op == .BitOr || op == .BitXor || op == .BitNot || op == .ShiftLeft || op == .ShiftRight { continue }
             if op == .Convert && RoundtripInteger(out, out.program.types[function.values[instruction.operands[0]]]) { continue }
         }
         if op >= .Equal && op <= .GreaterEqual {
@@ -1692,9 +1692,15 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
         out.direct_types = direct_types[:]
     }
     host := false
+    shifts := false
     for index: 0..program.functions.count - 1 {
         function := *program.functions[index]
         if SyntheticDispatch(*out, function) { continue }
+        for block: function.blocks {
+            for instruction: block.instructions {
+                if instruction.op == .ShiftLeft || instruction.op == .ShiftRight { shifts = true }
+            }
+        }
         if CustomHost(*out, function) { host = true }
         if out.direct && !ScalarFunction(*out, function) {
             reason = DirectFunction(*out, function)
@@ -1721,6 +1727,7 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
     }
     if out.direct { DirectTypes(*out) }
     else { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
+    if shifts { Put(*out, Runtime.ShiftRuntime) }
     if recursive { Put(*out, Runtime.CallRuntime) }
     host_views: Vec(bool)
     if host {

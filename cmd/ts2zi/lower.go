@@ -77,6 +77,7 @@ type lowerer struct {
 	globals              string
 	nativeText           bool
 	roundTrip            bool
+	roundTripShifts      map[*ast.Node]bool
 	stringLiterals       map[string]string
 	stringUnits          []uint16
 	stringIndex          bool
@@ -334,6 +335,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 		l.analyzeClosureModule()
 	}
 	l.beginCore(file)
+	l.collectRoundTripShifts()
 	l.collectOverloadOpens()
 	l.collectProgramExports()
 	l.collectOverloadFiles()
@@ -381,7 +383,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	}
 	l.emitClassEntries()
 	for _, node := range file.Statements.Nodes {
-		if node.Kind == ast.KindImportDeclaration || l.roundTrip && (roundTripDeclaration(node) || roundTripIntegerAlias(node)) {
+		if node.Kind == ast.KindImportDeclaration || l.roundTrip && (roundTripDeclaration(node) || roundTripIntegerAlias(node) || l.roundTripShifts[node]) {
 			continue
 		}
 		if node.Kind == ast.KindTypeAliasDeclaration && (l.valueTagged(l.check.GetTypeAtLocation(node.Type())) || fragments != nil && l.checkedWideEnumerationAlias(node)) {

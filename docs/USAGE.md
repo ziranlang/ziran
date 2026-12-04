@@ -2058,7 +2058,14 @@ package map and converts TypeScript importers first.
 
 Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
 behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`
-runs the scalar library round-trip gate.
+runs the library round-trip gate for scalars, value records, fixed arrays and
+native-width integers. `--roundtrip` emits integer aliases backed by `bigint`,
+with explicit wrapping at each native width. Checked shifts reject negative
+counts and counts at or above the value's width. `ts2zi` proves the shift
+helper's body and direct uses before recovering native shifts; altered
+helpers, escaping helper references and caught native traps are not recovered
+as shifts. General control flow and the general TypeScript runtime remain
+outside this executable library round-trip subset.
 
 ## Publish converted sources
 

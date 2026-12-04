@@ -344,8 +344,10 @@ sections above remain the current contract.
 - The round-trip gate for every converter pair: pass-1 semantic
   equivalence, a pass-2 fixpoint reproducing the source and IR exactly, and
   bit-identical IR across repeated runs. It runs today in `go_roundtrip` for
-  every Go case and in `c_roundtrip` for the C fixtures marked `fixpoint`;
-  the remaining C fixtures and the `zi2ts`/`ts2zi` pair are planned.
+  every Go case and in `c_roundtrip` for the C fixtures marked `fixpoint`.
+  The `zi2ts`/`ts2zi` pair covers scalars, value records, fixed arrays and
+  native-width integers with checked shifts; the remaining C fixtures and
+  general TypeScript runtime still need the full gate.
 
 ## Language and library reference
 

@@ -24,6 +24,14 @@ function ziExecute<T extends ZiResult>(entry: Generator<ZiTask, T, ZiResult>): T
 
 TYPESCRIPT
 
+ShiftRuntime :: #string TYPESCRIPT
+function ziShift(value: bigint, count: bigint, width: bigint, right: boolean): bigint {
+    if (count < 0n || count >= width) throw new Error("zi2ts.runtime: invalid shift count");
+    return right ? value >> count : value << count;
+}
+
+TYPESCRIPT
+
 Runtime :: #string TYPESCRIPT
 type ZiAllocation = { bytes: Uint8Array; writable: boolean; count: bigint | null };
 const ziMemory = new Map<bigint, ZiAllocation>();
@@ -162,11 +170,6 @@ function ziEqualBytes(left: bigint, leftSize: bigint, right: bigint, rightSize: 
     const a = ziBytes(left, Number(leftSize));
     const b = ziBytes(right, Number(rightSize));
     return a.length === b.length && a.every((byte, i) => byte === b[i]);
-}
-
-function ziShift(value: bigint, count: bigint, width: bigint, right: boolean): bigint {
-    if (count < 0n || count >= width) return ziTrap("invalid shift count");
-    return right ? value >> count : value << count;
 }
 
 function ziFloatToInt(value: number, bits: number, signed: boolean): bigint {

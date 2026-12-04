@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -14,12 +15,13 @@ import (
 )
 
 type exceptionProject struct {
-	bridges  map[*ast.Node]bool
-	throwing map[*ast.Node]bool
-	modules  map[tspath.RootedFilePath]int
-	entries  map[*ast.Node]bool
-	catches  map[*ast.Symbol]bool
-	throws   []*ast.Node
+	bridges          map[*ast.Node]bool
+	throwing         map[*ast.Node]bool
+	modules          map[tspath.RootedFilePath]int
+	entries          map[*ast.Node]bool
+	catches          map[*ast.Symbol]bool
+	throws           []*ast.Node
+	nativeTrapCaught map[*ast.Node]bool
 }
 
 var exceptionRegistry struct {
@@ -113,6 +115,16 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 	project := &exceptionProject{bridges: bridges, throwing: make(map[*ast.Node]bool), modules: make(map[tspath.RootedFilePath]int, len(files)), catches: make(map[*ast.Symbol]bool), entries: make(map[*ast.Node]bool)}
 	callers := make(map[*ast.Node][]*ast.Node)
 	var work []*ast.Node
+	hasNativeValues := slices.ContainsFunc(files, func(file *ast.SourceFile) bool {
+		return slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration)
+	})
+	type nativeUse struct {
+		call, owner *ast.Node
+		guarded     bool
+	}
+	nativeUses := make(map[*ast.Node][]nativeUse)
+	nativeTraps := make(map[*ast.Node]bool)
+	var nativeWork []*ast.Node
 	mark := func(owner *ast.Node) {
 		if !project.throwing[owner] {
 			project.throwing[owner] = true
@@ -137,8 +149,34 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 			}
 		}
 		check, done := program.GetTypeCheckerForFile(ctx, file)
+		integers := lowerer{file: file, check: check, program: program, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration)}
 		var visit func(owner, node *ast.Node, caught bool)
 		visit = func(owner, node *ast.Node, caught bool) {
+			// A proved native shift traps on invalid counts; it is not a
+			// recoverable TypeScript completion in the native-values contract.
+			if integers.roundTripShiftDeclaration(node) {
+				nativeTraps[node] = true
+				nativeWork = append(nativeWork, node)
+				return
+			}
+			if hasNativeValues && node.Kind == ast.KindCallExpression {
+				use := nativeUse{call: node}
+				for parent := node.Parent; parent != nil; parent = parent.Parent {
+					if ast.IsFunctionLike(parent) {
+						use.owner = parent
+						break
+					}
+					use.guarded = use.guarded || parent.Kind == ast.KindTryStatement
+				}
+				if signature := check.GetResolvedSignature(node); signature != nil {
+					if callee := signature.Declaration(); callee != nil && ast.IsFunctionLike(callee) && callee.Body() != nil {
+						nativeUses[callee] = append(nativeUses[callee], use)
+					}
+				}
+				for _, callee := range conditionalCallees(check, node) {
+					nativeUses[callee] = append(nativeUses[callee], use)
+				}
+			}
 			switch {
 			case node.Kind == ast.KindFunctionDeclaration:
 				owner, caught = node, false
@@ -180,6 +218,22 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 		}
 		visit(nil, file.AsNode(), false)
 		done()
+	}
+	for len(nativeWork) > 0 {
+		callee := nativeWork[len(nativeWork)-1]
+		nativeWork = nativeWork[:len(nativeWork)-1]
+		for _, use := range nativeUses[callee] {
+			if use.guarded {
+				if project.nativeTrapCaught == nil {
+					project.nativeTrapCaught = make(map[*ast.Node]bool)
+				}
+				project.nativeTrapCaught[use.call] = true
+			}
+			if use.owner != nil && !nativeTraps[use.owner] {
+				nativeTraps[use.owner] = true
+				nativeWork = append(nativeWork, use.owner)
+			}
+		}
 	}
 	for len(work) > 0 {
 		callee := work[len(work)-1]

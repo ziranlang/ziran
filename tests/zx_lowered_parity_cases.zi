@@ -582,6 +582,40 @@ const {Calculate} = require('./js/scalar.js');
 console.log(Calculate(9223372036854775807n, 18446744073709551615n, 127n, 254n).toString(), Calculate(-12n, 5n, -1n, 0n).toString());
 JS
 
+TypeScriptShiftsSource :: #string ZIRAN
+#scope_export
+Calculate :: (value: s64, count: u8) -> s64 {
+    a := cast(s8)value; b := cast(u8)value
+    c := cast(s16)value; d := cast(u16)value
+    e := cast(s32)value; f := cast(u32)value
+    g := cast(u64)value
+    n8 := count & cast(u8)7
+    n16 := cast(s16)(count & cast(u8)15)
+    n32 := cast(u32)(count & cast(u8)31)
+    n64 := cast(s64)(count & cast(u8)63)
+    first := cast(u64)(a << cast(s8)n8) ^ cast(u64)(a >> cast(s8)n8) ^ cast(u64)(b << n8) ^ cast(u64)(b >> n8)
+    second := cast(u64)(c << n16) ^ cast(u64)(c >> n16) ^ cast(u64)(d << cast(u16)n16) ^ cast(u64)(d >> cast(u16)n16)
+    third := cast(u64)(e << cast(s32)n32) ^ cast(u64)(e >> cast(s32)n32) ^ cast(u64)(f << n32) ^ cast(u64)(f >> n32)
+    fourth := cast(u64)(value << n64) ^ cast(u64)(value >> n64) ^ (g << cast(u64)n64) ^ (g >> cast(u64)n64)
+    return cast(s64)(first ^ second ^ third ^ fourth)
+}
+ZIRAN
+
+TypeScriptShiftsDriver :: #string ZIRAN
+S :: #import "scalar"
+main :: () -> s32 {
+    print("% % % % %\n", S.Calculate(-9223372036854775807 - 1, 0), S.Calculate(-1, 63),
+        S.Calculate(9223372036854775807, 31), S.Calculate(-123456789, 15), S.Calculate(255, 7))
+    return 0
+}
+ZIRAN
+
+TypeScriptShiftsNode :: #string JS
+const {Calculate} = require('./js/scalar.js');
+console.log(Calculate(-9223372036854775808n, 0n).toString(), Calculate(-1n, 63n).toString(),
+    Calculate(9223372036854775807n, 31n).toString(), Calculate(-123456789n, 15n).toString(), Calculate(255n, 7n).toString());
+JS
+
 TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
     scalar := TypeScriptPairCase.{
         "scalar", "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n",
@@ -594,20 +628,23 @@ TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: st
     integers := TypeScriptPairCase.{
         "native-width integers", TypeScriptIntegersSource, TypeScriptIntegersDriver, TypeScriptIntegersDriver, TypeScriptIntegersNode
     }
+    shifts := TypeScriptPairCase.{
+        "checked integer shifts", TypeScriptShiftsSource, TypeScriptShiftsDriver, TypeScriptShiftsDriver, TypeScriptShiftsNode
+    }
     if TypeScriptPair(test, tools, tsgo, ts2zi, scalar) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, aggregate) != 0 ||
-        TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 { return 1 }
+        TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, shifts) != 0 { return 1 }
     if TypeScriptSourcePair(test, tools, ts2zi) != 0 { return 1 }
-    source := CheckPath(test.work, "shift.zi")
-    output := CheckPath(test.work, "shift.ts")
-    unused NativeWrite(test, source, "#scope_export\nShift :: (value: s64) -> s64 { return value << 2 }\n")
+    source := CheckPath(test.work, "branch.zi")
+    output := CheckPath(test.work, "branch.ts")
+    unused NativeWrite(test, source, "#scope_export\nBranch :: (value: s64) -> s64 { if value < 0 { return -value }; return value }\n")
     rejected := string.[CheckPath(tools, "zi2ts"), "--roundtrip", "--diagnostics=json", "--root", test.work,
-        "--export", "shift:Shift", "-o", output, source]
+        "--export", "branch:Branch", "-o", output, source]
     missing := string.["test", "!", "-e", output]
     result := NativeInvoke(test, rejected[:])
     if !NativeAssert(test, result.code != 0 && TextContains(result.error, "zir_ts.roundtrip") &&
-        TextContains(result.error, "instruction") && NativeInvoke(test, missing[:]).code == 0,
-        "pair gate did not report the fixed-width shift exclusion") { return 1 }
-    print("zi2ts pair excludes fixed-width shifts with zir_ts.roundtrip (instruction)\n")
+        TextContains(result.error, "control_flow") && NativeInvoke(test, missing[:]).code == 0,
+        "pair gate did not report the control-flow exclusion") { return 1 }
+    print("zi2ts pair reports unsupported control flow with zir_ts.roundtrip (control_flow)\n")
     return 0
 }
 

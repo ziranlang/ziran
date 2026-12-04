@@ -25,7 +25,7 @@ typedef struct Cursor Cursor;
 extern "C" {
 #endif
 #ifdef ZIRAN_COMPILER_ENUM_H_PRIVATE
-#define Minimum (-9223372036854775807 - 1)
+#define Minimum ((int64_t)((-INT64_C(9223372036854775807)-1)))
 #endif
 #ifdef ZIRAN_COMPILER_ENUM_H_PRIVATE
 #define Maximum 9223372036854775807

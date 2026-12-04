@@ -100,7 +100,7 @@ extern "C" {
 #define CALL_DEPTH 2
 #define CALL_SITES 32
 #define MAX_S64 9223372036854775807
-#define MIN_S64 -9223372036854775807 - 1
+#define MIN_S64 ((int64_t)((-INT64_C(9223372036854775807)-1)))
 
 struct Range {
     int64_t low;

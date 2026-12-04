@@ -24,7 +24,7 @@ typedef struct Gathered Gathered;
 extern "C" {
 #endif
 #define INDEX_FACTS 48
-#define GATHERED_FACTS 4 * INDEX_FACTS
+#define GATHERED_FACTS ((int64_t)(192LL))
 #define SUBSTITUTE_TRIES 64
 #ifdef ZIRAN_COMPILER_C_RANGE_POLY_H_PRIVATE
 

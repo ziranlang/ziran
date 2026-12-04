@@ -1,6 +1,7 @@
 // ZIR to C backend: lowers a ZirProgram to .c/.h source files.
 using IR :: #import "compiler_ir"
 using Native :: #import "compiler_native_names"
+Parse :: #import "compiler_parse_types"
 CEmit :: #import "compiler_c_emit"
 CallMod :: #import "compiler_c_emit_call"
 Simd :: #import "compiler_simd_metadata"
@@ -74,6 +75,7 @@ CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner
 ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 DefineIsAggregate :: (module: *IR.ZirModule, d: *IR.ZirDefine) -> s32 #foreign compiler "CompilerDefineIsAggregate";
+EvaluateCompileValue :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, value: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
 CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 #foreign compiler "CheckTargetCapabilities";
 GeneratedOutputOpen :: (path: *u8, temp: *u8, temp_size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
 GeneratedOutputReplace :: (temp: *u8, path: *u8) -> s32 #foreign compiler "GeneratedOutputReplace";
@@ -97,6 +99,7 @@ ModuleNeedsStartup :: (module: *IR.ZirModule) -> s32 #foreign compiler "ModuleNe
 ModuleStartupDependencies :: (module: *IR.ZirModule, count: *s32) -> **IR.ZirModule #foreign compiler "ModuleStartupDependencies";
 NativeHeaderGuard :: (stem: *u8, out: *u8, size: usize) #foreign compiler "NativeHeaderGuard";
 ScalarLiteral :: (type: *u8, text: *u8, target: Native.ZirTarget, span: IR.ZirSourceSpan, out: *u8, size: usize) -> s32 #foreign compiler "ScalarLiteral";
+DecimalPointDot :: (text: *u8) #foreign compiler "DecimalPointDot";
 EmitGlobalInitializerText :: (module: *IR.ZirModule, global: *IR.ZirGlobal, target: Native.ZirTarget,
                               scalar: CallMod.ZirGlobalScalarRewrite, type_name: *void, field_name: *void,
                               context: *void, status: *s32) -> *u8 #foreign compiler "EmitGlobalInitializerText";
@@ -2426,6 +2429,29 @@ HeaderDefinitionOrder :: (m: *IR.ZirModule) -> *s32 {
     return walk.order
 }
 
+EmitScalarDefine :: (out: *void, m: *IR.ZirModule, d: *IR.ZirDefine, name: *u8) -> bool {
+    value: Parse.CompileValue
+    if EvaluateCompileValue(m, d.value, d.span, *value) == 0 || value.type_owner != null ||
+       (value.kind != 1 && value.kind != 2) { return false }
+    type := *value.type.items[0]
+    native := CTargetType(type, .ZIR_C)
+    if native == null { return false }
+    literal: [128]u8
+    if value.kind == 2 {
+        // Compile-time evaluation has already required a finite value.
+        snprintf(*literal[0], 128, CStr("%a"), value.real)
+        DecimalPointDot(*literal[0])
+    } else if strcmp(type, CStr("bool")) == 0 {
+        copy_text(*literal[0], 128, ifx value.integer == 0 then CStr("false") else CStr("true"))
+    } else if ScalarLiteral(type, *value.spelling.items[0], .ZIR_C, d.span, *literal[0], 128) == 0 {
+        return false
+    }
+    // Folding must retain the checked width, signedness and float precision.
+    // Parentheses also keep the value intact in a caller's larger expression.
+    fprintf(out, CStr("#define %s ((%s)(%s))\n"), name, native, *literal[0])
+    return true
+}
+
 LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                            out_dir: *u8, buffers: *LowerModuleBuffers) -> s32 {
     needs_startup := ModuleNeedsStartup(m)
@@ -2512,6 +2538,10 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
             EmitStringLiteral(*expr, .ZIR_C, lit, capacity)
             fprintf(h, CStr("#define %s %s\n"), *name[0], lit)
             free(cast(*void)lit)
+            HeaderDeclarationClose(h, d.is_public == 0 && d.is_package_private == 0)
+            continue
+        }
+        if EmitScalarDefine(h, m, d, *name[0]) {
             HeaderDeclarationClose(h, d.is_public == 0 && d.is_package_private == 0)
             continue
         }

@@ -3018,7 +3018,10 @@ parse_file_constant :: (t: *u8, path: *u8, line_no: s32, module: *IR.ZirModule, 
                     } else { recorded_expr = KeepText(compile_literal(value)) }
                 } else { recorded_expr = null }
             }
-            if recorded_expr != null && ((!(is_identifier_text(expr) != 0) || (known_alias != 0)) || (using_alias != 0)) {
+            // Boolean literals are values, although they also look like names.
+            // Keep their declaration for native headers and saved IR.
+            literal_bool := strcmp(expr, ParserCString("true")) == 0 || strcmp(expr, ParserCString("false")) == 0
+            if recorded_expr != null && ((!(is_identifier_text(expr) != 0) || (known_alias != 0)) || (using_alias != 0) || literal_bool) {
                 def = ModuleAddDefine(module, cast(*u8)(*((cname_storage_37[0]).items)), recorded_expr, span)
                 if (def != cast(*IR.ZirDefine)((null))) {
                     (def).is_public = scope_public

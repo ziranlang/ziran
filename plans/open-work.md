@@ -207,7 +207,10 @@ runs natively.
   conversions. Complete generated scalar conditional chains recover without
   moving effects or short-circuited reads. Integer zero negations, float32
   underflow with signed zero and generated unused-local discards recover
-  stably. Handwritten enum identity and inlined call recovery still drift on
+  stably. Operand-order, inline-linkage and range-latch fixtures also reproduce
+  their source, checked IR and optimized LIR; short-circuited effects remain
+  after first-operand captures, and fresh array results absorb redundant zeros.
+  Handwritten enum identity and inlined call recovery still drift on
   the second conversion;
   further pointer, record and library cases remain open. Enable `fixpoint = true`
   only after all three comparisons pass in `tests/c_roundtrip_cases.zi`; test with

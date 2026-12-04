@@ -570,7 +570,7 @@ $(C_EMIT_SIMD_OBJECT): $(C_EMIT_SIMD_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(
 $(GO_SIMD_OBJECT): $(GO_SIMD_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(GO_SIMD_C)/compiler_go_simd.c
-$(C_BACKEND_OBJECT): $(C_BACKEND_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(C_EMIT_CALL_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(BUILD_DIR)/.compiler-flags
+$(C_BACKEND_OBJECT): $(C_BACKEND_READY) $(IR_READY) $(NATIVE_NAMES_READY) $(RANGE_READY) $(C_EMIT_READY) $(C_EMIT_VALUE_READY) $(C_EMIT_CALL_READY) $(SIMD_METADATA_READY) $(RUNTIME_EMIT_READY) $(call compiler-port-ready,parse_types) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(C_BACKEND_C)/compiler_c_backend.c
 $(call obj,bootstrap/runtime/zir_services.c): $(SIMD_DIR)/zir_simd_go_bodies.h
@@ -1170,7 +1170,7 @@ $(GO_SIMD_C)/.generated: cmd/compiler_go_simd.zi cmd/compiler_simd_metadata.zi c
 	    -o $(GO_SIMD_C) cmd/compiler_go_simd.zi
 	touch $@
 
-$(C_BACKEND_C)/.generated: cmd/compiler_c_backend.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi cmd/compiler_c_emit.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit_call.zi cmd/compiler_simd_metadata.zi cmd/compiler_runtime_emit.zi $(BOOTSTRAP_BIN)
+$(C_BACKEND_C)/.generated: cmd/compiler_c_backend.zi cmd/compiler_parse_types.zi cmd/compiler_ir.zi cmd/compiler_native_names.zi cmd/compiler_c_emit.zi cmd/compiler_c_emit_value.zi cmd/compiler_c_emit_call.zi cmd/compiler_simd_metadata.zi cmd/compiler_runtime_emit.zi $(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd --module-path std \
 	    -o $(C_BACKEND_C) cmd/compiler_c_backend.zi
 	touch $@

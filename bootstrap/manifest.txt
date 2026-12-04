@@ -37,6 +37,7 @@ c_emit_expr	compiler	cmd/compiler_c_emit_expr.zi	compiler_c_emit_expr.c compiler
 simd_metadata	compiler	cmd/compiler_simd_metadata.zi	compiler_simd_metadata.c compiler_simd_metadata.h
 c_emit_simd	compiler	cmd/compiler_c_emit_simd.zi	compiler_c_emit_simd.c compiler_c_emit_simd.h
 go_simd	compiler	cmd/compiler_go_simd.zi	compiler_go_simd.c compiler_go_simd.h
+parse_types	compiler	cmd/compiler_parse_types.zi	compiler_parse_types.c compiler_parse_types.h
 c_backend	compiler	cmd/compiler_c_backend.zi	compiler_c_backend.c compiler_c_backend.h
 go_asm_x64	compiler	cmd/compiler_go_asm_x64.zi	compiler_go_asm_x64.c compiler_go_asm_x64.h
 check_types	compiler	cmd/compiler_check_types.zi	compiler_check_types.c compiler_check_types.h
@@ -46,7 +47,6 @@ check_statement	compiler	cmd/compiler_check_statement.zi	compiler_check_statemen
 check_expr	compiler	cmd/compiler_check_expr.zi	compiler_check_expr.c compiler_check_expr.h
 check_text	compiler	cmd/compiler_check_text.zi	compiler_check_text.c compiler_check_text.h
 check_s12_types	compiler	cmd/compiler_check_s12_types.zi	compiler_check_s12_types.c compiler_check_s12_types.h
-parse_types	compiler	cmd/compiler_parse_types.zi	compiler_parse_types.c compiler_parse_types.h
 check_generic	compiler	cmd/compiler_check_generic.zi	compiler_check_generic.c compiler_check_generic.h vec.h
 check_function	compiler	cmd/compiler_check_function.zi	compiler_check_function.c compiler_check_function.h
 check_program	compiler	cmd/compiler_check_program.zi	compiler_check_program.c compiler_check_program.h

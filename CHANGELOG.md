@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Native C headers emit checked scalar constants with their integer widths,
+  narrowing and exact float values, including signed zero. Literal boolean
+  declarations remain available in native headers and saved IR.
+- C recovery preserves first-operand captures before short-circuited effects
+  and folds redundant zeroed array-result storage into its initialization.
+  Operand-order, inline-linkage and range-latch fixtures now require identical
+  source, checked IR and optimized IR on repeated conversion.
 - Generated Go runtime modules recover stable capture bindings across repeated
   conversions. Redundant pointer checks fold only after an immutable capture
   has already passed its first nil check.

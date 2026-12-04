@@ -1,0 +1,477 @@
+// Loaded by authored_scalar_proof. Projection uses captured syntax and the
+// source checker's typed identities, never selected native bodies or text.
+#scope_module
+SourceLocal :: struct { symbol: s32; type: s32; value: s32 }
+SourceScope :: struct { locals: Vec(SourceLocal) }
+SourceContinuation :: struct { start: s32; stop: s32; scope: s64; next: *SourceContinuation }
+
+SourceFind :: (scope: *SourceScope, symbol: s32) -> s64 {
+    for local, index: scope.locals[:] { if local.symbol == symbol { return index } }
+    return -1
+}
+SourceCopy :: (context: *Context, output: *SourceScope, input: *SourceScope) -> bool {
+    for local: input.locals[:] {
+        if !Tick(context, 0) || !VecPush(output.locals, local) { return false }
+    }
+    return true
+}
+SourceBound :: (context: *Context, output: *Semantic.Bound, site: Semantic.Site, root: s32, expected: s32 = -1) -> bool {
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Semantic.Visit(context.graph, *values, site, root, expected) { return false }
+    selected := SelectedValue(context, *values)
+    if selected < 0 { return false }
+    output.* = values.values[selected]
+    return true
+}
+SourceConvert :: (context: *Context, value: s32, type: s32) -> s32 {
+    if value < 0 { return -1 }
+    wanted := ScalarType(context, type)
+    if wanted < 0 { return -1 }
+    node := context.kernel.terms[value]
+    if node.type == wanted { return value }
+    folded := Kernel.FoldConstants(*context.kernel, value, 0)
+    if folded < 0 { return -1 }
+    node = context.kernel.terms[folded]
+    if node.op == .Const {
+        bits := node.value
+        if wanted == 0 { bits = cast(u64)(bits != 0) }
+        else if node.type != 0 {
+            source := context.kernel.types[node.type]
+            if !source.is_unsigned && source.width < 64 {
+                sign := cast(u64)1 << cast(u64)(source.width - 1)
+                if (bits & sign) != 0 { bits = bits | (0xffffffffffffffff << cast(u64)source.width) }
+            }
+        }
+        return Kernel.Node(*context.kernel, .Const, wanted, -1, -1, -1, bits)
+    }
+    return Unsupported(context, "symbolic scalar conversions remain outside source procedure projection")
+}
+SourceBinary :: (context: *Context, operation: Terms.Operator, type: s32, a: s32, b: s32) -> s32 {
+    if a < 0 || b < 0 { return -1 }
+    op: Kernel.ProofOp
+    if operation == .Add { op = .Add } else if operation == .Subtract { op = .Sub }
+    else if operation == .Multiply { op = .Mul } else if operation == .And { op = .And }
+    else if operation == .Or { op = .Or } else if operation == .Equal || operation == .NotEqual { op = .Eq }
+    else if operation == .Less || operation == .Greater { op = .Lt }
+    else if operation == .LessEqual || operation == .GreaterEqual { op = .Le }
+    else { return Unsupported(context, "binary operation is outside source procedure projection") }
+    operand_type := context.kernel.terms[a].type
+    if operand_type != 0 && context.kernel.types[operand_type].identity != 0 && op != .Eq {
+        return Unsupported(context, "source enum projection supports equality only")
+    }
+    if operation == .Greater || operation == .GreaterEqual { swap := a; a = b; b = swap }
+    value := Kernel.Node(*context.kernel, op, type, a, b, -1, 0)
+    if value >= 0 && operation == .NotEqual { return Kernel.Node(*context.kernel, .Not, 0, value, -1, -1, 0) }
+    return value
+}
+
+// Immutable terms can erase an evaluated base (for example an array count).
+// Check their source provenance before relying on the term as a pure value.
+SourceConstant :: (context: *Context, site: Semantic.Site, root: s32, depth: s32) -> bool {
+    if !Tick(context, depth) { return false }
+    graph := context.graph
+    syntax := Semantic.Expressions(graph, site)
+    node := syntax.exprs[root]
+    if node.kind == .INT || node.kind == .DEFINED || node.kind == .SIZE_OF { return true }
+    if node.kind == .IDENT || node.kind == .MEMBER {
+        if node.kind == .MEMBER {
+            owner: Semantic.Bound
+            if !SourceBound(context, *owner, site, node.left) { return false }
+            if owner.category != .Module && owner.category != .Type { unused Unsupported(context, "constant source value hides a runtime member base"); return false }
+        } else {
+            name := IR.CText(node.name)
+            if name.count > 1 && name[0] == #char "." { return true }
+        }
+        binding: Semantic.Bound
+        if !SourceBound(context, *binding, site, root) { return false }
+        if binding.symbol >= 0 {
+            symbol := graph.environment.symbols[binding.symbol]
+            if symbol.kind == .Declaration {
+                source := Semantic.Source(graph, symbol.instance)
+                declaration := source.declarations[symbol.index]
+                if declaration.kind == .BINDING {
+                    declared := Semantic.Site.{instance = symbol.instance, owner = 0, statement = -1, depth = -1,
+                        guard = binding.guard, declaration = declaration.parent, module_scope = true}
+                    return SourceConstant(context, declared, declaration.value_root, depth + 1)
+                }
+            }
+        }
+        return true
+    }
+    if node.kind == .UNARY || node.kind == .CAST { return SourceConstant(context, site, node.right, depth + 1) }
+    if node.kind == .BINARY {
+        return SourceConstant(context, site, node.left, depth + 1) && SourceConstant(context, site, node.right, depth + 1)
+    }
+    if node.kind == .CONDITIONAL {
+        condition_site := site
+        compile_time := IR.BufferText(node.op[:]) == "#ifx"
+        condition_site.compile_time_condition = compile_time || site.compile_time_condition
+        if !SourceConstant(context, condition_site, node.left, depth + 1) { return false }
+        condition: Semantic.Bound
+        if !SourceBound(context, *condition, condition_site, node.left) { return false }
+        if compile_time && condition.term >= 0 && !graph.terms.nodes[condition.term].quantified {
+            test := Terms.BooleanDecision(*graph.terms, condition.term)
+            selected := Decision(context, test)
+            if selected < 0 { return false }
+            active := site
+            if selected == 0 { test = Decisions.Not(*graph.environment.boolean, test) }
+            active.guard = Decisions.All(*graph.environment.boolean, active.guard, test)
+            return SourceConstant(context, active, ifx selected == 1 then node.right else node.third, depth + 1)
+        }
+        return SourceConstant(context, site, node.right, depth + 1) && SourceConstant(context, site, node.third, depth + 1)
+    }
+    unused Unsupported(context, "constant source value still requires execution or effect checking")
+    return false
+}
+
+SourceExpression :: (context: *Context, scope: *SourceScope, site: Semantic.Site, root: s32, expected: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    syntax := Semantic.Expressions(graph, site)
+    if syntax == null || root < 0 || root >= syntax.expr_count { return Unsupported(context, "source projection expression is missing") }
+    node := syntax.exprs[root]
+    binding: Semantic.Bound
+    if !SourceBound(context, *binding, site, root, expected) { return -1 }
+    if binding.category != .Value { return Unsupported(context, "source scalar projection requires a value") }
+    converted := binding
+    if expected >= 0 && !Semantic.Coerce(graph, *converted, site, binding, expected, node.span, root) { return -1 }
+    // A constant array count or field must not hide an observing base or a
+    // call with effects. Only module/type member access belongs to this fragment.
+    if node.kind == .MEMBER {
+        owner: Semantic.Bound
+        if !SourceBound(context, *owner, site, node.left) { return -1 }
+        if owner.category != .Module && owner.category != .Type { return Unsupported(context, "runtime member access is outside source scalar projection") }
+    } else if node.kind != .IDENT && node.kind != .INT && node.kind != .BINARY && node.kind != .UNARY &&
+        node.kind != .CAST && node.kind != .CONDITIONAL && node.kind != .CALL && node.kind != .DEFINED && node.kind != .SIZE_OF {
+        return Unsupported(context, "expression is outside source scalar projection")
+    }
+    local := SourceFind(scope, binding.symbol)
+    if binding.symbol >= 0 && local >= 0 && node.kind == .IDENT { return SourceConvert(context, scope.locals[local].value, converted.type) }
+    if converted.term >= 0 {
+        if !SourceConstant(context, site, root, depth + 1) { return -1 }
+        return Project(context, converted.term, depth + 1)
+    }
+    if node.kind == .IDENT || node.kind == .MEMBER {
+        return Unsupported(context, "source proof reads storage outside its scalar procedure scope")
+    }
+    value: s32 = -1
+    if node.kind == .CALL {
+        value = SourceCall(context, scope, site, root, binding.type, depth + 1)
+    } else if node.kind == .CAST {
+        child := SourceExpression(context, scope, site, node.right, -1, depth + 1)
+        value = SourceConvert(context, child, binding.type)
+    } else if node.kind == .UNARY {
+        op := IR.BufferText(node.op[:])
+        child := SourceExpression(context, scope, site, node.right, binding.type, depth + 1)
+        if child < 0 { return -1 }
+        type := context.kernel.terms[child].type
+        if op == "+" { value = child }
+        else if op == "!" { value = Kernel.Node(*context.kernel, .Not, 0, child, -1, -1, 0) }
+        else if op == "-" && type != 0 {
+            zero := Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, 0)
+            value = Kernel.Node(*context.kernel, .Sub, type, zero, child, -1, 0)
+        } else { return Unsupported(context, "unary operation is outside source scalar projection") }
+    } else if node.kind == .BINARY {
+        left: Semantic.Bound; right: Semantic.Bound
+        left_implicit := Semantic.ImplicitEnumRoot(syntax, node.left)
+        right_implicit := Semantic.ImplicitEnumRoot(syntax, node.right)
+        if left_implicit {
+            if !SourceBound(context, *right, site, node.right) || !SourceBound(context, *left, site, node.left, right.type) { return -1 }
+        } else {
+            if !SourceBound(context, *left, site, node.left) || !SourceBound(context, *right, site, node.right, ifx right_implicit then left.type else -1) { return -1 }
+        }
+        operation := Semantic.BinaryOperator(IR.BufferText(node.op[:]))
+        common := left.type
+        builtin := Semantic.Builtin(graph, common)
+        if builtin == cast(s32)Types.Builtin.IntegerLiteral || builtin == cast(s32)Types.Builtin.RealLiteral ||
+            builtin == cast(s32)Types.Builtin.Null || Semantic.Widens(graph, common, right.type) { common = right.type }
+        if operation == .And || operation == .Or { common = Types.Scalar(*graph.types, .Bool) }
+        a := SourceExpression(context, scope, site, node.left, common, depth + 1)
+        b := ifx a >= 0 then SourceExpression(context, scope, site, node.right, common, depth + 1) else -1
+        type := ScalarType(context, binding.type)
+        if type < 0 { return -1 }
+        value = SourceBinary(context, operation, type, a, b)
+    } else if node.kind == .CONDITIONAL {
+        condition_site := site
+        compile_time := IR.BufferText(node.op[:]) == "#ifx"
+        condition_site.compile_time_condition = compile_time || site.compile_time_condition
+        condition: Semantic.Bound
+        if !SourceBound(context, *condition, condition_site, node.left) { return -1 }
+        if compile_time && condition.term >= 0 && !graph.terms.nodes[condition.term].quantified {
+            selected := Decision(context, Terms.BooleanDecision(*graph.terms, condition.term))
+            if selected < 0 { return -1 }
+            active := site
+            test := Terms.BooleanDecision(*graph.terms, condition.term)
+            if selected == 0 { test = Decisions.Not(*graph.environment.boolean, test) }
+            active.guard = Decisions.All(*graph.environment.boolean, site.guard, test)
+            value = SourceExpression(context, scope, active, ifx selected == 1 then node.right else node.third, binding.type, depth + 1)
+        } else {
+            test := SourceExpression(context, scope, condition_site, node.left, Types.Scalar(*graph.types, .Bool), depth + 1)
+            yes := ifx test >= 0 then SourceExpression(context, scope, site, node.right, binding.type, depth + 1) else -1
+            no := ifx yes >= 0 then SourceExpression(context, scope, site, node.third, binding.type, depth + 1) else -1
+            type := ScalarType(context, binding.type)
+            if no < 0 || type < 0 { return -1 }
+            value = Kernel.Node(*context.kernel, .Ite, type, test, yes, no, 0)
+        }
+    }
+    if value < 0 { return -1 }
+    return SourceConvert(context, value, converted.type)
+}
+
+SourceCall :: (context: *Context, scope: *SourceScope, site: Semantic.Site, root: s32, type: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    selected: s64 = -1
+    for call, index: graph.invocations[:] {
+        if !Semantic.SameSite(call.site, site) || call.site.guard != site.guard || call.expression != root || call.type != type { continue }
+        active := Decision(context, call.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        if selected >= 0 { return Unsupported(context, "source invocation bindings overlap") }
+        selected = index
+    }
+    if selected < 0 { return Unsupported(context, "source invocation bindings remain pending") }
+    call := graph.invocations[selected]
+    if call.callee.category != .Procedure || call.callee.target < 0 { return Unsupported(context, "indirect calls are outside source scalar projection") }
+    allowed := context.open_all || context.source_active.count > 0
+    for opened: context.opened[:] { if opened == call.callee.target { allowed = true } }
+    if !allowed { return Unsupported(context, "source procedure calls require an unfold step") }
+    signature := graph.types.nodes[call.signature]
+    if signature.kind != .Procedure || call.signature != call.declared_signature {
+        return Unsupported(context, "source generic body instantiation remains pending")
+    }
+    arguments: Vec(Semantic.InvocationArgument)
+    values: Vec(s32)
+    defer VecFree(arguments); defer VecFree(values)
+    if !VecResize(values, cast(s64)signature.value) { return Unsupported(context, "cannot allocate source call bindings") }
+    for index: 0..signature.value - 1 { values[index] = -1 }
+    // Recursing can grow both graph pools. Never retain a view across it.
+    for index: call.first_argument..call.first_argument + cast(s64)call.argument_count - 1 {
+        if !VecPush(arguments, graph.invocation_arguments[index]) { return Unsupported(context, "cannot retain source call bindings") }
+    }
+    for argument: arguments[:] {
+        active := Decision(context, argument.binding.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        if argument.parameter < 0 || argument.parameter >= signature.value || values[argument.parameter] >= 0 {
+            return Unsupported(context, "source call parameter mapping remains pending")
+        }
+        value := SourceExpression(context, scope, argument.site, argument.expression, argument.type, depth + 1)
+        if value < 0 { return -1 }
+        values[argument.parameter] = value
+    }
+    for value: values[:] { if value < 0 { return Unsupported(context, "source call has an unavailable parameter binding") } }
+    return SourceProcedure(context, call, values[:], depth + 1)
+}
+
+SourceSite :: (graph: *Semantic.Graph, call: Semantic.Invocation, statement: s32) -> Semantic.Site {
+    identity := graph.procedures[call.callee.target]
+    function := Semantic.Source(graph, identity.instance).functions[identity.function - 1]
+    return Semantic.Site.{instance = identity.instance, function = identity.function, owner = identity.function,
+        statement = statement, depth = function.statements[statement].lexical_depth,
+        guard = Environment.MaskGuard(graph.environment, identity.instance, function.statements[statement].guard, call.guard)}
+}
+SourceLocalBinding :: (context: *Context, call: Semantic.Invocation, site: Semantic.Site, output: *Semantic.Bound) -> bool {
+    graph := context.graph
+    found: s32 = -1
+    for symbol, identity: graph.environment.symbols[:] {
+        if symbol.kind != .Local || symbol.instance != site.instance || symbol.parent_function != site.function || symbol.statement != site.statement { continue }
+        if found >= 0 { unused Unsupported(context, "source scalar projection requires a single local binding"); return false }
+        found = cast(s32)identity
+    }
+    if found < 0 { unused Unsupported(context, "source scalar local binding is missing"); return false }
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Semantic.BindSymbol(graph, *values, found, site.guard) { return false }
+    selected := SelectedValue(context, *values)
+    if selected < 0 { return false }
+    output.* = values.values[selected]
+    return true
+}
+
+// Inspect every available statement, including text after returns and both
+// runtime arms. The symbolic result walk may not hide an effect in dead code.
+SourcePure :: (context: *Context, call: Semantic.Invocation, parameters: *SourceScope, depth: s32) -> bool {
+    graph := context.graph
+    identity := graph.procedures[call.callee.target]
+    function := Semantic.Source(graph, identity.instance).functions[identity.function - 1]
+    scope: SourceScope
+    defer VecFree(scope.locals)
+    if !SourceCopy(context, *scope, parameters) { return false }
+    for index: 0..function.syntax.stmt_count - 1 {
+        if !Tick(context, depth) { return false }
+        site := SourceSite(graph, call, index)
+        active := Decision(context, site.guard)
+        if active < 0 { return false }
+        if active == 0 { continue }
+        statement := function.syntax.stmts[index]
+        kind := statement.kind
+        if kind == .BLOCK_OPEN || kind == .BLOCK_CLOSE { continue }
+        if kind == .IF && statement.expr_root < 0 { continue }
+        if kind == .DECL {
+            binding: Semantic.Bound
+            if !SourceLocalBinding(context, call, site, *binding) { return false }
+            type := ScalarType(context, binding.type)
+            if type < 0 { return false }
+            value := ifx statement.expr_root >= 0 then SourceExpression(context, *scope, site, statement.expr_root, binding.type, depth + 1) else Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, 0)
+            if value < 0 || !VecPush(scope.locals, SourceLocal.{binding.symbol, binding.type, value}) { return false }
+        } else if kind == .ASSIGN {
+            if function.syntax.exprs[statement.lhs_root].kind != .IDENT { unused Unsupported(context, "source proof writes must target scalar locals"); return false }
+            binding: Semantic.Bound
+            if !SourceBound(context, *binding, site, statement.lhs_root) { return false }
+            local := SourceFind(*scope, binding.symbol)
+            op := IR.BufferText(statement.assignment_op[:])
+            if local < 0 || !binding.writable || op != "=" && op != "+=" && op != "-=" && op != "*=" {
+                unused Unsupported(context, "source proof writes outside its scalar local scope"); return false
+            }
+            if SourceExpression(context, *scope, site, statement.expr_root, binding.type, depth + 1) < 0 { return false }
+        } else if kind == .RETURN || kind == .IF || kind == .EXPR || kind == .UNUSED {
+            if statement.expr_root < 0 || function.syntax.exprs[statement.expr_root].next_sibling != -1 {
+                unused Unsupported(context, "source scalar projection requires a single expression"); return false
+            }
+            expected := ifx kind == .RETURN then call.type else ifx kind == .IF then Types.Scalar(*graph.types, .Bool) else -1
+            if SourceExpression(context, *scope, site, statement.expr_root, expected, depth + 1) < 0 { return false }
+        } else { unused Unsupported(context, "loops, cleanup and effects are outside source scalar projection"); return false }
+    }
+    return true
+}
+
+SourceArms :: (context: *Context, call: Semantic.Invocation, scope: *SourceScope, at: s32, after: s32, rest: *SourceContinuation, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    if at == after { return SourceSequence(context, call, scope, rest.start, rest.stop, rest.next, depth + 1) }
+    identity := context.graph.procedures[call.callee.target]
+    function := Semantic.Source(context.graph, identity.instance).functions[identity.function - 1]
+    site := SourceSite(context.graph, call, at)
+    active := Decision(context, site.guard)
+    if active < 0 { return -1 }
+    close := function.statements[at].body_end
+    if active == 0 { return SourceArms(context, call, scope, close + 1, after, rest, depth + 1) }
+    yes: SourceScope
+    defer VecFree(yes.locals)
+    if !SourceCopy(context, *yes, scope) { return -1 }
+    a := SourceSequence(context, call, *yes, at + 1, close, rest, depth + 1)
+    if a < 0 { return -1 }
+    root := function.syntax.stmts[at].expr_root
+    if root < 0 { return a }
+    condition := SourceExpression(context, scope, site, root, Types.Scalar(*context.graph.types, .Bool), depth + 1)
+    if condition < 0 { return -1 }
+    no: SourceScope
+    defer VecFree(no.locals)
+    if !SourceCopy(context, *no, scope) { return -1 }
+    b := SourceArms(context, call, *no, close + 1, after, rest, depth + 1)
+    type := ScalarType(context, call.type)
+    if b < 0 || type < 0 { return -1 }
+    return Kernel.Node(*context.kernel, .Ite, type, condition, a, b, 0)
+}
+SourceSequence :: (context: *Context, call: Semantic.Invocation, scope: *SourceScope, start: s32, stop: s32, next: *SourceContinuation, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    identity := graph.procedures[call.callee.target]
+    function := Semantic.Source(graph, identity.instance).functions[identity.function - 1]
+    for index: start..stop - 1 {
+        if !Tick(context, depth) { return -1 }
+        site := SourceSite(graph, call, index)
+        active := Decision(context, site.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        statement := function.syntax.stmts[index]
+        if statement.kind == .RETURN { return SourceExpression(context, scope, site, statement.expr_root, call.type, depth + 1) }
+        if statement.kind == .DECL {
+            binding: Semantic.Bound
+            if !SourceLocalBinding(context, call, site, *binding) { return -1 }
+            type := ScalarType(context, binding.type)
+            if type < 0 { return -1 }
+            value := ifx statement.expr_root >= 0 then SourceExpression(context, scope, site, statement.expr_root, binding.type, depth + 1) else Kernel.Node(*context.kernel, .Const, type, -1, -1, -1, 0)
+            if value < 0 || !VecPush(scope.locals, SourceLocal.{binding.symbol, binding.type, value}) { return -1 }
+        } else if statement.kind == .ASSIGN {
+            binding: Semantic.Bound
+            if !SourceBound(context, *binding, site, statement.lhs_root) { return -1 }
+            local := SourceFind(scope, binding.symbol)
+            if local < 0 { return Unsupported(context, "source scalar assignment binding is missing") }
+            value := SourceExpression(context, scope, site, statement.expr_root, binding.type, depth + 1)
+            if value < 0 { return -1 }
+            op := IR.BufferText(statement.assignment_op[:])
+            if op != "=" {
+                operation := ifx op == "+=" then Terms.Operator.Add else ifx op == "-=" then Terms.Operator.Subtract else Terms.Operator.Multiply
+                value = SourceBinary(context, operation, context.kernel.terms[value].type, scope.locals[local].value, value)
+            }
+            if value < 0 { return -1 }
+            scope.locals[local].value = value
+        } else if statement.kind == .IF || statement.kind == .BLOCK_OPEN {
+            after := index
+            while after == index || statement.kind == .IF && after < stop && function.syntax.stmts[after].kind == .IF && function.syntax.stmts[after].is_else != 0 {
+                after = function.statements[after].body_end + 1
+                if after <= index || after > stop { return Unsupported(context, "source scalar branch extent is malformed") }
+            }
+            rest := SourceContinuation.{after, stop, scope.locals.count, next}
+            if statement.kind == .IF { return SourceArms(context, call, scope, index, after, *rest, depth + 1) }
+            return SourceSequence(context, call, scope, index + 1, after - 1, *rest, depth + 1)
+        } else if statement.kind == .EXPR || statement.kind == .UNUSED {
+            if SourceExpression(context, scope, site, statement.expr_root, -1, depth + 1) < 0 { return -1 }
+        } else { return Unsupported(context, "statement is outside source scalar projection") }
+    }
+    if next == null { return Unsupported(context, "source scalar procedure must return on every branch") }
+    unused VecResize(scope.locals, next.scope)
+    return SourceSequence(context, call, scope, next.start, next.stop, next.next, depth + 1)
+}
+
+SourceProcedure :: (context: *Context, call: Semantic.Invocation, arguments: []s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    identity := graph.procedures[call.callee.target]
+    function := Semantic.Source(graph, identity.instance).functions[identity.function - 1]
+    if function.syntax.is_extern != 0 || IR.CText(function.foreign_library) != "" || function.syntax.assembly_text != null && IR.CText(function.syntax.assembly_text) != "" {
+        return Unsupported(context, "foreign and assembly procedures are outside source scalar projection")
+    }
+    for active: context.source_active[:] { if active == call.callee.target { return Unsupported(context, "recursive procedures are outside source scalar projection") } }
+    if !VecPush(context.source_active, call.callee.target) { return Unsupported(context, "cannot record source procedure dependencies") }
+    count := context.source_active.count - 1
+    defer { unused VecResize(context.source_active, count) }
+    report: Bodies.BodyExpressionReport
+    defer Bodies.DisposeBodyExpressionReport(*report)
+    if !Bodies.CheckBodyExpressions(graph, *report, identity.instance, identity.function, call.guard) { return -1 }
+    if report.pending { return Unsupported(context, "source procedure body checking remains pending") }
+    type := ScalarType(context, call.type)
+    if type < 0 { return -1 }
+    scope: SourceScope
+    defer VecFree(scope.locals)
+    parameter := function.parameters
+    for value, ordinal: arguments {
+        if parameter < 0 || parameter >= Semantic.Source(graph, identity.instance).parameter_count { return Unsupported(context, "source procedure parameter is missing") }
+        wanted := Types.Child(*graph.types, call.signature, cast(s32)ordinal)
+        if value < 0 || context.kernel.terms[value].type != ScalarType(context, wanted) { return Unsupported(context, "source procedure argument type does not match") }
+        symbol: s32 = -1
+        for binding, index: graph.environment.symbols[:] {
+            if binding.kind == .Parameter && binding.instance == identity.instance && binding.parent_function == identity.function && binding.index == parameter { symbol = cast(s32)index; break }
+        }
+        if symbol < 0 || !VecPush(scope.locals, SourceLocal.{symbol, wanted, value}) { return Unsupported(context, "cannot retain source procedure parameters") }
+        parameter = Semantic.Source(graph, identity.instance).parameters[parameter].next
+    }
+    if parameter != -1 { return Unsupported(context, "source procedure parameter bindings are incomplete") }
+    if !SourcePure(context, call, *scope, depth + 1) { return -1 }
+    return SourceSequence(context, call, *scope, 0, function.syntax.stmt_count, null, depth + 1)
+}
+
+SourceUnfolds :: (context: *Context, law: s32, certificate: s32, guard: s32, depth: s32) -> bool {
+    identity := context.graph.environment.laws[law]
+    binding := context.certificates.bound[certificate]
+    source := Semantic.Source(context.graph, binding.instance)
+    proof := source.laws[binding.declaration]
+    for index: proof.first_step..proof.first_step + proof.step_count - 1 {
+        if !Tick(context, depth) { return false }
+        step := source.law_steps[index]
+        if step.kind != .UNFOLD { break }
+        target := IR.CText(step.target)
+        if target == "" { context.open_all = true; continue }
+        site := Semantic.Site.{instance = identity.instance, owner = 0, statement = -1, depth = -1, guard = guard, module_scope = true}
+        values: Semantic.Result
+        defer Semantic.DisposeResult(*values)
+        if !Semantic.ResolveQualified(context.graph, *values, site, target, step.span) { return false }
+        selected := SelectedValue(context, *values)
+        if selected < 0 { return false }
+        procedure := values.values[selected]
+        if procedure.category != .Procedure || !VecPush(context.opened, procedure.target) { unused Unsupported(context, "source unfold target is not a bound procedure"); return false }
+    }
+    return true
+}

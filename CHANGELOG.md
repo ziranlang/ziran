@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- The provisional source proof checker projects explicitly unfolded scalar
+  procedures from captured, typed source, including acyclic calls, named and
+  default arguments, local assignments, lexical blocks and conditional returns.
+  It checks every available statement for unsupported effects and retains
+  build conditions, certificate permissions and pending publication work.
+  Constant casts preserve signed bits and normalize numeric Boolean values;
+  constant-looking expressions cannot hide evaluated calls or storage reads.
 - The provisional source checker retains typed invocation arguments in
   evaluation order, with named parameter slots, declaring-module defaults,
   caller locations and build conditions. Generic calls retain their own

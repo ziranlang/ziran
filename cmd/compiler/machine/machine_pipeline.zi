@@ -1,3 +1,4 @@
+Encode :: #import, file "encode.zi";
 using Archive :: #import, file "../targets/x86_64/x86_archive.zi";
 using Abi :: #import, file "abi.zi";
 using Elf :: #import, file "../objects/machine_elf.zi";
@@ -98,59 +99,9 @@ NativeExchange :: (owner: *MachineNativeOwner, built: *MachineNativeOwner) {
     VecSwap(owner.machine.frames, built.machine.frames)
     VecSwap(owner.machine.spills, built.machine.spills)
 
-    encoded_valid := owner.encoded.valid
-    owner.encoded.valid = built.encoded.valid
-    built.encoded.valid = encoded_valid
-    image := owner.encoded.image
-    owner.encoded.image = built.encoded.image
-    built.encoded.image = image
-    VecSwap(owner.encoded.code, built.encoded.code)
-    VecSwap(owner.encoded.functions, built.encoded.functions)
-    VecSwap(owner.encoded.blocks, built.encoded.blocks)
-    VecSwap(owner.encoded.instructions, built.encoded.instructions)
-    VecSwap(owner.encoded.relocations, built.encoded.relocations)
-    machine_image_valid := owner.encoded.machine_image.valid
-    owner.encoded.machine_image.valid = built.encoded.machine_image.valid
-    built.encoded.machine_image.valid = machine_image_valid
-    machine_image := owner.encoded.machine_image.image
-    owner.encoded.machine_image.image = built.encoded.machine_image.image
-    built.encoded.machine_image.image = machine_image
-    VecSwap(owner.encoded.machine_image.code, built.encoded.machine_image.code)
-    VecSwap(owner.encoded.machine_image.constants, built.encoded.machine_image.constants)
-    VecSwap(owner.encoded.machine_image.data, built.encoded.machine_image.data)
-    VecSwap(owner.encoded.machine_image.function_offsets, built.encoded.machine_image.function_offsets)
-    VecSwap(owner.encoded.machine_image.global_offsets, built.encoded.machine_image.global_offsets)
-    VecSwap(owner.encoded.machine_image.constant_offsets, built.encoded.machine_image.constant_offsets)
-    VecSwap(owner.encoded.machine_image.initializers, built.encoded.machine_image.initializers)
-    VecSwap(owner.encoded.machine_image.relocations, built.encoded.machine_image.relocations)
-
-    encoded_a64_valid := owner.encoded_a64.valid
-    owner.encoded_a64.valid = built.encoded_a64.valid
-    built.encoded_a64.valid = encoded_a64_valid
-    image_a64 := owner.encoded_a64.image
-    owner.encoded_a64.image = built.encoded_a64.image
-    built.encoded_a64.image = image_a64
-    VecSwap(owner.encoded_a64.code, built.encoded_a64.code)
-    VecSwap(owner.encoded_a64.functions, built.encoded_a64.functions)
-    VecSwap(owner.encoded_a64.blocks, built.encoded_a64.blocks)
-    VecSwap(owner.encoded_a64.instructions, built.encoded_a64.instructions)
-    VecSwap(owner.encoded_a64.relocations, built.encoded_a64.relocations)
-    machine_image_a64_valid := owner.encoded_a64.machine_image.valid
-    owner.encoded_a64.machine_image.valid = built.encoded_a64.machine_image.valid
-    built.encoded_a64.machine_image.valid = machine_image_a64_valid
-    machine_image_a64 := owner.encoded_a64.machine_image.image
-    owner.encoded_a64.machine_image.image = built.encoded_a64.machine_image.image
-    built.encoded_a64.machine_image.image = machine_image_a64
-    VecSwap(owner.encoded_a64.machine_image.code, built.encoded_a64.machine_image.code)
-    VecSwap(owner.encoded_a64.machine_image.constants, built.encoded_a64.machine_image.constants)
-    VecSwap(owner.encoded_a64.machine_image.data, built.encoded_a64.machine_image.data)
-    VecSwap(owner.encoded_a64.machine_image.function_offsets, built.encoded_a64.machine_image.function_offsets)
-    VecSwap(owner.encoded_a64.machine_image.global_offsets, built.encoded_a64.machine_image.global_offsets)
-    VecSwap(owner.encoded_a64.machine_image.constant_offsets, built.encoded_a64.machine_image.constant_offsets)
-    VecSwap(owner.encoded_a64.machine_image.initializers, built.encoded_a64.machine_image.initializers)
-    VecSwap(owner.encoded_a64.machine_image.relocations, built.encoded_a64.machine_image.relocations)
-
-    MachineV7Exchange(*owner.encoded_v7, *built.encoded_v7)
+    MachineX64Exchange(*owner.encoded, *built.encoded)
+    Encode.EncoderExchange(*owner.encoded_a64, *built.encoded_a64)
+    Encode.EncoderExchange(*owner.encoded_v7, *built.encoded_v7)
 
     VecSwap(owner.executable, built.executable)
     native_image := owner.image; owner.image = built.image; built.image = native_image

@@ -95,9 +95,7 @@ State :: struct {
     remaining: s64
     used: s64
     emit: bool
-    function_begin: []s64
-    function_body: []s64
-    function_end: []s64
+    functions: []MachineA64Function
     block_begin: []s64
     instructions: []MachineA64Range
     relocation_of: []s32
@@ -113,15 +111,6 @@ State :: struct {
     flags_swapped: bool
 }
 
-// Records the current offset while measuring; while writing, requires it.
-Place :: (state: *State, slots: []s64, index: s64) -> bool {
-    if state.emit {
-        if slots[index] != state.writer.at { return Fail(state, .Instruction) }
-        return true
-    }
-    slots[index] = state.writer.at
-    return true
-}
 
 // The W/X selector (sf) bit for a type: 1 encodes a 64-bit operand, 0 a
 // 32-bit one. 64-bit integers, pointers and function values, which have no
@@ -2650,7 +2639,7 @@ Prologue :: (state: *State) -> bool {
     if result_addresses > 1 || (result_addresses == 1) != (result_class == .Stack) {
         return Fail(state, .Frame)
     }
-    if !Place(state, state.function_body, state.function) { return false }
+    if !PlaceOffset(state, *state.functions[state.function].body) { return false }
     if function.entry != function.block_begin { Branch(state, BlockTarget(state, function.entry), false) }
     return true
 }
@@ -3135,7 +3124,7 @@ InlineFunction :: (state: *State, function: MachineFunction, source: LirFunction
         if binding.reg.vector { A64FloatLoad(state, binding.reg.id, memory, binding.reg.size) }
         else { A64Load(state, binding.reg.id, memory, binding.reg.size, binding.type.is_signed) }
     }
-    if !Place(state, state.function_body, state.function) { return false }
+    if !PlaceOffset(state, *state.functions[state.function].body) { return false }
     if state.inline_fuel { InlineMeter(state) }
     labels: [256]AsmLabel
     label_count: s64
@@ -3183,13 +3172,13 @@ InlineFunction :: (state: *State, function: MachineFunction, source: LirFunction
     if state.writer.failed { return Fail(state, .Limit) }
     for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
         block := state.program.blocks[block_id]
-        if !Place(state, state.block_begin, block_id) { return false }
+        if !PlaceOffset(state, *state.block_begin[block_id]) { return false }
         for at: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
             if !PlaceInstruction(state, at) || !PlaceInstruction(state, at, true) { return false }
             if state.relocation_of[at] != MachineNoId { state.consumed += 1 }
         }
     }
-    return Place(state, state.function_end, state.function)
+    return PlaceOffset(state, *state.functions[state.function].end)
 }
 
 // The shared two-pass walk: measure, then write into an exactly sized
@@ -3202,12 +3191,12 @@ Pass :: (state: *State) -> bool {
         state.instruction = MachineNoId
         function := program.functions[function_index]
         if function.calling != .Internal {
-            if !Spend(state, 1) || !Place(state, state.function_begin, function_index) ||
-                !Place(state, state.function_body, function_index) ||
-                !Place(state, state.function_end, function_index) { return false }
+            if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) ||
+                !PlaceOffset(state, *state.functions[function_index].body) ||
+                !PlaceOffset(state, *state.functions[function_index].end) { return false }
             continue
         }
-        if !Spend(state, 1) || !Place(state, state.function_begin, function_index) { return false }
+        if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) { return false }
         if state.assembly != null {
             source := state.assembly.functions[function_index]
             variant := MachineAbiAssemblyVariant(source, state.assembly.checks, program.target, state.features)
@@ -3222,7 +3211,7 @@ Pass :: (state: *State) -> bool {
             state.block = block_id
             state.instruction = MachineNoId
             state.flags_value = MachineNoId
-            if !Spend(state, 1) || !Place(state, state.block_begin, block_id) { return false }
+            if !Spend(state, 1) || !PlaceOffset(state, *state.block_begin[block_id]) { return false }
             block := program.blocks[block_id]
             for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
                 state.instruction = instruction_id
@@ -3233,7 +3222,7 @@ Pass :: (state: *State) -> bool {
         }
         state.block = MachineNoId
         state.instruction = MachineNoId
-        if !Place(state, state.function_end, function_index) { return false }
+        if !PlaceOffset(state, *state.functions[function_index].end) { return false }
     }
     if state.consumed != program.relocations.count { return Fail(state, .Relocation) }
     return true
@@ -3263,34 +3252,16 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
     defer LayoutFree(*layout)
     instructions: Vec(MachineA64Range)
     defer VecFree(instructions)
-    if !Filled(*layout.function_begin, program.functions.count) ||
-        !Filled(*layout.function_body, program.functions.count) ||
-        !Filled(*layout.function_end, program.functions.count) ||
-        !Filled(*layout.block_begin, program.blocks.count) ||
-        !VecResizeBounded(instructions, program.instructions.count, program.instructions.count) ||
-        !VecResizeBounded(layout.relocation_of, program.instructions.count, program.instructions.count) {
-        return Failure(.Allocation)
-    }
-    for index: cast(s64)0..program.instructions.count - 1 {
-        layout.relocation_of[index] = MachineNoId
-        instructions[index] = .{begin = -1, end = -1}
-    }
-    for relocation_id: cast(s64)0..program.relocations.count - 1 {
-        relocation := program.relocations[relocation_id]
-        if layout.relocation_of[relocation.instruction] != MachineNoId {
-            result := Failure(.Relocation)
-            result.diagnostic.instruction = relocation.instruction
-            result.diagnostic.operand = relocation.operand
-            return result
-        }
-        layout.relocation_of[relocation.instruction] = cast(s32)relocation_id
-    }
+    functions: Vec(MachineA64Function)
+    defer VecFree(functions)
+    if !LayoutPrepare(program, *layout, *functions, *instructions) { return Failure(.Allocation) }
+    relocation_diagnostic := LayoutRelocations(program, layout.relocation_of[:])
+    if relocation_diagnostic.problem != .None { return .{diagnostic = relocation_diagnostic} }
     limit := limits.bytes
     if limit > CodeLimit { limit = CodeLimit }
     state := State.{program = program, assembly = assembly, features = features, inline_fuel = inline_fuel, writer = .{limit = limit}, diagnostic = NoDiagnostic(),
         remaining = limits.work,
-        function_begin = layout.function_begin[:], function_body = layout.function_body[:],
-        function_end = layout.function_end[:], block_begin = layout.block_begin[:],
+        functions = functions[:], block_begin = layout.block_begin[:],
         instructions = instructions[:],
         relocation_of = layout.relocation_of[:],
         function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
@@ -3302,11 +3273,12 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
 
     MachineA64Free(output)
     if !VecResizeBounded(output.code, measured.code_bytes, measured.code_bytes) ||
-        !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) ||
-        !VecResizeBounded(output.functions, program.functions.count, program.functions.count) {
+        !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) {
         MachineA64Free(output)
         return Failure(.Allocation)
     }
+    // Transfer measured function records before writing; STATE keeps the same view.
+    VecSwap(output.functions, functions)
     state.emit = true
     state.writer = .{output = output.code[:], limit = limit}
     state.relocations = output.relocations[:]
@@ -3320,17 +3292,13 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
         MachineA64Free(output)
         return result
     }
-    for index: cast(s64)0..program.functions.count - 1 {
-        output.functions[index] = .{begin = layout.function_begin[index], body = layout.function_body[index],
-            end = layout.function_end[index]}
-    }
     // The writing pass no longer needs the layout: publish its ranges
     // and block offsets directly, without allocation or copying.
     VecSwap(output.instructions, instructions)
     VecSwap(output.blocks, layout.block_begin)
     output.image = .{code = output.code[:], functions = output.functions[:], blocks = output.blocks[:],
         instructions = output.instructions[:], relocations = output.relocations[:], entry = program.entry}
-    if !BuildMachineImage(program, output, *layout.function_begin, layout.relocation_of[:], limits) {
+    if !BuildMachineImage(program, output, layout.relocation_of[:], limits) {
         MachineA64Free(output)
         return Failure(.Allocation)
     }
@@ -3340,17 +3308,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
 
 #scope_export
 
-MachineA64Free :: (owner: *MachineA64Owner) {
-    if owner == null { return }
-    owner.valid = false
-    owner.image = .{entry = MachineNoId}
-    VecFree(owner.code)
-    VecFree(owner.functions)
-    VecFree(owner.blocks)
-    VecFree(owner.instructions)
-    VecFree(owner.relocations)
-    MachineImageFree(*owner.machine_image)
-}
+MachineA64Free :: (owner: *MachineA64Owner) { EncoderFree(owner) }
 
 // A borrowed view of a published image, valid until the next Encode or Free.
 MachineA64View :: (owner: *MachineA64Owner) -> MachineA64Image {
@@ -3359,10 +3317,7 @@ MachineA64View :: (owner: *MachineA64Owner) -> MachineA64Image {
 }
 
 MachineA64MachineView :: (owner: *MachineA64Owner) -> MachineImage {
-    if owner == null || !owner.valid || !owner.machine_image.valid {
-        return .{version = MachineImageVersion, entry = MachineNoId}
-    }
-    return owner.machine_image.image
+    return EncoderMachineView(owner)
 }
 
 MachineA64Validate :: (program: MachineProgram, limits: MachineLimits) -> MachineDiagnostic {

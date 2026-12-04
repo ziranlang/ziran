@@ -62,21 +62,18 @@ WriteGlobalImage :: (program: MachineProgram, global_id: s32, bytes: []u8, at: s
 
 // Builds the runtime image: code, aligned constant and data sections with
 // the fuel counter at the end of data, initializers, and relocations.
-// OWNER starts empty except for its translated relocations. FUNCTION_BEGIN
-// is the completed encoder layout; this procedure takes its storage.
-MachineImageBuild :: (program: MachineProgram, code: []u8, function_begin: *Vec(s64),
+// OWNER already holds its translated relocations and final function offsets.
+// The remaining storage is built here and validated before publication.
+MachineImageBuild :: (program: MachineProgram, code: []u8,
     limits: MachineLimits, owner: *MachineImageOwner) -> bool {
     globals := program.globals.count
     functions := program.functions.count
-    if code.count > limits.bytes || function_begin.count != functions || functions > limits.bytes { return false }
+    if code.count > limits.bytes || owner.function_offsets.count != functions || functions > limits.bytes { return false }
     if !VecResizeBounded(owner.global_offsets, globals, limits.bytes) ||
         !VecResizeBounded(owner.constant_offsets, globals, limits.bytes) ||
         !VecResizeBounded(owner.initializers, program.initializers.count, limits.bytes) {
         return false
     }
-    // Encoding is complete: transfer its measured offsets instead of
-    // allocating and filling another function table.
-    VecSwap(owner.function_offsets, <<function_begin)
     for index: cast(s64)0..functions - 1 {
         if program.functions[index].calling != .Internal { owner.function_offsets[index] = -1 }
     }

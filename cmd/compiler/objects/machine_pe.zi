@@ -1,3 +1,4 @@
+Inline :: #import, file "../targets/x86_64/x86_inline.zi";
 using Host :: #import, file "../targets/x86_64/x86_host.zi";
 using Machine :: #import, file "../machine/machine_ir.zi";
 using Runtime :: #import, file "../targets/x86_64/x86_runtime.zi";
@@ -239,6 +240,13 @@ PeLayout :: (program: MachineProgram, encoded: MachineX64Image, hosts: MachinePe
     layout.relocations_size = Relocations(program, <<image, empty, 0)
     rdata_end := layout.relocations + layout.relocations_size
 
+    if encoded.inline_frames.count > 0 || encoded.inline_frame_ids.count > 0 {
+        if encoded.inline_frame_ids.count != encoded.functions.count { diagnostic.problem = .Relocation; return diagnostic }
+        for index: encoded.inline_frame_ids {
+            if index < -1 || index >= encoded.inline_frames.count { diagnostic.problem = .Relocation; return diagnostic }
+        }
+    }
+
     // One .pdata entry and one .xdata record per function with a prologue. A
     // frameless leaf has no stack to unwind and no entry.
     layout.unwind_count = 0
@@ -247,7 +255,7 @@ PeLayout :: (program: MachineProgram, encoded: MachineX64Image, hosts: MachinePe
         function := encoded.functions[function_id]
         if function.body <= function.begin { continue }
         if function.body - function.begin > 255 { diagnostic.problem = .Limit; return diagnostic }
-        slots := UnwindSlots(program, function, function_id)
+        slots := UnwindSlots(program, InlineFrame(encoded, function_id), function_id)
         if slots < 0 { diagnostic.problem = .Unsupported; return diagnostic }
         layout.unwind_count += 1
         xdata_size += Align(4 + slots * 2, 4)
@@ -352,14 +360,24 @@ DataDirectory :: (output: []u8, index: s64, rva: s64, size: s64) {
     PutLittle(output, at + 4, cast(u64)size, 4)
 }
 
+// Ordinary functions need no inline-assembly unwind storage. The sparse
+// index is validated by layout before either measuring or writing unwind data.
+InlineFrame :: (encoded: MachineX64Image, function_id: s64) -> *Inline.X86InlineFrame {
+    if encoded.inline_frame_ids.count == 0 { return null }
+    index := encoded.inline_frame_ids[function_id]
+    if index < 0 { return null }
+    return *encoded.inline_frames[index]
+}
+
 // The UNWIND_CODE slots for FUNCTION's prologue: the pushed frame pointer,
 // the frame register, and the stack allocation when it has one. Returns -1
 // for an allocation no unwind code can describe.
-UnwindSlots :: (program: MachineProgram, function: MachineX64Function, function_id: s64) -> s64 {
-    size := UnwindStack(program, function, function_id)
+UnwindSlots :: (program: MachineProgram, unwind: *Inline.X86InlineFrame, function_id: s64) -> s64 {
+    size := UnwindStack(program, unwind, function_id)
     // Inline prologues save registers relative to the allocated stack and
     // keep RSP fixed through the body. RBP is a saved general register.
-    saves := function.inline_frame.count * 2 + (ifx function.inline_frame.body != 0 then 1 else 2)
+    saves := (ifx unwind != null then unwind.count * 2 else 0) +
+        (ifx unwind != null && unwind.body != 0 then 1 else 2)
     if size == 0 { return saves }
     if size < 0 || size % 8 != 0 { return -1 }
     if size <= 128 { return saves + 1 }
@@ -367,8 +385,8 @@ UnwindSlots :: (program: MachineProgram, function: MachineX64Function, function_
     return saves + 3
 }
 
-UnwindStack :: (program: MachineProgram, function: MachineX64Function, function_id: s64) -> s64 {
-    if function.inline_frame.body != 0 { return function.inline_frame.size }
+UnwindStack :: (program: MachineProgram, unwind: *Inline.X86InlineFrame, function_id: s64) -> s64 {
+    if unwind != null && unwind.body != 0 { return unwind.size }
     return program.frames[function_id].size
 }
 
@@ -385,8 +403,8 @@ WriteUnwind :: (program: MachineProgram, encoded: MachineX64Image, layout: Layou
     for function_id: cast(s64)0..encoded.functions.count - 1 {
         function := encoded.functions[function_id]
         if function.body <= function.begin { continue }
-        slots := UnwindSlots(program, function, function_id)
-        size := UnwindStack(program, function, function_id)
+        slots := UnwindSlots(program, InlineFrame(encoded, function_id), function_id)
+        size := UnwindStack(program, InlineFrame(encoded, function_id), function_id)
         frame := function.frame - function.begin
         code := MachinePeTextRva + layout.image.startup_size + function.begin
         PutLittle(output, entry, cast(u64)code, 4)
@@ -396,13 +414,14 @@ WriteUnwind :: (program: MachineProgram, encoded: MachineX64Image, layout: Layou
         output[at] = 1
         output[at + 1] = cast(u8)(function.body - function.begin)
         output[at + 2] = cast(u8)slots
-        inline := function.inline_frame.body != 0
+        unwind := InlineFrame(encoded, function_id)
+        inline := unwind != null && unwind.body != 0
         output[at + 3] = ifx inline then 0 else 5
         slot := at + 4
-        index := function.inline_frame.count
+        index := ifx unwind != null then unwind.count else 0
         while index > 0 {
             index -= 1
-            saved := function.inline_frame.saves[index]
+            saved := unwind.saves[index]
             output[slot] = saved.code
             output[slot + 1] = (saved.register << 4) | (ifx saved.vector then cast(u8)8 else cast(u8)4)
             PutLittle(output, slot + 2, cast(u64)saved.stack, 2)

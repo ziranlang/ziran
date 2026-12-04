@@ -742,6 +742,18 @@ ZeroRecord :: (e: *Emitter, type: *u8, out: *u8, size: usize) {
 
 #scope_file
 
+ZeroInitializer :: (e: *Emitter, type: *u8, out: *u8, size: usize) {
+    record := CFindType(e.module, CCanonical(type), null)
+    if record != null && record.is_procedure_type != 0 {
+        copy_text(out, size, ifx e.target == .ZIR_GO then CStr("nil") else
+            ifx record.is_c_call != 0 then CStr("0") else CStr("{0}"))
+    } else if CRecordType(e.module, type) != 0 {
+        ZeroRecord(e, type, out, size)
+    } else {
+        copy_text(out, size, CZeroValue(type, e.target))
+    }
+}
+
 ScratchSizeClose :: (file: *void) -> usize {
     written := ftell(file)
     if written < 0 { fclose(file); return 1 }
@@ -1282,11 +1294,7 @@ EmitInlineCall :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32
     }
     if strcmp(*fn.return_type[0], CStr("void")) != 0 {
         Fresh(e, *result[0])
-        if CRecordType(e.module, *fn.return_type[0]) != 0 {
-            ZeroRecord(e, *fn.return_type[0], zero, IR.ZIR_TEXT_MAX)
-        } else {
-            copy_text(zero, IR.ZIR_TEXT_MAX, CZeroValue(*fn.return_type[0], e.target))
-        }
+        ZeroInitializer(e, *fn.return_type[0], zero, IR.ZIR_TEXT_MAX)
         Declare(e, *result[0], *fn.return_type[0], zero)
     }
     Fresh(e, *label[0])
@@ -1694,10 +1702,8 @@ EmitSequence :: (e: *Emitter, begin: s32, end: s32) {
                     Declare(e, *outer[0], st.type, val_buf)
                     copy_text(val_buf, IR.ZIR_TEXT_MAX, *outer[0])
                 }
-            } else if CRecordType(e.module, st.type) != 0 {
-                ZeroRecord(e, st.type, val_buf, IR.ZIR_TEXT_MAX)
             } else {
-                copy_text(val_buf, IR.ZIR_TEXT_MAX, CZeroValue(st.type, e.target))
+                ZeroInitializer(e, st.type, val_buf, IR.ZIR_TEXT_MAX)
             }
             binding: [IR.ZIR_NAME_MAX]u8
             AliasShadowedLocal(e, st.name)

@@ -130,7 +130,8 @@ runs natively.
   operation, such as dynamic `eval` when arbitrary source execution is
   required.
 - **zi2ts and pair completion.** The pair covers scalars, native-width integers,
-  value records, fixed arrays, checked native integer shifts, native pointer
+  value records, fixed arrays, checked native integer shifts, internal callback
+  values with nested signatures, native pointer
   storage, and checked generic callbacks, mutable field constraints and
   checked generic scalar arithmetic.
   Required scalar overloads cover multiple arguments and direct symbolic calls,

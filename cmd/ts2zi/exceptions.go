@@ -118,6 +118,50 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 	hasNativeValues := slices.ContainsFunc(files, func(file *ast.SourceFile) bool {
 		return slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration)
 	})
+	// Native procedure values keep a typed procedure ABI rather than the
+	// managed closure dispatcher. Include every assignable authored target:
+	// argument, return and aggregate flows can all deliver such a value to an
+	// indirect call, even when its resolved declaration is only a signature.
+	var nativeFunctions []*ast.Node
+	nativeAddressed := make(map[*ast.Node]bool)
+	if hasNativeValues {
+		var collect func(*ast.Node) bool
+		collect = func(node *ast.Node) bool {
+			if ast.IsFunctionLike(node) && node.Body() != nil {
+				nativeFunctions = append(nativeFunctions, node)
+			}
+			return node.ForEachChild(collect)
+		}
+		for _, file := range files {
+			collect(file.AsNode())
+			check, done := program.GetTypeCheckerForFile(ctx, file)
+			var references func(*ast.Node) bool
+			references = func(node *ast.Node) bool {
+				if ast.IsFunctionLike(node) && node.Body() != nil && node.Kind != ast.KindFunctionDeclaration {
+					nativeAddressed[node] = true
+				}
+				if node.Kind == ast.KindIdentifier {
+					if symbol := check.GetSymbolAtLocation(node); symbol != nil {
+						if symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+							symbol = check.GetAliasedSymbol(symbol)
+						}
+						if declaration := symbol.ValueDeclaration(); declaration != nil && declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() != nil && node != declaration.Name() {
+							value := node
+							for value.Parent != nil && value.Parent.Kind == ast.KindParenthesizedExpression {
+								value = value.Parent
+							}
+							if value.Parent == nil || value.Parent.Kind != ast.KindCallExpression || value.Parent.Expression() != value {
+								nativeAddressed[declaration] = true
+							}
+						}
+					}
+				}
+				return node.ForEachChild(references)
+			}
+			references(file.AsNode())
+			done()
+		}
+	}
 	type nativeUse struct {
 		call, owner *ast.Node
 		guarded     bool
@@ -150,6 +194,22 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 		}
 		check, done := program.GetTypeCheckerForFile(ctx, file)
 		integers := lowerer{file: file, check: check, program: program, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration)}
+		targets := func(typ *checker.Type) []*ast.Node {
+			var result []*ast.Node
+			for _, candidate := range nativeFunctions {
+				if !nativeAddressed[candidate] {
+					continue
+				}
+				value := candidate
+				if candidate.Name() != nil {
+					value = candidate.Name()
+				}
+				if check.IsTypeAssignableTo(check.GetTypeAtLocation(value), typ) {
+					result = append(result, candidate)
+				}
+			}
+			return result
+		}
 		var visit func(owner, node *ast.Node, caught bool)
 		visit = func(owner, node *ast.Node, caught bool) {
 			// A proved native shift traps on invalid counts; it is not a
@@ -158,6 +218,15 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 				nativeTraps[node] = true
 				nativeWork = append(nativeWork, node)
 				return
+			}
+			if integers.roundTrip && node.Kind == ast.KindFunctionType {
+				// A callback signature and all its possible implementations must
+				// agree about the completion parameter. A throwing implementation
+				// therefore lifts the whole assignable family to that ABI.
+				for _, candidate := range targets(check.GetTypeAtLocation(node)) {
+					callers[candidate] = append(callers[candidate], node)
+					callers[node] = append(callers[node], candidate)
+				}
 			}
 			if hasNativeValues && node.Kind == ast.KindCallExpression {
 				use := nativeUse{call: node}
@@ -171,6 +240,10 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 				if signature := check.GetResolvedSignature(node); signature != nil {
 					if callee := signature.Declaration(); callee != nil && ast.IsFunctionLike(callee) && callee.Body() != nil {
 						nativeUses[callee] = append(nativeUses[callee], use)
+					} else {
+						for _, candidate := range targets(check.GetTypeAtLocation(node.Expression())) {
+							nativeUses[candidate] = append(nativeUses[candidate], use)
+						}
 					}
 				}
 				for _, callee := range conditionalCallees(check, node) {
@@ -190,6 +263,11 @@ func analyzeExceptions(ctx context.Context, program *compiler.Program, files []*
 			case node.Kind == ast.KindCallExpression && owner != nil && !caught:
 				if callee := authoredProcedure(check, node); callee != nil {
 					callers[callee] = append(callers[callee], owner)
+				}
+				if integers.roundTrip {
+					if signature := check.GetResolvedSignature(node); signature != nil && signature.Declaration() != nil {
+						callers[signature.Declaration()] = append(callers[signature.Declaration()], owner)
+					}
 				}
 				for _, callee := range conditionalCallees(check, node) {
 					callers[callee] = append(callers[callee], owner)
@@ -338,6 +416,11 @@ func (l *lowerer) throwingCallee(call *ast.Node) *ast.Node {
 	}
 	if callee := authoredProcedure(l.check, call); callee != nil && l.exceptions.throwing[callee] {
 		return callee
+	}
+	if l.roundTrip {
+		if signature := l.check.GetResolvedSignature(call); signature != nil && l.exceptions.throwing[signature.Declaration()] {
+			return signature.Declaration()
+		}
 	}
 	return nil
 }

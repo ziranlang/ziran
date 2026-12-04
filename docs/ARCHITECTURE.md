@@ -184,5 +184,6 @@ conversions save bit-identical checked IR. `c_roundtrip` applies the second
 conversion and the checked IR and optimized LIR comparisons to the fixtures
 marked `fixpoint`; the other C fixtures do not reach a fixpoint yet.
 `check-zi2ts-pair` applies all three assertions to scalars, value records,
-fixed arrays and native-width integers, including checked shifts. The general
-TypeScript runtime is not yet in the pair.
+fixed arrays, native-width integers with checked shifts, and native callback
+values with nested signatures. The general TypeScript runtime is not yet in
+the pair.

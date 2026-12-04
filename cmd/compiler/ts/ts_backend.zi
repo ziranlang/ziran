@@ -29,6 +29,7 @@ Emitter :: struct {
     integer_types: [16]bool
     direct_types: []s64
     direct_values: []s64
+    direct_functions: []s64
     managed: []bool
     task_dispatch: []bool
     host_result_views: []bool
@@ -76,7 +77,7 @@ ExportDirect :: (out: *Emitter, id: s64) -> bool {
 
 Procedure :: (out: *Emitter, id: s64) {
     if ExportDirect(out, id) { Put(out, PublicName(out, id)) }
-    else { Name(out, "ziFunction", id) }
+    else { Name(out, "ziFunction", ifx out.direct then out.direct_functions[id] else id) }
 }
 
 TypeName :: (type: LIR.LirType) -> string {
@@ -340,14 +341,17 @@ Call :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.LirInstruc
     indirect := instruction.op == .CallIndirect
     task := ifx indirect then out.task_dispatch[function.values[instruction.operands[0]]] else out.managed[instruction.symbol]
     if task { Put(out, ifx out.yielding then "(yield " else "ziExecute(") }
-    if indirect {
+    if indirect && out.direct {
+        Value(out, instruction.operands[0])
+    } else if indirect {
         Name(out, "ziCall", function.values[instruction.operands[0]])
     } else {
         Procedure(out, instruction.symbol)
     }
     Put(out, "(")
     for id, index: instruction.operands {
-        if index > 0 { Put(out, ", ") }
+        if indirect && out.direct && index == 0 { continue }
+        if index > (ifx indirect && out.direct then 1 else 0) { Put(out, ", ") }
         Value(out, id)
     }
     Put(out, ")")
@@ -408,7 +412,8 @@ Instruction :: (out: *Emitter, function: *LIR.LirFunction, instruction: *LIR.Lir
     } else if op == .GlobalAddress {
         Name(out, "ziGlobal", instruction.symbol)
     } else if op == .FunctionAddress {
-        Big(out, cast(u64)instruction.symbol + 1)
+        if out.direct { Procedure(out, instruction.symbol) }
+        else { Big(out, cast(u64)instruction.symbol + 1) }
     } else if op == .Negate || op == .BitNot {
         type := out.program.types[result]
         if type.kind == .Integer {
@@ -903,11 +908,18 @@ DirectType :: (out: *Emitter, id: s32, depth: s64 = 0) -> bool {
     type := out.program.types[id]
     if type.kind == .Bool || type.kind == .Void || type.kind == .Float && type.bits == 64 || RoundtripInteger(out, type) { return true }
     count := DirectArity(type)
-    if count == 0 || depth >= DirectShapeDepth { return false }
+    if count == 0 && type.kind != .Function || depth >= DirectShapeDepth { return false }
     known := out.direct_types[id]
     if known > 0 { return depth + known <= DirectShapeDepth }
     height: s64
-    if type.kind == .Array {
+    if type.kind == .Function {
+        if type.calling != .Portable || !DirectType(out, type.result, depth + 1) { return false }
+        height = out.direct_types[type.result]
+        for parameter: type.parameters {
+            if !DirectType(out, parameter, depth + 1) { return false }
+            if out.direct_types[parameter] > height { height = out.direct_types[parameter] }
+        }
+    } else if type.kind == .Array {
         if count >= 10000 || !DirectType(out, type.element, depth + 1) { return false }
         height = out.direct_types[type.element]
     } else {
@@ -924,6 +936,17 @@ EmitType :: (out: *Emitter, id: s32) {
     type := out.program.types[id]
     if out.direct && type.kind == .Record {
         Name(out, "ZiRecord", id)
+    } else if out.direct && type.kind == .Function {
+        Put(out, "((")
+        for parameter, index: type.parameters {
+            if index > 0 { Put(out, ", ") }
+            Name(out, "a", index)
+            Put(out, ": ")
+            EmitType(out, parameter)
+        }
+        Put(out, ") => ")
+        EmitType(out, type.result)
+        Put(out, ")")
     } else if out.direct && type.kind == .Array {
         Put(out, "[")
         for index: 0..type.count - 1 {
@@ -1001,19 +1024,23 @@ DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
     if !DirectType(out, function.result) { return "value_type" }
     for id: function.parameters { if !DirectType(out, id) { return "value_type" } }
     plan: DirectPlan
-    if !DirectDefinitions(*plan, function) {
+    if !DirectDefinitions(*plan, function) || !VecResize(plan.needed, function.values.count) {
         Diagnostic(SpanOf(out, function.origin), CString("zir_ts.memory"), CString("cannot allocate TypeScript value definitions"))
         out.failed = true
         return "memory"
     }
+    DirectNeeded(out, *plan, function)
     for instruction, index: function.blocks[0].instructions {
         op := instruction.op
+        // Aggregate construction starts with null callback fields and then
+        // replaces them. Only the completed value crosses the TS boundary.
+        if op == .Null && !plan.needed[instruction.result] { continue }
         for operand, at: instruction.operands {
             operand_type := out.program.types[function.values[operand]]
             if operand_type.kind == .Integer && !RoundtripInteger(out, operand_type) &&
                 !(op == .Extract && at == 1 || op == .Insert && at == 2) { return "integer_value" }
         }
-        if op == .Fuel || op == .Return || op == .Call { continue }
+        if op == .Fuel || op == .Return || op == .Call || op == .CallIndirect { continue }
         if instruction.result < 0 { return "instruction" }
         type := out.program.types[function.values[instruction.result]]
         if op == .Constant {
@@ -1022,7 +1049,7 @@ DirectFunction :: (out: *Emitter, function: *LIR.LirFunction) -> string {
             return "constant"
         }
         if !DirectType(out, function.values[instruction.result]) { return "value_type" }
-        if op == .Aggregate || op == .Negate || op >= .Add && op <= .Remainder { continue }
+        if op == .FunctionAddress || op == .Aggregate || op == .Negate || op >= .Add && op <= .Remainder { continue }
         if RoundtripInteger(out, type) {
             if op == .BitAnd || op == .BitOr || op == .BitXor || op == .BitNot || op == .ShiftLeft || op == .ShiftRight { continue }
             if op == .Convert && RoundtripInteger(out, out.program.types[function.values[instruction.operands[0]]]) { continue }
@@ -1171,7 +1198,7 @@ NegatedIntegerConstant :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirF
     return *out.program.constants[source.symbol]
 }
 
-DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
+DirectNeeded :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
     instructions := function.blocks[0].instructions
     path: [DirectShapeDepth]s64
     aggregate_result := DirectArity(out.program.types[function.result]) > 0
@@ -1180,7 +1207,7 @@ DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
         instruction := instructions[index]
         if instruction.op == .Return && aggregate_result {
             unused DirectReturn(out, plan, function, instruction.operands[0], function.result, path[:], 0, null)
-        } else if instruction.op == .Return || instruction.op == .Call {
+        } else if instruction.op == .Return || instruction.op == .Call || instruction.op == .CallIndirect {
             for operand: instruction.operands { plan.needed[operand] = true }
             if instruction.result >= 0 { plan.needed[instruction.result] = true }
         }
@@ -1197,6 +1224,13 @@ DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
             for operand: instruction.operands { plan.needed[operand] = true }
         }
     }
+}
+
+DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
+    instructions := function.blocks[0].instructions
+    path: [DirectShapeDepth]s64
+    aggregate_result := DirectArity(out.program.types[function.result]) > 0
+    DirectNeeded(out, plan, function)
     next := function.parameters.count
     for id, index: function.blocks[0].parameters { plan.names[id] = index }
     for instruction: instructions {
@@ -1248,6 +1282,35 @@ DirectBody :: (out: *Emitter, plan: *DirectPlan, function: *LIR.LirFunction) {
     }
     none: []s64
     out.direct_values = none
+}
+
+DirectOrder :: (out: *Emitter, names: []s64, order: *Vec(s64)) -> bool {
+    for unused_name, id: names { names[id] = -1 }
+    for name, id: out.exports {
+        if name == "" { continue }
+        names[id] = order.count
+        if !VecPush(<<order, id) { return false }
+    }
+    at: s64
+    while at < order.count {
+        function := *out.program.functions[(<<order)[at]]
+        plan: DirectPlan
+        if !DirectDefinitions(*plan, function) || !VecResize(plan.needed, function.values.count) { return false }
+        DirectNeeded(out, *plan, function)
+        // Arguments are materialized before calls in TS. Visit their actual
+        // value definitions in that order, independent of the frontend's
+        // original discovery of the callee declaration.
+        for instruction: function.blocks[0].instructions {
+            if instruction.op != .Call && instruction.op != .FunctionAddress { continue }
+            if instruction.result >= 0 && !plan.needed[instruction.result] { continue }
+            id := instruction.symbol
+            if names[id] >= 0 { continue }
+            names[id] = order.count
+            if !VecPush(<<order, cast(s64)id) { return false }
+        }
+        at += 1
+    }
+    return true
 }
 
 Function :: (out: *Emitter, function: *LIR.LirFunction, id: s64) -> bool {
@@ -1338,6 +1401,23 @@ SignatureMatches :: (type: LIR.LirType, function: *LIR.LirFunction) -> bool {
 }
 
 CallTargets :: (program: *LIR.LirProgram, starts: []s64, targets: *Vec(s64)) -> bool {
+    addressed: Vec(bool)
+    if !VecResize(addressed, program.functions.count) { return false }
+    // Host boundaries reject procedure values. In a closed value program,
+    // an indirect target must therefore have a FunctionAddress somewhere in
+    // the program. Matching every same-signature procedure invents cycles
+    // through callers that are never used as values. Memory, bitcasts and
+    // foreign bodies still require the conservative signature graph.
+    closed := true
+    for function: program.functions {
+        if function.external && function.calling != .Host || function.assembly_required { closed = false }
+        for block: function.blocks {
+            for instruction: block.instructions {
+                if instruction.op == .FunctionAddress { addressed[instruction.symbol] = true }
+                if instruction.op == .Load || instruction.op == .Bitcast { closed = false }
+            }
+        }
+    }
     for function, id: program.functions {
         starts[id] = targets.count
         for block: function.blocks {
@@ -1347,6 +1427,7 @@ CallTargets :: (program: *LIR.LirProgram, starts: []s64, targets: *Vec(s64)) -> 
                 } else if instruction.op == .CallIndirect {
                     type := program.types[function.values[instruction.operands[0]]]
                     for candidate: 0..program.functions.count - 1 {
+                        if closed && !addressed[candidate] { continue }
                         if SignatureMatches(type, *program.functions[candidate]) && !VecPush(<<targets, candidate) { return false }
                     }
                 }
@@ -1725,8 +1806,16 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
         }
         Put(*out, "export type ZiranRoundTrip = \"native-values\";\n")
     }
-    if out.direct { DirectTypes(*out) }
-    else { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
+    direct_functions: Vec(s64)
+    function_order: Vec(s64)
+    if out.direct {
+        if !VecResize(direct_functions, program.functions.count) || !DirectOrder(*out, direct_functions[:], *function_order) {
+            Diagnostic(SpanOf(*out, -1), CString("zir_ts.memory"), CString("cannot allocate TypeScript procedure order"))
+            return false
+        }
+        out.direct_functions = direct_functions[:]
+        DirectTypes(*out)
+    } else { Put(*out, Runtime.Runtime); Put(*out, Runtime.NodeRuntime) }
     if shifts { Put(*out, Runtime.ShiftRuntime) }
     if recursive { Put(*out, Runtime.CallRuntime) }
     host_views: Vec(bool)
@@ -1740,7 +1829,9 @@ EmitTypeScript :: (file: *void, program: *LIR.LirProgram, exports: []Lowering.As
         }
     }
     for global, index: program.globals { Global(*out, global, index) }
-    for index: 0..program.functions.count - 1 {
+    count := ifx out.direct then function_order.count else program.functions.count
+    for position: 0..count - 1 {
+        index := ifx out.direct then function_order[position] else position
         if SyntheticDispatch(*out, *program.functions[index]) { continue }
         if !Function(*out, *program.functions[index], index) { return false }
     }

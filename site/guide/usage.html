@@ -1874,14 +1874,19 @@ spell yet stops with <code>zir_ts.native_source</code> naming it. In a project,
 package map and converts TypeScript importers first.</p>
 <p>Run <code>make check-zi2ts TSGO=/path/to/tsgo</code> for strict checking and native
 behavior parity. <code>make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi</code>
-runs the library round-trip gate for scalars, value records, fixed arrays and
-native-width integers. <code>--roundtrip</code> emits integer aliases backed by <code>bigint</code>,
-with explicit wrapping at each native width. Checked shifts reject negative
+runs the library round-trip gate for scalars, value records, fixed arrays,
+native-width integers and internal native callback values. Callback signatures
+can accept or return other callbacks; records and fixed arrays can carry
+them, and discarded results and void calls retain their effects. Native host
+export boundaries still reject procedure values. <code>--roundtrip</code> emits integer
+aliases backed by <code>bigint</code>, with explicit wrapping at each native width.
+Checked shifts reject negative
 counts and counts at or above the value's width. <code>ts2zi</code> proves the shift
 helper's body and direct uses before recovering native shifts; altered
 helpers, escaping helper references and caught native traps are not recovered
-as shifts. General control flow and the general TypeScript runtime remain
-outside this executable library round-trip subset.</p>
+as shifts. This also applies to traps reached through callback arguments,
+results and aggregate fields. General control flow and the general TypeScript
+runtime remain outside this executable library round-trip subset.</p>
 <h2 id="publish-converted-sources">Publish converted sources</h2>
 <p><code>go2zi</code>, <code>ts2zi</code> and <code>c2zi</code> publish through one checker step. Each stages its
 <code>.zi</code> modules beside the output directory with a <code>receipt.json</code> that records

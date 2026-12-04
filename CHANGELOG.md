@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native callback values round-trip through TypeScript, including nested
+  signatures, arguments, results, record and fixed-array fields, and void
+  calls. Callback families preserve recoverable exception completions; checked
+  shift traps cannot be intercepted through a callback. Private procedure emission
+  follows a stable traversal of the exported value graph.
 - TypeScript round trips preserve checked left and right shifts at every
   native integer width. Recovery proves the complete shift helper and its
   uses before restoring the native operation, retaining invalid-count traps,

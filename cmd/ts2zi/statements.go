@@ -106,14 +106,14 @@ func (l *lowerer) function(node *ast.Node) {
 }
 
 func (l *lowerer) procedureType(node *ast.Node) string {
-	if l.globals == "" || len(node.TypeParameters()) != 0 {
+	if l.globals == "" && !l.roundTrip || len(node.TypeParameters()) != 0 {
 		return l.unsupported(node, "procedure_type")
 	}
 	signature := l.procedureSignature(node, false)
 	if l.check.GetReturnTypeOfSignature(l.check.GetSignatureFromDeclaration(node)).Flags()&checker.TypeFlagsVoid != 0 {
 		signature += " -> void"
 	}
-	return "#type " + signature
+	return "#type " + l.completionSignature(node, signature)
 }
 
 func (l *lowerer) procedureSignature(node *ast.Node, allowDefault bool) string {

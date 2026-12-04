@@ -796,7 +796,9 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                     CheckPost6(*(result_base))
                 }
                 result_base_type: *IR.ZirType = (ifx (result != cast(*IR.ZirType)((null))) then result else FindType(module, result_base, null))
-                if ((!(((record).procedure_return_type)[0] != 0) || ((ifx ((record).is_c_call != 0) then (cast(s32)((strcmp(cast(*u8)(*((record).procedure_return_type)), CheckCString("void")) != 0) && (local_storage_error(module, cast(*u8)(*((record).procedure_return_type))) != cast(*u8)((null))))) else (cast(s32)((((cast(*u8)(TargetTypeZiran(cast(*void)(cast(*u8)(*(((record).procedure_return_type)))), 0))) == cast(*u8)((null))) && ((cast(*u8)(TargetTypeZiran(cast(*void)((result_base)), 0))) == cast(*u8)((null)))) && (result_base_type == cast(*IR.ZirType)((null)))))) != 0)) || ((result_base_type != null) && ((result_base_type).is_procedure_type != 0))) {
+                procedure_result_invalid := result_base_type != null && result_base_type.is_procedure_type != 0 &&
+                    (result_base != cast(*u8)*record.procedure_return_type || result == null || record.is_c_call != result_base_type.is_c_call)
+                if ((!(((record).procedure_return_type)[0] != 0) || ((ifx ((record).is_c_call != 0) then (cast(s32)((strcmp(cast(*u8)(*((record).procedure_return_type)), CheckCString("void")) != 0) && (local_storage_error(module, cast(*u8)(*((record).procedure_return_type))) != cast(*u8)((null))))) else (cast(s32)((((cast(*u8)(TargetTypeZiran(cast(*void)(cast(*u8)(*(((record).procedure_return_type)))), 0))) == cast(*u8)((null))) && ((cast(*u8)(TargetTypeZiran(cast(*void)((result_base)), 0))) == cast(*u8)((null)))) && (result_base_type == cast(*IR.ZirType)((null)))))) != 0)) || procedure_result_invalid) {
                     return record_declaration_error(record, CheckCString("invalid procedure type result"), cast(*u8)(*((record).procedure_return_type)))
                 }
                 count: s32 = (ifx ((skip_ws(cast(*u8)(*((record).body))))[0] != 0) then split_top_level(cast(*u8)(*((record).body)), cast(*u8)(*((((buffers).parameters_2).items[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
@@ -816,11 +818,11 @@ check_type_declarations_with_buffers :: (module: *IR.ZirModule, buffers: *CheckT
                         }
                         type: *IR.ZirType = FindType(module, colon, null)
                         base_type: *IR.ZirType = (ifx (type != cast(*IR.ZirType)((null))) then type else FindType(module, base, null))
-                        // A C function pointer may receive another C function pointer.
-                        // Both declarations still validate their own signatures. Native
-                        // procedure slots and indirection through a callback stay rejected.
-                        c_callback_parameter: bool = ((record).is_c_call != 0) && (colon == base) && (type != null) && ((type).is_c_call != 0)
-                        procedure_parameter_invalid: bool = (base_type != null) && ((base_type).is_procedure_type != 0) && !c_callback_parameter
+                        // Procedure values can receive another procedure value of the
+                        // same calling convention. Each signature validates itself;
+                        // pointers to callback storage still need a distinct model.
+                        callback_parameter := colon == base && type != null && record.is_c_call == type.is_c_call
+                        procedure_parameter_invalid: bool = (base_type != null) && ((base_type).is_procedure_type != 0) && !callback_parameter
                         pointer_array_parameter: bool = (colon != base) && (base[0] == #char "[") && (base[1] != #char "]") && (local_storage_error(module, colon) == null)
                         if (((!((cast(*u8)(*((((buffers).parameters_2).items[parameter]).items)))[0] != 0) || !(strcmp(colon, CheckCString("void")) != 0)) || ((ifx ((record).is_c_call != 0) then cast(s32)(local_storage_error(module, colon) != cast(*u8)((null))) else (cast(s32)((((cast(*u8)(TargetTypeZiran(cast(*void)((colon)), 0))) == cast(*u8)((null))) && ((cast(*u8)(TargetTypeZiran(cast(*void)((base)), 0))) == cast(*u8)((null)))) && (base_type == cast(*IR.ZirType)((null))) && !pointer_array_parameter))) != 0)) || procedure_parameter_invalid) {
                             return record_declaration_error(record, CheckCString("invalid slot parameter"), cast(*u8)(*((((buffers).parameters_2).items[parameter]).items)))

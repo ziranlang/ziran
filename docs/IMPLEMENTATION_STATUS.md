@@ -346,8 +346,9 @@ sections above remain the current contract.
   bit-identical IR across repeated runs. It runs today in `go_roundtrip` for
   every Go case and in `c_roundtrip` for the C fixtures marked `fixpoint`.
   The `zi2ts`/`ts2zi` pair covers scalars, value records, fixed arrays and
-  native-width integers with checked shifts; the remaining C fixtures and
-  general TypeScript runtime still need the full gate.
+  native-width integers with checked shifts, and native callback arguments,
+  results and aggregate fields, including nested signatures. The remaining C
+  fixtures and general TypeScript runtime still need the full gate.
 
 ## Language and library reference
 

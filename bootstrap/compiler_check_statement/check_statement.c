@@ -2328,6 +2328,7 @@ check_statement_check_type_declarations_with_buffers(ZirModule* module, CheckTyp
                         value_53 = value_54;
                     }
                     ZirType* result_base_type = value_53;
+                    bool procedure_result_invalid = result_base_type != ((void *)0) && result_base_type->is_procedure_type != 0 && (result_base != (uint8_t*)(&(record->procedure_return_type)) || result == ((void *)0) || record->is_c_call != result_base_type->is_c_call);
                     bool value_55 = !((record->procedure_return_type)[0] != 0);
                     bool value_56 = value_55;
                     if (!value_56) {
@@ -2360,7 +2361,7 @@ check_statement_check_type_declarations_with_buffers(ZirModule* module, CheckTyp
                         }
                         value_56 = (value_57 != 0);
                     }
-                    if (value_56 || (result_base_type != ((void *)0) && result_base_type->is_procedure_type != 0)) {
+                    if (value_56 || procedure_result_invalid) {
                         ZirType* value_67 = record;
                         return check_statement_record_declaration_error(value_67, check_types_CheckCString(StringLiteral("invalid procedure type result")), (uint8_t*)(&(record->procedure_return_type)));
                     }
@@ -2406,8 +2407,8 @@ check_statement_check_type_declarations_with_buffers(ZirModule* module, CheckTyp
                                 value_73 = value_74;
                             }
                             ZirType* base_type = value_73;
-                            bool c_callback_parameter = record->is_c_call != 0 && colon == base && type != ((void *)0) && type->is_c_call != 0;
-                            bool procedure_parameter_invalid = base_type != ((void *)0) && base_type->is_procedure_type != 0 && !c_callback_parameter;
+                            bool callback_parameter = colon == base && type != ((void *)0) && record->is_c_call == type->is_c_call;
+                            bool procedure_parameter_invalid = base_type != ((void *)0) && base_type->is_procedure_type != 0 && !callback_parameter;
                             bool value_75 = colon != base && base[0] == 91 && base[1] != 93;
                             bool value_76 = value_75;
                             if (value_76) {

@@ -73,7 +73,8 @@ FindBinder :: (graph: *Graph, site: Site, name: string) -> s32 {
     while true {
         for index: cast(s64)0..graph.binders.count - 1 {
             binder := graph.binders[index]
-            if binder.instance == site.instance && binder.function == function && binder.law == site.law && binder.name == name &&
+            if binder.instance == site.instance && binder.function == function && binder.law == site.law &&
+                binder.law_instance == site.law_instance && binder.name == name &&
                 (function != 0 || binder.declaration == site.declaration) { return binder.type }
         }
         if function == 0 { return -1 }
@@ -84,7 +85,7 @@ FindBinder :: (graph: *Graph, site: Site, name: string) -> s32 {
 IntroduceBinder :: (graph: *Graph, site: Site, name: string, span: IR.ZirSourceSpan) -> s32 {
     for binder: graph.binders[:] {
         if binder.instance == site.instance && binder.function == site.function &&
-            binder.declaration == site.declaration && binder.law == site.law && binder.name == name { return binder.type }
+            binder.declaration == site.declaration && binder.law == site.law && binder.law_instance == site.law_instance && binder.name == name { return binder.type }
     }
     if graph.binders.count >= 2147483647 {
         unused Fail(graph, span, "source type binder identity exceeds the index domain")
@@ -93,7 +94,7 @@ IntroduceBinder :: (graph: *Graph, site: Site, name: string, span: IR.ZirSourceS
     empty: []s32
     type := Types.Add(*graph.types, .Binder, empty, instance = site.instance,
         function = ifx site.function > 0 then site.function else -1, identity = cast(s32)graph.binders.count)
-    if type < 0 || !VecPush(graph.binders, Binder.{site.instance, site.function, site.declaration, name, type, site.law}) {
+    if type < 0 || !VecPush(graph.binders, Binder.{site.instance, site.function, site.declaration, name, type, site.law, site.law_instance}) {
         unused Fail(graph, span, "cannot record a source type binder")
         return -1
     }

@@ -5,10 +5,12 @@ LawParameterValue :: (graph: *Graph, result: *Result, site: Site, name: string,
     matched: *bool, span: IR.ZirSourceSpan) -> bool {
     matched.* = false
     if site.law == 0 { return true }
-    source := Source(graph, site.instance)
+    instance := ifx site.law_instance > 0 then site.law_instance - 1 else site.instance
+    if instance < 0 || cast(s64)instance >= graph.environment.modules.count { return Fail(graph, span, "source law parameter owner is missing") }
+    source := Source(graph, instance)
     if site.law < 0 || site.law > source.law_count { return Fail(graph, span, "source law scope is missing") }
     for parameter: graph.law_parameters[:] {
-        if parameter.instance != site.instance || parameter.law != site.law || parameter.name != name { continue }
+        if parameter.instance != instance || parameter.law != site.law || parameter.name != name { continue }
         matched.* = true
         active := Decisions.All(*graph.environment.boolean, site.guard, parameter.guard)
         if !Value(graph, result, active, parameter.type, parameter.term, span) { return false }

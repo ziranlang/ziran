@@ -155,6 +155,7 @@ OrderResult proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring);
 void proof_kernel_Init(ProofKernel* k);
 int32_t proof_kernel_TypeAdd(ProofKernel* k, ProofType type);
 int32_t proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, int32_t b, int32_t c, uint64_t value);
+int32_t proof_kernel_FoldConstants(ProofKernel* k, int32_t id, int32_t depth);
 bool proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring);
 bool proof_kernel_Close(ProofKernel* k, int32_t goal, bool ring, bool order, bool cases);
 int32_t proof_kernel_Rewrite(ProofKernel* k, int32_t goal, int32_t from, int32_t to, int32_t depth);

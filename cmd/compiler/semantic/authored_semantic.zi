@@ -38,6 +38,7 @@ Site :: struct {
     caller_instance: s32  // one-based call-site module; 0 while binding a default declaration
     caller_span: IR.ZirSourceSpan
     law: s32  // one-based source law; quantified names never enter module scope
+    law_instance: s32  // one-based parameter owner; 0 uses this site's module
 }
 Input :: struct {
     instance: s32  // -1 for a shared configuration symbol
@@ -50,7 +51,7 @@ Input :: struct {
 // These do not occupy caller-registered input identities or source symbols.
 ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
 ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
-Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32; law: s32 }
+Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32; law: s32; law_instance: s32 }
 LawParameter :: struct { instance: s32; law: s32; domain: s32; name: string; guard: s32; type: s32; term: s32 }
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }

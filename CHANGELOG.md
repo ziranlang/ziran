@@ -8,6 +8,11 @@
   interval splits, and limits split-boundary scans to the current block.
 - x86 relocation validation reuses the current function owner for prologue
   fields instead of repeatedly searching every function.
+- The provisional source checker validates `use` and `rewrite` dependencies
+  universally before substituting typed arguments, preserving certificate-module
+  visibility and theorem-parameter scope. Cycles fail; guarded and exhausted
+  checks keep their pending work. Explicit kernel constant normalization aligns
+  literal applications while retaining symbolic equality sides for rewriting.
 - The provisional source checker binds proof certificates through visible theorem
   identities and checks typed scalar propositions with the existing kernel
   under each build condition. Overlapping certificates fail; unsupported or

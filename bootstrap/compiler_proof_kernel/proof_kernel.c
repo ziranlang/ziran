@@ -1415,6 +1415,176 @@ proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, int32_t b
     return (int32_t)((uint32_t)(k->count) - 1u);
 }
 
+int32_t
+proof_kernel_FoldConstants(ProofKernel* k, int32_t id, int32_t depth)
+{
+    if (depth > 64) {
+        bool* value_0 = &(k->exhausted);
+        (*value_0) = true;
+        return -1;
+    }
+    bool value_1 = id < 0 || id >= k->count;
+    bool value_2 = value_1;
+    if (!value_2) {
+        ProofKernel* value_3 = k;
+        bool value_4 = false;
+        {
+            ProofKernel* value_6 = value_3;
+            int32_t* value_7 = &(value_6->budget);
+            (*value_7) = (int32_t)((uint32_t)((*value_7)) - 1u);
+            if (value_6->budget >= 0 && !value_6->exhausted) {
+                value_4 = true;
+                goto value_5;
+            }
+            bool* value_8 = &(value_6->exhausted);
+            (*value_8) = true;
+            value_4 = false;
+        value_5: ;
+        }
+        value_2 = !value_4;
+    }
+    if (value_2) {
+        return -1;
+    }
+    ProofTerm term = (k->terms)[id];
+    if (((ProofOp)(term.op)) == ProofOp_Const || ((ProofOp)(term.op)) == ProofOp_Var) {
+        return id;
+    }
+    int32_t a = proof_kernel_FoldConstants(k, term.a, (int32_t)((uint32_t)depth + 1u));
+    int32_t value_9 = 0;
+    if (a >= 0 && term.b >= 0) {
+        int32_t value_10 = proof_kernel_FoldConstants(k, term.b, (int32_t)((uint32_t)depth + 1u));
+        value_9 = value_10;
+    } else {
+        value_9 = term.b;
+    }
+    int32_t b = value_9;
+    int32_t value_11 = 0;
+    if (a >= 0 && (term.b < 0 || b >= 0) && term.c >= 0) {
+        int32_t value_12 = proof_kernel_FoldConstants(k, term.c, (int32_t)((uint32_t)depth + 1u));
+        value_11 = value_12;
+    } else {
+        value_11 = term.c;
+    }
+    int32_t c = value_11;
+    if (a < 0 || (term.b >= 0 && b < 0) || (term.c >= 0 && c < 0)) {
+        return -1;
+    }
+    ProofOp op = (ProofOp)(term.op);
+    int32_t type = term.type;
+    bool first = a >= 0 && a < k->count && ((ProofOp)((k->terms[a]).op)) == ProofOp_Const;
+    bool second = b >= 0 && b < k->count && ((ProofOp)((k->terms[b]).op)) == ProofOp_Const;
+    if (op == ProofOp_Ite && first && (k->terms[a]).type == 0) {
+        uint64_t value_13 = (k->terms[a]).value;
+        int32_t value_14 = 0;
+        if (value_13 != 0ULL) {
+            value_14 = b;
+        } else {
+            value_14 = c;
+        }
+        return value_14;
+    }
+    if (op == ProofOp_Not && type == 0 && first && (k->terms[a]).type == 0) {
+        uint64_t value_15 = (k->terms[a]).value;
+        uint64_t value_16 = 0;
+        if (value_15 == 0ULL) {
+            value_16 = 1;
+        }
+        return proof_kernel_Node(k, ProofOp_Const, 0, -1, -1, -1, value_16);
+    }
+    if (first && second && (k->terms[a]).type == (k->terms[b]).type) {
+        uint64_t x = (k->terms[a]).value;
+        uint64_t y = (k->terms[b]).value;
+        int32_t operand = (k->terms[a]).type;
+        if (type != 0 && operand == type) {
+            if (op == ProofOp_Add) {
+                return proof_kernel_Node(k, ProofOp_Const, type, -1, -1, -1, (uint64_t)((uint64_t)x + (uint64_t)y));
+            }
+            if (op == ProofOp_Sub) {
+                return proof_kernel_Node(k, ProofOp_Const, type, -1, -1, -1, (uint64_t)((uint64_t)x - (uint64_t)y));
+            }
+            if (op == ProofOp_Mul) {
+                return proof_kernel_Node(k, ProofOp_Const, type, -1, -1, -1, (uint64_t)((uint64_t)x * (uint64_t)y));
+            }
+        }
+        if (type == 0) {
+            if (op == ProofOp_Eq) {
+                uint64_t value_17 = 0;
+                if (x == y) {
+                    value_17 = 1;
+                }
+                return proof_kernel_Node(k, ProofOp_Const, 0, -1, -1, -1, value_17);
+            }
+            if (operand != 0 && (op == ProofOp_Lt || op == ProofOp_Le)) {
+                ProofType value_18 = (k->types)[operand];
+                int32_t value_19 = 0;
+                {
+                    uint64_t value_21 = x;
+                    uint64_t value_22 = y;
+                    ProofType value_23 = value_18;
+                    uint32_t value_24 = value_23.width;
+                    uint64_t value_25 = 0;
+                    {
+                        uint32_t value_27 = value_24;
+                        if (value_27 >= 64U) {
+                            value_25 = 18446744073709551615ULL;
+                            goto value_26;
+                        }
+                        value_25 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_27)), 64))) - UINT64_C(1));
+                    value_26: ;
+                    }
+                    uint64_t value_28 = value_25;
+                    uint64_t value_29 = 0;
+                    if (value_23.is_unsigned) {
+                        value_29 = 0ULL;
+                    } else {
+                        value_29 = (uint64_t)((uint64_t)((value_28 >> 1)) + UINT64_C(1));
+                    }
+                    uint64_t value_30 = value_29;
+                    uint64_t value_31 = (uint64_t)(((uint64_t)value_21 & (uint64_t)value_28) ^ (uint64_t)value_30);
+                    uint64_t value_32 = (uint64_t)(((uint64_t)value_22 & (uint64_t)value_28) ^ (uint64_t)value_30);
+                    int32_t value_33 = 0;
+                    if (value_31 > value_32) {
+                        value_33 = 1;
+                    }
+                    int32_t value_34 = 0;
+                    if (value_31 < value_32) {
+                        value_34 = 1;
+                    }
+                    value_19 = (int32_t)((uint32_t)value_33 - (uint32_t)value_34);
+                }
+                int32_t order = value_19;
+                bool value_35 = false;
+                if (op == ProofOp_Lt) {
+                    value_35 = order < 0;
+                } else {
+                    value_35 = order <= 0;
+                }
+                uint64_t value_36 = 0;
+                if (value_35) {
+                    value_36 = 1;
+                }
+                return proof_kernel_Node(k, ProofOp_Const, 0, -1, -1, -1, value_36);
+            }
+            if (operand == 0 && op == ProofOp_And) {
+                uint64_t value_37 = 0;
+                if (x != 0ULL && y != 0ULL) {
+                    value_37 = 1;
+                }
+                return proof_kernel_Node(k, ProofOp_Const, 0, -1, -1, -1, value_37);
+            }
+            if (operand == 0 && op == ProofOp_Or) {
+                uint64_t value_38 = 0;
+                if (x != 0ULL || y != 0ULL) {
+                    value_38 = 1;
+                }
+                return proof_kernel_Node(k, ProofOp_Const, 0, -1, -1, -1, value_38);
+            }
+        }
+    }
+    return proof_kernel_Node(k, op, type, a, b, c, term.value);
+}
+
 bool
 proof_kernel_Equal(ProofKernel* k, int32_t a, int32_t b, bool ring)
 {

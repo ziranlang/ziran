@@ -15,7 +15,7 @@ Evidence :: struct { law: s32; certificate: s32; guard: s32; status: Status; det
 Report :: struct { checked: Vec(Evidence) }
 Dispose :: (report: *Report) { VecFree(report.checked) }
 
-#scope_file
+#scope_module
 libc :: #system_library "libc";
 calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (data: *u8) #foreign libc "free";
@@ -23,16 +23,19 @@ Assignment :: struct { predicate: s32; value: bool }
 Outcome :: struct { proved: s32; invalid: s32; pending: s32 }
 Context :: struct {
     graph: *Semantic.Graph
+    certificates: *Certificates.Report
     report: *Report
     law: s32; certificate: s32
     kernel: Kernel.ProofKernel
     assignments: Vec(Assignment)
+    active: Vec(s32)
     split: s32
     detail: string
-    ring: bool; order: bool; cases: bool
+    invalid: bool
     outcome: Outcome
 }
 Unsupported :: (context: *Context, detail: string) -> s32 { context.detail = detail; return -1 }
+Reject :: (context: *Context, detail: string) -> s32 { context.invalid = true; return Unsupported(context, detail) }
 Tick :: (context: *Context, depth: s32) -> bool {
     context.kernel.budget -= 1
     if depth <= Kernel.ProofDepth && context.kernel.budget >= 0 && !context.kernel.exhausted { return true }
@@ -202,7 +205,7 @@ AddOutcome :: (context: *Context, guard: s32, status: Status) -> bool {
     else { context.outcome.pending = Decisions.Any(boolean, context.outcome.pending, guard) }
     detail := context.detail
     if status == .Proved { detail = "scalar kernel checked the typed proposition" }
-    else if status == .Invalid { detail = "certificate closing step did not establish the typed proposition" }
+    else if status == .Invalid && detail == "" { detail = "certificate closing step did not establish the typed proposition" }
     else if detail == "" { detail = "source scalar proof remains pending" }
     return Record(context.graph, context.report, context.law, context.certificate, guard, status, detail)
 }
@@ -211,10 +214,15 @@ CheckBranch :: (context: *Context, guard: s32, term: s32, depth: s32) -> bool {
     if guard == 0 { return true }
     if !Tick(context, depth) { return AddOutcome(context, guard, .Pending) }
     context.split = -1
+    context.invalid = false
+    context.detail = ""
     active := Decision(context, guard)
     goal: s32 = -1
     if active == 0 { return true }
-    if active == 1 { goal = Project(context, term, 0) }
+    if active == 1 {
+        goal = Project(context, term, 0)
+        if goal >= 0 { goal = CheckCertificate(context, context.law, context.certificate, goal, guard, 0) }
+    }
     if context.split >= 0 {
         predicate := context.split
         decision := Decisions.Predicate(*context.graph.environment.boolean, predicate)
@@ -229,12 +237,13 @@ CheckBranch :: (context: *Context, guard: s32, term: s32, depth: s32) -> bool {
         return true
     }
     if goal < 0 {
-        if context.kernel.exhausted { context.detail = "scalar proof exceeds its deterministic budget" }
-        return AddOutcome(context, guard, .Pending)
+        if context.kernel.exhausted {
+            context.detail = "scalar proof exceeds its deterministic budget"
+            return AddOutcome(context, guard, .Pending)
+        }
+        return AddOutcome(context, guard, ifx context.invalid then Status.Invalid else Status.Pending)
     }
-    proved := Kernel.Close(*context.kernel, goal, context.ring, context.order, context.cases)
-    if context.kernel.exhausted { context.detail = "scalar proof exceeds its deterministic budget"; return AddOutcome(context, guard, .Pending) }
-    return AddOutcome(context, guard, ifx proved then Status.Proved else Status.Invalid)
+    return AddOutcome(context, guard, .Proved)
 }
 
 Record :: (graph: *Semantic.Graph, report: *Report, law: s32, certificate: s32, guard: s32, status: Status, detail: string) -> bool {
@@ -275,28 +284,6 @@ CheckTheorem :: (graph: *Semantic.Graph, certificates: *Certificates.Report, rep
         selected := Decisions.All(*graph.environment.boolean, active, binding.guard)
         if selected == 0 { continue }
         covered = Decisions.Any(*graph.environment.boolean, covered, selected)
-        source := Semantic.Source(graph, binding.instance)
-        proof := source.laws[binding.declaration]
-        cases := false; started := false; closed := false
-        status: Status = .Pending
-        detail := "source certificate has no closing step"
-        closing: IR.ZirProofStepKind
-        for index: proof.first_step..proof.first_step + proof.step_count - 1 {
-            step := source.law_steps[index]
-            if step.kind == .UNFOLD {
-                if started { status = .Invalid; detail = "source unfold must precede other proof steps"; break }
-                if IR.CText(step.target) != "" { detail = "source procedure projection remains pending"; break }
-            } else {
-                started = true
-                if step.kind == .CASES { cases = true; continue }
-                if step.kind == .USE || step.kind == .REWRITE { detail = "source theorem application checking remains pending"; break }
-                closing = step.kind; closed = true
-            }
-        }
-        if !closed {
-            if !Record(graph, report, law, cast(s32)certificate, selected, status, detail) { return false }
-            continue
-        }
         for value: values.values[:] {
             part := Decisions.All(*graph.environment.boolean, selected, value.guard)
             if part == 0 { continue }
@@ -305,9 +292,8 @@ CheckTheorem :: (graph: *Semantic.Graph, certificates: *Certificates.Report, rep
                 if !Record(graph, report, law, cast(s32)certificate, part, .Pending, "cannot allocate scalar proof context") { return false }
                 continue
             }
-            defer { VecFree(context.assignments); free(cast(*u8)context) }
-            context.graph = graph; context.report = report; context.law = law; context.certificate = cast(s32)certificate
-            context.ring = closing != .REFL; context.order = closing == .ORDER; context.cases = cases
+            defer { VecFree(context.assignments); VecFree(context.active); free(cast(*u8)context) }
+            context.graph = graph; context.certificates = certificates; context.report = report; context.law = law; context.certificate = cast(s32)certificate
             Kernel.Init(*context.kernel)
             if !CheckBranch(context, part, value.term, 0) { return Semantic.Fail(graph, node.span, "cannot partition source proof configurations") }
             outcome := context.outcome
@@ -321,3 +307,5 @@ CheckTheorem :: (graph: *Semantic.Graph, certificates: *Certificates.Report, rep
     missing := Decisions.All(*graph.environment.boolean, active, Decisions.Not(*graph.environment.boolean, covered))
     return Semantic.Healthy(graph, node.span) && Record(graph, report, law, -1, missing, .Pending, "source theorem has no proof certificate")
 }
+
+#load "authored_proof_application.zi";

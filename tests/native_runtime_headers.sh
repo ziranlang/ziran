@@ -3,6 +3,7 @@
 set -eu
 ziran=${1:?pass the ziran command}
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+bootstrap=${BOOTSTRAP_ROOT:-"$repo/bootstrap"}
 mkdir -p "$repo/build/tests"
 work=$(mktemp -d "$repo/build/tests/native-runtime-headers-XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
@@ -12,8 +13,8 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 # ordinary and seed builds must refresh its bytes, then preserve its timestamp.
 "$ziran" run --target=c --root "$repo/tests" "$repo/tests/native_inline_cases.zi" -- "$ziran" "$work" headers-refresh
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -D_GNU_SOURCE -I"$repo/include" -I"$repo/bootstrap/runtime" \
-    -I"$repo/bootstrap/compiler_ir" -I"$repo/bootstrap/compiler_foreign" -I"$repo/bootstrap/compiler_services" \
-    -I"$repo/bootstrap/compiler_native_names" \
+    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_services" \
+    -I"$bootstrap/compiler_native_names" \
     "$repo/tests/native_helpers_test.c" "${ZIRAN_LIB:-$repo/build/libziran.a}" \
     -lm -pthread -o "$work/helpers"
 "$work/helpers"
@@ -121,10 +122,10 @@ done
 mkdir "$work/copied"
 cat > "$work/copy.c" <<'C'
 #include "zir_string.h"
-#include "compiler_runtime_emit.h"
+#include "runtime_emit.h"
 #include <string.h>
 int main(int argc, char **argv) {
-    return argc == 3 && compiler_runtime_emit_EmitRuntimeHeaders(
+    return argc == 3 && runtime_emit_EmitRuntimeHeaders(
         StringView(argv[1], strlen(argv[1])),
         StringView(argv[2], strlen(argv[2])), NULL, NULL) ? 0 : 1;
 }
@@ -136,13 +137,13 @@ C
 sh "$repo/scripts/embed_headers.sh" "$repo/include/zir_string.h" \
     "$repo/include/zir_string_types.h" > "$work/embedded.c"
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -D_GNU_SOURCE -I"$repo/include" -I"$repo/bootstrap/runtime" \
-    -I"$repo/bootstrap/compiler_ir" -I"$repo/bootstrap/compiler_foreign" -I"$repo/bootstrap/compiler_runtime_emit" \
-    "$work/copy.c" "$repo/bootstrap/compiler_runtime_emit/compiler_runtime_emit.c" \
-        "$repo/bootstrap/compiler_runtime_emit/file.c" \
-        "$repo/bootstrap/compiler_runtime_emit/file_linux.c" \
-        "$repo/bootstrap/compiler_runtime_emit/utf8.c" \
-        "$repo/bootstrap/compiler_runtime_emit/c_string.c" \
-        "$repo/bootstrap/compiler_runtime_emit/vec.c" "$work/embedded.c" \
+    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_runtime_emit" \
+    "$work/copy.c" "$bootstrap/compiler_runtime_emit/runtime_emit.c" \
+        "$bootstrap/compiler_runtime_emit/file.c" \
+        "$bootstrap/compiler_runtime_emit/file_linux.c" \
+        "$bootstrap/compiler_runtime_emit/utf8.c" \
+        "$bootstrap/compiler_runtime_emit/c_string.c" \
+        "$bootstrap/compiler_runtime_emit/vec.c" "$work/embedded.c" \
     "${ZIRAN_LIB:-$repo/build/libziran.a}" -lm -o "$work/copy"
 "$work/copy" "$work/copied" "$work/copied/use.c"
 "$ziran" run --target=c --root "$repo/tests" "$repo/tests/native_inline_cases.zi" -- "$ziran" "$work" headers-copy

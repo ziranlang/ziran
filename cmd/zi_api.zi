@@ -3,11 +3,11 @@
 // the attached KIND<TAB>SELECTOR<TAB>FILE.zi example sources. The frontend,
 // checker and document services keep their C entry points.
 
-IR :: #import "compiler_ir"
-Check :: #import "compiler_check_types"
-CLI :: #import "compiler_cli"
-TypeScript :: #import "compiler_api_typescript"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+Check :: #import, file "compiler/check/check_types.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+TypeScript :: #import, file "compiler/ts/api_typescript.zi";
+#import, file "compiler/host/foreign.zi";
 
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";

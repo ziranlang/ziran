@@ -5,11 +5,11 @@
 
 using Vectors :: #import "std/vec"
 using TextTools :: #import "std/text_tools"
-using Cache :: #import "compiler_backend_cache"
-using Backend :: #import "compiler_backend_process"
-using DiskCache :: #import "compiler_native_cache"
-using Image :: #import "compiler_machine_image"
-using Target :: #import "compiler_target"
+using Cache :: #import, file "../cmd/compiler/cache/backend_cache.zi";
+using Backend :: #import, file "../cmd/compiler/host/backend_process.zi";
+using DiskCache :: #import, file "../cmd/compiler/cache/native_cache.zi";
+using Image :: #import, file "../cmd/compiler/machine/machine_image.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 libc :: #system_library "libc";
 
 AffinityBytes :: 128

@@ -1,10 +1,10 @@
 // Offline calibration of the bounded leaf pass. Run through bench/bench.zi.
 // Uses the teacher's long, checksum-checking kernel wrappers and generated C.
-#import, file "../cmd/compiler_exec_link.zi";
-#import, file "../cmd/compiler_opt.zi";
-#import, file "../cmd/compiler_lowered_ir.zi";
-#import, file "../cmd/compiler_bundle.zi";
-#import, file "../cmd/compiler_learning.zi";
+#import, file "../cmd/compiler/runtime/exec_link.zi";
+#import, file "../cmd/compiler/opt/opt.zi";
+#import, file "../cmd/compiler/ir/lowered_ir.zi";
+#import, file "../cmd/compiler/link/zx_bundle.zi";
+#import, file "../cmd/compiler/learning/learning.zi";
 #import "std/byte_text_linux"
 #import "std/environment_linux"
 #import "std/file"
@@ -122,8 +122,8 @@ Epoch :: (work: string) -> string {
         BuilderAppend(text, path); BuilderAppend(text, hash)
     }
     extra := string.["build/bin/zi2c", "build/bin/zi2zx", "build/bin/zx2native",
-        "cmd/compiler_opt_inline.zi", "cmd/compiler_learning.zi", "cmd/compiler_learning_policy.zi",
-        "cmd/compiler_learning_table.zi", "bench/c_teacher_tuning.zi"]
+        "cmd/compiler/opt/opt_inline.zi", "cmd/compiler/learning/learning.zi", "cmd/compiler/learning/learning_policy.zi",
+        "cmd/compiler/learning/learning_table.zi", "bench/c_teacher_tuning.zi"]
     for path: extra {
         hash := Digest(path)
         if hash.count != 64 { VecFree(text); return "" }
@@ -192,7 +192,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
             TextField(*document, row, "input_sha256", Digest(original))
             TextField(*document, row, "zx_sha256", Digest(bundle))
             TextField(*document, row, "native_sha256", Digest(native))
-            TextField(*document, row, "compiler_sha256", compiler)
+            TextField(*document, row, "sha256", compiler)
             TextField(*document, row, "corpus_record", record)
             TextField(*document, row, "checksum", "42"); TextField(*document, row, "c_checksum", "42")
             file := OpenRead(native)

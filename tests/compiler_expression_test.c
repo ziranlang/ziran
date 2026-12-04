@@ -1,5 +1,5 @@
 #include "zir_string.h"
-#include "compiler_expression.h"
+#include "expression.h"
 #include "zir_expr.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -64,14 +64,14 @@ static void statements(void)
     free(function.stmts);
 
     const char bounded[] = {'x', ':', ' ', 's', '3', '2', '=', '4', '2', '!'};
-    StatementExpression parts = compiler_expression_StatementParts(
+    StatementExpression parts = expression_StatementParts(
         StringView(bounded, sizeof(bounded) - 1), StatementKind_Declaration);
     assert(parts.has_value && parts.name.data == bounded && parts.name.length == 1);
     assert(StringEqual(parts.type, text("s32")) && parts.type.data == bounded + 3);
     assert(StringEqual(parts.value, text("42")) && parts.value.data == bounded + 7);
-    parts = compiler_expression_StatementParts((String){0}, StatementKind_Assignment);
+    parts = expression_StatementParts((String){0}, StatementKind_Assignment);
     assert(!parts.has_value && !parts.has_declaration);
-    parts = compiler_expression_StatementParts(text("\"x=\\\"y\" += 1"), StatementKind_Assignment);
+    parts = expression_StatementParts(text("\"x=\\\"y\" += 1"), StatementKind_Assignment);
     assert(StringEqual(parts.assignment, text("+=")));
 
     /* Long statements keep their full expression source across the boundary. */
@@ -278,7 +278,7 @@ int main(void)
     postfix_and_initializers();
     primary_and_prefix();
     operators_and_literals();
-    assert(compiler_expression_CharacterByte((String){0}) == -1);
-    assert(compiler_expression_BinaryPrecedence((String){0}) == 0);
+    assert(expression_CharacterByte((String){0}) == -1);
+    assert(expression_BinaryPrecedence((String){0}) == 0);
     return 0;
 }

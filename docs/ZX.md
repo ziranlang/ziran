@@ -320,7 +320,7 @@ map identities, equal C/native checksums, learning-off measurements, common
 host and source epoch. It retains symmetric 1.5×IQR filtering and deterministic
 size/policy tie breaking. Unsupported unroll and allocation choices are refused.
 Review the generated source table, rebuild and run parity before checking it in.
-Normal builds use only the versioned table in `cmd/compiler_learning_table.zi`;
+Normal builds use only the versioned table in `cmd/compiler/learning/learning_table.zi`;
 recording and offline training never change a running compiler's policy.
 
 Use `ziran run app.zx` for both console and graphical programs. The linker
@@ -767,7 +767,7 @@ exports `zx_entry`, `memory`, `zx_initialize` when it has module initializers
 and `zx_reserve` when it has a heap; a `zxhost` custom section names each
 capability. A form it has no code
 for stops at a named `wasm.gap.*` diagnostic. The host-call record layout is in
-`cmd/compiler_zx_wasm.zi`.
+`cmd/compiler/wasm/zx_wasm.zi`.
 
 ## Embedded files and application hosts
 

@@ -9,14 +9,14 @@
 #import "check_support"
 #import "std/file_tree_linux"
 #import "std/text_tools"
-using Link :: #import "compiler_exec_link"
-using Lir :: #import "compiler_lowered_ir"
-using Lower :: #import "compiler_machine_lower"
-using Machine :: #import "compiler_machine_ir"
-using Pipeline :: #import "compiler_machine_pipeline"
-using Proven :: #import "compiler_lowered_proven"
-using Target :: #import "compiler_target"
-using Verify :: #import "compiler_machine_verify"
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Lower :: #import, file "../cmd/compiler/machine/machine_lower.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Pipeline :: #import, file "../cmd/compiler/machine/machine_pipeline.zi";
+using Proven :: #import, file "../cmd/compiler/ir/lowered_proven.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
+using Verify :: #import, file "../cmd/compiler/machine/machine_verify.zi";
 using Vectors :: #import "std/vec"
 
 // The facts of the bundle COUNTS last printed, and its view reads that a

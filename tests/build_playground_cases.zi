@@ -174,8 +174,8 @@ PlaygroundTests :: (test: *NativeTest, self: string) -> bool {
             for at: cast(s32)0..JsonCount(*document, arguments) - 1 {
                 argument := JsonElement(*document, arguments, at); memory = memory || JsonIs(*document, argument, "-sMEMORY64=2"); stack = stack || JsonIs(*document, argument, "-sSTACK_SIZE=8388608")
                 bridge = bridge || JsonIs(*document, argument, CheckPath(build, "browser-bundle/bundle.o"))
-                lowering = lowering || JsonIs(*document, argument, CheckPath(build, "browser-bundle/compiler_zir_lower.c"))
-                runner = runner || JsonIs(*document, argument, CheckPath(build, "browser-bundle/compiler_zx_run.c"))
+                lowering = lowering || JsonIs(*document, argument, CheckPath(build, "browser-bundle/zir_lower.c"))
+                runner = runner || JsonIs(*document, argument, CheckPath(build, "browser-bundle/zx_run.c"))
                 typescript = typescript || JsonIs(*document, argument, CheckPath(build, "browser-bundle/typescript.o"))
                 javascript = javascript || JsonIs(*document, argument, CheckPath(test.repo, "web/typescript.js"))
                 if !NativeAssert(test, !JsonIs(*document, argument, "web/bundle.c"), "playground linked the removed handwritten bundle bridge") { return false }

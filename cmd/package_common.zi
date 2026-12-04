@@ -4,7 +4,7 @@ Diagnostics :: #import "diagnostics"
 #import "file_linux"
 #import "text"
 #import "package_process"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_export
 libc :: #system_library "libc";

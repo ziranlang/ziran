@@ -1,5 +1,5 @@
-/* POSIX open flags and struct stat fields for compiler_edit. The editor's
- * policy and path walking live in cmd/compiler_edit.zi; this file only names
+/* POSIX open flags and struct stat fields for semantic_edit. The editor's
+ * policy and path walking live in cmd/compiler/tools/semantic_edit.zi; this file only names
  * the host's flags and stat layout so one generated seed serves every host.
  * A Windows host has no O_NOFOLLOW/O_DIRECTORY/openat walk: the editor reports
  * the path as unavailable there, while the compiler itself stays portable. */

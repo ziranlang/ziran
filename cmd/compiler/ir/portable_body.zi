@@ -1,0 +1,266 @@
+// Eligibility for the shared typed-body emitters.
+IR :: #import, file "ir.zi";
+
+#scope_file
+Native :: #import, file "../support/native_names.zi";
+#import, file "../host/foreign.zi";
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+
+CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
+CSliceElement :: (name: *u8, element: *u8, capacity: usize) -> s32 #foreign compiler "SliceElementType";
+CPrimitiveFields :: (record: *IR.ZirType) -> s32 #foreign compiler "TypeHasOnlyPrimitiveFields";
+CNextField :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
+CParameters :: (text: *u8) -> *Parameters #foreign compiler "ParametersOf";
+BodyMemoAddress :: () -> *BodyMemo #foreign compiler "CompilerBodyMemoAddress";
+LookupsGeneration :: () -> usize #foreign compiler "SymbolLookupsGeneration";
+ContextIdentity :: () -> u64 #foreign compiler "CompilerContextIdentity";
+CompilerScratchCached :: (cache: *void, key: *u8, destroy: DestroyScratch) -> *void #foreign compiler "CompilerScratchCached";
+CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
+CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
+AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+Free :: (memory: *void) #foreign compiler "CompilerFree";
+DestroyScratch :: #type (memory: *void) #c_call;
+
+body_scratch_key: u8;
+
+#scope_export
+BodyMemoSlot :: struct {
+    module: *IR.ZirModule
+    type: *u8
+    pass: u32
+    answer: s32
+}
+BodyAnswer :: struct {
+    module: *IR.ZirModule
+    fn: *IR.ZirFunction
+    context: u64
+    generation: usize
+    stmt_count: s32
+    expr_count: s32
+    answer: s32
+}
+BodyMemo :: struct {
+    pass: u32
+    slots: [512]BodyMemoSlot
+    bodies: [1024]BodyAnswer
+}
+
+#scope_file
+BodySupport :: struct { capacity: usize }
+ReleaseBodySupport :: (memory: *void) { Free(memory) }
+
+MemoType :: (module: *IR.ZirModule, type: *u8) -> s32 {
+    memo := BodyMemoAddress()
+    key := (cast(usize)type >> 3) ^ (cast(usize)module >> 6)
+    slot := *memo.slots[(key ^ (key >> 9)) % 512]
+    if slot.pass == memo.pass && slot.type == type && slot.module == module { return slot.answer }
+    answer := CanEmitType(module, type)
+    slot[0] = .{module, type, memo.pass, answer}
+    return answer
+}
+
+// zir_text.h's parameter cache owns the strings and the flexible array.
+Parameter :: struct {
+    text: *u8
+    name: *u8
+    type: *u8
+    binding_name: *u8
+    value_type: *u8
+    default_value: *u8
+    is_using: s32
+}
+Parameters :: struct {
+    count: s32
+    items: [1]Parameter
+}
+StaticText :: struct { data: *u8; length: usize }
+
+TypePath :: struct {
+    record: *IR.ZirType
+    parent: *TypePath
+}
+
+CName :: (text: string) -> *u8 { return (cast(*StaticText)(*text)).data }
+
+OnPath :: (path: *TypePath, record: *IR.ZirType) -> bool {
+    ancestor := path
+    while ancestor != null {
+        if ancestor.record == record { return true }
+        ancestor = ancestor.parent
+    }
+    return false
+}
+
+PortableParameters :: (module: *IR.ZirModule, text: *u8, path: *TypePath, memo: bool) -> bool {
+    if text == null || text[0] == 0 { return true }
+    parameters := CParameters(text)
+    items := cast(*Parameter)(*parameters.items[0])
+    for i: cast(s32)0..parameters.count - 1 {
+        type := items[i].type
+        if type == null { return false }
+        if memo {
+            if MemoType(module, type) == 0 { return false }
+        } else if !PortableType(module, type, path) { return false }
+    }
+    return true
+}
+
+PortableType :: (module: *IR.ZirModule, type: *u8, path: *TypePath) -> bool {
+    // Slice layouts can refer back to an enclosing record.
+    element: [IR.ZIR_NAME_MAX]u8
+    if CSliceElement(type, *element[0], IR.ZIR_NAME_MAX) != 0 {
+        record := CFindType(module, *element[0], null)
+        return record != null && OnPath(path, record) || PortableType(module, *element[0], path)
+    }
+    text := IR.CText(type)
+    if text == "null" || Native.TargetType(cast(*void)type, .ZIR_C) != null { return true }
+    for byte: text { if byte == #char "*" { return true } }
+    if CArrayElement(type, *element[0], IR.ZIR_NAME_MAX, null) != 0 {
+        return PortableType(module, *element[0], path)
+    }
+    owner: *IR.ZirModule
+    record := CFindType(module, type, *owner)
+    if record == null { return false }
+    if record.foreign_target[0] != 0 || record.is_map != 0 || record.is_enum != 0 { return true }
+    if record.is_procedure_type != 0 {
+        if record.is_c_call != 0 { return true }
+        return PortableParameters(owner, *record.body[0], path, false) &&
+            PortableType(owner, *record.procedure_return_type[0], path)
+    }
+    if OnPath(path, record) { return false }
+    if CPrimitiveFields(record) != 0 { return true }
+    current := TypePath.{record, path}
+    offset: usize = 0
+    field: *IR.ZirTypeField
+    status := CNextField(record, *offset, *field)
+    while status == 1 {
+        field_type := *field.type[0]
+        if !PortableType(owner, field_type, *current) || IR.CText(field_type) == "void" { return false }
+        status = CNextField(record, *offset, *field)
+    }
+    // An empty record is a valid native value, including stateless props.
+    return status == 0
+}
+
+PortableExpression :: (module: *IR.ZirModule, fn: *IR.ZirFunction, index: s32, support: *u8) -> bool {
+    if index < 0 { return true }
+    if index >= fn.expr_count { return false }
+    if support[index] != 0 {
+        CProfileCount(CName("body_expression_reuse"))
+        return support[index] == 2
+    }
+    // Mark the node before following edges so a malformed cycle fails.
+    support[index] = 1
+    CProfileCount(CName("body_expression_check"))
+    expr := *fn.exprs[index]
+    if MemoType(module, expr.type) == 0 { return false }
+    kind := expr.kind
+    if kind == .COMPOUND {
+        record := CFindType(module, expr.name, null)
+        if (record == null || record.is_enum != 0 || record.is_procedure_type != 0) &&
+            CArrayElement(expr.name, null, 0, null) == 0 { return false }
+    } else if kind == .CAST {
+        record := CFindType(module, expr.name, null)
+        named := record != null && (record.is_enum != 0 || record.foreign_target[0] != 0 || record.is_procedure_type != 0)
+        if (expr.name == null || expr.name[0] != #char "*") &&
+            Native.TargetType(cast(*void)expr.name, .ZIR_C) == null && !named { return false }
+    } else if kind == .CALL {
+        indirect := expr.name == null || expr.name[0] == 0
+        if indirect && (expr.left < 0 || expr.left >= fn.expr_count || MemoType(module, fn.exprs[expr.left].type) == 0) {
+            return false
+        }
+    } else if kind == .OWNED_CLOSURE || kind == .SCOPED_CLOSURE || kind == .OWNED_CAPTURE_DROP {
+        // Both materialize the checked environment record by name.
+        if CFindType(module, expr.name, null) == null || MemoType(module, expr.name) == 0 {
+            return false
+        }
+    } else if cast(s32)kind <= cast(s32)IR.ZirExprKind.UNKNOWN || cast(s32)kind > cast(s32)IR.ZirExprKind.COMPILE_TIME {
+        return false
+    }
+    if !PortableExpression(module, fn, expr.left, support) ||
+        !PortableExpression(module, fn, expr.right, support) ||
+        !PortableExpression(module, fn, expr.third, support) { return false }
+    child := expr.first_child
+    while child >= 0 {
+        if !PortableExpression(module, fn, child, support) { return false }
+        child = fn.exprs[child].next_sibling
+    }
+    support[index] = 2
+    return true
+}
+
+PortableDestination :: (fn: *IR.ZirFunction, index: s32) -> bool {
+    if index < 0 || index >= fn.expr_count { return false }
+    lhs := *fn.exprs[index]
+    return lhs.kind == .IDENT || lhs.kind == .MEMBER || lhs.kind == .POINTER_MEMBER ||
+        lhs.kind == .INDEX || lhs.kind == .UNARY && IR.BufferText(lhs.op[:]) == "*"
+}
+
+#scope_export
+
+#program_export "CanEmitTypeZiran"
+CanEmitType :: (module: *IR.ZirModule, type: *u8) -> s32 {
+    return ifx PortableType(module, type, null) then 1 else 0
+}
+
+#program_export "MemoPortableBodyType"
+MemoPortableBodyType :: (module: *IR.ZirModule, type: *u8) -> s32 { return MemoType(module, type) }
+
+#program_export "CanEmitBody"
+CheckBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 {
+    if fn.checked == 0 || fn.is_extern != 0 || fn.expr_count < 0 { return 0 }
+    memo := BodyMemoAddress()
+    context := ContextIdentity()
+    generation := LookupsGeneration()
+    key := (cast(usize)fn >> 4) ^ (cast(usize)module >> 7)
+    known := *memo.bodies[(key ^ (key >> 11)) % 1024]
+    if known.fn == fn && known.module == module && known.context == context && known.generation == generation &&
+       known.stmt_count == fn.stmt_count && known.expr_count == fn.expr_count { return known.answer }
+    pool := CompilerScratchCached(BodyScratchAddress(), *body_scratch_key, ReleaseBodySupport)
+    support := ifx CompilerMemoryRecovering() == 0 then cast(*BodySupport)CompilerScratchTake(pool) else null
+    count := cast(usize)fn.expr_count
+    if support == null || count > support.capacity {
+        Free(cast(*void)support)
+        support = cast(*BodySupport)AllocateOrExit(size_of(BodySupport) + count)
+        support.capacity = count
+    }
+    marks := cast(*u8)(cast(usize)support + size_of(BodySupport))
+    if count != 0 { unused ClearBytes(cast(*void)marks, 0, count) }
+    memo.pass += 1
+    if memo.pass == 0 {
+        unused ClearBytes(cast(*void)*memo.slots[0], 0, size_of([512]BodyMemoSlot))
+        memo.pass = 1
+    }
+    answer := CanEmitBody(module, fn, marks)
+    if CompilerMemoryRecovering() != 0 || CompilerScratchPut(pool, cast(*void)support) == 0 {
+        Free(cast(*void)support)
+    }
+    known[0] = .{module, fn, context, generation, fn.stmt_count, fn.expr_count, answer}
+    return answer
+}
+
+#program_export "CanEmitBodyZiran"
+CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction, support: *u8) -> s32 {
+    if fn.checked == 0 || fn.is_extern != 0 || fn.expr_count < 0 ||
+        MemoType(module, *fn.return_type[0]) == 0 || !PortableParameters(module, fn.args_text, null, true) {
+        return 0
+    }
+    for i: cast(s32)0..fn.stmt_count - 1 {
+        statement := *fn.stmts[i]
+        kind := statement.kind
+        if statement.is_constant != 0 { continue }
+        if kind == .DECL {
+            if MemoType(module, statement.type) == 0 { return 0 }
+        } else if kind == .ASSIGN {
+            if !PortableDestination(fn, statement.lhs_root) { return 0 }
+        } else if kind != .IF && kind != .BLOCK_OPEN && kind != .BLOCK_CLOSE &&
+            kind != .WHILE && kind != .RETURN && kind != .BREAK && kind != .CONTINUE &&
+            kind != .UNUSED && kind != .EXPR && kind != .UNREACHABLE {
+            return 0
+        }
+        if !PortableExpression(module, fn, statement.expr_root, support) ||
+            !PortableExpression(module, fn, statement.lhs_root, support) { return 0 }
+    }
+    return 1
+}

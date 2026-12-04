@@ -1,7 +1,7 @@
-using IR :: #import "compiler_lowered_ir"
-using Codec :: #import "compiler_exec_serial"
-using Exec :: #import "compiler_exec"
-using Layout :: #import "compiler_opt_layout"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Codec :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
+using Layout :: #import, file "../cmd/compiler/opt/opt_layout.zi";
 using LoopCases :: #import "compiler_opt_loop_cases"
 using Vectors :: #import "std/vec"
 

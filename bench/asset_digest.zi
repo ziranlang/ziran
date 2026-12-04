@@ -5,9 +5,9 @@
 // build-queue -- build/asset-digest/asset_digest
 // Each JSON line retains all 11 read samples, with one untimed warmup.
 #import "std/timer_linux"
-using Bundle :: #import "compiler_bundle"
-using Link :: #import "compiler_exec_link"
-using Lir :: #import "compiler_lowered_ir"
+using Bundle :: #import, file "../cmd/compiler/link/zx_bundle.zi";
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
 using Vectors :: #import "std/vec"
 
 Measure :: (program: Lir.LirProgram, count: s64) -> bool {

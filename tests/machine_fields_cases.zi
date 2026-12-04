@@ -1,9 +1,9 @@
-using Lir :: #import "compiler_lowered_ir"
-using Lower :: #import "compiler_machine_lower"
-using Machine :: #import "compiler_machine_ir"
-using Verify :: #import "compiler_machine_verify"
-using Target :: #import "compiler_target"
-using Pipeline :: #import "compiler_machine_pipeline"
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Lower :: #import, file "../cmd/compiler/machine/machine_lower.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Verify :: #import, file "../cmd/compiler/machine/machine_verify.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
+using Pipeline :: #import, file "../cmd/compiler/machine/machine_pipeline.zi";
 
 #scope_file
 

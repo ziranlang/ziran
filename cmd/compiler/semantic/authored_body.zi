@@ -1,0 +1,949 @@
+// Provisional statement and flow reports for authored procedure bodies.
+using Semantic :: #import, file "authored_semantic.zi";
+IR :: #import, file "../ir/ir.zi";
+Types :: #import, file "authored_type.zi";
+Terms :: #import, file "authored_value.zi";
+Environment :: #import, file "authored_check.zi";
+Decisions :: #import, file "authored_guard.zi";
+Attributes :: #import, file "authored_attribute.zi";
+ForeignContracts :: #import, file "authored_foreign.zi";
+ProcedureAttributes :: #import, file "authored_procedure_attribute.zi";
+using Vectors :: #import "std/vec"
+
+// These reports retain a whole-body obligation: expression coverage and
+// conservative flow facts never establish ownership, effects or cleanup.
+ReturnSyntax :: #import, file "../frontend/source.zi";
+ReturnDeclarations :: #import, file "../frontend/declaration.zi";
+
+#scope_export
+BodyStatementFact :: struct { statement: s32; guard: s32 }
+BodyExitFact :: struct { statement: s32; kind: IR.ZirStmtKind; target: s32; guard: s32 }
+BodyConditionFact :: struct { statement: s32; root: s32; guard: s32; possible_true: s32; possible_false: s32 }
+BodyExpressionReport :: struct {
+    instance: s32
+    function: s32
+    guard: s32
+    statements: Vec(BodyStatementFact)
+    exits: Vec(BodyExitFact)
+    conditions: Vec(BodyConditionFact)
+    pending: bool
+}
+BodyControl :: struct { statement: s32; depth: s32; kind: IR.ZirStmtKind; guard: s32; close: s32 }
+BodyMatchType :: struct { statement: s32; type: s32; guard: s32 }
+
+DisposeBodyExpressionReport :: (report: *BodyExpressionReport) {
+    VecFree(report.statements); VecFree(report.exits); VecFree(report.conditions); report.pending = false
+}
+
+BodyRuntimeBool :: (graph: *Graph, report: *BodyExpressionReport, site: Site, root: s32, span: IR.ZirSourceSpan) -> bool {
+    values: Result
+    defer DisposeResult(*values)
+    if !Visit(graph, *values, site, root, Types.Scalar(*graph.types, .Bool)) { return false }
+    if values.pending { report.pending = true; return true }
+    if !RequireUnique(graph, *values, span) || !RequireCoverage(graph, *values, site.guard, span) { return false }
+    possible_true: s32 = 0
+    possible_false: s32 = 0
+    for value: values.values[:] {
+        if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) {
+            return Fail(graph, span, "source runtime condition requires bool")
+        }
+        yes := value.guard
+        no := value.guard
+        // Only immutable, checked Boolean terms restrict an edge. A mutable
+        // binding has no constant term even when its initializer is literal.
+        // Runtime values retain both possibilities without a BDD identity.
+        if value.term >= 0 && graph.terms.nodes[value.term].kind == .Boolean {
+            decision := graph.terms.nodes[value.term].identity
+            yes = Decisions.All(*graph.environment.boolean, yes, decision)
+            no = Decisions.All(*graph.environment.boolean, no, Decisions.Not(*graph.environment.boolean, decision))
+        }
+        possible_true = Decisions.Any(*graph.environment.boolean, possible_true, yes)
+        possible_false = Decisions.Any(*graph.environment.boolean, possible_false, no)
+    }
+    if !VecPush(report.conditions, BodyConditionFact.{site.statement, root, site.guard, possible_true, possible_false}) {
+        return Fail(graph, span, "cannot record checked source condition alternatives")
+    }
+    return Healthy(graph, span)
+}
+
+BodyAssignment :: (graph: *Graph, report: *BodyExpressionReport, site: Site, statement: IR.ZirStmt) -> bool {
+    destinations: Result
+    defer DisposeResult(*destinations)
+    if !Visit(graph, *destinations, site, statement.lhs_root) { return false }
+    if destinations.pending { report.pending = true; return true }
+    if !RequireUnique(graph, *destinations, statement.span) { return false }
+    operation := IR.BufferText(statement.assignment_op[:])
+    for destination: destinations.values[:] {
+        if destination.category != .Value || !destination.writable { return Fail(graph, statement.span, "source assignment destination is not writable") }
+        next := site; next.guard = destination.guard
+        values: Result
+        defer DisposeResult(*values)
+        if !Visit(graph, *values, next, statement.expr_root, destination.type) { return false }
+        if values.pending { report.pending = true; continue }
+        if !RequireUnique(graph, *values, statement.span) { return false }
+        if operation == "=" {
+            for value: values.values[:] {
+                converted: Bound
+                if !Coerce(graph, *converted, next, value, destination.type, statement.span, statement.expr_root) { return false }
+                // A checked assignment still owes mutation/effect validation.
+                write := next; write.guard = converted.guard
+                if !Oblige(graph, .Mutation, write, statement.lhs_root, statement.span) { return false }
+            }
+        } else {
+            if operation.count < 2 || operation[operation.count - 1] != #char "=" { return Fail(graph, statement.span, "source assignment operator is malformed") }
+            binary := BinaryOperator(operation[0:operation.count - 1])
+            left: Result; combined: Result
+            defer DisposeResult(*left); defer DisposeResult(*combined)
+            if binary == .None || !Put(graph, *left, destination, statement.span) ||
+                !BinaryValues(graph, *combined, next, *left, *values, binary, statement.span, statement.expr_root, statement.lhs_root, statement.expr_root) { return false }
+            for value: combined.values[:] {
+                converted: Bound
+                if !Coerce(graph, *converted, next, value, destination.type, statement.span, statement.expr_root) { return false }
+                // A checked assignment still owes mutation/effect validation.
+                write := next; write.guard = converted.guard
+                if !Oblige(graph, .Mutation, write, statement.lhs_root, statement.span) { return false }
+            }
+        }
+    }
+    return Healthy(graph, statement.span)
+}
+
+BodyReturn :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
+    signatures: *Result, statement: IR.ZirStmt) -> bool {
+    syntax := Expressions(graph, site)
+    if syntax == null { return Fail(graph, statement.span, "source return expression pool is missing") }
+    count: s32 = 0
+    root := statement.expr_root
+    while root >= 0 {
+        if root >= syntax.expr_count || count >= syntax.expr_count {
+            return Fail(graph, statement.span, "source return value chain is malformed")
+        }
+        count += 1
+        root = syntax.exprs[root].next_sibling
+    }
+    if root != -1 { return Fail(graph, statement.span, "source return value chain is malformed") }
+    for signature: signatures.values[:] {
+        guard := Decisions.All(*graph.environment.boolean, site.guard, signature.guard)
+        if guard == 0 { continue }
+        shape := graph.types.nodes[signature.target]
+        tuple := Types.Child(*graph.types, signature.target, shape.value)
+        results := graph.types.nodes[tuple]
+        next := site; next.guard = guard
+        if count == 1 && results.count > 1 && syntax.exprs[statement.expr_root].kind == .CALL {
+            // Native multiple results use a module-local record named from
+            // the original result type spellings. Structural type equality
+            // alone must not accept a different module's result record.
+            node := syntax.exprs[statement.expr_root]
+            values: Result; callees: Result
+            defer DisposeResult(*values); defer DisposeResult(*callees)
+            if !Visit(graph, *values, next, statement.expr_root, tuple) { return false }
+            if values.pending { report.pending = true; continue }
+            if node.left >= 0 {
+                if !Visit(graph, *callees, next, node.left) { return false }
+            } else if node.is_this != 0 {
+                if !ProcedureValue(graph, *callees, next, site.function, node.span) { return false }
+            } else if !ResolveQualified(graph, *callees, next, IR.CText(node.name), node.span) { return false }
+            if callees.pending { report.pending = true; continue }
+            if !RequireUnique(graph, *callees, node.span) || !RequireCoverage(graph, *callees, guard, node.span) ||
+                !RequireUnique(graph, *values, node.span) { return false }
+            source := Source(graph, site.instance)
+            header := ReturnSyntax.ProcedureHeaderParts(IR.CText(source.functions[site.function - 1].declaration))
+            declared := ReturnDeclarations.ParseResults(header.result, "")
+            empty: []u8
+            record: Vec(u8)
+            defer VecFree(record)
+            if declared.error != .None || declared.count != results.count ||
+                !VecResize(record, ReturnDeclarations.ResultsRecord(declared, empty)) {
+                return Fail(graph, node.span, "source return result constructor is malformed")
+            }
+            unused ReturnDeclarations.ResultsRecord(declared, record[:])
+            for callee: callees.values[:] {
+                if callee.category != .Procedure || callee.target < 0 || cast(s64)callee.target >= graph.procedures.count {
+                    return Fail(graph, node.span, "source multiple-result forwarding requires a bound procedure")
+                }
+                identity := graph.procedures[callee.target]
+                if identity.instance != site.instance {
+                    return Fail(graph, node.span, "results from another module must be bound before they are returned")
+                }
+                called_header := ReturnSyntax.ProcedureHeaderParts(IR.CText(source.functions[identity.function - 1].declaration))
+                called := ReturnDeclarations.ParseResults(called_header.result, "")
+                called_record: Vec(u8)
+                defer VecFree(called_record)
+                if called.error != .None || called.count != results.count ||
+                    !VecResize(called_record, ReturnDeclarations.ResultsRecord(called, empty)) {
+                    return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                }
+                unused ReturnDeclarations.ResultsRecord(called, called_record[:])
+                if record.count != called_record.count {
+                    return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                }
+                for byte: 0..record.count - 1 {
+                    if record[byte] != called_record[byte] {
+                        return Fail(graph, node.span, "source call result constructor does not match the return signature")
+                    }
+                }
+            }
+            for value: values.values[:] {
+                converted: Bound
+                alternative := next; alternative.guard = Decisions.All(*graph.environment.boolean, guard, value.guard)
+                if value.category != .Value { return Fail(graph, node.span, "source return requires a value") }
+                if !Coerce(graph, *converted, alternative, value, tuple, node.span, statement.expr_root) { return false }
+            }
+            continue
+        }
+        if count != results.count { return Fail(graph, statement.span, "source return value count does not match the procedure signature") }
+        root = statement.expr_root
+        for index: 0..results.count - 1 {
+            expected := Types.Child(*graph.types, tuple, index)
+            values: Result
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, next, root, expected) { return false }
+            if values.pending { report.pending = true; root = syntax.exprs[root].next_sibling; continue }
+            if !RequireUnique(graph, *values, syntax.exprs[root].span) { return false }
+            for value: values.values[:] {
+                converted: Bound
+                alternative := next; alternative.guard = Decisions.All(*graph.environment.boolean, guard, value.guard)
+                if value.category == .Module || value.category == .Type {
+                    return Fail(graph, syntax.exprs[root].span, "source return requires a value")
+                }
+                if !Coerce(graph, *converted, alternative, value, expected, syntax.exprs[root].span, root) { return false }
+            }
+            root = syntax.exprs[root].next_sibling
+        }
+    }
+    return Healthy(graph, statement.span)
+}
+
+BodyFor :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
+    metadata: IR.ZirAuthoredStatement, span: IR.ZirSourceSpan) -> bool {
+    first: Result
+    defer DisposeResult(*first)
+    if metadata.loop_kind == 1 {
+        if !RangeValues(graph, *first, site, metadata, span) { return false }
+        if first.pending { report.pending = true; return true }
+    } else if metadata.loop_kind == 2 {
+        if !Visit(graph, *first, site, metadata.loop_collection) { return false }
+        if first.pending { report.pending = true; return true }
+        for value: first.values[:] {
+            if CollectionElement(graph, site, value, metadata.loop_pointer != 0, metadata.loop_collection, span) < 0 { return false }
+        }
+    } else { return Fail(graph, span, "source for loop has no structured iteration form") }
+    return Healthy(graph, span)
+}
+
+BodyCase :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
+    metadata: IR.ZirAuthoredStatement, owner: s32, matches: []BodyMatchType, span: IR.ZirSourceSpan) -> bool {
+    if owner < 0 { return Fail(graph, span, "source case has no enclosing match") }
+    if metadata.case_default != 0 { return true }
+    syntax := Expressions(graph, site)
+    for match: matches {
+        if match.statement != owner { continue }
+        active := Decisions.All(*graph.environment.boolean, site.guard, match.guard)
+        if active == 0 { continue }
+        next := site; next.guard = active
+        selector := metadata.case_values
+        visits: s32 = 0
+        if selector < 0 { return Fail(graph, span, "source case selector is missing") }
+        while selector >= 0 {
+            if selector >= syntax.expr_count || visits >= syntax.expr_count { return Fail(graph, span, "cyclic source case selector list") }
+            values: Result
+            defer DisposeResult(*values)
+            if !Visit(graph, *values, next, selector, match.type) { return false }
+            if values.pending { report.pending = true; break }
+            for value: values.values[:] {
+                converted: Bound
+                if !Coerce(graph, *converted, next, value, match.type, span, selector) { return false }
+            }
+            selector = syntax.exprs[selector].next_sibling; visits += 1
+        }
+    }
+    // Duplicate/exhaustive selectors, enum backing values and #through edges
+    // are still part of the enclosing Body obligation.
+    return Healthy(graph, span)
+}
+
+BodyLoopExit :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
+    statement: IR.ZirStmt, metadata: IR.ZirAuthoredStatement, controls: []BodyControl) -> bool {
+    if metadata.control_target_valid != 1 { return Fail(graph, statement.span, "invalid source loop control target") }
+    name := IR.CText(metadata.loop_value)
+    source := Source(graph, site.instance).functions[site.function - 1]
+    remaining := site.guard
+    cursor := controls.count
+    while cursor > 0 && remaining != 0 {
+        cursor -= 1
+        frame := controls[cursor]
+        if frame.kind != .WHILE && frame.kind != .FOR { continue }
+        if name != "" && IR.CText(source.statements[frame.statement].loop_value) != name { continue }
+        guard := Decisions.All(*graph.environment.boolean, remaining, frame.guard)
+        if guard == 0 { continue }
+        if !VecPush(report.exits, BodyExitFact.{site.statement, statement.kind, frame.statement, guard}) {
+            return Fail(graph, statement.span, "cannot record a guarded source loop exit")
+        }
+        remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, guard))
+    }
+    return remaining == 0 || Fail(graph, statement.span, "source loop control has no enclosing target under part of its guard")
+}
+
+CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance: s32,
+    function: s32, guard: s32 = -1) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count {
+        return Fail(graph, empty, "source body module instance is missing")
+    }
+    source := Source(graph, instance)
+    if function <= 0 || function > source.function_count || report.statements.count != 0 || report.exits.count != 0 || report.conditions.count != 0 {
+        return Fail(graph, graph.environment.modules[instance].module.span, "invalid source body expression request")
+    }
+    node := source.functions[function - 1]
+    declared := Environment.Guard(graph.environment, instance, node.guard)
+    if declared < 0 { return Healthy(graph, node.syntax.span) }
+    if guard < 0 { guard = declared }
+    if cast(s64)guard >= graph.environment.boolean.decisions.count { return Fail(graph, node.syntax.span, "source body use guard is missing") }
+    guard = Decisions.All(*graph.environment.boolean, guard, declared)
+    report.instance = instance; report.function = function; report.guard = guard
+    site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
+    // A deferred signature or namespace still leaves the requested body
+    // unchecked, just as expression coverage cannot prove cleanup or effects.
+    if guard != 0 {
+        identity := ProcedureIdentityFor(graph, instance, function, node.syntax.span)
+        if identity < 0 || !Oblige(graph, .Body, site, identity, node.syntax.span) { return false }
+    }
+    signatures: Result
+    defer DisposeResult(*signatures)
+    if !BindSignature(graph, *signatures, instance, function, guard) { return false }
+    if signatures.pending { report.pending = true; return true }
+    defaults: Result
+    defer DisposeResult(*defaults)
+    if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
+    if defaults.pending { report.pending = true; return true }
+    if !CheckFileUsings(graph, site, node.syntax.span, *report.pending) { return false }
+    if report.pending { return true }
+    if !CheckParameterUsings(graph, site, *report.pending) { return false }
+    if report.pending { return true }
+    controls: Vec(BodyControl)
+    matches: Vec(BodyMatchType)
+    defer VecFree(controls); defer VecFree(matches)
+    for index: 0..node.syntax.stmt_count - 1 {
+        statement := node.syntax.stmts[index]
+        metadata := node.statements[index]
+        active := Environment.MaskGuard(graph.environment, instance, metadata.guard, guard)
+        if active == -2 { report.pending = true; return true }
+        if active < 0 { return Healthy(graph, statement.span) }
+        site.statement = index; site.depth = metadata.lexical_depth; site.guard = active
+        kind := statement.kind
+        if kind == .BLOCK_CLOSE {
+            if controls.count == 0 || controls[controls.count - 1].depth + 1 != metadata.lexical_depth ||
+                controls[controls.count - 1].close != index {
+                return Fail(graph, statement.span, "source body control nesting is malformed")
+            }
+            unused VecResize(controls, controls.count - 1)
+        } else if kind == .BLOCK_OPEN || kind == .IF || kind == .WHILE || kind == .FOR || kind == .IF_CASE || kind == .CASE ||
+            kind == .DEFER && statement.cleanup_kind == .UNKNOWN {
+            owner: s32 = -1
+            if kind == .CASE {
+                cursor := controls.count
+                while cursor > 0 {
+                    cursor -= 1
+                    if controls[cursor].kind == .IF_CASE { owner = controls[cursor].statement; break }
+                }
+            }
+            if active != 0 {
+                if kind == .IF && statement.expr_root >= 0 || kind == .WHILE {
+                    if !BodyRuntimeBool(graph, report, site, statement.expr_root, statement.span) { return false }
+                } else if kind == .FOR {
+                    if !BodyFor(graph, report, site, metadata, statement.span) { return false }
+                } else if kind == .IF_CASE {
+                    values: Result
+                    defer DisposeResult(*values)
+                    if !Visit(graph, *values, site, statement.expr_root) { return false }
+                    if values.pending { report.pending = true; return true }
+                    if !RequireUnique(graph, *values, statement.span) { return false }
+                    for value: values.values[:] {
+                        if value.category != .Value { return Fail(graph, statement.span, "source match requires a typed value") }
+                        allowed := Numeric(graph, value.type) || Abstract(graph, value.type) ||
+                            value.type == Types.Scalar(*graph.types, .Bool) || value.type == Types.Scalar(*graph.types, .String)
+                        shape := graph.types.nodes[value.type]
+                        if shape.kind == .Nominal {
+                            declaration := Source(graph, shape.instance).declarations[shape.identity]
+                            allowed = declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS
+                        }
+                        if !allowed { return Fail(graph, statement.span, "source match requires an enum or scalar value") }
+                        if !VecPush(matches, BodyMatchType.{index, value.type, value.guard}) {
+                            return Fail(graph, statement.span, "source match requires a typed value")
+                        }
+                    }
+                } else if kind == .CASE && !BodyCase(graph, report, site, metadata, owner, matches[:], statement.span) { return false }
+            }
+            // Initial-reader extents include normalized closes for single
+            // bodies. Semicolon case labels have no body extent.
+            opens := metadata.body_form != 0
+            if opens && (metadata.body_begin != index + 1 || metadata.body_end < metadata.body_begin ||
+                metadata.body_end >= node.syntax.stmt_count) { return Fail(graph, statement.span, "source body extent is malformed") }
+            if opens && !VecPush(controls, BodyControl.{index, metadata.lexical_depth, kind, active, metadata.body_end}) {
+                return Fail(graph, statement.span, "cannot record source body nesting")
+            }
+        } else if active != 0 {
+            if kind == .PROCEDURE {
+                values: Result
+                defer DisposeResult(*values)
+                if !ProcedureValue(graph, *values, site, metadata.local_function, statement.span) { return false }
+                if values.pending { report.pending = true; return true }
+            } else if kind == .DECL {
+                found := false
+                for identity: cast(s32)0..cast(s32)graph.environment.symbols.count - 1 {
+                    symbol := graph.environment.symbols[identity]
+                    if symbol.instance != instance || symbol.parent_function != function || symbol.statement != index || symbol.kind != .Local { continue }
+                    values: Result
+                    defer DisposeResult(*values)
+                    found = true
+                    if !BindSymbol(graph, *values, identity, active) { return false }
+                    if values.pending { report.pending = true; return true }
+                }
+                if !found {
+                    values: Result
+                    defer DisposeResult(*values)
+                    if !BindLocalDeclaration(graph, *values, site, index) { return false }
+                    if values.pending { report.pending = true; return true }
+                }
+                if IR.CText(metadata.activation.path) != "" &&
+                    !CheckLocalUsing(graph, site, statement, metadata, *report.pending) { return false }
+            } else if IR.CText(metadata.activation.path) != "" {
+                if !CheckLocalUsing(graph, site, statement, metadata, *report.pending) { return false }
+            } else if kind == .ASSIGN || kind == .DEFER && statement.cleanup_kind == .ASSIGN {
+                if !BodyAssignment(graph, report, site, statement) { return false }
+            } else if kind == .RETURN {
+                if !BodyReturn(graph, report, site, *signatures, statement) { return false }
+            } else if kind == .EXPR || kind == .UNUSED || kind == .DEFER && statement.cleanup_kind == .EXPR {
+                values: Result
+                defer DisposeResult(*values)
+                first_call := graph.calls.count
+                if !Visit(graph, *values, site, statement.expr_root) { return false }
+                if values.pending { report.pending = true; return true }
+                if !BodyDiscardedResults(graph, site, statement.expr_root, first_call) { return false }
+            } else if kind == .BREAK || kind == .CONTINUE {
+                if !BodyLoopExit(graph, report, site, statement, metadata, controls[:]) { return false }
+            } else if kind != .CASE_THROUGH && kind != .UNREACHABLE {
+                return Fail(graph, statement.span, "source statement has no completed expression visitor")
+            }
+        }
+        if report.pending { return true }
+        if !VecPush(report.statements, BodyStatementFact.{index, active}) { return Fail(graph, statement.span, "cannot record source statement expression coverage") }
+    }
+    if controls.count != 0 { return Fail(graph, node.syntax.span, "source body control nesting is unclosed") }
+    return Healthy(graph, node.syntax.span)
+}
+
+// Control-flow facts remain separate from whole-body validity. Guards describe
+// authored availability; runtime branch/dispatch edges are possible alternatives.
+// Checked immutable Boolean conditions can remove impossible alternatives.
+// No-fallthrough includes divergence; it does not promise eventual return.
+// Unreachable/no-fallthrough facts require complete successor coverage.
+// A deferred block has its own region entry, never a registration-time edge into
+// its body. These regions do not model cleanup scheduling or prove its effects.
+BodyFlowKind :: enum s32 {
+    Entry; Fallthrough; BranchTrue; BranchFalse; LoopBody; LoopExit; LoopBack;
+    Break; Continue; Return; Unreachable; MatchCase; MatchDefault; MatchMiss; Through
+}
+BodyFlowGapKind :: enum s32 { BlockClosureCoverage; SelectorEquality; SuccessorCoverage; EnumCoverage }
+BodyFlowGap :: struct { statement: s32; guard: s32; kind: BodyFlowGapKind }
+BodyFlowNode :: struct {
+    guard: s32
+    possible_true: s32
+    possible_false: s32
+    parent: s32
+    close: s32
+    region: s32  // -1 procedure; otherwise the enclosing deferred-block statement
+    reached: s32
+    unreachable: s32
+}
+BodyFlowEdge :: struct { from: s32; to: s32; kind: BodyFlowKind; guard: s32; region: s32 }
+BodyFlowCase :: struct { statement: s32; owner: s32; guard: s32; is_default: bool }
+BodyFlowSelector :: struct { statement: s32; owner: s32; expression: s32; type: s32; term: s32; guard: s32 }
+BodyFlowComparisonKind :: enum s32 { ValueEquality; EnumMemberIdentity }
+BodyFlowComparison :: struct { left: s32; right: s32; guard: s32; equality: s32; decision: s32; kind: BodyFlowComparisonKind }
+BodyFlowMatch :: struct { statement: s32; guard: s32; default_guard: s32; complete_requested: bool; exhaustive_guard: s32 }
+BodyFlowReport :: struct {
+    instance: s32
+    function: s32
+    guard: s32
+    nodes: Vec(BodyFlowNode)
+    edges: Vec(BodyFlowEdge)
+    cases: Vec(BodyFlowCase)
+    selectors: Vec(BodyFlowSelector)
+    comparisons: Vec(BodyFlowComparison)
+    matches: Vec(BodyFlowMatch)
+    gaps: Vec(BodyFlowGap)
+    structure_complete: bool
+    incomplete_guard: s32
+    pending: bool
+    may_return_guard: s32
+    may_fallthrough_guard: s32
+    may_unreachable_exit_guard: s32
+    no_fallthrough_guard: s32
+}
+
+DisposeBodyFlowReport :: (report: *BodyFlowReport) {
+    VecFree(report.nodes); VecFree(report.edges); VecFree(report.cases); VecFree(report.selectors)
+    VecFree(report.comparisons); VecFree(report.matches); VecFree(report.gaps)
+    report.structure_complete = false; report.incomplete_guard = 0; report.pending = false
+    report.may_return_guard = 0; report.may_fallthrough_guard = 0; report.may_unreachable_exit_guard = 0
+    report.no_fallthrough_guard = 0
+}
+
+BodyFlowGapAt :: (graph: *Graph, report: *BodyFlowReport, statement: s32, guard: s32,
+    kind: BodyFlowGapKind, blocks_flow: bool) -> bool {
+    if guard == 0 { return true }
+    if blocks_flow { report.incomplete_guard = Decisions.Any(*graph.environment.boolean, report.incomplete_guard, guard) }
+    source := Source(graph, report.instance).functions[report.function - 1]
+    span := source.syntax.span
+    if statement >= 0 { span = source.syntax.stmts[statement].span }
+    return VecPush(report.gaps, BodyFlowGap.{statement, guard, kind}) ||
+        Fail(graph, span, "cannot record missing source control-flow metadata")
+}
+
+BodyFlowAddEdge :: (graph: *Graph, report: *BodyFlowReport, from: s32, to: s32,
+    kind: BodyFlowKind, guard: s32, region: s32) -> bool {
+    if guard == 0 { return true }
+    span := Source(graph, report.instance).functions[report.function - 1].syntax.span
+    if guard < 0 || from < -1 || to < -1 || cast(s64)from >= report.nodes.count || cast(s64)to >= report.nodes.count ||
+        from >= 0 && report.nodes[from].region != region || to >= 0 && report.nodes[to].region != region {
+        return Fail(graph, span, "invalid source control-flow edge")
+    }
+    for index: cast(s64)0..report.edges.count - 1 {
+        known := report.edges[index]
+        if known.from == from && known.to == to && known.kind == kind && known.region == region {
+            report.edges[index].guard = Decisions.Any(*graph.environment.boolean, known.guard, guard)
+            return Healthy(graph, span)
+        }
+    }
+    return VecPush(report.edges, BodyFlowEdge.{from, to, kind, guard, region}) ||
+        Fail(graph, span, "cannot record source control-flow edge")
+}
+
+BodyFlowShape :: (graph: *Graph, report: *BodyFlowReport, conditions: []BodyConditionFact) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    stack: Vec(s32)
+    defer VecFree(stack)
+    condition: s64 = 0
+    for index: 0..source.syntax.stmt_count - 1 {
+        active := Environment.MaskGuard(graph.environment, report.instance, source.statements[index].guard, report.guard)
+        if active == -2 { report.pending = true; return true }
+        if active < 0 { return Healthy(graph, source.syntax.stmts[index].span) }
+        yes := active
+        no := active
+        statement := source.syntax.stmts[index]
+        if active != 0 && (statement.kind == .IF && statement.expr_root >= 0 || statement.kind == .WHILE) {
+            if condition >= conditions.count { return Fail(graph, statement.span, "source control-flow condition has no checked alternatives") }
+            fact := conditions[condition]
+            if fact.statement != index || fact.root != statement.expr_root || fact.guard != active ||
+                !Decisions.Implies(*graph.environment.boolean, fact.possible_true, active) ||
+                !Decisions.Implies(*graph.environment.boolean, fact.possible_false, active) ||
+                Decisions.Any(*graph.environment.boolean, fact.possible_true, fact.possible_false) != active {
+                return Fail(graph, statement.span, "source control-flow condition alternatives disagree with their checked use")
+            }
+            yes = fact.possible_true; no = fact.possible_false; condition += 1
+        }
+        if !VecPush(report.nodes, BodyFlowNode.{guard = active, possible_true = yes, possible_false = no,
+            parent = -1, close = -1, region = -1}) {
+            return Fail(graph, source.syntax.stmts[index].span, "cannot record source control-flow nodes")
+        }
+    }
+    if condition != conditions.count { return Fail(graph, source.syntax.span, "source control-flow has unused checked conditions") }
+    for index: 0..source.syntax.stmt_count - 1 {
+        statement := source.syntax.stmts[index]
+        depth := source.statements[index].lexical_depth
+        parent: s32 = -1
+        region: s32 = -1
+        if stack.count > 0 {
+            parent = stack[stack.count - 1]
+            region = report.nodes[parent].region
+            if source.syntax.stmts[parent].kind == .DEFER { region = parent }
+            if source.statements[parent].lexical_depth + 1 != depth {
+                return Fail(graph, statement.span, "source control-flow nesting is malformed")
+            }
+        }
+        report.nodes[index].parent = parent; report.nodes[index].region = region
+        if statement.kind == .BLOCK_CLOSE {
+            if parent < 0 { return Fail(graph, statement.span, "source control-flow close has no opening") }
+            if source.statements[parent].body_end != index { return Fail(graph, statement.span, "source control-flow close disagrees with its captured extent") }
+            report.nodes[parent].close = index
+            unused VecResize(stack, stack.count - 1)
+            continue
+        }
+        metadata := source.statements[index]
+        opens := metadata.body_form != 0
+        structured := statement.kind == .BLOCK_OPEN || statement.kind == .IF || statement.kind == .WHILE ||
+            statement.kind == .FOR || statement.kind == .IF_CASE || statement.kind == .CASE ||
+            statement.kind == .DEFER && statement.cleanup_kind == .UNKNOWN
+        if opens && !structured { return Fail(graph, statement.span, "source control-flow scope has no structured opening") }
+        if structured && !opens && statement.kind != .CASE ||
+            opens && (metadata.body_form < 1 || metadata.body_form > 2 || metadata.body_begin != index + 1 ||
+                metadata.body_end < metadata.body_begin || metadata.body_end >= source.syntax.stmt_count) {
+            return Fail(graph, statement.span, "source control-flow body extent is missing or malformed")
+        }
+        if opens && !VecPush(stack, index) { return Fail(graph, statement.span, "cannot record source control-flow nesting") }
+    }
+    if stack.count != 0 { return Fail(graph, source.syntax.span, "source control-flow scope is unclosed") }
+    report.structure_complete = true
+    return Healthy(graph, source.syntax.span)
+}
+
+// Resolve the next available sibling, skipping inactive syntax by subtracting
+// each candidate's guard. A normal case tail exits its match; only #through
+// enters a later case. Completed true branches skip their guarded else chain.
+BodyFlowNext :: (graph: *Graph, report: *BodyFlowReport, from: s32, begin: s32,
+    parent: s32, guard: s32, kind: BodyFlowKind, region: s32, skip_else: bool = false) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    end := ifx parent < 0 then source.syntax.stmt_count else report.nodes[parent].close + 1
+    remaining := guard
+    for index: begin..end - 1 {
+        if remaining == 0 { break }
+        node := report.nodes[index]
+        if node.parent != parent { continue }
+        active := Decisions.All(*graph.environment.boolean, remaining, node.guard)
+        if active == 0 { continue }
+        statement := source.syntax.stmts[index]
+        if skip_else && statement.kind == .IF && statement.is_else != 0 {
+            if !BodyFlowNext(graph, report, from, node.close + 1, parent, active, kind, region, true) { return false }
+        } else if statement.kind == .CASE {
+            if parent < 0 || source.syntax.stmts[parent].kind != .IF_CASE {
+                return Fail(graph, statement.span, "source case has no direct match owner")
+            }
+            if !BodyFlowAddEdge(graph, report, from, report.nodes[parent].close, kind, active, region) { return false }
+        } else if !BodyFlowAddEdge(graph, report, from, index, kind, active, region) { return false }
+        remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, node.guard))
+    }
+    if remaining != 0 {
+        if parent >= 0 { return BodyFlowGapAt(graph, report, parent, remaining, .BlockClosureCoverage, true) }
+        return BodyFlowAddEdge(graph, report, from, -1, kind, remaining, region)
+    }
+    return Healthy(graph, source.syntax.span)
+}
+
+BodyFlowElse :: (graph: *Graph, report: *BodyFlowReport, index: s32) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    remaining := report.nodes[index].guard
+    cursor := index
+    while cursor > 0 && remaining != 0 {
+        cursor -= 1
+        previous := report.nodes[cursor]
+        if previous.parent != report.nodes[index].parent || source.syntax.stmts[cursor].kind == .BLOCK_CLOSE { continue }
+        active := Decisions.All(*graph.environment.boolean, remaining, previous.guard)
+        if active == 0 { continue }
+        node := source.syntax.stmts[cursor]
+        if node.kind != .IF || previous.close < 0 || previous.close >= index || node.is_else != 0 && node.expr_root < 0 {
+            return Fail(graph, source.syntax.stmts[index].span, "source else has no preceding guarded conditional")
+        }
+        remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, previous.guard))
+    }
+    return remaining == 0 || Fail(graph, source.syntax.stmts[index].span, "source else is unavailable from its preceding conditional")
+}
+
+BodyFlowCompareSelector :: (graph: *Graph, report: *BodyFlowReport, right: s32) -> bool {
+    value := report.selectors[right]
+    source := Source(graph, report.instance).functions[report.function - 1]
+    span := source.syntax.stmts[value.statement].span
+    shape := graph.types.nodes[value.type]
+    // Scalar cases are ordered comparisons and may overlap or use runtime
+    // values. Conservative dispatch edges need no pairwise equality proof.
+    if shape.kind != .Nominal { return true }
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    if declaration.kind != .ENUM && declaration.kind != .ENUM_FLAGS { return true }
+    if value.term < 0 { return Fail(graph, span, "source enum case requires a declared member") }
+    for left: cast(s32)0..right - 1 {
+        known := report.selectors[left]
+        if known.owner != value.owner || known.term < 0 { continue }
+        guard := Decisions.All(*graph.environment.boolean, known.guard, value.guard)
+        if guard == 0 { continue }
+        equality: s32 = -1
+        kind: BodyFlowComparisonKind = .ValueEquality
+        if known.type == value.type && shape.kind == .Nominal &&
+            graph.terms.nodes[known.term].kind == .Symbol && graph.terms.nodes[value.term].kind == .Symbol {
+            declaration := Source(graph, shape.instance).declarations[shape.identity]
+            if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
+                // Enum duplicate labels are declared member identities. This
+                // is not a claim that their runtime backing values differ.
+                kind = .EnumMemberIdentity
+                equality = Terms.Boolean(*graph.terms, cast(s32)(graph.terms.nodes[known.term].identity == graph.terms.nodes[value.term].identity))
+            }
+        }
+        if equality < 0 { equality = Terms.Binary(*graph.terms, Types.Scalar(*graph.types, .Bool), .Equal, known.term, value.term) }
+        decision := Terms.BooleanDecision(*graph.terms, equality)
+        if decision < 0 { return Healthy(graph, span) }
+        if !VecPush(report.comparisons, BodyFlowComparison.{left, right, guard, equality, decision, kind}) {
+            return Fail(graph, span, "cannot record guarded source selector equality")
+        }
+        if graph.terms.nodes[equality].kind == .Boolean {
+            if Decisions.All(*graph.environment.boolean, guard, decision) != 0 {
+                return Fail(graph, span, "source match has overlapping duplicate selectors")
+            }
+        } else if !BodyFlowGapAt(graph, report, value.statement, guard, .SelectorEquality, false) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+BodyFlowMatches :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    for owner: 0..source.syntax.stmt_count - 1 {
+        if source.syntax.stmts[owner].kind != .IF_CASE || report.nodes[owner].guard == 0 { continue }
+        site := Site.{instance = report.instance, function = report.function, owner = report.function,
+            statement = owner, depth = source.statements[owner].lexical_depth, guard = report.nodes[owner].guard}
+        subjects: Result
+        defer DisposeResult(*subjects)
+        if !Visit(graph, *subjects, site, source.syntax.stmts[owner].expr_root) { return false }
+        if subjects.pending { report.pending = true; return true }
+        defaults: s32 = 0
+        for index: owner + 1..report.nodes[owner].close - 1 {
+            statement := source.syntax.stmts[index]
+            if statement.kind != .CASE || report.nodes[index].parent != owner { continue }
+            guard := report.nodes[index].guard
+            if guard == 0 { continue }
+            is_default := source.statements[index].case_default != 0
+            if Decisions.All(*graph.environment.boolean, guard, defaults) != 0 {
+                detail := ifx is_default then "source match has overlapping default cases" else "source default case must be last under its guard"
+                return Fail(graph, statement.span, detail)
+            }
+            if !VecPush(report.cases, BodyFlowCase.{index, owner, guard, is_default}) {
+                return Fail(graph, statement.span, "cannot record guarded source cases")
+            }
+            if is_default { defaults = Decisions.Any(*graph.environment.boolean, defaults, guard); continue }
+            for subject: subjects.values[:] {
+                active := Decisions.All(*graph.environment.boolean, guard, subject.guard)
+                if active == 0 { continue }
+                next := site; next.statement = index; next.depth = source.statements[index].lexical_depth; next.guard = active
+                selector := source.statements[index].case_values
+                visits: s32 = 0
+                while selector >= 0 {
+                    if selector >= source.syntax.expr_count || visits >= source.syntax.expr_count { return Fail(graph, statement.span, "cyclic source case selectors") }
+                    values: Result
+                    defer DisposeResult(*values)
+                    if !Visit(graph, *values, next, selector, subject.type) { return false }
+                    if values.pending { report.pending = true; return true }
+                    for value: values.values[:] {
+                        converted: Bound
+                        use := next; use.guard = value.guard
+                        if !Coerce(graph, *converted, use, value, subject.type, statement.span, selector) { return false }
+                        right := cast(s32)report.selectors.count
+                        if !VecPush(report.selectors, BodyFlowSelector.{index, owner, selector, converted.type, converted.term, value.guard}) {
+                            return Fail(graph, statement.span, "cannot record checked source selector")
+                        }
+                        if !BodyFlowCompareSelector(graph, report, right) { return false }
+                    }
+                    selector = source.syntax.exprs[selector].next_sibling; visits += 1
+                }
+            }
+        }
+        complete := source.statements[owner].complete_match != 0
+        exhaustive: s32 = 0
+        if !BodyFlowEnumCoverage(graph, report, site, *subjects, complete, *exhaustive) { return false }
+        if report.pending { return true }
+        if !VecPush(report.matches, BodyFlowMatch.{owner, site.guard, defaults, complete, exhaustive}) {
+            return Fail(graph, source.syntax.stmts[owner].span, "cannot record source match flow")
+        }
+    }
+    return Healthy(graph, source.syntax.span)
+}
+
+BodyFlowThrough :: (graph: *Graph, report: *BodyFlowReport, index: s32) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    parent := report.nodes[index].parent
+    owner := parent
+    if parent >= 0 && source.syntax.stmts[parent].kind == .CASE { owner = report.nodes[parent].parent }
+    if owner < 0 || source.syntax.stmts[owner].kind != .IF_CASE {
+        return Fail(graph, source.syntax.stmts[index].span, "source #through requires a direct case tail")
+    }
+    remaining := report.nodes[index].guard
+    covered: s32 = 0
+    cursor := report.cases.count
+    while cursor > 0 && covered != remaining {
+        cursor -= 1
+        previous := report.cases[cursor]
+        if previous.owner != owner || previous.statement >= index || parent != owner && previous.statement != parent { continue }
+        covered = Decisions.Any(*graph.environment.boolean, covered,
+            Decisions.All(*graph.environment.boolean, remaining, previous.guard))
+    }
+    if covered != remaining { return Fail(graph, source.syntax.stmts[index].span, "source #through has no case under part of its guard") }
+    for next: index + 1..report.nodes[owner].close - 1 {
+        if remaining == 0 { break }
+        node := report.nodes[next]
+        active := Decisions.All(*graph.environment.boolean, remaining, node.guard)
+        if active == 0 { continue }
+        kind := source.syntax.stmts[next].kind
+        if kind == .BLOCK_CLOSE && node.parent == parent && parent != owner { continue }
+        if kind != .CASE || node.parent != owner {
+            return Fail(graph, source.syntax.stmts[index].span, "source #through must end a case before another case")
+        }
+        if !BodyFlowAddEdge(graph, report, index, next, .Through, active, report.nodes[index].region) { return false }
+        remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, node.guard))
+    }
+    return remaining == 0 || Fail(graph, source.syntax.stmts[index].span, "source #through has no following case under part of its guard")
+}
+
+BodyFlowControl :: (graph: *Graph, report: *BodyFlowReport, index: s32) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    node := report.nodes[index]
+    name := IR.CText(source.statements[index].loop_value)
+    if source.statements[index].control_target_valid != 1 {
+        return Fail(graph, source.syntax.stmts[index].span, "invalid source control transfer target")
+    }
+    remaining := node.guard
+    parent := node.parent
+    while parent >= 0 && remaining != 0 {
+        target := report.nodes[parent]
+        if target.region != node.region { break }
+        kind := source.syntax.stmts[parent].kind
+        if (kind == .WHILE || kind == .FOR) && (name == "" || IR.CText(source.statements[parent].loop_value) == name) {
+            active := Decisions.All(*graph.environment.boolean, remaining, target.guard)
+            if source.syntax.stmts[index].kind == .CONTINUE {
+                if !BodyFlowAddEdge(graph, report, index, parent, .Continue, active, node.region) { return false }
+            } else if !BodyFlowNext(graph, report, index, target.close + 1, target.parent, active, .Break, node.region) { return false }
+            remaining = Decisions.All(*graph.environment.boolean, remaining, Decisions.Not(*graph.environment.boolean, target.guard))
+        }
+        parent = target.parent
+    }
+    return remaining == 0 || Fail(graph, source.syntax.stmts[index].span, "source control transfer has no enclosing loop in its execution region")
+}
+
+BodyFlowEdges :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    source := Source(graph, report.instance).functions[report.function - 1]
+    if !BodyFlowNext(graph, report, -1, 0, -1, report.guard, .Entry, -1) { return false }
+    for index: 0..source.syntax.stmt_count - 1 {
+        statement := source.syntax.stmts[index]
+        node := report.nodes[index]
+        if node.guard == 0 { continue }
+        kind := statement.kind
+        if kind == .RETURN || kind == .UNREACHABLE {
+            exit_kind := ifx kind == .RETURN then BodyFlowKind.Return else BodyFlowKind.Unreachable
+            if !BodyFlowAddEdge(graph, report, index, -1, exit_kind, node.guard, node.region) { return false }
+        } else if kind == .BREAK || kind == .CONTINUE {
+            if !BodyFlowControl(graph, report, index) { return false }
+        } else if kind == .CASE_THROUGH {
+            if !BodyFlowThrough(graph, report, index) { return false }
+        } else if kind == .IF_CASE {
+            defaults: s32 = 0
+            for arm: report.cases[:] {
+                if arm.owner != index { continue }
+                edge_kind := ifx arm.is_default then BodyFlowKind.MatchDefault else BodyFlowKind.MatchCase
+                if !BodyFlowAddEdge(graph, report, index, arm.statement, edge_kind, arm.guard, node.region) { return false }
+                if arm.is_default { defaults = Decisions.Any(*graph.environment.boolean, defaults, arm.guard) }
+            }
+            missing := Decisions.All(*graph.environment.boolean, node.guard, Decisions.Not(*graph.environment.boolean, defaults))
+            for match: report.matches[:] {
+                if match.statement == index {
+                    missing = Decisions.All(*graph.environment.boolean, missing,
+                        Decisions.Not(*graph.environment.boolean, match.exhaustive_guard))
+                }
+            }
+            if !BodyFlowAddEdge(graph, report, index, node.close, .MatchMiss, missing, node.region) { return false }
+        } else if kind == .IF || kind == .WHILE || kind == .FOR {
+            if kind == .IF && statement.is_else != 0 && !BodyFlowElse(graph, report, index) { return false }
+            enters := ifx kind == .IF then BodyFlowKind.BranchTrue else BodyFlowKind.LoopBody
+            if !BodyFlowNext(graph, report, index, index + 1, index, node.possible_true, enters, node.region) { return false }
+            if kind != .IF || statement.expr_root >= 0 {
+                leaves := ifx kind == .IF then BodyFlowKind.BranchFalse else BodyFlowKind.LoopExit
+                if !BodyFlowNext(graph, report, index, node.close + 1, node.parent, node.possible_false, leaves, node.region) { return false }
+            }
+        } else if kind == .DEFER && statement.cleanup_kind == .UNKNOWN {
+            if !BodyFlowNext(graph, report, -1, index + 1, index, node.guard, .Entry, index) ||
+                !BodyFlowNext(graph, report, index, node.close + 1, node.parent, node.guard, .Fallthrough, node.region) { return false }
+        } else if kind == .BLOCK_CLOSE {
+            opening := report.nodes[node.parent]
+            opening_kind := source.syntax.stmts[node.parent].kind
+            if opening_kind == .DEFER {
+                if !BodyFlowAddEdge(graph, report, index, -1, .Fallthrough, node.guard, node.region) { return false }
+            } else if opening_kind == .WHILE || opening_kind == .FOR {
+                if !BodyFlowAddEdge(graph, report, index, node.parent, .LoopBack, node.guard, node.region) { return false }
+            } else if opening_kind == .CASE {
+                owner := opening.parent
+                if owner < 0 || source.syntax.stmts[owner].kind != .IF_CASE {
+                    return Fail(graph, statement.span, "source case block has no direct match owner")
+                }
+                if !BodyFlowAddEdge(graph, report, index, report.nodes[owner].close, .Fallthrough, node.guard, node.region) { return false }
+            } else if !BodyFlowNext(graph, report, index, index + 1, opening.parent, node.guard, .Fallthrough,
+                node.region, opening_kind == .IF) { return false }
+        } else if kind == .BLOCK_OPEN || kind == .CASE && node.close >= 0 {
+            if !BodyFlowNext(graph, report, index, index + 1, index, node.guard, .Fallthrough, node.region) { return false }
+        } else if !BodyFlowNext(graph, report, index, index + 1, node.parent, node.guard, .Fallthrough, node.region) { return false }
+    }
+    return Healthy(graph, source.syntax.span)
+}
+
+BodyFlowSuccessorCoverage :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    outgoing: Vec(s32)
+    defer VecFree(outgoing)
+    span := Source(graph, report.instance).functions[report.function - 1].syntax.span
+    if !VecResize(outgoing, report.nodes.count) { return Fail(graph, span, "cannot record source successor coverage") }
+    entry: s32 = 0
+    for edge: report.edges[:] {
+        if edge.from >= 0 {
+            outgoing[edge.from] = Decisions.Any(*graph.environment.boolean, outgoing[edge.from], edge.guard)
+        } else if edge.region < 0 { entry = Decisions.Any(*graph.environment.boolean, entry, edge.guard) }
+    }
+    missing := Decisions.All(*graph.environment.boolean, report.guard, Decisions.Not(*graph.environment.boolean, entry))
+    if !BodyFlowGapAt(graph, report, -1, missing, .SuccessorCoverage, true) { return false }
+    for index: cast(s32)0..cast(s32)report.nodes.count - 1 {
+        missing = Decisions.All(*graph.environment.boolean, report.nodes[index].reached,
+            Decisions.Not(*graph.environment.boolean, outgoing[index]))
+        if !BodyFlowGapAt(graph, report, index, missing, .SuccessorCoverage, true) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+BodyFlowReachability :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+    changed := true
+    while changed {
+        changed = false
+        for edge: report.edges[:] {
+            if edge.to < 0 { continue }
+            reach := ifx edge.from < 0 then edge.guard else Decisions.All(*graph.environment.boolean, edge.guard, report.nodes[edge.from].reached)
+            next := Decisions.Any(*graph.environment.boolean, report.nodes[edge.to].reached, reach)
+            if next != report.nodes[edge.to].reached { report.nodes[edge.to].reached = next; changed = true }
+        }
+    }
+    if !BodyFlowSuccessorCoverage(graph, report) { return false }
+    for index: cast(s32)0..cast(s32)report.nodes.count - 1 {
+        node := report.nodes[index]
+        missing := Decisions.All(*graph.environment.boolean, node.guard, Decisions.Not(*graph.environment.boolean, node.reached))
+        report.nodes[index].unreachable = Decisions.All(*graph.environment.boolean, missing, Decisions.Not(*graph.environment.boolean, report.incomplete_guard))
+    }
+    for edge: report.edges[:] {
+        if edge.to >= 0 || edge.region >= 0 { continue }
+        reach := ifx edge.from < 0 then edge.guard else Decisions.All(*graph.environment.boolean, edge.guard, report.nodes[edge.from].reached)
+        if edge.kind == .Return { report.may_return_guard = Decisions.Any(*graph.environment.boolean, report.may_return_guard, reach) }
+        else if edge.kind == .Unreachable { report.may_unreachable_exit_guard = Decisions.Any(*graph.environment.boolean, report.may_unreachable_exit_guard, reach) }
+        else { report.may_fallthrough_guard = Decisions.Any(*graph.environment.boolean, report.may_fallthrough_guard, reach) }
+    }
+    report.no_fallthrough_guard = Decisions.All(*graph.environment.boolean, report.guard,
+        Decisions.Not(*graph.environment.boolean, Decisions.Any(*graph.environment.boolean,
+            report.incomplete_guard, report.may_fallthrough_guard)))
+    return Healthy(graph, Source(graph, report.instance).functions[report.function - 1].syntax.span)
+}
+
+CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32,
+    function: s32, guard: s32 = -1) -> bool {
+    empty: IR.ZirSourceSpan
+    if report.nodes.count != 0 || report.edges.count != 0 || report.cases.count != 0 ||
+        report.selectors.count != 0 || report.comparisons.count != 0 || report.matches.count != 0 || report.gaps.count != 0 {
+        return Fail(graph, empty, "source control-flow report is already populated")
+    }
+    expressions: BodyExpressionReport
+    defer DisposeBodyExpressionReport(*expressions)
+    if !CheckBodyExpressions(graph, *expressions, instance, function, guard) { return false }
+    report.instance = instance; report.function = function; report.guard = expressions.guard
+    if expressions.pending { report.pending = true; return true }
+    if !BodyFlowShape(graph, report, expressions.conditions[:]) { return false }
+    if report.pending || !report.structure_complete { return true }
+    if !BodyFlowMatches(graph, report) { return false }
+    if report.pending { return true }
+    return BodyFlowEdges(graph, report) && BodyFlowReachability(graph, report)
+}
+
+#load "authored_body_closure.zi";
+
+#load "authored_body_exit.zi";
+
+#load "authored_discarded.zi";
+
+#load "authored_procedure_capture.zi";
+
+#load "authored_procedure_reads.zi";

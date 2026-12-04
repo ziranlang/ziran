@@ -7,14 +7,14 @@
 #import "check_support"
 #import "std/file_tree_linux"
 #import "std/text_tools"
-using Bundle :: #import "compiler_bundle"
-using Link :: #import "compiler_exec_link"
-using Lir :: #import "compiler_lowered_ir"
-using Serial :: #import "compiler_exec_serial"
-using Verify :: #import "compiler_lowered_verify"
+using Bundle :: #import, file "../cmd/compiler/link/zx_bundle.zi";
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Serial :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
 using Vectors :: #import "std/vec"
-using CompilerMessages :: #import "compiler_context_types"
-IR :: #import "compiler_ir"
+using CompilerMessages :: #import, file "../cmd/compiler/loader/context_types.zi";
+IR :: #import, file "../cmd/compiler/ir/ir.zi";
 #import "std/c_string"
 
 // GOOD, from source, loads a global through a pointer. The returned path

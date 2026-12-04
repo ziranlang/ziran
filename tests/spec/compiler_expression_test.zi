@@ -1,5 +1,5 @@
-Expression :: #import "compiler_expression";
-Source :: #import "compiler_source";
+Expression :: #import, file "../../cmd/compiler/frontend/expression.zi";
+Source :: #import, file "../../cmd/compiler/frontend/source.zi";
 
 Precedence :: () -> bool {
     operators: [19]string = .{"||", "&&", "|", "^", "&", "==", "!=", "<", "<=", ">", ">=",

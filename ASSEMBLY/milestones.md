@@ -56,7 +56,7 @@ What needed to change:
    extensions unless the step-01 matrix names them as maintained rows.
 
 Recorded decision: the checked-IR-to-LIR adapter stays in C
-([`compiler_zir_lower.zi`](../cmd/compiler_zir_lower.zi)) because the checker's
+([`zir_lower.zi`](../cmd/compiler/ir/zir_lower.zi)) because the checker's
 program records are C structures. Everything after LIR (verifier, codec,
 engine, optimizer, machine IR, encoders, container, linker) stays in Ziran.
 Step 03's proposed `compiler_lower*.zi` modules apply only if the checker
@@ -131,7 +131,7 @@ provider runs the Wasm tier and other CPUs the engine. The old VM and TinyCC
 measurements survive as the M0 baseline receipts.
 
 Tier-0 check elision (2026-11-15, trust-tier steps
-0-2): `cmd/compiler_lowered_proven.zi` computes, once per verified program,
+0-2): `cmd/compiler/ir/lowered_proven.zi` computes, once per verified program,
 each pointer's root (a global, or an `allocate` in the same function) and the
 fixed-array indices an interval analysis proves in range. x86-64 lowering
 turns a load, store or zero through a rooted pointer into `PointerDirect`

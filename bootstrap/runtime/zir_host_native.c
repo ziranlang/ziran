@@ -32,7 +32,7 @@
 #endif
 
 /* The native backend this build carries; elsewhere native code is a named
- * gap from the loader. The embedding API (cmd/compiler_host_api.zi) asks. */
+ * gap from the loader. The embedding API (cmd/compiler/host/host_api.zi) asks. */
 BundleExecutionBackend
 BundleNativePlatformBackend(void)
 {
@@ -110,18 +110,18 @@ void NativeInstanceClose(NativeInstance *instance) { (void)instance; }
 
 #else
 
-#include "compiler_exec_debug.h"
-#include "compiler_lowered_ir.h"
-#include "compiler_machine_image.h"
-#include "compiler_machine_pipeline.h"
-#include "compiler_machine_lower.h"
-#include "compiler_native_cache.h"
-#include "compiler_target.h"
-#include "compiler_aarch64.h"
-#include "compiler_x86_64.h"
-#include "compiler_x86_runtime.h"
+#include "exec_debug.h"
+#include "lowered_ir.h"
+#include "machine_image.h"
+#include "machine_pipeline.h"
+#include "machine_lower.h"
+#include "native_cache.h"
+#include "target.h"
+#include "aarch64.h"
+#include "x86_64.h"
+#include "x86_runtime.h"
 #if defined(__x86_64__)
-#include "compiler_x86_host.h"
+#include "x86_host.h"
 #endif
 #include "zir_exec_console.h"
 #include "zir_host_native_arch.h"
@@ -255,7 +255,7 @@ typedef struct NativeChunk {
     uint64_t unused;
 } NativeChunk;
 
-/* What the x86-64 Resize fast path (compiler_x86_runtime.zi) reads and
+/* What the x86-64 Resize fast path (x86_runtime.zi) reads and
  * writes: the cookie, live bytes and their limit, the chunk's free bytes
  * and the free list of each 16-byte class. */
 typedef struct NativeHeap {
@@ -388,7 +388,7 @@ static TargetDescription
 native_target(void)
 {
 #if defined(__x86_64__)
-    return compiler_target_TargetLinuxX64();
+    return target_TargetLinuxX64();
 #else
 #if defined(__aarch64__)
     TargetArch arch = TargetArch_AArch64;
@@ -396,9 +396,9 @@ native_target(void)
     TargetArch arch = TargetArch_ArmV7;
 #endif
 #if defined(__ANDROID__)
-    return compiler_target_TargetDescribe(arch, TargetOS_Android).target;
+    return target_TargetDescribe(arch, TargetOS_Android).target;
 #else
-    return compiler_target_TargetDescribe(arch, TargetOS_Linux).target;
+    return target_TargetDescribe(arch, TargetOS_Linux).target;
 #endif
 #endif
 }
@@ -500,8 +500,8 @@ native_foreign_veneer(MachineProgram layout, const LirFunction *function,
     X86Writer writer = {.output = {output, output != NULL ? (int64_t)capacity : 0},
         .limit = (int64_t)capacity};
     int64_t slot = output != NULL ? (int64_t)capacity - 8 : 0;
-    int ok = callback ? compiler_x86_host_MachineX64CallbackVeneer(&writer, layout, imported, slot) :
-        compiler_x86_host_MachineX64HostVeneer(&writer, layout, imported,
+    int ok = callback ? x86_host_MachineX64CallbackVeneer(&writer, layout, imported, slot) :
+        x86_host_MachineX64HostVeneer(&writer, layout, imported,
             slot, 0, (MachineWin64Slots){0});
     if(!ok || writer.failed) return 0;
     size_t count = align_size((size_t)writer.at, 8);
@@ -898,8 +898,8 @@ native_foreign_open(NativeInstance *instance, const LirProgram *program,
     if(!needed) return 1;
     instance->foreign = calloc(instance->function_count, sizeof(*instance->foreign));
     if(instance->foreign == NULL) return 0;
-    MachineResult result = compiler_machine_lower_MachineForeignTypes(layouts,
-        *program, native_target(), compiler_machine_ir_MachineDefaultLimits());
+    MachineResult result = machine_lower_MachineForeignTypes(layouts,
+        *program, native_target(), machine_ir_MachineDefaultLimits());
     if(result.problem != MachineProblem_None) return 0;
     const LirFunction *functions = program->functions.data;
     for(int64_t at = 0; at < program->functions.length; at++) {
@@ -1028,8 +1028,8 @@ machine_problem_name(MachineProblem problem)
 static void
 native_free_code(NativeBundleCode *code)
 {
-    if(code->compiled) compiler_machine_pipeline_MachineNativeFree(&code->owner);
-    else compiler_native_cache_NativeCacheFree(&code->cached);
+    if(code->compiled) machine_pipeline_MachineNativeFree(&code->owner);
+    else native_cache_NativeCacheFree(&code->cached);
     free(code->globals);
     free(code);
 }
@@ -1090,14 +1090,14 @@ native_compile(const ExecBundle *bundle, int unbounded, uint64_t features, char 
     }
     code->compiled = 1;
     code->unbounded = unbounded;
-    MachineDiagnostic diagnostic = compiler_machine_pipeline_MachineCodeBuildFeatures(*lir,
-        native_target(), compiler_machine_ir_MachineDefaultLimits(), &code->owner, features, unbounded != 0);
+    MachineDiagnostic diagnostic = machine_pipeline_MachineCodeBuildFeatures(*lir,
+        native_target(), machine_ir_MachineDefaultLimits(), &code->owner, features, unbounded != 0);
     if(diagnostic.problem != MachineProblem_None) {
         ZxDebugOwner debug = {0};
         LirProgram restored;
         const LirProgram *source = lir;
         if(diagnostic.problem == MachineProblem_Assembly && ExecBundleDebugProgram(bundle, &debug)) {
-            restored = compiler_exec_debug_ZxDebugProgram(&debug);
+            restored = exec_debug_ZxDebugProgram(&debug);
             source = &restored;
         }
         const LirFunction *functions = source->functions.data;
@@ -1134,11 +1134,11 @@ native_compile(const ExecBundle *bundle, int unbounded, uint64_t features, char 
             machine_problem_name(diagnostic.problem),
             (int)name.length, name.data, diagnostic.function, diagnostic.block,
             diagnostic.instruction, diagnostic.operand);
-        compiler_exec_debug_ZxDebugFree(&debug);
+        exec_debug_ZxDebugFree(&debug);
         native_free_code(code);
         return NULL;
     }
-    MachineImage image = compiler_machine_pipeline_MachineCodeImageView(&code->owner);
+    MachineImage image = machine_pipeline_MachineCodeImageView(&code->owner);
     if(!native_check_image(bundle, lir, image, problem, capacity)) {
         native_free_code(code);
         return NULL;
@@ -1342,7 +1342,7 @@ native_disk_key(const unsigned char digest[32], uint64_t cpu, NativeCacheDigest 
         searched = 1;
     }
     if(build.length == 0) return 0;
-    *key = compiler_native_cache_NativeCacheKey((Slice){(void *)digest, 32},
+    *key = native_cache_NativeCacheKey((Slice){(void *)digest, 32},
         native_target(), cpu, (Slice){build.id, (int64_t)build.length});
     return 1;
 }
@@ -1392,20 +1392,20 @@ native_disk_load(const ExecBundle *bundle, const NativeCacheDigest *key)
     char problem[512];
     NativeCacheFailure cache_failure = NativeCacheFailure_None;
     int ok = code != NULL &&
-        (cache_failure = compiler_native_cache_NativeCacheDecodeChecked(
+        (cache_failure = native_cache_NativeCacheDecodeChecked(
             (Slice){bytes, (int64_t)length}, *key, &code->cached)) == NativeCacheFailure_None;
     free(bytes);
     if(ok) {
         code->image = code->cached.image.image;
         code->has_result = code->cached.has_result;
-        code->global_count = compiler_native_cache_NativeCacheGlobalCount(&code->cached);
+        code->global_count = native_cache_NativeCacheGlobalCount(&code->cached);
         code->globals = calloc((size_t)(code->global_count > 0 ? code->global_count : 1), sizeof(*code->globals));
         TargetDescription expected = native_target();
         ok = code->image.target.arch == expected.arch && code->image.target.os == expected.os &&
             code->globals != NULL && code->global_count + 1 < MachinePointerCapacity &&
             native_check_image(bundle, ExecBundleProgram(bundle), code->image, problem, sizeof(problem));
         for(int64_t at = 0; ok && at < code->global_count; at++)
-            code->globals[at] = compiler_native_cache_NativeCacheGlobalAt(&code->cached, at);
+            code->globals[at] = native_cache_NativeCacheGlobalAt(&code->cached, at);
     }
     if(!ok) {
         if(code != NULL) native_free_code(code);
@@ -1490,9 +1490,9 @@ native_disk_store(const NativeBundleCode *code, const NativeCacheDigest *key)
     if(snprintf(temporary, sizeof(temporary), "%.*s.tmp.XXXXXX", (int)(strlen(path) - 4), path) >=
        (int)sizeof(temporary)) return;
     NativeCacheBytes encoded = {0};
-    if(!compiler_native_cache_NativeCacheEncodeBytes(*key, code->image,
+    if(!native_cache_NativeCacheEncodeBytes(*key, code->image,
             (Slice){code->globals, code->global_count}, code->has_result, &encoded)) {
-        compiler_native_cache_NativeCacheBytesFree(&encoded);
+        native_cache_NativeCacheBytesFree(&encoded);
         return;
     }
     Slice bytes = {encoded.bytes.data, encoded.bytes.count};
@@ -1509,7 +1509,7 @@ native_disk_store(const NativeBundleCode *code, const NativeCacheDigest *key)
     if(file >= 0 && close(file) != 0) ok = 0;
     if(ok && rename(temporary, path) != 0) ok = 0;
     if(!ok && file >= 0) unlink(temporary);
-    compiler_native_cache_NativeCacheBytesFree(&encoded);
+    native_cache_NativeCacheBytesFree(&encoded);
     if(!ok) return;
     ProfileCount("native_cache_disk_store");
     char directory[4096];
@@ -1866,13 +1866,13 @@ native_trap_site(const NativeInstance *instance, char *text, size_t capacity)
     ZxDebugOwner debug = {0};
     int mapped = 0;
     if(ExecBundleDebugProgram(instance->bundle, &debug)) {
-        LirProgram lir = compiler_exec_debug_ZxDebugProgram(&debug);
+        LirProgram lir = exec_debug_ZxDebugProgram(&debug);
         MachineNativeOwner named = {0};
-        MachineDiagnostic diagnostic = compiler_machine_pipeline_MachineCodeBuildFeatures(lir,
-            native_target(), compiler_machine_ir_MachineDefaultLimits(), &named,
+        MachineDiagnostic diagnostic = machine_pipeline_MachineCodeBuildFeatures(lir,
+            native_target(), machine_ir_MachineDefaultLimits(), &named,
             instance->code->cpu, instance->unbounded != 0);
         if(diagnostic.problem == MachineProblem_None) {
-            MachineImage image = compiler_machine_pipeline_MachineCodeImageView(&named);
+            MachineImage image = machine_pipeline_MachineCodeImageView(&named);
             const Slice code = instance->code->image.code.bytes;
             if(image.code.bytes.length == code.length &&
                memcmp(image.code.bytes.data, code.data, (size_t)code.length) == 0) {
@@ -1880,9 +1880,9 @@ native_trap_site(const NativeInstance *instance, char *text, size_t capacity)
                 mapped = 1;
             }
         }
-        compiler_machine_pipeline_MachineNativeFree(&named);
+        machine_pipeline_MachineNativeFree(&named);
     }
-    compiler_exec_debug_ZxDebugFree(&debug);
+    exec_debug_ZxDebugFree(&debug);
     if(mapped) return;
     if(instance->code->compiled) {
         native_trap_site_in(instance, &instance->code->owner, text, capacity);
@@ -2034,7 +2034,7 @@ NativeHostRefuse(NativeInstance *instance, int32_t function, const char *step)
 static int64_t
 native_type_size(const LirProgram *program, int32_t type, int depth)
 {
-    return compiler_lowered_ir_LirTypeSize(*program, type, depth);
+    return lowered_ir_LirTypeSize(*program, type, depth);
 }
 
 /* Native registers hold signed integers sign-extended and the rest
@@ -2788,7 +2788,7 @@ native_foreign_value(NativeInstance *instance, int32_t type_id, unsigned char *b
     } else if(type->kind == LirTypeKind_Record) {
         const int32_t *fields = type->fields.data;
         for(int64_t at = 0; at < type->fields.length; at++) {
-            int64_t offset = compiler_lowered_ir_LirMemberOffset(*program, type_id, at);
+            int64_t offset = lowered_ir_LirMemberOffset(*program, type_id, at);
             if(offset < 0 || !native_foreign_value(instance, fields[at], bytes + offset,
                     to_raw, depth + 1)) return 0;
         }
@@ -3617,7 +3617,7 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         goto failed;
 #if defined(__x86_64__)
     Slice heap_stub = {base + heap_at, MachineX64HeapStubBytes};
-    if(compiler_x86_runtime_MachineX64HeapEmit(heap_stub, (uint64_t)(uintptr_t)&instance->heap,
+    if(x86_runtime_MachineX64HeapEmit(heap_stub, (uint64_t)(uintptr_t)&instance->heap,
                                                (uint64_t)(uintptr_t)(base + resize_at)) < 0)
         goto failed;
 #endif
@@ -3802,7 +3802,7 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
         goto failed;
     /* The code map is published once the code is final, before it runs. */
     native_jit_publish(instance);
-    compiler_machine_lower_MachineFree(&foreign_layouts);
+    machine_lower_MachineFree(&foreign_layouts);
     ProfileEnd("zx.native.load", load_started);
     uint64_t init_started = ProfileStart();
     load_stage = "initializers";
@@ -3823,7 +3823,7 @@ NativeInstanceOpen(const NativeBundleCode *code, const ExecBundle *bundle,
     ProfileEnd("zx.native.init", init_started);
     return instance;
 failed:
-    compiler_machine_lower_MachineFree(&foreign_layouts);
+    machine_lower_MachineFree(&foreign_layouts);
     Diagnostic((ZirSourceSpan){0}, "zx.native",
         "cannot load the native image of %s (stage=%s relocation=%lld); "
         "no alternate engine was selected",

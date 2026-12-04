@@ -16,7 +16,7 @@ compile_fixture() {
         set -- "$@" -I"$bootstrap/compiler_$module"
     done
     "$compiler" -std=c11 -Wall -Wextra -Werror -Wno-unused-label -I"$root/include" "$@" \
-        -c "$bootstrap/compiler_files/compiler_files.c" -o "$work/files.o"
+        -c "$bootstrap/compiler_files/files.c" -o "$work/files.o"
     "$compiler" -std=c11 -Wall -Wextra -Werror -I"$root/include" -I"$root/bootstrap/runtime" "$@" \
         "$root/tests/compiler_files_portable.c" "$work/files.o" \
         "$root/bootstrap/runtime/zir_files_host.c" "$root/bootstrap/runtime/zir_memory.c" -o "$output"
@@ -32,9 +32,9 @@ if test -n "${MCFGTHREADS:-}"; then
     set -- "-L$MCFGTHREADS/lib"
 fi
 if ! command -v "$cc" >/dev/null 2>&1; then
-    echo "compiler_files_portable: native passed; $cc unavailable"
+    echo "files_portable: native passed; $cc unavailable"
     exit 0
 fi
 compile_fixture "$cc" "$work/files.exe" -static "$@"
 
-echo 'compiler_files_portable: native file operations and Windows compile/link passed'
+echo 'files_portable: native file operations and Windows compile/link passed'

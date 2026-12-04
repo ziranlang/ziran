@@ -1,5 +1,5 @@
-using Lir :: #import "compiler_lowered_ir"
-using Verifier :: #import "compiler_lowered_verify"
+using Lir :: #import, file "../../cmd/compiler/ir/lowered_ir.zi";
+using Verifier :: #import, file "../../cmd/compiler/ir/lowered_verify.zi";
 using Vectors :: #import "std/vec"
 
 Instruction :: (op: Lir.LirOp, result: s32) -> Lir.LirInstruction {

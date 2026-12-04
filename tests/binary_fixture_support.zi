@@ -7,7 +7,7 @@ using Vectors :: #import "std/vec"
 
 BinaryIRHeader :: (test: *NativeTest, data: string) -> bool {
     if !NativeAssert(test, data.count >= 8 && data[:4] == "ZIR\x00", "saved IR header is missing") { return false }
-    codec := NativeRead(test, CheckPath(test.repo, "cmd/compiler_zir_serial.zi"))
+    codec := NativeRead(test, CheckPath(test.repo, "cmd/compiler/ir/ir_serial.zi"))
     lines := TextLines(codec)
     prefix := "ZIR_FORMAT_VERSION :: "
     version: s64 = -1

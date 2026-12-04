@@ -1,9 +1,9 @@
-using IR :: #import "compiler_lowered_ir"
-using Verify :: #import "compiler_lowered_verify"
-using Codec :: #import "compiler_exec_serial"
-using Exec :: #import "compiler_exec"
-using Induction :: #import "compiler_opt_induction"
-using Opt :: #import "compiler_opt"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
+using Codec :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
+using Induction :: #import, file "../cmd/compiler/opt/opt_induction.zi";
+using Opt :: #import, file "../cmd/compiler/opt/opt.zi";
 using Vectors :: #import "std/vec"
 
 #scope_file

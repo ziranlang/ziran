@@ -1,7 +1,7 @@
-using IR :: #import "compiler_lowered_ir"
-using Machine :: #import "compiler_machine_ir"
-using Pipeline :: #import "compiler_machine_pipeline"
-using Target :: #import "compiler_target"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Pipeline :: #import, file "../cmd/compiler/machine/machine_pipeline.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
 Check :: (condition: bool, message: string) -> bool {
     if condition { return true }
     print("native service local test failed: %\n", message)

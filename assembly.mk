@@ -1,13 +1,13 @@
 ASSEMBLY_C := $(BUILD_DIR)/compiler-assembly
-ASSEMBLY_MACHINE_SOURCES := cmd/compiler_vector_form.zi cmd/compiler_vectorize.zi cmd/compiler_vector_x86.zi \
-     cmd/compiler_target.zi cmd/compiler_machine_image.zi cmd/compiler_abi.zi cmd/compiler_machine_ir.zi \
-    cmd/compiler_machine_verify.zi cmd/compiler_machine_aggregate.zi cmd/compiler_machine_fields.zi cmd/compiler_machine_select.zi cmd/compiler_machine_lower.zi \
-    cmd/compiler_machine_verify_allocated.zi cmd/compiler_regalloc.zi cmd/compiler_asm_template.zi cmd/compiler_x86_bytes.zi cmd/compiler_x86_inline.zi cmd/compiler_x86_64.zi cmd/compiler_x86_runtime.zi \
-    cmd/compiler_x86_win64.zi cmd/compiler_x86_host.zi cmd/compiler_x86_image.zi \
-    cmd/compiler_encode.zi cmd/compiler_aarch64.zi cmd/compiler_aarch64_runtime.zi cmd/compiler_aarch64_elf.zi cmd/compiler_armv7.zi cmd/compiler_armv7_runtime.zi cmd/compiler_armv7_elf.zi \
-    cmd/compiler_arm_bytes.zi \
-    cmd/compiler_machine_elf.zi cmd/compiler_machine_pe.zi cmd/compiler_machine_pipeline.zi cmd/compiler_native_cache.zi
-ASSEMBLY_SOURCES := cmd/compiler_proof_kernel.zi std/math.zi cmd/compiler_bundle.zi cmd/compiler_lowered_ir.zi cmd/compiler_lowered_verify.zi cmd/compiler_lowered_proven.zi cmd/compiler_zir_lower.zi cmd/compiler_zx_run.zi cmd/compiler_exec_serial.zi cmd/compiler_exec_debug.zi cmd/compiler_exec_link.zi cmd/compiler_exec.zi cmd/compiler_opt.zi cmd/compiler_opt_ssa.zi cmd/compiler_opt_rotate.zi cmd/compiler_opt_loop.zi cmd/compiler_opt_licm.zi cmd/compiler_opt_induction.zi cmd/compiler_opt_layout.zi cmd/compiler_opt_inline.zi cmd/compiler_opt_specialize.zi cmd/compiler_opt_thread.zi cmd/compiler_opt_accumulate.zi cmd/compiler_opt_dom.zi cmd/compiler_learning.zi cmd/compiler_learning_policy.zi cmd/compiler_learning_table.zi $(ASSEMBLY_MACHINE_SOURCES)
+ASSEMBLY_MACHINE_SOURCES := cmd/compiler/machine/vector_form.zi cmd/compiler/machine/vectorize.zi cmd/compiler/targets/x86_64/vector_x86.zi \
+     cmd/compiler/machine/target.zi cmd/compiler/machine/machine_image.zi cmd/compiler/machine/abi.zi cmd/compiler/machine/machine_ir.zi \
+    cmd/compiler/machine/machine_verify.zi cmd/compiler/machine/machine_aggregate.zi cmd/compiler/machine/machine_fields.zi cmd/compiler/machine/machine_select.zi cmd/compiler/machine/machine_lower.zi \
+    cmd/compiler/machine/machine_verify_allocated.zi cmd/compiler/machine/regalloc.zi cmd/compiler/machine/asm_template.zi cmd/compiler/targets/x86_64/x86_bytes.zi cmd/compiler/targets/x86_64/x86_inline.zi cmd/compiler/targets/x86_64/x86_64.zi cmd/compiler/targets/x86_64/x86_runtime.zi \
+    cmd/compiler/targets/x86_64/x86_win64.zi cmd/compiler/targets/x86_64/x86_host.zi cmd/compiler/targets/x86_64/x86_image.zi \
+    cmd/compiler/machine/encode.zi cmd/compiler/targets/aarch64/aarch64.zi cmd/compiler/targets/aarch64/aarch64_runtime.zi cmd/compiler/targets/aarch64/aarch64_elf.zi cmd/compiler/targets/armv7/armv7.zi cmd/compiler/targets/armv7/armv7_runtime.zi cmd/compiler/targets/armv7/armv7_elf.zi \
+    cmd/compiler/targets/arm/arm_bytes.zi \
+    cmd/compiler/objects/machine_elf.zi cmd/compiler/objects/machine_pe.zi cmd/compiler/machine/machine_pipeline.zi cmd/compiler/cache/native_cache.zi
+ASSEMBLY_SOURCES := cmd/compiler/laws/proof_kernel.zi std/math.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/ir/zir_lower.zi cmd/compiler/runtime/zx_run.zi cmd/compiler/runtime/exec_serial.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi $(ASSEMBLY_MACHINE_SOURCES)
 ASSEMBLY_SOURCES += std/finite.zi
 
 ifneq ($(BOOTSTRAP),1)
@@ -32,9 +32,9 @@ check: zx-tools
 # relinked for a new checkout path (a prebuilt tree) recompiles nothing.
 $(ASSEMBLY_C)/.ran: assembly.mk $(ASSEMBLY_SOURCES) $(GEN_ZI2C)
 	rm -rf $(BUILD_DIR)/compiler-assembly.next
-	env -u DISPLAY -u WAYLAND_DISPLAY $(GEN_ZI2C) --no-main $(ZIRAN_DEFINES) --root cmd -o $(BUILD_DIR)/compiler-assembly.next \
-	    cmd/compiler_lowered_verify.zi cmd/compiler_zir_lower.zi cmd/compiler_exec_serial.zi cmd/compiler_exec_link.zi cmd/compiler_exec.zi cmd/compiler_opt.zi \
-	    cmd/compiler_machine_pipeline.zi cmd/compiler_native_cache.zi cmd/compiler_zx_run.zi
+	env -u DISPLAY -u WAYLAND_DISPLAY $(GEN_ZI2C) --no-main $(ZIRAN_DEFINES) --root cmd/compiler/ir $(COMPILER_MODULE_PATHS) --module-path std -o $(BUILD_DIR)/compiler-assembly.next \
+	    cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/zir_lower.zi cmd/compiler/runtime/exec_serial.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi \
+	    cmd/compiler/machine/machine_pipeline.zi cmd/compiler/cache/native_cache.zi cmd/compiler/runtime/zx_run.zi
 	@mkdir -p $(ASSEMBLY_C); changed=; \
 	for f in $(BUILD_DIR)/compiler-assembly.next/*; do \
 	    cmp -s "$$f" "$(ASSEMBLY_C)/$${f##*/}" || { cp "$$f" $(ASSEMBLY_C)/; changed=1; }; done; \
@@ -56,20 +56,20 @@ $(BUILD_DIR)/obj/assembly-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(BUILD_D
 	done; $(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $$objects
 
 # The embedding library already carries the source compiler and the verified-ZX
-# engine, including its own compiler_bundle symbols. Keep the native machine
+# engine, including its own zx_bundle symbols. Keep the native machine
 # pipeline in a separate relocatable object so linking libziran cannot pull in a
 # second copy of those public symbols from assembly-core.o.
-ASSEMBLY_NATIVE_MODULES := compiler_vector_form compiler_vectorize compiler_vector_x86 compiler_opt_ssa \
-     compiler_abi compiler_machine_image \
-    compiler_machine_ir compiler_machine_verify \
-    compiler_machine_aggregate compiler_machine_fields compiler_machine_select compiler_machine_lower compiler_machine_verify_allocated compiler_regalloc \
-    compiler_target compiler_learning compiler_learning_policy compiler_asm_template compiler_x86_bytes compiler_x86_inline compiler_x86_64 compiler_x86_runtime compiler_encode compiler_aarch64 compiler_aarch64_runtime compiler_aarch64_elf compiler_armv7 compiler_armv7_runtime compiler_armv7_elf \
-    compiler_x86_win64 compiler_x86_host compiler_x86_image \
-    compiler_x86_archive \
-    compiler_arm_bytes \
-    compiler_machine_elf compiler_machine_pe \
-    compiler_machine_pipeline \
-    compiler_native_cache
+ASSEMBLY_NATIVE_MODULES := vector_form vectorize vector_x86 opt_ssa \
+     abi machine_image \
+    machine_ir machine_verify \
+    machine_aggregate machine_fields machine_select machine_lower machine_verify_allocated regalloc \
+    target learning learning_policy asm_template x86_bytes x86_inline x86_64 x86_runtime encode aarch64 aarch64_runtime aarch64_elf armv7 armv7_runtime armv7_elf \
+    x86_win64 x86_host x86_image \
+    x86_archive \
+    arm_bytes \
+    machine_elf machine_pe \
+    machine_pipeline \
+    native_cache
 
 $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NAMES) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(BUILD_DIR)/obj/native-assembly
@@ -83,22 +83,22 @@ $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NA
 	done; $(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $$objects
 
 ZI2TS_C := $(BUILD_DIR)/zi2ts-c
-ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler_ts_backend.zi cmd/compiler_ts_runtime.zi cmd/compiler_lir_regions.zi \
-    cmd/compiler_ts_source.zi cmd/compiler_ts_null.zi cmd/compiler_ts_generic.zi cmd/compiler_check_generic.zi std/path.zi
-$(ZI2TS_C)/.generated: $(ZI2TS_SOURCES) cmd/compiler_cli.zi $(ASSEMBLY_C)/.generated $(BIN_DIR)/zi2c
+ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler/ts/ts_backend.zi cmd/compiler/ts/ts_runtime.zi cmd/compiler/ir/lir_regions.zi \
+    cmd/compiler/ts/ts_source.zi cmd/compiler/ts/ts_null.zi cmd/compiler/ts/ts_generic.zi cmd/compiler/check/check_generic.zi std/path.zi
+$(ZI2TS_C)/.generated: $(ZI2TS_SOURCES) cmd/compiler/tools/cli.zi $(ASSEMBLY_C)/.generated $(BIN_DIR)/zi2c
 	$(BIN_DIR)/zi2c --entry zi2ts:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2TS_C) cmd/zi2ts.zi
 	touch $@
 $(ZI2TS_C)/%.c: $(ZI2TS_C)/.generated
 	@test -f $@
 
-$(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c compiler_ts_backend.c compiler_lir_regions.c compiler_ts_source.c compiler_ts_null.c compiler_ts_generic.c path.c) \
+$(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c ts_backend.c lir_regions.c ts_source.c ts_null.c ts_generic.c path.c) \
     $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a | $(BIN_DIR)
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2TS_C) -I$(ASSEMBLY_C) -o "$$linked_bin" $^ $(RUNTIME_LIBS))
 
 # zx2native's driver is Ziran (cmd/zx2native.zi); the generated copy uses the
 # assembly set's own headers and links its unprefixed entry points.
 ZX2NATIVE_C := $(BUILD_DIR)/zx2native-c
-$(ZX2NATIVE_C)/.generated: cmd/zx2native.zi cmd/compiler_cli.zi cmd/compiler_ir.zi \
+$(ZX2NATIVE_C)/.generated: cmd/zx2native.zi cmd/compiler/tools/cli.zi cmd/compiler/ir/ir.zi \
     $(BUILD_DIR)/compiler-assembly/.generated $(BIN_DIR)/zi2c
 	$(BIN_DIR)/zi2c --entry zx2native:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZX2NATIVE_C) cmd/zx2native.zi
 	touch $@

@@ -8,8 +8,8 @@ bin=$(CDPATH= cd -- "$(dirname -- "$ziran")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
-cat > "$work/scanner.zi" <<'ZI'
-#import "compiler_scan"
+printf '#import "scan"\n' > "$work/scanner.zi"
+cat >> "$work/scanner.zi" <<'ZI'
 #import "std/vec"
 
 One :: (source: string, kind: TokenKind, text: string, begin: s64,
@@ -123,11 +123,11 @@ Fingerprint :: () -> s64 {
 Run :: () { print("% %\n", Answer(), Fingerprint()) }
 ZI
 
-"$ziran" ir --root "$work" --module-path "$repo/cmd" -o "$work/ir" "$work/scanner.zi"
-"$ziran" bundle --root "$work" --module-path "$repo/cmd" --entry scanner:Answer \
+"$ziran" ir --root "$work" --module-path "$repo/cmd/compiler/frontend" -o "$work/ir" "$work/scanner.zi"
+"$ziran" bundle --root "$work" --module-path "$repo/cmd/compiler/frontend" --entry scanner:Answer \
     -o "$work/answer.zx" "$work/scanner.zi"
 test "$("$ziran" run "$work/answer.zx")" = 42
-"$ziran" bundle --root "$work" --module-path "$repo/cmd" --entry scanner:Fingerprint \
+"$ziran" bundle --root "$work" --module-path "$repo/cmd/compiler/frontend" --entry scanner:Fingerprint \
     -o "$work/fingerprint.zx" "$work/scanner.zi"
 expected="42 $("$ziran" run "$work/fingerprint.zx")"
 
@@ -136,7 +136,7 @@ for input in "$work/scanner.zi" "$work/ir/scanner.zir"; do
     case "$input" in *.zir) form=saved ;; esac
     output="$work/$form"
     for entry in Answer Fingerprint; do
-        "$ziran" bundle --root "$work" --module-path "$repo/cmd" --entry scanner:$entry \
+        "$ziran" bundle --root "$work" --module-path "$repo/cmd/compiler/frontend" --entry scanner:$entry \
             -o "$work/$entry.zx" "$input"
         case "$entry" in
             Answer) test "$("$ziran" run "$work/$entry.zx")" = 42 ;;
@@ -144,20 +144,20 @@ for input in "$work/scanner.zi" "$work/ir/scanner.zir"; do
         esac
     done
     "$ziran" build --target=c --exe --entry scanner:Run --root "$work" \
-        --module-path "$repo/cmd" -o "$output/c" "$input"
+        --module-path "$repo/cmd/compiler/frontend" -o "$output/c" "$input"
     test "$("$output/c/scanner")" = "$expected"
     "$ziran" build --target=go --exe --entry scanner:Run --pkg main --root "$work" \
-        --module-path "$repo/cmd" -o "$output/go" "$input"
+        --module-path "$repo/cmd/compiler/frontend" -o "$output/go" "$input"
     test "$(GO111MODULE=off go run "$output/go/"*.go)" = "$expected"
 done
 
 # Selected bootstrap output must agree with both the bootstrapped compiler
 # and checked IR, so fresh builds cannot silently use a stale lexical policy.
-"$ziran" ir --root "$repo/cmd" -o "$work/scan-ir" "$repo/cmd/compiler_scan.zi"
-for input in "$repo/cmd/compiler_scan.zi" "$work/scan-ir/compiler_scan.zir"; do
-    "$bin/zi2c" --no-main --root "$repo/cmd" -o "$work/scan-c" "$input"
-    cmp "$bootstrap/compiler_scan/compiler_scan.c" "$work/scan-c/compiler_scan.c"
-    cmp "$bootstrap/compiler_scan/compiler_scan.h" "$work/scan-c/compiler_scan.h"
+"$ziran" ir --root "$repo/cmd/compiler/frontend" -o "$work/scan-ir" "$repo/cmd/compiler/frontend/scan.zi"
+for input in "$repo/cmd/compiler/frontend/scan.zi" "$work/scan-ir/scan.zir"; do
+    "$bin/zi2c" --no-main --root "$repo/cmd/compiler/frontend" -o "$work/scan-c" "$input"
+    cmp "$bootstrap/compiler_scan/scan.c" "$work/scan-c/scan.c"
+    cmp "$bootstrap/compiler_scan/scan.h" "$work/scan-c/scan.h"
 done
 
 # Exercise the actual C frontend boundary, including truncation, borrowed

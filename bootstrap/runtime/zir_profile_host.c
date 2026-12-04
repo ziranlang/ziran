@@ -2,7 +2,7 @@
  * zir_profile_host.c - the OS side of compiler profiling: the monotonic
  * clock, peak RSS, the process id, the one-append record write and the exit
  * hook that flushes the report. The report itself and its opt-in state live
- * in cmd/compiler_profile.zi.
+ * in cmd/compiler/tools/profile.zi.
  */
 #include "ziran_bootstrap_runtime.h"
 #include <stddef.h>
@@ -24,7 +24,7 @@
 #include <unistd.h>
 #endif
 
-/* Exported by cmd/compiler_profile.zi. */
+/* Exported by cmd/compiler/tools/profile.zi. */
 void ProfileReport(void);
 
 uint64_t

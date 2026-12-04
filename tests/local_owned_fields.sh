@@ -145,10 +145,8 @@ Main :: () -> s32 { return ifx Run() == 170 then 0 else 1 }
 ZI
 "$ziran" check --root "$work" --module-path "$repo" "$work/fields.zi"
 "$ziran" ir --root "$work" --module-path "$repo" -o "$work/ir" "$work/fields.zi"
-cat > "$work/run_refused.zi" <<'ZI'
-using Link :: #import "compiler_exec_link"
-using Exec :: #import "compiler_exec"
-using Lir :: #import "compiler_lowered_ir"
+printf 'using Link :: #import "exec_link"\nusing Exec :: #import "exec"\nusing Lir :: #import "lowered_ir"\n' > "$work/run_refused.zi"
+cat >> "$work/run_refused.zi" <<'ZI'
 #import "std/byte_text_linux"
 #import "std/file"
 
@@ -177,7 +175,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
 }
 ZI
 LDLIBS="${LDLIBS:-} $library ${VM_CFLAGS:-}" "$ziran" build --target=c --exe --entry run_refused:main --root "$work" \
-    --module-path "$repo/cmd" --module-path "$repo/std" -o "$work/runner" "$work/run_refused.zi"
+    --module-path "$repo/cmd/compiler/runtime" --module-path "$repo/cmd/compiler/ir" --module-path "$repo/std" -o "$work/runner" "$work/run_refused.zi"
 for kind in source saved; do
     root=$work; module=$work/fields.zi
     if test "$kind" = saved; then root=$work/ir; module=$work/ir/fields.zir; fi

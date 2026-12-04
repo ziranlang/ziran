@@ -1,4 +1,4 @@
-// Aggregate storage and views on native code (compiler_machine_aggregate):
+// Aggregate storage and views on native code (machine_aggregate):
 // values that share a frame object, members read and changed in place
 // through one address, and the copies that remain. Every read must see the
 // value as it was when read.

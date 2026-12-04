@@ -4,7 +4,7 @@
 #import "std/c_string"
 using Vectors :: #import "std/vec"
 CompilerVersion :: #import "version"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

@@ -1,6 +1,6 @@
-using IR :: #import "compiler_lowered_ir"
-using SSA :: #import "compiler_opt_ssa"
-using Verify :: #import "compiler_lowered_verify"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using SSA :: #import, file "../cmd/compiler/opt/opt_ssa.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
 
 // Test the SSA analysis separately from rotation: a diamond merges a direct
 // use with a forwarding path, followed by a use at the exit. No loop required.

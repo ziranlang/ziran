@@ -5,8 +5,8 @@
 #import "std/json_document"
 #import "std/sort"
 #import "std/text_tools"
-Code :: #import "compiler_scan"
-Source :: #import "compiler_source"
+Code :: #import, file "../cmd/compiler/frontend/scan.zi";
+Source :: #import, file "../cmd/compiler/frontend/source.zi";
 using Vectors :: #import "std/vec"
 
 ExplainSpace :: (byte: u8) -> bool { return byte == 32 || byte >= 9 && byte <= 13 }
@@ -139,7 +139,7 @@ ExplainZiDiagnostics :: (test: *NativeTest, source: string, codes: *Vec(string))
 
 ExplainModularDiscovery :: (test: *NativeTest) -> bool {
     source := #string ZI
-IR :: #import "compiler_ir"
+IR :: #import, file "../cmd/compiler/ir/ir.zi";
 Example :: #string SAMPLE
 Diagnostic(span, CStr("fixture.raw"), CStr("message"))
 SAMPLE
@@ -192,7 +192,7 @@ ExplainInventory :: (test: *NativeTest) -> bool {
             }
         }
     }
-    files := NativeFiles(CheckPath(test.repo, "cmd"), ".zi")
+    files := NativeFiles(CheckPath(test.repo, "cmd"), ".zi", true)
     first_calls := string.["PkgFailCode", "Diagnostics.Emit", "WasmDiagnose"]; second_calls := string.["Diagnose", "Fatal", "Fail", "Report", "SayTarget", "Gap"]
     for path: files {
         text := NativeRead(test, path)

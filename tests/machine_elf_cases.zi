@@ -3,13 +3,13 @@
 #import "std/byte_text_linux"
 #import "std/file"
 #import "std/text_tools"
-using Elf :: #import "compiler_machine_elf"
-using Image :: #import "compiler_machine_image"
-using Lir :: #import "compiler_lowered_ir"
-using Machine :: #import "compiler_machine_ir"
-using Pipeline :: #import "compiler_machine_pipeline"
-using Target :: #import "compiler_target"
-using X64 :: #import "compiler_x86_64"
+using Elf :: #import, file "../cmd/compiler/objects/machine_elf.zi";
+using Image :: #import, file "../cmd/compiler/machine/machine_image.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Machine :: #import, file "../cmd/compiler/machine/machine_ir.zi";
+using Pipeline :: #import, file "../cmd/compiler/machine/machine_pipeline.zi";
+using Target :: #import, file "../cmd/compiler/machine/target.zi";
+using X64 :: #import, file "../cmd/compiler/targets/x86_64/x86_64.zi";
 
 Check :: (condition: bool, message: string) -> bool {
     if condition { return true }

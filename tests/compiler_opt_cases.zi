@@ -1,8 +1,8 @@
 #import "native_test"
 #import "check_support"
-using IR :: #import "compiler_lowered_ir"
-using Opt :: #import "compiler_opt"
-using Exec :: #import "compiler_exec"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Opt :: #import, file "../cmd/compiler/opt/opt.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
 using Vectors :: #import "std/vec"
 using Rotation :: #import "compiler_opt_rotate_cases"
 using Inlining :: #import "compiler_opt_inline_cases"

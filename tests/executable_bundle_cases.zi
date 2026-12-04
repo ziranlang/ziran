@@ -1,9 +1,9 @@
-using Bundle :: #import "compiler_bundle"
-using Debug :: #import "compiler_exec_debug"
-using Exec :: #import "compiler_exec"
-using Link :: #import "compiler_exec_link"
-using Lir :: #import "compiler_lowered_ir"
-using Verify :: #import "compiler_lowered_verify"
+using Bundle :: #import, file "../cmd/compiler/link/zx_bundle.zi";
+using Debug :: #import, file "../cmd/compiler/runtime/exec_debug.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using Lir :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
 using Vectors :: #import "std/vec"
 
 Fail :: (code: s32, detail: s32 = 0) -> s32 {

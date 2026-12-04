@@ -1,0 +1,46 @@
+// Loaded in authored_semantic; typed slots preserve qualifiers, while
+// a source function can acquire a contextual slot only with retained work.
+#scope_export
+ProcedureSignaturesMatch :: (graph: *Graph, wanted: s32, found: s32) -> bool {
+    if !Types.Valid(*graph.types, wanted) || !Types.Valid(*graph.types, found) { return false }
+    a := graph.types.nodes[wanted]; b := graph.types.nodes[found]
+    if a.kind != .Procedure || b.kind != .Procedure || a.value != b.value || a.count != b.count { return false }
+    for index: 0..a.count - 1 {
+        if !GenericShape(graph, Types.Child(*graph.types, wanted, index), Types.Child(*graph.types, found, index)) { return false }
+    }
+    return true
+}
+
+// 0 incompatible, 1 structurally eligible, 2 unresolved foreign backend.
+// Scoring never diagnoses a candidate or supplies ownership/ABI proof.
+ProcedureSlotFit :: (graph: *Graph, wanted: s32, value: Bound) -> s32 {
+    if value.category != .Procedure || !ProcedureSignaturesMatch(graph, wanted, value.type) ||
+        value.target < 0 || cast(s64)value.target >= graph.procedures.count { return 0 }
+    identity := graph.procedures[value.target]
+    source := Source(graph, identity.instance)
+    function := source.functions[identity.function - 1]
+    if IR.CText(function.foreign_library) == "" { return 1 }
+    if (graph.types.nodes[wanted].procedure_flags & ProcedureContracts.C_CALL) == 0 { return 0 }
+    backend: ProcedureContracts.Backend
+    if !ProcedureContracts.ForeignBackend(graph.environment, identity.instance, identity.function, value.guard, *backend) { return 0 }
+    if backend.other_guard != 0 { return 0 }
+    return ifx backend.pending then 2 else 1
+}
+
+CoerceProcedureSlot :: (graph: *Graph, output: *Bound, site: Site, value: Bound, type: s32,
+    span: IR.ZirSourceSpan, expression: s32) -> bool {
+    fit := ProcedureSlotFit(graph, type, value)
+    if fit == 0 { return Fail(graph, span, "source function does not match procedure slot signature or calling convention") }
+    // Qualifiers are part of the required type. A source body's read-only
+    // behavior and callback ABI/capture layout still require actual proof.
+    // Unknown backend eligibility is retained as the same explicit work.
+    active := site; active.guard = Decisions.All(*graph.environment.boolean, site.guard, value.guard)
+    if !Constrain(graph, .Callable, active, type, value.type, expression, span) ||
+        !Oblige(graph, .Layout, active, type, span) || !Oblige(graph, .Borrow, active, expression, span) { return false }
+    if active.guard != 0 && !VecPush(graph.raw_procedures, RawProcedureUse.{active, expression, value.target, value.type, type, span}) {
+        return Fail(graph, span, "cannot record source raw procedure construction")
+    }
+    output.* = value; output.type = type; output.category = .Value; output.target = -1
+    if value.term >= 0 && value.type != type { output.term = Terms.Unary(*graph.terms, type, .Cast, value.term) }
+    return Healthy(graph, span)
+}

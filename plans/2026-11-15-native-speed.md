@@ -112,10 +112,10 @@ r11, into a separate stack object before inserting the changed record. Each
 aggregate transfers add more such sequences. Both y updates and conditional
 velocity changes repeat this pattern; branch arms are included in the table.
 
-The mechanism is explicit in `cmd/compiler_x86_64.zi`: `AggregateInsert`
+The mechanism is explicit in `cmd/compiler/targets/x86_64/x86_64.zi`: `AggregateInsert`
 unconditionally calls `CopyMemory(destination, aggregate, size)` before changing
 the member; `CopyMemory` emits a load/store pair per eight bytes. In
-`cmd/compiler_regalloc.zi`, `EmitAggregateMove` skips copies only if source and
+`cmd/compiler/machine/regalloc.zi`, `EmitAggregateMove` skips copies only if source and
 destination already name the same stack object. Scalar register allocation
 alone cannot make a 2048-byte value fit into scalar registers.
 
@@ -229,8 +229,8 @@ At 0x401bd4 is munmap; 23 samples at 0x401bd6 follow it. A further two at
 can be delivered at its return; do not attribute those ticks to the following
 `test` or metadata store. **The resize implementation's mmap/copy/munmap policy
 is the leading sampled Vectors cost**, not an allocation on every push.
-`cmd/compiler_machine_elf.zi::WriteRuntime` contains this veneer;
-`cmd/compiler_x86_64.zi::Resize` calls it and then updates checked-pointer slots.
+`cmd/compiler/objects/machine_elf.zi::WriteRuntime` contains this veneer;
+`cmd/compiler/targets/x86_64/x86_64.zi::Resize` calls it and then updates checked-pointer slots.
 
 A 1 ms requested timer has coarser effective scheduling granularity here.
 Zero samples in four kernels is not zero runtime cost. Their analysis remains
@@ -249,9 +249,9 @@ IR, named diagnostics, parity and hostile counter-tests; no silent unchecked
 native shortcut is acceptable.
 
 1. **Aggregate storage coalescing and views (L, Claude/Codex high).**
-   Files/functions: `cmd/compiler_regalloc.zi::EmitAggregateMove`, stack-object
-   placement and liveness; `cmd/compiler_machine_lower.zi::LowerMemory`;
-   `cmd/compiler_x86_64.zi::AggregateInsert`, `AggregateExtract`, `CopyMemory`.
+   Files/functions: `cmd/compiler/machine/regalloc.zi::EmitAggregateMove`, stack-object
+   placement and liveness; `cmd/compiler/machine/machine_lower.zi::LowerMemory`;
+   `cmd/compiler/targets/x86_64/x86_64.zi::AggregateInsert`, `AggregateExtract`, `CopyMemory`.
    Reuse the Wasm `coalesce_aggregates`/`plan_views` analysis pattern, with
    verifier-visible ownership and liveness. Share slots only after the old value
    dies; preserve snapshots, aliasing, branch-edge parallel copies and cycles.
@@ -265,8 +265,8 @@ native shortcut is acceptable.
 
 2. **Reuse allocator storage instead of mmap/copy/munmap per growth (M/L,
    Claude/Codex high).** Files/functions:
-   `cmd/compiler_machine_elf.zi::WriteRuntime` resize veneer;
-   `cmd/compiler_x86_64.zi::Resize/ResizeSlots`; preserve the existing typed
+   `cmd/compiler/objects/machine_elf.zi::WriteRuntime` resize veneer;
+   `cmd/compiler/targets/x86_64/x86_64.zi::Resize/ResizeSlots`; preserve the existing typed
    resize contract and checked slot/version rules. Introduce bounded reusable
    allocation storage or a capacity-aware native allocator. Do not assume that
    an address remaining unchanged keeps old aliases valid: successful resize
@@ -281,10 +281,10 @@ native shortcut is acceptable.
    remains bounded, full native/parity suites pass and Alpha improves >=1.5×.
 
 3. **Proven checks and stable-loop resolve reuse (M/L, Claude/Codex high).**
-   Implement trust-tiers Step 1 in `cmd/compiler_opt.zi`,
-   `cmd/compiler_machine_ir.zi`, `cmd/compiler_machine_verify.zi` and
-   `cmd/compiler_machine_lower.zi::LowerResolve/LowerMemory`; consume facts in
-   `cmd/compiler_x86_64.zi::PointerResolve`. Constant global text and bounded
+   Implement trust-tiers Step 1 in `cmd/compiler/opt/opt.zi`,
+   `cmd/compiler/machine/machine_ir.zi`, `cmd/compiler/machine/machine_verify.zi` and
+   `cmd/compiler/machine/machine_lower.zi::LowerResolve/LowerMemory`; consume facts in
+   `cmd/compiler/targets/x86_64/x86_64.zi::PointerResolve`. Constant global text and bounded
    fixed-array indices can lose checks only with slot/version/liveness/extent/
    writability obligations proved. For vector summation, hoist only what remains
    valid until the next resize/free/unknown host call; this is beyond blanket
@@ -296,9 +296,9 @@ native shortcut is acceptable.
    unchecked address without the machine verifier's fact.
 
 4. **Coalesce one formatted line before output (M, Claude/Codex high).**
-   Files: `cmd/compiler_machine_lower.zi` service lowering and native console
-   emission in `cmd/compiler_machine_elf.zi::WriteRuntime` (with any required
-   instruction encoding in `cmd/compiler_x86_64.zi`). Format a bounded line
+   Files: `cmd/compiler/machine/machine_lower.zi` service lowering and native console
+   emission in `cmd/compiler/objects/machine_elf.zi::WriteRuntime` (with any required
+   instruction encoding in `cmd/compiler/targets/x86_64/x86_64.zi`). Format a bounded line
    into owned scratch and
    send it through the existing partial-write/EINTR-safe veneer. Preserve exact
    text, integer widths, bools and trap behavior; do not buffer arbitrary output
@@ -308,7 +308,7 @@ native shortcut is acceptable.
    stdout, common-case write count <=100 per kernel, <=4× C on Alpha.
 
 5. **Copy/zero code-size selection (M, Claude/Codex high).**
-   `cmd/compiler_x86_64.zi::CopyMemory/ZeroMemory`: after removing unnecessary
+   `cmd/compiler/targets/x86_64/x86_64.zi::CopyMemory/ZeroMemory`: after removing unnecessary
    copies, choose bounded inline or loop/rep sequences for the remaining large
    transfers; obey register clobbers, overlap semantics and the machine verifier.
    A compact copy alone still moves unnecessary kilobytes in Records, so rank
@@ -318,9 +318,9 @@ native shortcut is acceptable.
    reserved-register invariants, reduced image size and no Alpha regression.
 
 6. **Scalar transfer and compare/branch selection (M, Claude/Codex high).**
-   `cmd/compiler_regalloc.zi::BuildIntervals/SplitAt/Assign/EmitTransfer` and
-   `cmd/compiler_x86_64.zi` compare/branch encoding, coordinated with
-   `cmd/compiler_machine_lower.zi::LowerControl`. Prefer direct flags-to-branch
+   `cmd/compiler/machine/regalloc.zi::BuildIntervals/SplitAt/Assign/EmitTransfer` and
+   `cmd/compiler/targets/x86_64/x86_64.zi` compare/branch encoding, coordinated with
+   `cmd/compiler/machine/machine_lower.zi::LowerControl`. Prefer direct flags-to-branch
    where flags liveness proves validity; coalesce scalar moves without hiding
    fixed-register constraints. Expected 1.1–1.5× compute kernels, less Printing.
    Ziran test: flags live across intervening arithmetic, signed/unsigned boundary
@@ -355,9 +355,9 @@ not a target inferred from this folded fixture.
 
 ## Status: fixes 1 and 5 for Records (2026-11-15, Omega)
 
-Implemented in `cmd/compiler_machine_aggregate.zi` (planning) and
-`cmd/compiler_machine_lower.zi`, `cmd/compiler_x86_64.zi`,
-`cmd/compiler_x86_bytes.zi`. Owner direction for fix 1: speed first, keep only
+Implemented in `cmd/compiler/machine/machine_aggregate.zi` (planning) and
+`cmd/compiler/machine/machine_lower.zi`, `cmd/compiler/targets/x86_64/x86_64.zi`,
+`cmd/compiler/targets/x86_64/x86_bytes.zi`. Owner direction for fix 1: speed first, keep only
 the guardrails correctness needs, so no new verifier obligations were added.
 
 - Storage: aggregate values with non-overlapping lifetimes share one frame
@@ -394,7 +394,7 @@ per-iteration fuel decrement in memory stays enforced. Those belong to fix 6.
 
 ## Status: fix 6, step 1 — compare, branch and immediate selection (2026-11-15, Omega)
 
-`cmd/compiler_machine_select.zi` plans x86-64 selection per LIR function
+`cmd/compiler/machine/machine_select.zi` plans x86-64 selection per LIR function
 before lowering: constants fitting a sign-extended 32-bit field become the
 right operand of integer compares and add/subtract/and/or/xor/multiply (a
 commutative left constant swaps places) and are not loaded when every use
@@ -497,7 +497,7 @@ count's definition at one position, so rcx reads as taken. The root cause is
 that intervals have no lifetime holes. The header count's interval spans
 [b1 start, b9 end] in linear order, so it holds rcx through b9, where its
 old value is already dead (not in b9's live-in, no use in b9). Two designs,
-both in compiler_regalloc.zi:
+both in regalloc.zi:
 - Lifetime holes: build each root's ranges from the per-block live-in and
   live-out sets the allocator already computes, test free_until against
   ranges instead of [start, end], and let resolution move values at
@@ -521,7 +521,7 @@ whenever the verifier rejects the result. Spill and split handling for
 merged roots is still to do, so that the retry is never needed.
 
 Loop rotation, the SSA pass: implemented on branch wip/loop-rotation
-(cmd/compiler_opt_rotate.zi, run by RotatePass after CfgPass). A header that
+(cmd/compiler/opt/opt_rotate.zi, run by RotatePass after CfgPass). A header that
 only charges fuel, names constants, compares and branches, with one
 preheader and one latch, is entered once. The latch runs its test, and the
 header's successors get parameters for its values, with uses below them
@@ -601,8 +601,8 @@ measured pushed commit retained; builds and tests stay on Omega. Historical
 Omega measurements below retain their original policy and limitations.
 
 The implementation in the current checkout is a separate pair of modules:
-`compiler_opt_ssa.zi` plans live block arguments backwards from uses, stopping
-at the defining header; `compiler_opt_rotate.zi` rebuilds those arguments and
+`opt_ssa.zi` plans live block arguments backwards from uses, stopping
+at the defining header; `opt_rotate.zi` rebuilds those arguments and
 uses, then replaces the unique latch jump with the header test. Direct uses
 at normal and early exits get arguments too. The entry guard remains, Fuel
 keeps its execution order and origin, and effect numbers are recomputed per
@@ -612,7 +612,7 @@ Nested loops are supported. The shared optimizer runs this after CFG cleanup,
 then propagates copies and eliminates dead instructions. Engine and assembly
 generation dependencies include both modules.
 
-Retained tests are imported by the existing compiler_opt entry point:
+Retained tests are imported by the existing opt entry point:
 `compiler_opt_ssa_cases.zi` tests SSA planning independently, and
 `compiler_opt_rotate_cases.zi` tests zero/one/many iterations, nested loops,
 early exits, branch polarity, swapped parameters, direct header uses, Fuel
@@ -661,7 +661,7 @@ the after build includes merged spill repair as well as rotation. These runs
 do not isolate a rotation speedup, and do not establish C parity. The proof
 regression and remaining integration failures must be resolved before commit.
 
-A later focused `make check CHECK_FILTER=compiler_opt` rebuild picked up
+A later focused `make check CHECK_FILTER=opt` rebuild picked up
 concurrent native-lowering changes. The expanded SSA/nested/Fuel fixtures pass,
 but its existing source/saved bundle run is now rejected with
 `assembly.gap.machine-unsupported` at FixtureCases (function 1, block 4,
@@ -676,7 +676,7 @@ runs; proven_pointer_cases passes the restored native/Wasm bounds proofs;
 regalloc passes the merged float/vector and work-limit cases; machine_elf
 passes hello's four-instruction assertion and the retained SampleAt alias case.
 Eight broader native Undefined failures and one native parity failure remain:
-compiler_expression, compiler_text, formatter, std_float_text, std_text_results,
+expression, source_text, formatter, std_float_text, std_text_results,
 std_json_document, lowered_exec, zx_windows_parity and zx_lowered_parity. These
 were routed to the native-lowering owner. The other failures remain explain's
 registry mismatch, stale site pages and the missing Go 1.25 toolchain. The
@@ -686,7 +686,7 @@ The subsequent exact
 passes for every retained module and the Darwin generated modules.
 
 The next complete shared rebuild and full local `make check`, with the cached
-split-field aliases normalized and `compiler_machine_fields` registered in
+split-field aliases normalized and `machine_fields` registered in
 both assembly lists, finishes at **278/281** (281 executed, zero reused,
 194.9 seconds). Every previous native Undefined/parity regression is resolved.
 The shared optimizer, native/Wasm pointer proofs, allocator, machine IR/ELF and
@@ -776,10 +776,10 @@ quadratic loop; reported to their lanes.
 
 ## Status: fix 2 for Vectors (2026-11-15, Omega)
 
-Implemented in the new `cmd/compiler_x86_runtime.zi` (the ELF's runtime
+Implemented in the new `cmd/compiler/targets/x86_64/x86_runtime.zi` (the ELF's runtime
 routines, emitted with the x86 encoder; the resize part of the old byte blob
-is gone), `cmd/compiler_machine_elf.zi` (layout: the routines a program calls,
-the heap state after the frame arena) and `cmd/compiler_x86_64.zi`
+is gone), `cmd/compiler/objects/machine_elf.zi` (layout: the routines a program calls,
+the heap state after the frame arena) and `cmd/compiler/targets/x86_64/x86_64.zi`
 (`PointerResolve`).
 
 - Resize: blocks carry a 32-byte header (total, free-list link, count,
@@ -820,7 +820,7 @@ kernel by patching them out).
 
 ## Status: fix 4 for Printing (2026-11-15, Omega)
 
-`cmd/compiler_x86_runtime.zi` now also emits the console: `write_all`, the
+`cmd/compiler/targets/x86_64/x86_runtime.zi` now also emits the console: `write_all`, the
 integer and bool formatters, `stdout_bytes` for the float formatter (the one
 blob left, minus its private write loop) and `Exit`, which `_start` and the
 trap stub both jump to. Standard output collects in an 8 KiB buffer, written
@@ -913,7 +913,7 @@ PY
 ## Nested aggregate construction (constructor lane)
 
 Implemented:
-`cmd/compiler_machine_aggregate.zi` plans, per class of aggregate values that
+`cmd/compiler/machine/machine_aggregate.zi` plans, per class of aggregate values that
 lives in one block with exactly one use outside it, whether the class's frame
 object can lie inside its parent's: as an operand of an aggregate build, as
 the value of an insert that updates its source in place, or inserted through a
@@ -960,19 +960,19 @@ index are not placed; placement and result construction are x86-64 only
 ### Shared loop motion, induction and layout follow-up, 2026-11-16
 
 The follow-up implementation is present in the canonical checkout and has
-passed the guarded shared compiler integration. `compiler_opt_loop.zi` recognizes
+passed the guarded shared compiler integration. `opt_loop.zi` recognizes
 reachable natural loops with one dominated latch and one unconditional
 preheader, rejecting side entrances, multiple latches and unreachable members.
-`compiler_opt_licm.zi` hoists dependency-ordered, total scalar integer and
+`opt_licm.zi` hoists dependency-ordered, total scalar integer and
 boolean expressions to that preheader. It declines loads, calls, allocation,
 fuel, division, shifts and pointer-derived addresses. Moving only total pure
 operations preserves zero-trip behavior, traps and fuel ordering.
 
-`compiler_opt_induction.zi` replaces eligible invariant-scaled integer
+`opt_induction.zi` replaces eligible invariant-scaled integer
 recurrences with a carried product, an initial product and a scaled step.
 Arithmetic keeps the original modular integer width; direct exit uses retain
 their SSA names until copy propagation. Variant steps, unsupported CFGs and
-cheap constant scales decline. `compiler_opt_layout.zi` puts short static
+cheap constant scales decline. `opt_layout.zi` puts short static
 continuations together, remapping block targets and function entries while
 preserving instructions, parameters, effects, origins and branch polarity.
 This is an unmeasured static heuristic, not profile feedback.
@@ -981,7 +981,7 @@ The shared optimizer runs LICM and induction before rotation, propagates their
 copies, then lays out blocks before dead-code cleanup and compaction. Both
 engine and assembly generation lists include the modules. Each pass builds
 transient tables and serializes them before replacing borrowed owner storage.
-Own retained Ziran cases are imported by the existing compiler_opt entry point.
+Own retained Ziran cases are imported by the existing opt entry point.
 Focused local tests pass for zero/one/many iterations, early exits, signed and
 unsigned 8/64-bit wraparound, reversed block storage, fuel exhaustion,
 idempotence, work limits and unsupported shapes. The induction cases also run
@@ -1012,7 +1012,7 @@ passes. The tracked validation receipt records exact commands and limits.
 
 ## SSE2 loop vectorization (in progress)
 
-`compiler_vectorize.zi` analyzes the pushed block-argument SSA and rotated
+`vectorize.zi` analyzes the pushed block-argument SSA and rotated
 counted loops. Native lowering emits a `VectorLoop` prefix before the original
 entry comparison; the original loop runs the remaining scalar iterations. The
 prefix retains at least one scalar iteration so existing exit values remain
@@ -1139,7 +1139,7 @@ Redundancies C skips, ranked:
 
 ### Order of work and status
 
-1. Fib 1, done: `compiler_opt_accumulate.zi` turns `F(a) + F(b)` into an
+1. Fib 1, done: `opt_accumulate.zi` turns `F(a) + F(b)` into an
    accumulator loop (functions with a base case only, so runaway recursion
    keeps its stack trap). Alpha standard-ab, 5 shuffled rounds, C / before /
    after µs: fib 18,779 / 54,539 / 44,612 (-18%); the other ten workloads
@@ -1181,7 +1181,7 @@ The benchmark source remains unchanged. The whole-array copies originate at
 `for count: counts` digest loop. Source origin `o21` identifies line 20 of
 `bench/standard/workloads_text.zi`.
 
-Previously, `compiler_zir_lower::Sequence` initialized the declaration with
+Previously, `zir_lower::Sequence` initialized the declaration with
 `Zero`, which used `ZeroSlot` to read an entry-block zero template. It then
 called `PromoteBinding` because the array exceeds `ASSEMBLY_VALUE_BYTES`:
 
@@ -1203,7 +1203,7 @@ declaration when an uninitialized local needs storage. Initialized declarations
 keep their value conversion and promotion, including aggregate snapshots. Each
 execution of a loop-local declaration still allocates and zeroes its storage.
 The declaration change landed with the shared API lane's
-`compiler_zir_lower.zi` change in `9f876be5`, retained by `52aa4063`.
+`zir_lower.zi` change in `9f876be5`, retained by `52aa4063`.
 
 A private `work/native-speed` build shows one `allocate` in KNucleotide's LIR,
 at `b14 i8`, with no whole-array load. Native ELF has one 128 KiB zero loop at

@@ -12,8 +12,8 @@
 #include <stdint.h>
 
 #ifndef ZIRAN_NO_ENGINE
-#include "compiler_exec.h"
-#include "compiler_lowered_ir.h"
+#include "exec.h"
+#include "lowered_ir.h"
 #endif
 
 #if defined(ZIRAN_NO_ENGINE)
@@ -357,7 +357,7 @@ int
 ExecI386RunEntry(void *instance, void *ran, void *cache)
 {
     LirExecPackedBlocks blocks = {.run = i386_run_block, .context = cache};
-    return compiler_exec_LirExecRunEntryWithPackedBlocks((LirExecInstance *)instance, (LirExecResult *)ran, cache != NULL ? &blocks : NULL);
+    return exec_LirExecRunEntryWithPackedBlocks((LirExecInstance *)instance, (LirExecResult *)ran, cache != NULL ? &blocks : NULL);
 }
 
 void
@@ -372,7 +372,7 @@ void *ExecI386Open(const void *instance) { (void)instance; return NULL; }
 int ExecI386RunEntry(void *instance, void *ran, void *cache)
 {
     (void)cache;
-    return compiler_exec_LirExecRunEntry((LirExecInstance *)instance, (LirExecResult *)ran);
+    return exec_LirExecRunEntry((LirExecInstance *)instance, (LirExecResult *)ran);
 }
 void ExecI386Close(void *cache) { (void)cache; }
 

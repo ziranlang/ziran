@@ -2,9 +2,9 @@
 // links an entry and explicit retained roots, and writes one canonical .zir per program. The compiler
 // services are the generated modules behind the shared C entry points.
 
-IR :: #import "compiler_ir"
-CLI :: #import "compiler_cli"
-#import "compiler_foreign"
+IR :: #import, file "compiler/ir/ir.zi";
+CLI :: #import, file "compiler/tools/cli.zi";
+#import, file "compiler/host/foreign.zi";
 Files :: #import "std/file_linux"
 
 libc :: #system_library "libc";

@@ -6,7 +6,7 @@
 using Vectors :: #import "std/vec"
 
 // The ZX revision the linked runtime reads (ASSEMBLY/zx-executable-format.md,
-// ExecutableVersion in compiler_bundle.zi). The runtime is linked into the
+// ExecutableVersion in zx_bundle.zi). The runtime is linked into the
 // runner, so it cannot also import that module; the install_user check runs
 // a bundle the toolchain just wrote and fails when the two differ.
 ZX_FORMAT_REVISION :: 30;

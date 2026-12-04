@@ -3,12 +3,12 @@
 #include "zir_string_types.h"
 #include <stdlib.h>
 #include <string.h>
-#include "compiler_ir.h"
-#include "compiler_cli.h"
-#include "compiler_c_backend.h"
-#include "compiler_runtime_emit.h"
-#include "compiler_c_emit_call.h"
-#include "compiler_c_emit_value.h"
+#include "ir.h"
+#include "cli.h"
+#include "c_backend.h"
+#include "runtime_emit.h"
+#include "c_emit_call.h"
+#include "c_emit_value.h"
 #ifndef ZIRAN_TYPE_FORWARD_zi2c_StaticText
 #define ZIRAN_TYPE_FORWARD_zi2c_StaticText
 typedef struct zi2c_StaticText zi2c_StaticText;
@@ -144,29 +144,29 @@ int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker
 int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) __asm__("GeneratedOutputPrune");
 #endif
 #ifdef __APPLE__
-bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("_compiler_runtime_emit_RecordPathC");
+bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("_runtime_emit_RecordPathC");
 #else
-bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("compiler_runtime_emit_RecordPathC");
+bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("runtime_emit_RecordPathC");
 #endif
 #ifdef __APPLE__
-int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("_compiler_runtime_emit_GeneratedPathCount");
+int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("_runtime_emit_GeneratedPathCount");
 #else
-int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("compiler_runtime_emit_GeneratedPathCount");
+int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("runtime_emit_GeneratedPathCount");
 #endif
 #ifdef __APPLE__
-uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("_compiler_runtime_emit_GeneratedPath");
+uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("_runtime_emit_GeneratedPath");
 #else
-uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("compiler_runtime_emit_GeneratedPath");
+uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("runtime_emit_GeneratedPath");
 #endif
 #ifdef __APPLE__
-bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("_compiler_runtime_emit_IsRuntimeHeader");
+bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("_runtime_emit_IsRuntimeHeader");
 #else
-bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("compiler_runtime_emit_IsRuntimeHeader");
+bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("runtime_emit_IsRuntimeHeader");
 #endif
 #ifdef __APPLE__
-bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("_compiler_runtime_emit_EmitSimdOps");
+bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("_runtime_emit_EmitSimdOps");
 #else
-bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("compiler_runtime_emit_EmitSimdOps");
+bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("runtime_emit_EmitSimdOps");
 #endif
 #ifdef __APPLE__
 void zir_foreign_zi2c__CollectNativeSimdUses(uint8_t* text, ZirSimdUses* uses) __asm__("_CollectNativeSimdUses");
@@ -179,19 +179,19 @@ void zir_foreign_zi2c__SimdUsesFree(ZirSimdUses* uses) __asm__("_SimdUsesFree");
 void zir_foreign_zi2c__SimdUsesFree(ZirSimdUses* uses) __asm__("SimdUsesFree");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("_compiler_backend_process_WorkerLimit");
+int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("_backend_process_WorkerLimit");
 #else
-int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("compiler_backend_process_WorkerLimit");
+int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("backend_process_WorkerLimit");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("_compiler_backend_process_BuildLock");
+int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("_backend_process_BuildLock");
 #else
-int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("compiler_backend_process_BuildLock");
+int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("backend_process_BuildLock");
 #endif
 #ifdef __APPLE__
-bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("_compiler_backend_process_CompileExecutable");
+bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("_backend_process_CompileExecutable");
 #else
-bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("compiler_backend_process_CompileExecutable");
+bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("backend_process_CompileExecutable");
 #endif
 #ifdef __APPLE__
 void* zir_foreign_zi2c__CompilerContextOpen(void) __asm__("_CompilerContextOpen");
@@ -425,7 +425,7 @@ zi2c_Usage(void)
 int32_t
 zi2c_LockOutput(uint8_t* directory)
 {
-    int32_t descriptor = zir_foreign_zi2c__BuildLock(compiler_ir_CText(directory));
+    int32_t descriptor = zir_foreign_zi2c__BuildLock(ir_CText(directory));
     if (descriptor < 0) {
         ZirSourceSpan value_0 = {0};
         {
@@ -517,7 +517,7 @@ zi2c_WriteEntryMain(ZirModule* module, ZirFunction* function, uint8_t* path, Zir
     }
     if (entry) {
         uint8_t stem[1024] = {0};
-        compiler_c_backend_ModuleFileStem(module, syms, symbol_count, &(stem[0]), (size_t)(1024));
+        c_backend_ModuleFileStem(module, syms, symbol_count, &(stem[0]), (size_t)(1024));
         String value_13 = StringLiteral("#include \"%s.h\"\n");
         uint8_t* value_14 = (void *)0;
         {
@@ -579,7 +579,7 @@ zi2c_BindProcessFailure(ZirProgram* program)
                 int32_t slot = range_first_3;
                 if (slot <= range_last_3) for (;;) {
                     ZirImport* imported = &(module->imports[slot]);
-                    if (compiler_cli_CommandProcessFailureImport(module, imported)) {
+                    if (cli_CommandProcessFailureImport(module, imported)) {
                         String value_0 = StringLiteral("ziran_standalone_process_fail");
                         uint8_t* value_1 = (void *)0;
                         {
@@ -706,7 +706,7 @@ zi2c_FinishSimdHelpers(uint8_t* out_dir)
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));
         }
-        bool runtime = zir_foreign_zi2c__IsRuntimeHeader(compiler_ir_CText(leaf));
+        bool runtime = zir_foreign_zi2c__IsRuntimeHeader(ir_CText(leaf));
         if (runtime) {
             i = (int64_t)((uint64_t)i + UINT64_C(1));
             continue;
@@ -1072,7 +1072,7 @@ main(int argc, char **arguments)
     ZirProgram* linked = (void *)0;
     ZirCModuleSyms* syms = (void *)0;
     int32_t syms_count = 0;
-    uint8_t** module_paths = compiler_cli_CommandModulePaths(argc);
+    uint8_t** module_paths = cli_CommandModulePaths(argc);
     if (module_paths == ((void *)0)) {
         int32_t cleanup_return_0 = 1;
         {
@@ -1184,7 +1184,7 @@ main(int argc, char **arguments)
     int32_t host_module_count = 0;
     int32_t target_os = 0;
     zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(argc, argv);
-    compiler_cli_CommandLowerPriority();
+    cli_CommandLowerPriority();
     CommandOption value_25[18] = {0};
     CommandOption value_26 = {0};
     String value_27 = StringLiteral("--root");
@@ -1219,7 +1219,7 @@ main(int argc, char **arguments)
     value_36.value = (uint8_t**)(&(defines));
     value_36.count = &(define_count);
     value_36.capacity = 64;
-    value_36.valid = compiler_cli_ValidDefine;
+    value_36.valid = cli_ValidDefine;
     value_25[2] = value_36;
     CommandOption value_41 = {0};
     String value_42 = StringLiteral("--target-os");
@@ -1379,7 +1379,7 @@ main(int argc, char **arguments)
     value_25[17] = value_111;
     CommandOption options[18] = {0};
     memmove(options, value_25, sizeof(options));
-    first_file = compiler_cli_ReadCommandOptions(argc, argv, &(options[0]), (size_t)(18));
+    first_file = cli_ReadCommandOptions(argc, argv, &(options[0]), (size_t)(18));
     if (exe != 0) {
         emit_main = 1;
     }
@@ -1583,7 +1583,7 @@ main(int argc, char **arguments)
     bool value_175 = value_174;
     if (!value_175) {
         bool value_176 = entry != ((void *)0);
-        bool value_177 = value_176 && compiler_cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0])) == 0;
+        bool value_177 = value_176 && cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0])) == 0;
         value_175 = value_177;
     }
     if (value_175 || ((binding_count > 0 || host_module_count > 0) && entry == ((void *)0)) || (emit_main != 0 && entry == ((void *)0))) {
@@ -1709,7 +1709,7 @@ main(int argc, char **arguments)
         }
         return cleanup_return_6;
     }
-    if (compiler_cli_CommandConfigureTarget(0, target_os_name, target_cpu_name, &(target_os)) == 0) {
+    if (cli_CommandConfigureTarget(0, target_os_name, target_cpu_name, &(target_os)) == 0) {
         zi2c_Usage();
         int32_t cleanup_return_7 = 1;
         {
@@ -1972,7 +1972,7 @@ main(int argc, char **arguments)
         return cleanup_return_10;
     }
     if (checks != 0) {
-        compiler_cli_CommandEnableChecks(&(set));
+        cli_CommandEnableChecks(&(set));
     }
     int32_t file_count = set.count;
     ZirProgram** progs = set.programs;
@@ -2094,7 +2094,7 @@ main(int argc, char **arguments)
         }
     }
     if (entry != ((void *)0)) {
-        if (compiler_cli_CommandMergePrograms(&(set), &(merged), &(entry_module[0]), (int32_t)((uint32_t)argc - (uint32_t)first_file)) == 0) {
+        if (cli_CommandMergePrograms(&(set), &(merged), &(entry_module[0]), (int32_t)((uint32_t)argc - (uint32_t)first_file)) == 0) {
             int32_t cleanup_return_13 = result;
             {
                 zir_foreign_zi2c__free((void*)(retained));
@@ -2207,7 +2207,7 @@ main(int argc, char **arguments)
             String value_343 = value_340;
             value_341 = ((zi2c_StaticText*)(&(value_343)))->data;
         }
-        if (compiler_cli_CommandRetainFunctions(&(merged), value_338, value_339, value_341) == 0) {
+        if (cli_CommandRetainFunctions(&(merged), value_338, value_339, value_341) == 0) {
             int32_t cleanup_return_15 = result;
             {
                 zir_foreign_zi2c__free((void*)(retained));
@@ -3230,14 +3230,14 @@ main(int argc, char **arguments)
         result = 1;
     }
     if (exe != 0) {
-        compiler_cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0]));
+        cli_SplitEntry(entry, &(entry_module[0]), &(entry_function[0]));
         uint8_t* name = zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(&(entry_module[0]), 47);
         uint8_t* leaf = (uint8_t*)(&(entry_module[0]));
         if (name != ((void *)0)) {
             leaf = (uint8_t*)(((size_t)(name) + 1));
         }
-        String value_601 = compiler_ir_CText(out_dir);
-        String value_602 = compiler_ir_CText(leaf);
+        String value_601 = ir_CText(out_dir);
+        String value_602 = ir_CText(leaf);
         bool value_603 = zir_foreign_zi2c__CompileExecutable(value_601, value_602, posix_threads, release != 0);
         if (!value_603) {
             result = 1;

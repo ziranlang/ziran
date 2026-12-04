@@ -1,0 +1,363 @@
+IR :: #import, file "../ir/ir.zi";
+Environment :: #import, file "authored_check.zi";
+ProcedureContracts :: #import, file "authored_procedure_contract.zi";
+Types :: #import, file "authored_type.zi";
+Terms :: #import, file "authored_value.zi";
+Decisions :: #import, file "authored_guard.zi";
+Services :: #import, file "../host/services.zi";
+FormattingSyntax :: #import, file "../frontend/declaration.zi";
+using Vectors :: #import "std/vec"
+
+// This visitor owns its facts and constraints. It never mutates the source
+// syntax, a selected native body, or a borrowed native declaration table.
+// These are provisional checker records, not a persisted IR contract.
+Category :: enum s32 { Value; Type; Module; Procedure }
+Bound :: struct {
+    guard: s32
+    type: s32
+    term: s32
+    category: Category
+    target: s32
+    symbol: s32
+    writable: bool
+}
+Result :: struct { values: Vec(Bound); pending: bool }
+Product :: struct { guard: s32; first: s64; count: s32 }
+Products :: struct { items: Vec(Product); children: Vec(s32) }
+Site :: struct {
+    instance: s32
+    function: s32  // lexical source procedure, 0 at file scope
+    owner: s32  // expression pool: -1 conditions, 0 declarations, >0 procedure
+    statement: s32
+    depth: s32  // condition headers have a boundary rather than a statement
+    declaration: s32  // one-based record/enum owner when checking its members
+    guard: s32
+    record_type: s32  // one-based applied record type, 0 outside an instantiation
+    compile_time_condition: bool  // only compile-time predicates may skip unavailable operands
+    module_scope: bool  // defaults resolve in their declaring module, retaining procedure identity
+    caller_instance: s32  // one-based call-site module; 0 while binding a default declaration
+    caller_span: IR.ZirSourceSpan
+}
+Input :: struct {
+    instance: s32  // -1 for a shared configuration symbol
+    name: string  // borrowed from the caller until Dispose
+    type: s32
+    availability: s32  // explicit Boolean identity for #defined
+    term: s32
+}
+// Finite compiler configuration values retain every admitted alternative.
+// These do not occupy caller-registered input identities or source symbols.
+ConfigurationValue :: struct { name: string; type: s32; term: s32; guard: s32 }
+ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
+Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32 }
+WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
+Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
+Fact :: struct { site: Site; expression: s32; binding: Bound }
+CallTarget :: struct { site: Site; expression: s32; binding: Bound }
+PrimitiveKind :: enum s32 { None; Sqrt; LeadingZeros; TrailingZeros; PopulationCount; ByteSwap }
+PrimitiveCall :: struct { site: Site; expression: s32; kind: PrimitiveKind; argument: Bound }
+ProcedureIdentity :: struct { instance: s32; function: s32 }
+RawProcedureUse :: struct {
+    site: Site
+    expression: s32
+    procedure: s32
+    signature: s32
+    slot: s32
+    span: IR.ZirSourceSpan
+}
+SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
+ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation }
+// Body indexes name graph.procedures; other kinds use their source-pool identity.
+Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
+ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive; Initializer }
+Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }
+Graph :: struct {
+    environment: *Environment.Graph
+    types: Types.Graph
+    terms: Terms.Graph
+    inputs: Vec(Input)
+    configuration: Vec(ConfigurationValue)
+    module_arguments: Vec(ModuleArgument)
+    module_arguments_closed: Vec(s32)
+    binders: Vec(Binder)
+    active: Vec(Work)
+    facts: Vec(Fact)
+    calls: Vec(CallTarget)
+    primitives: Vec(PrimitiveCall)
+    defaults: Vec(ParameterDefault)
+    storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
+    procedures: Vec(ProcedureIdentity)
+    raw_procedures: Vec(RawProcedureUse)
+    locations: Vec(SourceLocation)
+    obligations: Vec(Obligation)
+    constraints: Vec(Constraint)
+    failed: bool
+    detail: string
+}
+
+#scope_export
+Fail :: (graph: *Graph, span: IR.ZirSourceSpan, detail: string) -> bool {
+    if !graph.failed { graph.detail = detail; Services.Diagnose(span, "authored.semantic", detail) }
+    graph.failed = true
+    return false
+}
+
+Healthy :: (graph: *Graph, span: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if graph.environment.failed { return Fail(graph, span, graph.environment.detail) }
+    if graph.types.failed { return Fail(graph, span, graph.types.detail) }
+    if graph.terms.failed { return Fail(graph, span, graph.terms.detail) }
+    if graph.environment.boolean.failed { return Fail(graph, span, graph.environment.boolean.detail) }
+    return true
+}
+
+Source :: (graph: *Graph, instance: s32) -> *IR.ZirAuthoredSource {
+    return graph.environment.modules[instance].module.authored_source
+}
+
+Expressions :: (graph: *Graph, site: Site) -> *IR.ZirFunction {
+    source := Source(graph, site.instance)
+    if site.owner == -1 { return *source.conditions }
+    if site.owner == 0 { return *source.declaration_expressions }
+    if site.owner > 0 && site.owner <= source.function_count { return source.functions[site.owner - 1].syntax }
+    return null
+}
+
+Enter :: (graph: *Graph, work: Work, span: IR.ZirSourceSpan) -> bool {
+    for active: graph.active[:] {
+        if active.kind == work.kind && active.instance == work.instance && active.function == work.function &&
+            active.owner == work.owner && active.index == work.index &&
+            !Decisions.Disjoint(*graph.environment.boolean, active.guard, work.guard) {
+            return Fail(graph, span, "cyclic source semantic dependency")
+        }
+    }
+    return VecPush(graph.active, work) || Fail(graph, span, "out of memory recording source semantic dependencies")
+}
+
+Leave :: (graph: *Graph) { unused VecResize(graph.active, graph.active.count - 1) }
+
+Put :: (graph: *Graph, result: *Result, value: Bound, span: IR.ZirSourceSpan) -> bool {
+    if value.guard == 0 { return true }
+    if value.guard < 0 || cast(s64)value.guard >= graph.environment.boolean.decisions.count ||
+        value.type >= 0 && !Types.Valid(*graph.types, value.type) ||
+        value.category != .Module && value.type < 0 ||
+        value.term >= 0 && (!Terms.Valid(*graph.terms, value.term) || graph.terms.nodes[value.term].type != value.type) {
+        return Fail(graph, span, "checked source expression identity is missing")
+    }
+    for index: cast(s64)0..result.values.count - 1 {
+        known := result.values[index]
+        if known.type == value.type && known.term == value.term && known.category == value.category &&
+            known.target == value.target && known.symbol == value.symbol && known.writable == value.writable {
+            result.values[index].guard = Decisions.Any(*graph.environment.boolean, known.guard, value.guard)
+            return Healthy(graph, span)
+        }
+    }
+    return VecPush(result.values, value) || Fail(graph, span, "out of memory recording guarded source values")
+}
+
+Coverage :: (graph: *Graph, result: *Result) -> s32 {
+    guard: s32 = 0
+    for value: result.values[:] { guard = Decisions.Any(*graph.environment.boolean, guard, value.guard) }
+    return guard
+}
+
+RequireCoverage :: (graph: *Graph, result: *Result, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    if result.pending { return true }
+    return Decisions.Implies(*graph.environment.boolean, guard, Coverage(graph, result)) ||
+        Fail(graph, span, "source expression is unavailable under part of its use guard")
+}
+
+RequireUnique :: (graph: *Graph, result: *Result, span: IR.ZirSourceSpan) -> bool {
+    if result.pending { return true }
+    for left: cast(s64)0..result.values.count - 1 {
+        for right: left + 1..result.values.count - 1 {
+            if !Decisions.Disjoint(*graph.environment.boolean, result.values[left].guard, result.values[right].guard) {
+                return Fail(graph, span, "source expression has overlapping declaration alternatives")
+            }
+        }
+    }
+    return Healthy(graph, span)
+}
+
+Oblige :: (graph: *Graph, kind: ObligationKind, site: Site, index: s32, span: IR.ZirSourceSpan) -> bool {
+    if kind == .Body && (index < 0 || cast(s64)index >= graph.procedures.count) {
+        return Fail(graph, span, "source body obligation has no procedure identity")
+    }
+    for known: graph.obligations[:] {
+        if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
+            known.site.owner == site.owner && known.site.guard == site.guard && known.index == index { return true }
+    }
+    return VecPush(graph.obligations, Obligation.{kind, site, index, span}) ||
+        Fail(graph, span, "out of memory recording unresolved source semantics")
+}
+
+Constrain :: (graph: *Graph, kind: ConstraintKind, site: Site, left: s32, right: s32,
+    expression: s32, span: IR.ZirSourceSpan) -> bool {
+    for known: graph.constraints[:] {
+        if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
+            known.site.owner == site.owner && known.site.guard == site.guard && known.left == left &&
+            known.right == right && known.expression == expression { return true }
+    }
+    return VecPush(graph.constraints, Constraint.{kind, site, left, right, expression, span}) ||
+        Fail(graph, span, "out of memory recording guarded type constraints")
+}
+
+#scope_export
+DisposeResult :: (result: *Result) { VecFree(result.values); result.pending = false }
+
+Initialize :: (graph: *Graph, environment: *Environment.Graph) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed || graph.environment != null || environment == null || environment.failed || environment.modules.count == 0 {
+        return Fail(graph, empty, "invalid source semantic environment")
+    }
+    graph.environment = environment
+    if !Terms.Initialize(*graph.terms, *graph.types, *environment.boolean) ||
+        !VecResize(graph.module_arguments_closed, environment.modules.count) { return Fail(graph, empty, "cannot initialize source semantics") }
+    names := string.["OS", "CPU", "TARGET"]
+    kinds := Types.Builtin.[.OperatingSystem, .CpuArchitecture, .TargetBackend]
+    bool_type := Types.Scalar(*graph.types, .Bool)
+    empty_children: []s32
+    for builtin, domain: kinds {
+        type := Types.Scalar(*graph.types, builtin)
+        remaining: s32 = 1
+        count := ConfigurationCount(builtin)
+        for member: 0..count - 1 {
+            guard := remaining
+            if member + 1 < count {
+                // Separate pure choice atoms make the alternatives disjoint
+                // and exhaustive without introducing unchecked relations.
+                atom := Terms.Add(*graph.terms, .Configuration, bool_type, empty_children,
+                    identity = cast(s32)builtin, integer = cast(u64)member)
+                decision := Terms.BooleanDecision(*graph.terms, atom)
+                if decision < 0 { return Healthy(graph, empty) }
+                guard = Decisions.All(*environment.boolean, remaining, decision)
+                remaining = Decisions.All(*environment.boolean, remaining, Decisions.Not(*environment.boolean, decision))
+            }
+            term := Terms.Integer(*graph.terms, type, cast(u64)member)
+            if term < 0 || !VecPush(graph.configuration, ConfigurationValue.{names[domain], type, term, guard}) {
+                return Fail(graph, empty, "cannot initialize symbolic compiler configuration")
+            }
+        }
+    }
+    return Healthy(graph, empty)
+}
+
+ConfigurationCount :: (builtin: Types.Builtin) -> s32 {
+    if builtin == .OperatingSystem { return 6 }
+    if builtin == .CpuArchitecture { return 5 }
+    if builtin == .TargetBackend { return 4 }
+    return 0
+}
+
+ConfigurationMember :: (builtin: Types.Builtin, name: string) -> s32 {
+    os := string.["NONE", "LINUX", "WINDOWS", "MACOS", "ANDROID", "WEB"]
+    cpu := string.["NONE", "X64", "ARM64", "WASM32", "ARMV7"]
+    target := string.["C", "GO", "WASM", "ZX"]
+    if builtin == .OperatingSystem {
+        for member, index: os { if member == name { return cast(s32)index } }
+    } else if builtin == .CpuArchitecture {
+        for member, index: cpu { if member == name { return cast(s32)index } }
+    } else if builtin == .TargetBackend {
+        for member, index: target { if member == name { return cast(s32)index } }
+    }
+    return -1
+}
+
+Dispose :: (graph: *Graph) {
+    Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
+    VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
+    VecFree(graph.binders); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
+    VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
+    graph.environment = null; graph.failed = false; graph.detail = ""
+}
+
+RegisterInput :: (graph: *Graph, instance: s32, name: string, type: s32,
+    availability: s32, value: s32 = -1) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return false }
+    if instance < -1 || cast(s64)instance >= graph.environment.modules.count || name == "" ||
+        !Types.Valid(*graph.types, type) || availability < 0 ||
+        cast(s64)availability >= graph.environment.boolean.decisions.count ||
+        value >= 0 && (!Terms.Valid(*graph.terms, value) || graph.terms.nodes[value].type != type) {
+        return Fail(graph, empty, "invalid registered configuration input")
+    }
+    for input: graph.inputs[:] {
+        if input.instance == instance && input.name == name { return Fail(graph, empty, "duplicate configuration input") }
+    }
+    if graph.inputs.count >= 2147483647 { return Fail(graph, empty, "configuration input identity exceeds the index domain") }
+    term := value
+    if term < 0 {
+        children: []s32
+        term = Terms.Add(*graph.terms, .Input, type, children, identity = cast(s32)graph.inputs.count)
+    }
+    return term >= 0 && (VecPush(graph.inputs, Input.{instance, name, type, availability, term}) ||
+        Fail(graph, empty, "out of memory recording configuration inputs"))
+}
+
+BindModuleArgument :: (graph: *Graph, instance: s32, declaration: s32, value: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if instance < 0 || cast(s64)instance >= graph.environment.modules.count || !Terms.Valid(*graph.terms, value) {
+        return Fail(graph, empty, "invalid bound source module argument")
+    }
+    source := Source(graph, instance)
+    if declaration < 0 || declaration >= source.declaration_count || source.declarations[declaration].kind != .MODULE_PARAMETER ||
+        graph.module_arguments_closed[instance] != 0 { return Fail(graph, empty, "source module argument declaration is missing or closed") }
+    for known: graph.module_arguments[:] {
+        if known.instance == instance && known.declaration == declaration { return Fail(graph, empty, "duplicate bound source module argument") }
+    }
+    return VecPush(graph.module_arguments, ModuleArgument.{instance, declaration, value}) ||
+        Fail(graph, empty, "out of memory recording source module arguments")
+}
+
+CloseModuleArguments :: (graph: *Graph, instance: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if instance < 0 || cast(s64)instance >= graph.environment.modules.count || graph.module_arguments_closed[instance] != 0 {
+        return Fail(graph, empty, "invalid source module argument environment")
+    }
+    source := Source(graph, instance)
+    for index: 0..source.declaration_count - 1 {
+        if source.declarations[index].kind != .MODULE_PARAMETER { continue }
+        found := false
+        for argument: graph.module_arguments[:] {
+            if argument.instance == instance && argument.declaration == index { found = true; break }
+        }
+        if !found { return Fail(graph, source.declarations[index].span, "source module parameter has no bound argument") }
+    }
+    graph.module_arguments_closed[instance] = 1
+    return true
+}
+
+// There is deliberately no completed-check entry point. A caller can inspect
+// provisional facts, but no checked graph exists while any obligation remains.
+PendingWorkEmpty :: (graph: *Graph) -> bool {
+    return !graph.failed && !graph.types.failed && !graph.terms.failed &&
+        Environment.ConditionsComplete(graph.environment) && graph.obligations.count == 0 &&
+        graph.constraints.count == 0 && graph.terms.relations.count == 0 && graph.active.count == 0
+}
+
+#load "authored_bind.zi";
+#load "authored_application.zi";
+#load "authored_record.zi";
+#load "authored_format.zi";
+#load "authored_vector.zi";
+#load "authored_visit.zi";
+
+#load "authored_condition.zi";
+
+#load "authored_namespace.zi";
+
+#load "authored_parameter_using.zi";
+
+#load "authored_location.zi";
+
+#load "authored_callable.zi";
+
+#load "authored_primitive.zi";
+
+#load "authored_storage.zi";
+
+#load "authored_default.zi";
+
+#load "authored_required.zi";
+
+#load "authored_procedure_value.zi";

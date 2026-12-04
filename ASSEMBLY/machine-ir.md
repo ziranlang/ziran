@@ -11,7 +11,7 @@ diagnostic. See [native loader](../bootstrap/runtime/zir_host_native.c) and [nat
 
 ## Public boundary and ownership
 
-The target surface is defined by `compiler_target.zi`:
+The target surface is defined by `target.zi`:
 
 - `TargetDescribe` describes supported architecture/OS combinations.
 - `TargetValid` checks that a description is canonical rather than accepting a caller-modified
@@ -20,10 +20,10 @@ The target surface is defined by `compiler_target.zi`:
   supports that description. It accepts Linux x86-64 SysV, Windows x86-64 Win64,
   and AAPCS64 AArch64 and AAPCS32 ARMv7 on Linux and Android.
 
-The owned machine-IR surface is defined by `compiler_machine_ir.zi`,
-`compiler_machine_lower.zi`, `compiler_machine_verify.zi`, `compiler_abi.zi`,
-`compiler_regalloc.zi`, `compiler_machine_verify_allocated.zi`, and `compiler_x86_64.zi`
-(which reuses the byte encoders in `compiler_x86_bytes.zi`):
+The owned machine-IR surface is defined by `machine_ir.zi`,
+`machine_lower.zi`, `machine_verify.zi`, `abi.zi`,
+`regalloc.zi`, `machine_verify_allocated.zi`, and `x86_64.zi`
+(which reuses the byte encoders in `x86_bytes.zi`):
 
 - `MachineDefaultLimits` and `MachineDefaultOptions` provide bounded defaults.
 - `MachineLower(owner, lir, target, options, limits)` verifies the input LIR, copies its
@@ -34,7 +34,7 @@ The owned machine-IR surface is defined by `compiler_machine_ir.zi`,
 - `MachineVerify(program, limits)` validates the target, table bounds, metadata, register
   classes, operand constraints, flags lifetimes, calls, stack objects, parallel copies, and
   relocations without repairing malformed input.
-- `compiler_abi.zi` is the only module that names target registers. The lowerer, allocator and
+- `abi.zi` is the only module that names target registers. The lowerer, allocator and
   verifiers ask it for argument and result registers, call clobbers, the fixed registers of
   division and shifts (`MachineAbiFixedRegister`), which call classes the native ABI
   implements (`MachineAbiCallRegisterClass`) and which relocation addends a target can hold
@@ -90,7 +90,7 @@ and encoding must preserve the pseudo until they implement that exact dynamic fr
 behavior.
 
 Aggregate values are stack-class virtuals whose frame objects follow the plan of
-`compiler_machine_aggregate.zi`, the native counterpart of zx2wasm's aggregate slots. Values
+`machine_aggregate.zi`, the native counterpart of zx2wasm's aggregate slots. Values
 whose lifetimes never overlap share one object, so an `AggregateInsert` whose destination is
 its source's object changes only its member, and a block parameter that shares its
 arguments' object needs no edge copy. On x86-64 an extract read only by extracts in its own
@@ -108,7 +108,7 @@ Register numbers follow x86-64 encoding order. General-register argument constra
 RDI, RSI, RDX, RCX, R8, and R9; float arguments use XMM0 through XMM7 independently. General
 results use RAX and float results use XMM0. Calls record the SysV caller-clobbered general
 registers and all sixteen XMM registers. Division fixes the dividend and result to RAX and
-clobbers RDX; shift counts use RCX. The lowerer obtains all of these from `compiler_abi.zi`
+clobbers RDX; shift counts use RCX. The lowerer obtains all of these from `abi.zi`
 queries for the described target rather than naming x86-64 registers itself.
 
 The general allocatable mask is `0xdfcf`; bits 4, 5 and 13 are excluded by the
@@ -151,7 +151,7 @@ lower, allocate and encode; wasm32, Windows, macOS and WASI fail machine lowerin
 
 ## Register allocation
 
-`RegAllocAllocate(owner, target, limits)` in `compiler_regalloc.zi` takes the owner's
+`RegAllocAllocate(owner, target, limits)` in `regalloc.zi` takes the owner's
 verified `Virtual` program and, on success, replaces it with a verified `Allocated` program.
 The allocation is built in a separate owner and verified with `MachineVerifyAllocated`
 there; only then are the two owners' tables exchanged with `VecSwap`, which moves storage
@@ -199,7 +199,7 @@ registers, broken ties, call clobber masks that keep caller-saved registers or c
 reserved ones, non-internal calling forms, unsupported targets and exceeded limits fail
 explicitly. Nothing is routed to another engine.
 
-`MachineVerifyAllocated(program, limits)` in `compiler_machine_verify_allocated.zi` is
+`MachineVerifyAllocated(program, limits)` in `machine_verify_allocated.zi` is
 independent of the allocator. It rejects virtual operands, unresolved edge copies, registers
 outside the bank masks (scratch registers only in transfers), fixed-register mismatches,
 broken ties, malformed transfers, bad relocations, relocation addends the target cannot hold
@@ -214,7 +214,7 @@ that reads a source it already overwrote is `Copy`.
 
 ## Machine-code encoder
 
-`compiler_x86_64.zi` encodes a program that passes `MachineVerifyAllocated` for Linux x86-64
+`x86_64.zi` encodes a program that passes `MachineVerifyAllocated` for Linux x86-64
 SysV into an in-memory image: code bytes, function, block and instruction offsets, and
 PC-relative 32-bit relocations for global addresses, the fuel counter and the trap handler.
 Direct calls and function addresses inside the image are resolved by the encoder. A
@@ -225,7 +225,7 @@ encoder does not implement is a hard diagnostic, never another engine.
 
 ### ARMv7 (A32)
 
-`compiler_armv7.zi` encodes for armv7a Linux and Android. LIR is target-neutral: pointers
+`armv7.zi` encodes for armv7a Linux and Android. LIR is target-neutral: pointers
 and function values are 8-byte slots and `s64` is the common integer, while the pipeline
 keeps one physical register per virtual. ARMv7 therefore describes its general bank as
 register pairs, so allocation, verification and lowering stay as they are:

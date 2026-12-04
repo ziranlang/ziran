@@ -422,11 +422,14 @@ ToolCases :: (test: *NativeTest) -> bool {
     compile: Vec(string)
     flags := string.[NativeCompiler(), "-std=c11", CheckConcat("-I", CheckPath(test.repo, "include")), CheckConcat("-I", CheckPath(test.repo, "bootstrap/runtime"))]
     for arg: flags { VecPush(compile, arg) }
+    bootstrap := EnvironmentText("BOOTSTRAP_ROOT")
+    if bootstrap == "" { bootstrap = CheckPath(test.repo, "bootstrap") }
     fixture_headers := string.["ir", "foreign", "context_types", "parse_types", "parse_s14_types", "check_types", "text", "statement", "declaration", "source", "scan", "diagnostic"]
     for module: fixture_headers {
-        VecPush(compile, CheckConcat("-I", CheckPath(test.repo, CheckConcat("bootstrap/compiler_", module))))
+        VecPush(compile, CheckConcat("-I", CheckPath(bootstrap, CheckConcat("compiler_", module))))
     }
-    fixture_sources := string.["bootstrap/compiler_diagnostic/compiler_diagnostic.c", "bootstrap/runtime/zir_diagnostic_host.c", "bootstrap/runtime/zir_atomics.c", "bootstrap/runtime/zir_memory.c"]
+    VecPush(compile, CheckPath(bootstrap, "compiler_diagnostic/diagnostic.c"))
+    fixture_sources := string.[ "bootstrap/runtime/zir_diagnostic_host.c", "bootstrap/runtime/zir_atomics.c", "bootstrap/runtime/zir_memory.c"]
     for file: fixture_sources {
         VecPush(compile, CheckPath(test.repo, file))
     }

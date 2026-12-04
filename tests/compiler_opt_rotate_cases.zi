@@ -1,11 +1,11 @@
-using IR :: #import "compiler_lowered_ir"
-using Verify :: #import "compiler_lowered_verify"
-using Codec :: #import "compiler_exec_serial"
-using SSA :: #import "compiler_opt_ssa"
-using Rotate :: #import "compiler_opt_rotate"
-using Exec :: #import "compiler_exec"
-using Opt :: #import "compiler_opt"
-using Proven :: #import "compiler_lowered_proven"
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
+using Verify :: #import, file "../cmd/compiler/ir/lowered_verify.zi";
+using Codec :: #import, file "../cmd/compiler/runtime/exec_serial.zi";
+using SSA :: #import, file "../cmd/compiler/opt/opt_ssa.zi";
+using Rotate :: #import, file "../cmd/compiler/opt/opt_rotate.zi";
+using Exec :: #import, file "../cmd/compiler/runtime/exec.zi";
+using Opt :: #import, file "../cmd/compiler/opt/opt.zi";
+using Proven :: #import, file "../cmd/compiler/ir/lowered_proven.zi";
 using Vectors :: #import "std/vec"
 using SsaCases :: #import "compiler_opt_ssa_cases"
 

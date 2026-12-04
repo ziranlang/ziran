@@ -1,6 +1,6 @@
-IR :: #import "compiler_ir"
+IR :: #import, file "../cmd/compiler/ir/ir.zi";
 Bundle :: #import "bundle"
-TypeScript :: #import "compiler_api_typescript"
+TypeScript :: #import, file "../cmd/compiler/ts/api_typescript.zi";
 
 #scope_file
 compiler :: #system_library "ziran";

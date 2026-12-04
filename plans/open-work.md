@@ -31,7 +31,7 @@ line when the work lands. Keep detail in the referenced plan.
 - Checked indirect C calls on AArch64 and ARMv7: calls through `#c_call`
   procedure values under `--checks` stop at
   `assembly.gap.checked-indirect-c-abi`; port the x86-64 ForeignIndirect
-  bridge (`cmd/compiler_machine_lower.zi`, `zir_host_native_x86_64.c`) to both
+  bridge (`cmd/compiler/machine/machine_lower.zi`, `zir_host_native_x86_64.c`) to both
   and test with `make android-parity` on the Pixel and Moto.
 - C imports for AArch64 and ARMv7 executables: the ARM ELF writers emit
   static images only, and the in-memory ARM route cannot call foreign C
@@ -46,6 +46,10 @@ line when the work lands. Keep detail in the referenced plan.
 
 ## Compiler and tools
 
+- Compiler sharing: extract repeated encoder lifecycle and image planning,
+  then extend checked source-body sharing; preserve every target's semantics
+  and diagnostics. Baseline, candidate boundaries and acceptance gates:
+  [compiler structure and efficiency](2026-12-04-compiler-structure.md).
 - Compiler turnaround: the measured warm `cmd/zi2c.zi` check improved by
   1.53 times and unchanged engine regeneration by 5.97 times. Neither result
   establishes the requested tenfold reduction in complete conversion time.

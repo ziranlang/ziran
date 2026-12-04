@@ -1,5 +1,5 @@
 #include "zir_string.h"
-#include "compiler_enum.h"
+#include "enum.h"
 #include "zir.h"
 #include <assert.h>
 #include <pthread.h>
@@ -42,16 +42,16 @@ int main(void)
     Entry entries[3] = {0};
     entries[2] = (Entry){text("sentinel"), 1234};
     const char *source = "A = 1 + 2 * 3, B = A / -1";
-    Evaluation result = compiler_enum_MemberValue(
+    Evaluation result = enum_MemberValue(
         text(source), text("s64"), text("B"), (Slice){entries, 2}, 128);
     assert(result.valid && result.found && result.value == -7 && result.count == 2);
     assert(entries[0].name.data == source && entries[0].name.length == 1);
     assert(StringEqual(entries[2].name, text("sentinel")) && entries[2].value == 1234);
-    assert(!compiler_enum_MemberValue(text(source), text("s64"), text("A"),
+    assert(!enum_MemberValue(text(source), text("s64"), text("A"),
                                      (Slice){entries, 1}, 128).valid);
-    assert(!compiler_enum_MemberValue((String){0}, text("s64"), (String){0},
+    assert(!enum_MemberValue((String){0}, text("s64"), (String){0},
                                      (Slice){0}, 128).valid);
-    assert(!compiler_enum_MemberValue(text("A"), text("s64"), text("A"),
+    assert(!enum_MemberValue(text("A"), text("s64"), text("A"),
                                      (Slice){0}, 128).valid);
 
     ZirType *type = calloc(1, sizeof(*type));

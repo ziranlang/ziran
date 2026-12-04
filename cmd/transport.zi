@@ -4,7 +4,7 @@
 using Vectors :: #import "std/vec"
 #import "format_source"
 Diagnostics :: #import "diagnostics"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 HEADER :: "ZI-COMPACT-1\n";

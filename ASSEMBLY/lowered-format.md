@@ -5,7 +5,7 @@ revision from step 05, does not wrap checked `.zir`, and is not an installed
 execution format by itself.
 
 The implementation is
-[`cmd/compiler_exec_serial.zi`](../cmd/compiler_exec_serial.zi). It serializes
+[`cmd/compiler/runtime/exec_serial.zi`](../cmd/compiler/runtime/exec_serial.zi). It serializes
 the complete current `LirProgram` record with explicit fields. It never copies
 a C struct, stores a host pointer, depends on host alignment, or uses native
 integer byte order.
@@ -22,7 +22,7 @@ LirReadFree(owner: *LirReadOwner)
 ```
 
 Normal generated-module naming applies. C consumers see the
-`compiler_exec_serial_` prefix; Go and portable callers use the generated module
+`exec_serial_` prefix; Go and portable callers use the generated module
 API rather than a separate ABI shim.
 
 `LirWrite(program, [])` validates the program and returns the exact required

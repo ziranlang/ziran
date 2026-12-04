@@ -1,7 +1,7 @@
 #include "zir_memory.h"
 #include "zir_parse_internal.h"
-#include "compiler_context.h"
-#include "compiler_source.h"
+#include "compilation_context.h"
+#include "source.h"
 
 #include <errno.h>
 #include <setjmp.h>

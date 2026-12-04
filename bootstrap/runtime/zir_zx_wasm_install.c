@@ -2,7 +2,7 @@
  * zir_zx_wasm_install.c - pulls the WebAssembly provider into the link.
  * The constructor of this always-linked object installs the provider;
  * native builds have none, and web builds define it in zir_zx_wasm_web.c.
- * The provider and its bridge live in cmd/compiler_zx_exec_wasm.zi.
+ * The provider and its bridge live in cmd/compiler/runtime/zx_exec_wasm.zi.
  */
 
 #include "ziran_bootstrap_runtime.h"

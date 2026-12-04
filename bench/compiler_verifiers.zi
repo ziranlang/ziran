@@ -10,8 +10,8 @@
 #import "std/process_run_linux"
 #import "std/text_tools"
 #import "std/timer_linux"
-using Link :: #import "compiler_exec_link"
-using IR :: #import "compiler_lowered_ir"
+using Link :: #import, file "../cmd/compiler/runtime/exec_link.zi";
+using IR :: #import, file "../cmd/compiler/ir/lowered_ir.zi";
 using Vectors :: #import "std/vec"
 
 Runner :: struct { label: string; directory: string; hashes: [2]string }

@@ -1,15 +1,15 @@
 /*
  * zir_exec_console.h - the platform console services of revision-30
  * executable ZX: print and write_all in the ziran.platform module, bound to
- * standard output and standard error, implemented in cmd/compiler_zx_exec.zi.
- * Uses the generated engine headers (cmd/compiler_runtime.zi), found with
+ * standard output and standard error, implemented in cmd/compiler/runtime/zx_exec.zi.
+ * Uses the generated engine headers (cmd/compiler/runtime/runtime.zi), found with
  * -iquote.
  */
 #ifndef ZIR_EXEC_CONSOLE_H
 #define ZIR_EXEC_CONSOLE_H
 
-#include "compiler_exec.h"
-#include "compiler_lowered_ir.h"
+#include "exec.h"
+#include "lowered_ir.h"
 #include "ziran_host.h"
 
 #include <stddef.h>

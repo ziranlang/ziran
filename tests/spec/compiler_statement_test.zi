@@ -1,4 +1,4 @@
-Statement :: #import "compiler_statement";
+Statement :: #import, file "../../cmd/compiler/frontend/statement.zi";
 
 Ranges :: () -> bool {
     header := Statement.ForHeader("for index: Start(\"..\")..End(values[1:3]) {")

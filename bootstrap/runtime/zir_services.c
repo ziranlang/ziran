@@ -2,7 +2,7 @@
 #include "zir_memory.h"
 #include "ziran_bootstrap_runtime.h"
 #include "zir_stream.h"
-#include "compiler_portable_body.h"
+#include "portable_body.h"
 
 #include <errno.h>
 #include <locale.h>

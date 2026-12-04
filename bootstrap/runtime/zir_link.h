@@ -3,7 +3,7 @@
 
 #include "zir.h"
 #include "zir_string_types.h"
-#include "compiler_bundle.h"
+#include "zx_bundle.h"
 
 /* Native entry pruning also retains exported implementations of host effects. */
 ZirProgram *NativeLink(const ZirProgram *program, const char *entry_module,

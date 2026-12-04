@@ -5,7 +5,7 @@ using Vectors :: #import "std/vec"
 #import "format_source"
 Diagnostics :: #import "diagnostics"
 Transport :: #import "transport"
-#import "compiler_foreign"
+#import, file "compiler/host/foreign.zi";
 
 #scope_file
 libc :: #system_library "libc";

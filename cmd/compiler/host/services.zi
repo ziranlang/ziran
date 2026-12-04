@@ -1,0 +1,147 @@
+// Kept text, diagnostics, and symbol operations for compiler modules.
+// A string argument is a length-delimited view. A *u8 argument or result
+// at the native interface is a C string.
+IR :: #import, file "../ir/ir.zi";
+#import, file "foreign.zi";
+
+Diagnose :: (span: IR.ZirSourceSpan, code: string, message: string) { ZiranDiagnose(span, code, message) }
+// MESSAGE SUBJECT TAIL as one message, cut to fit.
+Diagnose :: (span: IR.ZirSourceSpan, code: string, message: string, subject: string, tail := "") {
+    text: [4096]u8
+    at: s64 = 0
+    parts: [3]string = .{message, subject, tail}
+    for i: 0..2 { if at < 4095 { IR.CopyText(text[at:4096], parts[i]); at += parts[i].count } }
+    ZiranDiagnose(span, code, IR.BufferText(text[:]))
+}
+// KeepText, KeepName and KeepParameters of a Ziran string.
+Keep :: (text: string) -> *u8 { return ZiranKeepText(text) }
+KeepName :: (text: string) -> *u8 { return ZiranKeepName(text) }
+KeepParameters :: (text: string) -> *u8 { return ZiranKeepParameters(text) }
+SliceInside :: (outer: string, inner: string) -> bool {
+    whole := cast(*TextBytes)*outer
+    part := cast(*TextBytes)*inner
+    return part.length != 0 && cast(usize)part.data >= cast(usize)whole.data &&
+        cast(usize)part.data + part.length <= cast(usize)whole.data + whole.length
+}
+KeepSourceText :: (source: string, slice: string) -> *u8 {
+    if !SliceInside(source, slice) { return Keep(slice) }
+    part := cast(*TextBytes)*slice
+    return CKeepTextSlice(part.data, part.length)
+}
+KeepSourceName :: (source: string, slice: string) -> *u8 {
+    if !SliceInside(source, slice) { return KeepName(slice) }
+    part := cast(*TextBytes)*slice
+    return CKeepTextSlice(part.data, part.length)
+}
+SpanPath :: (span: IR.ZirSourceSpan) -> *u8 { return CSpanPath(span) }
+// Call after changing what FindType or ResolveFunctionAt read; see zir.h.
+LookupsChanged :: () { SymbolLookupsChanged() }
+ResolveFunction :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
+                    function: **IR.ZirFunction) -> s32 {
+    return ResolveFunctionAt(module, name, path, owner, function)
+}
+MapPrimitiveName :: (name: *u8) -> s32 { return CMapPrimitiveName(name) }
+// ModuleAddImport; null when it cannot allocate.
+AddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: string, target: string,
+              signature: string, span: IR.ZirSourceSpan) -> *IR.ZirImport {
+    return ZiranAddImport(module, kind, name, target, signature, span)
+}
+
+#scope_file
+compiler :: #system_library "ziran";
+libc :: #system_library "libc";
+AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
+CopyBytes :: (output: *void, input: *void, size: usize) -> *void #foreign libc "memcpy";
+ReportDiagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
+CSpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
+SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
+ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
+                      function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
+AddCImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8,
+              signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
+
+TextBytes :: struct { data: *u8; length: usize }
+CStringCopy :: (text: string) -> *u8 {
+    view := cast(*TextBytes)*text
+    copy := cast(*u8)AllocateOrExit(view.length + 1)
+    if view.length != 0 { unused CopyBytes(cast(*void)copy, cast(*void)view.data, view.length) }
+    copy[view.length] = 0
+    return copy
+}
+
+#scope_export
+#program_export "ZiranKeepText"
+ZiranKeepText :: (text: string) -> *u8 {
+    copy := CStringCopy(text)
+    defer CompilerFree(cast(*void)copy)
+    return KeepCText(copy)
+}
+
+#program_export "ZiranKeepName"
+ZiranKeepName :: (text: string) -> *u8 {
+    copy := CStringCopy(text)
+    defer CompilerFree(cast(*void)copy)
+    return KeepCName(copy)
+}
+
+#program_export "ZiranKeepParameters"
+ZiranKeepParameters :: (text: string) -> *u8 {
+    copy := CStringCopy(text)
+    defer CompilerFree(cast(*void)copy)
+    return KeepCParameters(copy)
+}
+
+#program_export "ZiranDiagnose"
+ZiranDiagnose :: (span: IR.ZirSourceSpan, code: string, message: string) {
+    code_copy := CStringCopy(code)
+    message_copy := CStringCopy(message)
+    defer CompilerFree(cast(*void)message_copy)
+    defer CompilerFree(cast(*void)code_copy)
+    format := "%s"
+    ReportDiagnostic(span, code_copy, (cast(*TextBytes)*format).data, message_copy)
+}
+
+#program_export "ZiranAddImport"
+ZiranAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: string, target: string,
+                   signature: string, span: IR.ZirSourceSpan) -> *IR.ZirImport {
+    // Import insertion can move the array that owns these string views.
+    name_copy := CStringCopy(name)
+    target_copy := CStringCopy(target)
+    signature_copy := CStringCopy(signature)
+    defer CompilerFree(cast(*void)signature_copy)
+    defer CompilerFree(cast(*void)target_copy)
+    defer CompilerFree(cast(*void)name_copy)
+    return AddCImport(module, kind, name_copy, target_copy, signature_copy, 0, span)
+}
+
+// The expression parser (parse): node storage, type lookups
+// and fatal diagnostics.
+#scope_export
+// FunctionAddExpr; null when it cannot allocate.
+AddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: string, span: IR.ZirSourceSpan) -> *IR.ZirExpr {
+    return FunctionAddExpr(fn, kind, Keep(text), span)
+}
+AddKeptExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, kept: *u8, span: IR.ZirSourceSpan) -> *IR.ZirExpr {
+    return FunctionAddExpr(fn, kind, kept, span)
+}
+// MODULE's type NAME, setting OWNER, when not null, to its declaring module.
+FindType :: (module: *IR.ZirModule, name: string, owner: **IR.ZirModule) -> *IR.ZirType {
+    spelled: [256]u8
+    if name.count >= IR.ZIR_NAME_MAX || !IR.CopyText(spelled[:], name) { return null }
+    return CFindType(module, *spelled[0], owner)
+}
+NextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 {
+    return TypeNextField(record, offset, field)
+}
+// Diagnose, then exit.
+Fatal :: (span: IR.ZirSourceSpan, code: string, message: string) {
+    ZiranDiagnose(span, code, message)
+    exit(1)
+}
+#scope_file
+FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8,
+                    span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
+CKeepTextSlice :: (text: *u8, length: usize) -> *u8 #foreign compiler "KeepTextSlice";
+CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
+TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
+exit :: (status: s32) #foreign compiler "exit";

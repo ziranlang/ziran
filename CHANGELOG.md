@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Go recovery handles both forms of generated temporary declarations through
+  the same checked recovery rules, preserving captured reads before calls that
+  can change their values.
 - Native TypeScript checker views include scalar overload descriptors for
   symbolic calls into Ziran modules, including renamed and open imports.
   Package members remain visible only to callers in the same package;

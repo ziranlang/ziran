@@ -696,6 +696,12 @@ func (c *converter) fullBoundedView(view *ast.SliceExpr) bool {
 }
 
 func generatedValue(stmt ast.Stmt) (*ast.Ident, ast.Expr) {
+	if def, ok := stmt.(*ast.AssignStmt); ok && def.Tok == token.DEFINE && len(def.Lhs) == 1 && len(def.Rhs) == 1 {
+		id := ident(def.Lhs[0])
+		if id != nil && strings.HasPrefix(id.Name, "value_") {
+			return id, def.Rhs[0]
+		}
+	}
 	decl, ok := stmt.(*ast.DeclStmt)
 	if !ok {
 		return nil, nil

@@ -173,7 +173,8 @@ runs natively.
   references now survive the repeated export and recovery through full
   qualified type lookup. Automatic vector cleanup no longer grows across
   generated unused-local guards; explicit resets observed by return expressions
-  retain their order. Source fixpoints still need address materializations,
+  retain their order. Typed and inferred generated temporary declarations use
+  the same recovery rules. Source fixpoints still need address materializations,
   mutable binding forms, data-string declarations and range binder normalization. Preserve
   checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,

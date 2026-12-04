@@ -183,6 +183,20 @@ instruction fields, runtime emission and ELF32/ELF64/PE headers. Each target's
 section validation order and limits remain explicit. These algorithmic and
 allocation changes do not establish a compiler-wide timing percentage.
 
+Static ARM segment planning uses a concrete shared layout record and planning
+functions, with one compiled preparation and finishing implementation. It
+shares the startup-size calculation, runtime placement bounds, read-only
+alignment, writable page separation and published layout fields. Target
+wrappers measure their own runtime between
+the shared preparation and finishing phases, retaining each original limit
+and relocation diagnostic order. ELF32/ELF64 headers and machine instructions
+remain in their target folders. This removes another 55 net physical compiler
+source lines after including the shared helpers. Temporary comparisons match
+96 complete ARM ELF images, 96 QEMU execution results and 32 existing ARMv7
+target-gap diagnostics across Linux/Android rows, checked/plain code, finite
+and unbounded fuel, and 0/1/17/256 globals. This extraction establishes source
+reduction and behavior equivalence, without a timing or memory claim.
+
 ## Compact function layout
 
 The encoders measure directly into the function records they publish, instead
@@ -297,7 +311,7 @@ with no whole-compiler timing claim.
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
 | Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. The encoders still repeat some target-specific measure/write orchestration. Share remaining orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
-| Image planning | Canonical function/global offsets, section validation, global initializers and static ARM data/fuel/trap state are shared. Remaining common segment/text planning may move behind explicit ELF32/ELF64 header writers and target startup/relocation hooks where it removes net duplication. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
+| Image planning | Canonical function/global offsets, section validation, global initializers, static ARM data/fuel/trap state and ARM segment/text planning are shared. Further common container work should move only where it removes net duplication after paying for target hooks. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Width/sign/opcode decisions recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |
 | Frontend and cache work | The two largest folders are parsing and checking. Profile repeated parsing, canonical-path work, name lookup, hashing and cache restoration separately for cold and warm conversions. Reuse context-owned results only while their source, options and lookup generation remain valid. | Same diagnostics, compile-time execution, invalidation and full-conversion output; measure wall time, CPU time and peak memory on Alpha before and after each change. |

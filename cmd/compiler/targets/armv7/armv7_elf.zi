@@ -51,22 +51,10 @@ MachineV7ElfResult :: struct {
 
 #scope_file
 
-// Positions of an image's parts.
+// Shared segment positions and this target's runtime entries.
 MachineV7ElfLayout :: struct {
-    needs: Plan.MachineImageNeeds
-    headers: s64
-    text: s64
-    startup_size: s64
-    // The trap stub, or zero when nothing traps.
-    trap: s64
+    image: Plan.MachineImageStaticLayout
     routines: Runtime.MachineV7RuntimeEntries
-    text_end: s64
-    constants: s64
-    constants_size: s64
-    data: s64
-    // Where the output takes the data's stored bytes.
-    data_file: s64
-    data_layout: Plan.MachineImageDataLayout
 }
 
 // movw/movt r12,status; str r0,[r12]; movw r0,125; b exit.
@@ -109,67 +97,21 @@ ReadWord :: (output: []u8, at: s64) -> u32 {
         cast(u64)output[at + 2] << 16 | cast(u64)output[at + 3] << 24)
 }
 
-HasData :: (layout: MachineV7ElfLayout) -> bool { return layout.data_layout.size > 0 }
+HasData :: (layout: MachineV7ElfLayout) -> bool { return layout.image.data_layout.size > 0 }
 
-Code :: (layout: MachineV7ElfLayout) -> s64 { return layout.text + layout.startup_size }
+Code :: (layout: MachineV7ElfLayout) -> s64 { return layout.image.text + layout.image.startup_size }
 
-// The entry stub's fixed size: the stack limit's MOVW/MOVT pair, the stack
-// pointer and slack, and the store; then a call per initializer, the entry
-// call and the exit. Every instruction is four bytes.
-StackSetupWords :: 7
-StartupSize :: (program: MachineProgram, layout: MachineV7ElfLayout) -> s64 {
-    words := program.initializers.count + 2
-    if layout.needs.stack { words += StackSetupWords }
-    end := layout.text + words * 4
-    return words * 4 + (8 - end % 8) % 8
-}
-
-// Lays out the text from LAYOUT.text: the entry stub, code, trap stub and
-// runtime, ending at text_end.
-TextLayout :: (program: MachineProgram, code: MachineImage, layout: *MachineV7ElfLayout) -> MachineDiagnostic {
-    if layout.text <= 0 || layout.text > 2147483647 - MachineV7ElfPage { return Problem(.Limit) }
-    layout.startup_size = StartupSize(program, <<layout)
-    if layout.startup_size > 2147483647 - layout.text - code.code.bytes.count - TrapStubBytes {
-        return Problem(.Limit)
-    }
-    end := Code(<<layout) + code.code.bytes.count
-    layout.trap = 0
-    if layout.needs.trap { layout.trap = end; end += TrapStubBytes }
-    places := Runtime.MachineV7RuntimePlaces.{trap = layout.trap, os = .Linux}
+ElfLayout :: (program: MachineProgram, code: MachineImage, layout: *MachineV7ElfLayout) -> MachineDiagnostic {
+    diagnostic := Plan.MachineImageStaticPrepare(program, code, *layout.image,
+        MachineV7ElfHeaderSize, MachineV7ElfProgramHeaderSize, 8, MachineV7ElfPage, TrapStubBytes)
+    if diagnostic.problem != .None { return diagnostic }
+    places := Runtime.MachineV7RuntimePlaces.{trap = layout.image.trap, os = .Linux}
     measuring: []u8
-    if !Runtime.MachineV7RuntimeEmit(measuring, Align(end, 8), RuntimeUses(layout.needs), places,
+    if !Runtime.MachineV7RuntimeEmit(measuring, layout.image.text_end, RuntimeUses(layout.image.needs), places,
         *layout.routines) {
         return Problem(.Limit)
     }
-    layout.text_end = layout.routines.end
-    if layout.text_end > 2147483647 - MachineV7ElfPage { return Problem(.Limit) }
-    return NoDiagnostic()
-}
-
-// The full layout: text first, the read-only globals 8-byte aligned after it,
-// then the data segment.
-ElfLayout :: (program: MachineProgram, code: MachineImage, layout: *MachineV7ElfLayout) -> MachineDiagnostic {
-    layout.needs = Plan.MachineImageFindNeeds(program, code.relocations)
-    writable_size: s64
-    diagnostic := Plan.MachineImageGlobalsMeasure(program, code,
-        *layout.constants_size, *writable_size)
-    if diagnostic.problem != .None { return diagnostic }
-    diagnostic = Plan.MachineImageDataMeasure(program, layout.needs, writable_size, *layout.data_layout)
-    if diagnostic.problem != .None { return diagnostic }
-    layout.headers = ifx HasData(<<layout) then 2 else 1
-    layout.text = Align(MachineV7ElfHeaderSize + layout.headers * MachineV7ElfProgramHeaderSize, 8)
-    diagnostic = TextLayout(program, code, layout)
-    if diagnostic.problem != .None { return diagnostic }
-    layout.constants = Align(layout.text_end, 8)
-    read_end := layout.constants + layout.constants_size
-    if read_end > 2147483647 - MachineV7ElfPage { return Problem(.Limit) }
-    layout.data_file = read_end
-    layout.data = read_end
-    if HasData(<<layout) {
-        layout.data_file = Align(layout.data_file, MachineV7ElfPage)
-        layout.data = layout.data_file + MachineV7ElfPage
-    }
-    return NoDiagnostic()
+    return Plan.MachineImageStaticFinish(*layout.image, layout.routines.end, 8, MachineV7ElfPage)
 }
 
 // A B or BL from the field at AT to TARGET, A32 computing pc + 8.
@@ -195,9 +137,9 @@ PutAddress :: (output: []u8, at: s64, rd: s32, target: u32) {
 // The entry stub: the stack limit when used, a call per initializer, the entry
 // call, then the exit with the entry's status in r0.
 WriteStartup :: (program: MachineProgram, code: MachineImage, layout: MachineV7ElfLayout, output: []u8) -> bool {
-    at := layout.text
-    if layout.needs.stack {
-        limit := cast(u32)(MachineV7ElfBase + layout.data + layout.data_layout.stack_limit)
+    at := layout.image.text
+    if layout.image.needs.stack {
+        limit := cast(u32)(MachineV7ElfBase + layout.image.data + layout.image.data_layout.stack_limit)
         // movw/movt r12, limit; mov r3, sp; movw/movt r2, stack bytes;
         // sub r3, r3, r2; str r3, [r12]
         PutAddress(output, at, 12, limit)
@@ -240,22 +182,22 @@ RelocationTarget :: (program: MachineProgram, code: MachineImage, layout: Machin
     if relocation.kind == .ConstantAddress {
         offset: s64 = 0
         if !Plan.MachineImageGlobalOffset(program, code.constant_offsets, relocation.symbol, false, *offset) { return -1 }
-        return MachineV7ElfBase + layout.constants + offset
+        return MachineV7ElfBase + layout.image.constants + offset
     }
     if relocation.kind == .GlobalAddress {
         offset: s64 = 0
         if !Plan.MachineImageGlobalOffset(program, code.global_offsets, relocation.symbol, true, *offset) { return -1 }
-        return MachineV7ElfBase + layout.data + offset
+        return MachineV7ElfBase + layout.image.data + offset
     }
     if relocation.kind == .FunctionAddress {
         if relocation.symbol < 0 || relocation.symbol >= program.functions.count { return -1 }
         if program.functions[relocation.symbol].calling != .Internal { return -1 }
         return MachineV7ElfBase + Code(layout) + code.function_offsets[relocation.symbol]
     }
-    if relocation.kind == .FuelCounter { return MachineV7ElfBase + layout.data + layout.data_layout.fuel }
-    if relocation.kind == .StackLimit { return MachineV7ElfBase + layout.data + layout.data_layout.stack_limit }
-    if relocation.kind == .PointerRuntime { return MachineV7ElfBase + layout.data + layout.data_layout.pointer_header }
-    if relocation.kind == .RuntimeTrap { return MachineV7ElfBase + layout.trap }
+    if relocation.kind == .FuelCounter { return MachineV7ElfBase + layout.image.data + layout.image.data_layout.fuel }
+    if relocation.kind == .StackLimit { return MachineV7ElfBase + layout.image.data + layout.image.data_layout.stack_limit }
+    if relocation.kind == .PointerRuntime { return MachineV7ElfBase + layout.image.data + layout.image.data_layout.pointer_header }
+    if relocation.kind == .RuntimeTrap { return MachineV7ElfBase + layout.image.trap }
     if relocation.kind == .RuntimeResize { return MachineV7ElfBase + layout.routines.resize }
     if relocation.kind == .PlatformService {
         if Plan.MachineImageFunctionName(program, relocation.symbol, "ziran.platform.write_all") {
@@ -301,40 +243,40 @@ WriteImage :: (program: MachineProgram, code: MachineImage, layout: MachineV7Elf
     output[0] = 0x7f; output[1] = 69; output[2] = 76; output[3] = 70
     output[4] = 1; output[5] = 1; output[6] = 1
     PutLittle(output, 16, 2, 2); PutLittle(output, 18, 40, 2); PutLittle(output, 20, 1, 4)
-    PutLittle(output, 24, cast(u64)(MachineV7ElfBase + layout.text), 4)
+    PutLittle(output, 24, cast(u64)(MachineV7ElfBase + layout.image.text), 4)
     PutLittle(output, 28, MachineV7ElfHeaderSize, 4)
     PutLittle(output, 36, 0x05000000, 4)
     PutLittle(output, 40, MachineV7ElfHeaderSize, 2)
     PutLittle(output, 42, MachineV7ElfProgramHeaderSize, 2)
-    PutLittle(output, 44, cast(u64)layout.headers, 2)
+    PutLittle(output, 44, cast(u64)layout.image.headers, 2)
     ph := cast(s64)MachineV7ElfHeaderSize
-    read_end := layout.constants + layout.constants_size
+    read_end := layout.image.constants + layout.image.constants_size
     // RX PT_LOAD: the headers, text, read-only globals and runtime.
     ProgramHeader(output, ph, 1, 0, MachineV7ElfBase, read_end, read_end, 5, MachineV7ElfPage)
     if HasData(layout) {
         ph += MachineV7ElfProgramHeaderSize
-        ProgramHeader(output, ph, 1, layout.data_file, MachineV7ElfBase + layout.data,
-            layout.data_layout.size, layout.data_layout.memory, 6, MachineV7ElfPage)
+        ProgramHeader(output, ph, 1, layout.image.data_file, MachineV7ElfBase + layout.image.data,
+            layout.image.data_layout.size, layout.image.data_layout.memory, 6, MachineV7ElfPage)
     }
     if !WriteStartup(program, code, layout, output) { return false }
     base := Code(layout)
     for index: cast(s64)0..code.code.bytes.count - 1 { output[base + index] = code.code.bytes[index] }
     // The trap handler: the machine trap sequence arrives with its code in r0;
     // store it and exit 125.
-    if layout.needs.trap {
-        trap := layout.trap
+    if layout.image.needs.trap {
+        trap := layout.image.trap
         // movw/movt r12, status; str r0, [r12]; movw/movt r0, 125; b exit
-        PutAddress(output, trap, 12, cast(u32)(MachineV7ElfBase + layout.data + layout.data_layout.trap_status))
+        PutAddress(output, trap, 12, cast(u32)(MachineV7ElfBase + layout.image.data + layout.image.data_layout.trap_status))
         PutWord(output, trap + 8, 0xe58c0000)    // str r0, [r12]
         // MOVW r0, #125: the exit status is the low byte, so the code's high
         // bits do not matter.
         PutWord(output, trap + 12, 0xe3000000 | (MachineV7ElfTrapExit & 0xfff))
         if !PutBranch(output, trap + 16, layout.routines.exit, false) { return false }
     }
-    places := Runtime.MachineV7RuntimePlaces.{trap = layout.trap, os = .Linux}
+    places := Runtime.MachineV7RuntimePlaces.{trap = layout.image.trap, os = .Linux}
     routines: Runtime.MachineV7RuntimeEntries
-    start := Align(base + code.code.bytes.count + ifx layout.needs.trap then TrapStubBytes else 0, 8)
-    if !Runtime.MachineV7RuntimeEmit(output, start, RuntimeUses(layout.needs), places, *routines) ||
+    start := Align(base + code.code.bytes.count + ifx layout.image.needs.trap then TrapStubBytes else 0, 8)
+    if !Runtime.MachineV7RuntimeEmit(output, start, RuntimeUses(layout.image.needs), places, *routines) ||
         routines.end != layout.routines.end { return false }
     for relocation: code.relocations {
         target := RelocationTarget(program, code, layout, relocation)
@@ -344,8 +286,8 @@ WriteImage :: (program: MachineProgram, code: MachineImage, layout: MachineV7Elf
             return false
         }
     }
-    return Plan.MachineImageWriteData(program, code, layout.needs,
-        layout.data_layout, layout.constants, layout.data_file, layout.data,
+    return Plan.MachineImageWriteData(program, code, layout.image.needs,
+        layout.image.data_layout, layout.image.constants, layout.image.data_file, layout.image.data,
         MachineV7ElfBase, output, fuel)
 }
 
@@ -357,7 +299,7 @@ WriteImage :: (program: MachineProgram, code: MachineImage, layout: MachineV7Elf
 MachineV7ElfEncode :: (program: MachineProgram, code: MachineImage, output: []u8,
     fuel: s64 = 9223372036854775807) -> MachineV7ElfResult {
     layout: MachineV7ElfLayout
-    layout.headers = 1
+    layout.image.headers = 1
     diagnostic := ElfLayout(program, code, *layout)
     if diagnostic.problem != .None { return .{diagnostic = diagnostic} }
     // A relocation this row cannot resolve names a facility the target does
@@ -365,16 +307,8 @@ MachineV7ElfEncode :: (program: MachineProgram, code: MachineImage, output: []u8
     for relocation: code.relocations {
         if RelocationTarget(program, code, layout, relocation) < 0 { return Failure(.UnsupportedTarget) }
     }
-    data := layout.data_layout
-    has_data := HasData(layout)
-    result := MachineV7ElfResult.{diagnostic = diagnostic, size = layout.data_file + data.size,
-        text_offset = layout.text, text_size = layout.constants + layout.constants_size - layout.text,
-        startup_size = layout.startup_size,
-        data_offset = ifx has_data then layout.data_file else 0,
-        data_address = ifx has_data then layout.data else 0, data_size = data.size,
-        fuel_offset = ifx data.fuel >= 0 then layout.data_file + data.fuel else -1,
-        trap_status_offset = ifx data.trap_status >= 0 then layout.data_file + data.trap_status else -1,
-        pointer_offset = ifx data.pointer_header >= 0 then layout.data_file + data.pointer_header else -1}
+    result := MachineV7ElfResult.{diagnostic = diagnostic}
+    Plan.MachineImageStaticResult(*layout.image, *result)
     if output.count == 0 { return result }
     if output.count != result.size { return Failure(.Limit) }
     if !WriteImage(program, code, layout, output, fuel) { return Failure(.Relocation) }

@@ -3100,7 +3100,8 @@ describe_authored_declaration_fields :: (input: *void, output: *Field) -> usize 
     output[16] = serial_field(input, cast(*void)*record.foreign_symbol, 0, .Text)
     output[17] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
     describe_authored_using_fields(input, *output[18], *record.activation)
-    return 22
+    output[22] = serial_field(input, cast(*void)*record.message, 0, .Text)
+    return 23
 }
 
 describe_authored_problem_fields :: (input: *void, output: *Field) -> usize {

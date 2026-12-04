@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Source graph capture preserves `#assert` conditions and diagnostic messages
+  in every build branch. Syntax and codec validation reject incomplete
+  assertions and diagnostic data attached to other declaration kinds.
 - Register allocation propagates liveness through predecessor queues, reusing
   queue storage across functions. The independent allocated-code verifier
   visits pending blocks through an ordered queue that preserves diagnostic

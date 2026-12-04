@@ -10990,7 +10990,18 @@ ir_serial_describe_authored_declaration_fields(void* input, Field* output)
         }
         (*value_192) = value_195;
     }
-    return 22;
+    Field* value_201 = &(output[22]);
+    void* value_202 = (void*)(&(record->message));
+    Field value_203 = {0};
+    {
+        void* value_205 = input;
+        void* value_206 = value_202;
+        size_t value_207 = 0;
+        FieldKind value_208 = (FieldKind)(FieldKind_Text);
+        value_203 = (Field){.offset = (size_t)(value_206) - (size_t)(value_205), .size = value_207, .kind = value_208};
+    }
+    (*value_201) = value_203;
+    return 23;
 }
 
 static size_t

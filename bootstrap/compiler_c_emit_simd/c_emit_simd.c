@@ -557,7 +557,7 @@ c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, uint8_t* i
     uint8_t* lane = zir_foreign_c_emit_simd__CTargetType(&(element[0]), ZirTarget_ZIR_C);
     size_t value_1 = zir_foreign_c_emit_simd__ScalarByteWidth(&(element[0]));
     uint32_t bytes = (uint32_t)(value_1);
-    if (lane == ((void *)0) || bytes == 0) {
+    if (lane == ((void *)0) || bytes == 0U) {
         zir_foreign_c_emit_simd__free((void*)(base));
         String value_2 = StringLiteral("SIMD memory needs scalar lanes");
         uint8_t* value_3 = (void *)0;

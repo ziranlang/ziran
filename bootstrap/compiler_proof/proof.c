@@ -278,7 +278,7 @@ proof_ParseSignature(String source, Signature* out)
 static String
 proof_Primitive(uint32_t width, bool ziran_keyword_unsigned_0)
 {
-    if (width == 8) {
+    if (width == 8U) {
         String value_0 = StringView(NULL, 0);
         if (ziran_keyword_unsigned_0) {
             value_0 = StringLiteral("u8");
@@ -287,7 +287,7 @@ proof_Primitive(uint32_t width, bool ziran_keyword_unsigned_0)
         }
         return value_0;
     }
-    if (width == 16) {
+    if (width == 16U) {
         String value_1 = StringView(NULL, 0);
         if (ziran_keyword_unsigned_0) {
             value_1 = StringLiteral("u16");
@@ -296,7 +296,7 @@ proof_Primitive(uint32_t width, bool ziran_keyword_unsigned_0)
         }
         return value_1;
     }
-    if (width == 32) {
+    if (width == 32U) {
         String value_2 = StringView(NULL, 0);
         if (ziran_keyword_unsigned_0) {
             value_2 = StringLiteral("u32");
@@ -335,19 +335,19 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
     bool value_3 = ziran_keyword_enum_0 && (StringEqual(scalar, StringLiteral("int")) || StringEqual(scalar, StringLiteral("integer")));
     uint32_t value_4 = 0;
     if (value_3) {
-        value_4 = 64;
+        value_4 = 64U;
     } else {
-        value_4 = 0;
+        value_4 = 0U;
     }
     uint32_t width = value_4;
     for (int64_t shift = 3LL; shift <= 6LL; shift++) {
-        uint32_t bits = ZiShl32(1, (uint64_t)((uint32_t)(shift)), 32);
+        uint32_t bits = ZiShl32(1U, (uint64_t)((uint32_t)(shift)), 32);
         String value_5 = scalar;
         String value_6 = StringView(NULL, 0);
         {
             uint32_t value_8 = bits;
             bool value_9 = false;
-            if (value_8 == 8) {
+            if (value_8 == 8U) {
                 String value_10 = StringView(NULL, 0);
                 if (value_9) {
                     value_10 = StringLiteral("u8");
@@ -357,7 +357,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
                 value_6 = value_10;
                 goto value_7;
             }
-            if (value_8 == 16) {
+            if (value_8 == 16U) {
                 String value_11 = StringView(NULL, 0);
                 if (value_9) {
                     value_11 = StringLiteral("u16");
@@ -367,7 +367,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
                 value_6 = value_11;
                 goto value_7;
             }
-            if (value_8 == 32) {
+            if (value_8 == 32U) {
                 String value_12 = StringView(NULL, 0);
                 if (value_9) {
                     value_12 = StringLiteral("u32");
@@ -394,7 +394,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
             {
                 uint32_t value_19 = bits;
                 bool value_20 = true;
-                if (value_19 == 8) {
+                if (value_19 == 8U) {
                     String value_21 = StringView(NULL, 0);
                     if (value_20) {
                         value_21 = StringLiteral("u8");
@@ -404,7 +404,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
                     value_17 = value_21;
                     goto value_18;
                 }
-                if (value_19 == 16) {
+                if (value_19 == 16U) {
                     String value_22 = StringView(NULL, 0);
                     if (value_20) {
                         value_22 = StringLiteral("u16");
@@ -414,7 +414,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
                     value_17 = value_22;
                     goto value_18;
                 }
-                if (value_19 == 32) {
+                if (value_19 == 32U) {
                     String value_23 = StringView(NULL, 0);
                     if (value_20) {
                         value_23 = StringLiteral("u32");
@@ -439,7 +439,7 @@ proof_ScalarType(Context* c, ZirModule* m, String name)
             width = bits;
         }
     }
-    if (width == 0) {
+    if (width == 0U) {
         Context* value_25 = c;
         String value_26 = StringLiteral("proofs require booleans, fixed-width integers, or enums");
         int32_t value_27 = 0;
@@ -848,7 +848,7 @@ proof_Tag(Context* c, ZirFunction* fn, int32_t index, int32_t result)
             {
                 uint32_t value_15 = value_11;
                 bool value_16 = value_12;
-                if (value_15 == 8) {
+                if (value_15 == 8U) {
                     String value_17 = StringView(NULL, 0);
                     if (value_16) {
                         value_17 = StringLiteral("u8");
@@ -858,7 +858,7 @@ proof_Tag(Context* c, ZirFunction* fn, int32_t index, int32_t result)
                     value_13 = value_17;
                     goto value_14;
                 }
-                if (value_15 == 16) {
+                if (value_15 == 16U) {
                     String value_18 = StringView(NULL, 0);
                     if (value_16) {
                         value_18 = StringLiteral("u16");
@@ -868,7 +868,7 @@ proof_Tag(Context* c, ZirFunction* fn, int32_t index, int32_t result)
                     value_13 = value_18;
                     goto value_14;
                 }
-                if (value_15 == 32) {
+                if (value_15 == 32U) {
                     String value_19 = StringView(NULL, 0);
                     if (value_16) {
                         value_19 = StringLiteral("u32");
@@ -1403,7 +1403,7 @@ proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t index, Envir
                 {
                     uint32_t value_241 = value_237;
                     bool value_242 = value_238;
-                    if (value_241 == 8) {
+                    if (value_241 == 8U) {
                         String value_243 = StringView(NULL, 0);
                         if (value_242) {
                             value_243 = StringLiteral("u8");
@@ -1413,7 +1413,7 @@ proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t index, Envir
                         value_239 = value_243;
                         goto value_240;
                     }
-                    if (value_241 == 16) {
+                    if (value_241 == 16U) {
                         String value_244 = StringView(NULL, 0);
                         if (value_242) {
                             value_244 = StringLiteral("u16");
@@ -1423,7 +1423,7 @@ proof_Expression(Context* c, ZirModule* m, ZirFunction* fn, int32_t index, Envir
                         value_239 = value_244;
                         goto value_240;
                     }
-                    if (value_241 == 32) {
+                    if (value_241 == 32U) {
                         String value_245 = StringView(NULL, 0);
                         if (value_242) {
                             value_245 = StringLiteral("u32");
@@ -1779,7 +1779,7 @@ proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Environment* e
     }
     int32_t args[16] = {0};
     int32_t count = 0;
-    uint32_t used = 0;
+    uint32_t used = 0U;
     int32_t at = e->first_child;
     while (at >= 0) {
         Context* value_33 = c;
@@ -1824,7 +1824,7 @@ proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Environment* e
             value_49 = count;
         }
         int32_t position = value_49;
-        bool value_50 = position < 0 || position >= p.count || ((uint32_t)((uint32_t)used & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(position)), 32))))) != 0;
+        bool value_50 = position < 0 || position >= p.count || ((uint32_t)((uint32_t)used & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(position)), 32))))) != 0U;
         bool value_51 = value_50;
         bool value_52 = value_51;
         if (!value_52) {
@@ -1852,7 +1852,7 @@ proof_Call(Context* c, ZirModule* m, ZirFunction* fn, ZirExpr* e, Environment* e
             }
             return value_59;
         }
-        used = (uint32_t)((uint32_t)used | (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(position)), 32))));
+        used = (uint32_t)((uint32_t)used | (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(position)), 32))));
         int32_t* value_65 = &(args[position]);
         Context* value_66 = c;
         ZirModule* value_67 = m;
@@ -2444,7 +2444,7 @@ proof_FindLaw(ZirModule* m, String name, int32_t depth, ZirModule** owner)
 static bool
 proof_GraphVisit(ZirFunction* fn, int32_t at, Slice seen, int32_t depth)
 {
-    if (at == -1) {
+    if (at == (-1)) {
         return true;
     }
     ZirFunction* value_0 = fn;
@@ -2531,7 +2531,7 @@ proof_GraphValid(ZirFunction* fn)
         if (i <= range_last_4) for (;;) {
             ZirExpr* e = &(fn->exprs[i]);
             bool value_9 = ((ZirExprKind)(e->kind)) <= ZIR_EXPR_UNKNOWN || ((ZirExprKind)(e->kind)) > ZIR_EXPR_COMPILE_TIME || (e->is_function_value != 0 && e->is_function_value != 1);
-            bool value_10 = value_9 || (e->is_this != 0 && e->is_this != 1) || e->argument_index < -1 || e->argument_index >= 64;
+            bool value_10 = value_9 || (e->is_this != 0 && e->is_this != 1) || e->argument_index < (-1) || e->argument_index >= 64;
             bool value_11 = value_10;
             bool value_12 = value_11;
             if (!value_12) {
@@ -2883,7 +2883,7 @@ proof_PrepareProof(ZirModule* module, ZirProof* proof)
                 }
                 valid = value_52;
             } else {
-                valid = valid && step->term_root == -1 && (((ZirProofStepKind)(step->kind)) == ZIR_PROOF_UNFOLD || (step->target)[0] == 0);
+                valid = valid && step->term_root == (-1) && (((ZirProofStepKind)(step->kind)) == ZIR_PROOF_UNFOLD || (step->target)[0] == 0);
             }
             if (!valid) {
                 ZirSourceSpan value_59 = proof->span;

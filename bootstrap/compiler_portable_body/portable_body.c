@@ -438,10 +438,10 @@ CanEmitBody(ZirModule* module, ZirFunction* fn)
     }
     uint32_t* value_8 = &(memo->pass);
     (*value_8) = (uint32_t)((uint32_t)((*value_8)) + 1u);
-    if (memo->pass == 0) {
+    if (memo->pass == 0U) {
         zir_encoded_foreign_64a5075cbf51b167____ziran_foreign_21((void*)(&(memo->slots[0])), 0, (512) * (sizeof(BodyMemoSlot)));
         uint32_t* value_9 = &(memo->pass);
-        (*value_9) = 1;
+        (*value_9) = 1U;
     }
     int32_t answer = CanEmitBodyZiran(module, fn, marks);
     bool value_10 = zir_encoded_foreign_64a5075cbf51b167____ziran_foreign_20() != 0;

@@ -427,7 +427,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     LirProgram value_49 = *(program);
     LirExecResult result = exec_LirExecPlanBuild(value_49, lowered_ir_LirDefaultLimits(), &(plan));
     if (((LirExecProblem)(result.problem)) == LirExecProblem_None) {
-        result = exec_LirExecInstanceOpen(&(plan), limits, 1, &(instance));
+        result = exec_LirExecInstanceOpen(&(plan), limits, 1U, &(instance));
     }
     if (((LirExecProblem)(result.problem)) == LirExecProblem_None) {
         LirExecProblem bound = (LirExecProblem)(zir_foreign_zx_run__ZxBindConsole(&(instance), &(plan.program), &(console)));
@@ -1250,7 +1250,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
         }
         result = value_10;
     }
-    bool value_15 = zir_foreign_zx_run__ScalarWidth(result) != 0;
+    bool value_15 = zir_foreign_zx_run__ScalarWidth(result) != 0U;
     bool value_16 = value_15;
     if (!value_16) {
         uint8_t* value_17 = result;

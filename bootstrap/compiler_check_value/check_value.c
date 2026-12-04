@@ -1432,7 +1432,7 @@ check_value_integer_expression(ZirModule* module, ZirFunction* expression, int32
             check_types_CheckSet1(value, right);
         } else {
             bool value_19 = zir_foreign_check_value__strcmp((uint8_t*)(&(node->op)), check_types_CheckCString(StringLiteral("-"))) != 0;
-            if (!value_19 && right != (-9223372036854775807LL - 1)) {
+            if (!value_19 && right != (-INT64_C(9223372036854775807)-1)) {
                 check_types_CheckSet1(value, (int64_t)(UINT64_C(0) - (uint64_t)right));
             } else {
                 return -1;
@@ -1448,7 +1448,7 @@ check_value_integer_expression(ZirModule* module, ZirFunction* expression, int32
             if (status != 1) {
                 return status;
             }
-            bool value_20 = (left == (-2147483648LL) || left == (-9223372036854775807LL - 1)) && right == (-1LL);
+            bool value_20 = (left == (-2147483648LL) || left == (-INT64_C(9223372036854775807)-1)) && right == (-1LL);
             bool value_21 = value_20;
             if (value_21) {
                 bool value_22 = zir_foreign_check_value__strcmp((uint8_t*)(&(node->op)), check_types_CheckCString(StringLiteral("/"))) != 0;

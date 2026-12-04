@@ -3048,7 +3048,7 @@ frontend_ir_visit_module(ModuleVisits* visits, ZirModule* module)
         return 0;
     }
     if (visits->count == visits->capacity / (size_t)(2LL)) {
-        if (visits->capacity > ((size_t)(-1LL) / (size_t)(2LL)) / (size_t)(sizeof(void *))) {
+        if (visits->capacity > ((size_t)((-1LL)) / (size_t)(2LL)) / (size_t)(sizeof(void *))) {
             zir_foreign_frontend_ir__DiagnosticOutOfMemory();
             zir_foreign_frontend_ir__exit(1);
             abort();
@@ -3175,7 +3175,7 @@ frontend_ir_reachable_module(ZirModule* module, uint8_t* name, size_t length)
                 goto zir_loop_continue_1;
             }
             if (count == capacity) {
-                if (capacity > ((size_t)(-1LL) / (size_t)(2LL)) / (size_t)(sizeof(ModuleFrame))) {
+                if (capacity > ((size_t)((-1LL)) / (size_t)(2LL)) / (size_t)(sizeof(ModuleFrame))) {
                     zir_foreign_frontend_ir__DiagnosticOutOfMemory();
                     zir_foreign_frontend_ir__exit(1);
                     abort();
@@ -3281,7 +3281,7 @@ frontend_ir_push_type_module(TypeSearch* search, ZirModule* module)
         return;
     }
     if (search->count == search->capacity) {
-        if (search->capacity > ((size_t)(-1LL) / (size_t)(2LL)) / (size_t)(sizeof(void *))) {
+        if (search->capacity > ((size_t)((-1LL)) / (size_t)(2LL)) / (size_t)(sizeof(void *))) {
             zir_foreign_frontend_ir__DiagnosticOutOfMemory();
             zir_foreign_frontend_ir__exit(1);
             abort();
@@ -4761,7 +4761,7 @@ frontend_ir_fresh_symbol_lookup(SymbolLookups* lookups, ZirModule* module, uint8
         (*value_2) = (void*)(declaration);
         return answer;
     }
-    if ((uint32_t)(kind) == 0) {
+    if ((uint32_t)(kind) == 0U) {
         void** value_3 = &(answer.symbol);
         ZirType* value_4 = frontend_ir_find_type(module, name, &(answer.owner));
         (*value_3) = (void*)(value_4);
@@ -4772,7 +4772,7 @@ frontend_ir_fresh_symbol_lookup(SymbolLookups* lookups, ZirModule* module, uint8
         }
         (*value_5) = value_6;
     } else {
-        if ((uint32_t)(kind) == 1) {
+        if ((uint32_t)(kind) == 1U) {
             ZirFunction* function = (void *)0;
             int32_t* value_7 = &(answer.status);
             int32_t value_8 = frontend_ir_resolve_function_at(module, name, path, &(answer.owner), &(function));
@@ -4780,7 +4780,7 @@ frontend_ir_fresh_symbol_lookup(SymbolLookups* lookups, ZirModule* module, uint8
             void** value_9 = &(answer.symbol);
             (*value_9) = (void*)(function);
         } else {
-            if ((uint32_t)(kind) == 2) {
+            if ((uint32_t)(kind) == 2U) {
                 ZirDefine* definition = (void *)0;
                 int32_t* value_10 = &(answer.status);
                 int32_t value_11 = frontend_ir_resolve_define_uncached(module, name, &(definition), &(answer.owner), &(answer.via));
@@ -4978,17 +4978,17 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
     SymbolLookup* lookup = (SymbolLookup*)(((size_t)(lookups->items) + ((size_t)(slot) * sizeof(SymbolLookup))));
     if (lookup->name != (uint8_t*)(((void *)0)) && lookup->generation == lookups->generation) {
         uint8_t* value_34 = (void *)0;
-        if ((uint32_t)(kind) == 0) {
+        if ((uint32_t)(kind) == 0U) {
             uint8_t* value_35 = parse_types_ParserCString(StringLiteral("type_lookup_hit"));
             value_34 = value_35;
         } else {
             uint8_t* value_36 = (void *)0;
-            if ((uint32_t)(kind) == 1) {
+            if ((uint32_t)(kind) == 1U) {
                 uint8_t* value_37 = parse_types_ParserCString(StringLiteral("function_lookup_hit"));
                 value_36 = value_37;
             } else {
                 uint8_t* value_38 = (void *)0;
-                if ((uint32_t)(kind) == 2) {
+                if ((uint32_t)(kind) == 2U) {
                     uint8_t* value_39 = parse_types_ParserCString(StringLiteral("define_lookup_hit"));
                     value_38 = value_39;
                 } else {
@@ -5020,17 +5020,17 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
         }
     } else {
         uint8_t* value_47 = (void *)0;
-        if ((uint32_t)(kind) == 0) {
+        if ((uint32_t)(kind) == 0U) {
             uint8_t* value_48 = parse_types_ParserCString(StringLiteral("type_lookup_miss"));
             value_47 = value_48;
         } else {
             uint8_t* value_49 = (void *)0;
-            if ((uint32_t)(kind) == 1) {
+            if ((uint32_t)(kind) == 1U) {
                 uint8_t* value_50 = parse_types_ParserCString(StringLiteral("function_lookup_miss"));
                 value_49 = value_50;
             } else {
                 uint8_t* value_51 = (void *)0;
-                if ((uint32_t)(kind) == 2) {
+                if ((uint32_t)(kind) == 2U) {
                     uint8_t* value_52 = parse_types_ParserCString(StringLiteral("define_lookup_miss"));
                     value_51 = value_52;
                 } else {
@@ -7274,7 +7274,7 @@ frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
         zir_foreign_frontend_ir__ProfileCount(parse_types_ParserCString(StringLiteral("record_fields_reuse")));
         return snapshots->slots[slot];
     }
-    if (snapshots->count >= (size_t)(-1LL) >> (size_t)(12LL)) {
+    if (snapshots->count >= (size_t)((-1LL)) >> (size_t)(12LL)) {
         return (void *)0;
     }
     if (snapshots->count == snapshots->capacity) {

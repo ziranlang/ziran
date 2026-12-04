@@ -1088,26 +1088,40 @@ FoldNumber :: (a_in: u64, b_in: u64, w: s32, sign: s32, op: s32, result: *u64) -
     return false
 }
 
+// C's literal type must agree with the checked integer width before the
+// surrounding operation applies the usual arithmetic conversions.
+CIntegerLiteral :: (width: s32, signed: bool, magnitude: u64, negative: bool, out: *u8, size: usize) {
+    if negative && width == 32 && magnitude == (cast(u64)1 << 31) {
+        CheckFormat(snprintf(out, size, CStr("(-INT32_C(2147483647)-1)")), size)
+    } else if negative && magnitude == (cast(u64)1 << 63) {
+        CheckFormat(snprintf(out, size, CStr("(-INT64_C(9223372036854775807)-1)")), size)
+    } else {
+        suffix := CStr("")
+        if width > 32 { suffix = ifx signed then CStr("LL") else CStr("ULL") }
+        else if width == 32 && !signed { suffix = CStr("U") }
+        format := ifx negative then CStr("(-%llu%s)") else CStr("%llu%s")
+        CheckFormat(snprintf(out, size, format, magnitude, suffix), size)
+    }
+}
+
 NumberLiteral :: (e: *Emitter, type: *u8, bits_in: u64, out: *u8, size: usize) {
     w := CWidth(type)
     sign := CSignedType(type)
     mask := ifx w == 64 then UINT64_MAX_VAL() else (cast(u64)1 << cast(u64)w) - 1
     bits := bits_in & mask
-    if sign != 0 && (bits >> cast(u64)(w - 1)) != 0 {
-        value := ifx w == 64 then cast(s64)bits else cast(s64)(bits | ~mask)
-        if value == INT64_MIN_VAL() {
-            fmt := ifx e.target == .ZIR_GO then CStr("(-9223372036854775807 - 1)") else CStr("(-9223372036854775807LL - 1)")
-            CheckFormat(snprintf(out, size, CStr("%s"), fmt), size)
+    negative := sign != 0 && (bits >> cast(u64)(w - 1)) != 0
+    value := ifx negative && w < 64 then bits | ~mask else bits
+    if e.target == .ZIR_GO {
+        if negative && cast(s64)value == INT64_MIN_VAL() {
+            CheckFormat(snprintf(out, size, CStr("(-9223372036854775807 - 1)")), size)
+        } else if negative {
+            CheckFormat(snprintf(out, size, CStr("(%lld)"), cast(s64)value), size)
         } else {
-            fmt := ifx e.target == .ZIR_GO || w < 64 then CStr("(%lld)") else CStr("(%lldLL)")
-            CheckFormat(snprintf(out, size, fmt, value), size)
+            CheckFormat(snprintf(out, size, CStr("%llu"), bits), size)
         }
-    } else if sign != 0 {
-        fmt := ifx e.target == .ZIR_GO || w < 64 then CStr("%llu") else CStr("%lluLL")
-        CheckFormat(snprintf(out, size, fmt, bits), size)
     } else {
-        fmt := ifx e.target == .ZIR_GO || w < 64 then CStr("%llu") else CStr("%lluULL")
-        CheckFormat(snprintf(out, size, fmt, bits), size)
+        magnitude := ifx negative then cast(u64)0 - value else value
+        CIntegerLiteral(w, sign != 0, magnitude, negative, out, size)
     }
 }
 
@@ -1593,11 +1607,8 @@ Literal :: (e: *Emitter, expr: *IR.ZirExpr, type: *u8, neg_in: s32, out: *u8, si
     neg_str := ifx negative then CStr("-") else CStr("")
     if e.target == .ZIR_GO {
         CheckFormat(snprintf(out, size, CStr("%s%llu"), neg_str, value), size)
-    } else if negative && value == (cast(u64)1 << 63) {
-        CheckFormat(snprintf(out, size, CStr("(-INT64_C(9223372036854775807)-1)")), size)
     } else {
-        suf := ifx w > 32 then (ifx CSignedType(type) != 0 then CStr("LL") else CStr("ULL")) else CStr("")
-        CheckFormat(snprintf(out, size, CStr("%s%llu%s"), neg_str, value, suf), size)
+        CIntegerLiteral(w, CSignedType(type) != 0, value, negative, out, size)
     }
 }
 

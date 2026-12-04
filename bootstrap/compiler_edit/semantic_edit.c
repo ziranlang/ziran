@@ -236,7 +236,7 @@ uint8_t*
 semantic_edit_ReadFd(int32_t descriptor, size_t* count)
 {
     int64_t size = 0LL;
-    uint32_t mode = 0;
+    uint32_t mode = 0U;
     int32_t regular = 0;
     uint64_t device = 0ULL;
     uint64_t inode = 0ULL;
@@ -358,7 +358,7 @@ ZiranToolReadText(String path, int64_t limit)
     int32_t descriptor = zir_encoded_foreign_688df7f7a000d256____ziran_foreign_36(name);
     zir_foreign_semantic_edit__free((void*)(name));
     int64_t size = 0LL;
-    uint32_t mode = 0;
+    uint32_t mode = 0U;
     int32_t regular = 0;
     uint64_t device = 0ULL;
     uint64_t inode = 0ULL;
@@ -532,7 +532,7 @@ ZiranToolWriteMap(String path, String text)
     }
     uint64_t device = 0ULL;
     uint64_t inode = 0ULL;
-    uint32_t mode = 0;
+    uint32_t mode = 0U;
     int32_t regular = 0;
     uint64_t links = 0ULL;
     int64_t size = 0LL;
@@ -550,8 +550,8 @@ ZiranToolWriteMap(String path, String text)
     }
     uint8_t temporary[64] = {0};
     int32_t descriptor = -1;
-    uint32_t index = 0;
-    while (index < 128 && descriptor < 0) {
+    uint32_t index = 0U;
+    while (index < 128U && descriptor < 0) {
         String value_42 = StringLiteral(".zi-map-%ld-%u");
         uint8_t* value_43 = (void *)0;
         {
@@ -588,7 +588,7 @@ ZiranToolWriteMap(String path, String text)
         }
         at = at + (size_t)(written);
     }
-    uint32_t replacement_mode = 420;
+    uint32_t replacement_mode = 420U;
     if (exists) {
         replacement_mode = (uint32_t)((uint32_t)mode & 511u);
     }
@@ -816,7 +816,7 @@ ZiranEditOpen(String root, String path, String hash)
         (*value_50) = value_51;
     }
     int64_t source_size = 0LL;
-    uint32_t source_mode = 0;
+    uint32_t source_mode = 0U;
     int32_t source_regular = 0;
     uint64_t source_device = 0ULL;
     uint64_t source_inode = 0ULL;
@@ -1343,7 +1343,7 @@ ZiranEditAdd(void* handle, int64_t low, int64_t high, String original, String re
     size_t start = 0;
     size_t end = 0;
     if ((int64_t)(semantic).length != 0LL) {
-        if (low != -1LL || high != -1LL || semantic_edit_SemanticRange(e, semantic, &(start), &(end)) == 0) {
+        if (low != (-1LL) || high != (-1LL) || semantic_edit_SemanticRange(e, semantic, &(start), &(end)) == 0) {
             String value_4 = StringLiteral("unresolved or ambiguous declaration identity");
             uint8_t* value_5 = (void *)0;
             {
@@ -1768,7 +1768,7 @@ semantic_edit_StillCurrent(Edit* e)
 {
     uint64_t device = 0ULL;
     uint64_t inode = 0ULL;
-    uint32_t mode = 0;
+    uint32_t mode = 0U;
     int32_t regular = 0;
     uint64_t links = 0ULL;
     int64_t size = 0LL;
@@ -1972,8 +1972,8 @@ ZiranEditFinish(void* handle, String formatted, int32_t apply)
     }
     uint8_t temporary[64] = {0};
     int32_t descriptor = -1;
-    uint32_t index = 0;
-    while (index < 128 && descriptor < 0) {
+    uint32_t index = 0U;
+    while (index < 128U && descriptor < 0) {
         String value_22 = StringLiteral(".zi-edit-%ld-%u");
         uint8_t* value_23 = (void *)0;
         {

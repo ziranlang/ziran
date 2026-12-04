@@ -55,7 +55,7 @@ proof_kernel_Spend(ProofKernel* k)
 static uint64_t
 proof_kernel_Mask(uint32_t width)
 {
-    if (width >= 64) {
+    if (width >= 64U) {
         return 18446744073709551615ULL;
     }
     return (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
@@ -68,7 +68,7 @@ proof_kernel_Compare(uint64_t a, uint64_t b, ProofType type)
     uint64_t value_1 = 0;
     {
         uint32_t value_3 = value_0;
-        if (value_3 >= 64) {
+        if (value_3 >= 64U) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
@@ -333,7 +333,7 @@ proof_kernel_Normalize(ProofKernel* k, int32_t id, Polynomial* out, int32_t dept
     uint64_t value_9 = 0;
     {
         uint32_t value_11 = value_8;
-        if (value_11 >= 64) {
+        if (value_11 >= 64U) {
             value_9 = 18446744073709551615ULL;
             goto value_10;
         }
@@ -652,7 +652,7 @@ proof_kernel_DecideOrder(ProofKernel* k, int32_t goal, bool ring)
                             uint64_t value_13 = 0;
                             {
                                 uint32_t value_15 = value_12;
-                                if (value_15 >= 64) {
+                                if (value_15 >= 64U) {
                                     value_13 = 18446744073709551615ULL;
                                     goto value_14;
                                 }
@@ -997,7 +997,7 @@ proof_kernel_Truth(ProofKernel* k, int32_t id, bool ring, bool order, int32_t de
                 uint64_t value_31 = 0;
                 {
                     uint32_t value_33 = value_30;
-                    if (value_33 >= 64) {
+                    if (value_33 >= 64U) {
                         value_31 = 18446744073709551615ULL;
                         goto value_32;
                     }
@@ -1371,7 +1371,7 @@ proof_kernel_Node(ProofKernel* k, ProofOp op, int32_t type, int32_t a, int32_t b
             uint64_t value_8 = 0;
             {
                 uint32_t value_10 = value_7;
-                if (value_10 >= 64) {
+                if (value_10 >= 64U) {
                     value_8 = 18446744073709551615ULL;
                     goto value_9;
                 }

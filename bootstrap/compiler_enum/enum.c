@@ -247,7 +247,7 @@ enum_Product(Cursor* cursor, Slice entries)
             }
             value = (int64_t)((uint64_t)value * (uint64_t)right);
         } else {
-            if (right == 0LL || (value == (-INT64_C(9223372036854775807)-1) && right == -1LL)) {
+            if (right == 0LL || (value == (-INT64_C(9223372036854775807)-1) && right == (-1LL))) {
                 bool* value_20 = &(cursor->valid);
                 (*value_20) = false;
                 return 0LL;
@@ -368,13 +368,13 @@ enum_FitsBacking(String backing, int64_t value)
         return value >= 0LL;
     }
     if (StringEqual(backing, StringLiteral("s8"))) {
-        return value >= -128LL && value <= 127LL;
+        return value >= (-128LL) && value <= 127LL;
     }
     if (StringEqual(backing, StringLiteral("s16"))) {
-        return value >= -32768LL && value <= 32767LL;
+        return value >= (-32768LL) && value <= 32767LL;
     }
     if (StringEqual(backing, StringLiteral("s32"))) {
-        return value >= -2147483648LL && value <= 2147483647LL;
+        return value >= (-2147483648LL) && value <= 2147483647LL;
     }
     if (StringEqual(backing, StringLiteral("u8"))) {
         return value >= 0LL && value <= 255LL;

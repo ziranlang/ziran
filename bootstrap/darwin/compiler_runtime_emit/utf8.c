@@ -35,22 +35,22 @@ Decode(String text, int32_t at)
         return result;
     }
     uint32_t* value_4 = &(result.value);
-    (*value_4) = 65533;
+    (*value_4) = 65533U;
     int32_t count = 0;
-    uint32_t codepoint = 0;
-    uint32_t minimum = 0;
+    uint32_t codepoint = 0U;
+    uint32_t minimum = 0U;
     if (first >= 194 && first <= 223) {
         count = 1;
         codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 31u)));
-        minimum = 128;
+        minimum = 128U;
     } else if (first >= 224 && first <= 239) {
         count = 2;
         codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 15u)));
-        minimum = 2048;
+        minimum = 2048U;
     } else if (first >= 240 && first <= 244) {
         count = 3;
         codepoint = (uint32_t)(((uint8_t)((uint32_t)first & 7u)));
-        minimum = 65536;
+        minimum = 65536U;
     }
     if (count == 0 || (int32_t)((uint32_t)at + (uint32_t)count) >= (int32_t)((int64_t)(text).length)) {
         return result;
@@ -69,7 +69,7 @@ Decode(String text, int32_t at)
         codepoint = (uint32_t)(((uint32_t)codepoint << 6) | (uint32_t)(((uint8_t)((uint32_t)part & 63u))));
         index = (int32_t)((uint32_t)index + 1u);
     }
-    if (codepoint < minimum || codepoint > 1114111 || (codepoint >= 55296 && codepoint <= 57343)) {
+    if (codepoint < minimum || codepoint > 1114111U || (codepoint >= 55296U && codepoint <= 57343U)) {
         return result;
     }
     uint32_t* value_8 = &(result.value);

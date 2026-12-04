@@ -184,141 +184,141 @@ static void
 simd_metadata_InitializeOps(void)
 {
     int32_t i = 0;
-    simd_metadata_SetOp(i, 1, StringLiteral("Add"), StringLiteral("add"), StringLiteral("zi_simd_add"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 1, StringLiteral("Add"), StringLiteral("add"), StringLiteral("zi_simd_add"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 2, StringLiteral("Sub"), StringLiteral("sub"), StringLiteral("zi_simd_sub"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 2, StringLiteral("Sub"), StringLiteral("sub"), StringLiteral("zi_simd_sub"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 3, StringLiteral("Mul"), StringLiteral("mul"), StringLiteral("zi_simd_mul"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 3, StringLiteral("Mul"), StringLiteral("mul"), StringLiteral("zi_simd_mul"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 4, StringLiteral("Div"), StringLiteral("div"), StringLiteral("zi_simd_div"), SimdShape_SIMD_BINARY, 768, 0);
+    simd_metadata_SetOp(i, 4, StringLiteral("Div"), StringLiteral("div"), StringLiteral("zi_simd_div"), SimdShape_SIMD_BINARY, 768U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 5, StringLiteral("AddSat"), StringLiteral("add_sat"), StringLiteral("zi_simd_add_sat"), SimdShape_SIMD_BINARY, 15, 0);
+    simd_metadata_SetOp(i, 5, StringLiteral("AddSat"), StringLiteral("add_sat"), StringLiteral("zi_simd_add_sat"), SimdShape_SIMD_BINARY, 15U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 6, StringLiteral("SubSat"), StringLiteral("sub_sat"), StringLiteral("zi_simd_sub_sat"), SimdShape_SIMD_BINARY, 15, 0);
+    simd_metadata_SetOp(i, 6, StringLiteral("SubSat"), StringLiteral("sub_sat"), StringLiteral("zi_simd_sub_sat"), SimdShape_SIMD_BINARY, 15U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 7, StringLiteral("Min"), StringLiteral("min"), StringLiteral("zi_simd_min"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 7, StringLiteral("Min"), StringLiteral("min"), StringLiteral("zi_simd_min"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 8, StringLiteral("Max"), StringLiteral("max"), StringLiteral("zi_simd_max"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 8, StringLiteral("Max"), StringLiteral("max"), StringLiteral("zi_simd_max"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 9, StringLiteral("Average"), StringLiteral("avg"), StringLiteral("zi_simd_avg"), SimdShape_SIMD_BINARY, 5, 0);
+    simd_metadata_SetOp(i, 9, StringLiteral("Average"), StringLiteral("avg"), StringLiteral("zi_simd_avg"), SimdShape_SIMD_BINARY, 5U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 10, StringLiteral("MulHigh"), StringLiteral("mul_high"), StringLiteral("zi_simd_mul_high"), SimdShape_SIMD_BINARY, 12, 0);
+    simd_metadata_SetOp(i, 10, StringLiteral("MulHigh"), StringLiteral("mul_high"), StringLiteral("zi_simd_mul_high"), SimdShape_SIMD_BINARY, 12U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 11, StringLiteral("MulHighRound"), StringLiteral("mul_high_round"), StringLiteral("zi_simd_mul_high_round"), SimdShape_SIMD_BINARY, 8, 0);
+    simd_metadata_SetOp(i, 11, StringLiteral("MulHighRound"), StringLiteral("mul_high_round"), StringLiteral("zi_simd_mul_high_round"), SimdShape_SIMD_BINARY, 8U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 12, StringLiteral("And"), StringLiteral("and"), StringLiteral("zi_simd_and"), SimdShape_SIMD_BINARY, 255, 0);
+    simd_metadata_SetOp(i, 12, StringLiteral("And"), StringLiteral("and"), StringLiteral("zi_simd_and"), SimdShape_SIMD_BINARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 13, StringLiteral("Or"), StringLiteral("or"), StringLiteral("zi_simd_or"), SimdShape_SIMD_BINARY, 255, 0);
+    simd_metadata_SetOp(i, 13, StringLiteral("Or"), StringLiteral("or"), StringLiteral("zi_simd_or"), SimdShape_SIMD_BINARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 14, StringLiteral("Xor"), StringLiteral("xor"), StringLiteral("zi_simd_xor"), SimdShape_SIMD_BINARY, 255, 0);
+    simd_metadata_SetOp(i, 14, StringLiteral("Xor"), StringLiteral("xor"), StringLiteral("zi_simd_xor"), SimdShape_SIMD_BINARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 15, StringLiteral("AndNot"), StringLiteral("and_not"), StringLiteral("zi_simd_and_not"), SimdShape_SIMD_BINARY, 255, 0);
+    simd_metadata_SetOp(i, 15, StringLiteral("AndNot"), StringLiteral("and_not"), StringLiteral("zi_simd_and_not"), SimdShape_SIMD_BINARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 16, StringLiteral("Not"), StringLiteral("not"), StringLiteral("zi_simd_not"), SimdShape_SIMD_UNARY, 255, 0);
+    simd_metadata_SetOp(i, 16, StringLiteral("Not"), StringLiteral("not"), StringLiteral("zi_simd_not"), SimdShape_SIMD_UNARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 17, StringLiteral("Abs"), StringLiteral("abs"), StringLiteral("zi_simd_abs"), SimdShape_SIMD_UNARY, 938, 0);
+    simd_metadata_SetOp(i, 17, StringLiteral("Abs"), StringLiteral("abs"), StringLiteral("zi_simd_abs"), SimdShape_SIMD_UNARY, 938U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 18, StringLiteral("Neg"), StringLiteral("neg"), StringLiteral("zi_simd_neg"), SimdShape_SIMD_UNARY, 1023, 0);
+    simd_metadata_SetOp(i, 18, StringLiteral("Neg"), StringLiteral("neg"), StringLiteral("zi_simd_neg"), SimdShape_SIMD_UNARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 65, StringLiteral("Sign"), StringLiteral("sign"), StringLiteral("zi_simd_sign"), SimdShape_SIMD_BINARY, 170, 0);
+    simd_metadata_SetOp(i, 65, StringLiteral("Sign"), StringLiteral("sign"), StringLiteral("zi_simd_sign"), SimdShape_SIMD_BINARY, 170U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 66, StringLiteral("AbsDiff"), StringLiteral("abs_diff"), StringLiteral("zi_simd_abs_diff"), SimdShape_SIMD_BINARY, 255, 0);
+    simd_metadata_SetOp(i, 66, StringLiteral("AbsDiff"), StringLiteral("abs_diff"), StringLiteral("zi_simd_abs_diff"), SimdShape_SIMD_BINARY, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 19, StringLiteral("Equal"), StringLiteral("eq"), StringLiteral("zi_simd_eq"), SimdShape_SIMD_COMPARE, 1023, 0);
+    simd_metadata_SetOp(i, 19, StringLiteral("Equal"), StringLiteral("eq"), StringLiteral("zi_simd_eq"), SimdShape_SIMD_COMPARE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 20, StringLiteral("Less"), StringLiteral("lt"), StringLiteral("zi_simd_lt"), SimdShape_SIMD_COMPARE, 1023, 0);
+    simd_metadata_SetOp(i, 20, StringLiteral("Less"), StringLiteral("lt"), StringLiteral("zi_simd_lt"), SimdShape_SIMD_COMPARE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 21, StringLiteral("Greater"), StringLiteral("gt"), StringLiteral("zi_simd_gt"), SimdShape_SIMD_COMPARE, 1023, 0);
+    simd_metadata_SetOp(i, 21, StringLiteral("Greater"), StringLiteral("gt"), StringLiteral("zi_simd_gt"), SimdShape_SIMD_COMPARE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 22, StringLiteral("Select"), StringLiteral("select"), StringLiteral("zi_simd_select"), SimdShape_SIMD_SELECT, 1023, 0);
+    simd_metadata_SetOp(i, 22, StringLiteral("Select"), StringLiteral("select"), StringLiteral("zi_simd_select"), SimdShape_SIMD_SELECT, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 23, StringLiteral("ShiftLeft"), StringLiteral("shl"), StringLiteral("zi_simd_shl"), SimdShape_SIMD_SHIFT, 255, 0);
+    simd_metadata_SetOp(i, 23, StringLiteral("ShiftLeft"), StringLiteral("shl"), StringLiteral("zi_simd_shl"), SimdShape_SIMD_SHIFT, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 24, StringLiteral("ShiftRight"), StringLiteral("shr"), StringLiteral("zi_simd_shr"), SimdShape_SIMD_SHIFT, 255, 0);
+    simd_metadata_SetOp(i, 24, StringLiteral("ShiftRight"), StringLiteral("shr"), StringLiteral("zi_simd_shr"), SimdShape_SIMD_SHIFT, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 25, StringLiteral("ShiftRightRound"), StringLiteral("shr_round"), StringLiteral("zi_simd_shr_round"), SimdShape_SIMD_SHIFT, 255, 0);
+    simd_metadata_SetOp(i, 25, StringLiteral("ShiftRightRound"), StringLiteral("shr_round"), StringLiteral("zi_simd_shr_round"), SimdShape_SIMD_SHIFT, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 26, StringLiteral("ShiftLeftLanes"), StringLiteral("shl_lanes"), StringLiteral("zi_simd_shl_lanes"), SimdShape_SIMD_SHIFT_LANES, 255, 0);
+    simd_metadata_SetOp(i, 26, StringLiteral("ShiftLeftLanes"), StringLiteral("shl_lanes"), StringLiteral("zi_simd_shl_lanes"), SimdShape_SIMD_SHIFT_LANES, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 27, StringLiteral("ShiftRightLanes"), StringLiteral("shr_lanes"), StringLiteral("zi_simd_shr_lanes"), SimdShape_SIMD_SHIFT_LANES, 255, 0);
+    simd_metadata_SetOp(i, 27, StringLiteral("ShiftRightLanes"), StringLiteral("shr_lanes"), StringLiteral("zi_simd_shr_lanes"), SimdShape_SIMD_SHIFT_LANES, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 28, StringLiteral("ShiftBytesLeft"), StringLiteral("shl_bytes"), StringLiteral("zi_simd_shl_bytes"), SimdShape_SIMD_BYTE_SHIFT, 255, 0);
+    simd_metadata_SetOp(i, 28, StringLiteral("ShiftBytesLeft"), StringLiteral("shl_bytes"), StringLiteral("zi_simd_shl_bytes"), SimdShape_SIMD_BYTE_SHIFT, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 29, StringLiteral("ShiftBytesRight"), StringLiteral("shr_bytes"), StringLiteral("zi_simd_shr_bytes"), SimdShape_SIMD_BYTE_SHIFT, 255, 0);
+    simd_metadata_SetOp(i, 29, StringLiteral("ShiftBytesRight"), StringLiteral("shr_bytes"), StringLiteral("zi_simd_shr_bytes"), SimdShape_SIMD_BYTE_SHIFT, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 30, StringLiteral("AlignBytes"), StringLiteral("align_bytes"), StringLiteral("zi_simd_align_bytes"), SimdShape_SIMD_ALIGN, 255, 0);
+    simd_metadata_SetOp(i, 30, StringLiteral("AlignBytes"), StringLiteral("align_bytes"), StringLiteral("zi_simd_align_bytes"), SimdShape_SIMD_ALIGN, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 31, StringLiteral("Make"), StringLiteral("make"), StringLiteral("zi_simd_make"), SimdShape_SIMD_MAKE, 1023, 1);
+    simd_metadata_SetOp(i, 31, StringLiteral("Make"), StringLiteral("make"), StringLiteral("zi_simd_make"), SimdShape_SIMD_MAKE, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 32, StringLiteral("Splat"), StringLiteral("splat"), StringLiteral("zi_simd_splat"), SimdShape_SIMD_SPLAT, 1023, 1);
+    simd_metadata_SetOp(i, 32, StringLiteral("Splat"), StringLiteral("splat"), StringLiteral("zi_simd_splat"), SimdShape_SIMD_SPLAT, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 33, StringLiteral("Zero"), StringLiteral("zero"), StringLiteral("zi_simd_zero"), SimdShape_SIMD_ZERO, 1023, 1);
+    simd_metadata_SetOp(i, 33, StringLiteral("Zero"), StringLiteral("zero"), StringLiteral("zi_simd_zero"), SimdShape_SIMD_ZERO, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 34, StringLiteral("Lane"), StringLiteral("lane"), StringLiteral("zi_simd_lane"), SimdShape_SIMD_LANE, 1023, 0);
+    simd_metadata_SetOp(i, 34, StringLiteral("Lane"), StringLiteral("lane"), StringLiteral("zi_simd_lane"), SimdShape_SIMD_LANE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 35, StringLiteral("WithLane"), StringLiteral("with_lane"), StringLiteral("zi_simd_with_lane"), SimdShape_SIMD_WITH_LANE, 1023, 0);
+    simd_metadata_SetOp(i, 35, StringLiteral("WithLane"), StringLiteral("with_lane"), StringLiteral("zi_simd_with_lane"), SimdShape_SIMD_WITH_LANE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 36, StringLiteral("Load"), StringLiteral("load"), StringLiteral("zi_simd_load"), SimdShape_SIMD_LOAD, 1023, 1);
+    simd_metadata_SetOp(i, 36, StringLiteral("Load"), StringLiteral("load"), StringLiteral("zi_simd_load"), SimdShape_SIMD_LOAD, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 37, StringLiteral("LoadLow"), StringLiteral("load_low"), StringLiteral("zi_simd_load_low"), SimdShape_SIMD_LOAD, 1023, 1);
+    simd_metadata_SetOp(i, 37, StringLiteral("LoadLow"), StringLiteral("load_low"), StringLiteral("zi_simd_load_low"), SimdShape_SIMD_LOAD, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 38, StringLiteral("Store"), StringLiteral("store"), StringLiteral("zi_simd_store"), SimdShape_SIMD_STORE, 1023, 0);
+    simd_metadata_SetOp(i, 38, StringLiteral("Store"), StringLiteral("store"), StringLiteral("zi_simd_store"), SimdShape_SIMD_STORE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 39, StringLiteral("StoreLow"), StringLiteral("store_low"), StringLiteral("zi_simd_store_low"), SimdShape_SIMD_STORE, 1023, 0);
+    simd_metadata_SetOp(i, 39, StringLiteral("StoreLow"), StringLiteral("store_low"), StringLiteral("zi_simd_store_low"), SimdShape_SIMD_STORE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 40, StringLiteral("Gather"), StringLiteral("gather"), StringLiteral("zi_simd_gather"), SimdShape_SIMD_GATHER, 48, 0);
+    simd_metadata_SetOp(i, 40, StringLiteral("Gather"), StringLiteral("gather"), StringLiteral("zi_simd_gather"), SimdShape_SIMD_GATHER, 48U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 41, StringLiteral("WidenLow"), StringLiteral("widen_low"), StringLiteral("zi_simd_widen_low"), SimdShape_SIMD_WIDEN_HALF, 63, 0);
+    simd_metadata_SetOp(i, 41, StringLiteral("WidenLow"), StringLiteral("widen_low"), StringLiteral("zi_simd_widen_low"), SimdShape_SIMD_WIDEN_HALF, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 42, StringLiteral("WidenHigh"), StringLiteral("widen_high"), StringLiteral("zi_simd_widen_high"), SimdShape_SIMD_WIDEN_HALF, 63, 0);
+    simd_metadata_SetOp(i, 42, StringLiteral("WidenHigh"), StringLiteral("widen_high"), StringLiteral("zi_simd_widen_high"), SimdShape_SIMD_WIDEN_HALF, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 43, StringLiteral("Widen"), StringLiteral("widen"), StringLiteral("zi_simd_widen"), SimdShape_SIMD_WIDEN, 63, 0);
+    simd_metadata_SetOp(i, 43, StringLiteral("Widen"), StringLiteral("widen"), StringLiteral("zi_simd_widen"), SimdShape_SIMD_WIDEN, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 44, StringLiteral("Narrow"), StringLiteral("narrow"), StringLiteral("zi_simd_narrow"), SimdShape_SIMD_NARROW, 252, 1);
+    simd_metadata_SetOp(i, 44, StringLiteral("Narrow"), StringLiteral("narrow"), StringLiteral("zi_simd_narrow"), SimdShape_SIMD_NARROW, 252U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 45, StringLiteral("MulWideLow"), StringLiteral("mul_wide_low"), StringLiteral("zi_simd_mul_wide_low"), SimdShape_SIMD_MUL_WIDE, 63, 0);
+    simd_metadata_SetOp(i, 45, StringLiteral("MulWideLow"), StringLiteral("mul_wide_low"), StringLiteral("zi_simd_mul_wide_low"), SimdShape_SIMD_MUL_WIDE, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 46, StringLiteral("MulWideHigh"), StringLiteral("mul_wide_high"), StringLiteral("zi_simd_mul_wide_high"), SimdShape_SIMD_MUL_WIDE, 63, 0);
+    simd_metadata_SetOp(i, 46, StringLiteral("MulWideHigh"), StringLiteral("mul_wide_high"), StringLiteral("zi_simd_mul_wide_high"), SimdShape_SIMD_MUL_WIDE, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 47, StringLiteral("MulAddPairs"), StringLiteral("madd"), StringLiteral("zi_simd_madd"), SimdShape_SIMD_MADD, 8, 0);
+    simd_metadata_SetOp(i, 47, StringLiteral("MulAddPairs"), StringLiteral("madd"), StringLiteral("zi_simd_madd"), SimdShape_SIMD_MADD, 8U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 48, StringLiteral("MulAddPairsSat"), StringLiteral("madd_sat"), StringLiteral("zi_simd_madd_sat"), SimdShape_SIMD_MADD_SAT, 1, 0);
+    simd_metadata_SetOp(i, 48, StringLiteral("MulAddPairsSat"), StringLiteral("madd_sat"), StringLiteral("zi_simd_madd_sat"), SimdShape_SIMD_MADD_SAT, 1U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 49, StringLiteral("AddPairs"), StringLiteral("add_pairs"), StringLiteral("zi_simd_add_pairs"), SimdShape_SIMD_ADD_PAIRS, 63, 0);
+    simd_metadata_SetOp(i, 49, StringLiteral("AddPairs"), StringLiteral("add_pairs"), StringLiteral("zi_simd_add_pairs"), SimdShape_SIMD_ADD_PAIRS, 63U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 50, StringLiteral("SumAbsDiff"), StringLiteral("sad"), StringLiteral("zi_simd_sad"), SimdShape_SIMD_SAD, 1, 0);
+    simd_metadata_SetOp(i, 50, StringLiteral("SumAbsDiff"), StringLiteral("sad"), StringLiteral("zi_simd_sad"), SimdShape_SIMD_SAD, 1U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 51, StringLiteral("ReduceAdd"), StringLiteral("reduce_add"), StringLiteral("zi_simd_reduce_add"), SimdShape_SIMD_REDUCE, 255, 0);
+    simd_metadata_SetOp(i, 51, StringLiteral("ReduceAdd"), StringLiteral("reduce_add"), StringLiteral("zi_simd_reduce_add"), SimdShape_SIMD_REDUCE, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 52, StringLiteral("ReduceMin"), StringLiteral("reduce_min"), StringLiteral("zi_simd_reduce_min"), SimdShape_SIMD_REDUCE, 255, 0);
+    simd_metadata_SetOp(i, 52, StringLiteral("ReduceMin"), StringLiteral("reduce_min"), StringLiteral("zi_simd_reduce_min"), SimdShape_SIMD_REDUCE, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 53, StringLiteral("ReduceMax"), StringLiteral("reduce_max"), StringLiteral("zi_simd_reduce_max"), SimdShape_SIMD_REDUCE, 255, 0);
+    simd_metadata_SetOp(i, 53, StringLiteral("ReduceMax"), StringLiteral("reduce_max"), StringLiteral("zi_simd_reduce_max"), SimdShape_SIMD_REDUCE, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 54, StringLiteral("ReduceMaxIndex"), StringLiteral("reduce_max_index"), StringLiteral("zi_simd_reduce_max_index"), SimdShape_SIMD_REDUCE, 255, 0);
+    simd_metadata_SetOp(i, 54, StringLiteral("ReduceMaxIndex"), StringLiteral("reduce_max_index"), StringLiteral("zi_simd_reduce_max_index"), SimdShape_SIMD_REDUCE, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 55, StringLiteral("AllZero"), StringLiteral("all_zero"), StringLiteral("zi_simd_all_zero"), SimdShape_SIMD_ALL_ZERO, 255, 0);
+    simd_metadata_SetOp(i, 55, StringLiteral("AllZero"), StringLiteral("all_zero"), StringLiteral("zi_simd_all_zero"), SimdShape_SIMD_ALL_ZERO, 255U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 56, StringLiteral("ByteShuffle"), StringLiteral("byte_shuffle"), StringLiteral("zi_simd_byte_shuffle"), SimdShape_SIMD_BYTE_SHUFFLE, 3, 0);
+    simd_metadata_SetOp(i, 56, StringLiteral("ByteShuffle"), StringLiteral("byte_shuffle"), StringLiteral("zi_simd_byte_shuffle"), SimdShape_SIMD_BYTE_SHUFFLE, 3U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 57, StringLiteral("Shuffle"), StringLiteral("shuffle"), StringLiteral("zi_simd_shuffle"), SimdShape_SIMD_SHUFFLE, 1023, 0);
+    simd_metadata_SetOp(i, 57, StringLiteral("Shuffle"), StringLiteral("shuffle"), StringLiteral("zi_simd_shuffle"), SimdShape_SIMD_SHUFFLE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 58, StringLiteral("Reinterpret"), StringLiteral("reinterpret"), StringLiteral("zi_simd_reinterpret"), SimdShape_SIMD_REINTERPRET, 1023, 1);
+    simd_metadata_SetOp(i, 58, StringLiteral("Reinterpret"), StringLiteral("reinterpret"), StringLiteral("zi_simd_reinterpret"), SimdShape_SIMD_REINTERPRET, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 59, StringLiteral("Convert"), StringLiteral("convert"), StringLiteral("zi_simd_convert"), SimdShape_SIMD_CONVERT, 1023, 1);
+    simd_metadata_SetOp(i, 59, StringLiteral("Convert"), StringLiteral("convert"), StringLiteral("zi_simd_convert"), SimdShape_SIMD_CONVERT, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 60, StringLiteral("Low"), StringLiteral("low"), StringLiteral("zi_simd_low"), SimdShape_SIMD_HALF, 1023, 0);
+    simd_metadata_SetOp(i, 60, StringLiteral("Low"), StringLiteral("low"), StringLiteral("zi_simd_low"), SimdShape_SIMD_HALF, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 61, StringLiteral("High"), StringLiteral("high"), StringLiteral("zi_simd_high"), SimdShape_SIMD_HALF, 1023, 0);
+    simd_metadata_SetOp(i, 61, StringLiteral("High"), StringLiteral("high"), StringLiteral("zi_simd_high"), SimdShape_SIMD_HALF, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 62, StringLiteral("Combine"), StringLiteral("combine"), StringLiteral("zi_simd_combine"), SimdShape_SIMD_COMBINE, 1023, 0);
+    simd_metadata_SetOp(i, 62, StringLiteral("Combine"), StringLiteral("combine"), StringLiteral("zi_simd_combine"), SimdShape_SIMD_COMBINE, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 63, StringLiteral("InterleaveLow"), StringLiteral("interleave_low"), StringLiteral("zi_simd_interleave_low"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 63, StringLiteral("InterleaveLow"), StringLiteral("interleave_low"), StringLiteral("zi_simd_interleave_low"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 64, StringLiteral("InterleaveHigh"), StringLiteral("interleave_high"), StringLiteral("zi_simd_interleave_high"), SimdShape_SIMD_BINARY, 1023, 0);
+    simd_metadata_SetOp(i, 64, StringLiteral("InterleaveHigh"), StringLiteral("interleave_high"), StringLiteral("zi_simd_interleave_high"), SimdShape_SIMD_BINARY, 1023U, 0);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 67, StringLiteral("Lanes"), StringLiteral("lanes"), StringLiteral("zi_simd_lanes"), SimdShape_SIMD_COUNT, 1023, 1);
+    simd_metadata_SetOp(i, 67, StringLiteral("Lanes"), StringLiteral("lanes"), StringLiteral("zi_simd_lanes"), SimdShape_SIMD_COUNT, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
-    simd_metadata_SetOp(i, 68, StringLiteral("Blocks"), StringLiteral("blocks"), StringLiteral("zi_simd_blocks"), SimdShape_SIMD_COUNT, 1023, 1);
+    simd_metadata_SetOp(i, 68, StringLiteral("Blocks"), StringLiteral("blocks"), StringLiteral("zi_simd_blocks"), SimdShape_SIMD_COUNT, 1023U, 1);
     i = (int32_t)((uint32_t)i + 1u);
 }
 
@@ -651,7 +651,7 @@ simd_metadata_IntegerScalar(uint8_t* type)
         return true;
     }
     uint8_t* scalar = zir_foreign_simd_metadata__ScalarType(type);
-    bool value_4 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((void*)(scalar)) > 0;
+    bool value_4 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((void*)(scalar)) > 0U;
     bool value_5 = value_4;
     if (!value_5) {
         String value_6 = StringLiteral("isize");
@@ -774,10 +774,10 @@ simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
         uint32_t value_39 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((void*)(scalar));
         value_38 = value_39;
     } else {
-        value_38 = 0;
+        value_38 = 0U;
     }
     uint32_t w = value_38;
-    if (w == 0) {
+    if (w == 0U) {
         return false;
     }
     if (zir_foreign_simd_metadata__strcmp(scalar, vector->lane) == 0) {
@@ -814,7 +814,7 @@ simd_metadata_VectorOf(SimdOp* op, SimdOperand* operand, SimdVector* vector)
         return false;
     }
     int32_t kind = SimdLaneKind(vector);
-    return kind >= 0 && ((uint32_t)((uint32_t)(op->lanes) & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(kind)), 32))))) != 0;
+    return kind >= 0 && ((uint32_t)((uint32_t)(op->lanes) & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(kind)), 32))))) != 0U;
 }
 
 static uint8_t*
@@ -1193,7 +1193,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE) {
         int32_t kind = SimdLaneKind(&(r));
-        if (((uint32_t)((uint32_t)(op->lanes) & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(kind)), 32))))) == 0) {
+        if (((uint32_t)((uint32_t)(op->lanes) & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(kind)), 32))))) == 0U) {
             uint8_t** value_177 = message;
             uint8_t* value_178 = (void *)0;
             {

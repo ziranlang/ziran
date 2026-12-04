@@ -818,9 +818,9 @@ go_asm_x64_feature_mask(uint8_t* target, uint64_t* mask)
 static int32_t
 go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
 {
-    uint32_t excluded = 0;
-    uint32_t literal = 0;
-    uint32_t used = 0;
+    uint32_t excluded = 0U;
+    uint32_t literal = 0U;
+    uint32_t used = 0U;
     AssemblyVariant* source = &(plan->source);
     uint8_t list[1024] = {0};
     if (zir_encoded_foreign_0796ed161d07bde6____ziran_foreign_24(source->clobbers) >= ((1024) * (sizeof(uint8_t)))) {
@@ -990,7 +990,7 @@ go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                 }
             }
             if (reg >= 0) {
-                if (operand->floating != 0 || ((uint32_t)(((uint32_t)excluded | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0) {
+                if (operand->floating != 0 || ((uint32_t)(((uint32_t)excluded | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0U) {
                     return 0;
                 }
                 int32_t* value_34 = &(operand->reg);
@@ -1079,7 +1079,7 @@ go_asm_x64_allocate_operands(GoAmd64Plan* plan, int32_t column)
                     if (!(reg < value_57)) {
                         break;
                     }
-                    if (((uint32_t)((uint32_t)(((uint32_t)excluded | (uint32_t)literal) | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0) {
+                    if (((uint32_t)((uint32_t)(((uint32_t)excluded | (uint32_t)literal) | (uint32_t)used) & (uint32_t)(((int32_t)ZiShl32(1, (uint64_t)(reg), 32))))) != 0U) {
                         reg = (int32_t)((uint32_t)reg + 1u);
                         continue;
                     }
@@ -3159,7 +3159,7 @@ GoAmd64Prepare(AssemblyVariant* source, int32_t block, int32_t by_value, uint8_t
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bytes = (int32_t)(((uint32_t)bytes + 7u) & (uint32_t)(-8));
+    bytes = (int32_t)(((uint32_t)bytes + 7u) & (uint32_t)((-8)));
     {
         int32_t i = 0;
         while (true) {

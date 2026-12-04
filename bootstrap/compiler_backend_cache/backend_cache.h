@@ -561,7 +561,7 @@ backend_cache_HashPair_ziran_inline(BuildCache* cache, HashState* hash, HashStat
 static inline int64_t
 backend_cache_NextCandidate_ziran_inline(String value, String candidate, int64_t from, int64_t known)
 {
-    if ((int64_t)(candidate).length == 0LL || known == -1LL || known >= from) {
+    if ((int64_t)(candidate).length == 0LL || known == (-1LL) || known >= from) {
         int64_t value_0 = 0;
         if ((int64_t)(candidate).length == 0LL) {
             value_0 = -1LL;
@@ -595,7 +595,7 @@ backend_cache_ReadInteger_ziran_inline(Slice bytes, int64_t* offset, uint32_t* o
     if (value_0 > value_1) {
         return false;
     }
-    uint32_t value = 0;
+    uint32_t value = 0U;
     for (int64_t index = 0LL; index <= 3LL; index++) {
         uint32_t value_2 = ZiShl32((uint32_t)(((uint8_t *)(bytes).data)[((int64_t)((uint64_t)(*(offset)) + (uint64_t)index))]), (uint64_t)((uint32_t)(((int64_t)(UINT64_C(8) * (uint64_t)index)))), 32);
         value = (uint32_t)((uint32_t)value | (uint32_t)value_2);

@@ -5202,9 +5202,9 @@ AuthoredSourceRequireComplete(ZirModule* module)
         int32_t index = range_first_18;
         if (index <= range_last_18) for (;;) {
             ZirAuthoredType* node = &(source->types[index]);
-            bool value_3 = ((ZirAuthoredTypeKind)(node->kind)) == ZirAuthoredTypeKind_UNKNOWN || node->child < -1 || node->child >= source->type_count;
-            bool value_4 = value_3 || node->next < -1 || node->next >= source->type_count || node->result < -1 || node->result >= source->type_count;
-            bool value_5 = value_4 || node->parameters < -1 || node->parameters >= source->parameter_count || node->attributes < -1;
+            bool value_3 = ((ZirAuthoredTypeKind)(node->kind)) == ZirAuthoredTypeKind_UNKNOWN || node->child < (-1) || node->child >= source->type_count;
+            bool value_4 = value_3 || node->next < (-1) || node->next >= source->type_count || node->result < (-1) || node->result >= source->type_count;
+            bool value_5 = value_4 || node->parameters < (-1) || node->parameters >= source->parameter_count || node->attributes < (-1);
             bool value_6 = value_5 || node->attributes >= source->attribute_count;
             if (!value_6) {
                 bool value_7 = ((ZirAuthoredTypeKind)(node->kind)) == ZirAuthoredTypeKind_POINTER || ((ZirAuthoredTypeKind)(node->kind)) == ZirAuthoredTypeKind_SLICE;
@@ -5230,7 +5230,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
                     value_14 = (source->functions[((int32_t)((uint32_t)(node->expression_function) - 1u))]).syntax;
                 }
                 ZirFunction* expressions = value_14;
-                if (expressions == ((void *)0) || node->expression < -1 || node->expression >= expressions->expr_count) {
+                if (expressions == ((void *)0) || node->expression < (-1) || node->expression >= expressions->expr_count) {
                     services_Diagnose__overload_1(node->span, StringLiteral("authored.type_syntax"), StringLiteral("source type expression root is missing"));
                     valid = false;
                 }
@@ -5247,7 +5247,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
         int32_t index = range_first_32;
         if (index <= range_last_32) for (;;) {
             ZirAuthoredParameter* parameter = &(source->parameters[index]);
-            bool value_15 = parameter->type_root < 0 || parameter->type_root >= source->type_count || parameter->next < -1 || parameter->next >= source->parameter_count;
+            bool value_15 = parameter->type_root < 0 || parameter->type_root >= source->type_count || parameter->next < (-1) || parameter->next >= source->parameter_count;
             if (value_15 || parameter->expression_function < 0 || parameter->expression_function > source->function_count) {
                 services_Diagnose__overload_1(parameter->span, StringLiteral("authored.parameter_syntax"), StringLiteral("source parameter syntax is incomplete"));
                 valid = false;
@@ -5259,7 +5259,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
                     value_16 = (source->functions[((int32_t)((uint32_t)(parameter->expression_function) - 1u))]).syntax;
                 }
                 ZirFunction* expressions = value_16;
-                bool value_17 = expressions == ((void *)0) || parameter->default_root < -1 || parameter->default_root >= expressions->expr_count;
+                bool value_17 = expressions == ((void *)0) || parameter->default_root < (-1) || parameter->default_root >= expressions->expr_count;
                 bool value_18 = value_17;
                 if (!value_18) {
                     bool value_19 = ((ZirAuthoredTypeKind)((source->types[parameter->type_root]).kind)) == ZirAuthoredTypeKind_INFERRED;
@@ -5316,10 +5316,10 @@ AuthoredSourceRequireComplete(ZirModule* module)
             bool value_38 = value_26 || declaration->arm < 0 || declaration->arm > source->arm_count || declaration->guard < 0;
             bool value_39 = value_38 || declaration->guard >= source->guard_count || declaration->visibility < 0 || declaration->visibility >= source->visibility_count;
             bool value_40 = value_39 || declaration->parent < 0 || declaration->parent > source->declaration_count || declaration->parent == (int32_t)((uint32_t)index + 1u);
-            bool value_41 = value_40 || declaration->first_member < -1 || declaration->first_member >= source->declaration_count;
-            bool value_42 = value_41 || declaration->last_member < -1 || declaration->last_member >= source->declaration_count;
-            bool value_43 = value_42 || declaration->next_member < -1 || declaration->next_member >= source->declaration_count;
-            bool value_44 = value_43 || declaration->parameters < -1 || declaration->parameters >= source->parameter_count || declaration->attributes < -1;
+            bool value_41 = value_40 || declaration->first_member < (-1) || declaration->first_member >= source->declaration_count;
+            bool value_42 = value_41 || declaration->last_member < (-1) || declaration->last_member >= source->declaration_count;
+            bool value_43 = value_42 || declaration->next_member < (-1) || declaration->next_member >= source->declaration_count;
+            bool value_44 = value_43 || declaration->parameters < (-1) || declaration->parameters >= source->parameter_count || declaration->attributes < (-1);
             bool value_45 = value_44 || declaration->attributes >= source->attribute_count;
             if (!value_45) {
                 bool value_46 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ZirAuthoredDeclarationKind_FIELD || ((ZirAuthoredDeclarationKind)(declaration->kind)) == ZirAuthoredDeclarationKind_PROCEDURE_TYPE;
@@ -5337,7 +5337,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
                 bool value_52 = ((ZirAuthoredDeclarationKind)(declaration->kind)) == ZirAuthoredDeclarationKind_GLOBAL && declaration->type_root < 0;
                 value_51 = (value_52 && declaration->value_root < 0);
             }
-            bool value_53 = value_51 || declaration->type_root < -1 || declaration->type_root >= source->type_count || declaration->value_root < -1;
+            bool value_53 = value_51 || declaration->type_root < (-1) || declaration->type_root >= source->type_count || declaration->value_root < (-1);
             if (value_53 || declaration->value_root >= source->declaration_expressions.expr_count) {
                 services_Diagnose__overload_1(declaration->span, StringLiteral("authored.declaration_syntax"), StringLiteral("source declaration syntax is incomplete"));
                 valid = false;
@@ -5354,7 +5354,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
         int32_t index = range_first_53;
         if (index <= range_last_53) for (;;) {
             ZirAuthoredAttribute attribute = source->attributes[index];
-            bool value_54 = attribute.expression_function < 0 || attribute.expression_function > source->function_count || attribute.next < -1;
+            bool value_54 = attribute.expression_function < 0 || attribute.expression_function > source->function_count || attribute.next < (-1);
             if (value_54 || attribute.next >= source->attribute_count || attribute.next == index) {
                 services_Diagnose__overload_1(attribute.span, StringLiteral("authored.attribute_syntax"), StringLiteral("source attribute ownership is incomplete"));
                 valid = false;
@@ -5366,7 +5366,7 @@ AuthoredSourceRequireComplete(ZirModule* module)
                     value_55 = (source->functions[((int32_t)((uint32_t)(attribute.expression_function) - 1u))]).syntax;
                 }
                 ZirFunction* expressions = value_55;
-                if (expressions == ((void *)0) || attribute.value < -1 || attribute.value >= expressions->expr_count) {
+                if (expressions == ((void *)0) || attribute.value < (-1) || attribute.value >= expressions->expr_count) {
                     services_Diagnose__overload_1(attribute.span, StringLiteral("authored.attribute_syntax"), StringLiteral("source attribute expression root is missing"));
                     valid = false;
                 }
@@ -5392,8 +5392,8 @@ AuthoredSourceRequireComplete(ZirModule* module)
                 index = (int32_t)((uint32_t)index + 1u);
                 continue;
             }
-            bool value_56 = function->closed != 1 || function->signature_closed != 1 || function->parameters < -1 || function->parameters >= source->parameter_count;
-            bool value_57 = value_56 || function->attributes < -1 || function->attributes >= source->attribute_count || function->parent_function < 0;
+            bool value_56 = function->closed != 1 || function->signature_closed != 1 || function->parameters < (-1) || function->parameters >= source->parameter_count;
+            bool value_57 = value_56 || function->attributes < (-1) || function->attributes >= source->attribute_count || function->parent_function < 0;
             bool value_58 = value_57 || function->parent_function > source->function_count || function->parent_function == (int32_t)((uint32_t)index + 1u);
             bool value_59 = value_58 || function->arm < 0 || function->arm > source->arm_count || function->guard < 0 || function->guard >= source->guard_count;
             bool value_60 = value_59 || (function->syntax->stmt_count > 0 && function->statements == ((void *)0)) || function->result_type < 0;
@@ -5453,18 +5453,18 @@ AuthoredSourceRequireComplete(ZirModule* module)
                         bool value_79 = value_78 && ((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL && ((ZirStmtKind)(statement->kind)) != ZIR_STMT_EXPR;
                         value_77 = value_79;
                     }
-                    bool value_80 = value_77 || statement->expr_root < -1 || statement->expr_root >= function->syntax->expr_count || statement->lhs_root < -1;
-                    bool value_81 = value_80 || statement->lhs_root >= function->syntax->expr_count || statement->declared_type_root < -1;
+                    bool value_80 = value_77 || statement->expr_root < (-1) || statement->expr_root >= function->syntax->expr_count || statement->lhs_root < (-1);
+                    bool value_81 = value_80 || statement->lhs_root >= function->syntax->expr_count || statement->declared_type_root < (-1);
                     bool value_82 = value_81 || statement->declared_type_root >= function->syntax->expr_count || (metadata->expects_value != 0 && statement->expr_root < 0);
                     bool value_83 = value_82 || (metadata->expects_lhs != 0 && statement->lhs_root < 0) || metadata->local_function < 0;
                     bool value_84 = value_83 || metadata->local_function > source->function_count || (((ZirStmtKind)(statement->kind)) == ZIR_STMT_PROCEDURE && metadata->local_function == 0);
                     bool value_85 = value_84 || (((ZirStmtKind)(statement->kind)) == ZIR_STMT_FOR && (metadata->loop_kind < 1 || metadata->loop_kind > 2));
                     bool value_86 = value_85 || (metadata->loop_kind == 1 && (metadata->loop_first < 0 || metadata->loop_last < 0)) || (metadata->loop_kind == 2 && metadata->loop_collection < 0);
-                    bool value_87 = value_86 || metadata->loop_first < -1 || metadata->loop_first >= function->syntax->expr_count || metadata->loop_last < -1;
-                    bool value_88 = value_87 || metadata->loop_last >= function->syntax->expr_count || metadata->loop_collection < -1;
-                    bool value_89 = value_88 || metadata->loop_collection >= function->syntax->expr_count || metadata->case_values < -1;
+                    bool value_87 = value_86 || metadata->loop_first < (-1) || metadata->loop_first >= function->syntax->expr_count || metadata->loop_last < (-1);
+                    bool value_88 = value_87 || metadata->loop_last >= function->syntax->expr_count || metadata->loop_collection < (-1);
+                    bool value_89 = value_88 || metadata->loop_collection >= function->syntax->expr_count || metadata->case_values < (-1);
                     bool value_90 = value_89 || metadata->case_values >= function->syntax->expr_count || (((ZirStmtKind)(statement->kind)) == ZIR_STMT_CASE && metadata->case_default == 0 && metadata->case_values < 0);
-                    if (value_90 || metadata->type_root < -1 || metadata->type_root >= source->type_count) {
+                    if (value_90 || metadata->type_root < (-1) || metadata->type_root >= source->type_count) {
                         services_Diagnose__overload_1(statement->span, StringLiteral("authored.statement_syntax"), StringLiteral("unsupported or incomplete source statement"));
                         valid = false;
                     }
@@ -5524,7 +5524,7 @@ parse_condition_AuthoredBodyComplete(ZirAuthoredFunction* function)
                 bool value_6 = metadata.body_form == 2 && ((ZirStmtKind)(node.kind)) != ZIR_STMT_IF && ((ZirStmtKind)(node.kind)) != ZIR_STMT_WHILE;
                 value_5 = (value_6 && ((ZirStmtKind)(node.kind)) != ZIR_STMT_FOR);
             }
-            bool value_7 = value_5 || (!body && (metadata.body_begin != -1 || metadata.body_end != -1));
+            bool value_7 = value_5 || (!body && (metadata.body_begin != (-1) || metadata.body_end != (-1)));
             if (!value_7) {
                 bool value_8 = body;
                 if (value_8) {
@@ -5602,10 +5602,10 @@ parse_condition_AuthoredExpressionsComplete(ZirAuthoredSource* source, ZirFuncti
         if (index <= range_last_1) for (;;) {
             ZirExpr* expression = &(function->exprs[index]);
             bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNKNOWN || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_LAMBDA;
-            bool value_1 = value_0 || expression->left < -1 || expression->left >= function->expr_count || expression->right < -1;
-            bool value_2 = value_1 || expression->right >= function->expr_count || expression->third < -1 || expression->third >= function->expr_count;
-            bool value_3 = value_2 || expression->first_child < -1 || expression->first_child >= function->expr_count || expression->next_sibling < -1;
-            bool value_4 = value_3 || expression->next_sibling >= function->expr_count || expression->authored_type < -1 || expression->authored_type >= source->type_count;
+            bool value_1 = value_0 || expression->left < (-1) || expression->left >= function->expr_count || expression->right < (-1);
+            bool value_2 = value_1 || expression->right >= function->expr_count || expression->third < (-1) || expression->third >= function->expr_count;
+            bool value_3 = value_2 || expression->first_child < (-1) || expression->first_child >= function->expr_count || expression->next_sibling < (-1);
+            bool value_4 = value_3 || expression->next_sibling >= function->expr_count || expression->authored_type < (-1) || expression->authored_type >= source->type_count;
             bool value_5 = value_4 || (((ZirExprKind)(expression->kind)) == ZIR_EXPR_PROCEDURE_LITERAL && (expression->authored_function <= 0 || expression->authored_function > source->function_count));
             bool value_6 = value_5;
             if (!value_6) {
@@ -6610,7 +6610,7 @@ parse_condition_AppendCapture(String text, ZirAuthoredCapture* capture)
         }
         size_t capacity = value_1;
         while (capacity < needed) {
-            if (capacity > (size_t)(-1LL) / 2) {
+            if (capacity > (size_t)((-1LL)) / 2) {
                 parse_condition_OutOfMemory();
             }
             capacity = capacity * 2;

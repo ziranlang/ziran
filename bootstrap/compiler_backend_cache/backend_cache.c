@@ -1619,7 +1619,7 @@ backend_cache_SpellingDigest(BuildCache* cache, String spelling, String root)
             while (at < (int64_t)(spelling).length && (uint8_t)spelling.data[at] == 47) {
                 at = (int64_t)((uint64_t)at + UINT64_C(1));
             }
-            while (at < (int64_t)(spelling).length && at > -1LL) {
+            while (at < (int64_t)(spelling).length && at > (-1LL)) {
                 String candidate = backend_cache_JoinPath(directory, StringRangeAt(spelling, (int64_t)at, (int64_t)(int64_t)(spelling).length));
                 if ((int64_t)(candidate).length == 0LL) {
                     return -1LL;
@@ -2904,7 +2904,7 @@ backend_cache_OutputLength(BuildCache* cache, String value, int64_t at)
 int64_t
 backend_cache_NextCandidate(String value, String candidate, int64_t from, int64_t known)
 {
-    if ((int64_t)(candidate).length == 0LL || known == -1LL || known >= from) {
+    if ((int64_t)(candidate).length == 0LL || known == (-1LL) || known >= from) {
         int64_t value_0 = 0;
         if ((int64_t)(candidate).length == 0LL) {
             value_0 = -1LL;
@@ -2937,7 +2937,7 @@ backend_cache_Normalized(BuildCache* cache, String value)
             String value_6 = value_2;
             int64_t value_7 = at;
             int64_t value_8 = output_at;
-            if ((int64_t)(value_6).length == 0LL || value_8 == -1LL || value_8 >= value_7) {
+            if ((int64_t)(value_6).length == 0LL || value_8 == (-1LL) || value_8 >= value_7) {
                 int64_t value_9 = 0;
                 if ((int64_t)(value_6).length == 0LL) {
                     value_9 = -1LL;
@@ -2959,7 +2959,7 @@ backend_cache_Normalized(BuildCache* cache, String value)
             String value_15 = value_11;
             int64_t value_16 = at;
             int64_t value_17 = alias_at;
-            if ((int64_t)(value_15).length == 0LL || value_17 == -1LL || value_17 >= value_16) {
+            if ((int64_t)(value_15).length == 0LL || value_17 == (-1LL) || value_17 >= value_16) {
                 int64_t value_18 = 0;
                 if ((int64_t)(value_15).length == 0LL) {
                     value_18 = -1LL;
@@ -4044,7 +4044,7 @@ backend_cache_ReadInteger(Slice bytes, int64_t* offset, uint32_t* output)
     if (value_0 > value_1) {
         return false;
     }
-    uint32_t value = 0;
+    uint32_t value = 0U;
     for (int64_t index = 0LL; index <= 3LL; index++) {
         uint32_t value_2 = ZiShl32((uint32_t)(((uint8_t *)(bytes).data)[((int64_t)((uint64_t)(*(offset)) + (uint64_t)index))]), (uint64_t)((uint32_t)(((int64_t)(UINT64_C(8) * (uint64_t)index)))), 32);
         value = (uint32_t)((uint32_t)value | (uint32_t)value_2);
@@ -4164,7 +4164,7 @@ backend_cache_Hit(BuildCache* cache, String object)
         bool value_16 = backend_cache_ReadInteger(SliceRangeAt(value_15, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(count));
         value_14 = value_16;
     }
-    bool ok = value_14 && count > 0 && count <= 16384;
+    bool ok = value_14 && count > 0U && count <= 16384U;
     if (ok) {
         ok = backend_cache_SameDigest(identity, cache->identity);
     }
@@ -4192,7 +4192,7 @@ backend_cache_Hit(BuildCache* cache, String object)
             uint32_t length = 0;
             Slice value_20 = {(bytes).data, (bytes).count};
             bool value_21 = backend_cache_ReadInteger(SliceRangeAt(value_20, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(length));
-            if (!value_21 || length == 0 || (int64_t)((uint64_t)at + (uint64_t)(length)) > (int64_t)(data).length) {
+            if (!value_21 || length == 0U || (int64_t)((uint64_t)at + (uint64_t)(length)) > (int64_t)(data).length) {
                 ok = false;
                 break;
             }
@@ -4960,7 +4960,7 @@ backend_cache_Fetch(BuildCache* cache, String object, String source)
         bool value_19 = backend_cache_ReadInteger(SliceRangeAt(value_18, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(count));
         value_17 = !value_19;
     }
-    if (value_17 || count == 0 || count > 16384) {
+    if (value_17 || count == 0U || count > 16384U) {
         bool cleanup_return_2 = false;
         {
             free((bytes).data);
@@ -4988,7 +4988,7 @@ backend_cache_Fetch(BuildCache* cache, String object, String source)
             uint32_t length = 0;
             Slice value_22 = {(bytes).data, (bytes).count};
             bool value_23 = backend_cache_ReadInteger(SliceRangeAt(value_22, 0LL, bytes.count, sizeof(*(bytes).data)), &(at), &(length));
-            if (!value_23 || length == 0 || (int64_t)((uint64_t)at + (uint64_t)(length)) > (int64_t)(data).length) {
+            if (!value_23 || length == 0U || (int64_t)((uint64_t)at + (uint64_t)(length)) > (int64_t)(data).length) {
                 bool cleanup_return_3 = false;
                 {
                     backend_cache_ClearNames(&(dependencies));
@@ -5535,7 +5535,7 @@ backend_cache_StoreSweep(BuildCache* cache)
         }
         return;
     }
-    int32_t descriptor = zir_encoded_foreign_435dc34509cca12a____ziran_foreign_22(&(name[0]), 524354, 384);
+    int32_t descriptor = zir_encoded_foreign_435dc34509cca12a____ziran_foreign_22(&(name[0]), 524354, 384U);
     if (descriptor < 0) {
         {
             backend_cache_Release(marker);

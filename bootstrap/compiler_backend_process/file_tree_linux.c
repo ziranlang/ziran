@@ -169,7 +169,7 @@ static bool
 file_tree_linux_ReadPathInfoAt(int32_t directory, uint8_t* name, int32_t flags, PathInfo* info)
 {
     StatxRecord record = {0};
-    if (zir_foreign_file_tree_linux__StatxRaw(directory, name, flags, 2047, &(record)) != 0) {
+    if (zir_foreign_file_tree_linux__StatxRaw(directory, name, flags, 2047U, &(record)) != 0) {
         return false;
     }
     uint32_t* value_0 = &(info->metadata_mask);
@@ -201,23 +201,23 @@ file_tree_linux_ReadPathInfoAt(int32_t directory, uint8_t* name, int32_t flags, 
     (*value_7) = (uint32_t)(((record.words)[2] >> 32));
     int32_t* value_8 = &(info->mode);
     (*value_8) = (int32_t)((uint32_t)mode & 4095u);
-    if (((uint32_t)((uint32_t)(info->metadata_mask) & 512u)) != 0) {
+    if (((uint32_t)((uint32_t)(info->metadata_mask) & 512u)) != 0U) {
         int64_t* value_9 = &(info->size);
         (*value_9) = (int64_t)((record.words)[5]);
     }
-    if (((uint32_t)((uint32_t)(info->metadata_mask) & 256u)) != 0) {
+    if (((uint32_t)((uint32_t)(info->metadata_mask) & 256u)) != 0U) {
         uint64_t* value_10 = &(info->inode);
         (*value_10) = (record.words)[4];
     }
     uint32_t modified_fraction = (uint32_t)((record.words)[15]);
     uint32_t changed_fraction = (uint32_t)((record.words)[13]);
-    if (((uint32_t)((uint32_t)(info->metadata_mask) & 64u)) != 0 && modified_fraction < 1000000000) {
+    if (((uint32_t)((uint32_t)(info->metadata_mask) & 64u)) != 0U && modified_fraction < 1000000000U) {
         int64_t* value_11 = &(info->modified);
         (*value_11) = (int64_t)((record.words)[14]);
         uint32_t* value_12 = &(info->modified_nanoseconds);
         (*value_12) = modified_fraction;
     }
-    if (((uint32_t)((uint32_t)(info->metadata_mask) & 128u)) != 0 && changed_fraction < 1000000000) {
+    if (((uint32_t)((uint32_t)(info->metadata_mask) & 128u)) != 0U && changed_fraction < 1000000000U) {
         int64_t* value_13 = &(info->changed);
         (*value_13) = (int64_t)((record.words)[12]);
         uint32_t* value_14 = &(info->changed_nanoseconds);
@@ -228,12 +228,12 @@ file_tree_linux_ReadPathInfoAt(int32_t directory, uint8_t* name, int32_t flags, 
     uint32_t* value_16 = &(info->device_minor);
     (*value_16) = (uint32_t)(((record.words)[17] >> 32));
     bool* value_17 = &(info->identity_valid);
-    bool value_18 = ((uint32_t)((uint32_t)(info->metadata_mask) & 961u)) == 961;
+    bool value_18 = ((uint32_t)((uint32_t)(info->metadata_mask) & 961u)) == 961U;
     if (value_18) {
         int64_t value_19 = info->size;
         value_18 = (value_19 >= 0LL);
     }
-    (*value_17) = value_18 && modified_fraction < 1000000000 && changed_fraction < 1000000000;
+    (*value_17) = value_18 && modified_fraction < 1000000000U && changed_fraction < 1000000000U;
     return true;
 }
 
@@ -339,7 +339,7 @@ file_tree_linux_OpenDirectoryHandle(String path, int32_t* status)
 FileHandle
 file_tree_linux_OpenChildDirectory(FileHandle directory, String name, int32_t* status)
 {
-    return file_tree_linux_OpenChildHandle(directory, name, 65536, 0, status);
+    return file_tree_linux_OpenChildHandle(directory, name, 65536, 0U, status);
 }
 
 FileHandle
@@ -367,7 +367,7 @@ file_tree_linux_OpenOrCreateChildDirectory(FileHandle directory, String name, ui
 FileHandle
 file_tree_linux_OpenChildRegularFile(FileHandle directory, String name, int32_t* status)
 {
-    FileHandle opened = file_tree_linux_OpenChildHandle(directory, name, 2048, 0, status);
+    FileHandle opened = file_tree_linux_OpenChildHandle(directory, name, 2048, 0U, status);
     if (!opened.valid) {
         return opened;
     }
@@ -1714,7 +1714,7 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(target, value_0);
-    if (!value_1 || zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), 448) != 0) {
+    if (!value_1 || zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), 448U) != 0) {
         return false;
     }
     __type_9f828aa1372cb21a names = {0};

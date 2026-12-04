@@ -464,7 +464,7 @@ text_tools_TextInteger(String text)
             return (Results__s64__bool){.value_0 = 0LL, .value_1 = false};
         }
         int64_t digit = (int64_t)(((uint8_t)((uint32_t)byte - 48u)));
-        if (value < -922337203685477580LL || (value == -922337203685477580LL && digit > 8LL)) {
+        if (value < (-922337203685477580LL) || (value == (-922337203685477580LL) && digit > 8LL)) {
             return (Results__s64__bool){.value_0 = 0LL, .value_1 = false};
         }
         value = (int64_t)(((uint64_t)value * UINT64_C(10)) - (uint64_t)digit);
@@ -473,7 +473,7 @@ text_tools_TextInteger(String text)
     if (negative) {
         return (Results__s64__bool){.value_0 = value, .value_1 = true};
     }
-    if (value == (-9223372036854775807LL - 1)) {
+    if (value == (-INT64_C(9223372036854775807)-1)) {
         return (Results__s64__bool){.value_0 = 0LL, .value_1 = false};
     }
     return (Results__s64__bool){.value_0 = (int64_t)(UINT64_C(0) - (uint64_t)value), .value_1 = true};

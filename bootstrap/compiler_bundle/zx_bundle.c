@@ -128,7 +128,7 @@ static uint32_t
 zx_bundle_Word(Codec* codec, uint32_t value)
 {
     if (!codec->valid) {
-        return 0;
+        return 0U;
     }
     int64_t at = codec->at;
     bool value_0 = codec->reading;
@@ -148,7 +148,7 @@ zx_bundle_Word(Codec* codec, uint32_t value)
             bool* value_7 = &(value_4->valid);
             (*value_7) = false;
         }
-        return 0;
+        return 0U;
     }
     int64_t* value_8 = &(codec->at);
     (*value_8) = (int64_t)((uint64_t)((*value_8)) + UINT64_C(4));
@@ -187,7 +187,7 @@ zx_bundle_Count(Codec* codec, int64_t count)
         }
         return 0LL;
     }
-    uint32_t value = 0;
+    uint32_t value = 0U;
     if (!codec->reading) {
         value = (uint32_t)(count);
     }
@@ -218,7 +218,7 @@ zx_bundle_Bytes(Codec* codec, String text, int64_t limit)
             value_2 = 0LL;
             goto value_3;
         }
-        uint32_t value_11 = 0;
+        uint32_t value_11 = 0U;
         if (!value_4->reading) {
             value_11 = (uint32_t)(value_5);
         }
@@ -335,7 +335,7 @@ zx_bundle_Assets(Codec* codec, Slice assets)
             value_2 = 0LL;
             goto value_3;
         }
-        uint32_t value_11 = 0;
+        uint32_t value_11 = 0U;
         if (!value_4->reading) {
             value_11 = (uint32_t)(value_5);
         }
@@ -824,7 +824,7 @@ zx_bundle_ExecutablePad(ExecutableWriter* writer, int64_t alignment)
 static bool
 zx_bundle_ExecutableValidAttachment(ExecutableAttachment attachment, uint32_t previous)
 {
-    return attachment.kind >= 2147483904 && attachment.kind > previous && (int64_t)(attachment.data).length >= 0LL;
+    return attachment.kind >= 2147483904U && attachment.kind > previous && (int64_t)(attachment.data).length >= 0LL;
 }
 
 static int64_t
@@ -893,36 +893,36 @@ static uint32_t
 zx_bundle_ExecutableSectionKind(ExecutableHeader header, int64_t index)
 {
     if (index == 0LL) {
-        return 1;
+        return 1U;
     }
     if (index == 1LL) {
-        return 2;
+        return 2U;
     }
     if (index == 2LL) {
-        return 3;
+        return 3U;
     }
     index = (int64_t)((uint64_t)index - UINT64_C(3));
     if ((int64_t)(header.module_linkage).length != 0LL) {
         if (index == 0LL) {
-            return 5;
+            return 5U;
         }
         index = (int64_t)((uint64_t)index - UINT64_C(1));
     }
     if ((int64_t)(header.debug).length != 0LL) {
         if (index == 0LL) {
-            return 2147483649;
+            return 2147483649U;
         }
         index = (int64_t)((uint64_t)index - UINT64_C(1));
     }
     if ((int64_t)(header.source).length != 0LL) {
         if (index == 0LL) {
-            return 2147483650;
+            return 2147483650U;
         }
         index = (int64_t)((uint64_t)index - UINT64_C(1));
     }
     if ((int64_t)(header.interface).length != 0LL) {
         if (index == 0LL) {
-            return 2147483651;
+            return 2147483651U;
         }
         index = (int64_t)((uint64_t)index - UINT64_C(1));
     }
@@ -933,14 +933,14 @@ static void
 zx_bundle_ExecutablePayload(ExecutableWriter* writer, ExecutableHeader header, int64_t index, int64_t asset_size)
 {
     if (index == 0LL) {
-        zx_bundle_ExecutableU32(writer, 1);
-        zx_bundle_ExecutableU32(writer, 3);
+        zx_bundle_ExecutableU32(writer, 1U);
+        zx_bundle_ExecutableU32(writer, 3U);
         zx_bundle_ExecutableU32(writer, (uint32_t)(header.entry));
         zx_bundle_ExecutableU32(writer, (uint32_t)(header.capabilities));
         zx_bundle_ExecutableU32(writer, (uint32_t)(header.assembly_required));
         zx_bundle_ExecutableU32(writer, (uint32_t)((int64_t)(header.assets).length));
-        zx_bundle_ExecutableU32(writer, 0);
-        zx_bundle_ExecutableU32(writer, 0);
+        zx_bundle_ExecutableU32(writer, 0U);
+        zx_bundle_ExecutableU32(writer, 0U);
         zx_bundle_ExecutableRaw(writer, header.program_identity);
         zx_bundle_ExecutableRaw(writer, header.assets_identity);
         zx_bundle_ExecutableRaw(writer, header.content_identity);
@@ -1024,7 +1024,7 @@ zx_bundle_ExecutableValidateHeader(ExecutableHeader header)
     if (count < 3LL || count > 1024LL) {
         return ExecutableProblem_Limit;
     }
-    uint32_t previous = 2147483651;
+    uint32_t previous = 2147483651U;
     {
         Slice value_1 = header.attachments;
         Slice loop_view_20 = value_1;
@@ -1039,7 +1039,7 @@ zx_bundle_ExecutableValidateHeader(ExecutableHeader header)
             {
                 ExecutableAttachment value_6 = value_2;
                 uint32_t value_7 = value_3;
-                value_4 = value_6.kind >= 2147483904 && value_6.kind > value_7 && (int64_t)(value_6.data).length >= 0LL;
+                value_4 = value_6.kind >= 2147483904U && value_6.kind > value_7 && (int64_t)(value_6.data).length >= 0LL;
             }
             if (!value_4) {
                 return ExecutableProblem_Section;
@@ -1340,17 +1340,17 @@ zx_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int64_t le
         (*value_2) = (ExecutableProblem)(cursor.problem);
         return layout;
     }
-    if (magic != 22618) {
+    if (magic != 22618U) {
         ExecutableProblem* value_3 = &(layout.problem);
         (*value_3) = ExecutableProblem_Magic;
         return layout;
     }
-    if (version == 26 || version == 27) {
+    if (version == 26U || version == 27U) {
         ExecutableProblem* value_4 = &(layout.problem);
         (*value_4) = ExecutableProblem_Legacy;
         return layout;
     }
-    if (version != 30) {
+    if (version != 30U) {
         ExecutableProblem* value_5 = &(layout.problem);
         (*value_5) = ExecutableProblem_Version;
         return layout;
@@ -1373,53 +1373,54 @@ zx_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int64_t le
         (*value_9) = (ExecutableProblem)(cursor.problem);
         return layout;
     }
-    if (header_size != 64 || directory_entry_size != 32 || directory != 64ULL || identity_algorithm != 1 || reserved != 0) {
-        ExecutableProblem* value_10 = &(layout.problem);
-        (*value_10) = ExecutableProblem_Header;
+    bool value_10 = header_size != 64U || directory_entry_size != 32U || directory != 64ULL || identity_algorithm != 1U;
+    if (value_10 || reserved != 0U) {
+        ExecutableProblem* value_11 = &(layout.problem);
+        (*value_11) = ExecutableProblem_Header;
         return layout;
     }
     bool has_module_linkage = ((uint64_t)((uint64_t)(layout.required_features) & UINT64_C(2))) != 0ULL;
-    uint64_t value_11 = layout.required_features;
-    bool value_12 = has_module_linkage;
-    uint64_t value_13 = 0;
+    uint64_t value_12 = layout.required_features;
+    bool value_13 = has_module_linkage;
+    uint64_t value_14 = 0;
     {
-        bool value_15 = value_12;
-        if (value_15) {
-            value_13 = 3ULL;
-            goto value_14;
+        bool value_16 = value_13;
+        if (value_16) {
+            value_14 = 3ULL;
+            goto value_15;
         }
-        value_13 = 1ULL;
-    value_14: ;
+        value_14 = 1ULL;
+    value_15: ;
     }
-    if (value_11 != value_13) {
-        ExecutableProblem* value_16 = &(layout.problem);
-        (*value_16) = ExecutableProblem_Feature;
+    if (value_12 != value_14) {
+        ExecutableProblem* value_17 = &(layout.problem);
+        (*value_17) = ExecutableProblem_Feature;
         return layout;
     }
-    if (flags != 0) {
-        ExecutableProblem* value_17 = &(layout.problem);
-        (*value_17) = ExecutableProblem_Flags;
+    if (flags != 0U) {
+        ExecutableProblem* value_18 = &(layout.problem);
+        (*value_18) = ExecutableProblem_Flags;
         return layout;
     }
     if (section_count < 3LL || section_count > 1024LL) {
-        ExecutableProblem* value_18 = &(layout.problem);
-        (*value_18) = ExecutableProblem_Limit;
+        ExecutableProblem* value_19 = &(layout.problem);
+        (*value_19) = ExecutableProblem_Limit;
         return layout;
     }
     if (total > (uint64_t)(length)) {
-        ExecutableProblem* value_19 = &(layout.problem);
-        (*value_19) = ExecutableProblem_Truncated;
+        ExecutableProblem* value_20 = &(layout.problem);
+        (*value_20) = ExecutableProblem_Truncated;
         return layout;
     }
     if (total < (uint64_t)(length)) {
-        ExecutableProblem* value_20 = &(layout.problem);
-        (*value_20) = ExecutableProblem_Trailing;
+        ExecutableProblem* value_21 = &(layout.problem);
+        (*value_21) = ExecutableProblem_Trailing;
         return layout;
     }
     int64_t directory_end = (int64_t)(UINT64_C(64) + ((uint64_t)section_count * UINT64_C(32)));
     if (directory_end > length) {
-        ExecutableProblem* value_21 = &(layout.problem);
-        (*value_21) = ExecutableProblem_Truncated;
+        ExecutableProblem* value_22 = &(layout.problem);
+        (*value_22) = ExecutableProblem_Truncated;
         return layout;
     }
     ExecutableRange manifest = {0};
@@ -1437,161 +1438,161 @@ zx_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int64_t le
             uint32_t section_flags = zx_bundle_ExecutableTakeU32(&(cursor));
             uint64_t offset_raw = zx_bundle_ExecutableTakeU64(&(cursor));
             uint64_t size_raw = zx_bundle_ExecutableTakeU64(&(cursor));
-            uint32_t value_22 = zx_bundle_ExecutableTakeU32(&(cursor));
-            int64_t alignment = (int64_t)(value_22);
+            uint32_t value_23 = zx_bundle_ExecutableTakeU32(&(cursor));
+            int64_t alignment = (int64_t)(value_23);
             uint32_t section_reserved = zx_bundle_ExecutableTakeU32(&(cursor));
             if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-                ExecutableProblem* value_23 = &(layout.problem);
-                (*value_23) = (ExecutableProblem)(cursor.problem);
+                ExecutableProblem* value_24 = &(layout.problem);
+                (*value_24) = (ExecutableProblem)(cursor.problem);
                 return layout;
             }
             if (index > 0LL && kind <= previous) {
-                ExecutableProblem* value_24 = &(layout.problem);
-                (*value_24) = ExecutableProblem_Duplicate;
+                ExecutableProblem* value_25 = &(layout.problem);
+                (*value_25) = ExecutableProblem_Duplicate;
                 return layout;
             }
             previous = kind;
-            if (section_reserved != 0 || ((uint32_t)((uint32_t)section_flags & 4294967294u)) != 0) {
-                ExecutableProblem* value_25 = &(layout.problem);
-                (*value_25) = ExecutableProblem_Flags;
+            if (section_reserved != 0U || ((uint32_t)((uint32_t)section_flags & 4294967294u)) != 0U) {
+                ExecutableProblem* value_26 = &(layout.problem);
+                (*value_26) = ExecutableProblem_Flags;
                 return layout;
             }
             if (alignment < 1LL || alignment > 4096LL || ((int64_t)((uint64_t)alignment & ((uint64_t)alignment - UINT64_C(1)))) != 0LL) {
-                ExecutableProblem* value_26 = &(layout.problem);
-                (*value_26) = ExecutableProblem_Alignment;
+                ExecutableProblem* value_27 = &(layout.problem);
+                (*value_27) = ExecutableProblem_Alignment;
                 return layout;
             }
-            int64_t value_27 = alignment;
-            int64_t value_28 = 0;
+            int64_t value_28 = alignment;
+            int64_t value_29 = 0;
             {
-                int64_t value_30 = expected;
-                int64_t value_31 = value_27;
-                bool value_32 = value_30 < 0LL || value_31 < 1LL || ((int64_t)((uint64_t)value_31 & ((uint64_t)value_31 - UINT64_C(1)))) != 0LL;
-                if (value_32 || value_30 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_31 - UINT64_C(1)))) {
-                    value_28 = -1LL;
-                    goto value_29;
+                int64_t value_31 = expected;
+                int64_t value_32 = value_28;
+                bool value_33 = value_31 < 0LL || value_32 < 1LL || ((int64_t)((uint64_t)value_32 & ((uint64_t)value_32 - UINT64_C(1)))) != 0LL;
+                if (value_33 || value_31 > (int64_t)(UINT64_C(268435456) - ((uint64_t)value_32 - UINT64_C(1)))) {
+                    value_29 = -1LL;
+                    goto value_30;
                 }
-                value_28 = (int64_t)((uint64_t)(((uint64_t)value_30 + (uint64_t)value_31) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_31 - UINT64_C(1)))));
-            value_29: ;
+                value_29 = (int64_t)((uint64_t)(((uint64_t)value_31 + (uint64_t)value_32) - UINT64_C(1)) & (uint64_t)(((int64_t)~((uint64_t)value_32 - UINT64_C(1)))));
+            value_30: ;
             }
-            int64_t aligned = value_28;
+            int64_t aligned = value_29;
             if (aligned < 0LL) {
-                ExecutableProblem* value_33 = &(layout.problem);
-                (*value_33) = ExecutableProblem_Limit;
+                ExecutableProblem* value_34 = &(layout.problem);
+                (*value_34) = ExecutableProblem_Limit;
                 return layout;
             }
             if (offset_raw > 9223372036854775807ULL || size_raw > 9223372036854775807ULL) {
-                ExecutableProblem* value_34 = &(layout.problem);
-                (*value_34) = ExecutableProblem_Limit;
+                ExecutableProblem* value_35 = &(layout.problem);
+                (*value_35) = ExecutableProblem_Limit;
                 return layout;
             }
             int64_t offset = (int64_t)(offset_raw);
             int64_t size = (int64_t)(size_raw);
             if (offset < aligned) {
-                ExecutableProblem* value_35 = &(layout.problem);
-                (*value_35) = ExecutableProblem_Overlap;
+                ExecutableProblem* value_36 = &(layout.problem);
+                (*value_36) = ExecutableProblem_Overlap;
                 return layout;
             }
-            bool value_36 = offset > aligned;
-            if (!value_36) {
-                bool value_37 = zx_bundle_ExecutableZero(&(cursor), expected, offset);
-                value_36 = !value_37;
+            bool value_37 = offset > aligned;
+            if (!value_37) {
+                bool value_38 = zx_bundle_ExecutableZero(&(cursor), expected, offset);
+                value_37 = !value_38;
             }
-            if (value_36) {
-                ExecutableProblem* value_38 = &(layout.problem);
-                ExecutableProblem value_39 = (ExecutableProblem)(0);
+            if (value_37) {
+                ExecutableProblem* value_39 = &(layout.problem);
+                ExecutableProblem value_40 = (ExecutableProblem)(0);
                 if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-                    value_39 = (ExecutableProblem)(cursor.problem);
+                    value_40 = (ExecutableProblem)(cursor.problem);
                 } else {
-                    value_39 = ExecutableProblem_Alignment;
+                    value_40 = ExecutableProblem_Alignment;
                 }
-                (*value_38) = value_39;
+                (*value_39) = value_40;
                 return layout;
             }
             if (offset > length || size > (int64_t)((uint64_t)length - (uint64_t)offset)) {
-                ExecutableProblem* value_40 = &(layout.problem);
-                (*value_40) = ExecutableProblem_Truncated;
+                ExecutableProblem* value_41 = &(layout.problem);
+                (*value_41) = ExecutableProblem_Truncated;
                 return layout;
             }
             ExecutableRange section = {.at = offset, .size = size};
-            bool required = ((uint32_t)((uint32_t)section_flags & 1u)) != 0;
-            if (kind == 1) {
+            bool required = ((uint32_t)((uint32_t)section_flags & 1u)) != 0U;
+            if (kind == 1U) {
                 if (!required || size != 128LL) {
-                    ExecutableProblem* value_41 = &(layout.problem);
-                    (*value_41) = ExecutableProblem_Manifest;
+                    ExecutableProblem* value_42 = &(layout.problem);
+                    (*value_42) = ExecutableProblem_Manifest;
                     return layout;
                 }
                 manifest = section;
                 found_manifest = true;
-            } else if (kind == 2) {
+            } else if (kind == 2U) {
                 if (!required || size < 1LL || size > 268435456LL) {
-                    ExecutableProblem* value_42 = &(layout.problem);
-                    (*value_42) = ExecutableProblem_Section;
+                    ExecutableProblem* value_43 = &(layout.problem);
+                    (*value_43) = ExecutableProblem_Section;
                     return layout;
                 }
-                ExecutableRange* value_43 = &(layout.program);
-                (*value_43) = section;
+                ExecutableRange* value_44 = &(layout.program);
+                (*value_44) = section;
                 found_program = true;
-            } else if (kind == 3) {
+            } else if (kind == 3U) {
                 if (!required) {
-                    ExecutableProblem* value_44 = &(layout.problem);
-                    (*value_44) = ExecutableProblem_Assets;
+                    ExecutableProblem* value_45 = &(layout.problem);
+                    (*value_45) = ExecutableProblem_Assets;
                     return layout;
                 }
-                ExecutableRange* value_45 = &(layout.asset_section);
-                (*value_45) = section;
+                ExecutableRange* value_46 = &(layout.asset_section);
+                (*value_46) = section;
                 found_assets = true;
-            } else if (kind == 5) {
+            } else if (kind == 5U) {
                 if (!has_module_linkage || !required || size == 0LL) {
-                    ExecutableProblem* value_46 = &(layout.problem);
-                    (*value_46) = ExecutableProblem_Section;
+                    ExecutableProblem* value_47 = &(layout.problem);
+                    (*value_47) = ExecutableProblem_Section;
                     return layout;
                 }
                 if (alignment != 8LL) {
-                    ExecutableProblem* value_47 = &(layout.problem);
-                    (*value_47) = ExecutableProblem_Alignment;
+                    ExecutableProblem* value_48 = &(layout.problem);
+                    (*value_48) = ExecutableProblem_Alignment;
                     return layout;
                 }
-                ExecutableRange* value_48 = &(layout.module_linkage);
-                (*value_48) = section;
-            } else if (kind == 2147483649) {
+                ExecutableRange* value_49 = &(layout.module_linkage);
+                (*value_49) = section;
+            } else if (kind == 2147483649U) {
                 if (required) {
-                    ExecutableProblem* value_49 = &(layout.problem);
-                    (*value_49) = ExecutableProblem_RequiredSection;
+                    ExecutableProblem* value_50 = &(layout.problem);
+                    (*value_50) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                ExecutableRange* value_50 = &(layout.debug);
-                (*value_50) = section;
-                int64_t* value_51 = &(layout.optional_sections);
-                (*value_51) = (int64_t)((uint64_t)((*value_51)) + UINT64_C(1));
-            } else if (kind == 2147483650) {
+                ExecutableRange* value_51 = &(layout.debug);
+                (*value_51) = section;
+                int64_t* value_52 = &(layout.optional_sections);
+                (*value_52) = (int64_t)((uint64_t)((*value_52)) + UINT64_C(1));
+            } else if (kind == 2147483650U) {
                 if (required) {
-                    ExecutableProblem* value_52 = &(layout.problem);
-                    (*value_52) = ExecutableProblem_RequiredSection;
+                    ExecutableProblem* value_53 = &(layout.problem);
+                    (*value_53) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                ExecutableRange* value_53 = &(layout.source);
-                (*value_53) = section;
-                int64_t* value_54 = &(layout.optional_sections);
-                (*value_54) = (int64_t)((uint64_t)((*value_54)) + UINT64_C(1));
-            } else if (kind == 2147483651) {
+                ExecutableRange* value_54 = &(layout.source);
+                (*value_54) = section;
+                int64_t* value_55 = &(layout.optional_sections);
+                (*value_55) = (int64_t)((uint64_t)((*value_55)) + UINT64_C(1));
+            } else if (kind == 2147483651U) {
                 if (required) {
-                    ExecutableProblem* value_55 = &(layout.problem);
-                    (*value_55) = ExecutableProblem_RequiredSection;
+                    ExecutableProblem* value_56 = &(layout.problem);
+                    (*value_56) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                ExecutableRange* value_56 = &(layout.interface);
-                (*value_56) = section;
-                int64_t* value_57 = &(layout.optional_sections);
-                (*value_57) = (int64_t)((uint64_t)((*value_57)) + UINT64_C(1));
+                ExecutableRange* value_57 = &(layout.interface);
+                (*value_57) = section;
+                int64_t* value_58 = &(layout.optional_sections);
+                (*value_58) = (int64_t)((uint64_t)((*value_58)) + UINT64_C(1));
             } else {
                 if (required) {
-                    ExecutableProblem* value_58 = &(layout.problem);
-                    (*value_58) = ExecutableProblem_RequiredSection;
+                    ExecutableProblem* value_59 = &(layout.problem);
+                    (*value_59) = ExecutableProblem_RequiredSection;
                     return layout;
                 }
-                int64_t* value_59 = &(layout.optional_sections);
-                (*value_59) = (int64_t)((uint64_t)((*value_59)) + UINT64_C(1));
+                int64_t* value_60 = &(layout.optional_sections);
+                (*value_60) = (int64_t)((uint64_t)((*value_60)) + UINT64_C(1));
             }
             expected = (int64_t)((uint64_t)offset + (uint64_t)size);
             if (index == range_last_75) {
@@ -1601,80 +1602,80 @@ zx_bundle_ExecutableFrame(String bytes, ExecutableReadSource* source, int64_t le
         }
     }
     if (expected != length) {
-        ExecutableProblem* value_60 = &(layout.problem);
-        ExecutableProblem value_61 = (ExecutableProblem)(0);
+        ExecutableProblem* value_61 = &(layout.problem);
+        ExecutableProblem value_62 = (ExecutableProblem)(0);
         if (expected < length) {
-            value_61 = ExecutableProblem_Trailing;
+            value_62 = ExecutableProblem_Trailing;
         } else {
-            value_61 = ExecutableProblem_Truncated;
+            value_62 = ExecutableProblem_Truncated;
         }
-        (*value_60) = value_61;
+        (*value_61) = value_62;
         return layout;
     }
     if (!found_manifest || !found_program || !found_assets) {
-        ExecutableProblem* value_62 = &(layout.problem);
-        (*value_62) = ExecutableProblem_Section;
-        return layout;
-    }
-    if (has_module_linkage && (layout.module_linkage.size == 0LL || layout.interface.size == 0LL)) {
         ExecutableProblem* value_63 = &(layout.problem);
         (*value_63) = ExecutableProblem_Section;
         return layout;
     }
-    int64_t* value_64 = &(cursor.at);
-    (*value_64) = manifest.at;
-    int64_t* value_65 = &(cursor.end);
-    (*value_65) = (int64_t)((uint64_t)(manifest.at) + (uint64_t)(manifest.size));
+    if (has_module_linkage && (layout.module_linkage.size == 0LL || layout.interface.size == 0LL)) {
+        ExecutableProblem* value_64 = &(layout.problem);
+        (*value_64) = ExecutableProblem_Section;
+        return layout;
+    }
+    int64_t* value_65 = &(cursor.at);
+    (*value_65) = manifest.at;
+    int64_t* value_66 = &(cursor.end);
+    (*value_66) = (int64_t)((uint64_t)(manifest.at) + (uint64_t)(manifest.size));
     uint32_t schema = zx_bundle_ExecutableTakeU32(&(cursor));
     uint32_t lir_schema = zx_bundle_ExecutableTakeU32(&(cursor));
-    int32_t* value_66 = &(layout.entry);
-    uint32_t value_67 = zx_bundle_ExecutableTakeU32(&(cursor));
-    (*value_66) = (int32_t)(value_67);
+    int32_t* value_67 = &(layout.entry);
+    uint32_t value_68 = zx_bundle_ExecutableTakeU32(&(cursor));
+    (*value_67) = (int32_t)(value_68);
     uint32_t capabilities = zx_bundle_ExecutableTakeU32(&(cursor));
     uint32_t variants = zx_bundle_ExecutableTakeU32(&(cursor));
-    uint32_t value_68 = zx_bundle_ExecutableTakeU32(&(cursor));
-    int64_t manifest_assets = (int64_t)(value_68);
+    uint32_t value_69 = zx_bundle_ExecutableTakeU32(&(cursor));
+    int64_t manifest_assets = (int64_t)(value_69);
     uint32_t proof_status = zx_bundle_ExecutableTakeU32(&(cursor));
     uint32_t manifest_reserved = zx_bundle_ExecutableTakeU32(&(cursor));
     if (((ExecutableProblem)(cursor.problem)) != ExecutableProblem_None) {
-        ExecutableProblem* value_69 = &(layout.problem);
-        ExecutableProblem value_70 = (ExecutableProblem)(0);
+        ExecutableProblem* value_70 = &(layout.problem);
+        ExecutableProblem value_71 = (ExecutableProblem)(0);
         if (source == ((void *)0)) {
-            value_70 = ExecutableProblem_Manifest;
+            value_71 = ExecutableProblem_Manifest;
         } else {
-            value_70 = (ExecutableProblem)(cursor.problem);
+            value_71 = (ExecutableProblem)(cursor.problem);
         }
-        (*value_69) = value_70;
+        (*value_70) = value_71;
         return layout;
     }
-    if (schema != 1 || lir_schema != 3 || proof_status != 0 || manifest_reserved != 0) {
-        ExecutableProblem* value_71 = &(layout.problem);
-        (*value_71) = ExecutableProblem_Manifest;
+    if (schema != 1U || lir_schema != 3U || proof_status != 0U || manifest_reserved != 0U) {
+        ExecutableProblem* value_72 = &(layout.problem);
+        (*value_72) = ExecutableProblem_Manifest;
         return layout;
     }
     if (layout.entry < 0) {
-        ExecutableProblem* value_72 = &(layout.problem);
-        (*value_72) = ExecutableProblem_Entry;
-        return layout;
-    }
-    if (capabilities > 4096) {
         ExecutableProblem* value_73 = &(layout.problem);
-        (*value_73) = ExecutableProblem_Capabilities;
+        (*value_73) = ExecutableProblem_Entry;
         return layout;
     }
-    int64_t* value_74 = &(layout.capabilities);
-    (*value_74) = (int64_t)(capabilities);
-    if (variants > 2147483647) {
-        ExecutableProblem* value_75 = &(layout.problem);
-        (*value_75) = ExecutableProblem_Variant;
+    if (capabilities > 4096U) {
+        ExecutableProblem* value_74 = &(layout.problem);
+        (*value_74) = ExecutableProblem_Capabilities;
         return layout;
     }
-    int64_t* value_76 = &(layout.assembly_required);
-    (*value_76) = (int64_t)(variants);
-    ExecutableRange* value_77 = &(layout.identities);
-    (*value_77) = (ExecutableRange){.at = cursor.at, .size = 96LL};
-    int64_t* value_78 = &(layout.assets);
-    (*value_78) = manifest_assets;
+    int64_t* value_75 = &(layout.capabilities);
+    (*value_75) = (int64_t)(capabilities);
+    if (variants > 2147483647U) {
+        ExecutableProblem* value_76 = &(layout.problem);
+        (*value_76) = ExecutableProblem_Variant;
+        return layout;
+    }
+    int64_t* value_77 = &(layout.assembly_required);
+    (*value_77) = (int64_t)(variants);
+    ExecutableRange* value_78 = &(layout.identities);
+    (*value_78) = (ExecutableRange){.at = cursor.at, .size = 96LL};
+    int64_t* value_79 = &(layout.assets);
+    (*value_79) = manifest_assets;
     return layout;
 }
 
@@ -1931,10 +1932,10 @@ zx_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
         return (ExecutableResult){.problem = ExecutableProblem_Output, .size = total};
     }
     ExecutableWriter writer = {.output = output};
-    zx_bundle_ExecutableU32(&(writer), 22618);
-    zx_bundle_ExecutableU32(&(writer), 30);
-    zx_bundle_ExecutableU32(&(writer), 64);
-    zx_bundle_ExecutableU32(&(writer), 32);
+    zx_bundle_ExecutableU32(&(writer), 22618U);
+    zx_bundle_ExecutableU32(&(writer), 30U);
+    zx_bundle_ExecutableU32(&(writer), 64U);
+    zx_bundle_ExecutableU32(&(writer), 32U);
     bool value_5 = (int64_t)(header.module_linkage).length != 0LL;
     uint64_t value_6 = 0;
     {
@@ -1949,11 +1950,11 @@ zx_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
     zx_bundle_ExecutableU64(&(writer), value_6);
     zx_bundle_ExecutableU64(&(writer), 0ULL);
     zx_bundle_ExecutableU32(&(writer), (uint32_t)(section_count));
-    zx_bundle_ExecutableU32(&(writer), 0);
+    zx_bundle_ExecutableU32(&(writer), 0U);
     zx_bundle_ExecutableU64(&(writer), (uint64_t)(total));
     zx_bundle_ExecutableU64(&(writer), 64ULL);
-    zx_bundle_ExecutableU32(&(writer), 1);
-    zx_bundle_ExecutableU32(&(writer), 0);
+    zx_bundle_ExecutableU32(&(writer), 1U);
+    zx_bundle_ExecutableU32(&(writer), 0U);
     int64_t payload_at = directory_end;
     {
         int64_t range_first_38 = 0LL;
@@ -1974,17 +1975,17 @@ zx_bundle_ExecutableEncode(Slice output, ExecutableHeader header)
             }
             payload_at = value_9;
             uint32_t kind = zx_bundle_ExecutableSectionKind(header, index);
-            uint32_t required = 0;
-            if (index < 3LL || kind == 5) {
-                required = 1;
+            uint32_t required = 0U;
+            if (index < 3LL || kind == 5U) {
+                required = 1U;
             }
             int64_t size = zx_bundle_ExecutableSectionSize(header, index, asset_size);
             zx_bundle_ExecutableU32(&(writer), kind);
             zx_bundle_ExecutableU32(&(writer), required);
             zx_bundle_ExecutableU64(&(writer), (uint64_t)(payload_at));
             zx_bundle_ExecutableU64(&(writer), (uint64_t)(size));
-            zx_bundle_ExecutableU32(&(writer), 8);
-            zx_bundle_ExecutableU32(&(writer), 0);
+            zx_bundle_ExecutableU32(&(writer), 8U);
+            zx_bundle_ExecutableU32(&(writer), 0U);
             payload_at = (int64_t)((uint64_t)payload_at + (uint64_t)size);
             if (index == range_last_38) {
                 break;
@@ -2032,7 +2033,7 @@ zx_bundle_ExecutableDecode(String bytes, Slice assets)
 uint32_t
 zx_bundle_ExecutableVersionNumber(void)
 {
-    return 30;
+    return 30U;
 }
 
 String

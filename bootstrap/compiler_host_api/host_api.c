@@ -2006,7 +2006,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
     zir_foreign_host_api__memcpy(image->text, linkage, length);
     uint8_t* value_15 = &(image->text[length]);
     (*value_15) = 0;
-    uint32_t group = 0;
+    uint32_t group = 0U;
     size_t line_number = 0;
     uint8_t* line = image->text;
     while (line[0] != 0) {
@@ -2056,7 +2056,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
             }
             if (value_27) {
                 size_t i = image->export_count;
-                bool value_34 = group > 1 || image->name == ((void *)0);
+                bool value_34 = group > 1U || image->name == ((void *)0);
                 bool value_35 = value_34;
                 if (!value_35) {
                     bool value_36 = host_api_ValidName((field)[1], false);
@@ -2141,7 +2141,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                 (*value_69) = value_70;
                 size_t* value_75 = &(image->export_count);
                 (*value_75) = i + 1;
-                group = 1;
+                group = 1U;
             } else {
                 bool value_76 = count == 3;
                 if (value_76) {
@@ -2157,7 +2157,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                 }
                 if (value_76) {
                     size_t i = image->require_count;
-                    bool value_83 = group > 2;
+                    bool value_83 = group > 2U;
                     if (!value_83) {
                         bool value_84 = host_api_ValidName((field)[1], false);
                         value_83 = !value_84;
@@ -2234,7 +2234,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                     (*value_117) = (void *)0;
                     size_t* value_118 = &(image->require_count);
                     (*value_118) = i + 1;
-                    group = 2;
+                    group = 2U;
                 } else {
                     bool value_119 = count == 5;
                     if (value_119) {
@@ -2330,7 +2330,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                         (*value_158) = 0;
                         size_t* value_159 = &(image->import_count);
                         (*value_159) = i + 1;
-                        group = 3;
+                        group = 3U;
                     } else {
                         return host_api_InvalidLinkage(loader, line_number);
                     }
@@ -2685,8 +2685,8 @@ int32_t
 host_api_ReadService(ZxModuleLoader* loader, ModuleImage* image, size_t cap, ModuleService* service, uint32_t* seen)
 {
     uint8_t* name = BundleCapabilityFunction(image->bundle, cap);
-    uint32_t flag = ZiShl32(1, (uint64_t)((uint32_t)(((int32_t)((uint32_t)(((BindingKind)(service->kind))) - (uint32_t)(BindingKind_Load))))), 32);
-    if (((uint32_t)((uint32_t)(*(seen)) & (uint32_t)flag)) != 0) {
+    uint32_t flag = ZiShl32(1U, (uint64_t)((uint32_t)(((int32_t)((uint32_t)(((BindingKind)(service->kind))) - (uint32_t)(BindingKind_Load))))), 32);
+    if (((uint32_t)((uint32_t)(*(seen)) & (uint32_t)flag)) != 0U) {
         String value_0 = StringLiteral("duplicate ZX module runtime service: %s");
         uint8_t* value_1 = (void *)0;
         {
@@ -2809,7 +2809,7 @@ host_api_ImageRead(ZxModuleLoader* loader, ModuleImage* image, Bundle* bundle)
         return value_13;
     }
     size_t selectors = 0;
-    uint32_t services_seen = 0;
+    uint32_t services_seen = 0U;
     size_t i = 0;
     while (i < cap_count) {
         uint8_t* module = BundleCapabilityModule(bundle, i);
@@ -4221,7 +4221,7 @@ host_api_LoadSlot(ModuleScope* owner, ModuleImage* image)
         return 0ULL;
     }
     ZxModuleLoader* loader = owner->loader;
-    if (loader->depth >= 64) {
+    if (loader->depth >= 64U) {
         String value_0 = StringLiteral("ZX module call or initialization depth exceeded");
         uint8_t* value_1 = (void *)0;
         {
@@ -4318,7 +4318,7 @@ host_api_CallSlot(ModuleSlot* slot, size_t ordinal, HostValue* args, size_t coun
         }
         return host_api_Problem(value_8, value_10, (void *)0, (void *)0, (void *)0, (void *)0);
     }
-    if (scope->frame != ((void *)0) || loader->depth >= 64) {
+    if (scope->frame != ((void *)0) || loader->depth >= 64U) {
         ZxModuleLoader* value_13 = loader;
         String value_14 = StringLiteral("ZX module reentry or call depth exceeded");
         uint8_t* value_15 = (void *)0;
@@ -4531,7 +4531,7 @@ host_api_ReplaceSlot(ModuleSlot* slot, uint8_t* artifact, bool search_roots, Bun
         }
         return host_api_Problem(loader, value_1, (void *)0, (void *)0, (void *)0, (void *)0);
     }
-    if (old->frame != ((void *)0) || old->children != ((void *)0) || loader->depth >= 64) {
+    if (old->frame != ((void *)0) || old->children != ((void *)0) || loader->depth >= 64U) {
         String value_4 = StringLiteral("ZX module replacement requires an idle instance without live child handles");
         uint8_t* value_5 = (void *)0;
         {

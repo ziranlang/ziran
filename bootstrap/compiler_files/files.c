@@ -160,14 +160,14 @@ CanonicalPath(uint8_t* path)
     if (file == ((void *)0)) {
         return (void *)0;
     }
-    uint32_t capacity = 261;
+    uint32_t capacity = 261U;
     void* value_2 = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_16((size_t)(capacity));
     uint8_t* result = (uint8_t*)(value_2);
     uint32_t length = 0;
     if (result != ((void *)0)) {
         length = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_17(file, result, capacity);
     }
-    if (length >= capacity && length < 4294967295) {
+    if (length >= capacity && length < 4294967295U) {
         capacity = (uint32_t)((uint32_t)length + 1u);
         void* value_3 = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_18((void*)(result), (size_t)(capacity));
         uint8_t* grown = (uint8_t*)(value_3);
@@ -175,11 +175,11 @@ CanonicalPath(uint8_t* path)
             result = grown;
             length = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_17(file, result, capacity);
         } else {
-            length = 0;
+            length = 0U;
         }
     }
     zir_encoded_foreign_69f800801812a5f0____ziran_foreign_19(file);
-    if (length == 0 || length >= capacity) {
+    if (length == 0U || length >= capacity) {
         zir_encoded_foreign_69f800801812a5f0____ziran_foreign_20((void*)(result));
         return (void *)0;
     }
@@ -314,7 +314,7 @@ ReadFileLine(void* file, uint8_t** line, size_t* capacity)
     int32_t value = 0;
     while (true) {
         {
-            bool check_loop_25 = context_types_S15SupportSet5(&(value), zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(file)) != -1;
+            bool check_loop_25 = context_types_S15SupportSet5(&(value), zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(file)) != (-1);
             if (!check_loop_25) {
                 break;
             }
@@ -364,7 +364,7 @@ FileStatusNoLinks(uint8_t* path, void* info)
     (void)sizeof("ziran.c.export-root");
     if (zir_foreign_files__S15HostOS() == 1) {
         uint32_t attributes = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_28(path);
-        if (attributes == 4294967295 || ((uint32_t)((uint32_t)attributes & 1024u)) != 0) {
+        if (attributes == 4294967295U || ((uint32_t)((uint32_t)attributes & 1024u)) != 0U) {
             return -1;
         }
         return zir_encoded_foreign_69f800801812a5f0____ziran_foreign_29(path, info, 1);

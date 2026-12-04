@@ -176,7 +176,7 @@ static inline bool c_emit_value_GoIndexMayNegate_ziran_inline(uint8_t* index_typ
 static inline uint32_t
 c_emit_value_LocalBindingHash_ziran_inline(uint8_t* text)
 {
-    uint32_t hash = 2166136261;
+    uint32_t hash = 2166136261U;
     int64_t i = 0LL;
     while (text[i] != 0) {
         hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(text[i])) * 16777619u);

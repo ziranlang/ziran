@@ -143,7 +143,7 @@ zx_assets_ZxAssetsAdd(ZxAssets* assets, uint8_t* name, void* data, size_t size)
             high = middle;
         }
     }
-    if (size > (size_t)(4294967295LL) || assets->count >= ((size_t)(-1LL) / sizeof(ZxAsset)) - 1) {
+    if (size > (size_t)(4294967295LL) || assets->count >= ((size_t)((-1LL)) / sizeof(ZxAsset)) - 1) {
         return 0;
     }
     ZxAsset value_0 = {0};
@@ -269,7 +269,7 @@ zx_assets_read_rest(void* file, size_t* size)
         return (void *)0;
     }
     uint64_t value_0 = (uint64_t)(((int64_t)((uint64_t)end - (uint64_t)start)));
-    uint64_t value_1 = (uint64_t)((size_t)(-1LL));
+    uint64_t value_1 = (uint64_t)((size_t)((-1LL)));
     if (value_0 >= value_1) {
         return (void *)0;
     }
@@ -287,7 +287,7 @@ zx_assets_read_rest(void* file, size_t* size)
     if (value_5) {
         size_t value_6 = zir_foreign_zx_assets__fread(bytes, 1, size[0], file);
         bool value_7 = value_6 != size[0];
-        bool value_8 = value_7 || zir_encoded_foreign_256860d355945f49____ziran_foreign_24(file) != -1;
+        bool value_8 = value_7 || zir_encoded_foreign_256860d355945f49____ziran_foreign_24(file) != (-1);
         bool value_9 = value_8;
         bool value_10 = value_9 || zir_foreign_zx_assets__ferror(file) != 0;
         value_5 = value_10;
@@ -304,7 +304,7 @@ zx_assets_join_path(uint8_t* left, uint8_t* right)
 {
     size_t left_size = zir_encoded_foreign_256860d355945f49____ziran_foreign_25(left);
     size_t right_size = zir_encoded_foreign_256860d355945f49____ziran_foreign_25(right);
-    if (left_size > ((size_t)(-1LL) - right_size) - 2) {
+    if (left_size > ((size_t)((-1LL)) - right_size) - 2) {
         return (void *)0;
     }
     void* value_0 = zir_encoded_foreign_256860d355945f49____ziran_foreign_14((left_size + right_size) + 2);

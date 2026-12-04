@@ -339,7 +339,7 @@ zx_bundle_ExecutableRequiredFeatures_ziran_inline(bool has_module_linkage)
 static inline uint32_t
 zx_bundle_ExecutableVersionNumber_ziran_inline(void)
 {
-    return 30;
+    return 30U;
 }
 #endif
 

@@ -355,9 +355,9 @@ check_text_parents_build(ZirFunction* fn, Parents* parents)
                     if (!check_loop_265) {
                         break;
                     }
-                    if (((roots_storage_0[0]).items)[r] >= 0 && ((roots_storage_0[0]).items)[r] < fn->expr_count && parents->of[((roots_storage_0[0]).items)[r]] == -1) {
+                    if (((roots_storage_0[0]).items)[r] >= 0 && ((roots_storage_0[0]).items)[r] < fn->expr_count && parents->of[((roots_storage_0[0]).items)[r]] == (-1)) {
                         int32_t* value_10 = &(parents->of[((roots_storage_0[0]).items)[r]]);
-                        (*value_10) = (int32_t)((uint32_t)(-2) - (uint32_t)s);
+                        (*value_10) = (int32_t)((uint32_t)((-2)) - (uint32_t)s);
                         int32_t value_11 = check_types_CheckPost0(&(count));
                         int32_t* value_12 = &(pending[value_11]);
                         (*value_12) = ((roots_storage_0[0]).items)[r];
@@ -395,7 +395,7 @@ check_text_parents_build(ZirFunction* fn, Parents* parents)
                 if (!check_loop_267) {
                     break;
                 }
-                bool value_18 = ((children_storage_1[0]).items)[c] >= 0 && ((children_storage_1[0]).items)[c] < fn->expr_count && parents->of[((children_storage_1[0]).items)[c]] == -1;
+                bool value_18 = ((children_storage_1[0]).items)[c] >= 0 && ((children_storage_1[0]).items)[c] < fn->expr_count && parents->of[((children_storage_1[0]).items)[c]] == (-1);
                 if (value_18 && count < fn->expr_count) {
                     int32_t* value_19 = &(parents->of[((children_storage_1[0]).items)[c]]);
                     (*value_19) = index;
@@ -413,7 +413,7 @@ check_text_parents_build(ZirFunction* fn, Parents* parents)
                 if (!check_loop_268) {
                     break;
                 }
-                if (parents->of[child] == -1 && count < fn->expr_count) {
+                if (parents->of[child] == (-1) && count < fn->expr_count) {
                     int32_t* value_22 = &(parents->of[child]);
                     (*value_22) = index;
                     int32_t value_23 = check_types_CheckPost0(&(count));
@@ -562,8 +562,8 @@ static int32_t
 check_text_byte_element_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Parents* parents, int32_t value)
 {
     int32_t parent = parents->of[value];
-    if (parent < -1) {
-        ZirStmt statement = fn->stmts[((int32_t)((uint32_t)(-2) - (uint32_t)parent))];
+    if (parent < (-1)) {
+        ZirStmt statement = fn->stmts[((int32_t)((uint32_t)((-2)) - (uint32_t)parent))];
         int32_t value_0 = 0;
         if (((ZirStmtKind)(statement.kind)) == ZIR_STMT_ASSIGN && statement.lhs_root == value) {
             value_0 = 0;
@@ -588,8 +588,8 @@ static int32_t
 check_text_byte_value_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Parents* parents, int32_t value)
 {
     int32_t parent = parents->of[value];
-    if (parent < -1) {
-        ZirStmt statement = fn->stmts[((int32_t)((uint32_t)(-2) - (uint32_t)parent))];
+    if (parent < (-1)) {
+        ZirStmt statement = fn->stmts[((int32_t)((uint32_t)((-2)) - (uint32_t)parent))];
         if (statement.expr_root != value) {
             return 0;
         }
@@ -601,7 +601,7 @@ check_text_byte_value_flow(TextScope* scope, ZirModule* module, ZirFunction* fn,
         }
         bool value_0 = ((ZirStmtKind)(statement.kind)) == ZIR_STMT_DECL && statement.lhs_root < 0 && statement.is_using == 0;
         if (value_0 && check_text_byte_view_type((uint8_t*)statement.type)) {
-            return check_text_local_flow(scope, module, fn, parents, (int32_t)((uint32_t)(-2) - (uint32_t)parent));
+            return check_text_local_flow(scope, module, fn, parents, (int32_t)((uint32_t)((-2)) - (uint32_t)parent));
         }
         return 0;
     }
@@ -718,7 +718,7 @@ check_text_argument_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, P
         if (value_18 && qualified_host->reads_arguments != 0) {
             return 1;
         }
-        bool value_22 = field == (uint8_t*)(((void *)0)) && found != -1;
+        bool value_22 = field == (uint8_t*)(((void *)0)) && found != (-1);
         bool value_23 = value_22;
         if (value_23) {
             ZirModule* value_24 = (void *)0;
@@ -766,8 +766,8 @@ check_text_value_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Pare
         return check_text_byte_value_flow(scope, module, fn, parents, value);
     }
     int32_t parent = parents->of[value];
-    if (parent < -1) {
-        int32_t s = (int32_t)((uint32_t)(-2) - (uint32_t)parent);
+    if (parent < (-1)) {
+        int32_t s = (int32_t)((uint32_t)((-2)) - (uint32_t)parent);
         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
         if (st->expr_root != value) {
             return 0;
@@ -886,8 +886,8 @@ check_text_value_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Pare
                 return 0;
             }
             int32_t up = parents->of[record];
-            if (up < -1 && (!(((uint8_t*)e->name) != ((void *)0)) || !(e->name[0] != 0))) {
-                int32_t s = (int32_t)((uint32_t)(-2) - (uint32_t)up);
+            if (up < (-1) && (!(((uint8_t*)e->name) != ((void *)0)) || !(e->name[0] != 0))) {
+                int32_t s = (int32_t)((uint32_t)((-2)) - (uint32_t)up);
                 ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                 bool value_21 = (int32_t)(((ZirStmtKind)(st->kind))) != 3 || st->expr_root != record || st->is_using != 0 || st->lhs_root >= 0;
                 bool value_22 = value_21 || ((uint8_t*)st->names.name) == (uint8_t*)(((void *)0)) || !(st->names.name[0] != 0);
@@ -1258,7 +1258,7 @@ check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, 
                     bool value_45 = (int32_t)(((ZirExprKind)(e->kind))) != 1 || e->is_this != 0 || !(((uint8_t*)e->name) != ((void *)0));
                     bool value_46 = value_45;
                     bool value_47 = value_46 || zir_foreign_check_text__strcmp((uint8_t*)e->name, name) != 0;
-                    if (value_47 || parents.of[x] == -1) {
+                    if (value_47 || parents.of[x] == (-1)) {
                         check_types_CheckPost0(&(x));
                         goto zir_loop_continue_3;
                     }
@@ -1670,7 +1670,7 @@ check_text_place_reach(ZirFunction* fn, int32_t index)
 static void
 check_text_add_reach(int32_t reach, int32_t* global, uint64_t* through)
 {
-    if (reach == -1) {
+    if (reach == (-1)) {
         check_types_CheckSet7(global, 1);
     } else {
         if (reach >= 0) {
@@ -1734,7 +1734,7 @@ check_text_call_writes(TextScope* scope, ZirModule* module, ZirFunction* fn, int
                 value_15 = value_16;
             }
             int32_t reach = value_15;
-            if (reach != -2) {
+            if (reach != (-2)) {
                 check_text_add_reach(reach, global, through);
             }
             arg = (fn->exprs[arg]).next_sibling;
@@ -1839,7 +1839,7 @@ check_text_call_writes(TextScope* scope, ZirModule* module, ZirFunction* fn, int
                 value_28: ;
                 }
                 int32_t reach = value_27;
-                if (reach == -2) {
+                if (reach == (-2)) {
                     check_types_CheckSet7(local, 1);
                 } else {
                     check_text_add_reach(reach, global, through);
@@ -2556,10 +2556,10 @@ check_text_hoist_statement(ZirFunction* fn, Parents* parents, int32_t call, int3
         }
         node = parents->of[node];
     }
-    if (parents->of[node] == -1) {
+    if (parents->of[node] == (-1)) {
         return -1;
     }
-    int32_t s = (int32_t)((uint32_t)(-2) - (uint32_t)(parents->of[node]));
+    int32_t s = (int32_t)((uint32_t)((-2)) - (uint32_t)(parents->of[node]));
     ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
     if (st->expr_root != node) {
         return -1;
@@ -2950,8 +2950,8 @@ check_text_statement_of(Parents* parents, int32_t x)
         x = parents->of[x];
     }
     int32_t value_0 = 0;
-    if (parents->of[x] < -1) {
-        value_0 = (int32_t)((uint32_t)(-2) - (uint32_t)(parents->of[x]));
+    if (parents->of[x] < (-1)) {
+        value_0 = (int32_t)((uint32_t)((-2)) - (uint32_t)(parents->of[x]));
     } else {
         value_0 = -1;
     }
@@ -3520,7 +3520,7 @@ check_text_local_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Pare
                 bool value_3 = (int32_t)(((ZirExprKind)(e->kind))) != 1 || e->is_this != 0 || e->is_function_value != 0 || ((uint8_t*)e->name) == (uint8_t*)(((void *)0));
                 bool value_4 = value_3;
                 bool value_5 = value_4 || zir_foreign_check_text__strcmp((uint8_t*)e->name, name) != 0;
-                bool value_6 = value_5 || parents->of[x] == -1;
+                bool value_6 = value_5 || parents->of[x] == (-1);
                 bool value_7 = value_6;
                 if (!value_7) {
                     int32_t value_8 = check_text_declaration_of(fn, parents, x);
@@ -3535,7 +3535,7 @@ check_text_local_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Pare
                     result = 0;
                     goto zir_loop_break_2;
                 }
-                bool value_9 = scope->borrowed != 0 && !(array != 0) && parents->of[x] == (int32_t)((uint32_t)(-2) - (uint32_t)at);
+                bool value_9 = scope->borrowed != 0 && !(array != 0) && parents->of[x] == (int32_t)((uint32_t)((-2)) - (uint32_t)at);
                 bool value_10 = value_9 && (int32_t)(((ZirStmtKind)((fn->stmts[at]).kind))) == 4 && (fn->stmts[at]).lhs_root == x;
                 bool value_11 = value_10;
                 bool value_12 = value_11;
@@ -4014,7 +4014,7 @@ check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFunction* f
                 bool value_12 = (int32_t)(((ZirExprKind)(e->kind))) != 1 || e->is_this != 0 || e->is_function_value != 0 || e->is_global_value != 0;
                 bool value_13 = value_12 || ((uint8_t*)e->name) == (uint8_t*)(((void *)0));
                 bool value_14 = value_13 || zir_foreign_check_text__strcmp((uint8_t*)e->name, name) != 0;
-                if (value_14 || parents->of[x] == -1) {
+                if (value_14 || parents->of[x] == (-1)) {
                     check_types_CheckPost0(&(x));
                     goto zir_loop_continue_4;
                 }
@@ -4069,8 +4069,8 @@ check_text_local_record_flow(TextScope* scope, ZirModule* module, ZirFunction* f
                     goto zir_loop_continue_4;
                 }
                 int32_t up = parents->of[node];
-                if (up < -1 && (fn->stmts[((int32_t)((uint32_t)(-2) - (uint32_t)up))]).lhs_root == node) {
-                    ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)(-2) - (uint32_t)up))) * sizeof(ZirStmt))));
+                if (up < (-1) && (fn->stmts[((int32_t)((uint32_t)((-2)) - (uint32_t)up))]).lhs_root == node) {
+                    ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)((-2)) - (uint32_t)up))) * sizeof(ZirStmt))));
                     bool value_23 = (int32_t)(((ZirStmtKind)(st->kind))) != 4;
                     if (value_23 || zir_foreign_check_text__strcmp((uint8_t*)(&(st->assignment_op)), check_types_CheckCString(StringLiteral("="))) != 0) {
                         result = 0;
@@ -4187,8 +4187,8 @@ static int32_t
 check_text_record_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, Parents* parents, int32_t node, uint8_t* path)
 {
     int32_t parent = parents->of[node];
-    if (parent < -1) {
-        int32_t s = (int32_t)((uint32_t)(-2) - (uint32_t)parent);
+    if (parent < (-1)) {
+        int32_t s = (int32_t)((uint32_t)((-2)) - (uint32_t)parent);
         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
         int32_t decl = 0;
         if (st->expr_root != node) {
@@ -4307,7 +4307,7 @@ check_text_keep_local_text(ZirFunction* fn, Parents* parents, int32_t s, int32_t
                 bool value_0 = (int32_t)(((ZirExprKind)((fn->exprs[x]).kind))) != 1 || (fn->exprs[x]).is_this != 0 || ((uint8_t*)(fn->exprs[x]).name) == (uint8_t*)(((void *)0));
                 bool value_1 = value_0;
                 bool value_2 = value_1 || zir_foreign_check_text__strcmp((uint8_t*)(fn->exprs[x]).name, name) != 0;
-                bool value_3 = value_2 || parents->of[x] == -1;
+                bool value_3 = value_2 || parents->of[x] == (-1);
                 bool value_4 = value_3;
                 if (!value_4) {
                     int32_t value_5 = check_text_declaration_of(fn, parents, x);

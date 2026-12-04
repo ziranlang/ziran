@@ -6214,7 +6214,7 @@ CheckNativeEntry(ZirFunction* fn, uint8_t* target)
     (void)sizeof("ziran.c.export-root");
     Slice value_0 = {fn->return_type, 128};
     String ret = ir_BufferText(value_0);
-    bool value_1 = scalar_Width(ret) != 0;
+    bool value_1 = scalar_Width(ret) != 0U;
     bool integer_result = value_1 || StringEqual(ret, StringLiteral("isize")) || StringEqual(ret, StringLiteral("usize"));
     if ((fn->return_type)[0] != 0 && !StringEqual(ret, StringLiteral("void")) && !integer_result) {
         ZirFunction* value_2 = fn;
@@ -6255,7 +6255,7 @@ CheckNativeEntry(ZirFunction* fn, uint8_t* target)
         value_16 = StringLiteral("");
     }
     String count_type = value_16;
-    bool value_18 = scalar_Width(count_type) != 0;
+    bool value_18 = scalar_Width(count_type) != 0U;
     bool integer_count = value_18 || StringEqual(count_type, StringLiteral("isize")) || StringEqual(count_type, StringLiteral("usize"));
     bool value_19 = parameters->count != 0;
     bool value_20 = value_19;
@@ -6535,7 +6535,7 @@ c_emit_SimdIdentifier(uint8_t* start, size_t length)
         value_0 = value_5;
     }
     if (value_0) {
-        return 0;
+        return 0U;
     }
     bool value_6 = length == 10;
     if (value_6) {
@@ -6564,7 +6564,7 @@ c_emit_SimdIdentifier(uint8_t* start, size_t length)
         value_12 = value_13;
     }
     if (value_12) {
-        return 32;
+        return 32U;
     }
     uint8_t* value_19 = (void *)0;
     {
@@ -6608,13 +6608,13 @@ c_emit_SimdIdentifier(uint8_t* start, size_t length)
     }
     size_t tail = (size_t)(value_36) - (size_t)(last);
     if (tail == 0 || tail >= 8) {
-        return 0;
+        return 0U;
     }
     zir_foreign_c_emit__memcpy((void*)(&(name[0])), (void*)(last), tail);
     uint8_t* value_40 = &(name[tail]);
     (*value_40) = 0;
     if (zir_foreign_c_emit__VectorType(&(name[0]), (void *)0) == 0) {
-        return 0;
+        return 0U;
     }
     uint8_t* value_41 = (void *)0;
     {
@@ -6624,9 +6624,9 @@ c_emit_SimdIdentifier(uint8_t* start, size_t length)
     }
     uint32_t value_45 = 0;
     if (last == value_41) {
-        value_45 = 64;
+        value_45 = 64U;
     } else {
-        value_45 = 32;
+        value_45 = 32U;
     }
     return value_45;
 }
@@ -6634,10 +6634,10 @@ c_emit_SimdIdentifier(uint8_t* start, size_t length)
 static uint32_t
 c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes)
 {
-    uint32_t lengths = 0;
+    uint32_t lengths = 0U;
     for (int64_t i = 0LL; i <= 36LL; i++) {
-        if (((uint32_t)((uint32_t)includes & (uint32_t)((uses[i]).include))) == 0) {
-            lengths = (uint32_t)((uint32_t)lengths | (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)((int64_t)((uses[i]).name).length)), 32))));
+        if (((uint32_t)((uint32_t)includes & (uint32_t)((uses[i]).include))) == 0U) {
+            lengths = (uint32_t)((uint32_t)lengths | (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)((int64_t)((uses[i]).name).length)), 32))));
         }
     }
     return lengths;
@@ -6646,10 +6646,10 @@ c_emit_RuntimeUseLengths(RuntimeUse* uses, uint32_t includes)
 static uint32_t
 c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wanted)
 {
-    RuntimeUse uses[37] = {{.name = StringLiteral("BoundsCheck"), .include = 1}, {.name = StringLiteral("EmptyArrayIndex"), .include = 1}, {.name = StringLiteral("ZIRAN_INDEX"), .include = 1}, {.name = StringLiteral("ZIRAN_EMPTY_INDEX"), .include = 1}, {.name = StringLiteral("StringRange"), .include = 2}, {.name = StringLiteral("StringRangeAt"), .include = 2}, {.name = StringLiteral("StringEqual"), .include = 2}, {.name = StringLiteral("print_float"), .include = 2}, {.name = StringLiteral("printf"), .include = 4}, {.name = StringLiteral("fwrite"), .include = 4}, {.name = StringLiteral("stdout"), .include = 4}, {.name = StringLiteral("calloc"), .include = 8}, {.name = StringLiteral("free"), .include = 8}, {.name = StringLiteral("abort"), .include = 8}, {.name = StringLiteral("memcpy"), .include = 16}, {.name = StringLiteral("memmove"), .include = 16}, {.name = StringLiteral("ZI_NATIVE_BLOCKS"), .include = 64}, {.name = StringLiteral("String"), .include = 128}, {.name = StringLiteral("Source_Code_Location"), .include = 128}, {.name = StringLiteral("StringView"), .include = 128}, {.name = StringLiteral("StringLiteral"), .include = 128}, {.name = StringLiteral("int8_t"), .include = 256}, {.name = StringLiteral("uint8_t"), .include = 256}, {.name = StringLiteral("int16_t"), .include = 256}, {.name = StringLiteral("uint16_t"), .include = 256}, {.name = StringLiteral("int32_t"), .include = 256}, {.name = StringLiteral("uint32_t"), .include = 256}, {.name = StringLiteral("int64_t"), .include = 256}, {.name = StringLiteral("uint64_t"), .include = 256}, {.name = StringLiteral("intptr_t"), .include = 256}, {.name = StringLiteral("uintptr_t"), .include = 256}, {.name = StringLiteral("size_t"), .include = 512}, {.name = StringLiteral("ptrdiff_t"), .include = 512}, {.name = StringLiteral("NULL"), .include = 512}, {.name = StringLiteral("bool"), .include = 1024}, {.name = StringLiteral("true"), .include = 1024}, {.name = StringLiteral("false"), .include = 1024}};
+    RuntimeUse uses[37] = {{.name = StringLiteral("BoundsCheck"), .include = 1U}, {.name = StringLiteral("EmptyArrayIndex"), .include = 1U}, {.name = StringLiteral("ZIRAN_INDEX"), .include = 1U}, {.name = StringLiteral("ZIRAN_EMPTY_INDEX"), .include = 1U}, {.name = StringLiteral("StringRange"), .include = 2U}, {.name = StringLiteral("StringRangeAt"), .include = 2U}, {.name = StringLiteral("StringEqual"), .include = 2U}, {.name = StringLiteral("print_float"), .include = 2U}, {.name = StringLiteral("printf"), .include = 4U}, {.name = StringLiteral("fwrite"), .include = 4U}, {.name = StringLiteral("stdout"), .include = 4U}, {.name = StringLiteral("calloc"), .include = 8U}, {.name = StringLiteral("free"), .include = 8U}, {.name = StringLiteral("abort"), .include = 8U}, {.name = StringLiteral("memcpy"), .include = 16U}, {.name = StringLiteral("memmove"), .include = 16U}, {.name = StringLiteral("ZI_NATIVE_BLOCKS"), .include = 64U}, {.name = StringLiteral("String"), .include = 128U}, {.name = StringLiteral("Source_Code_Location"), .include = 128U}, {.name = StringLiteral("StringView"), .include = 128U}, {.name = StringLiteral("StringLiteral"), .include = 128U}, {.name = StringLiteral("int8_t"), .include = 256U}, {.name = StringLiteral("uint8_t"), .include = 256U}, {.name = StringLiteral("int16_t"), .include = 256U}, {.name = StringLiteral("uint16_t"), .include = 256U}, {.name = StringLiteral("int32_t"), .include = 256U}, {.name = StringLiteral("uint32_t"), .include = 256U}, {.name = StringLiteral("int64_t"), .include = 256U}, {.name = StringLiteral("uint64_t"), .include = 256U}, {.name = StringLiteral("intptr_t"), .include = 256U}, {.name = StringLiteral("uintptr_t"), .include = 256U}, {.name = StringLiteral("size_t"), .include = 512U}, {.name = StringLiteral("ptrdiff_t"), .include = 512U}, {.name = StringLiteral("NULL"), .include = 512U}, {.name = StringLiteral("bool"), .include = 1024U}, {.name = StringLiteral("true"), .include = 1024U}, {.name = StringLiteral("false"), .include = 1024U}};
     HelperEntry helpers[23];
     c_emit_CNumberHelpers(helpers);
-    uint32_t includes = 0;
+    uint32_t includes = 0U;
     uint32_t lengths = c_emit_RuntimeUseLengths(&(uses[0]), includes);
     uint8_t* p = text;
     while (p[0] != 0) {
@@ -6790,7 +6790,7 @@ c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wan
             continue;
         }
         if (start[0] == 122) {
-            if (wanted && ((uint32_t)((uint32_t)includes & 32u)) == 0) {
+            if (wanted && ((uint32_t)((uint32_t)includes & 32u)) == 0U) {
                 uint32_t value_60 = includes;
                 uint32_t value_61 = c_emit_SimdIdentifier(start, length);
                 includes = (uint32_t)((uint32_t)value_60 | (uint32_t)value_61);
@@ -6802,11 +6802,11 @@ c_emit_NativeRuntimeIncludes(uint8_t* text, int32_t* calls, void* simd, bool wan
         if (!wanted) {
             continue;
         }
-        if (length < 32 && ((uint32_t)((uint32_t)lengths & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(length)), 32))))) != 0) {
+        if (length < 32 && ((uint32_t)((uint32_t)lengths & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(length)), 32))))) != 0U) {
             uint32_t before = includes;
             for (int64_t i = 0LL; i <= 36LL; i++) {
                 RuntimeUse u = (uses)[i];
-                bool value_62 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0 && (size_t)((int64_t)(u.name).length) == length;
+                bool value_62 = ((uint32_t)((uint32_t)includes & (uint32_t)(u.include))) == 0U && (size_t)((int64_t)(u.name).length) == length;
                 bool value_63 = value_62 && start[0] == (uint8_t)u.name.data[0];
                 bool value_64 = value_63;
                 if (value_64) {
@@ -6918,7 +6918,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         includes = (uint32_t)((uint32_t)includes | 264u);
     }
     zir_foreign_c_emit__fwrite((void*)(text), 1, (size_t)(mark) - (size_t)(text), file);
-    if (((uint32_t)((uint32_t)includes & 256u)) != 0 && ((uint32_t)((uint32_t)includes & 130u)) == 0) {
+    if (((uint32_t)((uint32_t)includes & 256u)) != 0U && ((uint32_t)((uint32_t)includes & 130u)) == 0U) {
         String value_11 = StringLiteral("#include <stdint.h>\n");
         uint8_t* value_12 = (void *)0;
         {
@@ -6927,7 +6927,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_12, file);
     }
-    if (((uint32_t)((uint32_t)includes & 512u)) != 0 && ((uint32_t)((uint32_t)includes & 130u)) == 0) {
+    if (((uint32_t)((uint32_t)includes & 512u)) != 0U && ((uint32_t)((uint32_t)includes & 130u)) == 0U) {
         String value_15 = StringLiteral("#include <stddef.h>\n");
         uint8_t* value_16 = (void *)0;
         {
@@ -6936,7 +6936,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_16, file);
     }
-    if (((uint32_t)((uint32_t)includes & 1024u)) != 0) {
+    if (((uint32_t)((uint32_t)includes & 1024u)) != 0U) {
         String value_19 = StringLiteral("#include <stdbool.h>\n");
         uint8_t* value_20 = (void *)0;
         {
@@ -6945,10 +6945,10 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_20, file);
     }
-    if (((uint32_t)((uint32_t)includes & 128u)) != 0 && ((uint32_t)((uint32_t)includes & 2u)) == 0) {
+    if (((uint32_t)((uint32_t)includes & 128u)) != 0U && ((uint32_t)((uint32_t)includes & 2u)) == 0U) {
         EmitStringType(file);
     }
-    if (((uint32_t)((uint32_t)includes & 1u)) != 0) {
+    if (((uint32_t)((uint32_t)includes & 1u)) != 0U) {
         String value_23 = StringLiteral("#include \"zir_bounds.h\"\n");
         uint8_t* value_24 = (void *)0;
         {
@@ -6957,7 +6957,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_24, file);
     }
-    if (((uint32_t)((uint32_t)includes & 32u)) != 0) {
+    if (((uint32_t)((uint32_t)includes & 32u)) != 0U) {
         String value_27 = StringLiteral("#include \"ziran_simd.h\"\n");
         uint8_t* value_28 = (void *)0;
         {
@@ -6965,7 +6965,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
             value_28 = ((c_emit_StaticText*)(&(value_30)))->data;
         }
         zir_foreign_c_emit__fputs(value_28, file);
-    } else if (((uint32_t)((uint32_t)includes & 64u)) != 0) {
+    } else if (((uint32_t)((uint32_t)includes & 64u)) != 0U) {
         String value_31 = StringLiteral("#include \"ziran_simd_types.h\"\n");
         uint8_t* value_32 = (void *)0;
         {
@@ -6974,7 +6974,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_32, file);
     }
-    if (((uint32_t)((uint32_t)includes & 2u)) != 0) {
+    if (((uint32_t)((uint32_t)includes & 2u)) != 0U) {
         String value_35 = StringLiteral("#include \"zir_string.h\"\n");
         uint8_t* value_36 = (void *)0;
         {
@@ -6983,7 +6983,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
         }
         zir_foreign_c_emit__fputs(value_36, file);
     } else {
-        if (((uint32_t)((uint32_t)includes & 4u)) != 0 && ((uint32_t)((uint32_t)includes & 1u)) == 0) {
+        if (((uint32_t)((uint32_t)includes & 4u)) != 0U && ((uint32_t)((uint32_t)includes & 1u)) == 0U) {
             String value_39 = StringLiteral("#include <stdio.h>\n");
             uint8_t* value_40 = (void *)0;
             {
@@ -6992,7 +6992,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
             }
             zir_foreign_c_emit__fputs(value_40, file);
         }
-        if (((uint32_t)((uint32_t)includes & 8u)) != 0 && ((uint32_t)((uint32_t)includes & 1u)) == 0) {
+        if (((uint32_t)((uint32_t)includes & 8u)) != 0U && ((uint32_t)((uint32_t)includes & 1u)) == 0U) {
             String value_43 = StringLiteral("#include <stdlib.h>\n");
             uint8_t* value_44 = (void *)0;
             {
@@ -7001,7 +7001,7 @@ EmitNativeHelpers(void* file, uint8_t* text, void* simd)
             }
             zir_foreign_c_emit__fputs(value_44, file);
         }
-        if (((uint32_t)((uint32_t)includes & 16u)) != 0) {
+        if (((uint32_t)((uint32_t)includes & 16u)) != 0U) {
             String value_47 = StringLiteral("#include <string.h>\n");
             uint8_t* value_48 = (void *)0;
             {
@@ -7111,13 +7111,13 @@ GoNumberHelperMask(uint8_t* text)
     (void)sizeof("ziran.c.export-root");
     HelperEntry helpers[10];
     c_emit_GoNumberHelpers(helpers);
-    uint32_t needed = 0;
+    uint32_t needed = 0U;
     {
         int64_t range_first_2 = 0LL;
         int64_t range_last_2 = 9LL;
         int64_t i = range_first_2;
         if (i <= range_last_2) for (;;) {
-            uint32_t bit = ZiShl32(1, (uint64_t)((uint32_t)(i)), 32);
+            uint32_t bit = ZiShl32(1U, (uint64_t)((uint32_t)(i)), 32);
             uint8_t call[32] = {0};
             String value_0 = StringLiteral("%s(");
             uint8_t* value_1 = (void *)0;
@@ -7161,7 +7161,7 @@ EmitGoNumberHelpers(void* out, uint32_t needed)
         int64_t range_last_1 = 9LL;
         int64_t i = range_first_1;
         if (i <= range_last_1) for (;;) {
-            if (((uint32_t)((uint32_t)needed & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(i)), 32))))) == 0) {
+            if (((uint32_t)((uint32_t)needed & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(i)), 32))))) == 0U) {
                 if (i == range_last_1) {
                     break;
                 }

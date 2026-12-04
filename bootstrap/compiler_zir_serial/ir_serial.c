@@ -730,7 +730,7 @@ ir_serial_flush_writer(Writer* writer)
     size_t used = writer->used;
     size_t* value_0 = &(writer->used);
     (*value_0) = (size_t)(0LL);
-    bool value_1 = used > (size_t)(-1LL) - writer->bytes;
+    bool value_1 = used > (size_t)((-1LL)) - writer->bytes;
     if (value_1 || (used != (size_t)(0LL) && zir_foreign_ir_serial__fwrite((void*)(writer->block), (size_t)(1LL), used, writer->out) != used)) {
         return 0;
     }
@@ -750,7 +750,7 @@ ir_serial_write_bytes(Writer* writer, void* data, size_t count)
         return 1;
     }
     if (writer->measure != 0) {
-        if (count > (size_t)(-1LL) - writer->bytes) {
+        if (count > (size_t)((-1LL)) - writer->bytes) {
             return 0;
         }
         size_t* value_0 = &(writer->bytes);
@@ -763,7 +763,7 @@ ir_serial_write_bytes(Writer* writer, void* data, size_t count)
             return 0;
         }
         if (count >= (size_t)(65536LL)) {
-            bool value_2 = count > (size_t)(-1LL) - writer->bytes;
+            bool value_2 = count > (size_t)((-1LL)) - writer->bytes;
             if (value_2 || zir_foreign_ir_serial__fwrite(data, (size_t)(1LL), count, writer->out) != count) {
                 return 0;
             }
@@ -3761,9 +3761,9 @@ ir_serial_write_s32(Writer* out, int32_t value)
     Writer* value_0 = out;
     uint32_t value_1 = 0;
     if (value < 0) {
-        value_1 = 4294967295;
+        value_1 = 4294967295U;
     } else {
-        value_1 = 0;
+        value_1 = 0U;
     }
     uint32_t value_2 = (uint32_t)(((uint32_t)bits << 1) ^ (uint32_t)value_1);
     int32_t value_3 = 0;
@@ -3824,7 +3824,7 @@ ir_serial_read_s32(Reader* reader, int32_t* value)
 static uint32_t
 ir_serial_string_hash(uint8_t* text, size_t length)
 {
-    uint32_t hash = 2166136261;
+    uint32_t hash = 2166136261U;
     {
         size_t i = (size_t)(0LL);
         while (true) {
@@ -3855,7 +3855,7 @@ ir_serial_writer_string_slot(Writer* out, uint8_t* text, size_t length, uint32_t
     uint32_t at = (uint32_t)((uint32_t)(ir_serial_string_hash(text, length)) & (uint32_t)mask);
     while (true) {
         {
-            bool check_loop_15 = out->slots[at] != 0;
+            bool check_loop_15 = out->slots[at] != 0U;
             if (!check_loop_15) {
                 break;
             }
@@ -3887,10 +3887,10 @@ ir_serial_writer_grow_strings(Writer* out)
 {
     if (out->string_count == out->string_capacity) {
         uint32_t value_0 = 0;
-        if (out->string_capacity != 0) {
+        if (out->string_capacity != 0U) {
             value_0 = (uint32_t)((uint32_t)(out->string_capacity) * 2u);
         } else {
-            value_0 = 1024;
+            value_0 = 1024U;
         }
         uint32_t capacity = value_0;
         void* value_1 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_68((void*)(out->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
@@ -3907,10 +3907,10 @@ ir_serial_writer_grow_strings(Writer* out)
         return 1;
     }
     uint32_t value_4 = 0;
-    if (out->slot_count != 0) {
+    if (out->slot_count != 0U) {
         value_4 = (uint32_t)((uint32_t)(out->slot_count) * 2u);
     } else {
-        value_4 = 2048;
+        value_4 = 2048U;
     }
     uint32_t count = value_4;
     void* value_5 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_64((size_t)(count), (size_t)(sizeof(uint32_t)));
@@ -3924,7 +3924,7 @@ ir_serial_writer_grow_strings(Writer* out)
     uint32_t* value_7 = &(out->slot_count);
     (*value_7) = count;
     {
-        uint32_t i = 0;
+        uint32_t i = 0U;
         while (true) {
             bool check_loop_16 = i < out->string_count;
             if (!check_loop_16) {
@@ -3955,7 +3955,7 @@ ir_serial_address_slot(Writer* out, size_t address)
     uint32_t mask = (uint32_t)((uint32_t)(out->address_slot_count) - 1u);
     uint64_t hash = (uint64_t)((uint64_t)(address) * UINT64_C(11400714819323198485));
     uint32_t at = (uint32_t)((uint32_t)((hash >> 32)) & (uint32_t)mask);
-    while (out->address_strings[at] != 0 && out->addresses[at] != address) {
+    while (out->address_strings[at] != 0U && out->addresses[at] != address) {
         at = (uint32_t)(((uint32_t)at + 1u) & (uint32_t)mask);
     }
     return at;
@@ -3964,8 +3964,8 @@ ir_serial_address_slot(Writer* out, size_t address)
 static uint32_t
 ir_serial_writer_address_string(Writer* out, uint8_t* address)
 {
-    if (out->address_slot_count == 0) {
-        return 0;
+    if (out->address_slot_count == 0U) {
+        return 0U;
     }
     uint32_t value_0 = ir_serial_address_slot(out, (size_t)(address));
     return out->address_strings[value_0];
@@ -3979,10 +3979,10 @@ ir_serial_writer_remember_address(Writer* out, uint8_t* address, uint32_t string
         size_t* old_addresses = out->addresses;
         uint32_t* old_strings = out->address_strings;
         uint32_t value_0 = 0;
-        if (old_count != 0) {
+        if (old_count != 0U) {
             value_0 = (uint32_t)((uint32_t)old_count * 2u);
         } else {
-            value_0 = 4096;
+            value_0 = 4096U;
         }
         uint32_t count = value_0;
         size_t** value_1 = &(out->addresses);
@@ -4003,13 +4003,13 @@ ir_serial_writer_remember_address(Writer* out, uint8_t* address, uint32_t string
         uint32_t* value_7 = &(out->address_slot_count);
         (*value_7) = count;
         {
-            uint32_t i = 0;
+            uint32_t i = 0U;
             while (true) {
                 bool check_loop_18 = i < old_count;
                 if (!check_loop_18) {
                     break;
                 }
-                if (old_strings[i] != 0) {
+                if (old_strings[i] != 0U) {
                     uint32_t at = ir_serial_address_slot(out, old_addresses[i]);
                     size_t* value_8 = &(out->addresses[at]);
                     (*value_8) = old_addresses[i];
@@ -4032,7 +4032,7 @@ ir_serial_writer_remember_address(Writer* out, uint8_t* address, uint32_t string
         zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_65((void*)(old_strings));
     }
     uint32_t at = ir_serial_address_slot(out, (size_t)(address));
-    if (out->address_strings[at] == 0) {
+    if (out->address_strings[at] == 0U) {
         uint32_t* value_16 = &(out->address_count);
         uint32_t value_17 = 0;
         {
@@ -4085,7 +4085,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
         int32_t value_1 = 0;
         {
             Writer* value_3 = value_0;
-            uint32_t value_4 = 0;
+            uint32_t value_4 = 0U;
             value_1 = ir_serial_write_u64(value_3, (uint64_t)(value_4));
         }
         return value_1;
@@ -4095,8 +4095,8 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
     {
         Writer* value_8 = value_5;
         uint8_t* value_9 = value;
-        if (value_8->address_slot_count == 0) {
-            value_6 = 0;
+        if (value_8->address_slot_count == 0U) {
+            value_6 = 0U;
             goto value_7;
         }
         uint32_t value_10 = ir_serial_address_slot(value_8, (size_t)(value_9));
@@ -4104,7 +4104,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
     value_7: ;
     }
     uint32_t known = value_6;
-    if (known != 0) {
+    if (known != 0U) {
         size_t length = (size_t)((out->strings[((uint32_t)((uint32_t)known - 1u))]).length);
         bool value_11 = length >= capacity;
         bool value_12 = value_11;
@@ -4112,7 +4112,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
             bool value_13 = ir_serial_writer_charge(out, length, (size_t)(1LL)) != 0;
             value_12 = !value_13;
         }
-        if (value_12 || (uint32_t)((uint32_t)known - 1u) > ZiDivU32(4294967294, scale)) {
+        if (value_12 || (uint32_t)((uint32_t)known - 1u) > ZiDivU32(4294967294U, scale)) {
             return 0;
         }
         Writer* value_14 = out;
@@ -4139,7 +4139,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
     }
     uint32_t slot = 0;
     known = ir_serial_writer_string_slot(out, value, length, &(slot));
-    if (known == 0) {
+    if (known == 0U) {
         SerialString* value_22 = &(out->strings[out->string_count]);
         (*value_22) = (SerialString){.text = value, .length = (uint32_t)(length), .kept = (void *)0};
         uint32_t* value_23 = &(out->slots[slot]);
@@ -4172,7 +4172,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
         }
         known = out->string_count;
     } else {
-        bool value_38 = (uint32_t)((uint32_t)known - 1u) > ZiDivU32(4294967294, scale);
+        bool value_38 = (uint32_t)((uint32_t)known - 1u) > ZiDivU32(4294967294U, scale);
         bool value_39 = value_38;
         if (!value_39) {
             Writer* value_40 = out;
@@ -4195,7 +4195,7 @@ ir_serial_write_tagged_string(Writer* out, uint8_t* value, size_t capacity, uint
 static int32_t
 ir_serial_write_string(Writer* out, uint8_t* value, size_t capacity)
 {
-    return ir_serial_write_tagged_string(out, value, capacity, 2, 0);
+    return ir_serial_write_tagged_string(out, value, capacity, 2U, 0U);
 }
 
 static uint32_t
@@ -4206,8 +4206,8 @@ ir_serial_writer_known_string(Writer* out, uint8_t* value, size_t length)
     {
         Writer* value_3 = value_0;
         uint8_t* value_4 = value;
-        if (value_3->address_slot_count == 0) {
-            value_1 = 0;
+        if (value_3->address_slot_count == 0U) {
+            value_1 = 0U;
             goto value_2;
         }
         uint32_t value_5 = ir_serial_address_slot(value_3, (size_t)(value_4));
@@ -4215,7 +4215,7 @@ ir_serial_writer_known_string(Writer* out, uint8_t* value, size_t length)
     value_2: ;
     }
     uint32_t known = value_1;
-    if (known != 0 || out->slot_count == 0) {
+    if (known != 0U || out->slot_count == 0U) {
         return known;
     }
     uint32_t slot = 0;
@@ -4228,7 +4228,7 @@ ir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32_t value, 
     uint32_t value_0 = 0;
     {
         uint32_t* value_2 = index_out;
-        uint32_t value_3 = 4294967295;
+        uint32_t value_3 = 4294967295U;
         uint32_t* value_4 = &(value_2[0]);
         (*value_4) = value_3;
         value_0 = value_3;
@@ -4292,10 +4292,10 @@ ir_serial_read_tagged_string(Reader* reader, int32_t reference, uint32_t value, 
     (*value_29) = (*value_29) - (size_t)(size);
     if (reader->string_count == reader->string_capacity) {
         uint32_t value_30 = 0;
-        if (reader->string_capacity != 0) {
+        if (reader->string_capacity != 0U) {
             value_30 = (uint32_t)((uint32_t)(reader->string_capacity) * 2u);
         } else {
-            value_30 = 1024;
+            value_30 = 1024U;
         }
         uint32_t capacity = value_30;
         void* value_31 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_68((void*)(reader->strings), (size_t)(capacity) * (size_t)(sizeof(SerialString)));
@@ -4386,7 +4386,7 @@ ir_serial_read_serial_string_at(Reader* reader, uint8_t** text, uint32_t* length
     uint32_t value_0 = 0;
     {
         uint32_t* value_2 = index_out;
-        uint32_t value_3 = 4294967295;
+        uint32_t value_3 = 4294967295U;
         uint32_t* value_4 = &(value_2[0]);
         (*value_4) = value_3;
         value_0 = value_3;
@@ -4420,7 +4420,7 @@ ir_serial_read_serial_string_at(Reader* reader, uint8_t** text, uint32_t* length
     if (!(value_7 != 0)) {
         return 0;
     }
-    if (tag == 0) {
+    if (tag == 0U) {
         uint8_t** value_19 = text;
         uint8_t* value_20 = parse_types_ParserCString(StringLiteral(""));
         uint8_t* value_21 = (void *)0;
@@ -4435,7 +4435,7 @@ ir_serial_read_serial_string_at(Reader* reader, uint8_t** text, uint32_t* length
         uint32_t value_26 = 0;
         {
             uint32_t* value_28 = length;
-            uint32_t value_29 = 0;
+            uint32_t value_29 = 0U;
             uint32_t* value_30 = &(value_28[0]);
             (*value_30) = value_29;
             value_26 = value_29;
@@ -4444,10 +4444,10 @@ ir_serial_read_serial_string_at(Reader* reader, uint8_t** text, uint32_t* length
         return 1;
     }
     int32_t value_31 = 0;
-    if (((uint32_t)((uint32_t)tag & 1u)) != 0) {
+    if (((uint32_t)((uint32_t)tag & 1u)) != 0U) {
         value_31 = 1;
     }
-    return ir_serial_read_tagged_string(reader, value_31, tag / 2, text, length, index_out);
+    return ir_serial_read_tagged_string(reader, value_31, tag / 2U, text, length, index_out);
 }
 
 static int32_t
@@ -4460,7 +4460,7 @@ ir_serial_read_serial_string(Reader* reader, uint8_t** text, uint32_t* length)
 static uint8_t*
 ir_serial_reader_kept(Reader* reader, uint8_t* text, uint32_t index)
 {
-    if (index == 4294967295) {
+    if (index == 4294967295U) {
         return zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_70(text);
     }
     SerialString* string_local = (SerialString*)(((size_t)(reader->strings) + ((size_t)(index) * sizeof(SerialString))));
@@ -4476,7 +4476,7 @@ static void
 ir_serial_reader_free_strings(Reader* reader)
 {
     {
-        uint32_t i = 0;
+        uint32_t i = 0U;
         while (true) {
             bool check_loop_19 = i < reader->string_count;
             if (!check_loop_19) {
@@ -4571,7 +4571,7 @@ ir_serial_write_span(Writer* out, ZirSourceSpan* span)
                 Writer* value_16 = value_12;
                 uint8_t* value_17 = path;
                 size_t value_18 = value_13;
-                value_14 = ir_serial_write_tagged_string(value_16, value_17, value_18, 2, 0);
+                value_14 = ir_serial_write_tagged_string(value_16, value_17, value_18, 2U, 0U);
             }
             value_11 = (value_14 != 0);
         }
@@ -4600,9 +4600,9 @@ ir_serial_write_span(Writer* out, ZirSourceSpan* span)
             uint32_t value_33 = (uint32_t)(value_32);
             uint32_t value_34 = 0;
             if (value_32 < 0) {
-                value_34 = 4294967295;
+                value_34 = 4294967295U;
             } else {
-                value_34 = 0;
+                value_34 = 0U;
             }
             uint32_t value_35 = (uint32_t)(((uint32_t)value_33 << 1) ^ (uint32_t)value_34);
             int32_t value_36 = 0;
@@ -4626,9 +4626,9 @@ ir_serial_write_span(Writer* out, ZirSourceSpan* span)
             uint32_t value_47 = (uint32_t)(value_46);
             uint32_t value_48 = 0;
             if (value_46 < 0) {
-                value_48 = 4294967295;
+                value_48 = 4294967295U;
             } else {
-                value_48 = 0;
+                value_48 = 0U;
             }
             uint32_t value_49 = (uint32_t)(((uint32_t)value_47 << 1) ^ (uint32_t)value_48);
             int32_t value_50 = 0;
@@ -4814,7 +4814,7 @@ ir_serial_read_span(Reader* reader, ZirSourceSpan* span)
     int64_t line = (int64_t)((uint64_t)(reader->last_line) + (uint64_t)line_delta);
     int64_t end_line = (int64_t)((uint64_t)line + (uint64_t)(end_line_delta));
     int64_t end_column = (int64_t)((uint64_t)(column) + (uint64_t)(end_column_delta));
-    bool value_68 = line < 0LL || line > 2147483647LL || end_line < 0LL || end_line > 2147483647LL || column > 2147483647;
+    bool value_68 = line < 0LL || line > 2147483647LL || end_line < 0LL || end_line > 2147483647LL || column > 2147483647U;
     if (value_68 || end_column < 0LL || end_column > 2147483647LL) {
         uint8_t** value_69 = &(reader->problem);
         uint8_t* value_70 = parse_types_ParserCString(StringLiteral("invalid source position"));
@@ -4840,9 +4840,9 @@ ir_serial_zigzag32(int64_t value)
     uint32_t bits = (uint32_t)((int32_t)(value));
     uint32_t value_0 = 0;
     if (value < 0LL) {
-        value_0 = 4294967295;
+        value_0 = 4294967295U;
     } else {
-        value_0 = 0;
+        value_0 = 0U;
     }
     return (uint32_t)(((uint32_t)bits << 1) ^ (uint32_t)value_0);
 }
@@ -4880,7 +4880,7 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         int32_t value_3 = 0;
         {
             Writer* value_5 = value_2;
-            uint32_t value_6 = 0;
+            uint32_t value_6 = 0U;
             value_3 = ir_serial_write_u64(value_5, (uint64_t)(value_6));
         }
         return value_3;
@@ -4889,7 +4889,7 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
     ZirFunction* function = out->function;
     int32_t best_owner = -1;
     int64_t best_bias = 0LL;
-    size_t best_cost = (size_t)(-1LL);
+    size_t best_cost = (size_t)((-1LL));
     bool value_7 = (int32_t)(((ZirExprKind)(expression->kind))) == 2 || (int32_t)(((ZirExprKind)(expression->kind))) == 3;
     int32_t value_8 = 0;
     if (value_7 || (int32_t)(((ZirExprKind)(expression->kind))) == 4) {
@@ -4998,9 +4998,9 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
                                     uint32_t value_39 = (uint32_t)((int32_t)(value_38));
                                     uint32_t value_40 = 0;
                                     if (value_38 < 0LL) {
-                                        value_40 = 4294967295;
+                                        value_40 = 4294967295U;
                                     } else {
-                                        value_40 = 0;
+                                        value_40 = 0U;
                                     }
                                     value_36 = (uint32_t)(((uint32_t)value_39 << 1) ^ (uint32_t)value_40);
                                 }
@@ -5021,9 +5021,9 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
                                         uint32_t value_51 = (uint32_t)((int32_t)(value_50));
                                         uint32_t value_52 = 0;
                                         if (value_50 < 0LL) {
-                                            value_52 = 4294967295;
+                                            value_52 = 4294967295U;
                                         } else {
-                                            value_52 = 0;
+                                            value_52 = 0U;
                                         }
                                         value_48 = (uint32_t)(((uint32_t)value_51 << 1) ^ (uint32_t)value_52);
                                     }
@@ -5079,8 +5079,8 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         {
             Writer* value_74 = value_69;
             uint8_t* value_75 = value_70;
-            if (value_74->address_slot_count == 0) {
-                value_72 = 0;
+            if (value_74->address_slot_count == 0U) {
+                value_72 = 0U;
                 goto value_73;
             }
             uint32_t value_76 = ir_serial_address_slot(value_74, (size_t)(value_75));
@@ -5088,7 +5088,7 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         value_73: ;
         }
         uint32_t value_77 = value_72;
-        if (value_77 != 0 || value_69->slot_count == 0) {
+        if (value_77 != 0U || value_69->slot_count == 0U) {
             value_67 = value_77;
             goto value_68;
         }
@@ -5098,7 +5098,7 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
     }
     uint32_t known = value_67;
     size_t value_79 = 0;
-    if (known != 0) {
+    if (known != 0U) {
         size_t value_80 = ir_serial_number_size((uint64_t)(((uint64_t)(((uint32_t)((uint32_t)known - 1u))) * UINT64_C(4)) + UINT64_C(1)));
         value_79 = value_80;
     } else {
@@ -5107,7 +5107,7 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
     }
     size_t explicit_cost = value_79;
     if (best_owner < 0 || explicit_cost <= best_cost) {
-        return ir_serial_write_tagged_string(out, text, (size_t)(-1LL), 4, 2);
+        return ir_serial_write_tagged_string(out, text, (size_t)((-1LL)), 4U, 2U);
     }
     int64_t value_82 = out->last_bias;
     int32_t value_83 = 0;
@@ -5122,9 +5122,9 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         uint32_t value_88 = (uint32_t)((int32_t)(value_87));
         uint32_t value_89 = 0;
         if (value_87 < 0LL) {
-            value_89 = 4294967295;
+            value_89 = 4294967295U;
         } else {
-            value_89 = 0;
+            value_89 = 0U;
         }
         value_85 = (uint32_t)(((uint32_t)value_88 << 1) ^ (uint32_t)value_89);
     }
@@ -5136,14 +5136,14 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         uint32_t value_94 = (uint32_t)((int32_t)(value_93));
         uint32_t value_95 = 0;
         if (value_93 < 0LL) {
-            value_95 = 4294967295;
+            value_95 = 4294967295U;
         } else {
-            value_95 = 0;
+            value_95 = 0U;
         }
         value_91 = (uint32_t)(((uint32_t)value_94 << 1) ^ (uint32_t)value_95);
     }
     uint32_t change = value_91;
-    bool value_96 = distance > 1073741823;
+    bool value_96 = distance > 1073741823U;
     bool value_97 = value_96;
     if (!value_97) {
         bool value_98 = ir_serial_writer_charge(out, size, (size_t)(1LL)) != 0;
@@ -5234,21 +5234,21 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
     if (!(value_2 != 0)) {
         return 0;
     }
-    if (tag == 0 || ((uint32_t)((uint32_t)tag & 3u)) != 3) {
+    if (tag == 0U || ((uint32_t)((uint32_t)tag & 3u)) != 3U) {
         uint8_t* text = parse_types_ParserCString(StringLiteral(""));
-        uint32_t length = 0;
-        uint32_t index = 4294967295;
-        bool value_14 = tag != 0;
+        uint32_t length = 0U;
+        uint32_t index = 4294967295U;
+        bool value_14 = tag != 0U;
         bool value_15 = value_14;
         if (value_15) {
-            bool value_16 = ((uint32_t)((uint32_t)tag & 3u)) == 0;
+            bool value_16 = ((uint32_t)((uint32_t)tag & 3u)) == 0U;
             bool value_17 = value_16;
             if (!value_17) {
                 int32_t value_18 = 0;
-                if (((uint32_t)((uint32_t)tag & 3u)) == 1) {
+                if (((uint32_t)((uint32_t)tag & 3u)) == 1U) {
                     value_18 = 1;
                 }
-                bool value_19 = ir_serial_read_tagged_string(reader, value_18, tag / 4, &(text), &(length), &(index)) != 0;
+                bool value_19 = ir_serial_read_tagged_string(reader, value_18, tag / 4U, &(text), &(length), &(index)) != 0;
                 value_17 = !value_19;
             }
             value_15 = value_17;
@@ -5261,7 +5261,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
             }
             return 0;
         }
-        if (tag != 0 && length == 0) {
+        if (tag != 0U && length == 0U) {
             uint8_t** value_22 = &(reader->problem);
             uint8_t* value_23 = parse_types_ParserCString(StringLiteral("invalid expression text"));
             (*value_22) = value_23;
@@ -5273,7 +5273,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
         return 1;
     }
     uint32_t measure = 0;
-    uint32_t change = 0;
+    uint32_t change = 0U;
     Reader* value_26 = reader;
     uint32_t* value_27 = &(measure);
     int32_t value_28 = 0;
@@ -5301,7 +5301,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
     }
     bool value_40 = !(value_28 != 0);
     if (!value_40) {
-        bool value_41 = ((uint32_t)((uint32_t)measure & 1u)) != 0;
+        bool value_41 = ((uint32_t)((uint32_t)measure & 1u)) != 0U;
         bool value_42 = value_41;
         if (value_42) {
             Reader* value_43 = reader;
@@ -5337,7 +5337,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
         return 0;
     }
     int64_t value_57 = (int64_t)(reader->last_owner);
-    uint32_t value_58 = tag / 4;
+    uint32_t value_58 = tag / 4U;
     int32_t value_59 = 0;
     {
         uint32_t value_61 = value_58;
@@ -5351,7 +5351,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
         value_63 = (int32_t)(((uint32_t)((uint32_t)((value_65 >> 1)) ^ (uint32_t)(0u - ((uint32_t)value_65 & 1u)))));
     }
     int64_t bias = (int64_t)((uint64_t)value_62 + (uint64_t)(value_63));
-    uint32_t length = measure / 2;
+    uint32_t length = measure / 2U;
     ZirFunction* function = reader->function;
     bool value_66 = function != (ZirFunction*)(((void *)0)) && owner >= 0LL;
     if (value_66) {
@@ -5381,7 +5381,7 @@ ir_serial_read_expression_text(Reader* reader, ZirExpr* expression)
         value_71 = -1LL;
     }
     int64_t at = value_71;
-    bool value_73 = saved == (uint8_t*)(((void *)0)) || length == 0 || (((uint32_t)((uint32_t)measure & 1u)) != 0 && change == 0);
+    bool value_73 = saved == (uint8_t*)(((void *)0)) || length == 0U || (((uint32_t)((uint32_t)measure & 1u)) != 0U && change == 0U);
     bool value_74 = value_73 || at < 0LL;
     if (!value_74) {
         uint64_t value_75 = (uint64_t)(at);
@@ -5445,7 +5445,7 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
                         Writer* value_5 = value_0;
                         uint8_t* value_6 = value_1;
                         size_t value_7 = value_2;
-                        value_3 = ir_serial_write_tagged_string(value_5, value_6, value_7, 2, 0);
+                        value_3 = ir_serial_write_tagged_string(value_5, value_6, value_7, 2U, 0U);
                     }
                     if (!(value_3 != 0)) {
                         return 0;
@@ -5487,7 +5487,7 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
                             Writer* value_21 = value_15;
                             uint8_t* value_22 = value_16;
                             size_t value_23 = value_18;
-                            value_19 = ir_serial_write_tagged_string(value_21, value_22, value_23, 2, 0);
+                            value_19 = ir_serial_write_tagged_string(value_21, value_22, value_23, 2U, 0U);
                         }
                         if (!(value_19 != 0)) {
                             return 0;
@@ -5529,7 +5529,7 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
                             if (((FieldKind)((fields[i]).kind)) == FieldKind_AssemblyText) {
                                 value_39 = (fields[i]).size;
                             } else {
-                                value_39 = (size_t)(-1LL);
+                                value_39 = (size_t)((-1LL));
                             }
                             size_t limit = value_39;
                             Writer* value_40 = out;
@@ -5545,7 +5545,7 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
                                 Writer* value_45 = value_40;
                                 uint8_t* value_46 = value_41;
                                 size_t value_47 = limit;
-                                value_43 = ir_serial_write_tagged_string(value_45, value_46, value_47, 2, 0);
+                                value_43 = ir_serial_write_tagged_string(value_45, value_46, value_47, 2U, 0U);
                             }
                             if (!(value_43 != 0)) {
                                 return 0;
@@ -5595,9 +5595,9 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
                                             uint32_t value_66 = (uint32_t)(value_65);
                                             uint32_t value_67 = 0;
                                             if (value_65 < 0) {
-                                                value_67 = 4294967295;
+                                                value_67 = 4294967295U;
                                             } else {
-                                                value_67 = 0;
+                                                value_67 = 0U;
                                             }
                                             uint32_t value_68 = (uint32_t)(((uint32_t)value_66 << 1) ^ (uint32_t)value_67);
                                             int32_t value_69 = 0;
@@ -5751,10 +5751,10 @@ ir_serial_read_described_fields(Reader* reader, void* record, Field* fields, siz
                             if (!value_34) {
                                 return 0;
                             }
-                            if (((FieldKind)((fields[i]).kind)) == FieldKind_AssemblyText && (length == 0 || (size_t)(length) >= (fields[i]).size)) {
+                            if (((FieldKind)((fields[i]).kind)) == FieldKind_AssemblyText && (length == 0U || (size_t)(length) >= (fields[i]).size)) {
                                 uint8_t** value_35 = &(reader->problem);
                                 uint8_t* value_36 = (void *)0;
-                                if (length == 0) {
+                                if (length == 0U) {
                                     uint8_t* value_37 = parse_types_ParserCString(StringLiteral("empty assembly block metadata"));
                                     value_36 = value_37;
                                 } else {
@@ -5807,12 +5807,12 @@ ir_serial_read_described_fields(Reader* reader, void* record, Field* fields, siz
                                     return 0;
                                 }
                                 int32_t value_60 = 0;
-                                if (((uint32_t)((uint32_t)kind & 1073741824u)) != 0) {
+                                if (((uint32_t)((uint32_t)kind & 1073741824u)) != 0U) {
                                     value_60 = 1;
                                 }
                                 assembly_block = value_60;
                                 kind = (uint32_t)((uint32_t)kind & 3221225471u);
-                                if (assembly_block != 0 && kind != 1) {
+                                if (assembly_block != 0 && kind != 1U) {
                                     uint8_t** value_61 = &(reader->problem);
                                     uint8_t* value_62 = parse_types_ParserCString(StringLiteral("assembly metadata requires a block statement"));
                                     (*value_61) = value_62;
@@ -6040,7 +6040,7 @@ ir_serial_read_records(Reader* reader, int32_t* count, size_t size, DescribeFiel
     if (!(value_2 != 0)) {
         return (void *)0;
     }
-    if (length > 2147483647 || size == (size_t)(0LL)) {
+    if (length > 2147483647U || size == (size_t)(0LL)) {
         uint8_t** value_14 = &(reader->problem);
         uint8_t* value_15 = parse_types_ParserCString(StringLiteral("record count exceeds IR limit"));
         (*value_14) = value_15;
@@ -6064,7 +6064,7 @@ ir_serial_read_records(Reader* reader, int32_t* count, size_t size, DescribeFiel
         value_20 = value_23;
     }
     (void)value_20;
-    if (length == 0) {
+    if (length == 0U) {
         return (void *)0;
     }
     void* records = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_64((size_t)(length), size);
@@ -6078,7 +6078,7 @@ ir_serial_read_records(Reader* reader, int32_t* count, size_t size, DescribeFiel
     DescribeFields value_27 = describe;
     size_t field_count = value_27(records, (Field*)(&(fields.items)));
     {
-        uint32_t i = 0;
+        uint32_t i = 0U;
         while (true) {
             bool check_loop_26 = i < length;
             if (!check_loop_26) {
@@ -6121,7 +6121,7 @@ ir_serial_write_function(Writer* out, ZirFunction* function, bool signature_only
         int32_t value_4 = 0;
         {
             Writer* value_6 = value_3;
-            uint32_t value_7 = 0;
+            uint32_t value_7 = 0U;
             value_4 = ir_serial_write_u64(value_6, (uint64_t)(value_7));
         }
         bool value_8 = value_4 != 0;
@@ -6130,7 +6130,7 @@ ir_serial_write_function(Writer* out, ZirFunction* function, bool signature_only
             int32_t value_10 = 0;
             {
                 Writer* value_12 = value_9;
-                uint32_t value_13 = 0;
+                uint32_t value_13 = 0U;
                 value_10 = ir_serial_write_u64(value_12, (uint64_t)(value_13));
             }
             value_8 = (value_10 != 0);
@@ -6141,7 +6141,7 @@ ir_serial_write_function(Writer* out, ZirFunction* function, bool signature_only
             int32_t value_16 = 0;
             {
                 Writer* value_18 = value_15;
-                uint32_t value_19 = 0;
+                uint32_t value_19 = 0U;
                 value_16 = ir_serial_write_u64(value_18, (uint64_t)(value_19));
             }
             value_14 = (value_16 != 0);
@@ -6412,10 +6412,10 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
                 value_2 = 1;
             value_3: ;
             }
-            if (!(value_2 != 0) || has > 1) {
+            if (!(value_2 != 0) || has > 1U) {
                 return 0;
             }
-            if (has != 0) {
+            if (has != 0U) {
                 if (reader->budget < (size_t)(sizeof(ZirFunction))) {
                     return 0;
                 }
@@ -6472,17 +6472,17 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
         value_28 = 1;
     value_29: ;
     }
-    if (!(value_28 != 0) || count > 2147483647 || (size_t)(count) > reader->budget / (size_t)(sizeof(ZirProof))) {
+    if (!(value_28 != 0) || count > 2147483647U || (size_t)(count) > reader->budget / (size_t)(sizeof(ZirProof))) {
         return 0;
     }
     size_t* value_40 = &(reader->budget);
     (*value_40) = (*value_40) - ((size_t)(count) * (size_t)(sizeof(ZirProof)));
     ZirProof** value_41 = &(module->proofs);
     uint32_t value_42 = 0;
-    if (count != 0) {
+    if (count != 0U) {
         value_42 = count;
     } else {
-        value_42 = 1;
+        value_42 = 1U;
     }
     void* value_43 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_64((size_t)(value_42), (size_t)(sizeof(ZirProof)));
     (*value_41) = (ZirProof*)(value_43);
@@ -6502,7 +6502,7 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
     }
     (*value_44) = value_47;
     {
-        uint32_t p = 0;
+        uint32_t p = 0U;
         while (true) {
             bool check_loop_32 = p < count;
             if (!check_loop_32) {
@@ -6639,7 +6639,7 @@ ir_serial_source_loads_valid(ZirModule* module)
         int32_t index = range_first_4;
         if (index <= range_last_4) for (;;) {
             ZirSourceLoad* item = &(module->source_loads[index]);
-            bool value_6 = item->parent < 0 || item->parent > index || (uint32_t)(item->conditional_or_inserted) > 1 || item->site.file <= 0;
+            bool value_6 = item->parent < 0 || item->parent > index || (uint32_t)(item->conditional_or_inserted) > 1U || item->site.file <= 0;
             bool value_7 = value_6 || item->site.line <= 0 || item->site.column <= 0 || item->child.file <= 0 || item->child.line != 1;
             if (value_7 || item->child.column != 1 || ((uint8_t*)item->requested) == ((void *)0)) {
                 return false;
@@ -7008,10 +7008,10 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     if (!(value_23 != 0)) {
         return 0;
     }
-    if (count > 2147483647 || (size_t)(count) > reader->budget / (size_t)(sizeof(ZirFunction))) {
+    if (count > 2147483647U || (size_t)(count) > reader->budget / (size_t)(sizeof(ZirFunction))) {
         uint8_t** value_35 = &(reader->problem);
         uint8_t* value_36 = (void *)0;
-        if (count > 2147483647) {
+        if (count > 2147483647U) {
             uint8_t* value_37 = parse_types_ParserCString(StringLiteral("function count exceeds IR limit"));
             value_36 = value_37;
         } else {
@@ -7037,10 +7037,10 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     (*value_40) = value_43;
     ZirFunction** value_48 = &(module->functions);
     uint32_t value_49 = 0;
-    if (count != 0) {
+    if (count != 0U) {
         value_49 = count;
     } else {
-        value_49 = 1;
+        value_49 = 1U;
     }
     void* value_50 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_64((size_t)(value_49), (size_t)(sizeof(ZirFunction)));
     (*value_48) = (ZirFunction*)(value_50);
@@ -7051,7 +7051,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
         return 0;
     }
     {
-        uint32_t i = 0;
+        uint32_t i = 0U;
         while (true) {
             bool check_loop_43 = i < count;
             if (!check_loop_43) {
@@ -7107,7 +7107,7 @@ static int32_t
 ir_serial_reference_valid(int32_t index, int32_t count)
 {
     int32_t value_0 = 0;
-    if (index >= -1 && index < count) {
+    if (index >= (-1) && index < count) {
         value_0 = 1;
     }
     return value_0;
@@ -7241,7 +7241,7 @@ ir_serial_saved_authored_valid(ZirFunction* function)
             ZirStmt* node = &(function->authored_stmts[index]);
             bool value_1 = ((ZirStmtKind)(node->kind)) <= ZIR_STMT_UNKNOWN || ((ZirStmtKind)(node->kind)) > ZIR_STMT_CASE_THROUGH;
             bool value_2 = value_1 || ((ZirStmtKind)(node->kind)) == ZIR_STMT_FOR || node->authored_id <= 0 || node->authored_part < 0;
-            if (value_2 || node->authored_step < 0 || node->expr_root != -1 || node->lhs_root != -1 || node->declared_type_root != -1) {
+            if (value_2 || node->authored_step < 0 || node->expr_root != (-1) || node->lhs_root != (-1) || node->declared_type_root != (-1)) {
                 return false;
             }
             if (node->is_constant < 0 || node->is_constant > 1 || (node->is_constant != 0 && ((ZirStmtKind)(node->kind)) != ZIR_STMT_DECL)) {
@@ -7332,14 +7332,14 @@ ir_serial_saved_authored_valid(ZirFunction* function)
 static bool
 ir_serial_saved_type_info_valid(ZirFunction* function, ZirExpr* expression)
 {
-    bool value_0 = function->is_template == 0 || expression->name[0] == 0 || expression->left != -1 || expression->third != -1;
-    if (value_0 || expression->first_child != -1) {
+    bool value_0 = function->is_template == 0 || expression->name[0] == 0 || expression->left != (-1) || expression->third != (-1);
+    if (value_0 || expression->first_child != (-1)) {
         return false;
     }
     String key = ir_CText(&(expression->op[0]));
     bool value_1 = StringEqual(key, StringLiteral("name")) || StringEqual(key, StringLiteral("kind")) || StringEqual(key, StringLiteral("size"));
     if (value_1 || StringEqual(key, StringLiteral("align")) || StringEqual(key, StringLiteral("count")) || StringEqual(key, StringLiteral("is_vec"))) {
-        return expression->right == -1;
+        return expression->right == (-1);
     }
     if ((int64_t)(key).length == 0LL || ((uint8_t)key.data[0] != 110 && (uint8_t)key.data[0] != 116 && (uint8_t)key.data[0] != 115 && (uint8_t)key.data[0] != 104)) {
         return false;
@@ -8138,7 +8138,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 }
                                 (*value_315) = value_316;
                             }
-                            if (statement->is_constant < 0 || statement->is_constant > 1 || (statement->is_constant != 0 && (((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || (statement->expr_root < 0 && !pending_body) || statement->lhs_root != -1))) {
+                            if (statement->is_constant < 0 || statement->is_constant > 1 || (statement->is_constant != 0 && (((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || (statement->expr_root < 0 && !pending_body) || statement->lhs_root != (-1)))) {
                                 return 0;
                             }
                             bool value_317 = (int32_t)(((ZirStmtKind)(statement->kind))) <= 0 || (int32_t)(((ZirStmtKind)(statement->kind))) > 16;
@@ -8179,7 +8179,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_339 = value_335;
                                     int32_t value_340 = value_336;
                                     int32_t value_341 = 0;
-                                    if (value_339 >= -1 && value_339 < value_340) {
+                                    if (value_339 >= (-1) && value_339 < value_340) {
                                         value_341 = 1;
                                     }
                                     value_337 = value_341;
@@ -8196,7 +8196,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_348 = value_344;
                                     int32_t value_349 = value_345;
                                     int32_t value_350 = 0;
-                                    if (value_348 >= -1 && value_348 < value_349) {
+                                    if (value_348 >= (-1) && value_348 < value_349) {
                                         value_350 = 1;
                                     }
                                     value_346 = value_350;
@@ -8213,7 +8213,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 int32_t value_355 = value_351;
                                 int32_t value_356 = value_352;
                                 int32_t value_357 = 0;
-                                if (value_355 >= -1 && value_355 < value_356) {
+                                if (value_355 >= (-1) && value_355 < value_356) {
                                     value_357 = 1;
                                 }
                                 value_353 = value_357;
@@ -8297,8 +8297,8 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                         bool value_394 = zir_foreign_ir_serial__strcmp(value_393, parse_types_ParserCString(StringLiteral("bool"))) != 0;
                                         value_392 = value_394;
                                     }
-                                    bool value_395 = value_392 || expression->name[0] != 0 || (expression->op)[0] != 0 || expression->left != -1 || expression->right != -1;
-                                    value_389 = (value_395 || expression->third != -1 || expression->first_child != -1);
+                                    bool value_395 = value_392 || expression->name[0] != 0 || (expression->op)[0] != 0 || expression->left != (-1) || expression->right != (-1);
+                                    value_389 = (value_395 || expression->third != (-1) || expression->first_child != (-1));
                                 }
                                 value_387 = value_389;
                             }
@@ -8314,7 +8314,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_404 = value_400;
                                     int32_t value_405 = value_401;
                                     int32_t value_406 = 0;
-                                    if (value_404 >= -1 && value_404 < value_405) {
+                                    if (value_404 >= (-1) && value_404 < value_405) {
                                         value_406 = 1;
                                     }
                                     value_402 = value_406;
@@ -8331,7 +8331,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_413 = value_409;
                                     int32_t value_414 = value_410;
                                     int32_t value_415 = 0;
-                                    if (value_413 >= -1 && value_413 < value_414) {
+                                    if (value_413 >= (-1) && value_413 < value_414) {
                                         value_415 = 1;
                                     }
                                     value_411 = value_415;
@@ -8348,7 +8348,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_422 = value_418;
                                     int32_t value_423 = value_419;
                                     int32_t value_424 = 0;
-                                    if (value_422 >= -1 && value_422 < value_423) {
+                                    if (value_422 >= (-1) && value_422 < value_423) {
                                         value_424 = 1;
                                     }
                                     value_420 = value_424;
@@ -8365,7 +8365,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_431 = value_427;
                                     int32_t value_432 = value_428;
                                     int32_t value_433 = 0;
-                                    if (value_431 >= -1 && value_431 < value_432) {
+                                    if (value_431 >= (-1) && value_431 < value_432) {
                                         value_433 = 1;
                                     }
                                     value_429 = value_433;
@@ -8382,7 +8382,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     int32_t value_440 = value_436;
                                     int32_t value_441 = value_437;
                                     int32_t value_442 = 0;
-                                    if (value_440 >= -1 && value_440 < value_441) {
+                                    if (value_440 >= (-1) && value_440 < value_441) {
                                         value_442 = 1;
                                     }
                                     value_438 = value_442;
@@ -8390,10 +8390,10 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 value_435 = !(value_438 != 0);
                             }
                             bool value_443 = value_435 || expression->left >= e || expression->right >= e || expression->first_child >= e || expression->third >= e;
-                            if (value_443 || expression->argument_index < -1 || expression->argument_index >= 64 || (expression->next_sibling >= 0 && expression->next_sibling <= e)) {
+                            if (value_443 || expression->argument_index < (-1) || expression->argument_index >= 64 || (expression->next_sibling >= 0 && expression->next_sibling <= e)) {
                                 return 0;
                             }
-                            if (checked_payload && ((uint32_t)(expression->is_global_value) > 1 || (uint32_t)(expression->is_move) > 1 || (uint32_t)(expression->text_owned) > 1)) {
+                            if (checked_payload && ((uint32_t)(expression->is_global_value) > 1U || (uint32_t)(expression->is_move) > 1U || (uint32_t)(expression->text_owned) > 1U)) {
                                 return 0;
                             }
                             bool value_444 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO;
@@ -8426,21 +8426,21 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 if (!value_450) {
                                     bool value_451 = false;
                                     if (scoped) {
-                                        value_451 = expression->third != -1;
+                                        value_451 = expression->third != (-1);
                                     } else {
                                         value_451 = expression->third < 0;
                                     }
                                     value_450 = value_451;
                                 }
-                                bool value_452 = value_450 || expression->first_child != -1 || ((ZirExprKind)((function->exprs[expression->left]).kind)) != ZIR_EXPR_COMPOUND;
+                                bool value_452 = value_450 || expression->first_child != (-1) || ((ZirExprKind)((function->exprs[expression->left]).kind)) != ZIR_EXPR_COMPOUND;
                                 if (value_452 || (function->exprs[expression->right]).is_function_value != 1 || (!scoped && (function->exprs[expression->third]).is_function_value != 1)) {
                                     return 0;
                                 }
                             }
                             if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_CAPTURE_DROP) {
                                 ZirType* env = zir_foreign_ir_serial__FindType(module, (uint8_t*)expression->name, (void *)0);
-                                bool value_453 = env == ((void *)0) || expression->left < 0 || expression->right != -1 || expression->third != -1 || expression->first_child != -1;
-                                bool value_454 = value_453;
+                                bool value_453 = env == ((void *)0) || expression->left < 0 || expression->right != (-1) || expression->third != (-1);
+                                bool value_454 = value_453 || expression->first_child != (-1);
                                 if (value_454 || !StringEqual(ir_CText((uint8_t*)expression->type), StringLiteral("void"))) {
                                     return 0;
                                 }
@@ -8640,7 +8640,7 @@ CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_onl
         int32_t* value_1 = &(projection.function_count);
         (*value_1) = 0;
     }
-    bool value_2 = ir_serial_write_version(&(writer), 3) != 0;
+    bool value_2 = ir_serial_write_version(&(writer), 3U) != 0;
     bool result = value_2 && ir_serial_write_module(&(writer), &(projection)) != 0;
     ir_serial_writer_free_strings(&(writer));
     if (result) {
@@ -8749,13 +8749,13 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
             if (!value_15) {
                 goto zir_loop_break_1;
             }
-            if (checked_payload && version != 3) {
+            if (checked_payload && version != 3U) {
                 uint8_t** value_16 = &(reader.problem);
                 uint8_t* value_17 = parse_types_ParserCString(StringLiteral("unsupported private checked IR version"));
                 (*value_16) = value_17;
                 goto zir_loop_break_1;
             }
-            if (!checked_payload && version != 84) {
+            if (!checked_payload && version != 84U) {
                 ir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_18 = zir_foreign_ir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(ir_serial_ParserArray1024_u8))) != 0;
                 if (!value_18) {
@@ -8781,7 +8781,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                     uint8_t* value_27 = parse_types_ParserCString(StringLiteral(""));
                     value_26 = value_27;
                 }
-                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 84, value_25, value_26);
+                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 84U, value_25, value_26);
                 uint8_t** value_28 = &(reader.problem);
                 (*value_28) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;
@@ -8814,7 +8814,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
             if (!(value_31 != 0)) {
                 goto zir_loop_break_1;
             }
-            if (count == 0 || count > 2147483647 || (size_t)(count) > reader.budget / (size_t)(sizeof(ZirModule))) {
+            if (count == 0U || count > 2147483647U || (size_t)(count) > reader.budget / (size_t)(sizeof(ZirModule))) {
                 uint8_t** value_43 = &(reader.problem);
                 uint8_t* value_44 = parse_types_ParserCString(StringLiteral("invalid module count"));
                 (*value_43) = value_44;
@@ -8851,7 +8851,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                 goto zir_loop_break_1;
             }
             {
-                uint32_t i = 0;
+                uint32_t i = 0U;
                 while (true) {
                     bool check_loop_55 = i < count;
                     if (!check_loop_55) {
@@ -8874,7 +8874,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                 }
             }
             bool value_67 = reader.start_local != reader.end_local;
-            bool value_68 = value_67 || zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_74(in) != -1;
+            bool value_68 = value_67 || zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_74(in) != (-1);
             bool value_69 = value_68;
             if (value_69 || zir_foreign_ir_serial__ferror(in) != 0) {
                 uint8_t** value_70 = &(reader.problem);
@@ -11588,9 +11588,9 @@ ir_serial_write_authored_source(Writer* out, ZirModule* module)
             uint32_t value_14 = (uint32_t)(value_13);
             uint32_t value_15 = 0;
             if (value_13 < 0) {
-                value_15 = 4294967295;
+                value_15 = 4294967295U;
             } else {
-                value_15 = 0;
+                value_15 = 0U;
             }
             uint32_t value_16 = (uint32_t)(((uint32_t)value_14 << 1) ^ (uint32_t)value_15);
             int32_t value_17 = 0;
@@ -11988,21 +11988,21 @@ ir_serial_authored_source_links_valid(ZirAuthoredSource* source)
                 if (value_73 || guard.evaluation_guard >= index) {
                     return false;
                 }
-            } else if (guard.expr_root != -1 || guard.evaluation_guard != -1) {
+            } else if (guard.expr_root != (-1) || guard.evaluation_guard != (-1)) {
                 return false;
             }
             if (((ZirGuardKind)(guard.kind)) == ZIR_GUARD_NOT || ((ZirGuardKind)(guard.kind)) == ZIR_GUARD_ALL || ((ZirGuardKind)(guard.kind)) == ZIR_GUARD_ANY) {
                 if (guard.left < 0 || guard.left >= index) {
                     return false;
                 }
-            } else if (guard.left != -1) {
+            } else if (guard.left != (-1)) {
                 return false;
             }
             if (((ZirGuardKind)(guard.kind)) == ZIR_GUARD_ALL || ((ZirGuardKind)(guard.kind)) == ZIR_GUARD_ANY) {
                 if (guard.right < 0 || guard.right >= index) {
                     return false;
                 }
-            } else if (guard.right != -1) {
+            } else if (guard.right != (-1)) {
                 return false;
             }
             if (index == range_last_42) {
@@ -12078,7 +12078,7 @@ ir_serial_authored_source_links_valid(ZirAuthoredSource* source)
                 if (syntax == ((void *)0) || arm.source_anchor < 0 || arm.source_end < arm.source_anchor || arm.source_end > syntax->stmt_count) {
                     return false;
                 }
-            } else if (arm.source_anchor != -1 || arm.source_end != -1) {
+            } else if (arm.source_anchor != (-1) || arm.source_end != (-1)) {
                 return false;
             }
             if (index == range_last_72) {
@@ -12093,7 +12093,7 @@ ir_serial_authored_source_links_valid(ZirAuthoredSource* source)
         int32_t index = range_first_87;
         if (index <= range_last_87) for (;;) {
             ZirAuthoredVisibility item = source->visibility[index];
-            bool value_107 = item.previous < -1 || item.previous >= index;
+            bool value_107 = item.previous < (-1) || item.previous >= index;
             bool value_108 = value_107;
             if (!value_108) {
                 ZirAuthoredSource* value_109 = source;

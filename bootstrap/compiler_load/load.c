@@ -1652,7 +1652,7 @@ load_add_program_named(LoadContext* context_local, uint8_t* path, uint8_t* root,
     }
     if (context_local->authored != ((void *)0)) {
         int32_t existing = load_authored_find_instance(context_local, canonical, context_local->site);
-        if (existing == -2) {
+        if (existing == (-2)) {
             zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
             return 0;
         }
@@ -2090,8 +2090,8 @@ load_add_program_named(LoadContext* context_local, uint8_t* path, uint8_t* root,
             (void)value_164;
         }
     }
-    bool value_169 = set->count == 2147483647 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *)) || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *));
-    if (value_169 || (size_t)(set->count) >= (size_t)(-1LL) / (size_t)(sizeof(void *))) {
+    bool value_169 = set->count == 2147483647 || (size_t)(set->count) >= (size_t)((-1LL)) / (size_t)(sizeof(void *)) || (size_t)(set->count) >= (size_t)((-1LL)) / (size_t)(sizeof(void *));
+    if (value_169 || (size_t)(set->count) >= (size_t)((-1LL)) / (size_t)(sizeof(void *))) {
         ZirSourceSpan value_170 = zir_foreign_load__Span(path, 1, 1);
         uint8_t* value_171 = parse_types_ParserCString(StringLiteral("module.limit"));
         zir_foreign_load__Diagnostic(value_170, value_171, parse_types_ParserCString(StringLiteral("module graph exceeds addressable storage")));
@@ -4550,7 +4550,7 @@ load_condition_needs_import(uint8_t* condition, ZirImport* import_local, int32_t
                 if (value_47 && zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_72(start_local, (uint8_t*)(&(import_local->name)), length) == 0) {
                     return 1;
                 }
-                bool value_48 = (int32_t)(((ZirImportKind)(import_local->kind))) == 1 && (int32_t)((int8_t)(next[0])) == 40 && (start_local == condition || (int32_t)((int8_t)(start_local[-1])) != 46);
+                bool value_48 = (int32_t)(((ZirImportKind)(import_local->kind))) == 1 && (int32_t)((int8_t)(next[0])) == 40 && (start_local == condition || (int32_t)((int8_t)(start_local[(-1)])) != 46);
                 bool value_49 = value_48;
                 bool value_50 = value_49;
                 if (value_50) {
@@ -5438,13 +5438,13 @@ load_cache_mkdir_parents(uint8_t* path)
         if ((partial.items)[at] == 47) {
             uint8_t* value_0 = &(partial.items[at]);
             (*value_0) = 0;
-            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_86((uint8_t*)(&(partial.items)), 493);
+            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_86((uint8_t*)(&(partial.items)), 493U);
             uint8_t* value_1 = &(partial.items[at]);
             (*value_1) = 47;
         }
         at = at + 1;
     }
-    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_86(path, 493);
+    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_86(path, 493U);
 }
 
 static uint64_t
@@ -7451,7 +7451,7 @@ load_authored_add_instance(ZirAuthoredLoadGraph* graph, ZirAuthoredModuleKind ki
             value_0 = (int32_t)((uint32_t)(graph->instance_cap) * 2u);
         }
         int32_t capacity = value_0;
-        if ((size_t)(capacity) > (size_t)(-1LL) / sizeof(ZirAuthoredModuleInstance)) {
+        if ((size_t)(capacity) > (size_t)((-1LL)) / sizeof(ZirAuthoredModuleInstance)) {
             zir_foreign_load__DiagnosticOutOfMemory();
             return -1;
         }
@@ -7503,7 +7503,7 @@ load_authored_add_binding(ZirAuthoredLoadGraph* graph, ZirAuthoredImportBinding 
             value_0 = (int32_t)((uint32_t)(graph->import_cap) * 2u);
         }
         int32_t capacity = value_0;
-        if ((size_t)(capacity) > (size_t)(-1LL) / sizeof(ZirAuthoredImportBinding)) {
+        if ((size_t)(capacity) > (size_t)((-1LL)) / sizeof(ZirAuthoredImportBinding)) {
             zir_foreign_load__DiagnosticOutOfMemory();
             return false;
         }

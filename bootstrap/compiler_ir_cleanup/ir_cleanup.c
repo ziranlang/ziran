@@ -2883,7 +2883,7 @@ ir_cleanup_lower_one_range_with_buffers(ZirFunction* fn, ZirModule* module, int3
                 int32_t value_8 = 0;
                 if (reverse != 0) {
                     int32_t value_9 = 0;
-                    if (low > (-9223372036854775807LL - 1)) {
+                    if (low > (-INT64_C(9223372036854775807)-1)) {
                         value_9 = 1;
                     }
                     value_8 = value_9;

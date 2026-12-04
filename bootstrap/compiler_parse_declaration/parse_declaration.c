@@ -989,7 +989,7 @@ parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModul
                                 break;
                             }
                             uint8_t* assignment = zir_foreign_parse_declaration__top_level_assignment((uint8_t*)(&(((defaults[i]).items)[0])));
-                            if (assignment == (uint8_t*)(((void *)0)) || assignment == (uint8_t*)(&(((defaults[i]).items)[0])) || (int32_t)((int8_t)(assignment[-1])) != 58) {
+                            if (assignment == (uint8_t*)(((void *)0)) || assignment == (uint8_t*)(&(((defaults[i]).items)[0])) || (int32_t)((int8_t)(assignment[(-1)])) != 58) {
                                 parse_s14_types_S14ParserPost1(&(i));
                                 goto zir_loop_continue_3;
                             }

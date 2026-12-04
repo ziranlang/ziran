@@ -409,17 +409,17 @@ static uint8_t*
 law_runtime_law_status_name(int32_t status)
 {
     uint8_t* value_0 = (void *)0;
-    if ((uint32_t)(status) == 0) {
+    if ((uint32_t)(status) == 0U) {
         uint8_t* value_1 = parse_types_ParserCString(StringLiteral("proved"));
         value_0 = value_1;
     } else {
         uint8_t* value_2 = (void *)0;
-        if ((uint32_t)(status) == 1) {
+        if ((uint32_t)(status) == 1U) {
             uint8_t* value_3 = parse_types_ParserCString(StringLiteral("disproved"));
             value_2 = value_3;
         } else {
             uint8_t* value_4 = (void *)0;
-            if ((uint32_t)(status) == 3) {
+            if ((uint32_t)(status) == 3U) {
                 uint8_t* value_5 = parse_types_ParserCString(StringLiteral("invalid"));
                 value_4 = value_5;
             } else {
@@ -1914,7 +1914,7 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
         zir_loop_break_6: ;
     }
     zir_foreign_law_runtime__FreeBoundCondition(condition);
-    if ((uint32_t)(status) == 0) {
+    if ((uint32_t)(status) == 0U) {
         uint8_t* value_252 = detail;
         size_t value_253 = size;
         uint8_t* value_254 = parse_types_ParserCString(StringLiteral("held for all %jd cases"));
@@ -2051,7 +2051,7 @@ law_runtime_evaluate_law_uncached(ZirModule* module, ZirLaw* law, uint8_t* detai
         }
     }
     bool value_31 = zir_foreign_law_runtime__strcmp((uint8_t*)(&(law->kind)), parse_types_ParserCString(StringLiteral("custom"))) != 0;
-    if (!value_31 && (uint32_t)(status) != 2) {
+    if (!value_31 && (uint32_t)(status) != 2U) {
         uint64_t* value_32 = &(evidence->cases_checked);
         (*value_32) = 1ULL;
     }

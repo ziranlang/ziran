@@ -957,15 +957,15 @@ zx_link_CopyLiveExpression(ZirFunction* from, ZirFunction* to, int32_t* mapping,
         }
     }
     int32_t copied_left = zx_link_CopyLiveExpression(from, to, mapping, expr->left, (int32_t)((uint32_t)depth + 1u), fold_constants);
-    if (copied_left < -1) {
+    if (copied_left < (-1)) {
         return -2;
     }
     int32_t copied_right = zx_link_CopyLiveExpression(from, to, mapping, expr->right, (int32_t)((uint32_t)depth + 1u), fold_constants);
-    if (copied_right < -1) {
+    if (copied_right < (-1)) {
         return -2;
     }
     int32_t copied_third = zx_link_CopyLiveExpression(from, to, mapping, expr->third, (int32_t)((uint32_t)depth + 1u), fold_constants);
-    if (copied_third < -1) {
+    if (copied_third < (-1)) {
         return -2;
     }
     int32_t first_child = -1;
@@ -1201,7 +1201,7 @@ zx_link_PruneFunction(ZirFunction* fn, bool fold_constants)
             int32_t* value_54 = &(statement->declared_type_root);
             int32_t value_55 = zx_link_CopyLiveExpression(original, output, mapping, statement->declared_type_root, 0, false);
             (*value_54) = value_55;
-            ok = statement->expr_root >= -1 && statement->lhs_root >= -1 && statement->declared_type_root >= -1;
+            ok = statement->expr_root >= (-1) && statement->lhs_root >= (-1) && statement->declared_type_root >= (-1);
             if (s == range_last_38) {
                 break;
             }

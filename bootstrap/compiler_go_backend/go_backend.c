@@ -863,7 +863,7 @@ go_backend_mkdir_parent(GoLowerState* ctx, uint8_t* path)
             if ((tmp)[i] == 47) {
                 uint8_t* value_5 = &(tmp[i]);
                 (*value_5) = 0;
-                zir_foreign_go_backend__mkdir(&(tmp[0]), 493);
+                zir_foreign_go_backend__mkdir(&(tmp[0]), 493U);
                 uint8_t* value_6 = &(tmp[i]);
                 (*value_6) = 47;
             }
@@ -6523,7 +6523,7 @@ go_backend_go_emit_global_callback(ZirModule* module, ZirGlobal* global, int32_t
         return;
     }
     GoGlobalCallbackOutput* output = (GoGlobalCallbackOutput*)(context);
-    if (output->stage == -1) {
+    if (output->stage == (-1)) {
         go_backend_go_callback_typedef(output->state, output->out, owner, &(slot->name[0]), 0);
         return;
     }
@@ -11428,7 +11428,7 @@ go_backend_go_write_number_helpers(GoNumberHelperOutput* outputs)
             }
             other = other->next;
         }
-        if (needed != 0) {
+        if (needed != 0U) {
             String value_4 = StringLiteral("ab");
             uint8_t* value_5 = (void *)0;
             {
@@ -13496,7 +13496,7 @@ go_backend_go_lower_with_buffers(GoLowerState* ctx, ZirProgram** progs, int32_t 
                         return cleanup_return_9;
                     }
                     uint32_t needed = zir_foreign_go_backend__GoNumberHelperMask(text);
-                    if (needed != 0) {
+                    if (needed != 0U) {
                         void* value_680 = zir_foreign_go_backend__AllocateOrExit(sizeof(GoNumberHelperOutput));
                         GoNumberHelperOutput* helper = (GoNumberHelperOutput*)(value_680);
                         zir_foreign_go_backend__copy_text(&(helper->path[0]), 1024, &(buffers->path[0]));

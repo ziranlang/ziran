@@ -180,7 +180,7 @@ static void diagnostic_source_excerpt(ZirSourceSpan span, DiagnosticDetails* det
 static bool diagnostic_read_source_line(uint8_t* path, int32_t number, uint8_t* text, int32_t size) ZIRAN_MAYBE_UNUSED;
 static void diagnostic_print_caret(void* stream, ZirSourceSpan span, SourceLine* line) ZIRAN_MAYBE_UNUSED;
 static void diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, DiagnosticDetails* details, uint8_t* message, int32_t message_length, DiagnosticVBuffers* buffers) ZIRAN_MAYBE_UNUSED;
-static int32_t diagnostic_diagnostic_json = -1;
+static int32_t diagnostic_diagnostic_json = (-1);
 static uint8_t diagnostic_diagnostic_lock = 0;
 static int32_t diagnostic_diagnostic_errors = 0;
 static uint8_t* diagnostic_collector = NULL;

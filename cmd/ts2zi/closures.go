@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
@@ -37,6 +36,7 @@ type closureScope struct {
 type bindingCell struct {
 	cell          bool
 	root          bool
+	activation    bool
 	rootIndex     int
 	variable      string
 	initialized   bool
@@ -613,7 +613,7 @@ func (l *lowerer) closureFrameValue(node *ast.Node, value string) string {
 
 func (l *lowerer) closureCellAlloc(binding *bindingCell, node *ast.Node, value string, initialized bool) {
 	operation := l.closuresOperation("CellNew") + "(__ts_execution, " + value + ", " + fmt.Sprint(initialized) + ")"
-	if binding.root {
+	if binding.root || binding.activation {
 		l.line(node, binding.variable+" = "+operation)
 		return
 	}
@@ -771,7 +771,7 @@ func (l *lowerer) emitClosureAlias(plan *closurePlan, name string, public bool, 
 	alias = append(alias, emittedLine{span, "__ts_execution := context"})
 	alias = append(alias, emittedLine{span, "__ts_frame := __ts_objects.OpenProcedureFrame(__ts_execution, " + fmt.Sprint(l.frameSlotsOf(plan, lines)) + ")"})
 	alias = append(alias, emittedLine{span, "defer __ts_objects.CloseValueFrame(__ts_execution, __ts_frame)"})
-	alias = append(alias, l.spliceClosureBodies(lines)...)
+	alias = append(alias, lines...)
 	alias = append(alias, emittedLine{span, "}"})
 	l.aliases = append(l.aliases, emittedAlias{alias, public})
 }
@@ -1270,6 +1270,9 @@ func (l *lowerer) finishClosureAnalysis(file *ast.SourceFile) bool {
 		if plan.valueUsed || asyncFunction(plan.node) {
 			l.closureValues = true
 		}
+		if asyncFunction(plan.node) {
+			l.asyncValues = true
+		}
 	}
 	if !l.closureValues {
 		return false
@@ -1517,35 +1520,7 @@ func (l *lowerer) writeAliasBlock(lines []emittedLine) {
 	if len(lines) == 0 {
 		return
 	}
-	l.aliases = append(l.aliases, emittedAlias{l.spliceClosureBodies(lines), false})
-}
-
-func (l *lowerer) spliceClosureBodies(lines []emittedLine) []emittedLine {
-	var out []emittedLine
-	var walk func([]emittedLine)
-	walk = func(lines []emittedLine) {
-		for _, line := range lines {
-			rest := line.text
-			for {
-				open := strings.IndexByte(rest, 0)
-				if open < 0 {
-					out = append(out, emittedLine{line.span, rest})
-					break
-				}
-				out = append(out, emittedLine{line.span, rest[:open]})
-				id, tail, _ := strings.Cut(rest[open+1:], "\x00")
-				index, err := strconv.Atoi(id)
-				if err != nil || index < 0 || index >= len(l.bodies) {
-					out = append(out, emittedLine{line.span, rest[open:]})
-					break
-				}
-				walk(l.bodies[index])
-				rest = tail
-			}
-		}
-	}
-	walk(lines)
-	return out
+	l.aliases = append(l.aliases, emittedAlias{lines, false})
 }
 
 func (l *lowerer) emitClosureMainWrapper(node *ast.Node, name string) {
@@ -1739,7 +1714,7 @@ func (l *lowerer) closureVariableDeclaration(list *ast.Node, decl *ast.Node) boo
 		return true
 	}
 	storage := l.declaredType(symbol)
-	if (l.classValueType(storage) || l.closureArrayElements(storage) != nil) && decl.Initializer() != nil {
+	if (l.classValueType(storage) || l.promiseValueType(storage) || l.closureArrayElements(storage) != nil) && decl.Initializer() != nil {
 		name := l.binding(decl.Name())
 		l.line(decl, name+": "+l.closureValueType()+" = "+l.closureFrameValue(decl, l.expressionWithTag(decl.Initializer(), true)))
 		return true
@@ -1770,7 +1745,10 @@ func (l *lowerer) closureObjectValue(node *ast.Node) string {
 	return l.closureArgumentValue(node)
 }
 
-func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
+// Calls, property reads and captured cells can emit checked statements before
+// producing their value. Keep those statements in the operand's control-flow
+// branch, including short-circuit arms and repeated loop conditions.
+func (l *lowerer) closureExpressionNeedsStatements(node *ast.Node) bool {
 	if l.classNeedsStatements(node) || l.arrayNeedsStatements(node) {
 		return true
 	}
@@ -1778,6 +1756,12 @@ func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
 	var walk func(*ast.Node)
 	walk = func(current *ast.Node) {
 		if found || current == nil {
+			return
+		}
+		switch current.Kind {
+		case ast.KindCallExpression, ast.KindArrowFunction, ast.KindFunctionExpression,
+			ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
+			found = true
 			return
 		}
 		if current.Kind == ast.KindIdentifier {
@@ -1798,7 +1782,7 @@ func (l *lowerer) closureConditionHasCaptures(node *ast.Node) bool {
 
 func (l *lowerer) closureDeferredCondition(node *ast.Node) string {
 	prior := l.closureDefer
-	l.closureDefer = !l.classNeedsStatements(node) && !l.arrayNeedsStatements(node)
+	l.closureDefer = !l.closureExpressionNeedsStatements(node)
 	condition := l.condition(node)
 	l.closureDefer = prior
 	return condition
@@ -1954,30 +1938,6 @@ func (l *lowerer) closureConditional(node *ast.Node, keepTag bool) string {
 		return l.closureProject(node, temp)
 	}
 	return temp
-}
-
-func (l *lowerer) closureConditionalNeedsStatements(node *ast.Node) bool {
-	if l.classNeedsStatements(node) || l.arrayNeedsStatements(node) {
-		return true
-	}
-	found := false
-	var walk func(*ast.Node)
-	walk = func(current *ast.Node) {
-		if found || current == nil {
-			return
-		}
-		switch current.Kind {
-		case ast.KindCallExpression, ast.KindArrowFunction, ast.KindFunctionExpression:
-			found = true
-			return
-		}
-		current.ForEachChild(func(child *ast.Node) bool {
-			walk(child)
-			return false
-		})
-	}
-	walk(node)
-	return found
 }
 
 func (l *lowerer) guardLine(node *ast.Node) {

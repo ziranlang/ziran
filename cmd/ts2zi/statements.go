@@ -331,7 +331,7 @@ func (l *lowerer) condition(node *ast.Node) string {
 	if kind == scalarBoolean && !l.scalarNeedsTag(node) {
 		return l.expression(node)
 	}
-	if kind != 0 || l.managedValueType(l.check.GetTypeAtLocation(node)) || l.functionValueType(l.check.GetTypeAtLocation(node)) {
+	if kind != 0 || l.managedValueType(l.check.GetTypeAtLocation(node)) || l.functionValueType(l.check.GetTypeAtLocation(node)) || l.promiseValueType(l.check.GetTypeAtLocation(node)) {
 		return l.scalarOperation("ScalarTruthy") + "(" + l.scalarValue(node) + ")"
 	}
 	return l.fail(node, "lower.truthiness", "condition has no native truthiness representation")
@@ -405,7 +405,7 @@ func (l *lowerer) statement(node *ast.Node) {
 		}
 		l.line(node, "}")
 	case ast.KindWhileStatement:
-		if l.closureValues && l.closureConditionHasCaptures(node.Expression()) {
+		if l.closureValues && l.closureExpressionNeedsStatements(node.Expression()) {
 			l.closureWhileStatement(node)
 			return
 		}
@@ -474,7 +474,7 @@ func (l *lowerer) forStatement(node *ast.Node) {
 			l.expressionStatement(s.Initializer)
 		}
 	}
-	if l.closureValues && s.Condition != nil && l.closureConditionHasCaptures(s.Condition) {
+	if l.closureValues && s.Condition != nil && l.closureExpressionNeedsStatements(s.Condition) {
 		l.line(node, "while "+l.loopLabel()+"true {")
 		condition := l.closureDeferredCondition(s.Condition)
 		l.flushClosurePending()

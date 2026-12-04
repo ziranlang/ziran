@@ -94,6 +94,17 @@ Rest parameters with supported managed array element types collect the remaining
 arguments into a fresh array on each invocation. An empty rest parameter is an
 empty array. Captures and async suspension retain that array's identity and writes.
 
+Managed async functions produce traced Promise handles. Supported `Promise<T>`
+locals, captures, parameters and returns retain identity across suspension;
+nullable handles support nullish selection. Returning another native Promise
+adopts its fulfillment or rejection through queued jobs, including an already
+settled Promise. Resolving a Promise to itself rejects with a TypeError object.
+These handles also cross checked TypeScript module imports. Short-circuit and
+conditional operands evaluate only in the selected branch; checked calls and
+captured reads in loop conditions repeat at each condition evaluation.
+This does not provide the `Promise` constructor, its methods or arbitrary
+user-defined thenables.
+
 Managed modules also have the supported object, array, closure, class and async
 operations exercised by `tests/native_tsx_cases.zi`. Strings in these modules use
 JavaScript UTF-16 units, and supported objects and arrays preserve shared identity.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/microsoft/TypeScript/tsc/internal/ast"
+	"github.com/microsoft/TypeScript/tsc/internal/checker"
 )
 
 type asyncField struct {
@@ -60,6 +61,35 @@ func awaitOperand(node *ast.Node) *ast.Node {
 func (l *lowerer) asyncImport() string {
 	l.asyncValues = true
 	return "__ts_async"
+}
+
+// Promise handles use the same traced value storage as other managed objects.
+// Check the standard-library declaration identity; a user-defined thenable
+// does not acquire the native Promise representation merely from its shape.
+func (l *lowerer) promiseValueType(typ *checker.Type) bool {
+	if l.nativeText || !l.closureValues || typ == nil {
+		return false
+	}
+	if typ.Flags()&checker.TypeFlagsUnion != 0 {
+		found := false
+		for _, member := range typ.Types() {
+			if l.promiseValueType(member) {
+				found = true
+			} else if kind := scalarKinds(member); kind == 0 || kind&^(scalarNull|scalarUndefined) != 0 {
+				return false
+			}
+		}
+		return found
+	}
+	if typ.Flags()&checker.TypeFlagsObject == 0 || typ.Symbol() == nil || typ.Symbol().Name() != "Promise" {
+		return false
+	}
+	for _, declaration := range typ.Symbol().Declarations() {
+		if declaration.Kind == ast.KindInterfaceDeclaration && l.program.IsSourceFileDefaultLibrary(ast.GetSourceFileOfNode(declaration).PathKey()) {
+			return l.check.GetPromisedTypeOfPromise(typ) != nil
+		}
+	}
+	return false
 }
 
 func (l *lowerer) asyncFieldType(node *ast.Node, symbol *ast.Symbol) (string, string) {
@@ -137,7 +167,7 @@ func (l *lowerer) asyncPlanActivation(plan *closurePlan, name string) *asyncActi
 		activation.symbols[symbol] = "__ts_activation." + field
 		if binding := l.capturedBinding(symbol); binding != nil && binding.cell {
 			binding.variable = "__ts_activation." + field
-			binding.root = true
+			binding.activation = true
 			activation.cells = append(activation.cells, field)
 		}
 	}
@@ -395,7 +425,7 @@ func (l *lowerer) asyncEntry(plan *closurePlan, name string, public bool) bool {
 	l.line(decl, "__ts_activation := cast(*"+activation.name+")__ts_closures.AllocRooted(__ts_execution, "+activation.layout+", null, null, null)")
 	l.line(decl, "__ts_closures.RootPointer(__ts_execution, __ts_frame, "+fmt.Sprint(l.closureSlot())+", cast(*void)__ts_activation)")
 	l.line(decl, "__ts_activation.header.environment = frame.callee.environment")
-	l.line(decl, "__ts_activation.header.promise = "+l.asyncImport()+".NewPromise(__ts_execution, cast(*void)__ts_activation)")
+	l.line(decl, "__ts_activation.header.promise = "+l.asyncImport()+".NewPromise(__ts_execution, cast(*void)__ts_activation, __ts_class_realm.intrinsics.typeErrorPrototype)")
 	if len(plan.fields) != 0 {
 		l.line(decl, "__ts_env := cast(*"+plan.env+")__ts_activation.header.environment")
 	}

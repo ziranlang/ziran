@@ -2,7 +2,7 @@ using Target :: #import, file "target.zi";
 using Vectors :: #import "std/vec"
 
 // Target-neutral encoded machine image. Encoders publish borrowed section and
-// offset views from MachineImageOwner; AOT writers and in-memory loaders consume
+// offset views from their owners; AOT writers and in-memory loaders consume
 // the same descriptor. The loader, not the encoder, owns page protection.
 MachineImageVersion :: 4
 
@@ -142,6 +142,8 @@ MachineImageDiagnostic :: struct {
 MachineImageOwner :: struct {
     valid: bool
     image: MachineImage
+    // Cache reads own code here. Native encoders lend their enclosing
+    // owner's code buffer through image.code and leave this vector empty.
     code: Vec(u8)
     constants: Vec(u8)
     data: Vec(u8)

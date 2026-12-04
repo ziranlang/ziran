@@ -99,8 +99,7 @@ State :: struct {
     function_body: []s64
     function_end: []s64
     block_begin: []s64
-    instruction_begin: []s64
-    instruction_end: []s64
+    instructions: []MachineA64Range
     relocation_of: []s32
     relocations: []NativeRelocation
     relocation_count: s64
@@ -3186,7 +3185,7 @@ InlineFunction :: (state: *State, function: MachineFunction, source: LirFunction
         block := state.program.blocks[block_id]
         if !Place(state, state.block_begin, block_id) { return false }
         for at: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
-            if !Place(state, state.instruction_begin, at) || !Place(state, state.instruction_end, at) { return false }
+            if !PlaceInstruction(state, at) || !PlaceInstruction(state, at, true) { return false }
             if state.relocation_of[at] != MachineNoId { state.consumed += 1 }
         }
     }
@@ -3227,9 +3226,9 @@ Pass :: (state: *State) -> bool {
             block := program.blocks[block_id]
             for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
                 state.instruction = instruction_id
-                if !Place(state, state.instruction_begin, instruction_id) || !Instruction(state) { return false }
+                if !PlaceInstruction(state, instruction_id) || !Instruction(state) { return false }
                 if state.writer.failed { return Fail(state, .Limit) }
-                if !Place(state, state.instruction_end, instruction_id) { return false }
+                if !PlaceInstruction(state, instruction_id, true) { return false }
             }
         }
         state.block = MachineNoId
@@ -3262,16 +3261,20 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
     }
     layout: Layout
     defer LayoutFree(*layout)
+    instructions: Vec(MachineA64Range)
+    defer VecFree(instructions)
     if !Filled(*layout.function_begin, program.functions.count) ||
         !Filled(*layout.function_body, program.functions.count) ||
         !Filled(*layout.function_end, program.functions.count) ||
         !Filled(*layout.block_begin, program.blocks.count) ||
-        !Filled(*layout.instruction_begin, program.instructions.count) ||
-        !Filled(*layout.instruction_end, program.instructions.count) ||
+        !VecResizeBounded(instructions, program.instructions.count, program.instructions.count) ||
         !VecResizeBounded(layout.relocation_of, program.instructions.count, program.instructions.count) {
         return Failure(.Allocation)
     }
-    for index: cast(s64)0..program.instructions.count - 1 { layout.relocation_of[index] = MachineNoId }
+    for index: cast(s64)0..program.instructions.count - 1 {
+        layout.relocation_of[index] = MachineNoId
+        instructions[index] = .{begin = -1, end = -1}
+    }
     for relocation_id: cast(s64)0..program.relocations.count - 1 {
         relocation := program.relocations[relocation_id]
         if layout.relocation_of[relocation.instruction] != MachineNoId {
@@ -3288,7 +3291,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
         remaining = limits.work,
         function_begin = layout.function_begin[:], function_body = layout.function_body[:],
         function_end = layout.function_end[:], block_begin = layout.block_begin[:],
-        instruction_begin = layout.instruction_begin[:], instruction_end = layout.instruction_end[:],
+        instructions = instructions[:],
         relocation_of = layout.relocation_of[:],
         function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
         flags_value = MachineNoId}
@@ -3300,9 +3303,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
     MachineA64Free(output)
     if !VecResizeBounded(output.code, measured.code_bytes, measured.code_bytes) ||
         !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) ||
-        !VecResizeBounded(output.functions, program.functions.count, program.functions.count) ||
-        !VecResizeBounded(output.instructions, program.instructions.count, program.instructions.count) ||
-        !Copy(*output.blocks, layout.block_begin[:]) {
+        !VecResizeBounded(output.functions, program.functions.count, program.functions.count) {
         MachineA64Free(output)
         return Failure(.Allocation)
     }
@@ -3323,12 +3324,13 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineA64O
         output.functions[index] = .{begin = layout.function_begin[index], body = layout.function_body[index],
             end = layout.function_end[index]}
     }
-    for index: cast(s64)0..program.instructions.count - 1 {
-        output.instructions[index] = .{begin = layout.instruction_begin[index], end = layout.instruction_end[index]}
-    }
+    // The writing pass no longer needs the layout: publish its ranges
+    // and block offsets directly, without allocation or copying.
+    VecSwap(output.instructions, instructions)
+    VecSwap(output.blocks, layout.block_begin)
     output.image = .{code = output.code[:], functions = output.functions[:], blocks = output.blocks[:],
         instructions = output.instructions[:], relocations = output.relocations[:], entry = program.entry}
-    if !BuildMachineImage(program, output, limits) {
+    if !BuildMachineImage(program, output, *layout.function_begin, layout.relocation_of[:], limits) {
         MachineA64Free(output)
         return Failure(.Allocation)
     }

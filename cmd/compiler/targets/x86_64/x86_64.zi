@@ -3,6 +3,8 @@ using ABI :: #import, file "../../machine/abi.zi";
 using Allocated :: #import, file "../../machine/machine_verify_allocated.zi";
 using Bytes :: #import, file "x86_bytes.zi";
 using Image :: #import, file "../../machine/machine_image.zi";
+using ImageBuild :: #import, file "../../machine/image_build.zi";
+Encode :: #import, file "../../machine/encode.zi";
 using HostABI :: #import, file "x86_host.zi";
 using Inline :: #import, file "x86_inline.zi";
 using Lir :: #import, file "../../ir/lowered_ir.zi";
@@ -120,8 +122,6 @@ Layout :: struct {
     function_cold: Vec(s64)
     function_end: Vec(s64)
     block_begin: Vec(s64)
-    instruction_begin: Vec(s64)
-    instruction_end: Vec(s64)
     relocation_of: Vec(s32)
     heads: Vec(u8)
     cold: Vec(ColdTrap)
@@ -154,8 +154,7 @@ State :: struct {
     function_cold: []s64
     function_end: []s64
     block_begin: []s64
-    instruction_begin: []s64
-    instruction_end: []s64
+    instructions: []MachineX64Range
     relocation_of: []s32
     // Loop heads: blocks a block at or after them in the function jumps to.
     heads: []u8
@@ -220,8 +219,6 @@ LayoutFree :: (layout: *Layout) {
     VecFree(layout.function_cold)
     VecFree(layout.function_end)
     VecFree(layout.block_begin)
-    VecFree(layout.instruction_begin)
-    VecFree(layout.instruction_end)
     VecFree(layout.relocation_of)
     VecFree(layout.heads)
     VecFree(layout.cold)
@@ -2091,7 +2088,7 @@ Fuel :: (state: *State) -> bool {
         }
         block := state.program.blocks[state.block]
         if FuelStub(state, state.block) && state.instruction == block.instruction_begin {
-            X86JumpCondition32(*state.writer, X86Below, state.instruction_begin[state.instruction])
+            X86JumpCondition32(*state.writer, X86Below, state.instructions[state.instruction].begin)
         } else { TrapUnless(state, X86AboveEqual, MachineX64TrapFuel) }
         return true
     }
@@ -3156,7 +3153,7 @@ InlineFunction :: (state: *State, function: MachineFunction, index: s64) -> bool
         block := state.program.blocks[block_id]
         if !Place(state, state.block_begin, block_id) { return false }
         for at: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
-            if !Place(state, state.instruction_begin, at) || !Place(state, state.instruction_end, at) { return false }
+            if !Encode.PlaceInstruction(state, at) || !Encode.PlaceInstruction(state, at, true) { return false }
             if state.relocation_of[at] != MachineNoId { state.consumed += 1 }
         }
     }
@@ -3208,15 +3205,15 @@ Pass :: (state: *State) -> bool {
             stub := FuelStub(state, block_id)
             if stub {
                 state.instruction = block.instruction_begin
-                if !Place(state, state.instruction_begin, block.instruction_begin) { return false }
+                if !Encode.PlaceInstruction(state, block.instruction_begin) { return false }
                 TrapSequence(state, MachineX64TrapFuel)
             }
             for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
                 state.instruction = instruction_id
                 if !(stub && instruction_id == block.instruction_begin) &&
-                    !Place(state, state.instruction_begin, instruction_id) || !Instruction(state) { return false }
+                    !Encode.PlaceInstruction(state, instruction_id) || !Instruction(state) { return false }
                 if state.writer.failed { return Fail(state, .Limit) }
-                if !Place(state, state.instruction_end, instruction_id) { return false }
+                if !Encode.PlaceInstruction(state, instruction_id, true) { return false }
             }
         }
         state.block = MachineNoId
@@ -3234,39 +3231,6 @@ Failure :: (problem: MachineProblem) -> MachineX64Result {
     return result
 }
 
-Copy :: (destination: *Vec(s64), source: []s64) -> bool {
-    if !VecResizeBounded(<<destination, source.count, source.count) { return false }
-    for index: cast(s64)0..source.count - 1 { (<<destination)[index] = source[index] }
-    return true
-}
-
-AlignValue :: (value: s64, alignment: s32) -> s64 {
-    return (value + alignment - 1) & ~cast(s64)(alignment - 1)
-}
-
-PutSectionLittle :: (bytes: []u8, at: s64, value: u64, count: s64) {
-    for index: cast(s64)0..count - 1 {
-        bytes[at + index] = cast(u8)((value >> cast(u64)(index * 8)) & 255)
-    }
-}
-
-WriteGlobalImage :: (program: MachineProgram, global_id: s32, bytes: []u8, at: s64) -> bool {
-    global := program.globals[global_id]
-    if global.constant < 0 { return global.writable }
-    constant := program.constants[global.constant]
-    size := program.types[global.type].size
-    if constant.bytes_count == 0 {
-        if size > 8 { return false }
-        PutSectionLittle(bytes, at, constant.bits, size)
-        return true
-    }
-    if constant.bytes_count != size { return false }
-    for index: cast(s64)0..size - 1 {
-        bytes[at + index] = program.data[constant.bytes_begin + index]
-    }
-    return true
-}
-
 ImageRelocationKind :: (kind: MachineX64RelocationKind) -> Image.MachineRelocationKind {
     if kind == .ForeignIndirect { return .ForeignIndirect }
     if kind == .FunctionAddress { return .FunctionAddress }
@@ -3282,113 +3246,20 @@ ImageRelocationKind :: (kind: MachineX64RelocationKind) -> Image.MachineRelocati
     return .Invalid
 }
 
-ImageOperand :: (program: MachineProgram, index: *MachineRelocationIndex, relocation: MachineX64Relocation,
-    kind: Image.MachineRelocationKind) -> s32 {
-    if relocation.instruction < 0 || relocation.instruction >= index.first.count { return MachineNoId }
-    at := index.first[relocation.instruction]
-    while at != MachineNoId {
-        source := program.relocations[at]
-        if source.symbol == relocation.symbol &&
-            (cast(s32)source.kind == cast(s32)kind || kind == .RuntimeTrap && source.kind != .Invalid) {
-            return source.operand
-        }
-        at = index.next[at]
-    }
-    return MachineNoId
-}
-
+// x86-64 uses PC-relative word relocations. All section planning and
+// image publication is shared with the ARM encoders.
 BuildMachineImage :: (program: MachineProgram, output: *MachineX64Owner,
-    limits: MachineLimits) -> bool {
+    function_begin: *Vec(s64), source_ids: []s32, limits: MachineLimits) -> bool {
     owner := *output.machine_image
-    code_count := output.code.count
-    globals := program.globals.count
-    functions := program.functions.count
-    if !VecResizeBounded(owner.code, code_count, limits.bytes) ||
-        !VecResizeBounded(owner.function_offsets, functions, limits.bytes) ||
-        !VecResizeBounded(owner.global_offsets, globals, limits.bytes) ||
-        !VecResizeBounded(owner.constant_offsets, globals, limits.bytes) ||
-        !VecResizeBounded(owner.initializers, program.initializers.count, limits.bytes) ||
-        !VecResizeBounded(owner.relocations, output.relocations.count, limits.bytes) {
-        return false
-    }
-    for index: cast(s64)0..code_count - 1 { owner.code[index] = output.code[index] }
-    for index: cast(s64)0..functions - 1 {
-        owner.function_offsets[index] = -1
-        if program.functions[index].calling == .Internal {
-            owner.function_offsets[index] = output.functions[index].begin
-        }
-    }
-    constants_size: s64 = 0
-    data_size: s64 = 0
-    for index: cast(s64)0..globals - 1 {
-        global := program.globals[index]
-        type := program.types[global.type]
-        if type.size <= 0 || type.alignment <= 0 { return false }
-        owner.global_offsets[index] = -1
-        owner.constant_offsets[index] = -1
-        if global.writable {
-            data_size = AlignValue(data_size, type.alignment)
-            owner.global_offsets[index] = data_size
-            data_size += type.size
-        } else {
-            constants_size = AlignValue(constants_size, type.alignment)
-            owner.constant_offsets[index] = constants_size
-            constants_size += type.size
-        }
-        if data_size < 0 || constants_size < 0 || data_size > limits.bytes || constants_size > limits.bytes {
-            return false
-        }
-    }
-    // Fuel, the last trap code, the stack limit word, then the pointer
-    // runtime header.
-    fuel := AlignValue(data_size, 8)
-    if fuel > limits.bytes - 24 - MachinePointerHeaderBytes { return false }
-    stack_limit := fuel + 16
-    pointer_header := stack_limit + 8
-    data_size = pointer_header + MachinePointerHeaderBytes
-    if !VecResizeBounded(owner.constants, constants_size, limits.bytes) ||
-        !VecResizeBounded(owner.data, data_size, limits.bytes) { return false }
-    for index: cast(s64)0..globals - 1 {
-        global := program.globals[index]
-        at := ifx global.writable then owner.global_offsets[index] else owner.constant_offsets[index]
-        destination := ifx global.writable then owner.data[:] else owner.constants[:]
-        if !WriteGlobalImage(program, cast(s32)index, destination, at) { return false }
-    }
-    for index: cast(s64)0..program.initializers.count - 1 {
-        owner.initializers[index] = program.initializers[index]
-    }
-    sources: MachineRelocationIndex
-    defer MachineRelocationIndexFree(*sources)
-    if !MachineRelocationIndexBuild(*sources, program, limits.bytes) { return false }
+    if !VecResizeBounded(owner.relocations, output.relocations.count, limits.bytes) { return false }
     for index: cast(s64)0..output.relocations.count - 1 {
         relocation := output.relocations[index]
         kind := ImageRelocationKind(relocation.kind)
         if kind == .Invalid { return false }
-        operand := ImageOperand(program, *sources, relocation, kind)
-        owner.relocations[index] = .{section = .Code, offset = relocation.offset, width = 4,
-            instruction = relocation.instruction,
-            operand = operand, kind = kind,
-            symbol = relocation.symbol, addend = relocation.addend,
-            native_abi = MachineRelocationNativeABI(program, *sources, relocation.instruction, operand)}
+        owner.relocations[index] = MachineImageRelocation(program, source_ids,
+            relocation.offset, relocation.instruction, kind, 4, relocation.symbol, relocation.addend)
     }
-    stack_bytes: s64 = 16
-    for frame: program.frames { if frame.size > stack_bytes { stack_bytes = frame.size } }
-    stack_bytes = AlignValue(stack_bytes, 16)
-    owner.image = .{version = MachineImageVersion, target = program.target,
-        runtime_abi = .Revision3,
-        code = .{bytes = owner.code[:], alignment = 16},
-        constants = .{bytes = owner.constants[:], alignment = 16},
-        data = .{bytes = owner.data[:], alignment = 8},
-        function_offsets = owner.function_offsets[:], global_offsets = owner.global_offsets[:],
-        constant_offsets = owner.constant_offsets[:], initializers = owner.initializers[:],
-        relocations = owner.relocations[:], entry = program.entry,
-        stack_alignment = 16, stack_bytes = stack_bytes, fuel_offset = fuel,
-        stack_limit_offset = stack_limit, pointer_offset = pointer_header,
-        host_symbols = cast(s32)functions, platform_symbols = cast(s32)functions,
-        trap_symbols = 1}
-    if MachineImageValidate(owner.image).problem != .None { return false }
-    owner.valid = true
-    return true
+    return MachineImageBuild(program, output.code[:], function_begin, limits, owner)
 }
 
 // Verifies and measures PROGRAM; with an OUTPUT, writes and publishes the
@@ -3405,18 +3276,22 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
     }
     layout: Layout
     defer LayoutFree(*layout)
+    instructions: Vec(MachineX64Range)
+    defer VecFree(instructions)
     if !Filled(*layout.function_begin, program.functions.count) ||
         !Filled(*layout.function_body, program.functions.count) ||
         !Filled(*layout.function_frame, program.functions.count) ||
         !Filled(*layout.function_cold, program.functions.count) ||
         !Filled(*layout.function_end, program.functions.count) ||
         !Filled(*layout.block_begin, program.blocks.count) ||
-        !Filled(*layout.instruction_begin, program.instructions.count) ||
-        !Filled(*layout.instruction_end, program.instructions.count) ||
+        !VecResizeBounded(instructions, program.instructions.count, program.instructions.count) ||
         !VecResizeBounded(layout.relocation_of, program.instructions.count, program.instructions.count) {
         return Failure(.Allocation)
     }
-    for index: cast(s64)0..program.instructions.count - 1 { layout.relocation_of[index] = MachineNoId }
+    for index: cast(s64)0..program.instructions.count - 1 {
+        layout.relocation_of[index] = MachineNoId
+        instructions[index] = .{begin = -1, end = -1}
+    }
     if !VecResizeBounded(layout.heads, program.blocks.count, program.blocks.count) { return Failure(.Allocation) }
     for function: program.functions {
         for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
@@ -3447,7 +3322,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         function_begin = layout.function_begin[:], function_body = layout.function_body[:],
         function_frame = layout.function_frame[:],
         function_cold = layout.function_cold[:], function_end = layout.function_end[:], block_begin = layout.block_begin[:],
-        instruction_begin = layout.instruction_begin[:], instruction_end = layout.instruction_end[:],
+        instructions = instructions[:],
         relocation_of = layout.relocation_of[:], heads = layout.heads[:],
         cold = *layout.cold, cold_offsets = *layout.cold_offsets,
         function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
@@ -3470,9 +3345,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
     MachineX64Free(output)
     if !VecResizeBounded(output.code, measured.code_bytes, measured.code_bytes) ||
         !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) ||
-        !VecResizeBounded(output.functions, program.functions.count, program.functions.count) ||
-        !VecResizeBounded(output.instructions, program.instructions.count, program.instructions.count) ||
-        !Copy(*output.blocks, layout.block_begin[:]) {
+        !VecResizeBounded(output.functions, program.functions.count, program.functions.count) {
         MachineX64Free(output)
         return Failure(.Allocation)
     }
@@ -3499,12 +3372,13 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         function.end = layout.function_end[index]
         function.frame = layout.function_frame[index]
     }
-    for index: cast(s64)0..program.instructions.count - 1 {
-        output.instructions[index] = .{begin = layout.instruction_begin[index], end = layout.instruction_end[index]}
-    }
+    // The writing pass no longer needs the layout: publish its ranges
+    // and block offsets directly, without allocation or copying.
+    VecSwap(output.instructions, instructions)
+    VecSwap(output.blocks, layout.block_begin)
     output.image = .{code = output.code[:], functions = output.functions[:], blocks = output.blocks[:],
         instructions = output.instructions[:], relocations = output.relocations[:], entry = program.entry}
-    if !BuildMachineImage(program, output, limits) {
+    if !BuildMachineImage(program, output, *layout.function_begin, layout.relocation_of[:], limits) {
         MachineX64Free(output)
         return Failure(.Allocation)
     }

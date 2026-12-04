@@ -37,7 +37,7 @@ CoerceProcedureSlot :: (graph: *Graph, output: *Bound, site: Site, value: Bound,
     active := site; active.guard = Decisions.All(*graph.environment.boolean, site.guard, value.guard)
     if !Constrain(graph, .Callable, active, type, value.type, expression, span) ||
         !Oblige(graph, .Layout, active, type, span) || !Oblige(graph, .Borrow, active, expression, span) { return false }
-    if active.guard != 0 && !VecPush(graph.raw_procedures, RawProcedureUse.{active, expression, value.target, value.type, type, span}) {
+    if active.guard != 0 && !VecPush(graph.raw_procedures, RawProcedureUse.{active, expression, value.target, value.type, type, span, value.specialization}) {
         return Fail(graph, span, "cannot record source raw procedure construction")
     }
     output.* = value; output.type = type; output.category = .Value; output.target = -1

@@ -437,7 +437,7 @@ MemberValues :: (graph: *Graph, result: *Result, site: Site, owners: *Result, na
             defer Environment.DisposeQuery(*query)
             if !Environment.TryModuleName(graph.environment, *query, owner.target, site.instance, name, owner.guard, span, exported_only = true, overloads = overloads) { return false }
             if query.pending { result.pending = true; continue }
-            for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads) { return false } }
+            for candidate: query.candidates[:] { if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads, site.specialization) { return false } }
             continue
         }
         type := ifx owner.category == .Type then owner.target else owner.type
@@ -540,7 +540,7 @@ Defined :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.Z
         declaration := Source(graph, symbol.instance).declarations[symbol.index]
         if declaration.kind != .BINDING && declaration.kind != .MODULE_PARAMETER { continue }
         values: Result
-        if !BindSymbol(graph, *values, candidate.symbol, candidate.guard) { DisposeResult(*values); return false }
+        if !BindSymbol(graph, *values, candidate.symbol, candidate.guard, specialization = site.specialization) { DisposeResult(*values); return false }
         if values.pending { result.pending = true; DisposeResult(*values); return true }
         for value: values.values[:] {
             if value.category == .Value && value.term >= 0 { available = Decisions.Any(*graph.environment.boolean, available, value.guard) }
@@ -677,7 +677,7 @@ VisitCore :: (graph: *Graph, result: *Result, site: Site, index: s32, node: IR.Z
         if name == "OS" || name == "CPU" || name == "TARGET" { return ResolveQualified(graph, result, site, name, node.span) }
         type := ScalarName(graph, name)
         if type < 0 { type = FindBinder(graph, site, name) }
-        if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
+        if type >= 0 { return PutType(graph, result, site.guard, SpecializationType(graph, site.specialization, type), node.span) }
         if node.is_this != 0 { return ProcedureValue(graph, result, site, site.function, node.span) }
         return ResolveQualified(graph, result, site, name, node.span)
     }
@@ -726,7 +726,7 @@ Visit :: (graph: *Graph, result: *Result, site: Site, index: s32, expected: s32 
         graph.environment.modules[site.instance].module.span, "source expression root is missing") }
     node := syntax.exprs[index]
     if site.guard == 0 { return true }
-    if !Enter(graph, Work.{.Expression, site.instance, site.function, site.owner, index, site.guard}, node.span) { return false }
+    if !Enter(graph, Work.{.Expression, site.instance, site.function, site.owner, index, site.guard, site.specialization}, node.span) { return false }
     defer Leave(graph)
     if !VisitCore(graph, result, site, index, node, expected) || !Healthy(graph, node.span) { return false }
     if result.pending { return true }

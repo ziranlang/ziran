@@ -91,13 +91,14 @@ RawCaptureInspectBody :: (graph: *Graph, report: *RawCaptureReport, evidence: *R
         return Fail(graph, evidence.use.span, "source capture coverage has invalid fact ranges")
     }
     for fact: graph.facts[body.first_fact:body.end_fact] {
-        if !RawCaptureInBody(identity, fact.site) { continue }
+        if fact.site.specialization != body.specialization || !RawCaptureInBody(identity, fact.site) { continue }
         node := syntax.exprs[fact.expression]
         unknown := node.kind == .IDENT && fact.binding.category == .Value && fact.binding.symbol < 0 && fact.binding.term < 0
         if !RawCaptureInspectBinding(graph, report, evidence, identity, coverage, fact.site, fact.expression,
             fact.binding, concrete, false, unknown, unresolved) { return false }
     }
     for call: graph.calls[body.first_call:body.end_call] {
+        if call.site.specialization != body.specialization { continue }
         if !RawCaptureInspectBinding(graph, report, evidence, identity, coverage, call.site, call.expression,
             call.binding, concrete, call.binding.category != .Procedure, false, unresolved) { return false }
     }
@@ -120,39 +121,40 @@ CheckRawProcedureCaptures :: (graph: *Graph, bodies: *BodyReferenceReport, repor
     if !VecResize(concrete, graph.types.nodes.count) { return Fail(graph, empty, "cannot index source capture types") }
     RawCaptureIndexConcreteTypes(graph, concrete[:])
     boolean := *graph.environment.boolean
-    // Union repeated visits to each procedure only for complete body coverage.
-    complete: Vec(s32)
-    defer VecFree(complete)
-    if !VecResize(complete, graph.procedures.count) { return Fail(graph, empty, "cannot index source capture coverage") }
-    for body: bodies.bodies[:] {
-        if !RawCaptureCoveredBody(body) { continue }
-        complete[body.procedure] = Decisions.Any(boolean, complete[body.procedure], body.guard)
-    }
     for use: graph.raw_procedures[:] {
         evidence := RawCaptureEvidence.{use = use, first_witness = report.witnesses.count}
         identity := graph.procedures[use.procedure]
         source := Source(graph, identity.instance)
-        coverage := Decisions.All(boolean, use.site.guard, complete[use.procedure])
+        checked: s32 = 0
+        for body: bodies.bodies[:] {
+            if body.procedure == use.procedure && body.specialization == use.specialization && RawCaptureCoveredBody(body) {
+                checked = Decisions.Any(boolean, checked, body.guard)
+            }
+        }
+        coverage := Decisions.All(boolean, use.site.guard, checked)
         if source.functions[identity.function - 1].syntax.is_template != 0 ||
             concrete[use.signature] == 0 || concrete[use.slot] == 0 { coverage = 0 }
         if use.site.statement >= 0 && use.site.owner == use.site.function && !use.site.module_scope {
             origin: s32 = 0
-            for procedure, index: graph.procedures[:] {
-                if RawCaptureInBody(procedure, use.site) { origin = complete[index]; break }
+            for body: bodies.bodies[:] {
+                if body.specialization == use.site.specialization && RawCaptureCoveredBody(body) && RawCaptureInBody(graph.procedures[body.procedure], use.site) {
+                    origin = Decisions.Any(boolean, origin, body.guard)
+                }
             }
             coverage = Decisions.All(boolean, coverage, origin)
         }
         unresolved: s32 = 0
         if coverage != 0 {
             for body: bodies.bodies[:] {
-                if body.procedure != use.procedure || !RawCaptureCoveredBody(body) { continue }
+                if body.procedure != use.procedure || body.specialization != use.specialization || !RawCaptureCoveredBody(body) { continue }
                 active := Decisions.All(boolean, coverage, body.guard)
                 if active != 0 && !RawCaptureInspectBody(graph, report, *evidence, identity, body, active, concrete[:], *unresolved) { return false }
             }
             // A nested declaration or referenced local procedure may carry a
             // transitive environment. Keep that guard for a later checker.
             for obligation: graph.obligations[:] {
-                if obligation.kind != .Body || obligation.index == use.procedure || !RawCaptureInBody(identity, obligation.site) { continue }
+                if obligation.kind != .Body || obligation.index == use.procedure ||
+                    obligation.site.specialization != use.specialization || !RawCaptureInBody(identity, obligation.site) { continue }
                 target := graph.procedures[obligation.index]
                 if Source(graph, target.instance).functions[target.function - 1].parent_function == 0 { continue }
                 active := Decisions.All(boolean, coverage, obligation.site.guard)

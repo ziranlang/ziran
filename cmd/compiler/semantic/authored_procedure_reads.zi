@@ -31,6 +31,7 @@ RawReadsFlow :: struct {
     graph: *Graph
     report: *RawReadsReport
     procedure: ProcedureIdentity
+    specialization: s32
     facts: []Fact
     syntax: *IR.ZirFunction
     aliases: Vec(RawReadsAlias)
@@ -62,7 +63,7 @@ RawReadsInBody :: (identity: ProcedureIdentity, site: Site) -> bool {
 }
 
 RawReadsFactGuard :: (flow: *RawReadsFlow, fact: Fact, guard: s32) -> s32 {
-    if !RawReadsInBody(flow.procedure, fact.site) || fact.site.statement != flow.statement { return 0 }
+    if fact.site.specialization != flow.specialization || !RawReadsInBody(flow.procedure, fact.site) || fact.site.statement != flow.statement { return 0 }
     boolean := *flow.graph.environment.boolean
     return Decisions.All(boolean, guard, Decisions.All(boolean, fact.site.guard, fact.binding.guard))
 }
@@ -328,7 +329,7 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
     if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count {
         return Fail(graph, evidence.use.span, "source #reads coverage has invalid fact ranges")
     }
-    flow := RawReadsFlow.{graph = graph, report = report, procedure = identity,
+    flow := RawReadsFlow.{graph = graph, report = report, procedure = identity, specialization = body.specialization,
         facts = graph.facts[body.first_fact:body.end_fact], syntax = function.syntax, span = evidence.use.span}
     defer VecFree(flow.aliases); defer VecFree(flow.origins)
     unresolved: s32 = 0
@@ -403,14 +404,14 @@ CheckRawProcedureReads :: (graph: *Graph, bodies: *BodyReferenceReport, report: 
         if use.site.statement >= 0 && use.site.owner == use.site.function && !use.site.module_scope {
             origin: s32 = 0
             for body: bodies.bodies[:] {
-                if RawReadsCovered(body) && RawReadsInBody(graph.procedures[body.procedure], use.site) {
+                if body.specialization == use.site.specialization && RawReadsCovered(body) && RawReadsInBody(graph.procedures[body.procedure], use.site) {
                     origin = Decisions.Any(boolean, origin, body.guard)
                 }
             }
             active = Decisions.All(boolean, active, origin)
         }
         for body: bodies.bodies[:] {
-            if body.procedure != use.procedure || !RawReadsCovered(body) { continue }
+            if body.procedure != use.procedure || body.specialization != use.specialization || !RawReadsCovered(body) { continue }
             covered := Decisions.All(boolean, active, body.guard)
             if covered != 0 && !RawReadsAnalyzeBody(graph, report, *evidence, body, identity, covered) { return false }
         }

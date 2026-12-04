@@ -129,11 +129,12 @@ CallArgument :: struct {
     span: IR.ZirSourceSpan
     first: s64
     end: s64
+    is_default: bool
 }
 
 CallArguments :: struct { items: Vec(CallArgument) }
 MapCallArguments :: (graph: *Graph, arguments: *CallArguments, site: Site,
-    node: IR.ZirExpr, owner: ProcedureIdentity, count: s32) -> bool {
+    node: IR.ZirExpr, owner: ProcedureIdentity, count: s32, specialization: s32 = 0) -> bool {
     source: *IR.ZirAuthoredSource
     declaration: s32 = -1
     if owner.function > 0 {
@@ -167,9 +168,9 @@ MapCallArguments :: (graph: *Graph, arguments: *CallArguments, site: Site,
             declared := source.parameters[at]
             active := Site.{instance = owner.instance, function = owner.function, owner = declared.expression_function,
                 statement = -1, depth = -1, guard = site.guard, module_scope = true,
-                caller_instance = site.instance + 1, caller_span = node.span}
+                caller_instance = site.instance + 1, caller_span = node.span, specialization = specialization}
             if !VecPush(arguments.items, CallArgument.{parameter = parameter, expression = declared.default_root,
-                site = active, span = node.span, first = -1, type_root = declared.type_root}) { return Fail(graph, node.span, "cannot record source call default") }
+                site = active, span = node.span, first = -1, type_root = declared.type_root, is_default = true}) { return Fail(graph, node.span, "cannot record source call default") }
         } else if source != null {
             arguments.items[used[parameter] - 1].type_root = source.parameters[at].type_root
         }
@@ -283,12 +284,18 @@ GenericCallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
         for binding: bindings {
             if binding < 0 { return Fail(graph, node.span, "cannot infer source generic call type without a concrete argument") }
         }
+        instantiated := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, signature_type, node.span)
+        if instantiated < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
+        specialization := RetainSpecialization(graph, callee.target, callee.specialization, signature_type, instantiated,
+            inference.binders[:], bindings, node.span)
+        if specialization < 0 { return false }
         checked_arguments: Vec(InvocationArgument)
         defer VecFree(checked_arguments)
         for argument, ordinal: arguments {
             wanted := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, Types.Child(*graph.types, signature_type, argument.parameter), node.span)
             if wanted < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
             use := argument.site; use.guard = state.guard
+            if argument.is_default { use.specialization = specialization }
             checked: Result
             defer DisposeResult(*checked)
             values: []Bound
@@ -317,9 +324,7 @@ GenericCallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
         specialized := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, tuple, node.span)
         if specialized < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
         type := ifx result_count == 0 then Types.Scalar(*graph.types, .Void) else ifx result_count == 1 then Types.Child(*graph.types, specialized, 0) else specialized
-        instantiated := GenericCallSubstitute(graph, active, owner, inference.binders[:], bindings, signature_type, node.span)
-        if instantiated < 0 { return Healthy(graph, node.span) && GenericCallPending(graph, result, active, index, node.span) }
-        if !RecordInvocation(graph, site, index, callee, signature_type, type, state.guard, checked_arguments[:], node.span, instantiated) ||
+        if !RecordInvocation(graph, site, index, callee, signature_type, type, state.guard, checked_arguments[:], node.span, instantiated, specialization) ||
             !Value(graph, result, state.guard, type, -1, node.span) { return false }
     }
     // Captures and discarded results use the declaration and its original

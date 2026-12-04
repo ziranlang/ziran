@@ -14,6 +14,7 @@ Node :: struct {
     type: s32
     operation: Operator
     identity: s32
+    procedure_context: s32  // lexical instance for source procedure values
     integer: u64
     negative: bool
     first: s64
@@ -66,17 +67,18 @@ Valid :: (graph: *Graph, value: s32) -> bool {
 
 AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
     operation: Operator = .None, identity: s32 = -1, integer: u64 = 0,
-    negative: bool = false) -> s32 {
+    negative: bool = false, procedure_context: s32 = 0) -> s32 {
     if graph.failed { return -1 }
     if graph.types == null || graph.boolean == null || !Types.Valid(graph.types, type) ||
-        children.count > 2147483647 || graph.nodes.count >= 2147483647 {
+        children.count > 2147483647 || graph.nodes.count >= 2147483647 ||
+        procedure_context < 0 || kind != .Procedure && procedure_context != 0 {
         return Fail(graph, "invalid checked constant identity")
     }
     for child: children { if !Valid(graph, child) { return Fail(graph, "checked constant operand is missing") } }
     for index: cast(s32)0..cast(s32)graph.nodes.count - 1 {
         node := graph.nodes[index]
         if node.kind != kind || node.type != type || node.operation != operation ||
-            node.identity != identity || node.integer != integer || node.negative != negative ||
+            node.identity != identity || node.procedure_context != procedure_context || node.integer != integer || node.negative != negative ||
             cast(s64)node.count != children.count || node.byte_count != bytes.count { continue }
         equal := true
         for at: cast(s64)0..children.count - 1 { if graph.edges[node.first + at] != children[at] { equal = false; break } }
@@ -91,7 +93,7 @@ AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
     defer VecFree(operands); defer VecFree(data)
     for child: children { if !VecPush(operands, child) { return Fail(graph, "out of memory copying checked operands") } }
     for byte: bytes { if !VecPush(data, byte) { return Fail(graph, "out of memory copying checked bytes") } }
-    node := Node.{kind = kind, type = type, operation = operation, identity = identity,
+    node := Node.{kind = kind, type = type, operation = operation, identity = identity, procedure_context = procedure_context,
         integer = integer, negative = negative, first = graph.edges.count,
         count = cast(s32)operands.count, first_byte = graph.bytes.count, byte_count = data.count}
     node.quantified = kind == .Quantified
@@ -104,7 +106,7 @@ AddBytes :: (graph: *Graph, kind: Kind, type: s32, children: []s32, bytes: []u8,
 }
 
 Add :: (graph: *Graph, kind: Kind, type: s32, children: []s32,
-    operation: Operator = .None, identity: s32 = -1, integer: u64 = 0, negative: bool = false) -> s32 {
+    operation: Operator = .None, identity: s32 = -1, integer: u64 = 0, negative: bool = false, procedure_context: s32 = 0) -> s32 {
     if kind == .Member && children.count == 1 && Valid(graph, children[0]) {
         owner := graph.nodes[children[0]]
         if owner.kind == .Zero { return Zero(graph, type) }
@@ -141,7 +143,7 @@ Add :: (graph: *Graph, kind: Kind, type: s32, children: []s32,
         }
     }
     empty: []u8
-    return AddBytes(graph, kind, type, children, empty, operation, identity, integer, negative)
+    return AddBytes(graph, kind, type, children, empty, operation, identity, integer, negative, procedure_context)
 }
 
 Zero :: (graph: *Graph, type: s32) -> s32 {

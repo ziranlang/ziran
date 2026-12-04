@@ -21,15 +21,20 @@ ProcedureIdentityFor :: (graph: *Graph, instance: s32, function: s32, span: IR.Z
 ProcedureValue :: (graph: *Graph, result: *Result, site: Site, function: s32, span: IR.ZirSourceSpan) -> bool {
     signature: Result
     defer DisposeResult(*signature)
-    if !BindSignature(graph, *signature, site.instance, function, site.guard) { return false }
+    parent := Source(graph, site.instance).functions[function - 1].parent_function
+    specialization := EnclosingSpecialization(graph, site.specialization, site.instance, parent)
+    if specialization < 0 { return false }
+    if !BindSignature(graph, *signature, site.instance, function, site.guard, specialization) { return false }
     if signature.pending { result.pending = true; return true }
     identity := ProcedureIdentityFor(graph, site.instance, function, span)
-    if identity < 0 || !Oblige(graph, .Body, site, identity, span) { return false }
+    body := Site.{instance = site.instance, function = function, owner = function,
+        statement = -1, depth = -1, guard = site.guard, specialization = specialization}
+    if identity < 0 || !Oblige(graph, .Body, body, identity, span) { return false }
     for type: signature.values[:] {
         empty: []s32
-        term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = identity)
+        term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = identity, procedure_context = specialization)
         if !Put(graph, result, Bound.{guard = type.guard, type = type.target, term = term,
-            category = .Procedure, target = identity, symbol = -1}, span) { return false }
+            category = .Procedure, target = identity, symbol = -1, specialization = specialization}, span) { return false }
     }
     return Healthy(graph, span)
 }
@@ -443,11 +448,10 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         owner: ProcedureIdentity
         if callee.category == .Procedure && callee.target >= 0 && cast(s64)callee.target < graph.procedures.count {
             owner = graph.procedures[callee.target]
-            if !Oblige(graph, .Body, active, callee.target, node.span) { return false }
         }
         arguments: CallArguments
         defer VecFree(arguments.items)
-        if !MapCallArguments(graph, *arguments, active, node, owner, signature.value) { return false }
+        if !MapCallArguments(graph, *arguments, active, node, owner, signature.value, callee.specialization) { return false }
         if owner.function > 0 && GenericCallBinder(graph, signature_type, owner) {
             if !GenericCallExpression(graph, result, site, node, index, callee, owner, signature_type, expected, arguments.items[:]) { return false }
             if result.pending { return true }

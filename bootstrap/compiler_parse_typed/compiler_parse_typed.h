@@ -20,7 +20,7 @@ extern "C" {
 #define CompileS64Max 9223372036854775807
 #endif
 #ifdef ZIRAN_COMPILER_PARSE_TYPED_H_PRIVATE
-#define CompileS64Min (-9223372036854775807 - 1)
+#define CompileS64Min ((int64_t)((-INT64_C(9223372036854775807)-1)))
 #endif
 #ifdef ZIRAN_COMPILER_PARSE_TYPED_H_PRIVATE
 #define CompileMarkerSeparator 31

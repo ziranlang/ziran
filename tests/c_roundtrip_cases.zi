@@ -1214,7 +1214,7 @@ int main(void) {
 }
 C
         },
-        .{name = "inline_linkage", code = 42, pipeline = true, handwritten = #string C
+        .{name = "inline_linkage", code = 42, pipeline = true, fixpoint = true, handwritten = #string C
 extern inline int first(void) { return 5; }
 int before(void);
 inline int before(void) { return 7; }
@@ -1632,12 +1632,12 @@ main :: () -> s32 {
 }
 ZIRAN
         },
-        .{name = "native_range_latch", pipeline = true, directory = "tests/spec", returns_value = true},
+        .{name = "native_range_latch", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "wide_compare_test", pipeline = true, directory = "tests/spec", returns_value = true, expected_stdout = "wide-compare-test-ok\n"},
         .{name = "compact_branches", pipeline = true, fixpoint = true, directory = "tests/spec"},
         .{name = "native_constant_shifts", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "native_constant_division", pipeline = true, directory = "tests/spec", returns_value = true},
-        .{name = "native_operand_order_test", pipeline = true, directory = "tests/spec", returns_value = true},
+        .{name = "native_operand_order_test", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true, fixpoint = true},
         .{name = "char_array", pipeline = true, code = 42, handwritten = #string C
 signed char narrowed[2] = {(signed char)255, (signed char)128};

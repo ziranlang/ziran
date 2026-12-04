@@ -100,6 +100,7 @@ typedef struct HeaderDefinitionWalk HeaderDefinitionWalk;
 #endif
 #include "compiler_ir.h"
 #include "compiler_native_names.h"
+#include "compiler_parse_types.h"
 #include "compiler_c_emit.h"
 #include "compiler_c_emit_call.h"
 #include "compiler_simd_metadata.h"

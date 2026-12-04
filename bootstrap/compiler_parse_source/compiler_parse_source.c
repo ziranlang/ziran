@@ -6944,38 +6944,47 @@ compiler_parse_source_parse_file_constant(uint8_t* t, uint8_t* path, int32_t lin
                 }
                 zir_foreign_compiler_parse_source__CompilerFree((void*)(value));
             }
-            bool value_118 = recorded_expr != ((void *)0);
-            bool value_119 = value_118;
-            if (value_119) {
-                bool value_120 = zir_foreign_compiler_parse_source__is_identifier_text(expr) != 0;
-                value_119 = (!value_120 || known_alias != 0 || using_alias != 0);
+            uint8_t* value_118 = expr;
+            bool value_119 = zir_foreign_compiler_parse_source__strcmp(value_118, compiler_parse_types_ParserCString(StringLiteral("true"))) == 0;
+            bool value_120 = value_119;
+            if (!value_120) {
+                uint8_t* value_121 = expr;
+                bool value_122 = zir_foreign_compiler_parse_source__strcmp(value_121, compiler_parse_types_ParserCString(StringLiteral("false"))) == 0;
+                value_120 = value_122;
             }
-            if (value_119) {
+            bool literal_bool = value_120;
+            bool value_123 = recorded_expr != ((void *)0);
+            bool value_124 = value_123;
+            if (value_124) {
+                bool value_125 = zir_foreign_compiler_parse_source__is_identifier_text(expr) != 0;
+                value_124 = (!value_125 || known_alias != 0 || using_alias != 0 || literal_bool);
+            }
+            if (value_124) {
                 def = zir_foreign_compiler_parse_source__ModuleAddDefine(module, (uint8_t*)(&((cname_storage_37[0]).items)), recorded_expr, span);
                 if (def != (ZirDefine*)(((void *)0))) {
-                    int32_t* value_121 = &(def->is_public);
-                    (*value_121) = scope_public;
-                    int32_t* value_122 = &(def->is_file_private);
-                    (*value_122) = scope_file;
-                    int32_t* value_123 = &(def->is_package_private);
-                    (*value_123) = scope_package;
-                    int32_t* value_124 = &(def->requires_open_enum);
-                    (*value_124) = using_alias;
+                    int32_t* value_126 = &(def->is_public);
+                    (*value_126) = scope_public;
+                    int32_t* value_127 = &(def->is_file_private);
+                    (*value_127) = scope_file;
+                    int32_t* value_128 = &(def->is_package_private);
+                    (*value_128) = scope_package;
+                    int32_t* value_129 = &(def->requires_open_enum);
+                    (*value_129) = using_alias;
                 }
             }
-            ZirConst* value_125 = (ZirConst*)(((size_t)((constants[0]).items) + ((size_t)((constants[0]).count) * sizeof(ZirConst))));
-            zir_foreign_compiler_parse_source__memset((void*)(value_125), 0, (size_t)(sizeof(ZirConst)));
+            ZirConst* value_130 = (ZirConst*)(((size_t)((constants[0]).items) + ((size_t)((constants[0]).count) * sizeof(ZirConst))));
+            zir_foreign_compiler_parse_source__memset((void*)(value_130), 0, (size_t)(sizeof(ZirConst)));
             zir_foreign_compiler_parse_source__snprintf((uint8_t*)(&(((((constants[0]).items)[(constants[0]).count]).name).items)), (size_t)(sizeof(ParserArray128_u8)), compiler_parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&((cname_storage_37[0]).items)));
-            uint8_t** value_126 = &((((constants[0]).items)[(constants[0]).count]).expr);
-            uint8_t* value_127 = zir_foreign_compiler_parse_source__KeepText(expr);
-            (*value_126) = value_127;
+            uint8_t** value_131 = &((((constants[0]).items)[(constants[0]).count]).expr);
+            uint8_t* value_132 = zir_foreign_compiler_parse_source__KeepText(expr);
+            (*value_131) = value_132;
             zir_foreign_compiler_parse_source__copy_text((uint8_t*)(&(((((constants[0]).items)[(constants[0]).count]).path).items)), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
-            int32_t* value_128 = &((((constants[0]).items)[(constants[0]).count]).is_file_private);
-            (*value_128) = scope_file;
-            int32_t* value_129 = &((((constants[0]).items)[(constants[0]).count]).is_public);
-            (*value_129) = scope_public;
-            int32_t* value_130 = &((((constants[0]).items)[(constants[0]).count]).source_line);
-            (*value_130) = line_no;
+            int32_t* value_133 = &((((constants[0]).items)[(constants[0]).count]).is_file_private);
+            (*value_133) = scope_file;
+            int32_t* value_134 = &((((constants[0]).items)[(constants[0]).count]).is_public);
+            (*value_134) = scope_public;
+            int32_t* value_135 = &((((constants[0]).items)[(constants[0]).count]).source_line);
+            (*value_135) = line_no;
             compiler_parse_types_ParserPost0(&((constants[0]).count));
         }
     }

@@ -27,7 +27,7 @@ typedef struct TokenPair TokenPair;
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define EDIT_BYTES 16 * 1024 * 1024
+#define EDIT_BYTES ((int64_t)(16777216LL))
 #define EDIT_COUNT 256
 #define READ_LIMIT 33554464
 #define NAME_LIMIT 128

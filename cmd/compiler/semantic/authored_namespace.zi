@@ -247,7 +247,7 @@ UsingTarget :: (graph: *Graph, places: *UsingPlaces, site: Site, identity: s32,
     }
     owners: Result
     defer DisposeResult(*owners)
-    if !BindSymbol(graph, *owners, identity, site.guard) { return false }
+    if !BindSymbol(graph, *owners, identity, site.guard, specialization = site.specialization) { return false }
     if owners.pending { places.pending = true; return true }
     for value: owners.values[:] {
         if value.category == .Type {

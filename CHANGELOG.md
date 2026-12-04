@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- The provisional source checker retains immutable generic procedure instances
+  for body types, locals, defaults and scalar proof unfolding. Lexical contexts
+  distinguish nested procedure values and callback evidence across type
+  arguments and build conditions; repeated queries reuse the same instances.
+  Invalid instantiated bodies and runtime captures are rejected, while
+  unresolved types and semantic publication obligations remain pending.
 - The provisional source proof checker projects explicitly unfolded scalar
   procedures from captured, typed source, including acyclic calls, named and
   default arguments, local assignments, lexical blocks and conditional returns.

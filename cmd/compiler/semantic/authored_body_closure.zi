@@ -1,8 +1,10 @@
 // Loaded by authored_body. These are provisional expression/flow
 // reports for referenced source bodies; whole-body obligations remain intact.
 #scope_export
+BodyInstanceBudget :: 4096
 BodyReferenceFact :: struct {
     procedure: s32
+    specialization: s32
     guard: s32
     external: bool
     structure_complete: bool
@@ -46,12 +48,13 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
     if !Healthy(graph, empty) { return false }
     report.graph = graph
     if !Environment.ConditionsComplete(graph.environment) { report.pending = true; return true }
-    visited: Vec(s32)
+    visited: Vec(BodyReferenceFact)
     defer VecFree(visited)
     while true {
-        if !VecResize(visited, graph.procedures.count) { return Fail(graph, empty, "cannot record referenced source-body guards") }
         selected: s32 = -1
         guard: s32 = 0
+        specialization: s32 = 0
+        previous: s64 = -1
         // Copy the work item before visiting it: checking another body can
         // grow both procedure identities and the obligation table.
         for obligation: graph.obligations[:] {
@@ -59,9 +62,16 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             if obligation.index < 0 || cast(s64)obligation.index >= graph.procedures.count {
                 return Fail(graph, obligation.span, "referenced source body has no procedure identity")
             }
+            checked: s32 = 0
+            previous = -1
+            for known, index: visited[:] {
+                if known.procedure == obligation.index && known.specialization == obligation.site.specialization {
+                    previous = index; checked = known.guard; break
+                }
+            }
             active := Decisions.All(*graph.environment.boolean, obligation.site.guard,
-                Decisions.Not(*graph.environment.boolean, visited[obligation.index]))
-            if active != 0 { selected = obligation.index; guard = active; break }
+                Decisions.Not(*graph.environment.boolean, checked))
+            if active != 0 { selected = obligation.index; specialization = obligation.site.specialization; guard = active; break }
         }
         if selected < 0 {
             // Source qualifier validation may bind nested callback types;
@@ -76,6 +86,9 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             report.traversal_complete = true
             return Healthy(graph, empty)
         }
+        // Polymorphic recursion can generate an unbounded sequence of types.
+        // Exhaustion leaves the requested body obligations pending.
+        if visited.count >= BodyInstanceBudget { report.pending = true; return true }
         identity := graph.procedures[selected]
         if identity.instance < 0 || cast(s64)identity.instance >= graph.environment.modules.count ||
             identity.function <= 0 || identity.function > Source(graph, identity.instance).function_count {
@@ -87,13 +100,13 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
         if !Decisions.Implies(*graph.environment.boolean, guard, declared) {
             return Fail(graph, node.syntax.span, "referenced source body is unavailable under part of its use guard")
         }
-        fact := BodyReferenceFact.{procedure = selected, guard = guard, external = node.syntax.is_extern != 0}
+        fact := BodyReferenceFact.{procedure = selected, specialization = specialization, guard = guard, external = node.syntax.is_extern != 0}
         if !fact.external {
             flow: BodyFlowReport
             defer DisposeBodyFlowReport(*flow)
             fact.first_fact = graph.facts.count
             fact.first_call = graph.calls.count
-            if !CollectBodyControlFlow(graph, *flow, identity.instance, identity.function, guard) { return false }
+            if !CollectBodyControlFlow(graph, *flow, identity.instance, identity.function, guard, specialization) { return false }
             if flow.pending { report.pending = true; return true }
             fact.structure_complete = flow.structure_complete
             fact.incomplete_guard = flow.incomplete_guard
@@ -111,16 +124,17 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
         } else {
             signatures: Result; defaults: Result
             defer DisposeResult(*signatures); defer DisposeResult(*defaults)
-            if !BindSignature(graph, *signatures, identity.instance, identity.function, guard) { return false }
+            if !BindSignature(graph, *signatures, identity.instance, identity.function, guard, specialization) { return false }
             if signatures.pending { report.pending = true; return true }
             site := Site.{instance = identity.instance, function = identity.function, owner = identity.function,
-                statement = -1, depth = -1, guard = guard}
+                statement = -1, depth = -1, guard = guard, specialization = specialization}
             if !CheckParameterDefaults(graph, *defaults, site, *signatures) { return false }
             if defaults.pending { report.pending = true; return true }
             // A raw foreign body is not source. Its signature/attribute and
             // boundary obligations stay pending for the contract checker.
             if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced foreign declaration") }
         }
-        visited[selected] = Decisions.Any(*graph.environment.boolean, visited[selected], guard)
+        if previous >= 0 { visited[previous].guard = Decisions.Any(*graph.environment.boolean, visited[previous].guard, guard) }
+        else if !VecPush(visited, fact) { return Fail(graph, node.syntax.span, "cannot retain referenced source-body instance") }
     }
 }

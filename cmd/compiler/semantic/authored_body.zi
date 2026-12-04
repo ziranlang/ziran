@@ -23,6 +23,7 @@ BodyExpressionReport :: struct {
     instance: s32
     function: s32
     guard: s32
+    specialization: s32
     statements: Vec(BodyStatementFact)
     exits: Vec(BodyExitFact)
     conditions: Vec(BodyConditionFact)
@@ -285,7 +286,7 @@ BodyLoopExit :: (graph: *Graph, report: *BodyExpressionReport, site: Site,
 }
 
 CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance: s32,
-    function: s32, guard: s32 = -1) -> bool {
+    function: s32, guard: s32 = -1, specialization: s32 = 0) -> bool {
     empty: IR.ZirSourceSpan
     if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count {
         return Fail(graph, empty, "source body module instance is missing")
@@ -300,8 +301,8 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     if guard < 0 { guard = declared }
     if cast(s64)guard >= graph.environment.boolean.decisions.count { return Fail(graph, node.syntax.span, "source body use guard is missing") }
     guard = Decisions.All(*graph.environment.boolean, guard, declared)
-    report.instance = instance; report.function = function; report.guard = guard
-    site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard}
+    report.instance = instance; report.function = function; report.guard = guard; report.specialization = specialization
+    site := Site.{instance = instance, function = function, owner = function, statement = -1, depth = -1, guard = guard, specialization = specialization}
     // A deferred signature or namespace still leaves the requested body
     // unchecked, just as expression coverage cannot prove cleanup or effects.
     if guard != 0 {
@@ -310,7 +311,7 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
     }
     signatures: Result
     defer DisposeResult(*signatures)
-    if !BindSignature(graph, *signatures, instance, function, guard) { return false }
+    if !BindSignature(graph, *signatures, instance, function, guard, specialization) { return false }
     if signatures.pending { report.pending = true; return true }
     defaults: Result
     defer DisposeResult(*defaults)
@@ -396,7 +397,7 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                     values: Result
                     defer DisposeResult(*values)
                     found = true
-                    if !BindSymbol(graph, *values, identity, active) { return false }
+                    if !BindSymbol(graph, *values, identity, active, specialization = specialization) { return false }
                     if values.pending { report.pending = true; return true }
                 }
                 if !found {
@@ -466,6 +467,7 @@ BodyFlowReport :: struct {
     instance: s32
     function: s32
     guard: s32
+    specialization: s32
     nodes: Vec(BodyFlowNode)
     edges: Vec(BodyFlowEdge)
     cases: Vec(BodyFlowCase)
@@ -687,7 +689,7 @@ BodyFlowMatches :: (graph: *Graph, report: *BodyFlowReport) -> bool {
     for owner: 0..source.syntax.stmt_count - 1 {
         if source.syntax.stmts[owner].kind != .IF_CASE || report.nodes[owner].guard == 0 { continue }
         site := Site.{instance = report.instance, function = report.function, owner = report.function,
-            statement = owner, depth = source.statements[owner].lexical_depth, guard = report.nodes[owner].guard}
+            statement = owner, depth = source.statements[owner].lexical_depth, guard = report.nodes[owner].guard, specialization = report.specialization}
         subjects: Result
         defer DisposeResult(*subjects)
         if !Visit(graph, *subjects, site, source.syntax.stmts[owner].expr_root) { return false }
@@ -920,7 +922,7 @@ BodyFlowReachability :: (graph: *Graph, report: *BodyFlowReport) -> bool {
 }
 
 CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32,
-    function: s32, guard: s32 = -1) -> bool {
+    function: s32, guard: s32 = -1, specialization: s32 = 0) -> bool {
     empty: IR.ZirSourceSpan
     if report.nodes.count != 0 || report.edges.count != 0 || report.cases.count != 0 ||
         report.selectors.count != 0 || report.comparisons.count != 0 || report.matches.count != 0 || report.gaps.count != 0 {
@@ -928,8 +930,8 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
     }
     expressions: BodyExpressionReport
     defer DisposeBodyExpressionReport(*expressions)
-    if !CheckBodyExpressions(graph, *expressions, instance, function, guard) { return false }
-    report.instance = instance; report.function = function; report.guard = expressions.guard
+    if !CheckBodyExpressions(graph, *expressions, instance, function, guard, specialization) { return false }
+    report.instance = instance; report.function = function; report.guard = expressions.guard; report.specialization = specialization
     if expressions.pending { report.pending = true; return true }
     if !BodyFlowShape(graph, report, expressions.conditions[:]) { return false }
     if report.pending || !report.structure_complete { return true }

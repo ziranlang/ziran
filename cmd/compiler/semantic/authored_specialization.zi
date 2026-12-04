@@ -1,0 +1,117 @@
+// Loaded by authored_semantic. A context belongs to one procedure instance;
+// its parent is the instance in which that procedure was lexically declared.
+#scope_export
+SpecializationApplies :: (graph: *Graph, context: s32, instance: s32, function: s32, span: IR.ZirSourceSpan) -> bool {
+    if context < 0 || cast(s64)context > graph.specializations.count {
+        return Fail(graph, span, "source procedure substitution context is missing")
+    }
+    if context == 0 { return true }
+    owner := graph.procedures[graph.specializations[context - 1].procedure]
+    if owner.instance == instance {
+        while function > 0 {
+            if owner.function == function { return true }
+            function = Source(graph, instance).functions[function - 1].parent_function
+        }
+    }
+    return Fail(graph, span, "source procedure substitutions are outside their lexical scope")
+}
+
+EnclosingSpecialization :: (graph: *Graph, context: s32, instance: s32, function: s32) -> s32 {
+    empty: IR.ZirSourceSpan
+    if context < 0 || cast(s64)context > graph.specializations.count {
+        unused Fail(graph, empty, "source procedure substitution context is missing"); return -1
+    }
+    if function == 0 { return 0 }
+    while context > 0 {
+        specialization := graph.specializations[context - 1]
+        owner := graph.procedures[specialization.procedure]
+        // A nested, non-generic body can inherit an outer instance without
+        // owning substitutions of its own. Keep the nearest lexical ancestor;
+        // unrelated module declarations must not inherit the caller's types.
+        if owner.instance == instance {
+            lexical := function
+            while lexical > 0 {
+                if owner.function == lexical { return context }
+                lexical = Source(graph, instance).functions[lexical - 1].parent_function
+            }
+        }
+        context = specialization.parent
+    }
+    return 0
+}
+
+SpecializationType :: (graph: *Graph, context: s32, type: s32) -> s32 {
+    empty: IR.ZirSourceSpan
+    if context < 0 || cast(s64)context > graph.specializations.count {
+        unused Fail(graph, empty, "source procedure substitution context is missing"); return -1
+    }
+    while context > 0 {
+        specialization := graph.specializations[context - 1]
+        for index: specialization.first_binding..specialization.first_binding + specialization.binding_count - 1 {
+            binding := graph.procedure_type_bindings[index]
+            if binding.binder == type { return binding.replacement }
+        }
+        context = specialization.parent
+    }
+    return type
+}
+
+RetainSpecialization :: (graph: *Graph, procedure: s32, parent: s32, declared: s32, signature: s32,
+    binders: []s32, replacements: []s32, span: IR.ZirSourceSpan) -> s32 {
+    if procedure < 0 || cast(s64)procedure >= graph.procedures.count || parent < 0 ||
+        cast(s64)parent > graph.specializations.count || !Types.Valid(*graph.types, declared) ||
+        !Types.Valid(*graph.types, signature) || binders.count != replacements.count || binders.count > 2147483647 {
+        unused Fail(graph, span, "source procedure substitution identity is missing"); return -1
+    }
+    owner := graph.procedures[procedure]
+    if graph.types.nodes[declared].kind != .Procedure || graph.types.nodes[signature].kind != .Procedure ||
+        binders.count == 0 && declared != signature {
+        unused Fail(graph, span, "source procedure signature has no corresponding substitutions"); return -1
+    }
+    lexical := Source(graph, owner.instance).functions[owner.function - 1].parent_function
+    if parent != EnclosingSpecialization(graph, parent, owner.instance, lexical) {
+        unused Fail(graph, span, "source procedure substitutions have another lexical owner"); return -1
+    }
+    for binder, index: binders {
+        if !Types.Valid(*graph.types, binder) || !Types.Valid(*graph.types, replacements[index]) {
+            unused Fail(graph, span, "source procedure type replacement is missing"); return -1
+        }
+        shape := graph.types.nodes[binder]
+        if shape.kind != .Binder || shape.instance != owner.instance || shape.function != owner.function {
+            unused Fail(graph, span, "source procedure type replacement has another binder owner"); return -1
+        }
+        for previous: 0..index - 1 {
+            if binders[previous] == binder { unused Fail(graph, span, "duplicate source procedure type replacement"); return -1 }
+        }
+    }
+    if parent == 0 && binders.count == 0 && signature == declared { return 0 }
+    for known, identity: graph.specializations[:] {
+        if known.procedure != procedure || known.parent != parent || known.declared_signature != declared ||
+            known.signature != signature || cast(s64)known.binding_count != binders.count { continue }
+        same := true
+        for binder, ordinal: binders {
+            binding := graph.procedure_type_bindings[known.first_binding + ordinal]
+            if binding.binder != binder || binding.replacement != replacements[ordinal] { same = false; break }
+        }
+        if same { return cast(s32)identity + 1 }
+    }
+    if graph.specializations.count >= 2147483647 {
+        unused Fail(graph, span, "source procedure substitution identities exceed the index domain"); return -1
+    }
+    pending: Vec(ProcedureTypeBinding)
+    defer VecFree(pending)
+    // Inputs may borrow the graph's pools. Copy before either pool grows.
+    for binder, ordinal: binders {
+        if !VecPush(pending, ProcedureTypeBinding.{binder, replacements[ordinal]}) {
+            unused Fail(graph, span, "cannot retain source procedure type replacements"); return -1
+        }
+    }
+    first := graph.procedure_type_bindings.count
+    for binding: pending[:] {
+        if !VecPush(graph.procedure_type_bindings, binding) { unused Fail(graph, span, "cannot record source procedure type replacements"); return -1 }
+    }
+    if !VecPush(graph.specializations, ProcedureSpecialization.{procedure, parent, declared, signature, first, cast(s32)pending.count}) {
+        unused Fail(graph, span, "cannot record source procedure substitutions"); return -1
+    }
+    return cast(s32)graph.specializations.count
+}

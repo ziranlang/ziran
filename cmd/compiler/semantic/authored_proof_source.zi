@@ -238,9 +238,7 @@ SourceCall :: (context: *Context, scope: *SourceScope, site: Semantic.Site, root
     for opened: context.opened[:] { if opened == call.callee.target { allowed = true } }
     if !allowed { return Unsupported(context, "source procedure calls require an unfold step") }
     signature := graph.types.nodes[call.signature]
-    if signature.kind != .Procedure || call.signature != call.declared_signature {
-        return Unsupported(context, "source generic body instantiation remains pending")
-    }
+    if signature.kind != .Procedure { return Unsupported(context, "source procedure signature remains pending") }
     arguments: Vec(Semantic.InvocationArgument)
     values: Vec(s32)
     defer VecFree(arguments); defer VecFree(values)
@@ -270,7 +268,8 @@ SourceSite :: (graph: *Semantic.Graph, call: Semantic.Invocation, statement: s32
     function := Semantic.Source(graph, identity.instance).functions[identity.function - 1]
     return Semantic.Site.{instance = identity.instance, function = identity.function, owner = identity.function,
         statement = statement, depth = function.statements[statement].lexical_depth,
-        guard = Environment.MaskGuard(graph.environment, identity.instance, function.statements[statement].guard, call.guard)}
+        guard = Environment.MaskGuard(graph.environment, identity.instance, function.statements[statement].guard, call.guard),
+        specialization = call.specialization}
 }
 SourceLocalBinding :: (context: *Context, call: Semantic.Invocation, site: Semantic.Site, output: *Semantic.Bound) -> bool {
     graph := context.graph
@@ -283,7 +282,7 @@ SourceLocalBinding :: (context: *Context, call: Semantic.Invocation, site: Seman
     if found < 0 { unused Unsupported(context, "source scalar local binding is missing"); return false }
     values: Semantic.Result
     defer Semantic.DisposeResult(*values)
-    if !Semantic.BindSymbol(graph, *values, found, site.guard) { return false }
+    if !Semantic.BindSymbol(graph, *values, found, site.guard, specialization = site.specialization) { return false }
     selected := SelectedValue(context, *values)
     if selected < 0 { return false }
     output.* = values.values[selected]
@@ -430,7 +429,7 @@ SourceProcedure :: (context: *Context, call: Semantic.Invocation, arguments: []s
     defer { unused VecResize(context.source_active, count) }
     report: Bodies.BodyExpressionReport
     defer Bodies.DisposeBodyExpressionReport(*report)
-    if !Bodies.CheckBodyExpressions(graph, *report, identity.instance, identity.function, call.guard) { return -1 }
+    if !Bodies.CheckBodyExpressions(graph, *report, identity.instance, identity.function, call.guard, call.specialization) { return -1 }
     if report.pending { return Unsupported(context, "source procedure body checking remains pending") }
     type := ScalarType(context, call.type)
     if type < 0 { return -1 }

@@ -186,7 +186,7 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
     source := Source(graph, site.instance)
     if index < 0 || index >= source.type_count { return Fail(graph, graph.environment.modules[site.instance].module.span, "source type root is missing") }
     node := source.types[index]
-    if !Enter(graph, Work.{.Type, site.instance, site.function, site.owner, index, site.guard}, node.span) { return false }
+    if !Enter(graph, Work.{.Type, site.instance, site.function, site.owner, index, site.guard, site.specialization}, node.span) { return false }
     defer Leave(graph)
     if node.attributes >= 0 && !Oblige(graph, .Attribute, site, node.attributes, node.span) { return false }
     if node.kind == .NAME || node.kind == .TEMPLATE {
@@ -202,7 +202,7 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
         type := ScalarName(graph, name)
         if type < 0 { type = FindBinder(graph, site, name) }
         if type < 0 && node.kind == .TEMPLATE { type = IntroduceBinder(graph, site, name, node.span) }
-        if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
+        if type >= 0 { return PutType(graph, result, site.guard, SpecializationType(graph, site.specialization, type), node.span) }
         if !ResolveQualified(graph, result, site, name, node.span) { return false }
         if result.pending { return true }
         for value: result.values[:] {
@@ -296,13 +296,14 @@ BindType :: (graph: *Graph, result: *Result, site: Site, index: s32) -> bool {
     return Fail(graph, node.span, "source type syntax has no semantic binding")
 }
 
-BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, guard: s32) -> bool {
+BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, guard: s32, specialization: s32 = 0) -> bool {
     source := Source(graph, instance)
     if function <= 0 || function > source.function_count { return Fail(graph, graph.environment.modules[instance].module.span, "source procedure identity is missing") }
     node := source.functions[function - 1]
+    if !SpecializationApplies(graph, specialization, instance, function, node.syntax.span) { return false }
     site := Site.{instance = instance, function = function, owner = function,
-        statement = -1, depth = -1, guard = guard}
-    if !Enter(graph, Work.{.Signature, instance, function, function, function, guard}, node.syntax.span) { return false }
+        statement = -1, depth = -1, guard = guard, specialization = specialization}
+    if !Enter(graph, Work.{.Signature, instance, function, function, function, guard, specialization}, node.syntax.span) { return false }
     defer Leave(graph)
     // Introduce type binders in the whole signature before resolving names
     // in later parameter and result types. Ordinary NAME nodes cannot create one.
@@ -339,6 +340,15 @@ BindSignature :: (graph: *Graph, result: *Result, instance: s32, function: s32, 
             if graph.types.nodes[results].count == 0 { return Fail(graph, node.syntax.span, "source #must requires a return value") }
         }
     }
+    if specialization > 0 && !result.pending {
+        checked := graph.specializations[specialization - 1]
+        owner := graph.procedures[checked.procedure]
+        if owner.instance == instance && owner.function == function {
+            for value: result.values[:] {
+                if value.target != checked.signature { return Fail(graph, node.syntax.span, "source body signature does not match its invocation substitutions") }
+            }
+        }
+    }
     return Healthy(graph, node.syntax.span)
 }
 
@@ -367,7 +377,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
     if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
     if query.pending { result.pending = true; return true }
     for candidate: query.candidates[:] {
-        if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads) { return false }
+        if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads, site.specialization) { return false }
     }
     if result.pending { return true }
     remaining := Decisions.All(*graph.environment.boolean, site.guard,
@@ -432,10 +442,12 @@ ResolveQualified :: (graph: *Graph, result: *Result, site: Site, name: string, s
     return true
 }
 
-BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_body: bool = false) -> bool {
+BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_body: bool = false, specialization: s32 = 0) -> bool {
     symbol := graph.environment.symbols[identity]
     source := Source(graph, symbol.instance)
-    if !Enter(graph, Work.{.Symbol, symbol.instance, symbol.parent_function, 0, identity, guard}, symbol.span) { return false }
+    specialization = EnclosingSpecialization(graph, specialization, symbol.instance, symbol.parent_function)
+    if specialization < 0 { return false }
+    if !Enter(graph, Work.{.Symbol, symbol.instance, symbol.parent_function, 0, identity, guard, specialization}, symbol.span) { return false }
     defer Leave(graph)
     if symbol.kind == .Import {
         return Put(graph, result, Bound.{guard = guard, type = -1, term = -1, category = .Module,
@@ -444,22 +456,22 @@ BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_
     if symbol.kind == .Procedure {
         signature: Result
         defer DisposeResult(*signature)
-        if !BindSignature(graph, *signature, symbol.instance, symbol.index + 1, guard) { return false }
+        if !BindSignature(graph, *signature, symbol.instance, symbol.index + 1, guard, specialization) { return false }
         if signature.pending { result.pending = true; return true }
         for type: signature.values[:] {
             procedure := ProcedureIdentityFor(graph, symbol.instance, symbol.index + 1, symbol.span)
             body_site := Site.{instance = symbol.instance, function = symbol.index + 1,
-                owner = symbol.index + 1, statement = -1, depth = -1, guard = type.guard}
+                owner = symbol.index + 1, statement = -1, depth = -1, guard = type.guard, specialization = specialization}
             if procedure < 0 || !defer_body && !Oblige(graph, .Body, body_site, procedure, symbol.span) { return false }
             empty: []s32
-            term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = procedure)
+            term := Terms.Add(*graph.terms, .Procedure, type.target, empty, identity = procedure, procedure_context = specialization)
             if !Put(graph, result, Bound.{guard = type.guard, type = type.target, term = term,
-                category = .Procedure, target = procedure, symbol = identity}, symbol.span) { return false }
+                category = .Procedure, target = procedure, symbol = identity, specialization = specialization}, symbol.span) { return false }
         }
         return true
     }
     site := Site.{instance = symbol.instance, function = symbol.parent_function,
-        owner = symbol.parent_function, statement = symbol.statement, depth = -1, guard = guard}
+        owner = symbol.parent_function, statement = symbol.statement, depth = -1, guard = guard, specialization = specialization}
     if symbol.kind == .Parameter {
         parameter := source.parameters[symbol.index]
         type: Result
@@ -470,7 +482,7 @@ BindSymbol :: (graph: *Graph, result: *Result, identity: s32, guard: s32, defer_
         for alternative: type.values[:] {
             if parameter.is_template != 0 && alternative.target == Types.Scalar(*graph.types, .Type) {
                 binder := IntroduceBinder(graph, site, IR.CText(parameter.name), parameter.span)
-                if !PutType(graph, result, alternative.guard, binder, parameter.span) { return false }
+                if !PutType(graph, result, alternative.guard, SpecializationType(graph, specialization, binder), parameter.span) { return false }
             } else {
                 term: s32 = -1
                 if parameter.is_template != 0 { term = Terms.Add(*graph.terms, .Symbol, alternative.target, empty, identity = identity) }

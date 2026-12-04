@@ -110,7 +110,7 @@ BindApplicationArgument :: (graph: *Graph, result: *Result, site: Site, index: s
     if node.kind == .NAME {
         type := ScalarName(graph, IR.CText(node.name))
         if type < 0 { type = FindBinder(graph, site, IR.CText(node.name)) }
-        if type >= 0 { return PutType(graph, result, site.guard, type, node.span) }
+        if type >= 0 { return PutType(graph, result, site.guard, SpecializationType(graph, site.specialization, type), node.span) }
         name := IR.CText(node.name)
         if name == "true" || name == "false" {
             if !Value(graph, *raw, site.guard, Types.Scalar(*graph.types, .Bool),

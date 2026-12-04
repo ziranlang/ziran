@@ -4,7 +4,7 @@
 SameSite :: (a: Site, b: Site) -> bool {
     return a.instance == b.instance && a.function == b.function && a.owner == b.owner &&
         a.statement == b.statement && a.depth == b.depth && a.declaration == b.declaration &&
-        a.record_type == b.record_type && a.compile_time_condition == b.compile_time_condition &&
+        a.record_type == b.record_type && a.specialization == b.specialization && a.compile_time_condition == b.compile_time_condition &&
         a.module_scope == b.module_scope && a.law == b.law && a.law_instance == b.law_instance &&
         a.caller_instance == b.caller_instance && a.caller_span.context == b.caller_span.context &&
         a.caller_span.file == b.caller_span.file && a.caller_span.line == b.caller_span.line &&
@@ -15,7 +15,7 @@ SameSite :: (a: Site, b: Site) -> bool {
 #scope_file
 SameInvocationValue :: (a: Bound, b: Bound) -> bool {
     return a.guard == b.guard && a.type == b.type && a.term == b.term && a.category == b.category &&
-        a.target == b.target && a.symbol == b.symbol && a.writable == b.writable
+        a.target == b.target && a.symbol == b.symbol && a.writable == b.writable && a.specialization == b.specialization
 }
 SameInvocationArgument :: (a: InvocationArgument, b: InvocationArgument) -> bool {
     return SameSite(a.site, b.site) && a.site.guard == b.site.guard && a.expression == b.expression &&
@@ -26,13 +26,32 @@ SameInvocationArgument :: (a: InvocationArgument, b: InvocationArgument) -> bool
 
 #scope_export
 RecordInvocation :: (graph: *Graph, site: Site, expression: s32, callee: Bound,
-    signature: s32, type: s32, guard: s32, arguments: []InvocationArgument, span: IR.ZirSourceSpan, instantiated: s32 = -1) -> bool {
+    signature: s32, type: s32, guard: s32, arguments: []InvocationArgument, span: IR.ZirSourceSpan, instantiated: s32 = -1, specialization: s32 = -1) -> bool {
     if !Healthy(graph, span) { return false }
     if guard == 0 { return true }
     checked := ifx instantiated >= 0 then instantiated else signature
     if !Types.Valid(*graph.types, signature) || !Types.Valid(*graph.types, checked) ||
         !Types.Valid(*graph.types, type) || arguments.count > 2147483647 {
         return Fail(graph, span, "source invocation types or arguments are missing")
+    }
+    if specialization < 0 {
+        specialization = 0
+        if callee.category == .Procedure {
+            empty: []s32
+            specialization = RetainSpecialization(graph, callee.target, callee.specialization, signature, checked, empty, empty, span)
+            if specialization < 0 { return false }
+        }
+    }
+    if specialization > 0 && (cast(s64)specialization > graph.specializations.count ||
+        graph.specializations[specialization - 1].procedure != callee.target || graph.specializations[specialization - 1].signature != checked ||
+        graph.specializations[specialization - 1].declared_signature != signature || graph.specializations[specialization - 1].parent != callee.specialization) {
+        return Fail(graph, span, "source invocation has another procedure substitution context")
+    }
+    if callee.category == .Procedure {
+        owner := graph.procedures[callee.target]
+        body := Site.{instance = owner.instance, function = owner.function, owner = owner.function,
+            statement = -1, depth = -1, guard = guard, specialization = specialization}
+        if !Oblige(graph, .Body, body, callee.target, span) { return false }
     }
     // All inputs may borrow graph storage. Copy before extending either pool.
     selected: Vec(InvocationArgument)
@@ -46,7 +65,7 @@ RecordInvocation :: (graph: *Graph, site: Site, expression: s32, callee: Bound,
     callee.guard = guard
     for known: graph.invocations[:] {
         if !SameSite(known.site, site) || known.site.guard != site.guard || known.expression != expression ||
-            known.signature != checked || known.declared_signature != signature || known.type != type || known.guard != guard ||
+            known.specialization != specialization || known.signature != checked || known.declared_signature != signature || known.type != type || known.guard != guard ||
             !SameInvocationValue(known.callee, callee) || cast(s64)known.argument_count != selected.count { continue }
         same := true
         for argument, ordinal: selected[:] {
@@ -59,6 +78,6 @@ RecordInvocation :: (graph: *Graph, site: Site, expression: s32, callee: Bound,
     for argument: selected[:] {
         if !VecPush(graph.invocation_arguments, argument) { return Fail(graph, span, "cannot record typed source call arguments") }
     }
-    return VecPush(graph.invocations, Invocation.{site, expression, callee, checked, signature, type, guard, first, cast(s32)selected.count}) ||
+    return VecPush(graph.invocations, Invocation.{site, expression, callee, checked, signature, type, guard, first, cast(s32)selected.count, specialization}) ||
         Fail(graph, span, "cannot record a typed source invocation")
 }

@@ -20,6 +20,7 @@ Bound :: struct {
     target: s32
     symbol: s32
     writable: bool
+    specialization: s32  // one-based lexical procedure context, 0 for module declarations
 }
 Result :: struct { values: Vec(Bound); pending: bool }
 Product :: struct { guard: s32; first: s64; count: s32 }
@@ -39,6 +40,7 @@ Site :: struct {
     caller_span: IR.ZirSourceSpan
     law: s32  // one-based source law; quantified names never enter module scope
     law_instance: s32  // one-based parameter owner; 0 uses this site's module
+    specialization: s32  // immutable procedure substitutions; never global binder mutations
 }
 Input :: struct {
     instance: s32  // -1 for a shared configuration symbol
@@ -54,7 +56,7 @@ ModuleArgument :: struct { instance: s32; declaration: s32; term: s32 }
 Binder :: struct { instance: s32; function: s32; declaration: s32; name: string; type: s32; law: s32; law_instance: s32 }
 LawParameter :: struct { instance: s32; law: s32; domain: s32; name: string; guard: s32; type: s32; term: s32 }
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
-Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32 }
+Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32; specialization: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
 CallTarget :: struct { site: Site; expression: s32; binding: Bound }
 // Arguments stay in evaluation order; guarded alternatives share an ordinal.
@@ -66,10 +68,16 @@ Invocation :: struct {
     // preserve the original quantified declaration and its identity.
     site: Site; expression: s32; callee: Bound; signature: s32; declared_signature: s32; type: s32; guard: s32
     first_argument: s64; argument_count: s32
+    specialization: s32  // context for checking this invocation's source body
 }
 PrimitiveKind :: enum s32 { None; Sqrt; LeadingZeros; TrailingZeros; PopulationCount; ByteSwap }
 PrimitiveCall :: struct { site: Site; expression: s32; kind: PrimitiveKind; argument: Bound }
 ProcedureIdentity :: struct { instance: s32; function: s32 }
+ProcedureTypeBinding :: struct { binder: s32; replacement: s32 }
+ProcedureSpecialization :: struct {
+    procedure: s32; parent: s32; declared_signature: s32; signature: s32
+    first_binding: s64; binding_count: s32
+}
 RawProcedureUse :: struct {
     site: Site
     expression: s32
@@ -77,6 +85,7 @@ RawProcedureUse :: struct {
     signature: s32
     slot: s32
     span: IR.ZirSourceSpan
+    specialization: s32
 }
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation; Proof }
@@ -103,6 +112,8 @@ Graph :: struct {
     defaults: Vec(ParameterDefault)
     storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
     procedures: Vec(ProcedureIdentity)
+    specializations: Vec(ProcedureSpecialization)
+    procedure_type_bindings: Vec(ProcedureTypeBinding)
     raw_procedures: Vec(RawProcedureUse)
     locations: Vec(SourceLocation)
     obligations: Vec(Obligation)
@@ -142,7 +153,7 @@ Expressions :: (graph: *Graph, site: Site) -> *IR.ZirFunction {
 Enter :: (graph: *Graph, work: Work, span: IR.ZirSourceSpan) -> bool {
     for active: graph.active[:] {
         if active.kind == work.kind && active.instance == work.instance && active.function == work.function &&
-            active.owner == work.owner && active.index == work.index &&
+            active.owner == work.owner && active.index == work.index && active.specialization == work.specialization &&
             !Decisions.Disjoint(*graph.environment.boolean, active.guard, work.guard) {
             return Fail(graph, span, "cyclic source semantic dependency")
         }
@@ -163,7 +174,7 @@ Put :: (graph: *Graph, result: *Result, value: Bound, span: IR.ZirSourceSpan) ->
     for index: cast(s64)0..result.values.count - 1 {
         known := result.values[index]
         if known.type == value.type && known.term == value.term && known.category == value.category &&
-            known.target == value.target && known.symbol == value.symbol && known.writable == value.writable {
+            known.target == value.target && known.symbol == value.symbol && known.writable == value.writable && known.specialization == value.specialization {
             result.values[index].guard = Decisions.Any(*graph.environment.boolean, known.guard, value.guard)
             return Healthy(graph, span)
         }
@@ -201,7 +212,7 @@ Oblige :: (graph: *Graph, kind: ObligationKind, site: Site, index: s32, span: IR
     }
     for known: graph.obligations[:] {
         if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
-            known.site.owner == site.owner && known.site.guard == site.guard && known.index == index { return true }
+            SameSite(known.site, site) && known.site.guard == site.guard && known.index == index { return true }
     }
     return VecPush(graph.obligations, Obligation.{kind, site, index, span}) ||
         Fail(graph, span, "out of memory recording unresolved source semantics")
@@ -211,7 +222,7 @@ Constrain :: (graph: *Graph, kind: ConstraintKind, site: Site, left: s32, right:
     expression: s32, span: IR.ZirSourceSpan) -> bool {
     for known: graph.constraints[:] {
         if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
-            known.site.owner == site.owner && known.site.guard == site.guard && known.left == left &&
+            SameSite(known.site, site) && known.site.guard == site.guard && known.left == left &&
             known.right == right && known.expression == expression { return true }
     }
     return VecPush(graph.constraints, Constraint.{kind, site, left, right, expression, span}) ||
@@ -284,6 +295,7 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.law_parameters); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
     VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
+    VecFree(graph.specializations); VecFree(graph.procedure_type_bindings)
     VecFree(graph.invocations); VecFree(graph.invocation_arguments)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
@@ -382,3 +394,5 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "authored_theorem_binding.zi";
 
 #load "authored_invocation.zi";
+
+#load "authored_specialization.zi";

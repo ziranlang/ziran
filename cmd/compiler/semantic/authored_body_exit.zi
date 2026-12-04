@@ -77,7 +77,7 @@ CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport) -> bool {
     }
     signatures: Result
     defer DisposeResult(*signatures)
-    if !BindSignature(graph, *signatures, report.instance, report.function, report.guard) { return false }
+    if !BindSignature(graph, *signatures, report.instance, report.function, report.guard, report.specialization) { return false }
     if signatures.pending { report.pending = true; return true }
     if !RequireUnique(graph, *signatures, source.syntax.span) ||
         !RequireCoverage(graph, *signatures, report.guard, source.syntax.span) { return false }

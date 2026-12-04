@@ -445,7 +445,7 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 		if value == nil {
 			value, exp = variableSnapshot(stmt)
 		}
-		if value == nil || c.uses[c.object(value)] != 1 {
+		if value == nil || c.uses[c.object(value)] < 1 {
 			break
 		}
 		if _, array := c.object(value).Type().Underlying().(*types.Array); array && c.simdResult(exp) == "" {
@@ -459,23 +459,7 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 		if count == len(stmts) {
 			continue
 		}
-		var result ast.Expr
-		switch s := stmts[count].(type) {
-		case *ast.IfStmt:
-			if s.Init == nil {
-				result = s.Cond
-			}
-		case *ast.ReturnStmt:
-			if len(s.Results) == 1 {
-				result = s.Results[0]
-			}
-		case *ast.AssignStmt:
-			if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 {
-				result = s.Rhs[0]
-			}
-		case *ast.DeclStmt:
-			_, result = generatedValue(s)
-		}
+		result := statementExpression(stmts[count])
 		if result == nil || !c.sameCaptureOrder(values[:count], initial, nil, result) {
 			continue
 		}
@@ -497,6 +481,27 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 	for _, value := range values {
 		active[c.object(value)] = initial[c.object(value)]
 	}
+	// Every reference must belong to this complete expression and its
+	// dependent captures. A stable read can still be needed by a later
+	// statement after that local binding has been assigned again.
+	uses := make(map[types.Object]int)
+	count := func(exp ast.Expr) {
+		ast.Inspect(exp, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok && active[c.info.Uses[id]] != nil {
+				uses[c.info.Uses[id]]++
+			}
+			return true
+		})
+	}
+	for _, value := range values {
+		count(initial[c.object(value)])
+	}
+	count(result)
+	for obj := range active {
+		if uses[obj] != c.uses[obj] {
+			return false
+		}
+	}
 	type event struct {
 		node ast.Node
 		end  bool
@@ -517,8 +522,49 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 				staged = append(staged, value)
 			}
 		}
-		var visit func(ast.Expr) bool
+		var visit, address func(ast.Expr) bool
+		address = func(exp ast.Expr) bool {
+			switch e := ast.Unparen(exp).(type) {
+			case *ast.Ident:
+				return active[c.object(e)] == nil && c.localAddress(e)
+			case *ast.StarExpr:
+				if !visit(e.X) {
+					return false
+				}
+				emit(event{node: e})
+			case *ast.SelectorExpr:
+				selection := c.info.Selections[e]
+				if selection == nil || selection.Kind() != types.FieldVal {
+					return false
+				}
+				if !selection.Indirect() {
+					return address(e.X)
+				}
+				if !visit(e.X) {
+					return false
+				}
+				emit(event{node: e})
+			case *ast.IndexExpr:
+				if _, array := c.info.TypeOf(e.X).Underlying().(*types.Array); array {
+					if !address(e.X) {
+						return false
+					}
+				} else if !visit(e.X) {
+					return false
+				}
+				if !visit(e.Index) {
+					return false
+				}
+				emit(event{node: e})
+			default:
+				return false
+			}
+			return true
+		}
 		visit = func(exp ast.Expr) bool {
+			if c.info.Types[exp].Value != nil {
+				return true
+			}
 			switch e := ast.Unparen(exp).(type) {
 			case *ast.BasicLit:
 				return true
@@ -534,12 +580,12 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 					prelude = previous
 					return ok
 				}
-				if _, variable := obj.(*types.Var); variable {
+				if _, variable := obj.(*types.Var); variable && !c.stableBindingRead(e) {
 					emit(event{node: e})
 				}
 			case *ast.UnaryExpr:
 				if e.Op == token.AND {
-					return c.localAddress(e.X)
+					return address(e.X)
 				}
 				if e.Op == token.ARROW || !visit(e.X) {
 					return false
@@ -594,6 +640,21 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 				} else if _, variable := c.object(e.Sel).(*types.Var); variable {
 					emit(event{node: e})
 				}
+			case *ast.CompositeLit:
+				switch c.info.TypeOf(e).Underlying().(type) {
+				case *types.Struct, *types.Array:
+				default:
+					return false
+				}
+				for _, element := range e.Elts {
+					if field, ok := element.(*ast.KeyValueExpr); ok {
+						element = field.Value
+					}
+					if !visit(element) {
+						return false
+					}
+				}
+				barrier(event{node: e})
 			case *ast.CallExpr:
 				if obj := c.textViewObject(e); obj != nil && views[obj] != nil && active[obj] != nil {
 					if expand {
@@ -847,5 +908,50 @@ func (c *converter) stableLocal(id *ast.Ident) bool {
 			break
 		}
 	}
+	return stable
+}
+
+// Only the local binding is stable. Reads through pointers, slices and other
+// descriptors keep their trace events and possible panics. An address escape or
+// closure capture excludes the binding; cache that proof for repeated traces.
+func (c *converter) stableBindingRead(id *ast.Ident) bool {
+	obj, ok := c.object(id).(*types.Var)
+	if !ok || obj.IsField() || obj.Parent() == nil || c.packageObject(obj) {
+		return false
+	}
+	switch types.Unalias(obj.Type()).(type) {
+	case *types.Basic, *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
+	default:
+		// Arrays and records can expose storage through slices or implicit
+		// pointer receivers. Named types may also have such receiver methods.
+		return false
+	}
+	if stable, known := c.stableBindings[obj]; known {
+		return stable
+	}
+	stable := true
+	for _, file := range c.files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && storageRoot(address.X) != nil && sameExpr(c, storageRoot(address.X), id) {
+				stable = false
+			}
+			if closure, ok := n.(*ast.FuncLit); ok {
+				ast.Inspect(closure, func(inner ast.Node) bool {
+					if use, ok := inner.(*ast.Ident); ok && c.object(use) == obj {
+						stable = false
+					}
+					return stable
+				})
+			}
+			return stable
+		})
+		if !stable {
+			break
+		}
+	}
+	if c.stableBindings == nil {
+		c.stableBindings = make(map[types.Object]bool)
+	}
+	c.stableBindings[obj] = stable
 	return stable
 }

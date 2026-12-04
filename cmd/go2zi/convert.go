@@ -75,6 +75,7 @@ type converter struct {
 	bindings             map[types.Object]binding
 	usedNames            map[string]int
 	uses                 map[types.Object]int
+	stableBindings       map[types.Object]bool
 	tables               map[types.Object]*ast.CompositeLit
 	emptyViews           map[types.Object]string
 	textViews            map[types.Object]string

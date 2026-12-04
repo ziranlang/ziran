@@ -779,6 +779,10 @@ literal_compound_graph :: (expression: *IR.ZirFunction, index: s32, depth: s32 =
         return cast(s32)(strcmp(node.name, CheckCString("true")) == 0 ||
             strcmp(node.name, CheckCString("false")) == 0)
     }
+    if node.kind == .CAST {
+        if ScalarType(node.name)[0] == 0 || strcmp(node.name, CheckCString("void")) == 0 { return 0 }
+        return literal_compound_graph(expression, node.right, depth + 1)
+    }
     if node.kind == .UNARY {
         if strcmp(*node.op[0], CheckCString("+")) != 0 &&
             strcmp(*node.op[0], CheckCString("-")) != 0 { return 0 }
@@ -1123,9 +1127,17 @@ compound_qualifier_for_global :: (compound: *CompoundConstant, expected_type: *u
     ((compound).qualifier).items[(cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(cast(*u8)(*((current_storage_0[0]).items))))) / cast(s64)size_of(u8))] = cast(u8)(0)
 }
 
-#scope_export
-#program_export "private_check_bound_compound_constant"
-bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 {
+#scope_file
+typed_scalar_literal :: (expression: *IR.ZirFunction, index: s32, depth: s32 = 0) -> bool {
+    if index < 0 || index >= expression.expr_count || depth > 128 { return false }
+    node := *expression.exprs[index]
+    if node.kind == .CAST { return literal_compound_graph(expression, index, depth) != 0 }
+    if node.kind != .UNARY || (strcmp(*node.op[0], CheckCString("+")) != 0 &&
+        strcmp(*node.op[0], CheckCString("-")) != 0) { return false }
+    return typed_scalar_literal(expression, node.right, depth + 1)
+}
+
+bound_literal_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant, scalar: bool) -> s32 {
     if (depth > 128) {
         return (-1)
     }
@@ -1145,9 +1157,12 @@ bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result
     if (root < 0) {
         status = (-1)
     } else {
-        if ((cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 12) && (literal_compound_graph(*(expression_storage_0[0]), root) != 0)) {
+        if ((expression_storage_0.exprs[root].kind == .COMPOUND ||
+            scalar && typed_scalar_literal(expression_storage_0, root)) &&
+            literal_compound_graph(expression_storage_0, root) != 0) {
             (result).literal = (definition).value
             (result).owner = owner
+            result.is_scalar = expression_storage_0.exprs[root].kind != .COMPOUND
             ((result).qualifier).items[0] = cast(u8)(0)
             if ((selected_import != cast(*IR.ZirImport)((null))) && (cast(s32)((selected_import).kind) == 2)) {
                 copy_text(cast(*u8)(*(((result).qualifier).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((selected_import).name)))
@@ -1161,9 +1176,26 @@ bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result
             }
             status = 1
         } else {
-            if (cast(s32)((((expression_storage_0[0]).exprs)[root]).kind) == 1) {
-                status = bound_compound_constant(owner, (((expression_storage_0[0]).exprs)[root]).name, (depth + 1), result)
-                if ((status == 1) && (owner != module)) {
+            reference := *expression_storage_0.exprs[root]
+            reference_name: *u8 = null
+            qualified: [IR.ZIR_NAME_MAX]u8
+            if reference.kind == .IDENT {
+                reference_name = reference.name
+            } else if reference.kind == .MEMBER && reference.left >= 0 &&
+                reference.left < expression_storage_0.expr_count &&
+                expression_storage_0.exprs[reference.left].kind == .IDENT {
+                length := snprintf(*qualified[0], size_of(type_of(qualified)), CheckCString("%s.%s"),
+                    expression_storage_0.exprs[reference.left].name, reference.name)
+                if length < 0 || cast(usize)length >= size_of(type_of(qualified)) { status = -1 }
+                else { reference_name = *qualified[0] }
+            }
+            if reference_name != null {
+                status = bound_literal_constant(owner, reference_name, (depth + 1), result, scalar)
+                // Builtin scalar casts have no nominal type to qualify through
+                // a re-export. Aggregate aliases still require their owner.
+                if status == 1 && result.is_scalar {
+                    result.qualifier.items[0] = 0
+                } else if ((status == 1) && (owner != module)) {
                     if ((result).owner != owner) {
                         status = 0
                     } else {
@@ -1184,6 +1216,17 @@ bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result
     }
     CompilerFree(cast(*void)((expression_storage_0[0]).exprs))
     return status
+}
+
+#scope_export
+#program_export "private_check_bound_compound_constant"
+bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 {
+    return bound_literal_constant(module, name, depth, result, false)
+}
+
+#program_export "private_check_bound_typed_constant"
+bound_typed_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 {
+    return bound_literal_constant(module, name, depth, result, true)
 }
 
 #scope_export
@@ -2566,7 +2609,7 @@ reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s3
                 }
             }
             compound: CompoundConstant = .{}
-            if (bound_compound_constant(module, cast(*u8)(*((name_storage_0[0]).items)), 0, *(compound)) != 1) {
+            if (bound_typed_constant(module, cast(*u8)(*((name_storage_0[0]).items)), 0, *(compound)) != 1) {
                 CheckPost0(*(i))
                 continue check_loop_109
             }
@@ -2605,7 +2648,8 @@ inline_compound_constant :: (c: *Checker, index: s32, compound: *CompoundConstan
     memset(cast(*void)probe_storage_0, 0, size_of(IR.ZirFunction))
     probe_storage_0[0] = .{}
     root: s32 = ParseExpr(*(probe_storage_0[0]), (compound).owner, (compound).literal, ((((c).fn).exprs)[index]).span)
-    if ((root < 0) || (cast(s32)((((probe_storage_0[0]).exprs)[root]).kind) != 12)) {
+    if root < 0 || (probe_storage_0.exprs[root].kind != .COMPOUND &&
+        !typed_scalar_literal(probe_storage_0, root)) {
         CompilerFree(cast(*void)((probe_storage_0[0]).exprs))
         return 0
     }

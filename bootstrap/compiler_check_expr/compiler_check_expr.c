@@ -293,9 +293,9 @@ int32_t zir_foreign_compiler_check_expr__bind_varargs_call(Checker* c, ZirExpr* 
 int32_t zir_foreign_compiler_check_expr__bind_varargs_call(Checker* c, ZirExpr* call, CheckArray4096_u8* parts, int32_t fixed, uint8_t* display_name) __asm__("private_check_bind_varargs_call");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_compiler_check_expr__bound_compound_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result) __asm__("_private_check_bound_compound_constant");
+int32_t zir_foreign_compiler_check_expr__bound_typed_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result) __asm__("_private_check_bound_typed_constant");
 #else
-int32_t zir_foreign_compiler_check_expr__bound_compound_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result) __asm__("private_check_bound_compound_constant");
+int32_t zir_foreign_compiler_check_expr__bound_typed_constant(ZirModule* module, uint8_t* name, int32_t depth, CompoundConstant* result) __asm__("private_check_bound_typed_constant");
 #endif
 #ifdef __APPLE__
 int32_t zir_foreign_compiler_check_expr__bound_real_constant(ZirModule* module, uint8_t* name, int32_t depth, uint8_t* literal, size_t size) __asm__("_private_check_bound_real_constant");
@@ -5718,12 +5718,12 @@ compiler_check_expr_expression_type_with_buffers(Checker* c, int32_t index, Expr
                 }
                 if (!(type[0] != 0)) {
                     CompoundConstant compound = {0};
-                    if (zir_foreign_compiler_check_expr__bound_compound_constant(c->module, (uint8_t*)e->name, 0, &(compound)) == 1) {
+                    if (zir_foreign_compiler_check_expr__bound_typed_constant(c->module, (uint8_t*)e->name, 0, &(compound)) == 1) {
                         bool value_413 = zir_foreign_compiler_check_expr__inline_compound_constant(c, index, &(compound)) != 0;
                         if (!value_413) {
                             Checker* value_414 = c;
                             ZirSourceSpan value_415 = e->span;
-                            uint8_t* value_416 = compiler_check_types_CheckCString(StringLiteral("cannot bind aggregate constant"));
+                            uint8_t* value_416 = compiler_check_types_CheckCString(StringLiteral("cannot bind typed constant"));
                             zir_foreign_compiler_check_expr__error(value_414, value_415, value_416, (uint8_t*)e->name);
                             goto zir_loop_break_4;
                         }

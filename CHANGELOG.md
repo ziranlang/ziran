@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Typed scalar constants retain their casts and widths inside functions,
+  arrays and scalar re-exports. Representable nonzero subnormal constants
+  remain valid, and literal float casts retain shared constant tables.
+- C recovery keeps double-literal widths and folds adjacent call captures
+  only where C guarantees their evaluation order. Float truncation now
+  requires identical source, checked IR and optimized IR after conversion.
 - Native C headers emit checked scalar constants with their integer widths,
   narrowing and exact float values, including signed zero. Literal boolean
   declarations remain available in native headers and saved IR.

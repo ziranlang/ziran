@@ -1766,11 +1766,12 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         } else if kind == "FloatingLiteral" {
             literal = CFloatText(c, value, type_name, literal)
         }
-        needs_cast := !c.generated || kind != "FloatingLiteral" || type_name != "float64"
-        if needs_cast { CCastOpen(c, type_name) }
+        // C double literals keep their width even beside float operands.
+        // Use the same spelling for handwritten and generated input.
+        CCastOpen(c, type_name)
         CPut(c, literal)
         if kind == "FloatingLiteral" && TextFind(literal, ".") < 0 && TextFind(literal, "e") < 0 && TextFind(literal, "E") < 0 { CPut(c, ".0") }
-        if needs_cast { CPut(c, ")") }
+        CPut(c, ")")
     } else if kind == "CompoundAssignOperator" {
         CFail(c, value, "c2zi.assignment.value", "value-producing compound assignment requires one lvalue evaluation, promotion, store and converted result")
     } else if kind == "StmtExpr" {

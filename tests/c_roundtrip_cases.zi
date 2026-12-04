@@ -1798,7 +1798,7 @@ int main(void) {
 }
 C
         },
-        .{name = "c_float_truncation", pipeline = true, code = 42, handwritten = #string C
+        .{name = "c_float_truncation", pipeline = true, fixpoint = true, code = 42, handwritten = #string C
 signed char signed_value(double value) { return (signed char)value; }
 unsigned int unsigned_value(double value) { return (unsigned int)value; }
 

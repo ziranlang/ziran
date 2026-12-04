@@ -62,7 +62,7 @@ assignable :: (c: *Checker, index: s32) -> s32 #foreign compiler "private_check_
 foreign_data :: (c: *Checker, name: *u8) -> *IR.ZirImport #foreign compiler "private_check_foreign_data";
 bind_call_arguments :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8, expected: s32, display_name: *u8, default_args: *u8) -> s32 #foreign compiler "private_check_bind_call_arguments";
 bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8, fixed: s32, display_name: *u8) -> s32 #foreign compiler "private_check_bind_varargs_call";
-bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 #foreign compiler "private_check_bound_compound_constant";
+bound_typed_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 #foreign compiler "private_check_bound_typed_constant";
 bound_real_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 bound_string_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
 reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_reserve_compound_constants";
@@ -2640,9 +2640,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             }
             if !((type)[0] != 0) {
                 compound: CompoundConstant = .{}
-                if (bound_compound_constant((c).module, (e).name, 0, *(compound)) == 1) {
+                if (bound_typed_constant((c).module, (e).name, 0, *(compound)) == 1) {
                     if !(inline_compound_constant(c, index, *(compound)) != 0) {
-                        error(c, (e).span, CheckCString("cannot bind aggregate constant"), (e).name)
+                        error(c, (e).span, CheckCString("cannot bind typed constant"), (e).name)
                         break check_switch_243
                     }
                     return expression_type(c, index)

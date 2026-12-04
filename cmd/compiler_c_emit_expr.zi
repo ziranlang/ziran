@@ -961,6 +961,25 @@ IsConstScalarType :: (item: *u8) -> bool {
            strcmp(item, CStr("bool")) == 0
 }
 
+ConstantRealLiteral :: (e: *Emitter, index: s32, depth: s32) -> bool {
+    if depth >= 32 || index < 0 || index >= e.fn.expr_count { return false }
+    expr := *e.fn.exprs[index]
+    if expr.kind == .FLOAT { return true }
+    if expr.kind == .UNARY &&
+       (strcmp(*expr.op[0], CStr("-")) == 0 || strcmp(*expr.op[0], CStr("+")) == 0) {
+        return ConstantRealLiteral(e, expr.right, depth + 1)
+    }
+    if expr.kind != .CAST || expr.right < 0 || expr.right >= e.fn.expr_count { return false }
+    type := CCanonical(expr.type)
+    operand := CCanonical(e.fn.exprs[expr.right].type)
+    // These casts emit expressions without statements or integer helpers.
+    // Keep each cast in the initializer so intermediate float32 rounding survives.
+    if (strcmp(type, CStr("float32")) != 0 && strcmp(type, CStr("float64")) != 0) ||
+       (strcmp(operand, CStr("real")) != 0 && strcmp(operand, CStr("float32")) != 0 &&
+        strcmp(operand, CStr("float64")) != 0) { return false }
+    return ConstantRealLiteral(e, expr.right, depth + 1)
+}
+
 ConstantArrayLiteral :: (e: *Emitter, index: s32, type: *u8, depth: s32) -> bool {
     element: [IR.ZIR_NAME_MAX]u8
     if depth >= 32 || index < 0 || index >= e.fn.expr_count { return false }
@@ -990,7 +1009,7 @@ ConstantArrayLiteral :: (e: *Emitter, index: s32, type: *u8, depth: s32) -> bool
             value = *e.fn.exprs[value.right]
         }
         if !(value.kind == .INT && !boolean) &&
-           !(value.kind == .FLOAT && real) &&
+           !(real && ConstantRealLiteral(e, entry.right, 0)) &&
            !(value.kind == .IDENT && boolean && value.is_move == 0 &&
              (strcmp(value.name, CStr("true")) == 0 || strcmp(value.name, CStr("false")) == 0)) {
             return false
@@ -2570,6 +2589,13 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
     } else if expr.kind == .CAST {
         declared_type := type
         operand_type := e.fn.exprs[expr.right].type
+        // C floating literals already have double width. Preserve the checked
+        // cast in IR without adding a redundant cast to the generated C.
+        if e.target == .ZIR_C && strcmp(type, CStr("float64")) == 0 &&
+           strcmp(operand_type, CStr("real")) == 0 && e.fn.exprs[expr.right].kind == .FLOAT {
+            EmitExpr(e, expr.right, type, out, size)
+            return
+        }
         if e.target != .ZIR_GO && CEnumType(e.module, type) != 0 && strcmp(CCanonical(operand_type), type) == 0 {
             EmitExpr(e, expr.right, operand_type, out, size)
             return

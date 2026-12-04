@@ -2107,7 +2107,7 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
         } else if (choice_77 == ((ZirExprKind)(3))) {
             int32_t range_error = 0;
             real = zir_foreign_compiler_parse_typed__ParseDecimalRange((uint8_t*)expression->text, &(end), &(range_error));
-            bool value_31 = range_error != 0 || end == ((uint8_t*)expression->text) || end[0] != 0;
+            bool value_31 = (range_error != 0 && real == 0.0) || end == ((uint8_t*)expression->text) || end[0] != 0;
             if (value_31 || compiler_parse_s14_types_S14Finite(real) == 0) {
                 int32_t cleanup_return_2 = 0;
                 zir_foreign_compiler_parse_typed__CompilerFree((void*)(right_storage_1));

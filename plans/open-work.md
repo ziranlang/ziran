@@ -210,6 +210,8 @@ runs natively.
   stably. Operand-order, inline-linkage and range-latch fixtures also reproduce
   their source, checked IR and optimized LIR; short-circuited effects remain
   after first-operand captures, and fresh array results absorb redundant zeros.
+  Float truncation also passes those comparisons. Double literals retain their
+  widths, and typed literal constants preserve casts and shared float tables.
   Handwritten enum identity and inlined call recovery still drift on
   the second conversion;
   further pointer, record and library cases remain open. Enable `fixpoint = true`

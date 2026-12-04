@@ -24,6 +24,7 @@ CTranslation :: struct {
     float_builtins: Vec(CFloatBuiltin)
     locals: Vec(CLocal)
     expression_values: Vec(CExpressionValue)
+    integer_constants: Vec(CIntegerConstant)
     address_taken: Vec(string)
     record_aliases: Vec(CRecordAlias)
     record_counter: string
@@ -90,6 +91,7 @@ CForeignImport :: struct { symbol: string; library: string; name: string; declar
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
 
 CExpressionValue :: struct { node: s32; name: string; type_name: string }
+CIntegerConstant :: struct { bits: u64; state: u8 }
 
 CFormatConversion :: struct { node: s32; bits: s32; signed: bool }
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- C recovery lowers enum members as typed integer values and evaluates constant
+  casts at each checked width, preserving signed limits, unsigned wraparound
+  and value-changing intermediate conversions through repeated C conversion.
 - Compiler sources are grouped by phase, language and CPU under
   `cmd/compiler/`, with explicit file imports and matching bootstrap metadata.
   Module filenames no longer repeat the `compiler_` prefix.

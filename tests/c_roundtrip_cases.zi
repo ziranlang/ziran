@@ -1300,7 +1300,7 @@ int main(void) {
 }
 C
         },
-        .{name = "enum_types", code = 42, pipeline = true, handwritten = #string C
+        .{name = "enum_types", code = 42, pipeline = true, fixpoint = true, handwritten = #string C
 typedef enum { A, B = 2 } Alias;
 enum Positive { PZero, POne };
 typedef enum Positive Positive;

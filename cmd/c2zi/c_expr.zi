@@ -1275,6 +1275,137 @@ CPreservedInteger :: (c: *CTranslation, node: s32) -> s32 {
     return value
 }
 
+CEnumConstantValue :: (c: *CTranslation, id: string) -> (number: s64, ok: bool) {
+    declaration := CChild(c, c.tree.root)
+    while declaration >= 0 {
+        if CNodeKind(c, declaration) == "EnumDecl" && COwnTypeDeclaration(c, declaration) {
+            member := CChild(c, declaration)
+            number: s64 = 0
+            while member >= 0 {
+                initializer := CChild(c, member)
+                if initializer >= 0 {
+                    exact, valid := TextInteger(CField(c, initializer, "value"))
+                    if CNodeKind(c, initializer) != "ConstantExpr" || !valid { return 0, false }
+                    number = exact
+                }
+                if CField(c, member, "id") == id { return number, true }
+                number += 1
+                member = CNext(c, member)
+            }
+        }
+        declaration = CNext(c, declaration)
+    }
+    return 0, false
+}
+
+CIntegerBits :: (c: *CTranslation, bits: u64, type_name: string) -> u64 {
+    width := CSize(c, type_name) * 8
+    if width == 64 { return bits }
+    mask := (cast(u64)1 << cast(u64)width) - 1
+    result := bits & mask
+    if type_name[0] == #char "s" && (result & (cast(u64)1 << cast(u64)(width - 1))) != 0 {
+        result |= ~mask
+    }
+    return result
+}
+
+// Evaluate only integer literals, enumerators and their pure integer operations.
+// Keep the value after every cast: narrowing and signed/unsigned conversions
+// cannot be erased by treating the original decimal spelling as the result.
+CIntegerConstantBits :: (c: *CTranslation, node: s32) -> (bits: u64, ok: bool) {
+    if node < 0 || cast(s64)node >= c.tree.nodes.count { return 0, false }
+    // The checked AST is immutable during conversion. Cache failures as well as
+    // values so a partly dynamic expression cannot rescan each ancestor's
+    // entire subtree when its individual operands are emitted later.
+    if c.integer_constants.count == 0 && !VecResize(c.integer_constants, c.tree.nodes.count) {
+        CFail(c, node, "c2zi.expression.constant-storage", "cannot allocate integer constant analysis")
+        return 0, false
+    }
+    cached := c.integer_constants[node]
+    if cached.state != 0 { return cached.bits, cached.state == 1 }
+    bits, exact := CIntegerConstantBitsUncached(c, node)
+    c.integer_constants[node] = .{bits = bits, state = ifx exact then cast(u8)1 else cast(u8)2}
+    return bits, exact
+}
+
+CIntegerConstantBitsUncached :: (c: *CTranslation, node: s32) -> (bits: u64, ok: bool) {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind != "IntegerLiteral" && kind != "CharacterLiteral" && kind != "DeclRefExpr" &&
+        kind != "CStyleCastExpr" && kind != "ImplicitCastExpr" && kind != "UnaryOperator" && kind != "BinaryOperator" {
+        return 0, false
+    }
+    if kind == "DeclRefExpr" && CNodeKind(c, CRef(c, value)) != "EnumConstantDecl" { return 0, false }
+    // This is a speculative query; leave diagnostics for other expression
+    // kinds to their normal conversion path.
+    type_name := CType(c, CTypeName(c, value))
+    if !CIsInteger(type_name) { return 0, false }
+    bits: u64
+    if kind == "IntegerLiteral" {
+        text := CField(c, value, "value")
+        if text.count == 0 { return 0, false }
+        for byte: text {
+            if byte < #char "0" || byte > #char "9" { return 0, false }
+            digit := cast(u64)(byte - #char "0")
+            if bits > (~cast(u64)0 - digit) / 10 { return 0, false }
+            bits = bits * 10 + digit
+        }
+    } else if kind == "CharacterLiteral" {
+        number, valid := CIntegerValue(c, value)
+        if !valid { return 0, false }
+        bits = cast(u64)number
+    } else if kind == "DeclRefExpr" && CNodeKind(c, CRef(c, value)) == "EnumConstantDecl" {
+        number, valid := CEnumConstantValue(c, CField(c, CRef(c, value), "id"))
+        if !valid { return 0, false }
+        bits = cast(u64)number
+    } else if (kind == "CStyleCastExpr" || kind == "ImplicitCastExpr") &&
+        (CField(c, value, "castKind") == "IntegralCast" || CField(c, value, "castKind") == "NoOp") {
+        converted, valid := CIntegerConstantBits(c, CChild(c, value))
+        if !valid { return 0, false }
+        bits = converted
+    } else if kind == "UnaryOperator" {
+        op := CField(c, value, "opcode")
+        if op != "+" && op != "-" && op != "~" { return 0, false }
+        operand, valid := CIntegerConstantBits(c, CChild(c, value))
+        if !valid { return 0, false }
+        bits = operand
+        if op == "-" {
+            if type_name[0] == #char "s" &&
+                operand == CIntegerBits(c, cast(u64)1 << cast(u64)(CSize(c, type_name) * 8 - 1), type_name) {
+                return 0, false
+            }
+            bits = ~operand + 1
+        } else if op == "~" { bits = ~operand }
+    } else if kind == "BinaryOperator" {
+        op := CField(c, value, "opcode")
+        if op != "+" && op != "-" { return 0, false }
+        left, left_ok := CIntegerConstantBits(c, CChild(c, value))
+        right, right_ok := CIntegerConstantBits(c, CChild(c, value, 1))
+        if !left_ok || !right_ok { return 0, false }
+        bits = ifx op == "+" then left + right else left - right
+        if type_name[0] == #char "s" {
+            result := CIntegerBits(c, bits, type_name)
+            sign := cast(u64)1 << cast(u64)(CSize(c, type_name) * 8 - 1)
+            changed := ((left ^ result) & sign) != 0
+            different := ((left ^ right) & sign) != 0
+            if changed && (ifx op == "+" then !different else different) { return 0, false }
+        }
+    } else { return 0, false }
+    return CIntegerBits(c, bits, type_name), true
+}
+
+CWriteIntegerConstant :: (c: *CTranslation, node: s32, literal_type: string) -> bool {
+    bits, exact := CIntegerConstantBits(c, node)
+    if !exact { return false }
+    type_name := ifx literal_type != "" then literal_type else CNodeType(c, node)
+    if !CIsInteger(type_name) { return false }
+    bits = CIntegerBits(c, bits, type_name)
+    if type_name[0] == #char "s" {
+        BuilderPrint(*c.output, "cast(%)(%)", type_name, cast(s64)bits)
+    } else { BuilderPrint(*c.output, "cast(%)(%)", type_name, bits) }
+    return true
+}
+
 // Every intermediate C cast must preserve the literal before it can be removed.
 CExactIntegerLiteral :: (c: *CTranslation, node: s32) -> (number: s64, ok: bool) {
     value := CTransparent(c, node)
@@ -1762,6 +1893,7 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         } else { CPut(c, staged.name) }
         return
     }
+    if CWriteIntegerConstant(c, value, literal_type) { return }
     kind := CNodeKind(c, value)
     child := CChild(c, value)
     op := CField(c, value, "opcode")
@@ -1842,33 +1974,6 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             return
         }
         if ref_kind == "EnumConstantDecl" {
-            declaration := CChild(c, c.tree.root)
-            while declaration >= 0 {
-                if CNodeKind(c, declaration) == "EnumDecl" && COwnTypeDeclaration(c, declaration) {
-                    member := CChild(c, declaration)
-                    number: s64 = 0
-                    while member >= 0 {
-                        if c.generated {
-                            initializer := CChild(c, member)
-                            if initializer >= 0 {
-                                exact, valid := TextInteger(CField(c, initializer, "value"))
-                                if CNodeKind(c, initializer) != "ConstantExpr" || !valid {
-                                    CFail(c, member, "c2zi.enum.constant-value", CField(c, member, "name")); return
-                                }
-                                number = exact
-                            }
-                        }
-                        if CField(c, member, "id") == CField(c, ref, "id") {
-                            if c.generated { BuilderPrint(*c.output, "cast(%)(%)", ifx literal_type != "" then literal_type else "s32", number) }
-                            else { CPut(c, CSourceName(c, name)) }
-                            return
-                        }
-                        number += 1
-                        member = CNext(c, member)
-                    }
-                }
-                declaration = CNext(c, declaration)
-            }
             constant := CExternalEnumValue(c, CField(c, ref, "id"))
             if constant != "" { CPut(c, constant); return }
             CFail(c, value, "c2zi.enum.external-constant", name)
@@ -1948,15 +2053,6 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
             }
         }
         if type_name == CType(c, CTypeName(c, child)) { CExpr(c, child); return }
-        if cast_kind == "IntegralCast" {
-            number, exact := CExactIntegerLiteral(c, value)
-            if exact {
-                if number < 0 {
-                    BuilderPrint(*c.output, "(-cast(%)(%))", type_name, -number)
-                } else { BuilderPrint(*c.output, "cast(%)(%)", type_name, number) }
-                return
-            }
-        }
         // A literal can take the cast's integral type directly. Keeping its
         // original C int cast introduces a transient narrowing/widening chain
         // that the native exporter folds on the next conversion.
@@ -1973,13 +2069,6 @@ CExpr :: (c: *CTranslation, node: s32, boolean: bool = false, literal_type: stri
         CPut(c, ")")
     } else if kind == "BinaryOperator" { CWriteBinary(c, value, boolean) }
     else if kind == "UnaryOperator" {
-        if c.generated && (op == "-" || op == "+") {
-            number, exact := CExactIntegerLiteral(c, value)
-            if exact && number == 0 {
-                BuilderPrint(*c.output, "cast(%)(0)", CNodeType(c, value))
-                return
-            }
-        }
         if op == "&" && CNodeKind(c, CTransparent(c, child)) == "UnaryOperator" &&
             CField(c, CTransparent(c, child), "opcode") == "*" {
             CExpr(c, CChild(c, CTransparent(c, child)))

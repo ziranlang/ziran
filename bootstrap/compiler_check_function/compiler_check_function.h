@@ -3,6 +3,7 @@
 #define ZIRAN_COMPILER_CHECK_FUNCTION_H
 
 #include <stdint.h>
+#include "zir_slice.h"
 #include "compiler_ir.h"
 #include "compiler_check_types.h"
 #include "compiler_check_s12_types.h"

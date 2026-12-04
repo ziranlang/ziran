@@ -94,6 +94,7 @@ struct Parser {
     bool authored_condition;
     bool symbolic_source;
     bool parameter_default;
+    bool in_initializer;
 };
 #endif
 void CompilerLexerInit(ZirLexer* lexer, void* source, void* path);

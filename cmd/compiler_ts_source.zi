@@ -1252,11 +1252,17 @@ Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction, call: IR.ZirSo
     }
 }
 
-Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
+Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr, expected: string) {
     type := Trim(ExprType(out, index))
     if type.count > 0 && type[0] == #char "[" {
         close := TypeTail(type)
         element := ifx close > 0 then type[close + 1:] else ""
+        initialized := expected == ""
+        if initialized {
+            Put(out, "nativeInit<")
+            Type(out, type, expr.span)
+            Put(out, ">(")
+        }
         Put(out, "[")
         child := expr.first_child
         first := true
@@ -1269,6 +1275,7 @@ Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
             child = item.next_sibling
         }
         Put(out, "]")
+        if initialized { Put(out, ")") }
         return
     }
     if expr.first_child < 0 {
@@ -1302,6 +1309,12 @@ Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
         if !out.failed { Diagnostic(expr.span, CString("zir_ts.native_source"), CString("not yet expressible in native TypeScript: record literal of type %s"), expr.type) }
         out.failed = true
         return
+    }
+    initialized := expected == ""
+    if initialized {
+        Put(out, "nativeInit<")
+        Type(out, type, expr.span)
+        Put(out, ">(")
     }
     Put(out, "{ ")
     offset: usize = 0
@@ -1337,6 +1350,7 @@ Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr) {
         else { ZeroIn(out, owner, field_type, expr.span) }
     }
     Put(out, " }")
+    if initialized { Put(out, ")") }
 }
 
 Converted :: (name: string) -> bool {
@@ -1746,7 +1760,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         Arm(out, expr.third, expected, expr.left, "==")
         if wrap { Put(out, ")") }
     } else if expr.kind == .COMPOUND {
-        Compound(out, index, expr)
+        Compound(out, index, expr, expected)
     } else if expr.kind == .SIZE_OF || expr.kind == .TYPE_INFO {
         out.contracts |= CONTRACT_TYPE_INFO
         Put(out, "typeInfo<")
@@ -2606,6 +2620,7 @@ Sequence :: (out: *Emitter, begin: s32, end: s32) {
     while index < end && !out.failed {
         statement := *out.fn.stmts[index]
         out.statement = index
+        if statement.is_constant != 0 { index += 1; continue }
         skip_step := false
         for loop: out.authored_steps[:] {
             if statement.authored_step == loop { skip_step = true }

@@ -308,6 +308,7 @@ struct Binding {
     CheckArray128_u8 type;
     CheckArray128_u8 using_path;
     int32_t depth;
+    int32_t constant_root;
     int32_t is_using_namespace;
     int32_t is_enum_namespace;
     int32_t root_index;

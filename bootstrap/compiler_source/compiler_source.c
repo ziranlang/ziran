@@ -1008,6 +1008,40 @@ compiler_source_ClassifyStatement(String source)
     if (value_194) {
         return StatementKind_Unused;
     }
+    int64_t constant = compiler_source_Find(source, StringLiteral("::"));
+    if (constant > 0LL) {
+        int64_t end = 0LL;
+        while (true) {
+            String value_210 = source;
+            uint8_t value_211 = 0;
+            {
+                String value_213 = value_210;
+                int64_t value_214 = end;
+                if (value_214 < 0LL || value_214 >= (int64_t)(value_213).length) {
+                    value_211 = 0;
+                    goto value_212;
+                }
+                value_211 = (uint8_t)value_213.data[value_214];
+            value_212: ;
+            }
+            bool value_215 = false;
+            {
+                uint8_t value_217 = value_211;
+                bool value_218 = false;
+                {
+                    uint8_t value_220 = value_217;
+                    value_218 = (value_220 >= 65 && value_220 <= 90) || (value_220 >= 97 && value_220 <= 122) || value_220 == 95;
+                }
+                value_215 = value_218 || (value_217 >= 48 && value_217 <= 57);
+            }
+            if (!value_215) { break; }
+            end = (int64_t)((uint64_t)end + UINT64_C(1));
+        }
+        int64_t value_221 = compiler_source_SkipSpace(source, end);
+        if (value_221 == constant && compiler_source_IdentifierText(StringRangeAt(source, (int64_t)0LL, (int64_t)end), false)) {
+            return StatementKind_Declaration;
+        }
+    }
     int64_t colon = compiler_source_Find(source, StringLiteral(": "));
     if (colon < 0LL) {
         colon = compiler_source_Find(source, StringLiteral(": ["));
@@ -1018,16 +1052,16 @@ compiler_source_ClassifyStatement(String source)
     String rejected[11] = {StringLiteral("s8 "), StringLiteral("s16 "), StringLiteral("s32 "), StringLiteral("s64 "), StringLiteral("float32 "), StringLiteral("float64 "), StringLiteral("bool "), StringLiteral("unsigned "), StringLiteral("long "), StringLiteral("const "), StringLiteral("struct ")};
     for (int64_t it_index = 0LL; it_index < 11; it_index++) {
         String prefix = (rejected)[it_index];
-        String value_210 = source;
-        bool value_211 = false;
+        String value_222 = source;
+        bool value_223 = false;
         {
-            String value_213 = value_210;
-            int64_t value_214 = 0LL;
-            String value_215 = prefix;
-            bool value_216 = value_214 >= 0LL && value_214 <= (int64_t)(value_213).length && (int64_t)(value_215).length <= (int64_t)((uint64_t)((int64_t)(value_213).length) - (uint64_t)value_214);
-            value_211 = value_216 && StringEqual(StringRangeAt(value_213, (int64_t)value_214, (int64_t)((int64_t)((uint64_t)value_214 + (uint64_t)((int64_t)(value_215).length)))), value_215);
+            String value_225 = value_222;
+            int64_t value_226 = 0LL;
+            String value_227 = prefix;
+            bool value_228 = value_226 >= 0LL && value_226 <= (int64_t)(value_225).length && (int64_t)(value_227).length <= (int64_t)((uint64_t)((int64_t)(value_225).length) - (uint64_t)value_226);
+            value_223 = value_228 && StringEqual(StringRangeAt(value_225, (int64_t)value_226, (int64_t)((int64_t)((uint64_t)value_226 + (uint64_t)((int64_t)(value_227).length)))), value_227);
         }
-        if (value_211) {
+        if (value_223) {
             return StatementKind_Declaration;
         }
     }
@@ -1046,22 +1080,22 @@ compiler_source_ClassifyStatement(String source)
                 depth = (int32_t)((uint32_t)depth - 1u);
             }
         } else {
-            bool value_217 = depth == 0;
-            if (value_217) {
-                String value_218 = source;
-                int64_t value_219 = at;
-                String value_220 = StringLiteral(":=");
-                bool value_221 = false;
+            bool value_229 = depth == 0;
+            if (value_229) {
+                String value_230 = source;
+                int64_t value_231 = at;
+                String value_232 = StringLiteral(":=");
+                bool value_233 = false;
                 {
-                    String value_223 = value_218;
-                    int64_t value_224 = value_219;
-                    String value_225 = value_220;
-                    bool value_226 = value_224 >= 0LL && value_224 <= (int64_t)(value_223).length && (int64_t)(value_225).length <= (int64_t)((uint64_t)((int64_t)(value_223).length) - (uint64_t)value_224);
-                    value_221 = value_226 && StringEqual(StringRangeAt(value_223, (int64_t)value_224, (int64_t)((int64_t)((uint64_t)value_224 + (uint64_t)((int64_t)(value_225).length)))), value_225);
+                    String value_235 = value_230;
+                    int64_t value_236 = value_231;
+                    String value_237 = value_232;
+                    bool value_238 = value_236 >= 0LL && value_236 <= (int64_t)(value_235).length && (int64_t)(value_237).length <= (int64_t)((uint64_t)((int64_t)(value_235).length) - (uint64_t)value_236);
+                    value_233 = value_238 && StringEqual(StringRangeAt(value_235, (int64_t)value_236, (int64_t)((int64_t)((uint64_t)value_236 + (uint64_t)((int64_t)(value_237).length)))), value_237);
                 }
-                value_217 = value_221;
+                value_229 = value_233;
             }
-            if (value_217) {
+            if (value_229) {
                 return StatementKind_Declaration;
             } else if (byte == 61 && depth == 0) {
                 return StatementKind_Assignment;
@@ -1069,18 +1103,18 @@ compiler_source_ClassifyStatement(String source)
         }
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
-    int64_t value_227 = compiler_source_Find(source, StringLiteral("("));
-    bool value_228 = value_227 >= 0LL;
-    if (!value_228) {
-        int64_t value_229 = compiler_source_Find(source, StringLiteral("+"));
-        value_228 = (value_229 >= 0LL);
+    int64_t value_239 = compiler_source_Find(source, StringLiteral("("));
+    bool value_240 = value_239 >= 0LL;
+    if (!value_240) {
+        int64_t value_241 = compiler_source_Find(source, StringLiteral("+"));
+        value_240 = (value_241 >= 0LL);
     }
-    bool value_230 = value_228;
-    if (!value_230) {
-        int64_t value_231 = compiler_source_Find(source, StringLiteral("-"));
-        value_230 = (value_231 >= 0LL);
+    bool value_242 = value_240;
+    if (!value_242) {
+        int64_t value_243 = compiler_source_Find(source, StringLiteral("-"));
+        value_242 = (value_243 >= 0LL);
     }
-    if (value_230) {
+    if (value_242) {
         return StatementKind_Expression;
     }
     return StatementKind_Unknown;

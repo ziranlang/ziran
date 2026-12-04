@@ -275,8 +275,10 @@ native actions for domain updates. A mutable native global can also be updated
 through `nativeSet(nativeRef(Model.scene), value)`; the common checker verifies
 that the referenced storage is mutable and that the write respects its lifetime.
 
-`nativeInit<T>({...})` constructs a checked native record. Fields omitted from
-a native zero-initialized record receive their native defaults; the result
+`nativeInit<T>({...})` constructs a checked native record.
+`nativeInit<NativeArray<T, N>>([...])` constructs a fixed array with its checked
+element type and extent, including when used directly as an index receiver.
+Fields omitted from a native zero-initialized record receive their native defaults; the result
 has the full record type, so reading an omitted numeric field returns zero.
 For example, `nativeInit<Rectangle>({width: 100, height: 40})` initializes `x`
 and `y` to zero. Declared required fields remain required, including fields

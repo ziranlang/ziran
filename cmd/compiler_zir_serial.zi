@@ -9,8 +9,8 @@ Generic :: #import "compiler_check_generic"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 83
-ZIR_CHECKED_FORMAT_VERSION :: 2
+ZIR_FORMAT_VERSION :: 84
+ZIR_CHECKED_FORMAT_VERSION :: 3
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -380,7 +380,8 @@ describe_statement_fields :: (input: *void, output: *Field) -> usize {
     output[21] = serial_field(input, cast(*void)*record.cleanup_kind, size_of(type_of(record.cleanup_kind)), .Integer)
     output[22] = serial_field(input, cast(*void)*record.authored_step, size_of(type_of(record.authored_step)), .Integer)
     output[23] = serial_field(input, cast(*void)*record.using_filter, 160, .UsingFilter)
-    return 24
+    output[24] = serial_field(input, cast(*void)*record.is_constant, size_of(type_of(record.is_constant)), .Integer)
+    return 25
 }
 
 
@@ -2114,6 +2115,8 @@ saved_authored_valid :: (function: *IR.ZirFunction) -> bool {
         if node.kind <= .UNKNOWN || node.kind > .CASE_THROUGH || node.kind == .FOR ||
             node.authored_id <= 0 || node.authored_part < 0 || node.authored_step < 0 ||
             node.expr_root != -1 || node.lhs_root != -1 || node.declared_type_root != -1 { return false }
+        if node.is_constant < 0 || node.is_constant > 1 ||
+            node.is_constant != 0 && node.kind != .DECL { return false }
         if node.kind == .CASE_THROUGH && (node.authored_part != 0 || node.authored_step != 0 ||
             !saved_authored_through_valid(function, index)) { return false }
         for previous: cast(s32)0..index - 1 {
@@ -2130,6 +2133,7 @@ saved_authored_valid :: (function: *IR.ZirFunction) -> bool {
         for candidate: cast(s32)0..function.stmt_count - 1 {
             checked := *function.stmts[candidate]
             if node.authored_id != checked.authored_id || node.authored_part != checked.authored_part { continue }
+            if node.is_constant != checked.is_constant { return false }
             if node.kind == .CASE_THROUGH { return false }
             if node.kind == .DEFER {
                 if node.cleanup_kind != checked.kind { return false }
@@ -2321,6 +2325,9 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                             statement: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((function).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
                             site.procedure = cast(*u8)(*(function.name))
                             SaveSiteAt(site, ParserCString("statement"), StmtKindName(statement.kind), statement.span, function.span)
+                            if statement.is_constant < 0 || statement.is_constant > 1 ||
+                                statement.is_constant != 0 && (statement.kind != .DECL ||
+                                statement.expr_root < 0 && !pending_body || statement.lhs_root != -1) { return 0 }
                             if ((((((((((((((((((cast(s32)((statement).kind) <= cast(s32)(0)) || (cast(s32)((statement).kind) > cast(s32)(16))) || ((cast(s32)((statement).kind) == cast(s32)(16)) && !pending_body)) || (((statement).is_else != 0) && ((statement).is_else != 1))) || (((statement).is_using != 0) && ((statement).is_using != 1))) || (((statement).is_using != 0) && ((!((function).is_template != 0) || ((cast(s32)((statement).kind) != cast(s32)(3)) && (cast(s32)((statement).kind) != cast(s32)(5)))) || !(using_path_valid(((statement).names).name, cast(s32)(cast(s32)((statement).kind) == cast(s32)(5))) != 0)))) || (((statement).is_else != 0) && (cast(s32)((statement).kind) != cast(s32)(6)))) || ((statement).loop_id < 0)) || ((statement).target_id < 0)) || (((statement).loop_id != 0) && (cast(s32)((statement).kind) != cast(s32)(7)))) || ((statement).for_form < 0)) || ((statement).for_form > 2)) || (((statement).for_form != 0) && !((statement).loop_id != 0))) || ((statement).for_step < 0)) || (((statement).for_step != 0) && (cast(s32)((statement).kind) != cast(s32)(4)))) || ((((statement).target_id != 0) && (cast(s32)((statement).kind) != cast(s32)(11))) && (cast(s32)((statement).kind) != cast(s32)(12)))) || !(reference_valid((statement).expr_root, (function).expr_count) != 0)) || !(reference_valid((statement).lhs_root, (function).expr_count) != 0)) {
                                 return 0
                             }

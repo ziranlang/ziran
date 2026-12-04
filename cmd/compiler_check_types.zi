@@ -21,6 +21,7 @@ Binding :: struct {
     type: CheckArray128_u8
     using_path: CheckArray128_u8
     depth: s32
+    constant_root: s32  // checked compile-time expression, -1 for runtime storage
     is_using_namespace: s32
     is_enum_namespace: s32
     root_index: s32

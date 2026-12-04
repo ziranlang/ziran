@@ -1275,6 +1275,15 @@ evaluate_typed_node :: (probe: *IR.ZirFunction, index: s32, module: *IR.ZirModul
     return evaluate_typed_node_in_state(*evaluation, probe, index, module, path, depth, fuel, result)
 }
 
+#scope_export
+#program_export "CheckCompileNode"
+CheckCompileNode :: (module: *IR.ZirModule, function: *IR.ZirFunction, index: s32) -> s32 {
+    value: CompileValue
+    fuel: s32 = 10000
+    return cast(s32)(evaluate_typed_node(function, index, module,
+        SpanPath(function.exprs[index].span), 0, *fuel, *value) != 0 && value.kind != 0)
+}
+
 #scope_file
 free_expression_cache :: (value: *void) {
     cache: *ExpressionCache = cast(*ExpressionCache)(value)
@@ -2467,9 +2476,15 @@ typed_body_statements_with_buffers_in_state :: (evaluation: *EvaluationState, bo
                     }
                     S14ParserSet3(S14ParserPost5(*(colon)), cast(u8)(0))
                     trim_in_place(text)
-                    equals: *u8 = strchr(colon, 61)
-                    if (equals != cast(*u8)((null))) {
-                        S14ParserSet3(S14ParserPost5(*(equals)), cast(u8)(0))
+                    equals: *u8 = null
+                    if statement.is_constant != 0 {
+                        if colon[0] != #char ":" { break goto_failed }
+                        equals = skip_ws(cast(*u8)(cast(usize)colon + 1))
+                        colon[0] = 0
+                        if equals[0] == 0 { break goto_failed }
+                    } else {
+                        equals = strchr(colon, 61)
+                        if equals != null { S14ParserSet3(S14ParserPost5(*(equals)), cast(u8)(0)) }
                     }
                     trim_in_place(colon)
                     length: usize = strlen(colon)

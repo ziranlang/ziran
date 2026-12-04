@@ -4280,6 +4280,10 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
     int32_t i = begin;
     while (i < end) {
         ZirStmt* st = &(e->fn->stmts[i]);
+        if (st->is_constant != 0) {
+            i = (int32_t)((uint32_t)i + 1u);
+            continue;
+        }
         bool value_7 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_ASSIGN;
         if (value_7 && compiler_c_emit_statement_NativeStep(e, st)) {
             i = (int32_t)((uint32_t)i + 1u);
@@ -4925,16 +4929,16 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
                     int32_t ordinal = 0;
                     zir_foreign_compiler_c_emit_statement__CTargetBindingName(e->fn, (ZirTarget)(e->target), &(e->fn->name[0]), &(function_name[0]), 128);
                     {
-                        int32_t range_first_305 = 0;
-                        int32_t range_last_305 = (int32_t)((uint32_t)i - 1u);
-                        int32_t s2 = range_first_305;
-                        if (s2 <= range_last_305) for (;;) {
+                        int32_t range_first_309 = 0;
+                        int32_t range_last_309 = (int32_t)((uint32_t)i - 1u);
+                        int32_t s2 = range_first_309;
+                        if (s2 <= range_last_309) for (;;) {
                             bool value_256 = ((ZirStmtKind)((e->fn->stmts[s2]).kind)) == ZIR_STMT_WHILE && (e->fn->stmts[s2]).is_parallel != 0;
                             bool value_257 = value_256;
                             if (value_257 && compiler_c_emit_statement_ParallelRegionFits(e->fn, s2)) {
                                 ordinal = (int32_t)((uint32_t)ordinal + 1u);
                             }
-                            if (s2 == range_last_305) {
+                            if (s2 == range_last_309) {
                                 break;
                             }
                             s2 = (int32_t)((uint32_t)s2 + 1u);
@@ -4963,14 +4967,14 @@ compiler_c_emit_statement_EmitSequence(Emitter* e, int32_t begin, int32_t end)
                 compiler_c_emit_statement_EmitLineText(value_262, value_264);
             }
             {
-                int32_t range_first_319 = 0;
-                int32_t range_last_319 = (int32_t)((uint32_t)(e->fn->stmt_count) - 1u);
-                int32_t target_idx = range_first_319;
-                if (target_idx <= range_last_319) for (;;) {
+                int32_t range_first_323 = 0;
+                int32_t range_last_323 = (int32_t)((uint32_t)(e->fn->stmt_count) - 1u);
+                int32_t target_idx = range_first_323;
+                if (target_idx <= range_last_323) for (;;) {
                     if (st->loop_id != 0 && (e->fn->stmts[target_idx]).target_id == st->loop_id) {
                         labeled = true;
                     }
-                    if (target_idx == range_last_319) {
+                    if (target_idx == range_last_323) {
                         break;
                     }
                     target_idx = (int32_t)((uint32_t)target_idx + 1u);

@@ -115,6 +115,20 @@ func (c *converter) inlineBranchTemporaries(body []ast.Stmt) bool {
 		if c.emptySliceTemporary(body[i], body[i+1:]...) {
 			continue
 		}
+		if text, count := c.recordTemporary(body[i:]); count > 0 {
+			if text != "" {
+				return false
+			}
+			i += count - 1
+			continue
+		}
+		if text, count := c.arrayTemporary(body[i:]); count > 0 {
+			if text != "" {
+				return false
+			}
+			i += count - 1
+			continue
+		}
 		if count := c.inlineExpressionTemporaries(body[i:]); count > 0 {
 			i += count - 1
 			continue

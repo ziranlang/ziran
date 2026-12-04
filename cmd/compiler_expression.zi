@@ -51,6 +51,7 @@ StatementExpression :: struct {
     assignment: string
     modifier: string
     has_declaration: bool
+    is_constant: bool
     has_value: bool
     is_else: bool
     error: StatementExpressionError
@@ -60,6 +61,15 @@ StatementParts :: (source: string, kind: Source.StatementKind) -> StatementExpre
     result: StatementExpression
     result.is_else = kind == Source.StatementKind.If && WordAt(source, 0, "else")
     if kind == Source.StatementKind.Declaration {
+        constant := FindPair(source, "::")
+        if constant > 0 && Source.IdentifierText(Trim(source[0:constant]), false) {
+            result.has_declaration = true
+            result.is_constant = true
+            result.name = Trim(source[0:constant])
+            result.has_value = true
+            result.value = Trim(source[constant + 2:])
+            return result
+        }
         colon := FindByte(source, 58)
         if colon >= 0 {
             result.has_declaration = true

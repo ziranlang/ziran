@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Local `NAME :: value` declarations retain their compile-time identity through
+  parsing, guarded authored checking, saved IR, and native targets. Scalar and
+  aggregate values respect lexical scope, reject mutation and runtime inputs,
+  and require no runtime declaration storage.
+- TypeScript export preserves inline record and fixed-array types through
+  checked initialization. Nested array literals preserve their initializer
+  context and acquire unresolved field types during semantic checking.
+- Go recovery restores fixed-array construction inside short-circuit operands
+  without moving initialization outside its selected branch.
+
 - Authored assignment checking retains guarded mutation obligations for plain,
   compound and deferred writes, including each checked destination and span.
   These obligations remain pending until effects and ownership are proved.

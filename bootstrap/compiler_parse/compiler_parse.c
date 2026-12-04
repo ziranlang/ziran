@@ -748,100 +748,106 @@ CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
                 continue;
             }
             StatementExpression parts = compiler_expression_StatementParts(text, (StatementKind)((int32_t)(((ZirStmtKind)(statement->kind)))));
-            int32_t* value_62 = &(statement->is_else);
+            int32_t* value_62 = &(statement->is_constant);
             int32_t value_63 = 0;
-            if (parts.is_else) {
+            if (parts.is_constant) {
                 value_63 = 1;
-            } else {
-                value_63 = 0;
             }
             (*value_62) = value_63;
+            int32_t* value_64 = &(statement->is_else);
+            int32_t value_65 = 0;
+            if (parts.is_else) {
+                value_65 = 1;
+            } else {
+                value_65 = 0;
+            }
+            (*value_64) = value_65;
             if (((StatementExpressionError)(parts.error)) == StatementExpressionError_Modifier) {
                 String prefix = StringLiteral("unknown declaration modifier: ");
                 uint8_t message[8192] = {0};
-                Slice value_64 = {message, 8192};
-                compiler_ir_CopyText(value_64, prefix);
-                Slice value_65 = {message, 8192};
-                Slice value_66 = SliceRangeAt(value_65, (int64_t)(int64_t)(prefix).length, (int64_t)value_65.length, sizeof(uint8_t));
-                compiler_ir_CopyText(value_66, parts.modifier);
-                ZirSourceSpan value_67 = statement->span;
-                Slice value_68 = {message, 8192};
-                compiler_services_Fatal(value_67, StringLiteral("parse.modifier"), compiler_ir_BufferText(value_68));
+                Slice value_66 = {message, 8192};
+                compiler_ir_CopyText(value_66, prefix);
+                Slice value_67 = {message, 8192};
+                Slice value_68 = SliceRangeAt(value_67, (int64_t)(int64_t)(prefix).length, (int64_t)value_67.length, sizeof(uint8_t));
+                compiler_ir_CopyText(value_68, parts.modifier);
+                ZirSourceSpan value_69 = statement->span;
+                Slice value_70 = {message, 8192};
+                compiler_services_Fatal(value_69, StringLiteral("parse.modifier"), compiler_ir_BufferText(value_70));
             }
             if (((StatementExpressionError)(parts.error)) == StatementExpressionError_ArrayLiteral) {
                 compiler_services_Fatal(statement->span, StringLiteral("parse.jai_syntax"), StringLiteral("C-style array literal is not valid Jai syntax; use .[...]"));
             }
             if (parts.has_declaration) {
-                String value_69 = parts.name;
-                uint8_t* value_70 = (void *)0;
+                String value_71 = parts.name;
+                uint8_t* value_72 = (void *)0;
                 {
-                    String value_72 = value_69;
-                    int64_t value_73 = 127LL;
-                    String value_74 = StringView(NULL, 0);
-                    if ((int64_t)(value_72).length <= value_73) {
-                        value_74 = value_72;
+                    String value_74 = value_71;
+                    int64_t value_75 = 127LL;
+                    String value_76 = StringView(NULL, 0);
+                    if ((int64_t)(value_74).length <= value_75) {
+                        value_76 = value_74;
                     } else {
-                        value_74 = StringRangeAt(value_72, (int64_t)0LL, (int64_t)value_73);
+                        value_76 = StringRangeAt(value_74, (int64_t)0LL, (int64_t)value_75);
                     }
-                    value_70 = compiler_services_KeepName(value_74);
+                    value_72 = compiler_services_KeepName(value_76);
                 }
-                uint8_t* name = value_70;
-                String value_75 = parts.type;
-                uint8_t* value_76 = (void *)0;
+                uint8_t* name = value_72;
+                String value_77 = parts.type;
+                uint8_t* value_78 = (void *)0;
                 {
-                    String value_78 = value_75;
-                    int64_t value_79 = 127LL;
-                    String value_80 = StringView(NULL, 0);
-                    if ((int64_t)(value_78).length <= value_79) {
-                        value_80 = value_78;
+                    String value_80 = value_77;
+                    int64_t value_81 = 127LL;
+                    String value_82 = StringView(NULL, 0);
+                    if ((int64_t)(value_80).length <= value_81) {
+                        value_82 = value_80;
                     } else {
-                        value_80 = StringRangeAt(value_78, (int64_t)0LL, (int64_t)value_79);
+                        value_82 = StringRangeAt(value_80, (int64_t)0LL, (int64_t)value_81);
                     }
-                    value_76 = compiler_services_KeepName(value_80);
+                    value_78 = compiler_services_KeepName(value_82);
                 }
-                uint8_t* type = value_76;
-                ZirStmtNames* value_81 = &(statement->names);
-                (*value_81) = (ZirStmtNames){.name = (const char *)(name)};
-                const char ** value_82 = &(statement->type);
-                (*value_82) = (const char *)(type);
+                uint8_t* type = value_78;
+                ZirStmtNames* value_83 = &(statement->names);
+                (*value_83) = (ZirStmtNames){.name = (const char *)(name)};
+                const char ** value_84 = &(statement->type);
+                (*value_84) = (const char *)(type);
                 String operand = compiler_type_TypeOfOperand(parts.type);
                 if ((int64_t)(operand).length > 0LL) {
-                    int32_t* value_83 = &(statement->declared_type_root);
-                    ZirFunction* value_84 = fn;
-                    ZirModule* value_85 = module;
-                    String value_86 = operand;
-                    ZirSourceSpan value_87 = compiler_parse_PartSpan(text, operand, statement->span);
-                    int32_t value_88 = compiler_parse_ParseSourceExpr(value_84, value_85, value_86, value_87, StringLiteral(""), i, 0);
-                    (*value_83) = value_88;
+                    int32_t* value_85 = &(statement->declared_type_root);
+                    ZirFunction* value_86 = fn;
+                    ZirModule* value_87 = module;
+                    String value_88 = operand;
+                    ZirSourceSpan value_89 = compiler_parse_PartSpan(text, operand, statement->span);
+                    int32_t value_90 = compiler_parse_ParseSourceExpr(value_86, value_87, value_88, value_89, StringLiteral(""), i, 0);
+                    (*value_85) = value_90;
                 }
             }
             if ((int64_t)(parts.assignment).length != 0LL) {
-                Slice value_89 = {statement->assignment_op, 4};
-                compiler_ir_CopyText(value_89, parts.assignment);
-                int32_t* value_90 = &(statement->lhs_root);
-                ZirFunction* value_91 = fn;
-                ZirModule* value_92 = module;
-                String value_93 = parts.lhs;
-                ZirSourceSpan value_94 = compiler_parse_PartSpan(text, parts.lhs, statement->span);
-                int32_t value_95 = compiler_parse_ParseSourceExpr(value_91, value_92, value_93, value_94, StringLiteral(""), i, 0);
-                (*value_90) = value_95;
+                Slice value_91 = {statement->assignment_op, 4};
+                compiler_ir_CopyText(value_91, parts.assignment);
+                int32_t* value_92 = &(statement->lhs_root);
+                ZirFunction* value_93 = fn;
+                ZirModule* value_94 = module;
+                String value_95 = parts.lhs;
+                ZirSourceSpan value_96 = compiler_parse_PartSpan(text, parts.lhs, statement->span);
+                int32_t value_97 = compiler_parse_ParseSourceExpr(value_93, value_94, value_95, value_96, StringLiteral(""), i, 0);
+                (*value_92) = value_97;
             }
             if (parts.has_value) {
-                String value_96 = StringView(NULL, 0);
+                String value_98 = StringView(NULL, 0);
                 if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_DECL) {
-                    String value_97 = compiler_ir_CText((uint8_t*)statement->type);
-                    value_96 = value_97;
+                    String value_99 = compiler_ir_CText((uint8_t*)statement->type);
+                    value_98 = value_99;
                 } else {
-                    value_96 = StringLiteral("");
+                    value_98 = StringLiteral("");
                 }
-                String expected = value_96;
-                int32_t* value_98 = &(statement->expr_root);
-                ZirFunction* value_99 = fn;
-                ZirModule* value_100 = module;
-                String value_101 = parts.value;
-                ZirSourceSpan value_102 = compiler_parse_PartSpan(text, parts.value, statement->span);
-                int32_t value_103 = compiler_parse_ParseSourceExpr(value_99, value_100, value_101, value_102, expected, i, 0);
-                (*value_98) = value_103;
+                String expected = value_98;
+                int32_t* value_100 = &(statement->expr_root);
+                ZirFunction* value_101 = fn;
+                ZirModule* value_102 = module;
+                String value_103 = parts.value;
+                ZirSourceSpan value_104 = compiler_parse_PartSpan(text, parts.value, statement->span);
+                int32_t value_105 = compiler_parse_ParseSourceExpr(value_101, value_102, value_103, value_104, expected, i, 0);
+                (*value_100) = value_105;
             }
             if (i == range_last_20) {
                 break;
@@ -1992,94 +1998,100 @@ compiler_parse_ParseAuthoredStatement(ZirFunction* fn, ZirModule* module, int32_
         (*value_48) = kind;
     }
     StatementExpression parts = compiler_expression_StatementParts(text, (StatementKind)((int32_t)(kind)));
-    int32_t* value_49 = &(statement->is_else);
+    int32_t* value_49 = &(statement->is_constant);
     int32_t value_50 = 0;
-    if (parts.is_else) {
+    if (parts.is_constant) {
         value_50 = 1;
     }
     (*value_49) = value_50;
+    int32_t* value_51 = &(statement->is_else);
+    int32_t value_52 = 0;
+    if (parts.is_else) {
+        value_52 = 1;
+    }
+    (*value_51) = value_52;
     if (kind == ZIR_STMT_WHILE) {
         String header = compiler_parse_AuthoredLoopHeader(text);
         NamedWhile loop = compiler_statement_WhileHeader(header, 128LL, 4096LL);
         if (loop.valid) {
-            const char ** value_51 = &(syntax->loop_value);
-            uint8_t* value_52 = compiler_services_KeepSourceName(header, loop.name);
-            (*value_51) = (const char *)(value_52);
-            String* value_53 = &(parts.value);
-            (*value_53) = loop.condition;
-            bool* value_54 = &(parts.has_value);
-            (*value_54) = true;
+            const char ** value_53 = &(syntax->loop_value);
+            uint8_t* value_54 = compiler_services_KeepSourceName(header, loop.name);
+            (*value_53) = (const char *)(value_54);
+            String* value_55 = &(parts.value);
+            (*value_55) = loop.condition;
+            bool* value_56 = &(parts.has_value);
+            (*value_56) = true;
         }
     }
     if (parts.has_declaration) {
-        ZirStmtNames* value_55 = &(statement->names);
-        ZirStmtNames value_56 = {0};
-        uint8_t* value_57 = compiler_services_KeepSourceName(text, parts.name);
-        value_56.name = (const char *)(value_57);
-        (*value_55) = value_56;
-        const char ** value_58 = &(statement->type);
-        uint8_t* value_59 = compiler_services_KeepSourceName(text, parts.type);
-        (*value_58) = (const char *)(value_59);
+        ZirStmtNames* value_57 = &(statement->names);
+        ZirStmtNames value_58 = {0};
+        uint8_t* value_59 = compiler_services_KeepSourceName(text, parts.name);
+        value_58.name = (const char *)(value_59);
+        (*value_57) = value_58;
+        const char ** value_60 = &(statement->type);
+        uint8_t* value_61 = compiler_services_KeepSourceName(text, parts.type);
+        (*value_60) = (const char *)(value_61);
         String operand = compiler_type_TypeOfOperand(parts.type);
         if ((int64_t)(operand).length > 0LL) {
-            int32_t* value_60 = &(statement->declared_type_root);
-            int32_t value_61 = compiler_parse_ParseExpressionMode(fn, module, operand, statement->span, StringLiteral(""), index, -1, true, false, true, false);
-            (*value_60) = value_61;
+            int32_t* value_62 = &(statement->declared_type_root);
+            int32_t value_63 = compiler_parse_ParseExpressionMode(fn, module, operand, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+            (*value_62) = value_63;
         }
     }
     if ((int64_t)(parts.assignment).length > 0LL) {
-        int32_t* value_62 = &(syntax->expects_lhs);
-        (*value_62) = 1;
-        Slice value_63 = {statement->assignment_op, 4};
-        compiler_ir_CopyText(value_63, parts.assignment);
-        int32_t* value_64 = &(statement->lhs_root);
-        int32_t value_65 = compiler_parse_ParseExpressionMode(fn, module, parts.lhs, statement->span, StringLiteral(""), index, -1, true, false, true, false);
-        (*value_64) = value_65;
+        int32_t* value_64 = &(syntax->expects_lhs);
+        (*value_64) = 1;
+        Slice value_65 = {statement->assignment_op, 4};
+        compiler_ir_CopyText(value_65, parts.assignment);
+        int32_t* value_66 = &(statement->lhs_root);
+        int32_t value_67 = compiler_parse_ParseExpressionMode(fn, module, parts.lhs, statement->span, StringLiteral(""), index, -1, true, false, true, false);
+        (*value_66) = value_67;
     }
     if (parts.has_value) {
-        int32_t* value_66 = &(syntax->expects_value);
-        String value_67 = parts.value;
-        String value_68 = StringView(NULL, 0);
+        int32_t* value_68 = &(syntax->expects_value);
+        String value_69 = parts.value;
+        String value_70 = StringView(NULL, 0);
         {
-            String value_70 = value_67;
-            SourceRange value_71 = compiler_text_TrimRange(value_70);
-            value_68 = StringRangeAt(value_70, (int64_t)value_71.begin, (int64_t)value_71.end);
+            String value_72 = value_69;
+            SourceRange value_73 = compiler_text_TrimRange(value_72);
+            value_70 = StringRangeAt(value_72, (int64_t)value_73.begin, (int64_t)value_73.end);
         }
-        bool value_72 = !StringEqual(value_68, StringLiteral(""));
-        if (value_72) {
-            String value_73 = parts.value;
-            String value_74 = StringView(NULL, 0);
+        bool value_74 = !StringEqual(value_70, StringLiteral(""));
+        if (value_74) {
+            String value_75 = parts.value;
+            String value_76 = StringView(NULL, 0);
             {
-                String value_76 = value_73;
-                SourceRange value_77 = compiler_text_TrimRange(value_76);
-                value_74 = StringRangeAt(value_76, (int64_t)value_77.begin, (int64_t)value_77.end);
+                String value_78 = value_75;
+                SourceRange value_79 = compiler_text_TrimRange(value_78);
+                value_76 = StringRangeAt(value_78, (int64_t)value_79.begin, (int64_t)value_79.end);
             }
-            value_72 = (!StringEqual(value_74, StringLiteral(";")));
+            value_74 = (!StringEqual(value_76, StringLiteral(";")));
         }
-        int32_t value_78 = 0;
-        if (value_72) {
-            value_78 = 1;
+        int32_t value_80 = 0;
+        if (value_74) {
+            value_80 = 1;
         }
-        (*value_66) = value_78;
+        (*value_68) = value_80;
         if (kind == ZIR_STMT_RETURN) {
-            int32_t* value_79 = &(statement->expr_root);
-            ZirFunction* value_80 = fn;
-            ZirModule* value_81 = module;
-            String value_82 = compiler_ir_CText((uint8_t*)statement->text);
-            int32_t value_83 = compiler_parse_ParseAuthoredReturnValues(value_80, value_81, value_82, statement->span, index);
-            (*value_79) = value_83;
+            int32_t* value_81 = &(statement->expr_root);
+            ZirFunction* value_82 = fn;
+            ZirModule* value_83 = module;
+            String value_84 = compiler_ir_CText((uint8_t*)statement->text);
+            int32_t value_85 = compiler_parse_ParseAuthoredReturnValues(value_82, value_83, value_84, statement->span, index);
+            (*value_81) = value_85;
             return;
         }
-        String value_84 = StringView(NULL, 0);
+        String value_86 = StringView(NULL, 0);
         if (kind == ZIR_STMT_DECL) {
-            value_84 = parts.type;
+            value_86 = parts.type;
         } else {
-            value_84 = StringLiteral("");
+            value_86 = StringLiteral("");
         }
-        String expected = value_84;
-        int32_t* value_85 = &(statement->expr_root);
-        int32_t value_86 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
-        (*value_85) = value_86;
+        String expected = value_86;
+        int32_t* value_87 = &(statement->expr_root);
+        int32_t value_88 = compiler_parse_ParseExpressionMode(fn, module, parts.value, statement->span, expected, index, -1, true, false, true, false);
+        (*value_87) = value_88;
     }
 }
 
@@ -3378,67 +3390,70 @@ compiler_parse_FieldType(Parser* p, String type_name, String field_name, int32_t
 static int32_t
 compiler_parse_ParseInitializer(Parser* p, int64_t start, String type, String open, String close)
 {
+    bool saved_initializer = p->in_initializer;
+    bool* value_0 = &(p->in_initializer);
+    (*value_0) = true;
     int32_t first = -1;
     int32_t last = -1;
     int32_t ordinal = 0;
-    Parser* value_0 = p;
+    Parser* value_1 = p;
     {
-        Parser* value_2 = value_0;
-        String value_3 = open;
-        bool value_4 = false;
+        Parser* value_3 = value_1;
+        String value_4 = open;
+        bool value_5 = false;
         {
-            Parser* value_6 = value_2;
-            String value_7 = value_3;
-            if (!StringEqual(compiler_parse_Token(value_6), value_7)) {
-                value_4 = false;
-                goto value_5;
+            Parser* value_7 = value_3;
+            String value_8 = value_4;
+            if (!StringEqual(compiler_parse_Token(value_7), value_8)) {
+                value_5 = false;
+                goto value_6;
             }
-            compiler_parse_Advance(value_6);
-            value_4 = true;
-        value_5: ;
+            compiler_parse_Advance(value_7);
+            value_5 = true;
+        value_6: ;
         }
-        if (!value_4) {
-            bool* value_8 = &(value_2->failed);
-            (*value_8) = true;
+        if (!value_5) {
+            bool* value_9 = &(value_3->failed);
+            (*value_9) = true;
         }
     }
     while (true) {
-        bool value_9 = !p->failed;
-        bool value_10 = value_9;
-        if (value_10) {
-            Parser* value_11 = p;
-            String value_12 = StringView(NULL, 0);
+        bool value_10 = !p->failed;
+        bool value_11 = value_10;
+        if (value_11) {
+            Parser* value_12 = p;
+            String value_13 = StringView(NULL, 0);
             {
-                Parser* value_14 = value_11;
-                String value_15 = value_14->source;
-                value_12 = StringRangeAt(value_15, (int64_t)value_14->token.begin, (int64_t)value_14->token.end);
+                Parser* value_15 = value_12;
+                String value_16 = value_15->source;
+                value_13 = StringRangeAt(value_16, (int64_t)value_15->token.begin, (int64_t)value_15->token.end);
             }
-            value_10 = (!StringEqual(value_12, close));
+            value_11 = (!StringEqual(value_13, close));
         }
-        if (!(value_10 && ((TokenKind)(p->token.kind)) != TokenKind_Eof)) { break; }
+        if (!(value_11 && ((TokenKind)(p->token.kind)) != TokenKind_Eof)) { break; }
         int64_t field_start = p->token.begin;
         String name = StringLiteral("");
         bool named = false;
-        Parser* value_16 = p;
-        String value_17 = StringView(NULL, 0);
+        Parser* value_17 = p;
+        String value_18 = StringView(NULL, 0);
         {
-            Parser* value_19 = value_16;
-            String value_20 = value_19->source;
-            value_17 = StringRangeAt(value_20, (int64_t)value_19->token.begin, (int64_t)value_19->token.end);
+            Parser* value_20 = value_17;
+            String value_21 = value_20->source;
+            value_18 = StringRangeAt(value_21, (int64_t)value_20->token.begin, (int64_t)value_20->token.end);
         }
-        if (StringEqual(value_17, StringLiteral(".")) && StringEqual(compiler_parse_Following(p, 2), StringLiteral("="))) {
-            Scan value_21 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
-            if (((TokenKind)(value_21.kind)) == TokenKind_Ident) {
-                Parser* value_22 = p;
+        if (StringEqual(value_18, StringLiteral(".")) && StringEqual(compiler_parse_Following(p, 2), StringLiteral("="))) {
+            Scan value_22 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
+            if (((TokenKind)(value_22.kind)) == TokenKind_Ident) {
+                Parser* value_23 = p;
                 {
-                    Parser* value_24 = value_22;
-                    Scan* value_25 = &(value_24->token);
-                    Scan value_26 = compiler_scan_NextToken(value_24->source, value_24->token.end, 1, 1);
-                    (*value_25) = value_26;
-                    int64_t value_27 = (int64_t)((uint64_t)(value_24->token.end) - (uint64_t)(value_24->token.begin));
-                    if (value_27 >= 4096LL && ((TokenKind)(value_24->token.kind)) != TokenKind_String) {
-                        bool* value_28 = &(value_24->failed);
-                        (*value_28) = true;
+                    Parser* value_25 = value_23;
+                    Scan* value_26 = &(value_25->token);
+                    Scan value_27 = compiler_scan_NextToken(value_25->source, value_25->token.end, 1, 1);
+                    (*value_26) = value_27;
+                    int64_t value_28 = (int64_t)((uint64_t)(value_25->token.end) - (uint64_t)(value_25->token.begin));
+                    if (value_28 >= 4096LL && ((TokenKind)(value_25->token.kind)) != TokenKind_String) {
+                        bool* value_29 = &(value_25->failed);
+                        (*value_29) = true;
                     }
                 }
                 named = true;
@@ -3449,82 +3464,100 @@ compiler_parse_ParseInitializer(Parser* p, int64_t start, String type, String op
         }
         if (named) {
             if (((TokenKind)(p->token.kind)) != TokenKind_Ident) {
-                bool* value_29 = &(p->failed);
-                (*value_29) = true;
+                bool* value_30 = &(p->failed);
+                (*value_30) = true;
                 break;
             }
-            Parser* value_30 = p;
-            String value_31 = StringView(NULL, 0);
+            Parser* value_31 = p;
+            String value_32 = StringView(NULL, 0);
             {
-                Parser* value_33 = value_30;
-                String value_34 = value_33->source;
-                value_31 = StringRangeAt(value_34, (int64_t)value_33->token.begin, (int64_t)value_33->token.end);
+                Parser* value_34 = value_31;
+                String value_35 = value_34->source;
+                value_32 = StringRangeAt(value_35, (int64_t)value_34->token.begin, (int64_t)value_34->token.end);
             }
-            name = value_31;
-            Parser* value_35 = p;
+            name = value_32;
+            Parser* value_36 = p;
             {
-                Parser* value_37 = value_35;
-                Scan* value_38 = &(value_37->token);
-                Scan value_39 = compiler_scan_NextToken(value_37->source, value_37->token.end, 1, 1);
-                (*value_38) = value_39;
-                int64_t value_40 = (int64_t)((uint64_t)(value_37->token.end) - (uint64_t)(value_37->token.begin));
-                if (value_40 >= 4096LL && ((TokenKind)(value_37->token.kind)) != TokenKind_String) {
-                    bool* value_41 = &(value_37->failed);
-                    (*value_41) = true;
+                Parser* value_38 = value_36;
+                Scan* value_39 = &(value_38->token);
+                Scan value_40 = compiler_scan_NextToken(value_38->source, value_38->token.end, 1, 1);
+                (*value_39) = value_40;
+                int64_t value_41 = (int64_t)((uint64_t)(value_38->token.end) - (uint64_t)(value_38->token.begin));
+                if (value_41 >= 4096LL && ((TokenKind)(value_38->token.kind)) != TokenKind_String) {
+                    bool* value_42 = &(value_38->failed);
+                    (*value_42) = true;
                 }
             }
-            Parser* value_42 = p;
-            String value_43 = StringLiteral("=");
+            Parser* value_43 = p;
+            String value_44 = StringLiteral("=");
             {
-                Parser* value_45 = value_42;
-                String value_46 = value_43;
-                bool value_47 = false;
+                Parser* value_46 = value_43;
+                String value_47 = value_44;
+                bool value_48 = false;
                 {
-                    Parser* value_49 = value_45;
-                    String value_50 = value_46;
-                    if (!StringEqual(compiler_parse_Token(value_49), value_50)) {
-                        value_47 = false;
-                        goto value_48;
+                    Parser* value_50 = value_46;
+                    String value_51 = value_47;
+                    if (!StringEqual(compiler_parse_Token(value_50), value_51)) {
+                        value_48 = false;
+                        goto value_49;
                     }
-                    compiler_parse_Advance(value_49);
-                    value_47 = true;
-                value_48: ;
+                    compiler_parse_Advance(value_50);
+                    value_48 = true;
+                value_49: ;
                 }
-                if (!value_47) {
-                    bool* value_51 = &(value_45->failed);
-                    (*value_51) = true;
+                if (!value_48) {
+                    bool* value_52 = &(value_46->failed);
+                    (*value_52) = true;
                 }
             }
         }
         int32_t value = -1;
-        Parser* value_52 = p;
-        String value_53 = StringView(NULL, 0);
+        Parser* value_53 = p;
+        String value_54 = StringView(NULL, 0);
         {
-            Parser* value_55 = value_52;
-            String value_56 = value_55->source;
-            value_53 = StringRangeAt(value_56, (int64_t)value_55->token.begin, (int64_t)value_55->token.end);
+            Parser* value_56 = value_53;
+            String value_57 = value_56->source;
+            value_54 = StringRangeAt(value_57, (int64_t)value_56->token.begin, (int64_t)value_56->token.end);
         }
-        if (StringEqual(value_53, StringLiteral("{"))) {
+        if (StringEqual(value_54, StringLiteral("{"))) {
             String nested_type = compiler_parse_FieldType(p, type, name, ordinal);
-            int32_t* value_57 = &(p->depth);
-            (*value_57) = (int32_t)((uint32_t)((*value_57)) + 1u);
+            int32_t* value_58 = &(p->depth);
+            (*value_58) = (int32_t)((uint32_t)((*value_58)) + 1u);
             if (p->depth > 128) {
-                bool* value_58 = &(p->failed);
-                (*value_58) = true;
-                int32_t* value_59 = &(p->depth);
-                (*value_59) = (int32_t)((uint32_t)((*value_59)) - 1u);
-                return -1;
+                bool* value_59 = &(p->failed);
+                (*value_59) = true;
+                int32_t* value_60 = &(p->depth);
+                (*value_60) = (int32_t)((uint32_t)((*value_60)) - 1u);
+                int32_t cleanup_return_0 = -1;
+                {
+                    bool* value_61 = &(p->in_initializer);
+                    (*value_61) = saved_initializer;
+                }
+                return cleanup_return_0;
             }
             value = compiler_parse_ParseInitializer(p, p->token.begin, nested_type, StringLiteral("{"), StringLiteral("}"));
-            int32_t* value_60 = &(p->depth);
-            (*value_60) = (int32_t)((uint32_t)((*value_60)) - 1u);
+            int32_t* value_62 = &(p->depth);
+            (*value_62) = (int32_t)((uint32_t)((*value_62)) - 1u);
         } else {
+            String saved_expected = p->expected_type;
+            String value_63 = StringView(NULL, 0);
+            if ((int64_t)(type).length > 0LL) {
+                value_63 = type;
+            } else {
+                value_63 = saved_expected;
+            }
+            String literal_type = value_63;
+            String* value_64 = &(p->expected_type);
+            String value_65 = compiler_parse_FieldType(p, literal_type, name, ordinal);
+            (*value_64) = value_65;
             value = compiler_parse_ParseBinary(p, 1);
+            String* value_66 = &(p->expected_type);
+            (*value_66) = saved_expected;
         }
         ordinal = (int32_t)((uint32_t)ordinal + 1u);
         if (value < 0) {
-            bool* value_61 = &(p->failed);
-            (*value_61) = true;
+            bool* value_67 = &(p->failed);
+            (*value_67) = true;
             break;
         }
         String op = StringLiteral("");
@@ -3535,90 +3568,95 @@ compiler_parse_ParseInitializer(Parser* p, int64_t start, String type, String op
         if (child < 0) {
             break;
         }
-        Parser* value_62 = p;
-        int32_t* value_63 = &(first);
-        int32_t* value_64 = &(last);
-        int32_t value_65 = child;
+        Parser* value_68 = p;
+        int32_t* value_69 = &(first);
+        int32_t* value_70 = &(last);
+        int32_t value_71 = child;
         {
-            Parser* value_67 = value_62;
-            int32_t* value_68 = value_63;
-            int32_t* value_69 = value_64;
-            int32_t value_70 = value_65;
-            if (*(value_69) >= 0) {
-                int32_t* value_71 = &((value_67->fn->exprs[*(value_69)]).next_sibling);
-                (*value_71) = value_70;
+            Parser* value_73 = value_68;
+            int32_t* value_74 = value_69;
+            int32_t* value_75 = value_70;
+            int32_t value_76 = value_71;
+            if (*(value_75) >= 0) {
+                int32_t* value_77 = &((value_73->fn->exprs[*(value_75)]).next_sibling);
+                (*value_77) = value_76;
             } else {
-                int32_t* value_72 = &((*(value_68)));
-                (*value_72) = value_70;
+                int32_t* value_78 = &((*(value_74)));
+                (*value_78) = value_76;
             }
-            int32_t* value_73 = &((*(value_69)));
-            (*value_73) = value_70;
+            int32_t* value_79 = &((*(value_75)));
+            (*value_79) = value_76;
         }
-        Parser* value_74 = p;
-        String value_75 = StringLiteral(",");
-        bool value_76 = false;
+        Parser* value_80 = p;
+        String value_81 = StringLiteral(",");
+        bool value_82 = false;
         {
-            Parser* value_78 = value_74;
-            String value_79 = value_75;
-            String value_80 = StringView(NULL, 0);
+            Parser* value_84 = value_80;
+            String value_85 = value_81;
+            String value_86 = StringView(NULL, 0);
             {
-                Parser* value_82 = value_78;
-                String value_83 = value_82->source;
-                value_80 = StringRangeAt(value_83, (int64_t)value_82->token.begin, (int64_t)value_82->token.end);
+                Parser* value_88 = value_84;
+                String value_89 = value_88->source;
+                value_86 = StringRangeAt(value_89, (int64_t)value_88->token.begin, (int64_t)value_88->token.end);
             }
-            if (!StringEqual(value_80, value_79)) {
-                value_76 = false;
-                goto value_77;
+            if (!StringEqual(value_86, value_85)) {
+                value_82 = false;
+                goto value_83;
             }
             {
-                Parser* value_85 = value_78;
-                Scan* value_86 = &(value_85->token);
-                Scan value_87 = compiler_scan_NextToken(value_85->source, value_85->token.end, 1, 1);
-                (*value_86) = value_87;
-                int64_t value_88 = (int64_t)((uint64_t)(value_85->token.end) - (uint64_t)(value_85->token.begin));
-                if (value_88 >= 4096LL && ((TokenKind)(value_85->token.kind)) != TokenKind_String) {
-                    bool* value_89 = &(value_85->failed);
-                    (*value_89) = true;
+                Parser* value_91 = value_84;
+                Scan* value_92 = &(value_91->token);
+                Scan value_93 = compiler_scan_NextToken(value_91->source, value_91->token.end, 1, 1);
+                (*value_92) = value_93;
+                int64_t value_94 = (int64_t)((uint64_t)(value_91->token.end) - (uint64_t)(value_91->token.begin));
+                if (value_94 >= 4096LL && ((TokenKind)(value_91->token.kind)) != TokenKind_String) {
+                    bool* value_95 = &(value_91->failed);
+                    (*value_95) = true;
                 }
             }
-            value_76 = true;
-        value_77: ;
+            value_82 = true;
+        value_83: ;
         }
-        if (!value_76) {
+        if (!value_82) {
             break;
         }
     }
-    Parser* value_90 = p;
+    Parser* value_96 = p;
     {
-        Parser* value_92 = value_90;
-        String value_93 = close;
-        bool value_94 = false;
+        Parser* value_98 = value_96;
+        String value_99 = close;
+        bool value_100 = false;
         {
-            Parser* value_96 = value_92;
-            String value_97 = value_93;
-            if (!StringEqual(compiler_parse_Token(value_96), value_97)) {
-                value_94 = false;
-                goto value_95;
+            Parser* value_102 = value_98;
+            String value_103 = value_99;
+            if (!StringEqual(compiler_parse_Token(value_102), value_103)) {
+                value_100 = false;
+                goto value_101;
             }
-            compiler_parse_Advance(value_96);
-            value_94 = true;
-        value_95: ;
+            compiler_parse_Advance(value_102);
+            value_100 = true;
+        value_101: ;
         }
-        if (!value_94) {
-            bool* value_98 = &(value_92->failed);
-            (*value_98) = true;
+        if (!value_100) {
+            bool* value_104 = &(value_98->failed);
+            (*value_104) = true;
         }
     }
     int32_t result = compiler_parse_Node(p, ZIR_EXPR_COMPOUND, start, type, StringLiteral(""), -1, -1);
     if (result >= 0) {
-        int32_t* value_99 = &((p->fn->exprs[result]).first_child);
-        (*value_99) = first;
+        int32_t* value_105 = &((p->fn->exprs[result]).first_child);
+        (*value_105) = first;
         if (p->symbolic_source) {
-            Slice value_100 = {(p->fn->exprs[result]).op, 8};
-            compiler_ir_CopyText(value_100, open);
+            Slice value_106 = {(p->fn->exprs[result]).op, 8};
+            compiler_ir_CopyText(value_106, open);
         }
     }
-    return result;
+    int32_t cleanup_return_1 = result;
+    {
+        bool* value_107 = &(p->in_initializer);
+        (*value_107) = saved_initializer;
+    }
+    return cleanup_return_1;
 }
 
 static int32_t
@@ -5585,39 +5623,63 @@ compiler_parse_ParsePrefix(Parser* p)
                                                                                                 }
                                                                                                 value_724 = value_726;
                                                                                             }
-                                                                                            value_722 = value_724;
+                                                                                            value_722 = (value_724 || p->in_initializer);
                                                                                         }
                                                                                         if (value_722) {
-                                                                                            result = compiler_parse_ParseInitializer(p, start, p->expected_type, StringLiteral("["), StringLiteral("]"));
+                                                                                            String value_733 = p->expected_type;
+                                                                                            bool value_734 = false;
+                                                                                            {
+                                                                                                String value_736 = value_733;
+                                                                                                String value_737 = StringView(NULL, 0);
+                                                                                                {
+                                                                                                    String value_739 = value_736;
+                                                                                                    if ((int64_t)(value_739).length >= 128LL) {
+                                                                                                        value_737 = StringRangeAt(value_739, (int64_t)0LL, (int64_t)127LL);
+                                                                                                        goto value_738;
+                                                                                                    }
+                                                                                                    value_737 = value_739;
+                                                                                                value_738: ;
+                                                                                                }
+                                                                                                ElementType value_740 = compiler_type_ArrayElement(value_737);
+                                                                                                value_734 = value_740.valid;
+                                                                                            }
+                                                                                            String value_741 = StringView(NULL, 0);
+                                                                                            if (value_734) {
+                                                                                                value_741 = p->expected_type;
+                                                                                            } else {
+                                                                                                value_741 = StringLiteral("");
+                                                                                            }
+                                                                                            String type = value_741;
+                                                                                            result = compiler_parse_ParseInitializer(p, start, type, StringLiteral("["), StringLiteral("]"));
                                                                                         } else if (((TokenKind)(p->token.kind)) != TokenKind_Ident) {
-                                                                                            bool* value_733 = &(p->failed);
-                                                                                            (*value_733) = true;
+                                                                                            bool* value_742 = &(p->failed);
+                                                                                            (*value_742) = true;
                                                                                         } else {
                                                                                             uint8_t buffer[256] = {0};
-                                                                                            Slice value_734 = {buffer, 256};
-                                                                                            Slice value_735 = value_734;
-                                                                                            Parser* value_736 = p;
-                                                                                            String value_737 = StringView(NULL, 0);
+                                                                                            Slice value_743 = {buffer, 256};
+                                                                                            Slice value_744 = value_743;
+                                                                                            Parser* value_745 = p;
+                                                                                            String value_746 = StringView(NULL, 0);
                                                                                             {
-                                                                                                Parser* value_739 = value_736;
-                                                                                                String value_740 = value_739->source;
-                                                                                                value_737 = StringRangeAt(value_740, (int64_t)value_739->token.begin, (int64_t)value_739->token.end);
+                                                                                                Parser* value_748 = value_745;
+                                                                                                String value_749 = value_748->source;
+                                                                                                value_746 = StringRangeAt(value_749, (int64_t)value_748->token.begin, (int64_t)value_748->token.end);
                                                                                             }
-                                                                                            String name = compiler_parse_QualifiedName(value_735, StringLiteral(""), value_737, 128LL);
+                                                                                            String name = compiler_parse_QualifiedName(value_744, StringLiteral(""), value_746, 128LL);
                                                                                             if ((int64_t)(name).length == 0LL) {
-                                                                                                bool* value_741 = &(p->failed);
-                                                                                                (*value_741) = true;
+                                                                                                bool* value_750 = &(p->failed);
+                                                                                                (*value_750) = true;
                                                                                             }
-                                                                                            Parser* value_742 = p;
+                                                                                            Parser* value_751 = p;
                                                                                             {
-                                                                                                Parser* value_744 = value_742;
-                                                                                                Scan* value_745 = &(value_744->token);
-                                                                                                Scan value_746 = compiler_scan_NextToken(value_744->source, value_744->token.end, 1, 1);
-                                                                                                (*value_745) = value_746;
-                                                                                                int64_t value_747 = (int64_t)((uint64_t)(value_744->token.end) - (uint64_t)(value_744->token.begin));
-                                                                                                if (value_747 >= 4096LL && ((TokenKind)(value_744->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_748 = &(value_744->failed);
-                                                                                                    (*value_748) = true;
+                                                                                                Parser* value_753 = value_751;
+                                                                                                Scan* value_754 = &(value_753->token);
+                                                                                                Scan value_755 = compiler_scan_NextToken(value_753->source, value_753->token.end, 1, 1);
+                                                                                                (*value_754) = value_755;
+                                                                                                int64_t value_756 = (int64_t)((uint64_t)(value_753->token.end) - (uint64_t)(value_753->token.begin));
+                                                                                                if (value_756 >= 4096LL && ((TokenKind)(value_753->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_757 = &(value_753->failed);
+                                                                                                    (*value_757) = true;
                                                                                                 }
                                                                                             }
                                                                                             if (!p->failed) {
@@ -5626,212 +5688,212 @@ compiler_parse_ParsePrefix(Parser* p)
                                                                                         }
                                                                                     }
                                                                                 } else {
-                                                                                    Parser* value_749 = p;
-                                                                                    String value_750 = StringView(NULL, 0);
+                                                                                    Parser* value_758 = p;
+                                                                                    String value_759 = StringView(NULL, 0);
                                                                                     {
-                                                                                        Parser* value_752 = value_749;
-                                                                                        String value_753 = value_752->source;
-                                                                                        value_750 = StringRangeAt(value_753, (int64_t)value_752->token.begin, (int64_t)value_752->token.end);
+                                                                                        Parser* value_761 = value_758;
+                                                                                        String value_762 = value_761->source;
+                                                                                        value_759 = StringRangeAt(value_762, (int64_t)value_761->token.begin, (int64_t)value_761->token.end);
                                                                                     }
-                                                                                    if (StringEqual(value_750, StringLiteral("["))) {
+                                                                                    if (StringEqual(value_759, StringLiteral("["))) {
                                                                                         int64_t type_start = p->token.begin;
                                                                                         while (true) {
-                                                                                            Parser* value_754 = p;
-                                                                                            String value_755 = StringView(NULL, 0);
+                                                                                            Parser* value_763 = p;
+                                                                                            String value_764 = StringView(NULL, 0);
                                                                                             {
-                                                                                                Parser* value_757 = value_754;
-                                                                                                String value_758 = value_757->source;
-                                                                                                value_755 = StringRangeAt(value_758, (int64_t)value_757->token.begin, (int64_t)value_757->token.end);
+                                                                                                Parser* value_766 = value_763;
+                                                                                                String value_767 = value_766->source;
+                                                                                                value_764 = StringRangeAt(value_767, (int64_t)value_766->token.begin, (int64_t)value_766->token.end);
                                                                                             }
-                                                                                            if (!(StringEqual(value_755, StringLiteral("[")) && !p->failed)) { break; }
-                                                                                            Parser* value_759 = p;
+                                                                                            if (!(StringEqual(value_764, StringLiteral("[")) && !p->failed)) { break; }
+                                                                                            Parser* value_768 = p;
                                                                                             {
-                                                                                                Parser* value_761 = value_759;
-                                                                                                Scan* value_762 = &(value_761->token);
-                                                                                                Scan value_763 = compiler_scan_NextToken(value_761->source, value_761->token.end, 1, 1);
-                                                                                                (*value_762) = value_763;
-                                                                                                int64_t value_764 = (int64_t)((uint64_t)(value_761->token.end) - (uint64_t)(value_761->token.begin));
-                                                                                                if (value_764 >= 4096LL && ((TokenKind)(value_761->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_765 = &(value_761->failed);
-                                                                                                    (*value_765) = true;
+                                                                                                Parser* value_770 = value_768;
+                                                                                                Scan* value_771 = &(value_770->token);
+                                                                                                Scan value_772 = compiler_scan_NextToken(value_770->source, value_770->token.end, 1, 1);
+                                                                                                (*value_771) = value_772;
+                                                                                                int64_t value_773 = (int64_t)((uint64_t)(value_770->token.end) - (uint64_t)(value_770->token.begin));
+                                                                                                if (value_773 >= 4096LL && ((TokenKind)(value_770->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_774 = &(value_770->failed);
+                                                                                                    (*value_774) = true;
                                                                                                 }
                                                                                             }
-                                                                                            Parser* value_766 = p;
-                                                                                            String value_767 = StringView(NULL, 0);
+                                                                                            Parser* value_775 = p;
+                                                                                            String value_776 = StringView(NULL, 0);
                                                                                             {
-                                                                                                Parser* value_769 = value_766;
-                                                                                                String value_770 = value_769->source;
-                                                                                                value_767 = StringRangeAt(value_770, (int64_t)value_769->token.begin, (int64_t)value_769->token.end);
+                                                                                                Parser* value_778 = value_775;
+                                                                                                String value_779 = value_778->source;
+                                                                                                value_776 = StringRangeAt(value_779, (int64_t)value_778->token.begin, (int64_t)value_778->token.end);
                                                                                             }
-                                                                                            if (StringEqual(value_767, StringLiteral("]"))) {
-                                                                                                bool* value_771 = &(p->failed);
-                                                                                                (*value_771) = true;
+                                                                                            if (StringEqual(value_776, StringLiteral("]"))) {
+                                                                                                bool* value_780 = &(p->failed);
+                                                                                                (*value_780) = true;
                                                                                             }
-                                                                                            Parser* value_772 = p;
+                                                                                            Parser* value_781 = p;
                                                                                             {
-                                                                                                Parser* value_774 = value_772;
-                                                                                                Scan* value_775 = &(value_774->token);
-                                                                                                Scan value_776 = compiler_scan_NextToken(value_774->source, value_774->token.end, 1, 1);
-                                                                                                (*value_775) = value_776;
-                                                                                                int64_t value_777 = (int64_t)((uint64_t)(value_774->token.end) - (uint64_t)(value_774->token.begin));
-                                                                                                if (value_777 >= 4096LL && ((TokenKind)(value_774->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_778 = &(value_774->failed);
-                                                                                                    (*value_778) = true;
+                                                                                                Parser* value_783 = value_781;
+                                                                                                Scan* value_784 = &(value_783->token);
+                                                                                                Scan value_785 = compiler_scan_NextToken(value_783->source, value_783->token.end, 1, 1);
+                                                                                                (*value_784) = value_785;
+                                                                                                int64_t value_786 = (int64_t)((uint64_t)(value_783->token.end) - (uint64_t)(value_783->token.begin));
+                                                                                                if (value_786 >= 4096LL && ((TokenKind)(value_783->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_787 = &(value_783->failed);
+                                                                                                    (*value_787) = true;
                                                                                                 }
                                                                                             }
-                                                                                            Parser* value_779 = p;
-                                                                                            String value_780 = StringLiteral("]");
+                                                                                            Parser* value_788 = p;
+                                                                                            String value_789 = StringLiteral("]");
                                                                                             {
-                                                                                                Parser* value_782 = value_779;
-                                                                                                String value_783 = value_780;
-                                                                                                bool value_784 = false;
+                                                                                                Parser* value_791 = value_788;
+                                                                                                String value_792 = value_789;
+                                                                                                bool value_793 = false;
                                                                                                 {
-                                                                                                    Parser* value_786 = value_782;
-                                                                                                    String value_787 = value_783;
-                                                                                                    if (!StringEqual(compiler_parse_Token(value_786), value_787)) {
-                                                                                                        value_784 = false;
-                                                                                                        goto value_785;
+                                                                                                    Parser* value_795 = value_791;
+                                                                                                    String value_796 = value_792;
+                                                                                                    if (!StringEqual(compiler_parse_Token(value_795), value_796)) {
+                                                                                                        value_793 = false;
+                                                                                                        goto value_794;
                                                                                                     }
-                                                                                                    compiler_parse_Advance(value_786);
-                                                                                                    value_784 = true;
-                                                                                                value_785: ;
+                                                                                                    compiler_parse_Advance(value_795);
+                                                                                                    value_793 = true;
+                                                                                                value_794: ;
                                                                                                 }
-                                                                                                if (!value_784) {
-                                                                                                    bool* value_788 = &(value_782->failed);
-                                                                                                    (*value_788) = true;
+                                                                                                if (!value_793) {
+                                                                                                    bool* value_797 = &(value_791->failed);
+                                                                                                    (*value_797) = true;
                                                                                                 }
                                                                                             }
                                                                                         }
                                                                                         if (((TokenKind)(p->token.kind)) != TokenKind_Ident) {
-                                                                                            bool* value_789 = &(p->failed);
-                                                                                            (*value_789) = true;
+                                                                                            bool* value_798 = &(p->failed);
+                                                                                            (*value_798) = true;
                                                                                         }
-                                                                                        Parser* value_790 = p;
+                                                                                        Parser* value_799 = p;
                                                                                         {
-                                                                                            Parser* value_792 = value_790;
-                                                                                            Scan* value_793 = &(value_792->token);
-                                                                                            Scan value_794 = compiler_scan_NextToken(value_792->source, value_792->token.end, 1, 1);
-                                                                                            (*value_793) = value_794;
-                                                                                            int64_t value_795 = (int64_t)((uint64_t)(value_792->token.end) - (uint64_t)(value_792->token.begin));
-                                                                                            if (value_795 >= 4096LL && ((TokenKind)(value_792->token.kind)) != TokenKind_String) {
-                                                                                                bool* value_796 = &(value_792->failed);
-                                                                                                (*value_796) = true;
+                                                                                            Parser* value_801 = value_799;
+                                                                                            Scan* value_802 = &(value_801->token);
+                                                                                            Scan value_803 = compiler_scan_NextToken(value_801->source, value_801->token.end, 1, 1);
+                                                                                            (*value_802) = value_803;
+                                                                                            int64_t value_804 = (int64_t)((uint64_t)(value_801->token.end) - (uint64_t)(value_801->token.begin));
+                                                                                            if (value_804 >= 4096LL && ((TokenKind)(value_801->token.kind)) != TokenKind_String) {
+                                                                                                bool* value_805 = &(value_801->failed);
+                                                                                                (*value_805) = true;
                                                                                             }
                                                                                         }
-                                                                                        Parser* value_797 = p;
-                                                                                        String value_798 = StringView(NULL, 0);
+                                                                                        Parser* value_806 = p;
+                                                                                        String value_807 = StringView(NULL, 0);
                                                                                         {
-                                                                                            Parser* value_800 = value_797;
-                                                                                            String value_801 = value_800->source;
-                                                                                            value_798 = StringRangeAt(value_801, (int64_t)value_800->token.begin, (int64_t)value_800->token.end);
+                                                                                            Parser* value_809 = value_806;
+                                                                                            String value_810 = value_809->source;
+                                                                                            value_807 = StringRangeAt(value_810, (int64_t)value_809->token.begin, (int64_t)value_809->token.end);
                                                                                         }
-                                                                                        bool value_802 = StringEqual(value_798, StringLiteral(".")) && ((TokenKind)(p->token.kind)) != TokenKind_Eof;
-                                                                                        if (value_802 && !StringEqual(compiler_parse_Following(p, 1), StringLiteral("["))) {
-                                                                                            Parser* value_803 = p;
+                                                                                        bool value_811 = StringEqual(value_807, StringLiteral(".")) && ((TokenKind)(p->token.kind)) != TokenKind_Eof;
+                                                                                        if (value_811 && !StringEqual(compiler_parse_Following(p, 1), StringLiteral("["))) {
+                                                                                            Parser* value_812 = p;
                                                                                             {
-                                                                                                Parser* value_805 = value_803;
-                                                                                                Scan* value_806 = &(value_805->token);
-                                                                                                Scan value_807 = compiler_scan_NextToken(value_805->source, value_805->token.end, 1, 1);
-                                                                                                (*value_806) = value_807;
-                                                                                                int64_t value_808 = (int64_t)((uint64_t)(value_805->token.end) - (uint64_t)(value_805->token.begin));
-                                                                                                if (value_808 >= 4096LL && ((TokenKind)(value_805->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_809 = &(value_805->failed);
-                                                                                                    (*value_809) = true;
+                                                                                                Parser* value_814 = value_812;
+                                                                                                Scan* value_815 = &(value_814->token);
+                                                                                                Scan value_816 = compiler_scan_NextToken(value_814->source, value_814->token.end, 1, 1);
+                                                                                                (*value_815) = value_816;
+                                                                                                int64_t value_817 = (int64_t)((uint64_t)(value_814->token.end) - (uint64_t)(value_814->token.begin));
+                                                                                                if (value_817 >= 4096LL && ((TokenKind)(value_814->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_818 = &(value_814->failed);
+                                                                                                    (*value_818) = true;
                                                                                                 }
                                                                                             }
                                                                                             if (((TokenKind)(p->token.kind)) != TokenKind_Ident) {
-                                                                                                bool* value_810 = &(p->failed);
-                                                                                                (*value_810) = true;
+                                                                                                bool* value_819 = &(p->failed);
+                                                                                                (*value_819) = true;
                                                                                             }
-                                                                                            Parser* value_811 = p;
+                                                                                            Parser* value_820 = p;
                                                                                             {
-                                                                                                Parser* value_813 = value_811;
-                                                                                                Scan* value_814 = &(value_813->token);
-                                                                                                Scan value_815 = compiler_scan_NextToken(value_813->source, value_813->token.end, 1, 1);
-                                                                                                (*value_814) = value_815;
-                                                                                                int64_t value_816 = (int64_t)((uint64_t)(value_813->token.end) - (uint64_t)(value_813->token.begin));
-                                                                                                if (value_816 >= 4096LL && ((TokenKind)(value_813->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_817 = &(value_813->failed);
-                                                                                                    (*value_817) = true;
+                                                                                                Parser* value_822 = value_820;
+                                                                                                Scan* value_823 = &(value_822->token);
+                                                                                                Scan value_824 = compiler_scan_NextToken(value_822->source, value_822->token.end, 1, 1);
+                                                                                                (*value_823) = value_824;
+                                                                                                int64_t value_825 = (int64_t)((uint64_t)(value_822->token.end) - (uint64_t)(value_822->token.begin));
+                                                                                                if (value_825 >= 4096LL && ((TokenKind)(value_822->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_826 = &(value_822->failed);
+                                                                                                    (*value_826) = true;
                                                                                                 }
                                                                                             }
                                                                                         }
-                                                                                        Parser* value_818 = p;
-                                                                                        String value_819 = StringView(NULL, 0);
+                                                                                        Parser* value_827 = p;
+                                                                                        String value_828 = StringView(NULL, 0);
                                                                                         {
-                                                                                            Parser* value_821 = value_818;
-                                                                                            int64_t value_822 = type_start;
-                                                                                            int64_t value_823 = value_821->token.begin;
-                                                                                            if (value_822 < 0LL || value_823 < value_822 || (int64_t)((uint64_t)value_823 - (uint64_t)value_822) >= 128LL) {
-                                                                                                bool* value_824 = &(value_821->failed);
-                                                                                                (*value_824) = true;
-                                                                                                value_819 = StringLiteral("");
-                                                                                                goto value_820;
+                                                                                            Parser* value_830 = value_827;
+                                                                                            int64_t value_831 = type_start;
+                                                                                            int64_t value_832 = value_830->token.begin;
+                                                                                            if (value_831 < 0LL || value_832 < value_831 || (int64_t)((uint64_t)value_832 - (uint64_t)value_831) >= 128LL) {
+                                                                                                bool* value_833 = &(value_830->failed);
+                                                                                                (*value_833) = true;
+                                                                                                value_828 = StringLiteral("");
+                                                                                                goto value_829;
                                                                                             }
-                                                                                            String value_825 = value_821->source;
-                                                                                            String value_826 = StringRangeAt(value_825, (int64_t)value_822, (int64_t)value_823);
-                                                                                            String value_827 = StringView(NULL, 0);
+                                                                                            String value_834 = value_830->source;
+                                                                                            String value_835 = StringRangeAt(value_834, (int64_t)value_831, (int64_t)value_832);
+                                                                                            String value_836 = StringView(NULL, 0);
                                                                                             {
-                                                                                                String value_829 = value_826;
-                                                                                                SourceRange value_830 = compiler_text_TrimRange(value_829);
-                                                                                                value_827 = StringRangeAt(value_829, (int64_t)value_830.begin, (int64_t)value_830.end);
+                                                                                                String value_838 = value_835;
+                                                                                                SourceRange value_839 = compiler_text_TrimRange(value_838);
+                                                                                                value_836 = StringRangeAt(value_838, (int64_t)value_839.begin, (int64_t)value_839.end);
                                                                                             }
-                                                                                            value_819 = value_827;
-                                                                                        value_820: ;
+                                                                                            value_828 = value_836;
+                                                                                        value_829: ;
                                                                                         }
-                                                                                        String type = value_819;
-                                                                                        bool value_831 = !p->failed;
-                                                                                        bool value_832 = value_831;
-                                                                                        if (value_832) {
-                                                                                            Parser* value_833 = p;
-                                                                                            String value_834 = StringView(NULL, 0);
-                                                                                            {
-                                                                                                Parser* value_836 = value_833;
-                                                                                                String value_837 = value_836->source;
-                                                                                                value_834 = StringRangeAt(value_837, (int64_t)value_836->token.begin, (int64_t)value_836->token.end);
-                                                                                            }
-                                                                                            value_832 = (StringEqual(value_834, StringLiteral(".")));
-                                                                                        }
-                                                                                        bool value_838 = value_832;
-                                                                                        bool value_839 = value_838 && StringEqual(compiler_parse_Following(p, 1), StringLiteral("["));
-                                                                                        bool value_840 = value_839;
+                                                                                        String type = value_828;
+                                                                                        bool value_840 = !p->failed;
                                                                                         bool value_841 = value_840;
                                                                                         if (value_841) {
-                                                                                            bool value_842 = false;
+                                                                                            Parser* value_842 = p;
+                                                                                            String value_843 = StringView(NULL, 0);
                                                                                             {
-                                                                                                String value_844 = type;
-                                                                                                String value_845 = StringView(NULL, 0);
-                                                                                                {
-                                                                                                    String value_847 = value_844;
-                                                                                                    if ((int64_t)(value_847).length >= 128LL) {
-                                                                                                        value_845 = StringRangeAt(value_847, (int64_t)0LL, (int64_t)127LL);
-                                                                                                        goto value_846;
-                                                                                                    }
-                                                                                                    value_845 = value_847;
-                                                                                                value_846: ;
-                                                                                                }
-                                                                                                ElementType value_848 = compiler_type_ArrayElement(value_845);
-                                                                                                value_842 = value_848.valid;
+                                                                                                Parser* value_845 = value_842;
+                                                                                                String value_846 = value_845->source;
+                                                                                                value_843 = StringRangeAt(value_846, (int64_t)value_845->token.begin, (int64_t)value_845->token.end);
                                                                                             }
-                                                                                            value_841 = value_842;
+                                                                                            value_841 = (StringEqual(value_843, StringLiteral(".")));
                                                                                         }
-                                                                                        if (value_841) {
-                                                                                            Parser* value_849 = p;
+                                                                                        bool value_847 = value_841;
+                                                                                        bool value_848 = value_847 && StringEqual(compiler_parse_Following(p, 1), StringLiteral("["));
+                                                                                        bool value_849 = value_848;
+                                                                                        bool value_850 = value_849;
+                                                                                        if (value_850) {
+                                                                                            bool value_851 = false;
                                                                                             {
-                                                                                                Parser* value_851 = value_849;
-                                                                                                Scan* value_852 = &(value_851->token);
-                                                                                                Scan value_853 = compiler_scan_NextToken(value_851->source, value_851->token.end, 1, 1);
-                                                                                                (*value_852) = value_853;
-                                                                                                int64_t value_854 = (int64_t)((uint64_t)(value_851->token.end) - (uint64_t)(value_851->token.begin));
-                                                                                                if (value_854 >= 4096LL && ((TokenKind)(value_851->token.kind)) != TokenKind_String) {
-                                                                                                    bool* value_855 = &(value_851->failed);
-                                                                                                    (*value_855) = true;
+                                                                                                String value_853 = type;
+                                                                                                String value_854 = StringView(NULL, 0);
+                                                                                                {
+                                                                                                    String value_856 = value_853;
+                                                                                                    if ((int64_t)(value_856).length >= 128LL) {
+                                                                                                        value_854 = StringRangeAt(value_856, (int64_t)0LL, (int64_t)127LL);
+                                                                                                        goto value_855;
+                                                                                                    }
+                                                                                                    value_854 = value_856;
+                                                                                                value_855: ;
+                                                                                                }
+                                                                                                ElementType value_857 = compiler_type_ArrayElement(value_854);
+                                                                                                value_851 = value_857.valid;
+                                                                                            }
+                                                                                            value_850 = value_851;
+                                                                                        }
+                                                                                        if (value_850) {
+                                                                                            Parser* value_858 = p;
+                                                                                            {
+                                                                                                Parser* value_860 = value_858;
+                                                                                                Scan* value_861 = &(value_860->token);
+                                                                                                Scan value_862 = compiler_scan_NextToken(value_860->source, value_860->token.end, 1, 1);
+                                                                                                (*value_861) = value_862;
+                                                                                                int64_t value_863 = (int64_t)((uint64_t)(value_860->token.end) - (uint64_t)(value_860->token.begin));
+                                                                                                if (value_863 >= 4096LL && ((TokenKind)(value_860->token.kind)) != TokenKind_String) {
+                                                                                                    bool* value_864 = &(value_860->failed);
+                                                                                                    (*value_864) = true;
                                                                                                 }
                                                                                             }
                                                                                             result = compiler_parse_TypedArray(p, start, type);
                                                                                         } else {
-                                                                                            bool* value_856 = &(p->failed);
-                                                                                            (*value_856) = true;
+                                                                                            bool* value_865 = &(p->failed);
+                                                                                            (*value_865) = true;
                                                                                         }
                                                                                     } else {
                                                                                         ZirExprKind kind = (ZirExprKind)(ZIR_EXPR_IDENT);
@@ -5844,231 +5906,231 @@ compiler_parse_ParsePrefix(Parser* p)
                                                                                         } else if (original_kind == TokenKind_Char) {
                                                                                             compiler_services_Fatal(p->span, StringLiteral("parse.jai_char"), StringLiteral("single-quoted character literals are not valid Jai syntax; use #char \"x\""));
                                                                                         } else if (original_kind != TokenKind_Ident) {
-                                                                                            bool* value_857 = &(p->failed);
-                                                                                            (*value_857) = true;
-                                                                                            int32_t* value_858 = &(p->depth);
-                                                                                            (*value_858) = (int32_t)((uint32_t)((*value_858)) - 1u);
+                                                                                            bool* value_866 = &(p->failed);
+                                                                                            (*value_866) = true;
+                                                                                            int32_t* value_867 = &(p->depth);
+                                                                                            (*value_867) = (int32_t)((uint32_t)((*value_867)) - 1u);
                                                                                             return -1;
                                                                                         }
-                                                                                        Parser* value_859 = p;
+                                                                                        Parser* value_868 = p;
                                                                                         {
-                                                                                            Parser* value_861 = value_859;
-                                                                                            Scan* value_862 = &(value_861->token);
-                                                                                            Scan value_863 = compiler_scan_NextToken(value_861->source, value_861->token.end, 1, 1);
-                                                                                            (*value_862) = value_863;
-                                                                                            int64_t value_864 = (int64_t)((uint64_t)(value_861->token.end) - (uint64_t)(value_861->token.begin));
-                                                                                            if (value_864 >= 4096LL && ((TokenKind)(value_861->token.kind)) != TokenKind_String) {
-                                                                                                bool* value_865 = &(value_861->failed);
-                                                                                                (*value_865) = true;
+                                                                                            Parser* value_870 = value_868;
+                                                                                            Scan* value_871 = &(value_870->token);
+                                                                                            Scan value_872 = compiler_scan_NextToken(value_870->source, value_870->token.end, 1, 1);
+                                                                                            (*value_871) = value_872;
+                                                                                            int64_t value_873 = (int64_t)((uint64_t)(value_870->token.end) - (uint64_t)(value_870->token.begin));
+                                                                                            if (value_873 >= 4096LL && ((TokenKind)(value_870->token.kind)) != TokenKind_String) {
+                                                                                                bool* value_874 = &(value_870->failed);
+                                                                                                (*value_874) = true;
                                                                                             }
                                                                                         }
-                                                                                        bool value_866 = kind == ZIR_EXPR_IDENT;
-                                                                                        bool value_867 = value_866;
-                                                                                        if (value_867) {
-                                                                                            Parser* value_868 = p;
-                                                                                            String value_869 = StringView(NULL, 0);
+                                                                                        bool value_875 = kind == ZIR_EXPR_IDENT;
+                                                                                        bool value_876 = value_875;
+                                                                                        if (value_876) {
+                                                                                            Parser* value_877 = p;
+                                                                                            String value_878 = StringView(NULL, 0);
                                                                                             {
-                                                                                                Parser* value_871 = value_868;
-                                                                                                String value_872 = value_871->source;
-                                                                                                value_869 = StringRangeAt(value_872, (int64_t)value_871->token.begin, (int64_t)value_871->token.end);
+                                                                                                Parser* value_880 = value_877;
+                                                                                                String value_881 = value_880->source;
+                                                                                                value_878 = StringRangeAt(value_881, (int64_t)value_880->token.begin, (int64_t)value_880->token.end);
                                                                                             }
-                                                                                            value_867 = (StringEqual(value_869, StringLiteral(".")));
+                                                                                            value_876 = (StringEqual(value_878, StringLiteral(".")));
                                                                                         }
-                                                                                        if (value_867) {
+                                                                                        if (value_876) {
                                                                                             String following = compiler_parse_Following(p, 1);
                                                                                             if (StringEqual(following, StringLiteral("{"))) {
-                                                                                                Parser* value_873 = p;
+                                                                                                Parser* value_882 = p;
                                                                                                 {
-                                                                                                    Parser* value_875 = value_873;
-                                                                                                    Scan* value_876 = &(value_875->token);
-                                                                                                    Scan value_877 = compiler_scan_NextToken(value_875->source, value_875->token.end, 1, 1);
-                                                                                                    (*value_876) = value_877;
-                                                                                                    int64_t value_878 = (int64_t)((uint64_t)(value_875->token.end) - (uint64_t)(value_875->token.begin));
-                                                                                                    if (value_878 >= 4096LL && ((TokenKind)(value_875->token.kind)) != TokenKind_String) {
-                                                                                                        bool* value_879 = &(value_875->failed);
-                                                                                                        (*value_879) = true;
+                                                                                                    Parser* value_884 = value_882;
+                                                                                                    Scan* value_885 = &(value_884->token);
+                                                                                                    Scan value_886 = compiler_scan_NextToken(value_884->source, value_884->token.end, 1, 1);
+                                                                                                    (*value_885) = value_886;
+                                                                                                    int64_t value_887 = (int64_t)((uint64_t)(value_884->token.end) - (uint64_t)(value_884->token.begin));
+                                                                                                    if (value_887 >= 4096LL && ((TokenKind)(value_884->token.kind)) != TokenKind_String) {
+                                                                                                        bool* value_888 = &(value_884->failed);
+                                                                                                        (*value_888) = true;
                                                                                                     }
                                                                                                 }
                                                                                                 result = compiler_parse_ParseInitializer(p, start, original, StringLiteral("{"), StringLiteral("}"));
                                                                                             } else {
-                                                                                                bool value_880 = StringEqual(following, StringLiteral("["));
-                                                                                                bool value_881 = value_880;
-                                                                                                if (value_881) {
-                                                                                                    bool value_882 = p->symbolic_source;
-                                                                                                    bool value_883 = value_882;
-                                                                                                    if (!value_883) {
-                                                                                                        Parser* value_884 = p;
-                                                                                                        bool value_885 = false;
+                                                                                                bool value_889 = StringEqual(following, StringLiteral("["));
+                                                                                                bool value_890 = value_889;
+                                                                                                if (value_890) {
+                                                                                                    bool value_891 = p->symbolic_source;
+                                                                                                    bool value_892 = value_891;
+                                                                                                    if (!value_892) {
+                                                                                                        Parser* value_893 = p;
+                                                                                                        bool value_894 = false;
                                                                                                         {
-                                                                                                            Parser* value_887 = value_884;
-                                                                                                            String value_888 = original;
-                                                                                                            if ((int64_t)(value_888).length >= 128LL) {
-                                                                                                                value_885 = false;
-                                                                                                                goto value_886;
+                                                                                                            Parser* value_896 = value_893;
+                                                                                                            String value_897 = original;
+                                                                                                            if ((int64_t)(value_897).length >= 128LL) {
+                                                                                                                value_894 = false;
+                                                                                                                goto value_895;
                                                                                                             }
-                                                                                                            if (value_887->symbolic_source) {
-                                                                                                                bool value_889 = false;
+                                                                                                            if (value_896->symbolic_source) {
+                                                                                                                bool value_898 = false;
                                                                                                                 {
-                                                                                                                    String value_891 = value_888;
-                                                                                                                    bool value_892 = StringEqual(value_891, StringLiteral("void")) || StringEqual(value_891, StringLiteral("string")) || StringEqual(value_891, StringLiteral("isize"));
-                                                                                                                    value_889 = value_892 || StringEqual(value_891, StringLiteral("usize")) || (!StringEqual(value_891, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_891) > 0);
+                                                                                                                    String value_900 = value_897;
+                                                                                                                    bool value_901 = StringEqual(value_900, StringLiteral("void")) || StringEqual(value_900, StringLiteral("string")) || StringEqual(value_900, StringLiteral("isize"));
+                                                                                                                    value_898 = value_901 || StringEqual(value_900, StringLiteral("usize")) || (!StringEqual(value_900, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_900) > 0);
                                                                                                                 }
-                                                                                                                value_885 = value_889;
-                                                                                                                goto value_886;
+                                                                                                                value_894 = value_898;
+                                                                                                                goto value_895;
                                                                                                             }
-                                                                                                            bool value_893 = false;
+                                                                                                            bool value_902 = false;
                                                                                                             {
-                                                                                                                String value_895 = value_888;
-                                                                                                                bool value_896 = StringEqual(value_895, StringLiteral("void")) || StringEqual(value_895, StringLiteral("string")) || StringEqual(value_895, StringLiteral("isize"));
-                                                                                                                value_893 = value_896 || StringEqual(value_895, StringLiteral("usize")) || (!StringEqual(value_895, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_895) > 0);
+                                                                                                                String value_904 = value_897;
+                                                                                                                bool value_905 = StringEqual(value_904, StringLiteral("void")) || StringEqual(value_904, StringLiteral("string")) || StringEqual(value_904, StringLiteral("isize"));
+                                                                                                                value_902 = value_905 || StringEqual(value_904, StringLiteral("usize")) || (!StringEqual(value_904, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_904) > 0);
                                                                                                             }
-                                                                                                            bool value_897 = value_893;
-                                                                                                            if (!value_897) {
-                                                                                                                bool value_898 = value_887->module != ((void *)0);
-                                                                                                                bool value_899 = value_898;
-                                                                                                                if (value_899) {
-                                                                                                                    ZirType* value_900 = compiler_services_FindType(value_887->module, value_888, (void *)0);
-                                                                                                                    value_899 = (value_900 != ((void *)0));
+                                                                                                            bool value_906 = value_902;
+                                                                                                            if (!value_906) {
+                                                                                                                bool value_907 = value_896->module != ((void *)0);
+                                                                                                                bool value_908 = value_907;
+                                                                                                                if (value_908) {
+                                                                                                                    ZirType* value_909 = compiler_services_FindType(value_896->module, value_897, (void *)0);
+                                                                                                                    value_908 = (value_909 != ((void *)0));
                                                                                                                 }
-                                                                                                                value_897 = value_899;
+                                                                                                                value_906 = value_908;
                                                                                                             }
-                                                                                                            value_885 = value_897;
-                                                                                                        value_886: ;
+                                                                                                            value_894 = value_906;
+                                                                                                        value_895: ;
                                                                                                         }
-                                                                                                        value_883 = value_885;
+                                                                                                        value_892 = value_894;
                                                                                                     }
-                                                                                                    value_881 = value_883;
+                                                                                                    value_890 = value_892;
                                                                                                 }
-                                                                                                if (value_881) {
-                                                                                                    Parser* value_901 = p;
+                                                                                                if (value_890) {
+                                                                                                    Parser* value_910 = p;
                                                                                                     {
-                                                                                                        Parser* value_903 = value_901;
-                                                                                                        Scan* value_904 = &(value_903->token);
-                                                                                                        Scan value_905 = compiler_scan_NextToken(value_903->source, value_903->token.end, 1, 1);
-                                                                                                        (*value_904) = value_905;
-                                                                                                        int64_t value_906 = (int64_t)((uint64_t)(value_903->token.end) - (uint64_t)(value_903->token.begin));
-                                                                                                        if (value_906 >= 4096LL && ((TokenKind)(value_903->token.kind)) != TokenKind_String) {
-                                                                                                            bool* value_907 = &(value_903->failed);
-                                                                                                            (*value_907) = true;
+                                                                                                        Parser* value_912 = value_910;
+                                                                                                        Scan* value_913 = &(value_912->token);
+                                                                                                        Scan value_914 = compiler_scan_NextToken(value_912->source, value_912->token.end, 1, 1);
+                                                                                                        (*value_913) = value_914;
+                                                                                                        int64_t value_915 = (int64_t)((uint64_t)(value_912->token.end) - (uint64_t)(value_912->token.begin));
+                                                                                                        if (value_915 >= 4096LL && ((TokenKind)(value_912->token.kind)) != TokenKind_String) {
+                                                                                                            bool* value_916 = &(value_912->failed);
+                                                                                                            (*value_916) = true;
                                                                                                         }
                                                                                                     }
                                                                                                     result = compiler_parse_TypedArray(p, start, original);
                                                                                                 } else {
-                                                                                                    Scan value_908 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
-                                                                                                    if (((TokenKind)(value_908.kind)) == TokenKind_Ident && StringEqual(compiler_parse_Following(p, 2), StringLiteral("."))) {
+                                                                                                    Scan value_917 = compiler_scan_NextToken(p->source, p->token.end, 1, 1);
+                                                                                                    if (((TokenKind)(value_917.kind)) == TokenKind_Ident && StringEqual(compiler_parse_Following(p, 2), StringLiteral("."))) {
                                                                                                         uint8_t buffer[256] = {0};
-                                                                                                        Slice value_909 = {buffer, 256};
-                                                                                                        String qualified = compiler_parse_QualifiedName(value_909, original, following, 128LL);
+                                                                                                        Slice value_918 = {buffer, 256};
+                                                                                                        String qualified = compiler_parse_QualifiedName(value_918, original, following, 128LL);
                                                                                                         String opener = compiler_parse_Following(p, 3);
-                                                                                                        bool value_910 = (int64_t)(qualified).length > 0LL;
-                                                                                                        bool value_911 = value_910;
-                                                                                                        if (value_911) {
-                                                                                                            bool value_912 = p->symbolic_source;
-                                                                                                            bool value_913 = value_912;
-                                                                                                            if (!value_913) {
-                                                                                                                Parser* value_914 = p;
-                                                                                                                bool value_915 = false;
+                                                                                                        bool value_919 = (int64_t)(qualified).length > 0LL;
+                                                                                                        bool value_920 = value_919;
+                                                                                                        if (value_920) {
+                                                                                                            bool value_921 = p->symbolic_source;
+                                                                                                            bool value_922 = value_921;
+                                                                                                            if (!value_922) {
+                                                                                                                Parser* value_923 = p;
+                                                                                                                bool value_924 = false;
                                                                                                                 {
-                                                                                                                    Parser* value_917 = value_914;
-                                                                                                                    String value_918 = qualified;
-                                                                                                                    if ((int64_t)(value_918).length >= 128LL) {
-                                                                                                                        value_915 = false;
-                                                                                                                        goto value_916;
+                                                                                                                    Parser* value_926 = value_923;
+                                                                                                                    String value_927 = qualified;
+                                                                                                                    if ((int64_t)(value_927).length >= 128LL) {
+                                                                                                                        value_924 = false;
+                                                                                                                        goto value_925;
                                                                                                                     }
-                                                                                                                    if (value_917->symbolic_source) {
-                                                                                                                        bool value_919 = false;
+                                                                                                                    if (value_926->symbolic_source) {
+                                                                                                                        bool value_928 = false;
                                                                                                                         {
-                                                                                                                            String value_921 = value_918;
-                                                                                                                            bool value_922 = StringEqual(value_921, StringLiteral("void")) || StringEqual(value_921, StringLiteral("string")) || StringEqual(value_921, StringLiteral("isize"));
-                                                                                                                            value_919 = value_922 || StringEqual(value_921, StringLiteral("usize")) || (!StringEqual(value_921, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_921) > 0);
+                                                                                                                            String value_930 = value_927;
+                                                                                                                            bool value_931 = StringEqual(value_930, StringLiteral("void")) || StringEqual(value_930, StringLiteral("string")) || StringEqual(value_930, StringLiteral("isize"));
+                                                                                                                            value_928 = value_931 || StringEqual(value_930, StringLiteral("usize")) || (!StringEqual(value_930, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_930) > 0);
                                                                                                                         }
-                                                                                                                        value_915 = value_919;
-                                                                                                                        goto value_916;
+                                                                                                                        value_924 = value_928;
+                                                                                                                        goto value_925;
                                                                                                                     }
-                                                                                                                    bool value_923 = false;
+                                                                                                                    bool value_932 = false;
                                                                                                                     {
-                                                                                                                        String value_925 = value_918;
-                                                                                                                        bool value_926 = StringEqual(value_925, StringLiteral("void")) || StringEqual(value_925, StringLiteral("string")) || StringEqual(value_925, StringLiteral("isize"));
-                                                                                                                        value_923 = value_926 || StringEqual(value_925, StringLiteral("usize")) || (!StringEqual(value_925, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_925) > 0);
+                                                                                                                        String value_934 = value_927;
+                                                                                                                        bool value_935 = StringEqual(value_934, StringLiteral("void")) || StringEqual(value_934, StringLiteral("string")) || StringEqual(value_934, StringLiteral("isize"));
+                                                                                                                        value_932 = value_935 || StringEqual(value_934, StringLiteral("usize")) || (!StringEqual(value_934, StringLiteral("integer")) && compiler_type_ScalarByteWidth(value_934) > 0);
                                                                                                                     }
-                                                                                                                    bool value_927 = value_923;
-                                                                                                                    if (!value_927) {
-                                                                                                                        bool value_928 = value_917->module != ((void *)0);
-                                                                                                                        bool value_929 = value_928;
-                                                                                                                        if (value_929) {
-                                                                                                                            ZirType* value_930 = compiler_services_FindType(value_917->module, value_918, (void *)0);
-                                                                                                                            value_929 = (value_930 != ((void *)0));
+                                                                                                                    bool value_936 = value_932;
+                                                                                                                    if (!value_936) {
+                                                                                                                        bool value_937 = value_926->module != ((void *)0);
+                                                                                                                        bool value_938 = value_937;
+                                                                                                                        if (value_938) {
+                                                                                                                            ZirType* value_939 = compiler_services_FindType(value_926->module, value_927, (void *)0);
+                                                                                                                            value_938 = (value_939 != ((void *)0));
                                                                                                                         }
-                                                                                                                        value_927 = value_929;
+                                                                                                                        value_936 = value_938;
                                                                                                                     }
-                                                                                                                    value_915 = value_927;
-                                                                                                                value_916: ;
+                                                                                                                    value_924 = value_936;
+                                                                                                                value_925: ;
                                                                                                                 }
-                                                                                                                value_913 = value_915;
+                                                                                                                value_922 = value_924;
                                                                                                             }
-                                                                                                            value_911 = value_913;
+                                                                                                            value_920 = value_922;
                                                                                                         }
-                                                                                                        if (value_911 && (StringEqual(opener, StringLiteral("[")) || StringEqual(opener, StringLiteral("{")))) {
-                                                                                                            Parser* value_931 = p;
+                                                                                                        if (value_920 && (StringEqual(opener, StringLiteral("[")) || StringEqual(opener, StringLiteral("{")))) {
+                                                                                                            Parser* value_940 = p;
                                                                                                             {
-                                                                                                                Parser* value_933 = value_931;
-                                                                                                                Scan* value_934 = &(value_933->token);
-                                                                                                                Scan value_935 = compiler_scan_NextToken(value_933->source, value_933->token.end, 1, 1);
-                                                                                                                (*value_934) = value_935;
-                                                                                                                int64_t value_936 = (int64_t)((uint64_t)(value_933->token.end) - (uint64_t)(value_933->token.begin));
-                                                                                                                if (value_936 >= 4096LL && ((TokenKind)(value_933->token.kind)) != TokenKind_String) {
-                                                                                                                    bool* value_937 = &(value_933->failed);
-                                                                                                                    (*value_937) = true;
+                                                                                                                Parser* value_942 = value_940;
+                                                                                                                Scan* value_943 = &(value_942->token);
+                                                                                                                Scan value_944 = compiler_scan_NextToken(value_942->source, value_942->token.end, 1, 1);
+                                                                                                                (*value_943) = value_944;
+                                                                                                                int64_t value_945 = (int64_t)((uint64_t)(value_942->token.end) - (uint64_t)(value_942->token.begin));
+                                                                                                                if (value_945 >= 4096LL && ((TokenKind)(value_942->token.kind)) != TokenKind_String) {
+                                                                                                                    bool* value_946 = &(value_942->failed);
+                                                                                                                    (*value_946) = true;
                                                                                                                 }
                                                                                                             }
-                                                                                                            Parser* value_938 = p;
+                                                                                                            Parser* value_947 = p;
                                                                                                             {
-                                                                                                                Parser* value_940 = value_938;
-                                                                                                                Scan* value_941 = &(value_940->token);
-                                                                                                                Scan value_942 = compiler_scan_NextToken(value_940->source, value_940->token.end, 1, 1);
-                                                                                                                (*value_941) = value_942;
-                                                                                                                int64_t value_943 = (int64_t)((uint64_t)(value_940->token.end) - (uint64_t)(value_940->token.begin));
-                                                                                                                if (value_943 >= 4096LL && ((TokenKind)(value_940->token.kind)) != TokenKind_String) {
-                                                                                                                    bool* value_944 = &(value_940->failed);
-                                                                                                                    (*value_944) = true;
+                                                                                                                Parser* value_949 = value_947;
+                                                                                                                Scan* value_950 = &(value_949->token);
+                                                                                                                Scan value_951 = compiler_scan_NextToken(value_949->source, value_949->token.end, 1, 1);
+                                                                                                                (*value_950) = value_951;
+                                                                                                                int64_t value_952 = (int64_t)((uint64_t)(value_949->token.end) - (uint64_t)(value_949->token.begin));
+                                                                                                                if (value_952 >= 4096LL && ((TokenKind)(value_949->token.kind)) != TokenKind_String) {
+                                                                                                                    bool* value_953 = &(value_949->failed);
+                                                                                                                    (*value_953) = true;
                                                                                                                 }
                                                                                                             }
-                                                                                                            Parser* value_945 = p;
+                                                                                                            Parser* value_954 = p;
                                                                                                             {
-                                                                                                                Parser* value_947 = value_945;
-                                                                                                                Scan* value_948 = &(value_947->token);
-                                                                                                                Scan value_949 = compiler_scan_NextToken(value_947->source, value_947->token.end, 1, 1);
-                                                                                                                (*value_948) = value_949;
-                                                                                                                int64_t value_950 = (int64_t)((uint64_t)(value_947->token.end) - (uint64_t)(value_947->token.begin));
-                                                                                                                if (value_950 >= 4096LL && ((TokenKind)(value_947->token.kind)) != TokenKind_String) {
-                                                                                                                    bool* value_951 = &(value_947->failed);
-                                                                                                                    (*value_951) = true;
+                                                                                                                Parser* value_956 = value_954;
+                                                                                                                Scan* value_957 = &(value_956->token);
+                                                                                                                Scan value_958 = compiler_scan_NextToken(value_956->source, value_956->token.end, 1, 1);
+                                                                                                                (*value_957) = value_958;
+                                                                                                                int64_t value_959 = (int64_t)((uint64_t)(value_956->token.end) - (uint64_t)(value_956->token.begin));
+                                                                                                                if (value_959 >= 4096LL && ((TokenKind)(value_956->token.kind)) != TokenKind_String) {
+                                                                                                                    bool* value_960 = &(value_956->failed);
+                                                                                                                    (*value_960) = true;
                                                                                                                 }
                                                                                                             }
                                                                                                             if (StringEqual(opener, StringLiteral("["))) {
                                                                                                                 result = compiler_parse_TypedArray(p, start, qualified);
                                                                                                             } else {
-                                                                                                                bool value_952 = !p->symbolic_source;
-                                                                                                                bool value_953 = value_952;
-                                                                                                                if (value_953) {
-                                                                                                                    Parser* value_954 = p;
-                                                                                                                    bool value_955 = false;
+                                                                                                                bool value_961 = !p->symbolic_source;
+                                                                                                                bool value_962 = value_961;
+                                                                                                                if (value_962) {
+                                                                                                                    Parser* value_963 = p;
+                                                                                                                    bool value_964 = false;
                                                                                                                     {
-                                                                                                                        Parser* value_957 = value_954;
-                                                                                                                        String value_958 = qualified;
-                                                                                                                        if ((int64_t)(value_958).length >= 128LL || value_957->module == ((void *)0)) {
-                                                                                                                            value_955 = false;
-                                                                                                                            goto value_956;
+                                                                                                                        Parser* value_966 = value_963;
+                                                                                                                        String value_967 = qualified;
+                                                                                                                        if ((int64_t)(value_967).length >= 128LL || value_966->module == ((void *)0)) {
+                                                                                                                            value_964 = false;
+                                                                                                                            goto value_965;
                                                                                                                         }
-                                                                                                                        ZirType* value_959 = compiler_services_FindType(value_957->module, value_958, (void *)0);
-                                                                                                                        value_955 = value_959 != ((void *)0) && value_959->is_enum == 0;
-                                                                                                                    value_956: ;
+                                                                                                                        ZirType* value_968 = compiler_services_FindType(value_966->module, value_967, (void *)0);
+                                                                                                                        value_964 = value_968 != ((void *)0) && value_968->is_enum == 0;
+                                                                                                                    value_965: ;
                                                                                                                     }
-                                                                                                                    value_953 = !value_955;
+                                                                                                                    value_962 = !value_964;
                                                                                                                 }
-                                                                                                                if (value_953) {
-                                                                                                                    bool* value_960 = &(p->failed);
-                                                                                                                    (*value_960) = true;
+                                                                                                                if (value_962) {
+                                                                                                                    bool* value_969 = &(p->failed);
+                                                                                                                    (*value_969) = true;
                                                                                                                 } else {
                                                                                                                     result = compiler_parse_ParseInitializer(p, start, qualified, StringLiteral("{"), StringLiteral("}"));
                                                                                                                 }
@@ -6107,8 +6169,8 @@ compiler_parse_ParsePrefix(Parser* p)
         }
     }
     result = compiler_parse_ParsePostfix(p, start, result);
-    int32_t* value_961 = &(p->depth);
-    (*value_961) = (int32_t)((uint32_t)((*value_961)) - 1u);
+    int32_t* value_970 = &(p->depth);
+    (*value_970) = (int32_t)((uint32_t)((*value_970)) - 1u);
     return result;
 }
 

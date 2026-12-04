@@ -3,10 +3,15 @@
 /tests/build/
 /.fuse_hidden*
 /work/
+# Machine-local package overrides
+/ziran.local.toml
 # zi2c locks the directory it writes, including a seed directory
 .build.lock
+# Python caches, including bytecode written beside its source
 __pycache__/
-/.wrangler/
+*.pyc
+*.pyo
+# Generated browser runtime assets
 /site/assets/playground-runtime.js
 /site/assets/playground-runtime.wasm
 /site/assets/ts2zi-wasm-exec.js

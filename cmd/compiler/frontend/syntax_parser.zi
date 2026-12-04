@@ -693,6 +693,12 @@ ParsePrefix :: (p: *Parser) -> s32 {
         Advance(p)
         Expect(p, ")")
         result = Node(p, IR.ZirExprKind.DEFINED, start, identifier, "", -1, -1)
+    } else if p.symbolic_source && Take(p, "#run") {
+        // Keep the authored execution request and its complete operand.
+        // The configured frontend evaluates #run before executable parsing;
+        // the source checker must retain it until execution is checked.
+        operand := ParseBinary(p, 1)
+        result = Node(p, .COMPILE_TIME, start, "", "", -1, operand)
     } else if Take(p, "#compile_time") {
         result = Node(p, IR.ZirExprKind.COMPILE_TIME, start, "", "", -1, -1)
     } else if Take(p, "#closure") {

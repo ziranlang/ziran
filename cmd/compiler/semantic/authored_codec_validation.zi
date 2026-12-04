@@ -287,6 +287,7 @@ ExpressionLinks :: (source: *IR.ZirAuthoredSource, function: s32, report: *Repor
             !Optional(node.third, syntax.expr_count) || !Optional(node.first_child, syntax.expr_count) ||
             !Optional(node.next_sibling, syntax.expr_count) || !Optional(node.authored_type, source.type_count) ||
             node.authored_function < 0 || node.authored_function > source.function_count ||
+            node.kind == .COMPILE_TIME && node.right < 0 ||
             (node.kind == .CAST || node.kind == .SIZE_OF || node.kind == .TYPE_INFO) && node.authored_type < 0 {
             return Fail(report, .Expression, index, function, "source expression links are invalid")
         }

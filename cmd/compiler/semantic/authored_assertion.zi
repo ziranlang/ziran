@@ -1,0 +1,109 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Environment :: #import, file "authored_check.zi";
+Types :: #import, file "authored_type.zi";
+Terms :: #import, file "authored_value.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// An assertion partitions its availability into passing and failing build
+// conditions. A failing partition retains the authored diagnostic; it does
+// not reject other configurations or become an assumed true predicate.
+// These are provisional facts. Constant-call and value-theory obligations
+// remain in the semantic graph and must be discharged before publication.
+Evidence :: struct {
+    instance: s32
+    declaration: s32
+    guard: s32
+    passed: s32
+    failed: s32
+    message: string  // borrowed from the source graph until Dispose
+    span: IR.ZirSourceSpan
+}
+Report :: struct { checked: Vec(Evidence); pending: bool; deferred: s32 }
+Dispose :: (report: *Report) { VecFree(report.checked); report.pending = false; report.deferred = 0 }
+
+#scope_file
+Defer :: (report: *Report) -> bool { report.pending = true; report.deferred += 1; return true }
+
+Record :: (graph: *Semantic.Graph, report: *Report, evidence: Evidence) -> bool {
+    for index: cast(s64)0..report.checked.count - 1 {
+        previous := *report.checked[index]
+        if previous.instance != evidence.instance || previous.declaration != evidence.declaration { continue }
+        passed := Decisions.Any(*graph.environment.boolean, previous.passed, evidence.passed)
+        failed := Decisions.Any(*graph.environment.boolean, previous.failed, evidence.failed)
+        if !Semantic.Healthy(graph, evidence.span) { return false }
+        if !Decisions.Disjoint(*graph.environment.boolean, passed, failed) {
+            return Semantic.Fail(graph, evidence.span, "source assertion has inconsistent guarded outcomes")
+        }
+        previous.guard = Decisions.Any(*graph.environment.boolean, previous.guard, evidence.guard)
+        previous.passed = passed; previous.failed = failed
+        return Semantic.Healthy(graph, evidence.span)
+    }
+    return VecPush(report.checked, evidence) ||
+        Semantic.Fail(graph, evidence.span, "cannot record guarded source assertion outcomes")
+}
+
+#scope_export
+CheckDeclaration :: (graph: *Semantic.Graph, report: *Report, instance: s32,
+    declaration: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source assertion request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    source := Semantic.Source(graph, instance)
+    if declaration < 0 || declaration >= source.declaration_count || source.declarations[declaration].kind != .ASSERT {
+        return Semantic.Fail(graph, empty, "source assertion declaration is missing")
+    }
+    node := source.declarations[declaration]
+    active := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+    if active == -2 { return Defer(report) }
+    if active < 0 { return false }
+    if active == 0 { return true }
+    site := Semantic.Site.{instance = instance, owner = 0, statement = -1, depth = -1,
+        guard = active, compile_time_condition = true, module_scope = true}
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Semantic.Visit(graph, *values, site, node.value_root, Types.Scalar(*graph.types, .Bool)) { return false }
+    if values.pending { return Defer(report) }
+    if !Semantic.RequireUnique(graph, *values, node.span) || !Semantic.RequireCoverage(graph, *values, active, node.span) { return false }
+    passed: s32 = 0
+    failed: s32 = 0
+    for value: values.values[:] {
+        if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) || value.term < 0 {
+            return Semantic.Fail(graph, node.span, "source #assert requires a checked compile-time bool")
+        }
+        truth := Terms.BooleanDecision(*graph.terms, value.term)
+        passed = Decisions.Any(*graph.environment.boolean, passed,
+            Decisions.All(*graph.environment.boolean, value.guard, truth))
+        failed = Decisions.Any(*graph.environment.boolean, failed,
+            Decisions.All(*graph.environment.boolean, value.guard, Decisions.Not(*graph.environment.boolean, truth)))
+    }
+    if !Semantic.Healthy(graph, node.span) { return false }
+    if !Decisions.Disjoint(*graph.environment.boolean, passed, failed) ||
+        Decisions.Any(*graph.environment.boolean, passed, failed) != active {
+        return Semantic.Fail(graph, node.span, "source assertion outcomes do not partition its guard")
+    }
+    return Record(graph, report, Evidence.{instance, declaration, active, passed, failed, IR.CText(node.message), node.span})
+}
+
+// Check every assertion in this module, including inactive source branches.
+// Pending dependencies require a fresh report after condition/argument binding.
+// Success describes expression checking; a nonzero failed guard still rejects
+// precisely those configurations when the source graph is instantiated.
+CheckModule :: (graph: *Semantic.Graph, report: *Report, instance: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, empty, "invalid source assertion module request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    source := Semantic.Source(graph, instance)
+    for declaration: 0..source.declaration_count - 1 {
+        if source.declarations[declaration].kind == .ASSERT &&
+            !CheckDeclaration(graph, report, instance, declaration, guard) { return false }
+    }
+    return true
+}

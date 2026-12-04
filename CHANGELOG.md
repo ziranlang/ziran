@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Generated Go runtime modules recover stable capture bindings across repeated
+  conversions. Redundant pointer checks fold only after an immutable capture
+  has already passed its first nil check.
+- Go recovery preserves evaluation order through previously substituted
+  aliases and keeps compound-assignment operands after preceding captured calls.
+  Conditional values retain their checked widths, numeric boolean conversions
+  and negated returns recover without changing the exported Go.
+  Conditional and short-circuit arms share checked vector-operation recovery.
+- Go recovery indexes local address escapes and closure uses once during its
+  existing name scan instead of rescanning the package for each stable read.
 - Go recovery removes dependent captures only after checking every use and
   preserving calls, branch boundaries, bounds checks and nil-pointer failures.
   Recovered pointer views group casts before their slice bounds.

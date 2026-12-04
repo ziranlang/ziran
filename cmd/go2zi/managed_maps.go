@@ -99,7 +99,7 @@ func (c *converter) managedMapLiteral(literal *ast.CompositeLit, t types.Type, m
 		param := c.fresh("go_map_literal_ref_")
 		params = append(params, param+": *"+c.typename(obj.Type(), literal))
 		args = append(args, "*("+c.ref(obj)+")")
-		c.bindings[obj] = binding{c.active, "(" + param + ").*"}
+		c.bindings[obj] = binding{module: c.active, name: "(" + param + ").*"}
 		return true
 	})
 	var body strings.Builder

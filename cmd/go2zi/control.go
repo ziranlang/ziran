@@ -21,7 +21,7 @@ func (c *converter) conditionalConditionTemporary(stmts []ast.Stmt) int {
 		return 0
 	}
 	previous := maps.Clone(c.bindings)
-	c.bindings[c.object(value)] = binding{name: c.exprAs(exp, types.Typ[types.Bool])}
+	c.bindings[c.object(value)] = binding{name: c.exprAs(exp, types.Typ[types.Bool]), source: exp}
 	if !c.conditionalTemporary(stmts[1], stmts[2], stmts[3]) {
 		c.bindings = previous
 		return 0
@@ -68,6 +68,20 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 	previous := maps.Clone(c.bindings)
 	previousViews := maps.Clone(c.emptyViews)
 	previousTextViews := maps.Clone(c.textViews)
+	if !c.inlineBranchTemporaries(body) {
+		c.bindings = previous
+		c.emptyViews = previousViews
+		c.textViews = previousTextViews
+		return false
+	}
+	left, right := c.exprAs(initial, obj.Type()), c.exprAs(rhs, obj.Type())
+	c.bindings[obj] = binding{name: "(" + left + op + right + ")"}
+	return true
+}
+
+// Fold only complete checked lowering sequences inside their selected arm.
+// Callers restore the substitution maps when any part of the arm fails.
+func (c *converter) inlineBranchTemporaries(body []ast.Stmt) bool {
 	var compact []ast.Stmt
 	for i := 0; i < len(body); i++ {
 		if count := c.pointerIndexTemporaries(body[i:]); count > 0 {
@@ -106,14 +120,9 @@ func (c *converter) shortCircuitTemporary(first, second, next ast.Stmt) bool {
 			continue
 		}
 		if !c.inlineValueTemporary(body[i], body[i+1]) {
-			c.bindings = previous
-			c.emptyViews = previousViews
-			c.textViews = previousTextViews
 			return false
 		}
 	}
-	left, right := c.exprAs(initial, obj.Type()), c.exprAs(rhs, obj.Type())
-	c.bindings[obj] = binding{name: "(" + left + op + right + ")"}
 	return true
 }
 
@@ -167,7 +176,7 @@ func (c *converter) firstStatementRead(obj types.Object, stmt ast.Stmt) bool {
 			}
 		}
 	case *ast.AssignStmt:
-		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil {
+		if len(s.Lhs) == 1 && len(s.Rhs) == 1 && ident(s.Lhs[0]) != nil && (s.Tok == token.ASSIGN || s.Tok == token.DEFINE) {
 			next = s.Rhs[0]
 		}
 	case *ast.ExprStmt:
@@ -244,7 +253,15 @@ func (c *converter) firstRead(obj types.Object, exp ast.Expr) bool {
 		}
 		// A declared function's callee evaluation reads nothing.
 		if len(e.Args) > 0 && !e.Ellipsis.IsValid() && c.staticCall(e) {
-			return c.firstRead(obj, e.Args[0])
+			for _, arg := range e.Args {
+				if c.firstRead(obj, arg) {
+					return true
+				}
+				if !c.stableScalarRead(arg) {
+					return false
+				}
+			}
+			return false
 		}
 		return c.firstRead(obj, e.Fun)
 	}
@@ -259,6 +276,12 @@ func (c *converter) stableScalarRead(exp ast.Expr) bool {
 	}
 	switch e := ast.Unparen(exp).(type) {
 	case *ast.Ident:
+		if source := c.bindings[c.object(e)].source; source != nil {
+			return c.stableScalarRead(source)
+		}
+		if name := c.bindings[c.object(e)].name; name != "" && !token.IsIdentifier(name) {
+			return false
+		}
 		obj, ok := c.object(e).(*types.Var)
 		if !ok || obj.IsField() || obj.Parent() == nil || c.packageObject(obj) {
 			return false
@@ -267,27 +290,8 @@ func (c *converter) stableScalarRead(exp ast.Expr) bool {
 		if !ok || basic.Info()&(types.IsNumeric|types.IsBoolean|types.IsString) == 0 {
 			return false
 		}
-		stable := true
-		for _, file := range c.files {
-			ast.Inspect(file, func(n ast.Node) bool {
-				if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && sameExpr(c, address.X, e) {
-					stable = false
-				}
-				if closure, ok := n.(*ast.FuncLit); ok {
-					ast.Inspect(closure, func(inner ast.Node) bool {
-						if id, ok := inner.(*ast.Ident); ok && c.object(id) == obj {
-							stable = false
-						}
-						return stable
-					})
-				}
-				return stable
-			})
-			if !stable {
-				break
-			}
-		}
-		return stable
+		exposure := c.localExposures[obj]
+		return !exposure.directAddress && !exposure.closure
 	case *ast.UnaryExpr:
 		return (e.Op == token.ADD || e.Op == token.SUB || e.Op == token.NOT || e.Op == token.XOR) && c.stableScalarRead(e.X)
 	case *ast.BinaryExpr:
@@ -424,7 +428,7 @@ func (c *converter) inlineArgumentTemporaries(stmts []ast.Stmt) int {
 		next++
 		if next == len(values) {
 			for i, value := range values {
-				c.bindings[c.object(value)] = binding{name: c.exprAs(initial[i], c.object(value).Type())}
+				c.bindings[c.object(value)] = binding{name: c.exprAs(initial[i], c.object(value).Type()), source: initial[i]}
 			}
 			return len(values)
 		}
@@ -455,7 +459,7 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 		initial[c.object(value)] = exp
 	}
 	// A later generated declaration can itself consume the leading captures.
-	for count := len(values); count >= 2; count-- {
+	for count := len(values); count >= 1; count-- {
 		if count == len(stmts) {
 			continue
 		}
@@ -465,7 +469,7 @@ func (c *converter) inlineExpressionTemporaries(stmts []ast.Stmt) int {
 		}
 		for _, value := range values[:count] {
 			obj := c.object(value)
-			c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
+			c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type()), source: initial[obj]}
 		}
 		return count
 	}
@@ -526,7 +530,7 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 		address = func(exp ast.Expr) bool {
 			switch e := ast.Unparen(exp).(type) {
 			case *ast.Ident:
-				return active[c.object(e)] == nil && c.localAddress(e)
+				return active[c.object(e)] == nil && c.bindings[c.object(e)].source == nil && c.localAddress(e)
 			case *ast.StarExpr:
 				if !visit(e.X) {
 					return false
@@ -580,7 +584,11 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 					prelude = previous
 					return ok
 				}
-				if _, variable := obj.(*types.Var); variable && !c.stableBindingRead(e) {
+				if source := c.bindings[obj].source; source != nil {
+					return visit(source)
+				}
+				name := c.bindings[obj].name
+				if _, variable := obj.(*types.Var); variable && (name != "" && !token.IsIdentifier(name) || !c.stableBindingRead(e)) {
 					emit(event{node: e})
 				}
 			case *ast.UnaryExpr:
@@ -707,7 +715,13 @@ func (c *converter) sameCaptureOrder(values []*ast.Ident, initial, views map[typ
 // or arbitrary calls. It is used only to move an otherwise effectless read.
 func (c *converter) effectFree(exp ast.Expr) bool {
 	switch e := ast.Unparen(exp).(type) {
-	case *ast.Ident, *ast.BasicLit:
+	case *ast.Ident:
+		if source := c.bindings[c.object(e)].source; source != nil {
+			return c.effectFree(source)
+		}
+		name := c.bindings[c.object(e)].name
+		return name == "" || token.IsIdentifier(name)
+	case *ast.BasicLit:
 		return true
 	case *ast.UnaryExpr:
 		return e.Op != token.ARROW && c.effectFree(e.X)
@@ -733,6 +747,65 @@ func (c *converter) effectFree(exp ast.Expr) bool {
 	return false
 }
 
+// Exclude address escapes and deferred closure reads when substituting a
+// pure value into a complete consumer expression.
+func (c *converter) expressionValueRead(obj types.Object, expression ast.Expr) bool {
+	if expression == nil {
+		return false
+	}
+	reads, valid := 0, true
+	ast.Inspect(expression, func(n ast.Node) bool {
+		if _, closure := n.(*ast.FuncLit); closure {
+			valid = false
+		}
+		if unary, ok := n.(*ast.UnaryExpr); ok && unary.Op == token.AND {
+			valid = false
+		}
+		if id, ok := n.(*ast.Ident); ok && c.info.Uses[id] == obj {
+			reads++
+		}
+		return valid
+	})
+	return valid && reads == 1
+}
+
+// A numeric boolean conversion is emitted as a zero destination and one
+// conditional store. Recover it only when that store and the following
+// leading read account for every use of the generated destination.
+func (c *converter) numericBooleanTemporary(first, second, next ast.Stmt) bool {
+	value, initial := generatedValue(first)
+	if value == nil {
+		return false
+	}
+	obj := c.object(value)
+	basic, ok := obj.Type().(*types.Basic)
+	zero := c.info.Types[initial].Value
+	if !ok || basic.Info()&(types.IsInteger|types.IsFloat) == 0 || zero == nil || constant.Sign(zero) != 0 || c.uses[obj] != 2 {
+		return false
+	}
+	branch, ok := second.(*ast.IfStmt)
+	if !ok || branch.Init != nil || branch.Else != nil || len(branch.Body.List) != 1 {
+		return false
+	}
+	store, ok := branch.Body.List[0].(*ast.AssignStmt)
+	if !ok || store.Tok != token.ASSIGN || len(store.Lhs) != 1 || len(store.Rhs) != 1 || !sameExpr(c, store.Lhs[0], value) {
+		return false
+	}
+	if !c.firstStatementRead(obj, next) {
+		// An immutable, non-panicking condition may move past other reads,
+		// provided the sole remaining use reads its value in this expression.
+		if !c.stableScalarRead(branch.Cond) || !c.expressionValueRead(obj, statementExpression(next)) {
+			return false
+		}
+	}
+	one := c.info.Types[store.Rhs[0]].Value
+	if one == nil || !constant.Compare(one, token.EQL, constant.MakeInt64(1)) {
+		return false
+	}
+	c.bindings[obj] = binding{name: "cast(" + c.typename(obj.Type(), value) + ")(" + c.expr(branch.Cond) + ")", source: branch.Cond}
+	return true
+}
+
 func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	value, initial := generatedValue(first)
 	if value == nil {
@@ -741,7 +814,7 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	obj := c.object(value)
 	zero := c.info.Types[initial].Value
 	isZero := zero != nil && ((zero.Kind() == constant.Int || zero.Kind() == constant.Float) && constant.Sign(zero) == 0 || zero.Kind() == constant.String && constant.StringVal(zero) == "")
-	if c.uses[obj] != 3 || !(isZero || c.zeroValue(initial, obj.Type())) || !c.firstStatementRead(obj, next) {
+	if c.uses[obj] != 3 || !(isZero || c.zeroValue(initial, obj.Type())) {
 		return false
 	}
 	branch, ok := second.(*ast.IfStmt)
@@ -752,29 +825,27 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	if !ok {
 		return false
 	}
-	// Check both branches before publishing any temporary substitutions.
-	type capture struct {
-		object types.Object
-		value  ast.Expr
-	}
-	var captures []capture
+	previous := maps.Clone(c.bindings)
+	previousViews := maps.Clone(c.emptyViews)
+	previousTextViews := maps.Clone(c.textViews)
+	matched := false
+	defer func() {
+		if !matched {
+			c.bindings = previous
+			c.emptyViews = previousViews
+			c.textViews = previousTextViews
+		}
+	}()
 	branchValue := func(body []ast.Stmt) ast.Expr {
-		if len(body) < 1 || len(body) > 2 {
+		if len(body) == 0 {
 			return nil
 		}
 		assign, ok := body[len(body)-1].(*ast.AssignStmt)
-		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+		if !ok || assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 || !sameExpr(c, assign.Lhs[0], value) {
 			return nil
 		}
-		if id := ident(assign.Lhs[0]); id == nil || c.object(id) != obj {
+		if !c.inlineBranchTemporaries(body) {
 			return nil
-		}
-		if len(body) == 2 {
-			id, exp := generatedValue(body[0])
-			if id == nil || c.uses[c.object(id)] != 1 || !c.firstRead(c.object(id), assign.Rhs[0]) {
-				return nil
-			}
-			captures = append(captures, capture{c.object(id), exp})
 		}
 		return assign.Rhs[0]
 	}
@@ -782,16 +853,16 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 	if yes == nil || no == nil {
 		return false
 	}
-	if basic, ok := obj.Type().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Kind() != types.Int64 {
-		_, yesLiteral := ast.Unparen(yes).(*ast.BasicLit)
-		_, noLiteral := ast.Unparen(no).(*ast.BasicLit)
-		if yesLiteral || noLiteral {
+	if !c.firstStatementRead(obj, next) {
+		// A compound assignment reads its destination before the recovered
+		// RHS. Only a direct binding and stable scalar condition/arms allow
+		// that read to cross the original conditional without changing order.
+		store, ok := next.(*ast.AssignStmt)
+		if !ok || store.Tok == token.ASSIGN || store.Tok == token.DEFINE || len(store.Lhs) != 1 || len(store.Rhs) != 1 || ident(store.Lhs[0]) == nil || !c.firstRead(obj, store.Rhs[0]) || !c.stableScalarRead(branch.Cond) || !c.stableScalarRead(yes) || !c.stableScalarRead(no) {
 			return false
 		}
 	}
-	for _, capture := range captures {
-		c.bindings[capture.object] = binding{name: c.exprAs(capture.value, capture.object.Type())}
-	}
+
 	condition := c.expr(branch.Cond)
 	valueText := func(exp ast.Expr) string {
 		// Returning or declaring an ifx supplies its checked result context. The
@@ -812,11 +883,19 @@ func (c *converter) conditionalTemporary(first, second, next ast.Stmt) bool {
 					return c.expr(call.Args[0])
 				}
 			}
+		} else if basic, ok := obj.Type().(*types.Basic); ok && basic.Info()&types.IsNumeric != 0 {
+			// A bare Go constant assigned into the staged destination is
+			// already typed. Preserve that arm type before the recovered ifx
+			// enters a call or arithmetic expression with its own context.
+			if _, literal := ast.Unparen(exp).(*ast.BasicLit); literal {
+				return "cast(" + c.typename(obj.Type(), value) + ")(" + c.expr(exp) + ")"
+			}
 		}
 		return c.exprAs(exp, obj.Type())
 	}
 	a, b := valueText(yes), valueText(no)
 	c.bindings[obj] = binding{name: "(ifx " + condition + " then " + a + " else " + b + ")"}
+	matched = true
 	return true
 }
 
@@ -888,32 +967,13 @@ func (c *converter) stableLocal(id *ast.Ident) bool {
 	if _, pointer := obj.Type().Underlying().(*types.Pointer); pointer {
 		return false
 	}
-	stable := true
-	for _, file := range c.files {
-		ast.Inspect(file, func(n ast.Node) bool {
-			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && storageRoot(address.X) != nil && sameExpr(c, storageRoot(address.X), id) {
-				stable = false
-			}
-			if closure, ok := n.(*ast.FuncLit); ok {
-				ast.Inspect(closure, func(inner ast.Node) bool {
-					if use, ok := inner.(*ast.Ident); ok && c.object(use) == obj {
-						stable = false
-					}
-					return stable
-				})
-			}
-			return stable
-		})
-		if !stable {
-			break
-		}
-	}
-	return stable
+	exposure := c.localExposures[obj]
+	return !exposure.storageAddress && !exposure.closure
 }
 
 // Only the local binding is stable. Reads through pointers, slices and other
 // descriptors keep their trace events and possible panics. An address escape or
-// closure capture excludes the binding; cache that proof for repeated traces.
+// closure capture excludes the binding; the package index records both once.
 func (c *converter) stableBindingRead(id *ast.Ident) bool {
 	obj, ok := c.object(id).(*types.Var)
 	if !ok || obj.IsField() || obj.Parent() == nil || c.packageObject(obj) {
@@ -926,32 +986,6 @@ func (c *converter) stableBindingRead(id *ast.Ident) bool {
 		// pointer receivers. Named types may also have such receiver methods.
 		return false
 	}
-	if stable, known := c.stableBindings[obj]; known {
-		return stable
-	}
-	stable := true
-	for _, file := range c.files {
-		ast.Inspect(file, func(n ast.Node) bool {
-			if address, ok := n.(*ast.UnaryExpr); ok && address.Op == token.AND && storageRoot(address.X) != nil && sameExpr(c, storageRoot(address.X), id) {
-				stable = false
-			}
-			if closure, ok := n.(*ast.FuncLit); ok {
-				ast.Inspect(closure, func(inner ast.Node) bool {
-					if use, ok := inner.(*ast.Ident); ok && c.object(use) == obj {
-						stable = false
-					}
-					return stable
-				})
-			}
-			return stable
-		})
-		if !stable {
-			break
-		}
-	}
-	if c.stableBindings == nil {
-		c.stableBindings = make(map[types.Object]bool)
-	}
-	c.stableBindings[obj] = stable
-	return stable
+	exposure := c.localExposures[obj]
+	return !exposure.storageAddress && !exposure.closure
 }

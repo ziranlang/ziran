@@ -135,7 +135,7 @@ func statementExpression(stmt ast.Stmt) ast.Expr {
 			return s.Results[0]
 		}
 	case *ast.AssignStmt:
-		if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 {
+		if len(s.Lhs) == 1 && ident(s.Lhs[0]) != nil && len(s.Rhs) == 1 && (s.Tok == token.ASSIGN || s.Tok == token.DEFINE) {
 			return s.Rhs[0]
 		}
 	case *ast.DeclStmt:
@@ -226,13 +226,13 @@ func (c *converter) textViewTemporaries(stmts []ast.Stmt) int {
 		for _, id := range values[:count] {
 			obj := c.object(id)
 			if bound := bounds[obj]; bound != nil {
-				c.bindings[obj] = binding{name: c.exprAs(bound, obj.Type())}
+				c.bindings[obj] = binding{name: c.exprAs(bound, obj.Type()), source: bound}
 				continue
 			}
 			if view := views[obj]; view != nil {
 				c.textViews[obj] = "TextView(" + c.expr(view) + ")"
 			} else {
-				c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type())}
+				c.bindings[obj] = binding{name: c.exprAs(initial[obj], obj.Type()), source: initial[obj]}
 			}
 		}
 		return count

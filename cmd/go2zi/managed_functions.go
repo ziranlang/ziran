@@ -121,7 +121,7 @@ func (c *converter) managedLiteral(e *ast.FuncLit) string {
 			typ := c.typename(obj.Type(), e)
 			saved[obj] = c.bindings[obj]
 			captureArgs = append(captureArgs, "*("+c.ref(obj)+")")
-			c.bindings[obj] = binding{c.active, "((cast(*" + envType + ")__go_environment)." + field + ").*"}
+			c.bindings[obj] = binding{module: c.active, name: "((cast(*" + envType + ")__go_environment)." + field + ").*"}
 			fmt.Fprintf(&environment, " %s: *%s\n", field, typ)
 			createParams = append(createParams, field+": *"+typ)
 		}

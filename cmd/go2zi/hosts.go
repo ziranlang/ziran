@@ -125,7 +125,7 @@ func (c *converter) indexHostBridges() error {
 						return c.unsupported(field, "host method collides with a recovered module declaration")
 					}
 				}
-				c.bindings[obj] = binding{m, name}
+				c.bindings[obj] = binding{module: m, name: name}
 				c.hostCalls[obj] = bridge
 			}
 			m.host = bridge

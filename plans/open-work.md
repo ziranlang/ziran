@@ -51,7 +51,9 @@ line when the work lands. Keep detail in the referenced plan.
   establishes the requested tenfold reduction in complete conversion time.
   Reduce the remaining parsing, cache hashing/restoration and global checking
   costs without skipping required work; address the measured 5.5% empty-cache
-  regression. Keep cold, warm and full conversion measurements separate.
+  regression. Measure the Go converter's shared local-exposure index on Alpha;
+  its proof policies remain equivalent to the previous package scans. Keep cold,
+  warm and full conversion measurements separate.
 - ZX Runner: generated icons, the window capability set with its desktop
   host in `zx`, Kryon apps ported onto it with Kryon's players removed, and
   the Android ZX Runner APK; test with `make check CHECK_FILTER=install_user`,
@@ -175,9 +177,11 @@ runs natively.
   generated unused-local guards; explicit resets observed by return expressions
   retain their order. Typed and inferred generated temporary declarations use
   the same recovery rules. Dependent captures require complete use and ordered
-  evaluation proofs, including address checks and repeated bounds. Source
-  fixpoints still need address materializations and generated temporary naming,
-  mutable binding forms, data-string declarations and range binder normalization. Preserve
+  evaluation proofs, including address checks and repeated bounds. All 21 modules
+  reproduce their source, checked IR and generated Go after repeated conversion;
+  retained captures have stable local names and repeated pointer checks keep the
+  first nil failure. Other source fixpoints still need mutable binding forms,
+  data-string declarations and range binder normalization. Preserve
   checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,
   in unblocking order: `unicode/utf8`, `strconv`, `math`, `sort`, `slices`,

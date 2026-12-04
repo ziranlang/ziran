@@ -32,7 +32,7 @@ func (c *converter) indexedMutation(stmts []ast.Stmt) (string, int) {
 	}
 	obj := c.object(index)
 	previous, bound := c.bindings[obj]
-	c.bindings[obj] = binding{name: c.exprAs(initial, obj.Type())}
+	c.bindings[obj] = binding{name: c.exprAs(initial, obj.Type()), source: initial}
 	defer func() {
 		if bound {
 			c.bindings[obj] = previous

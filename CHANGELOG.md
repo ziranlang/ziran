@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- C recovery uses implicit zero initialization consistently for locals and
+  staged values, including constants that become zero after integer casts.
+  Floating zero comparisons retain floating literals across conversion.
 - Native C integer literals retain their checked widths, including unsigned
   32-bit values and signed minima. C recovery folds private scalar captures
   through complete conditional values without moving effects or

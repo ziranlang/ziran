@@ -1933,7 +1933,7 @@ compiler_parse_typed_evaluate_type_info(ZirModule* module, ZirExpr* expr, Compil
     }
     uint8_t value[512] = {0};
     ZirExprKind kind = (ZirExprKind)(zir_foreign_compiler_parse_typed__TypeInfoLiteral(module, type, &(expr->op[0]), &(value[0]), (512) * (sizeof(uint8_t))));
-    if (kind == ((ZirExprKind)(1))) {
+    if (kind == ZIR_EXPR_IDENT) {
         CompileValue* value_0 = result;
         bool value_1 = StringEqual(compiler_ir_CText(&(value[0])), StringLiteral("true"));
         int32_t value_2 = 0;
@@ -1942,14 +1942,14 @@ compiler_parse_typed_evaluate_type_info(ZirModule* module, ZirExpr* expr, Compil
         }
         return compiler_parse_typed_compile_bool(value_0, value_2);
     }
-    if (kind == ((ZirExprKind)(4))) {
+    if (kind == ZIR_EXPR_STRING) {
         int32_t* value_3 = &(result->kind);
         (*value_3) = 3;
         zir_foreign_compiler_parse_typed__compile_set_literal(result, &(value[0]));
         return 1;
     }
     uint64_t bits = 0;
-    bool value_4 = kind != ((ZirExprKind)(2));
+    bool value_4 = kind != ZIR_EXPR_INT;
     if (value_4 || zir_foreign_compiler_parse_typed__ZirIntegerLiteral(&(value[0]), &(bits)) == 0) {
         return 0;
     }
@@ -1971,11 +1971,11 @@ compiler_parse_typed_compile_reference_name(ZirFunction* probe, int32_t index, C
         return false;
     }
     ZirExpr* expression = &(probe->exprs[index]);
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT) {
         zir_foreign_compiler_parse_typed__compile_text_put(output, (uint8_t*)expression->name);
         return output->failed == 0;
     }
-    bool value_0 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(8));
+    bool value_0 = ((ZirExprKind)(expression->kind)) != ZIR_EXPR_MEMBER;
     bool value_1 = value_0;
     if (!value_1) {
         bool value_2 = compiler_parse_typed_compile_reference_name(probe, expression->left, output);
@@ -2002,8 +2002,8 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
     ZirModule* type_module = module;
     uint8_t concrete[128] = {0};
     ZirExpr selected_type = {0};
-    bool value_1 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(23)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-    if (value_1 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11))) {
+    bool value_1 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_COMPOUND;
+    if (value_1 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SIZE_OF || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST) {
         if (compiler_parse_typed_bound_compile_type(evaluation, probe, module, (uint8_t*)expression->name, &(concrete[0]), (128) * (sizeof(uint8_t)), &(type_module)) == 0) {
             return 0;
         }
@@ -2012,7 +2012,7 @@ compiler_parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* 
         (*value_2) = (const char *)(&(concrete[0]));
         expression = &(selected_type);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(23))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO) {
         if (expression->right >= 0) {
             CompileValue ordinal = {0};
             bool value_3 = private_parse_evaluate_typed_node_in_state(evaluation, probe, expression->right, module, path, (int32_t)((uint32_t)depth + 1u), fuel, &(ordinal)) == 0;
@@ -5618,15 +5618,15 @@ compiler_parse_typed_typed_body_case_in_state(EvaluationState* evaluation, Typed
         int32_t at = range_first_23;
         if (at <= range_last_23) for (;;) {
             ZirStmtKind kind = (ZirStmtKind)((body->fn->stmts[at]).kind);
-            if (depth == 1 && kind == ((ZirStmtKind)(9))) {
+            if (depth == 1 && kind == ZIR_STMT_CASE) {
                 int32_t* value_4 = &(arms[arm_count]);
                 (*value_4) = at;
                 arm_count = (int64_t)((uint64_t)arm_count + UINT64_C(1));
             }
-            bool value_5 = kind == ((ZirStmtKind)(1)) || kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8));
-            if (value_5 || kind == ((ZirStmtKind)(16))) {
+            bool value_5 = kind == ZIR_STMT_BLOCK_OPEN || kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_FOR;
+            if (value_5 || kind == ZIR_STMT_IF_CASE) {
                 depth = (int32_t)((uint32_t)depth + 1u);
-            } else if (kind == ((ZirStmtKind)(2))) {
+            } else if (kind == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
             }
             if (at == range_last_23) {
@@ -5786,7 +5786,7 @@ compiler_parse_typed_typed_body_statements_with_buffers_in_state(EvaluationState
                         if (compiler_parse_s14_types_S14ParserPre7(body->fuel) < 0) {
                             goto zir_loop_break_1;
                         }
-                        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(16))) {
+                        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF_CASE) {
                             int32_t close = zir_foreign_compiler_parse_typed__eval_close(body->fn, i, stop);
                             bool value_1 = close < 0;
                             bool value_2 = value_1;
@@ -6739,7 +6739,7 @@ compiler_parse_typed_compile_lower_loops(ZirFunction* fn, ZirModule* module, Zir
         int32_t range_last_1 = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
         int32_t it = range_first_1;
         if (it <= range_last_1) for (;;) {
-            if (((ZirStmtKind)((fn->stmts[it]).kind)) == ((ZirStmtKind)(8))) {
+            if (((ZirStmtKind)((fn->stmts[it]).kind)) == ZIR_STMT_FOR) {
                 needed = true;
                 break;
             }

@@ -167,9 +167,10 @@ runs natively.
 - Generated Go runtime round trips: the 21-file switch/runtime corpus now
   imports and checks after recovering indexed vector operations and complete
   recursive cleanup. Native pointer integers recover as `usize` rather than
-  opaque foreign aliases, so the repeated Go export compiles. Source fixpoints
-  still need enum member references, address materializations, mutable binding
-  forms, data-string declarations and range binder normalization. Preserve
+  opaque foreign aliases, so the repeated Go export compiles. Imported enum member
+  references now survive the repeated export and recovery through full
+  qualified type lookup. Source fixpoints still need address materializations,
+  mutable binding forms, data-string declarations and range binder normalization. Preserve
   checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,
   in unblocking order: `unicode/utf8`, `strconv`, `math`, `sort`, `slices`,

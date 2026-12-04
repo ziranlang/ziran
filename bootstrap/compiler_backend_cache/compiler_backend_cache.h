@@ -436,7 +436,7 @@ static inline bool
 compiler_backend_cache_Runnable_ziran_inline(String path)
 {
     PathInfo info = file_tree_linux_PathStatus(path, true);
-    return ((PathKind)(info.kind)) == ((PathKind)(1)) && ((int32_t)((uint32_t)(info.mode) & 73u)) != 0;
+    return ((PathKind)(info.kind)) == PathKind_File && ((int32_t)((uint32_t)(info.mode) & 73u)) != 0;
 }
 
 static inline int64_t

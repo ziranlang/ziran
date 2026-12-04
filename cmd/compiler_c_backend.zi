@@ -49,6 +49,7 @@ memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset"
 memcmp :: (a: *void, b: *void, count: usize) -> s32 #foreign libc "memcmp";
 memchr :: (s: *void, c: s32, n: usize) -> *void #foreign libc "memchr";
 strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
+strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 ferror :: (stream: *void) -> s32 #foreign libc "ferror";
 
@@ -645,34 +646,38 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
             ident_len := cast(usize)e - cast(usize)p
             done := false
             if e[0] == #char "." && (IsAlpha(e[1]) || e[1] == #char "_") {
-                member := PtrAdd(e, 1)
-                end := member
-                while IsAlnum(end[0]) || end[0] == #char "_" { end = PtrAdd(end, 1) }
-                for t: cast(s32)0..m.type_count - 1 {
-                    enumeration := *m.types[t]
-                    member_name: [IR.ZIR_NAME_MAX]u8
+                end := e
+                while end[0] == #char "." && (IsAlpha(end[1]) || end[1] == #char "_") {
+                    end = PtrAdd(end, 1)
+                    while IsAlnum(end[0]) || end[0] == #char "_" { end = PtrAdd(end, 1) }
+                }
+                qualified: [IR.ZIR_NAME_MAX * 2]u8
+                length := cast(usize)end - cast(usize)p
+                owner: *IR.ZirModule = null
+                enumeration: *IR.ZirType = null
+                member: *u8 = null
+                if length < IR.ZIR_NAME_MAX * 2 {
+                    memcpy(cast(*void)*qualified[0], cast(*void)p, length)
+                    qualified[length] = 0
+                    split := strrchr(*qualified[0], #char ".")
+                    split[0] = 0
+                    enumeration = CFindType(m, *qualified[0], *owner)
+                    member = PtrAdd(split, 1)
+                }
+                if enumeration != null && enumeration.is_enum != 0 {
                     val: s64 = 0
-                    length := cast(usize)end - cast(usize)member
-                    if enumeration.is_enum == 0 ||
-                       strlen(*enumeration.name[0]) != ident_len ||
-                       strncmp(*enumeration.name[0], p, ident_len) != 0 ||
-                       length >= IR.ZIR_NAME_MAX {
-                        continue
+                    if EnumMemberValue(enumeration, member, *val) != 0 {
+                        mapped := cast(*u8)AllocateOrExit(LOWER_TEXT_MAX)
+                        ok := CEnumMember(owner, enumeration, member, mapped, LOWER_TEXT_MAX)
+                        if !ok { free(cast(*void)mapped); return false }
+                        written := strlen(mapped)
+                        if n + written >= dst_size { free(cast(*void)mapped); return false }
+                        memcpy(cast(*void)PtrAdd(dst, n), cast(*void)mapped, written)
+                        free(cast(*void)mapped)
+                        n += written
+                        p = end
+                        done = true
                     }
-                    memcpy(cast(*void)*member_name[0], cast(*void)member, length)
-                    member_name[length] = 0
-                    if EnumMemberValue(enumeration, *member_name[0], *val) == 0 { continue }
-                    mapped := cast(*u8)AllocateOrExit(LOWER_TEXT_MAX)
-                    ok := CEnumMember(m, enumeration, *member_name[0], mapped, LOWER_TEXT_MAX)
-                    if !ok { free(cast(*void)mapped); return false }
-                    written := strlen(mapped)
-                    if n + written >= dst_size { free(cast(*void)mapped); return false }
-                    memcpy(cast(*void)PtrAdd(dst, n), cast(*void)mapped, written)
-                    free(cast(*void)mapped)
-                    n += written
-                    p = end
-                    done = true
-                    break
                 }
             }
             if done { continue }

@@ -124,7 +124,7 @@ compiler_c_range_callers_TreeCalls(ZirFunction* fn, int32_t x, int32_t except)
     if (x < 0) {
         return false;
     }
-    if (x != except && ((ZirExprKind)((fn->exprs[x]).kind)) == ((ZirExprKind)(5))) {
+    if (x != except && ((ZirExprKind)((fn->exprs[x]).kind)) == ZIR_EXPR_CALL) {
         return true;
     }
     bool value_0 = compiler_c_range_callers_TreeCalls(fn, (fn->exprs[x]).left, except);
@@ -236,7 +236,7 @@ compiler_c_range_callers_BindArguments(RangeFacts* f, ZirFunction* caller, Range
             }
             ZirExpr* value = &(caller->exprs[argument[p]]);
             int32_t binding = -1;
-            if (((ZirExprKind)(value->kind)) == ((ZirExprKind)(1)) && value->is_global_value == 0 && value->is_function_value == 0) {
+            if (((ZirExprKind)(value->kind)) == ZIR_EXPR_IDENT && value->is_global_value == 0 && value->is_function_value == 0) {
                 binding = outer->binding_of[argument[p]];
             }
             bool value_7 = binding >= 0;
@@ -271,7 +271,7 @@ compiler_c_range_callers_BindArguments(RangeFacts* f, ZirFunction* caller, Range
         int32_t x = range_first_31;
         if (x <= range_last_31) for (;;) {
             ZirExpr* expr = &(callee->exprs[x]);
-            if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1)) && f->binding_of[x] < 0 && ((uint8_t*)expr->name) != ((void *)0)) {
+            if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT && f->binding_of[x] < 0 && ((uint8_t*)expr->name) != ((void *)0)) {
                 {
                     int32_t range_first_34 = 0;
                     int32_t range_last_34 = (int32_t)((uint32_t)(outer->bindings) - 1u);
@@ -364,7 +364,7 @@ compiler_c_range_callers_SpliceExprs(Callers* c, RangeFacts* f, ZirFunction* cal
                     (*value_30) = (int32_t)((uint32_t)((*value_30)) + (uint32_t)value_29);
                 }
             }
-            if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1)) && binding >= 0) {
+            if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT && binding >= 0) {
                 if (binding >= f->statements && alias[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))] >= 0) {
                     const char ** value_31 = &(expr->name);
                     uint8_t* value_32 = (uint8_t*)(caller->exprs[argument[((int32_t)((uint32_t)binding - (uint32_t)(f->statements)))]]).name;
@@ -438,13 +438,13 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
     ZirStmt* value_5 = &(copy->stmts[k]);
     (*value_5) = plain;
     ZirStmtKind* value_6 = &((copy->stmts[k]).kind);
-    (*value_6) = (ZirStmtKind)(1);
+    (*value_6) = ZIR_STMT_BLOCK_OPEN;
     k = (int32_t)((uint32_t)k + 1u);
     if (marker) {
         ZirExpr* value_7 = &(copy->exprs[next]);
         (*value_7) = caller->exprs[call];
         ZirExprKind* value_8 = &((copy->exprs[next]).kind);
-        (*value_8) = (ZirExprKind)(5);
+        (*value_8) = ZIR_EXPR_CALL;
         const char ** value_9 = &((copy->exprs[next]).name);
         uint8_t* value_10 = compiler_c_range_facts_LiteralC(StringLiteral("\001unknown"));
         (*value_9) = (const char *)(value_10);
@@ -464,7 +464,7 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
         ZirStmt* value_18 = &(copy->stmts[k]);
         (*value_18) = plain;
         ZirStmtKind* value_19 = &((copy->stmts[k]).kind);
-        (*value_19) = (ZirStmtKind)(5);
+        (*value_19) = ZIR_STMT_EXPR;
         int32_t* value_20 = &((copy->stmts[k]).expr_root);
         (*value_20) = next;
         next = (int32_t)((uint32_t)next + 1u);
@@ -479,7 +479,7 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
                 ZirStmt* value_21 = &(copy->stmts[k]);
                 (*value_21) = plain;
                 ZirStmtKind* value_22 = &((copy->stmts[k]).kind);
-                (*value_22) = (ZirStmtKind)(3);
+                (*value_22) = ZIR_STMT_DECL;
                 int32_t* value_23 = &((copy->stmts[k]).expr_root);
                 int32_t value_24 = compiler_c_range_callers_CopyTree(caller, argument[p], copy->exprs, &(next));
                 (*value_23) = value_24;
@@ -541,7 +541,7 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
                 int32_t* value_41 = &(into->for_step);
                 (*value_41) = (int32_t)((uint32_t)((*value_41)) + (uint32_t)loops);
             }
-            if (((ZirStmtKind)(into->kind)) == ((ZirStmtKind)(3)) && ((uint8_t*)into->names.name) != ((void *)0)) {
+            if (((ZirStmtKind)(into->kind)) == ZIR_STMT_DECL && ((uint8_t*)into->names.name) != ((void *)0)) {
                 uint8_t* name = compiler_c_range_callers_SplicedName(c, (uint8_t*)into->names.name);
                 if (name == ((void *)0)) {
                     return false;
@@ -564,7 +564,7 @@ compiler_c_range_callers_SpliceStmts(Callers* c, RangeFacts* f, ZirFunction* cal
     ZirStmt* value_48 = &(copy->stmts[k]);
     (*value_48) = plain;
     ZirStmtKind* value_49 = &((copy->stmts[k]).kind);
-    (*value_49) = (ZirStmtKind)(2);
+    (*value_49) = ZIR_STMT_BLOCK_CLOSE;
     k = (int32_t)((uint32_t)k + 1u);
     {
         int32_t range_first_87 = s;
@@ -603,9 +603,9 @@ compiler_c_range_callers_SpliceCall(Callers* c, RangeFacts* f, ZirModule* module
     (*value_0) = (CallSite){0};
     bool value_1 = st->for_step != 0 || st->is_parallel != 0 || st->is_gpu != 0;
     if (!value_1) {
-        bool value_2 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(3)) || ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(4));
-        bool value_3 = value_2 || ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(5)) || ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(10));
-        value_1 = !(value_3 || (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6)) && st->is_else == 0));
+        bool value_2 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_DECL || ((ZirStmtKind)(st->kind)) == ZIR_STMT_ASSIGN || ((ZirStmtKind)(st->kind)) == ZIR_STMT_EXPR;
+        bool value_3 = value_2 || ((ZirStmtKind)(st->kind)) == ZIR_STMT_RETURN || (((ZirStmtKind)(st->kind)) == ZIR_STMT_IF && st->is_else == 0);
+        value_1 = !value_3;
     }
     if (value_1) {
         return false;
@@ -795,7 +795,7 @@ compiler_c_range_callers_SpliceCallsIn(Callers* c, RangeFacts* f, ZirModule* mod
         ZirExpr* expr = &(caller->exprs[x]);
         ZirModule* owner = (void *)0;
         ZirFunction* target = (void *)0;
-        bool value_1 = ((uint8_t*)expr->name) != ((void *)0) && (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(5)) || expr->is_function_value != 0);
+        bool value_1 = ((uint8_t*)expr->name) != ((void *)0) && (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CALL || expr->is_function_value != 0);
         bool value_2 = value_1;
         if (value_2 && compiler_c_range_callers_LastNameIs((uint8_t*)expr->name, callee_name)) {
             if (expr->is_function_value != 0) {

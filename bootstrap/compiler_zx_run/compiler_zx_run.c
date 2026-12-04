@@ -351,8 +351,8 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     LirType result_type = ((LirType *)(program->types).data)[entry.result];
     bool value_14 = (int64_t)(entry.parameters).length != 0LL;
     if (!value_14) {
-        bool value_15 = ((LirTypeKind)(result_type.kind)) != ((LirTypeKind)(3)) && ((LirTypeKind)(result_type.kind)) != ((LirTypeKind)(2));
-        value_14 = (value_15 && ((LirTypeKind)(result_type.kind)) != ((LirTypeKind)(1)));
+        bool value_15 = ((LirTypeKind)(result_type.kind)) != LirTypeKind_Integer && ((LirTypeKind)(result_type.kind)) != LirTypeKind_Bool;
+        value_14 = (value_15 && ((LirTypeKind)(result_type.kind)) != LirTypeKind_Void);
     }
     if (value_14) {
         ZirSourceSpan value_16 = {0};
@@ -383,7 +383,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
         while (loop_cursor_11 < loop_count_11) {
             int64_t loop_index_11 = loop_cursor_11;
             LirFunction function = ((LirFunction *)(loop_view_11).data)[loop_index_11];
-            if (function.external && ((LirCalling)(function.calling)) == ((LirCalling)(1))) {
+            if (function.external && ((LirCalling)(function.calling)) == LirCalling_C) {
                 ZirSourceSpan value_28 = {0};
                 {
                     ZirSourceSpan value_30 = {0};
@@ -426,28 +426,28 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     ZxConsole console = {0};
     LirProgram value_49 = *(program);
     LirExecResult result = compiler_exec_LirExecPlanBuild(value_49, compiler_lowered_ir_LirDefaultLimits(), &(plan));
-    if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
+    if (((LirExecProblem)(result.problem)) == LirExecProblem_None) {
         result = compiler_exec_LirExecInstanceOpen(&(plan), limits, 1, &(instance));
     }
-    if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
+    if (((LirExecProblem)(result.problem)) == LirExecProblem_None) {
         LirExecProblem bound = (LirExecProblem)(zir_foreign_compiler_zx_run__ZxBindConsole(&(instance), &(plan.program), &(console)));
-        if (bound != ((LirExecProblem)(0))) {
+        if (bound != LirExecProblem_None) {
             LirExecProblem* value_50 = &(result.problem);
             (*value_50) = bound;
         }
     }
-    if (((LirExecProblem)(result.problem)) == ((LirExecProblem)(0))) {
+    if (((LirExecProblem)(result.problem)) == LirExecProblem_None) {
         result = compiler_exec_LirExecRun(&(instance));
     }
     zir_foreign_compiler_zx_run__ZxConsoleFlush(&(console));
     int32_t value_51 = 0;
-    if (((LirTypeKind)(result_type.kind)) == ((LirTypeKind)(1))) {
+    if (((LirTypeKind)(result_type.kind)) == LirTypeKind_Void) {
         value_51 = 0;
     } else {
         value_51 = (int32_t)(((uint64_t)((uint64_t)(result.value.bits) & UINT64_C(255))));
     }
     int32_t status = value_51;
-    if (((LirExecProblem)(result.problem)) != ((LirExecProblem)(0))) {
+    if (((LirExecProblem)(result.problem)) != LirExecProblem_None) {
         zir_encoded_foreign_b316bbb6a7ebd8c9____ziran_foreign_49((void *)0);
         String problem = compiler_exec_LirExecProblemName((LirExecProblem)(result.problem));
         uint8_t* text = zir_foreign_compiler_zx_run__ZxExecProblemText((LirExecProblem)(result.problem));
@@ -1306,7 +1306,7 @@ compiler_zx_run_HasModuleImport(LirProgram* program, ZxImportRoot* root)
         int64_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
             LirFunction* function = &(((LirFunction *)(program->functions).data)[i]);
-            bool value_0 = function->external && ((LirCalling)(function->calling)) == ((LirCalling)(3));
+            bool value_0 = function->external && ((LirCalling)(function->calling)) == LirCalling_Host;
             bool value_1 = value_0 && compiler_zx_run_SameName(((String *)(program->modules).data)[function->module], root->module);
             bool value_2 = value_1;
             if (value_2 && compiler_zx_run_SameName(function->name, root->function)) {
@@ -1359,7 +1359,7 @@ compiler_zx_run_LowerDiagnosticSpan(LirProgram program, LirDiagnostic diagnostic
 static uint8_t*
 compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
 {
-    if (problem == ((LirOptProblem)(1))) {
+    if (problem == LirOptProblem_Owner) {
         String value_0 = StringLiteral("the optimizer was given no program to own");
         uint8_t* value_1 = (void *)0;
         {
@@ -1368,7 +1368,7 @@ compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
         }
         return value_1;
     }
-    if (problem == ((LirOptProblem)(2))) {
+    if (problem == LirOptProblem_Options) {
         String value_4 = StringLiteral("the optimization options are invalid");
         uint8_t* value_5 = (void *)0;
         {
@@ -1377,7 +1377,7 @@ compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
         }
         return value_5;
     }
-    if (problem == ((LirOptProblem)(5))) {
+    if (problem == LirOptProblem_Limit) {
         String value_8 = StringLiteral("the program exceeds an optimization limit");
         uint8_t* value_9 = (void *)0;
         {
@@ -1386,7 +1386,7 @@ compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
         }
         return value_9;
     }
-    if (problem == ((LirOptProblem)(6))) {
+    if (problem == LirOptProblem_Allocation) {
         String value_12 = StringLiteral("memory ran out");
         uint8_t* value_13 = (void *)0;
         {
@@ -1395,7 +1395,7 @@ compiler_zx_run_OptimizationProblemText(LirOptProblem problem)
         }
         return value_13;
     }
-    if (problem == ((LirOptProblem)(7))) {
+    if (problem == LirOptProblem_Codec) {
         String value_16 = StringLiteral("the optimized program could not be encoded");
         uint8_t* value_17 = (void *)0;
         {
@@ -1532,7 +1532,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
     LirProgram* view = AssemblyView(owner->lowered);
     LirProgram value_18 = *(view);
     LirDiagnostic diagnostic = compiler_lowered_verify_LirVerify(value_18, compiler_lowered_ir_LirDefaultLimits());
-    if (((LirProblem)(diagnostic.problem)) != ((LirProblem)(0))) {
+    if (((LirProblem)(diagnostic.problem)) != LirProblem_None) {
         LirProgram value_19 = *(view);
         LirDiagnostic value_20 = diagnostic;
         String value_21 = StringLiteral("assembly.verify");
@@ -1559,9 +1559,9 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
         LirLimits value_32 = compiler_lowered_ir_LirDefaultLimits();
         LirOptResult value_33 = compiler_opt_LirOptBuild(&(owner->optimized), value_31, value_32, compiler_opt_LirOptDefaultOptions());
         (*value_30) = value_33;
-        if (((LirOptProblem)(owner->optimization.problem)) != ((LirOptProblem)(0))) {
+        if (((LirOptProblem)(owner->optimization.problem)) != LirOptProblem_None) {
             LirDiagnostic rejected = owner->optimization.diagnostic;
-            if (((LirProblem)(rejected.problem)) != ((LirProblem)(0))) {
+            if (((LirProblem)(rejected.problem)) != LirProblem_None) {
                 int32_t* value_34 = &(rejected.block);
                 (*value_34) = -1;
                 int32_t* value_35 = &(rejected.instruction);
@@ -1599,7 +1599,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
                 uint8_t* value_56 = (void *)0;
                 {
                     LirOptProblem value_58 = (LirOptProblem)(value_55);
-                    if (value_58 == ((LirOptProblem)(1))) {
+                    if (value_58 == LirOptProblem_Owner) {
                         String value_59 = StringLiteral("the optimizer was given no program to own");
                         uint8_t* value_60 = (void *)0;
                         {
@@ -1609,7 +1609,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
                         value_56 = value_60;
                         goto value_57;
                     }
-                    if (value_58 == ((LirOptProblem)(2))) {
+                    if (value_58 == LirOptProblem_Options) {
                         String value_63 = StringLiteral("the optimization options are invalid");
                         uint8_t* value_64 = (void *)0;
                         {
@@ -1619,7 +1619,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
                         value_56 = value_64;
                         goto value_57;
                     }
-                    if (value_58 == ((LirOptProblem)(5))) {
+                    if (value_58 == LirOptProblem_Limit) {
                         String value_67 = StringLiteral("the program exceeds an optimization limit");
                         uint8_t* value_68 = (void *)0;
                         {
@@ -1629,7 +1629,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
                         value_56 = value_68;
                         goto value_57;
                     }
-                    if (value_58 == ((LirOptProblem)(6))) {
+                    if (value_58 == LirOptProblem_Allocation) {
                         String value_71 = StringLiteral("memory ran out");
                         uint8_t* value_72 = (void *)0;
                         {
@@ -1639,7 +1639,7 @@ ZxLowerBuild(ZirProgram* program, uint8_t* module, uint8_t* function, ZxModuleBu
                         value_56 = value_72;
                         goto value_57;
                     }
-                    if (value_58 == ((LirOptProblem)(7))) {
+                    if (value_58 == LirOptProblem_Codec) {
                         String value_75 = StringLiteral("the optimized program could not be encoded");
                         uint8_t* value_76 = (void *)0;
                         {
@@ -1989,7 +1989,7 @@ compiler_zx_run_Encode(ZxLowerOwner* lower, ZxModuleBuild* link, Slice assets, i
         String interface_text = value_1;
         Slice empty = {0};
         ZxExecResult measured = compiler_exec_link_ZxExecWriteModule(*(optimized), assets, empty, interface_text, debug != 0, link->linkage);
-        if (((ZxExecProblem)(measured.problem)) != ((ZxExecProblem)(0)) || measured.size <= 0LL || measured.size > 268435456LL) {
+        if (((ZxExecProblem)(measured.problem)) != ZxExecProblem_None || measured.size <= 0LL || measured.size > 268435456LL) {
             String value_9 = StringLiteral("measure");
             uint8_t* value_10 = (void *)0;
             {
@@ -2003,7 +2003,7 @@ compiler_zx_run_Encode(ZxLowerOwner* lower, ZxModuleBuild* link, Slice assets, i
                 LirProgram value_13 = *(optimized);
                 Slice value_14 = compiler_zx_run_BytesOf(bytes, measured.size);
                 ZxExecResult encoded = compiler_exec_link_ZxExecWriteModule(value_13, assets, value_14, interface_text, debug != 0, link->linkage);
-                if (((ZxExecProblem)(encoded.problem)) != ((ZxExecProblem)(0)) || encoded.size != measured.size) {
+                if (((ZxExecProblem)(encoded.problem)) != ZxExecProblem_None || encoded.size != measured.size) {
                     String value_15 = StringLiteral("encode");
                     uint8_t* value_16 = (void *)0;
                     {

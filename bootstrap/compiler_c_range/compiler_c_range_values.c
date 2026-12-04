@@ -636,7 +636,7 @@ compiler_c_range_values_ConditionBound(RangeFacts* f, int32_t condition, int32_t
         return false;
     }
     ZirExpr* expr = &(f->fn->exprs[condition]);
-    if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_BINARY) {
         return false;
     }
     if (compiler_c_range_facts_IsOp(expr, StringLiteral("&&"))) {
@@ -678,7 +678,7 @@ compiler_c_range_values_ConditionBound(RangeFacts* f, int32_t condition, int32_t
         }
     }
     bool strict = (expr->op)[1] == 0;
-    if (((ZirExprKind)((f->fn->exprs[counter]).kind)) != ((ZirExprKind)(1)) || f->binding_of[counter] != binding) {
+    if (((ZirExprKind)((f->fn->exprs[counter]).kind)) != ZIR_EXPR_IDENT || f->binding_of[counter] != binding) {
         return false;
     }
     if (((uint8_t*)(f->fn->exprs[limit]).type) == ((void *)0) || ((uint8_t*)(f->fn->exprs[counter]).type) == ((void *)0)) {
@@ -732,7 +732,7 @@ compiler_c_range_values_LeavesBefore(RangeFacts* f, int32_t s, int32_t at)
             if (s < at && at <= c) {
                 return false;
             }
-            if (f->parent_of[c] == block && (kind == ((ZirStmtKind)(12)) || kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(10)) || kind == ((ZirStmtKind)(15)))) {
+            if (f->parent_of[c] == block && (kind == ZIR_STMT_CONTINUE || kind == ZIR_STMT_BREAK || kind == ZIR_STMT_RETURN || kind == ZIR_STMT_UNREACHABLE)) {
                 return true;
             }
             if (c == range_last_2) {
@@ -862,7 +862,7 @@ compiler_c_range_values_FieldEpoch(RangeFacts* f, int32_t s)
         value_0 = 0;
     }
     int32_t epoch = value_0;
-    if (f->clobber[s] != 0 || (((ZirStmtKind)((f->fn->stmts[s]).kind)) == ((ZirStmtKind)(7)) && f->dirty[s] != 0)) {
+    if (f->clobber[s] != 0 || (((ZirStmtKind)((f->fn->stmts[s]).kind)) == ZIR_STMT_WHILE && f->dirty[s] != 0)) {
         return -1;
     }
     int32_t loop = f->loop_of[s];
@@ -884,8 +884,8 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
     ZirExpr* expr = &(f->fn->exprs[index]);
     int32_t at = f->statement_of[index];
     Range type = {0};
-    bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(8)) && ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(9));
-    bool value_1 = value_0 || ((uint8_t*)expr->name) == ((void *)0) || expr->left < 0 || ((ZirExprKind)((f->fn->exprs[expr->left]).kind)) != ((ZirExprKind)(1));
+    bool value_0 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_MEMBER && ((ZirExprKind)(expr->kind)) != ZIR_EXPR_POINTER_MEMBER;
+    bool value_1 = value_0 || ((uint8_t*)expr->name) == ((void *)0) || expr->left < 0 || ((ZirExprKind)((f->fn->exprs[expr->left]).kind)) != ZIR_EXPR_IDENT;
     bool value_2 = value_1 || at < 0 || ((uint8_t*)expr->type) == ((void *)0);
     bool value_3 = value_2;
     if (!value_3) {
@@ -917,7 +917,7 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
     if (value_9) {
         return -1;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER) {
         uint8_t* record = (uint8_t*)(f->fn->exprs[expr->left]).type;
         int32_t capacity = 0;
         bool value_15 = record == ((void *)0) || record[0] == 42;
@@ -930,7 +930,7 @@ compiler_c_range_values_FieldAtom(RangeFacts* f, int32_t index)
         }
     }
     int32_t value_20 = 0;
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(9))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_POINTER_MEMBER) {
         int32_t value_21 = compiler_c_range_values_FieldEpoch(f, at);
         value_20 = value_21;
     } else {
@@ -990,7 +990,7 @@ compiler_c_range_values_ReadsBinding(RangeFacts* f, int32_t index, int32_t bindi
     if (value_1) {
         return false;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_CAST) {
         bool value_3 = compiler_c_range_facts_TypeRange((uint8_t*)expr->type, &(outer));
         bool value_4 = !value_3;
         if (!value_4) {
@@ -1011,7 +1011,7 @@ compiler_c_range_values_ReadsBinding(RangeFacts* f, int32_t index, int32_t bindi
         return value_6 == binding;
     }
     if (binding >= f->bindings) {
-        bool value_7 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(8));
+        bool value_7 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_MEMBER;
         bool value_8 = value_7;
         if (!value_8) {
             bool value_9 = compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
@@ -1021,7 +1021,7 @@ compiler_c_range_values_ReadsBinding(RangeFacts* f, int32_t index, int32_t bindi
             return false;
         }
         ZirExpr* base = &(f->fn->exprs[expr->left]);
-        bool value_10 = ((ZirExprKind)(base->kind)) == ((ZirExprKind)(1)) && f->binding_of[expr->left] == (int32_t)((uint32_t)binding - (uint32_t)(f->bindings));
+        bool value_10 = ((ZirExprKind)(base->kind)) == ZIR_EXPR_IDENT && f->binding_of[expr->left] == (int32_t)((uint32_t)binding - (uint32_t)(f->bindings));
         bool value_11 = value_10 && ((uint8_t*)base->type) != ((void *)0);
         bool value_12 = value_11;
         if (value_12) {
@@ -1032,7 +1032,7 @@ compiler_c_range_values_ReadsBinding(RangeFacts* f, int32_t index, int32_t bindi
         bool value_15 = value_12;
         return value_15 && compiler_c_range_facts_Is(compiler_c_range_facts_Canonical((uint8_t*)expr->type), StringLiteral("s64"));
     }
-    bool value_16 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1)) && f->binding_of[at] == binding;
+    bool value_16 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT && f->binding_of[at] == binding;
     bool value_17 = value_16;
     if (value_17) {
         uint8_t* value_18 = compiler_c_range_facts_Canonical((uint8_t*)expr->type);
@@ -1050,7 +1050,7 @@ compiler_c_range_values_SameChain(RangeFacts* f, int32_t condition, int32_t chil
     }
     ZirExpr* a = &(f->fn->exprs[condition]);
     ZirExpr* b = &(f->fn->exprs[child]);
-    bool value_0 = ((ZirExprKind)(b->kind)) == ((ZirExprKind)(6));
+    bool value_0 = ((ZirExprKind)(b->kind)) == ZIR_EXPR_BINARY;
     bool value_1 = value_0;
     if (value_1) {
         Slice value_2 = {a->op, 8};
@@ -1134,11 +1134,11 @@ compiler_c_range_values_ConditionInterval(RangeFacts* f, int32_t condition, bool
         return false;
     }
     ZirExpr* expr = &(f->fn->exprs[condition]);
-    bool value_1 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
+    bool value_1 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY;
     if (value_1 && compiler_c_range_facts_IsOp(expr, StringLiteral("!"))) {
         return compiler_c_range_values_ConditionInterval(f, expr->right, !truth, binding, statement, (int32_t)((uint32_t)depth + 1u), out);
     }
-    if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_BINARY) {
         return false;
     }
     bool value_2 = compiler_c_range_facts_IsOp(expr, StringLiteral("&&"));
@@ -1374,11 +1374,11 @@ compiler_c_range_values_ConditionExcept(RangeFacts* f, int32_t condition, bool t
         return false;
     }
     ZirExpr* expr = &(f->fn->exprs[condition]);
-    bool value_1 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(7));
+    bool value_1 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_UNARY;
     if (value_1 && compiler_c_range_facts_IsOp(expr, StringLiteral("!"))) {
         return compiler_c_range_values_ConditionExcept(f, expr->right, !truth, binding, statement, (int32_t)((uint32_t)depth + 1u), point);
     }
-    if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_BINARY) {
         return false;
     }
     bool value_2 = compiler_c_range_facts_IsOp(expr, StringLiteral("&&"));
@@ -1673,7 +1673,7 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
         }
         ZirStmt* st = &(f->fn->stmts[open]);
         int32_t value_70 = 0;
-        if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6)) && st->is_else != 0) {
+        if (((ZirStmtKind)(st->kind)) == ZIR_STMT_IF && st->is_else != 0) {
             value_70 = f->prev_branch[open];
         } else {
             value_70 = -1;
@@ -1743,12 +1743,12 @@ compiler_c_range_values_GuardNarrow(RangeFacts* f, int32_t binding, int32_t at, 
         bool value_102 = st->expr_root >= 0;
         bool value_103 = value_102;
         if (value_103) {
-            bool value_104 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(6));
+            bool value_104 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_IF;
             bool value_105 = value_104 && compiler_c_range_values_UnchangedBetween(f, binding, open, at);
             bool value_106 = value_105;
             bool value_107 = value_106;
             if (!value_107) {
-                bool value_108 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(7));
+                bool value_108 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_WHILE;
                 bool value_109 = value_108;
                 if (value_109) {
                     RangeFacts* value_110 = f;
@@ -2072,7 +2072,7 @@ compiler_c_range_values_ConditionalWrite(RangeFacts* f, int32_t binding, int32_t
         int32_t range_last_6 = (int32_t)((uint32_t)write - 1u);
         int32_t open = range_first_6;
         if (open <= range_last_6) for (;;) {
-            bool value_4 = ((ZirStmtKind)((fn->stmts[open]).kind)) == ((ZirStmtKind)(6)) && (fn->stmts[open]).is_else == 0 && (fn->stmts[open]).expr_root >= 0;
+            bool value_4 = ((ZirStmtKind)((fn->stmts[open]).kind)) == ZIR_STMT_IF && (fn->stmts[open]).is_else == 0 && (fn->stmts[open]).expr_root >= 0;
             if (value_4 && write < f->block_end[open] && at >= f->block_end[open] && f->loop_of[write] < 0) {
                 found = write;
                 int32_t* value_5 = &((*(branch)));
@@ -2371,7 +2371,7 @@ compiler_c_range_values_ReturnedRange(ZirModule* owner, ZirFunction* callee, Ran
     (*value_2) = call_depth;
     int32_t s = 0;
     while (s < callee->stmt_count && known) {
-        if (((ZirStmtKind)((callee->stmts[s]).kind)) == ((ZirStmtKind)(10))) {
+        if (((ZirStmtKind)((callee->stmts[s]).kind)) == ZIR_STMT_RETURN) {
             Range value = {0};
             int32_t* value_3 = &(inner->budget);
             (*value_3) = 4096;
@@ -2780,7 +2780,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
         return has_whole;
     }
     ZirExprKind kind = (ZirExprKind)(expr->kind);
-    if (kind == ((ZirExprKind)(2))) {
+    if (kind == ZIR_EXPR_INT) {
         if (compiler_c_range_facts_LiteralValue((uint8_t*)expr->text, &(a.low))) {
             int64_t* value_3 = &(a.high);
             (*value_3) = a.low;
@@ -2791,7 +2791,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(11))) {
+    } else if (kind == ZIR_EXPR_CAST) {
         bool value_6 = has_whole;
         bool value_7 = value_6 && compiler_c_range_facts_IntegerType((uint8_t*)(fn->exprs[expr->right]).type);
         bool value_8 = value_7;
@@ -2802,7 +2802,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
             (*value_11) = a;
             return true;
         }
-    } else if (kind == ((ZirExprKind)(1))) {
+    } else if (kind == ZIR_EXPR_IDENT) {
         int32_t binding = f->binding_of[index];
         int32_t at = f->statement_of[index];
         bool value_12 = binding >= 0 && ((uint8_t*)expr->type) != ((void *)0) && f->binding_type[binding] != ((void *)0);
@@ -2819,7 +2819,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
             }
             return compiler_c_range_values_BindingRange(f, binding, at, out);
         }
-    } else if (kind == ((ZirExprKind)(8)) || kind == ((ZirExprKind)(9))) {
+    } else if (kind == ZIR_EXPR_MEMBER || kind == ZIR_EXPR_POINTER_MEMBER) {
         int32_t capacity = 0;
         int32_t field = compiler_c_range_values_FieldAtom(f, index);
         uint8_t* base = (uint8_t*)(fn->exprs[expr->left]).type;
@@ -2829,7 +2829,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
             compiler_c_range_values_GuardNarrow(f, field, f->statement_of[index], depth, out);
             return true;
         }
-        bool value_18 = kind == ((ZirExprKind)(8));
+        bool value_18 = kind == ZIR_EXPR_MEMBER;
         bool value_19 = value_18 && compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
         if (value_19 && base != ((void *)0)) {
             bool value_20 = compiler_c_range_facts_ArrayCapacity(base, &(capacity));
@@ -2847,13 +2847,13 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
                 (*value_25) = 0LL;
                 int64_t* value_26 = &(out->high);
                 (*value_26) = 9223372036854775807LL;
-                if (((ZirExprKind)((fn->exprs[expr->left]).kind)) == ((ZirExprKind)(1)) && f->binding_of[expr->left] >= 0) {
+                if (((ZirExprKind)((fn->exprs[expr->left]).kind)) == ZIR_EXPR_IDENT && f->binding_of[expr->left] >= 0) {
                     compiler_c_range_values_GuardNarrow(f, (int32_t)((uint32_t)(f->bindings) + (uint32_t)(f->binding_of[expr->left])), f->statement_of[index], depth, out);
                 }
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(5))) {
+    } else if (kind == ZIR_EXPR_CALL) {
         bool value_27 = compiler_c_range_values_CallRangeOf(f, index, &(a));
         bool value_28 = value_27;
         if (value_28) {
@@ -2866,7 +2866,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
             (*value_31) = a;
             return true;
         }
-    } else if (kind == ((ZirExprKind)(14))) {
+    } else if (kind == ZIR_EXPR_CONDITIONAL) {
         bool value_32 = compiler_c_range_values_ExprRange(f, expr->right, (int32_t)((uint32_t)depth + 1u), &(a));
         if (value_32 && compiler_c_range_values_ExprRange(f, expr->third, (int32_t)((uint32_t)depth + 1u), &(b))) {
             int64_t* value_33 = &(a.low);
@@ -2892,7 +2892,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(7))) {
+    } else if (kind == ZIR_EXPR_UNARY) {
         bool value_39 = compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
         bool value_40 = value_39 && compiler_c_range_values_ExprRange(f, expr->right, (int32_t)((uint32_t)depth + 1u), &(a));
         if (value_40 && a.low > (-INT64_C(9223372036854775807)-1)) {
@@ -2907,7 +2907,7 @@ compiler_c_range_values_ExprRange(RangeFacts* f, int32_t index, int32_t depth, R
                 return true;
             }
         }
-    } else if (kind == ((ZirExprKind)(6))) {
+    } else if (kind == ZIR_EXPR_BINARY) {
         bool left = compiler_c_range_values_ExprRange(f, expr->left, (int32_t)((uint32_t)depth + 1u), &(a));
         bool right = compiler_c_range_values_ExprRange(f, expr->right, (int32_t)((uint32_t)depth + 1u), &(b));
         Range result = {0};

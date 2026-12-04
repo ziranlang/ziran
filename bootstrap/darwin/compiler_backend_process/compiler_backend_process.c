@@ -154,7 +154,7 @@ compiler_backend_process_BuildLock(String directory)
         return cleanup_return_1;
     }
     PathInfo info = file_tree_linux_PathStatus(lock_path, false);
-    if (((PathKind)(info.kind)) != ((PathKind)(1))) {
+    if (((PathKind)(info.kind)) != PathKind_File) {
         zir_encoded_foreign_1cd1ecb166af98b1____ziran_foreign_29(descriptor);
         int32_t cleanup_return_2 = -1;
         {
@@ -2137,7 +2137,7 @@ compiler_backend_process_CompileAndLink(String out, String name, bool forced_lan
                 if (finished) {
                     object = compiler_backend_process_CText((*(objects)).data[(slots[slot]).file]);
                     PathInfo info = file_tree_linux_PathStatus(object, false);
-                    if ((jobs[slot]).ok && (!info.identity_valid || ((PathKind)(info.kind)) != ((PathKind)(1)) || info.size <= 0LL)) {
+                    if ((jobs[slot]).ok && (!info.identity_valid || ((PathKind)(info.kind)) != PathKind_File || info.size <= 0LL)) {
                         bool* value_56 = &((jobs[slot]).ok);
                         (*value_56) = false;
                         compile_ok = false;
@@ -2707,7 +2707,7 @@ compiler_backend_process_MoveLinkOutput(String directory, String out, String nam
         return false;
     }
     PathInfo executable = file_tree_linux_PathStatus(temporary_path, false);
-    if (((PathKind)(executable.kind)) != ((PathKind)(1)) || executable.size <= 0LL || ((int32_t)((uint32_t)(executable.mode) & 73u)) == 0) {
+    if (((PathKind)(executable.kind)) != PathKind_File || executable.size <= 0LL || ((int32_t)((uint32_t)(executable.mode) & 73u)) == 0) {
         bool cleanup_return_0 = false;
         {
             compiler_backend_process_ReleaseOwnedText(temporary_path);

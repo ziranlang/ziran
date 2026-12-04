@@ -831,7 +831,7 @@ compiler_check_program_CheckedKey(ZirProgram* program, CheckedCacheModule* modul
 static bool
 compiler_check_program_CheckedForeignBodyImport(ZirImport* imported)
 {
-    bool value_0 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || imported->is_public != 0 || imported->is_package_private != 0;
+    bool value_0 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN || imported->is_public != 0 || imported->is_package_private != 0;
     bool value_1 = value_0 || imported->is_file_private != 0 || imported->is_using != 0 || imported->is_data != 0 || ((ZirModule*)imported->resolved_module) != ((void *)0);
     if (value_1 || (imported->declaration_module)[0] == 0 || (((uint8_t*)imported->parameters) != ((void *)0) && imported->parameters[0] != 0)) {
         return false;
@@ -2395,7 +2395,7 @@ compiler_check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t
                                                 ZirModule* owner = (void *)0;
                                                 ZirGlobal* referenced = (void *)0;
                                                 ZirImport* data = (void *)0;
-                                                bool value_113 = ((ZirExprKind)(node->kind)) == ((ZirExprKind)(1));
+                                                bool value_113 = ((ZirExprKind)(node->kind)) == ZIR_EXPR_IDENT;
                                                 bool value_114 = value_113;
                                                 if (value_114) {
                                                     ZirModule* value_115 = module;
@@ -4527,7 +4527,7 @@ compiler_check_program_lint_unused_imports(ZirModule* module)
         int32_t i = range_first_1;
         if (i <= range_last_1) for (;;) {
             ZirImport* imp = &(module->imports[i]);
-            if (((ZirImportKind)(imp->kind)) == ((ZirImportKind)(1)) || imp->is_using != 0) {
+            if (((ZirImportKind)(imp->kind)) == ZIR_IMPORT_OPEN || imp->is_using != 0) {
                 if (i == range_last_1) {
                     break;
                 }
@@ -4546,7 +4546,7 @@ compiler_check_program_lint_unused_imports(ZirModule* module)
             uint8_t* value_1 = name;
             bool value_2 = compiler_check_program_lint_import_used(value_0, value_1, zir_encoded_foreign_5800aae0fa0940e0____ziran_foreign_110(name));
             if (!value_2) {
-                if (((ZirImportKind)(imp->kind)) == ((ZirImportKind)(3))) {
+                if (((ZirImportKind)(imp->kind)) == ZIR_IMPORT_EXTERN) {
                     ZirSourceSpan value_3 = imp->span;
                     uint8_t* value_4 = compiler_check_types_CheckCString(StringLiteral("lint.unused_import"));
                     uint8_t* value_5 = compiler_check_types_CheckCString(StringLiteral("foreign declaration %s is never used; remove it"));
@@ -4578,7 +4578,7 @@ compiler_check_program_lint_unused_locals(ZirFunction* fn)
         int32_t d = range_first_1;
         if (d <= range_last_1) for (;;) {
             ZirStmt* decl = &(fn->stmts[d]);
-            bool value_0 = ((ZirStmtKind)(decl->kind)) != ((ZirStmtKind)(3));
+            bool value_0 = ((ZirStmtKind)(decl->kind)) != ZIR_STMT_DECL;
             if (value_0 || compiler_check_program_lint_generated_name((uint8_t*)decl->names.name)) {
                 if (d == range_last_1) {
                     break;
@@ -4593,7 +4593,7 @@ compiler_check_program_lint_unused_locals(ZirFunction* fn)
                 int32_t e = range_first_7;
                 if (e <= range_last_7) for (;;) {
                     ZirExpr x = fn->exprs[e];
-                    bool value_1 = ((ZirExprKind)(x.kind)) == ((ZirExprKind)(1)) && ((uint8_t*)x.name) != ((void *)0);
+                    bool value_1 = ((ZirExprKind)(x.kind)) == ZIR_EXPR_IDENT && ((uint8_t*)x.name) != ((void *)0);
                     if (value_1 && zir_foreign_compiler_check_program__strcmp((uint8_t*)x.name, (uint8_t*)decl->names.name) == 0) {
                         used = true;
                         break;

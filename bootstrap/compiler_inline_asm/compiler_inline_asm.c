@@ -124,7 +124,7 @@ compiler_inline_asm_OperandType(uint8_t* type)
         return true;
     }
     uint8_t* scalar = zir_foreign_compiler_inline_asm__ScalarType(type);
-    uint8_t* value_0 = compiler_inline_asm_TargetType(scalar, (ZirTarget)(0));
+    uint8_t* value_0 = compiler_inline_asm_TargetType(scalar, ZirTarget_ZIR_C);
     bool value_1 = value_0 != ((void *)0);
     bool value_2 = value_1;
     if (value_2) {
@@ -2022,7 +2022,7 @@ compiler_inline_asm_ReadBlockBindings(Assembly* assembly, BlockBindings* binding
 bool
 compiler_inline_asm_OpensScope(ZirStmtKind kind)
 {
-    return kind == ((ZirStmtKind)(1)) || kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8));
+    return kind == ZIR_STMT_BLOCK_OPEN || kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_FOR;
 }
 
 uint8_t*
@@ -2040,21 +2040,21 @@ compiler_inline_asm_BlockBindingType(ZirFunction* fn, int32_t statement, uint8_t
             value_2 = (ZirStmt*)(((size_t)(value_4->stmts) + ((size_t)(value_5) * sizeof(ZirStmt))));
         }
         ZirStmt* st = value_2;
-        if (((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(2))) {
+        if (((ZirStmtKind)(st->kind)) == ZIR_STMT_BLOCK_CLOSE) {
             closed = (int32_t)((uint32_t)closed + 1u);
         } else {
             ZirStmtKind value_6 = (ZirStmtKind)((ZirStmtKind)(st->kind));
             bool value_7 = false;
             {
                 ZirStmtKind value_9 = (ZirStmtKind)(value_6);
-                value_7 = value_9 == ((ZirStmtKind)(1)) || value_9 == ((ZirStmtKind)(6)) || value_9 == ((ZirStmtKind)(7)) || value_9 == ((ZirStmtKind)(8));
+                value_7 = value_9 == ZIR_STMT_BLOCK_OPEN || value_9 == ZIR_STMT_IF || value_9 == ZIR_STMT_WHILE || value_9 == ZIR_STMT_FOR;
             }
             if (value_7) {
                 if (closed != 0) {
                     closed = (int32_t)((uint32_t)closed - 1u);
                 }
             } else {
-                bool value_10 = closed == 0 && ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(3));
+                bool value_10 = closed == 0 && ((ZirStmtKind)(st->kind)) == ZIR_STMT_DECL;
                 if (value_10 && compiler_inline_asm_Same((uint8_t*)st->names.name, name)) {
                     return (uint8_t*)st->type;
                 }
@@ -2125,7 +2125,7 @@ compiler_inline_asm_CheckBlockFallsThrough(ZirFunction* fn, int32_t statement)
                 value_2 = (ZirStmt*)(((size_t)(value_4->stmts) + ((size_t)(value_5) * sizeof(ZirStmt))));
             }
             ZirStmt* body = value_2;
-            if (((ZirStmtKind)(body->kind)) == ((ZirStmtKind)(2))) {
+            if (((ZirStmtKind)(body->kind)) == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
                 if (depth == 0) {
                     break;
@@ -2135,12 +2135,12 @@ compiler_inline_asm_CheckBlockFallsThrough(ZirFunction* fn, int32_t statement)
             bool value_7 = false;
             {
                 ZirStmtKind value_9 = (ZirStmtKind)(value_6);
-                value_7 = value_9 == ((ZirStmtKind)(1)) || value_9 == ((ZirStmtKind)(6)) || value_9 == ((ZirStmtKind)(7)) || value_9 == ((ZirStmtKind)(8));
+                value_7 = value_9 == ZIR_STMT_BLOCK_OPEN || value_9 == ZIR_STMT_IF || value_9 == ZIR_STMT_WHILE || value_9 == ZIR_STMT_FOR;
             }
             if (value_7) {
                 depth = (int32_t)((uint32_t)depth + 1u);
             }
-            if (((ZirStmtKind)(body->kind)) == ((ZirStmtKind)(10)) || ((ZirStmtKind)(body->kind)) == ((ZirStmtKind)(15))) {
+            if (((ZirStmtKind)(body->kind)) == ZIR_STMT_RETURN || ((ZirStmtKind)(body->kind)) == ZIR_STMT_UNREACHABLE) {
                 ZirSourceSpan value_10 = body->span;
                 String value_11 = StringLiteral("#asm portable block must fall through");
                 uint8_t* value_12 = (void *)0;
@@ -2150,7 +2150,7 @@ compiler_inline_asm_CheckBlockFallsThrough(ZirFunction* fn, int32_t statement)
                 }
                 return compiler_inline_asm_AssemblyError(value_10, value_12);
             }
-            if (((ZirStmtKind)(body->kind)) == ((ZirStmtKind)(11)) || ((ZirStmtKind)(body->kind)) == ((ZirStmtKind)(12))) {
+            if (((ZirStmtKind)(body->kind)) == ZIR_STMT_BREAK || ((ZirStmtKind)(body->kind)) == ZIR_STMT_CONTINUE) {
                 int32_t closed = 0;
                 bool local_loop = false;
                 int32_t inner = (int32_t)((uint32_t)index - 1u);
@@ -2163,20 +2163,19 @@ compiler_inline_asm_CheckBlockFallsThrough(ZirFunction* fn, int32_t statement)
                         value_16 = (ZirStmt*)(((size_t)(value_18->stmts) + ((size_t)(value_19) * sizeof(ZirStmt))));
                     }
                     ZirStmt* enclosing = value_16;
-                    if (((ZirStmtKind)(enclosing->kind)) == ((ZirStmtKind)(2))) {
+                    if (((ZirStmtKind)(enclosing->kind)) == ZIR_STMT_BLOCK_CLOSE) {
                         closed = (int32_t)((uint32_t)closed + 1u);
                     } else {
                         ZirStmtKind value_20 = (ZirStmtKind)((ZirStmtKind)(enclosing->kind));
                         bool value_21 = false;
                         {
                             ZirStmtKind value_23 = (ZirStmtKind)(value_20);
-                            bool value_24 = value_23 == ((ZirStmtKind)(1)) || value_23 == ((ZirStmtKind)(6)) || value_23 == ((ZirStmtKind)(7));
-                            value_21 = value_24 || value_23 == ((ZirStmtKind)(8));
+                            value_21 = value_23 == ZIR_STMT_BLOCK_OPEN || value_23 == ZIR_STMT_IF || value_23 == ZIR_STMT_WHILE || value_23 == ZIR_STMT_FOR;
                         }
                         if (value_21) {
                             if (closed != 0) {
                                 closed = (int32_t)((uint32_t)closed - 1u);
-                            } else if (((ZirStmtKind)(enclosing->kind)) == ((ZirStmtKind)(7)) && (body->target_id == 0 || enclosing->loop_id == body->target_id)) {
+                            } else if (((ZirStmtKind)(enclosing->kind)) == ZIR_STMT_WHILE && (body->target_id == 0 || enclosing->loop_id == body->target_id)) {
                                 local_loop = true;
                                 break;
                             }
@@ -2185,14 +2184,14 @@ compiler_inline_asm_CheckBlockFallsThrough(ZirFunction* fn, int32_t statement)
                     inner = (int32_t)((uint32_t)inner - 1u);
                 }
                 if (!local_loop) {
-                    ZirSourceSpan value_25 = body->span;
-                    String value_26 = StringLiteral("#asm portable block cannot leave its scope");
-                    uint8_t* value_27 = (void *)0;
+                    ZirSourceSpan value_24 = body->span;
+                    String value_25 = StringLiteral("#asm portable block cannot leave its scope");
+                    uint8_t* value_26 = (void *)0;
                     {
-                        String value_29 = value_26;
-                        value_27 = ((compiler_inline_asm_StaticText*)(&(value_29)))->data;
+                        String value_28 = value_25;
+                        value_26 = ((compiler_inline_asm_StaticText*)(&(value_28)))->data;
                     }
-                    return compiler_inline_asm_AssemblyError(value_25, value_27);
+                    return compiler_inline_asm_AssemblyError(value_24, value_26);
                 }
             }
             if (index == range_last_1) {
@@ -2227,7 +2226,7 @@ compiler_inline_asm_CheckBlock(ZirFunction* fn, int32_t statement, AssemblyBindi
     bool value_6 = false;
     {
         ZirStmt* value_8 = value_5;
-        bool value_9 = ((ZirStmtKind)(value_8->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
+        bool value_9 = ((ZirStmtKind)(value_8->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
         value_6 = value_9 && value_8->names.assembly_text[0] != 0;
     }
     if (!value_6) {
@@ -2244,7 +2243,7 @@ compiler_inline_asm_CheckBlock(ZirFunction* fn, int32_t statement, AssemblyBindi
         }
         return compiler_inline_asm_AssemblyError(value_11, value_13);
     }
-    if (((ZirStmtKind)(st->kind)) != ((ZirStmtKind)(1)) || fn->is_extern != 0 || fn->is_global_initializer != 0) {
+    if (((ZirStmtKind)(st->kind)) != ZIR_STMT_BLOCK_OPEN || fn->is_extern != 0 || fn->is_global_initializer != 0) {
         ZirSourceSpan value_16 = st->span;
         String value_17 = StringLiteral("#asm blocks require an ordinary procedure scope");
         uint8_t* value_18 = (void *)0;
@@ -2514,7 +2513,7 @@ AssemblyBlockOperands(ZirFunction* fn, int32_t statement, uint8_t** names, uint8
     bool value_7 = false;
     {
         ZirStmt* value_9 = value_6;
-        bool value_10 = ((ZirStmtKind)(value_9->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_9->names.assembly_text) != ((void *)0);
+        bool value_10 = ((ZirStmtKind)(value_9->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_9->names.assembly_text) != ((void *)0);
         value_7 = value_10 && value_9->names.assembly_text[0] != 0;
     }
     if (!value_7) {
@@ -3154,7 +3153,7 @@ compiler_inline_asm_CheckProcedureVariants(ZirFunction* fn, AssemblyOutputs* out
                 int32_t value_73 = 0;
                 value_70 = (ZirStmt*)(((size_t)(value_72->stmts) + ((size_t)(value_73) * sizeof(ZirStmt))));
             }
-            value_68 = (((ZirStmtKind)(value_70->kind)) != ((ZirStmtKind)(15)));
+            value_68 = (((ZirStmtKind)(value_70->kind)) != ZIR_STMT_UNREACHABLE);
         }
         value_66 = value_68;
     }
@@ -4415,7 +4414,7 @@ compiler_inline_asm_ModuleUsesName(ZirModule* current, ZirTarget target, uint8_t
         int32_t i = range_first_33;
         if (i <= range_last_33) for (;;) {
             ZirImport* imported = (ZirImport*)(((size_t)(current->imports) + ((size_t)(i) * sizeof(ZirImport))));
-            if (((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3))) {
+            if (((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN) {
                 if (i == range_last_33) {
                     break;
                 }
@@ -6976,7 +6975,7 @@ compiler_inline_asm_AssemblyBlockHelpers(void* out, ZirModule* module, ZirFuncti
             bool value_6 = false;
             {
                 ZirStmt* value_8 = value_5;
-                bool value_9 = ((ZirStmtKind)(value_8->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
+                bool value_9 = ((ZirStmtKind)(value_8->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
                 value_6 = value_9 && value_8->names.assembly_text[0] != 0;
             }
             if (!value_6) {
@@ -7171,7 +7170,7 @@ compiler_inline_asm_EmitBlockHelperCall(void* out, ZirModule* module, ZirFunctio
 int32_t
 compiler_inline_asm_AssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement, ZirTarget target, AssemblyOperandResolver resolver, void* context, bool mapped)
 {
-    if (target != ((ZirTarget)(0))) {
+    if (target != ZirTarget_ZIR_C) {
         return 0;
     }
     ZirFunction* value_0 = fn;
@@ -7186,7 +7185,7 @@ compiler_inline_asm_AssemblyBlock(void* out, ZirModule* module, ZirFunction* fn,
     bool value_6 = false;
     {
         ZirStmt* value_8 = value_5;
-        bool value_9 = ((ZirStmtKind)(value_8->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
+        bool value_9 = ((ZirStmtKind)(value_8->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_8->names.assembly_text) != ((void *)0);
         value_6 = value_9 && value_8->names.assembly_text[0] != 0;
     }
     if (!value_6) {
@@ -7446,7 +7445,7 @@ void
 EmitAssemblyBlockHelpersAt(void* out, ZirModule* module, ZirFunction* fn, int32_t statement)
 {
     (void)sizeof("ziran.c.export-root");
-    compiler_inline_asm_AssemblyBlockHelpers(out, module, fn, (ZirTarget)(0), statement, (int32_t)((uint32_t)statement + 1u));
+    compiler_inline_asm_AssemblyBlockHelpers(out, module, fn, ZirTarget_ZIR_C, statement, (int32_t)((uint32_t)statement + 1u));
 }
 
 int32_t
@@ -7460,7 +7459,7 @@ int32_t
 EmitAssemblyBlockMapped(void* out, ZirModule* module, ZirFunction* fn, int32_t statement, AssemblyOperandResolver resolver, void* context)
 {
     (void)sizeof("ziran.c.export-root");
-    return compiler_inline_asm_AssemblyBlock(out, module, fn, statement, (ZirTarget)(0), resolver, context, resolver != NULL);
+    return compiler_inline_asm_AssemblyBlock(out, module, fn, statement, ZirTarget_ZIR_C, resolver, context, resolver != NULL);
 }
 
 uint8_t*
@@ -7622,7 +7621,7 @@ compiler_inline_asm_StatementAt(ZirFunction* fn, int32_t index)
 bool
 compiler_inline_asm_StatementHasAssembly(ZirStmt* st)
 {
-    bool value_0 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)st->names.assembly_text) != ((void *)0);
+    bool value_0 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)st->names.assembly_text) != ((void *)0);
     return value_0 && st->names.assembly_text[0] != 0;
 }
 
@@ -9253,7 +9252,7 @@ ResolveAssemblyConstants(ZirModule* module)
                     bool value_7 = false;
                     {
                         ZirStmt* value_9 = value_6;
-                        bool value_10 = ((ZirStmtKind)(value_9->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_9->names.assembly_text) != ((void *)0);
+                        bool value_10 = ((ZirStmtKind)(value_9->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_9->names.assembly_text) != ((void *)0);
                         value_7 = value_10 && value_9->names.assembly_text[0] != 0;
                     }
                     if (!value_7) {

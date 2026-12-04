@@ -192,7 +192,7 @@ static void
 compiler_c_emit_simd_EmitIndent(Emitter* e)
 {
     uint8_t* value_0 = (void *)0;
-    if (((ZirTarget)(e->target)) == ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) == ZirTarget_ZIR_GO) {
         String value_1 = StringLiteral("\t");
         uint8_t* value_2 = (void *)0;
         {
@@ -233,13 +233,13 @@ compiler_c_emit_simd_EmitChecksAt(Emitter* e, int32_t expr)
 static bool
 compiler_c_emit_simd_IndexInRange(Emitter* e, int32_t index, int64_t count)
 {
-    return compiler_c_range_IndexInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ((ZirTarget)(0)), index, count);
+    return compiler_c_range_IndexInRange(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ZirTarget_ZIR_C, index, count);
 }
 
 static bool
 compiler_c_emit_simd_RunBelowCount(Emitter* e, int32_t index, int32_t run, int32_t base)
 {
-    return compiler_c_range_RunBelowCount(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ((ZirTarget)(0)), index, (int64_t)(run), base);
+    return compiler_c_range_RunBelowCount(e->ranges, e->fn, e->module, ((ZirTarget)(e->target)) == ZirTarget_ZIR_C, index, (int64_t)(run), base);
 }
 
 uint8_t*
@@ -311,7 +311,7 @@ int32_t
 zir_emit_SimdTierCopyCall(Emitter* e, ZirExpr* call)
 {
     (void)sizeof("ziran.c.export-root");
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(0)) || e->simd_tier == ((void *)0) || call->slot_type[0] != 0) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_C || e->simd_tier == ((void *)0) || call->slot_type[0] != 0) {
         return 0;
     }
     ZirFunction* callee = compiler_c_emit_simd_ModuleProcedure(e->module, (uint8_t*)call->name);
@@ -354,7 +354,7 @@ compiler_c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_
 {
     uint8_t prefix[24] = {0};
     compiler_c_emit_simd_HelperPrefix(e, op, &(prefix[0]), 24);
-    bool value_0 = native != 0 && ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+    bool value_0 = native != 0 && ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
     bool value_1 = value_0 && compiler_native_names_Blocks() == 2;
     bool value_2 = value_1;
     if (value_2 && SimdNativeHelper(op) != 0) {
@@ -374,8 +374,8 @@ compiler_c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_
         }
         compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(value_4, 24 - used, value_9), 24 - used);
     }
-    bool value_12 = ((SimdShape)(op->shape)) == ((SimdShape)(18)) || ((SimdShape)(op->shape)) == ((SimdShape)(28)) || ((SimdShape)(op->shape)) == ((SimdShape)(29));
-    if (value_12 || ((SimdShape)(op->shape)) == ((SimdShape)(15))) {
+    bool value_12 = ((SimdShape)(op->shape)) == SimdShape_SIMD_NARROW || ((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET;
+    if (value_12 || ((SimdShape)(op->shape)) == SimdShape_SIMD_CONVERT || ((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
         String value_13 = StringLiteral("%s%s_%s_%s");
         uint8_t* value_14 = (void *)0;
         {
@@ -385,8 +385,8 @@ compiler_c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_
         compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_14, &(prefix[0]), (uint8_t*)op->snake, operand, result), size);
         return;
     }
-    bool value_17 = ((SimdShape)(op->shape)) == ((SimdShape)(8)) || ((SimdShape)(op->shape)) == ((SimdShape)(9)) || ((SimdShape)(op->shape)) == ((SimdShape)(10));
-    if (value_17 || ((SimdShape)(op->shape)) == ((SimdShape)(13))) {
+    bool value_17 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
+    if (value_17 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ZERO || ((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
         String value_18 = StringLiteral("%s%s_%s");
         uint8_t* value_19 = (void *)0;
         {
@@ -417,7 +417,7 @@ compiler_c_emit_simd_NativeVector(uint8_t* type)
 static void
 compiler_c_emit_simd_NativeCount(Emitter* e, ptrdiff_t lanes, uint8_t* out, size_t size)
 {
-    bool value_0 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+    bool value_0 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
     if (value_0 && compiler_native_names_Blocks() == 0) {
         String value_1 = StringLiteral("(%ld * ZI_NATIVE_BLOCKS)");
         uint8_t* value_2 = (void *)0;
@@ -428,7 +428,7 @@ compiler_c_emit_simd_NativeCount(Emitter* e, ptrdiff_t lanes, uint8_t* out, size
         compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_2, lanes), size);
     } else {
         ptrdiff_t value_5 = 0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
             int32_t value_6 = compiler_native_names_Blocks();
             value_5 = (ptrdiff_t)(value_6);
         } else {
@@ -460,12 +460,12 @@ compiler_c_emit_simd_TouchedLanes(Emitter* e, SimdOp* op, uint8_t* type, uint8_t
         }
         int32_t half = value_0;
         compiler_c_emit_simd_NativeCount(e, (ptrdiff_t)(half), out, size);
-        bool value_1 = ((ZirTarget)(e->target)) == ((ZirTarget)(0));
+        bool value_1 = ((ZirTarget)(e->target)) == ZirTarget_ZIR_C;
         if (value_1 && compiler_native_names_Blocks() == 0) {
             return 0;
         }
         int32_t value_2 = 0;
-        if (((ZirTarget)(e->target)) == ((ZirTarget)(0))) {
+        if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
             int32_t value_3 = compiler_native_names_Blocks();
             value_2 = value_3;
         } else {
@@ -497,8 +497,8 @@ compiler_c_emit_simd_MemoryOperand(Emitter* e, int32_t child, int32_t kind, int3
     ZirExpr* memory = &(e->fn->exprs[child]);
     bool value_0 = kind == 2;
     if (value_0) {
-        bool value_1 = ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(1)) || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(8));
-        bool value_2 = value_1 || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(9)) || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(10));
+        bool value_1 = ((ZirExprKind)(memory->kind)) == ZIR_EXPR_IDENT || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_MEMBER;
+        bool value_2 = value_1 || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_POINTER_MEMBER || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_INDEX;
         value_0 = value_2;
     }
     if (value_0) {
@@ -525,12 +525,12 @@ compiler_c_emit_simd_WholeArraySlice(Emitter* e, int32_t child)
     ZirExpr* memory = &(e->fn->exprs[child]);
     uint8_t element[128] = {0};
     int32_t capacity = 0;
-    if (((ZirExprKind)(memory->kind)) != ((ZirExprKind)(16)) || memory->right >= 0 || memory->third >= 0) {
+    if (((ZirExprKind)(memory->kind)) != ZIR_EXPR_SLICE || memory->right >= 0 || memory->third >= 0) {
         return -1;
     }
     ZirExpr* base = &(e->fn->exprs[memory->left]);
-    bool value_0 = ((ZirExprKind)(base->kind)) != ((ZirExprKind)(1)) && ((ZirExprKind)(base->kind)) != ((ZirExprKind)(8));
-    if (value_0 && ((ZirExprKind)(base->kind)) != ((ZirExprKind)(9)) && ((ZirExprKind)(base->kind)) != ((ZirExprKind)(10))) {
+    bool value_0 = ((ZirExprKind)(base->kind)) != ZIR_EXPR_IDENT && ((ZirExprKind)(base->kind)) != ZIR_EXPR_MEMBER && ((ZirExprKind)(base->kind)) != ZIR_EXPR_POINTER_MEMBER;
+    if (value_0 && ((ZirExprKind)(base->kind)) != ZIR_EXPR_INDEX) {
         return -1;
     }
     bool value_1 = SimdMemory((uint8_t*)base->type, &(element[0]), 128, &(capacity)) != 2;
@@ -554,7 +554,7 @@ compiler_c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, u
     uint8_t* base = (uint8_t*)(value_0);
     int32_t capacity = 0;
     int32_t kind = SimdMemory(type, &(element[0]), 128, &(capacity));
-    uint8_t* lane = zir_foreign_compiler_c_emit_simd__CTargetType(&(element[0]), (ZirTarget)(0));
+    uint8_t* lane = zir_foreign_compiler_c_emit_simd__CTargetType(&(element[0]), ZirTarget_ZIR_C);
     size_t value_1 = zir_foreign_compiler_c_emit_simd__ScalarByteWidth(&(element[0]));
     uint32_t bytes = (uint32_t)(value_1);
     if (lane == ((void *)0) || bytes == 0) {
@@ -580,7 +580,7 @@ compiler_c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, u
                 Emitter* value_14 = value_10;
                 int32_t value_15 = at;
                 int64_t value_16 = value_11;
-                value_12 = compiler_c_range_IndexInRange(value_14->ranges, value_14->fn, value_14->module, ((ZirTarget)(value_14->target)) == ((ZirTarget)(0)), value_15, value_16);
+                value_12 = compiler_c_range_IndexInRange(value_14->ranges, value_14->fn, value_14->module, ((ZirTarget)(value_14->target)) == ZirTarget_ZIR_C, value_15, value_16);
             }
             value_9 = value_12;
         }
@@ -597,7 +597,7 @@ compiler_c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, u
                     int32_t value_25 = at;
                     int32_t value_26 = touched;
                     int32_t value_27 = memory_child;
-                    value_22 = compiler_c_range_RunBelowCount(value_24->ranges, value_24->fn, value_24->module, ((ZirTarget)(value_24->target)) == ((ZirTarget)(0)), value_25, (int64_t)(value_26), value_27);
+                    value_22 = compiler_c_range_RunBelowCount(value_24->ranges, value_24->fn, value_24->module, ((ZirTarget)(value_24->target)) == ZirTarget_ZIR_C, value_25, (int64_t)(value_26), value_27);
                 }
                 value_20 = value_22;
             }
@@ -714,8 +714,8 @@ compiler_c_emit_simd_GoMemory(Emitter* e, int32_t child, int32_t kind, int32_t w
     }
     void* value_0 = zir_foreign_compiler_c_emit_simd__AllocateOrExit(4096);
     uint8_t* text = (uint8_t*)(value_0);
-    bool value_1 = ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(1)) || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(8));
-    if (value_1 || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(9)) || ((ZirExprKind)(memory->kind)) == ((ZirExprKind)(10))) {
+    bool value_1 = ((ZirExprKind)(memory->kind)) == ZIR_EXPR_IDENT || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_MEMBER;
+    if (value_1 || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_POINTER_MEMBER || ((ZirExprKind)(memory->kind)) == ZIR_EXPR_INDEX) {
         zir_emit_emit_destination(e, child, text, 4096);
     } else {
         bool value_2 = writable != 0;
@@ -838,7 +838,7 @@ compiler_c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t*
         zir_emit_declare(e, &(temporary[0]), index_type, indices);
         zir_foreign_compiler_c_emit_simd__copy_text(indices, 4096, &(temporary[0]));
     }
-    compiler_c_emit_simd_HelperName(e, op, zir_foreign_compiler_c_emit_simd__CVectorTypeHere(index.name, (ZirTarget)(0)), result, 0, &(name[0]), 128 * 2);
+    compiler_c_emit_simd_HelperName(e, op, zir_foreign_compiler_c_emit_simd__CVectorTypeHere(index.name, ZirTarget_ZIR_C), result, 0, &(name[0]), 128 * 2);
     if (kind == 3) {
         String value_7 = StringLiteral("%s((const void *)(%s), %s)");
         uint8_t* value_8 = (void *)0;
@@ -925,14 +925,14 @@ compiler_c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uin
     uint8_t* memory = &(buffers->address[0]);
     uint8_t* index = &(buffers->index[0]);
     int32_t value_0 = 0;
-    if (((SimdShape)(op->shape)) == ((SimdShape)(14))) {
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
         value_0 = 1;
     } else {
         value_0 = 0;
     }
     compiler_c_emit_simd_GoMemory(e, children[0], kind, value_0, memory, 4096 * 2);
-    if (((SimdShape)(op->shape)) == ((SimdShape)(15))) {
-        uint8_t* index_type = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[1]]).type), (ZirTarget)(1));
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
+        uint8_t* index_type = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[1]]).type), ZirTarget_ZIR_GO);
         zir_foreign_compiler_c_emit_simd__emit_expr(e, children[1], index_type, index, 4096);
         String value_1 = StringLiteral("%s_%s");
         uint8_t* value_2 = (void *)0;
@@ -967,8 +967,8 @@ compiler_c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uin
         return 0;
     }
     zir_foreign_compiler_c_emit_simd__emit_expr(e, children[1], (uint8_t*)(e->fn->exprs[children[1]]).type, index, 4096);
-    if (((SimdShape)(op->shape)) == ((SimdShape)(14))) {
-        uint8_t* vector = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[2]]).type), (ZirTarget)(1));
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
+        uint8_t* vector = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[2]]).type), ZirTarget_ZIR_GO);
         Emitter* value_21 = e;
         int32_t value_22 = children[2];
         uint8_t* value_23 = (uint8_t*)(e->fn->exprs[children[2]]).type;
@@ -1069,7 +1069,7 @@ compiler_c_emit_simd_GoCount(ZirExpr* operand, uint8_t* text, uint8_t* out, size
             value_1 = ((compiler_c_emit_simd_StaticText*)(&(value_3)))->data;
         }
         compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(out, size, value_1, bits), size);
-    } else if (((ZirExprKind)(operand->kind)) == ((ZirExprKind)(2)) && text[0] == 45) {
+    } else if (((ZirExprKind)(operand->kind)) == ZIR_EXPR_INT && text[0] == 45) {
         int64_t value_4 = zir_foreign_compiler_c_emit_simd__strtoll(text, (void *)0, 0);
         uint64_t v = (uint64_t)(value_4);
         String value_5 = StringLiteral("uint64(%llu)");
@@ -1113,7 +1113,7 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
         }
         zir_emit_fatal(value_1, value_3);
     }
-    if (((ZirTarget)(e->target)) != ((ZirTarget)(0)) && ((ZirTarget)(e->target)) != ((ZirTarget)(1))) {
+    if (((ZirTarget)(e->target)) != ZirTarget_ZIR_C && ((ZirTarget)(e->target)) != ZirTarget_ZIR_GO) {
         ZirExpr* value_6 = expr;
         String value_7 = StringLiteral("SIMD operations are not supported on this target yet");
         uint8_t* value_8 = (void *)0;
@@ -1123,8 +1123,8 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
         }
         zir_emit_fatal(value_6, value_8);
     }
-    bool go = ((ZirTarget)(e->target)) == ((ZirTarget)(1));
-    if (((SimdShape)(op->shape)) == ((SimdShape)(32))) {
+    bool go = ((ZirTarget)(e->target)) == ZirTarget_ZIR_GO;
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
         ptrdiff_t value_11 = 0;
         if (op->id == 67 && count == 1) {
             ptrdiff_t value_12 = zir_foreign_compiler_c_emit_simd__strtol((uint8_t*)(e->fn->exprs[(children)[0]]).text, (void *)0, 10);
@@ -1191,118 +1191,123 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
     int32_t pure = 1;
     uint8_t* value_36 = &(buffers->arguments[0]);
     (*value_36) = 0;
-    if (go && (((SimdShape)(op->shape)) == ((SimdShape)(15)) || ((SimdShape)(op->shape)) == ((SimdShape)(13)) || ((SimdShape)(op->shape)) == ((SimdShape)(14)))) {
+    bool value_37 = go;
+    if (value_37) {
+        bool value_38 = ((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER || ((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD;
+        value_37 = (value_38 || ((SimdShape)(op->shape)) == SimdShape_SIMD_STORE);
+    }
+    if (value_37) {
         return compiler_c_emit_simd_GoMemoryCall(e, op, &(children[0]), result, out, size, buffers);
     }
-    if (((SimdShape)(op->shape)) == ((SimdShape)(15))) {
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
         compiler_c_emit_simd_CGather(e, op, &(children[0]), result, out, size);
-        int32_t* value_37 = &(e->pure);
-        (*value_37) = 0;
+        int32_t* value_39 = &(e->pure);
+        (*value_39) = 0;
         return 0;
     }
-    if (((SimdShape)(op->shape)) == ((SimdShape)(13)) || ((SimdShape)(op->shape)) == ((SimdShape)(14))) {
-        int32_t value_38 = 0;
-        if (((SimdShape)(op->shape)) == ((SimdShape)(14))) {
-            value_38 = 2;
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD || ((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
+        int32_t value_40 = 0;
+        if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
+            value_40 = 2;
         } else {
-            value_38 = -1;
+            value_40 = -1;
         }
-        int32_t value = value_38;
-        uint8_t* value_39 = (void *)0;
+        int32_t value = value_40;
+        uint8_t* value_41 = (void *)0;
         if (value >= 0) {
-            value_39 = (uint8_t*)(e->fn->exprs[(children)[2]]).type;
+            value_41 = (uint8_t*)(e->fn->exprs[(children)[2]]).type;
         } else {
-            value_39 = (uint8_t*)expr->type;
+            value_41 = (uint8_t*)expr->type;
         }
-        uint8_t* type = zir_foreign_compiler_c_emit_simd__CCanonical(value_39);
-        uint8_t* here = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(type, (ZirTarget)(0));
+        uint8_t* type = zir_foreign_compiler_c_emit_simd__CCanonical(value_41);
+        uint8_t* here = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(type, ZirTarget_ZIR_C);
         uint8_t lanes[48] = {0};
         zir_foreign_compiler_c_emit_simd__emit_expr(e, (children)[1], (uint8_t*)(e->fn->exprs[(children)[1]]).type, &(buffers->index[0]), 4096);
         if (value >= 0) {
-            Emitter* value_40 = e;
-            int32_t value_41 = (children)[2];
-            uint8_t* value_42 = type;
-            SimdBuffers* value_43 = buffers;
-            uint8_t* value_44 = (void *)0;
+            Emitter* value_42 = e;
+            int32_t value_43 = (children)[2];
+            uint8_t* value_44 = type;
+            SimdBuffers* value_45 = buffers;
+            uint8_t* value_46 = (void *)0;
             {
-                SimdBuffers* value_46 = value_43;
-                int32_t value_47 = 0;
-                uint8_t* value_48 = &(value_46->text[0]);
-                size_t value_49 = (size_t)(value_47) * 4096;
-                uint8_t* value_50 = (void *)0;
+                SimdBuffers* value_48 = value_45;
+                int32_t value_49 = 0;
+                uint8_t* value_50 = &(value_48->text[0]);
+                size_t value_51 = (size_t)(value_49) * 4096;
+                uint8_t* value_52 = (void *)0;
                 {
-                    uint8_t* value_52 = value_48;
-                    size_t value_53 = value_49;
-                    value_50 = (uint8_t*)(((size_t)(value_52) + value_53));
+                    uint8_t* value_54 = value_50;
+                    size_t value_55 = value_51;
+                    value_52 = (uint8_t*)(((size_t)(value_54) + value_55));
                 }
-                value_44 = value_50;
+                value_46 = value_52;
             }
-            zir_foreign_compiler_c_emit_simd__emit_expr(value_40, value_41, value_42, value_44, 4096);
+            zir_foreign_compiler_c_emit_simd__emit_expr(value_42, value_43, value_44, value_46, 4096);
         }
         int32_t touched = compiler_c_emit_simd_TouchedLanes(e, op, type, &(lanes[0]), 48);
-        int32_t value_54 = 0;
+        int32_t value_56 = 0;
         if (value >= 0) {
-            value_54 = 1;
+            value_56 = 1;
         } else {
-            value_54 = 0;
+            value_56 = 0;
         }
-        compiler_c_emit_simd_CAddress(e, (children)[0], (children)[1], &(buffers->index[0]), &(lanes[0]), touched, value_54, &(buffers->address[0]), 4096 * 2);
-        Emitter* value_55 = e;
-        SimdOp* value_56 = op;
-        uint8_t* value_57 = here;
-        uint8_t* value_58 = here;
-        bool value_59 = compiler_c_emit_simd_NativeVector(type);
-        int32_t value_60 = 0;
-        if (value_59) {
-            value_60 = 1;
+        compiler_c_emit_simd_CAddress(e, (children)[0], (children)[1], &(buffers->index[0]), &(lanes[0]), touched, value_56, &(buffers->address[0]), 4096 * 2);
+        Emitter* value_57 = e;
+        SimdOp* value_58 = op;
+        uint8_t* value_59 = here;
+        uint8_t* value_60 = here;
+        bool value_61 = compiler_c_emit_simd_NativeVector(type);
+        int32_t value_62 = 0;
+        if (value_61) {
+            value_62 = 1;
         } else {
-            value_60 = 0;
+            value_62 = 0;
         }
-        compiler_c_emit_simd_HelperName(value_55, value_56, value_57, value_58, value_60, name, 128 * 2);
+        compiler_c_emit_simd_HelperName(value_57, value_58, value_59, value_60, value_62, name, 128 * 2);
         if (value >= 0) {
             compiler_c_emit_simd_EmitIndent(e);
-            void* value_61 = e->out;
-            String value_62 = StringLiteral("%s(%s, %s);\n");
-            uint8_t* value_63 = (void *)0;
+            void* value_63 = e->out;
+            String value_64 = StringLiteral("%s(%s, %s);\n");
+            uint8_t* value_65 = (void *)0;
             {
-                String value_65 = value_62;
-                value_63 = ((compiler_c_emit_simd_StaticText*)(&(value_65)))->data;
+                String value_67 = value_64;
+                value_65 = ((compiler_c_emit_simd_StaticText*)(&(value_67)))->data;
             }
-            uint8_t* value_66 = name;
-            SimdBuffers* value_67 = buffers;
-            uint8_t* value_68 = (void *)0;
+            uint8_t* value_68 = name;
+            SimdBuffers* value_69 = buffers;
+            uint8_t* value_70 = (void *)0;
             {
-                SimdBuffers* value_70 = value_67;
-                int32_t value_71 = 0;
-                uint8_t* value_72 = &(value_70->text[0]);
-                size_t value_73 = (size_t)(value_71) * 4096;
-                uint8_t* value_74 = (void *)0;
+                SimdBuffers* value_72 = value_69;
+                int32_t value_73 = 0;
+                uint8_t* value_74 = &(value_72->text[0]);
+                size_t value_75 = (size_t)(value_73) * 4096;
+                uint8_t* value_76 = (void *)0;
                 {
-                    uint8_t* value_76 = value_72;
-                    size_t value_77 = value_73;
-                    value_74 = (uint8_t*)(((size_t)(value_76) + value_77));
+                    uint8_t* value_78 = value_74;
+                    size_t value_79 = value_75;
+                    value_76 = (uint8_t*)(((size_t)(value_78) + value_79));
                 }
-                value_68 = value_74;
+                value_70 = value_76;
             }
-            zir_foreign_compiler_c_emit_simd__fprintf(value_61, value_63, value_66, &(buffers->address[0]), value_68);
-            uint8_t* value_78 = &(out[0]);
-            (*value_78) = 0;
-            int32_t* value_79 = &(e->pure);
-            (*value_79) = 0;
+            zir_foreign_compiler_c_emit_simd__fprintf(value_63, value_65, value_68, &(buffers->address[0]), value_70);
+            uint8_t* value_80 = &(out[0]);
+            (*value_80) = 0;
+            int32_t* value_81 = &(e->pure);
+            (*value_81) = 0;
             return 1;
         }
-        uint8_t* value_80 = out;
-        size_t value_81 = size;
-        String value_82 = StringLiteral("%s(%s)");
-        uint8_t* value_83 = (void *)0;
+        uint8_t* value_82 = out;
+        size_t value_83 = size;
+        String value_84 = StringLiteral("%s(%s)");
+        uint8_t* value_85 = (void *)0;
         {
-            String value_85 = value_82;
-            value_83 = ((compiler_c_emit_simd_StaticText*)(&(value_85)))->data;
+            String value_87 = value_84;
+            value_85 = ((compiler_c_emit_simd_StaticText*)(&(value_87)))->data;
         }
-        int32_t value_86 = zir_foreign_compiler_c_emit_simd__snprintf(value_80, value_81, value_83, name, &(buffers->address[0]));
-        compiler_c_emit_simd_CheckFormat(value_86, size);
-        int32_t* value_87 = &(e->pure);
-        (*value_87) = 0;
+        int32_t value_88 = zir_foreign_compiler_c_emit_simd__snprintf(value_82, value_83, value_85, name, &(buffers->address[0]));
+        compiler_c_emit_simd_CheckFormat(value_88, size);
+        int32_t* value_89 = &(e->pure);
+        (*value_89) = 0;
         return 0;
     }
     {
@@ -1311,26 +1316,26 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
         int32_t i = range_first_62;
         if (i <= range_last_62) for (;;) {
             ZirExpr* operand = &(e->fn->exprs[(children)[i]]);
-            Emitter* value_88 = e;
-            int32_t value_89 = (children)[i];
-            uint8_t* value_90 = (uint8_t*)operand->type;
-            SimdBuffers* value_91 = buffers;
-            int32_t value_92 = i;
-            uint8_t* value_93 = (void *)0;
+            Emitter* value_90 = e;
+            int32_t value_91 = (children)[i];
+            uint8_t* value_92 = (uint8_t*)operand->type;
+            SimdBuffers* value_93 = buffers;
+            int32_t value_94 = i;
+            uint8_t* value_95 = (void *)0;
             {
-                SimdBuffers* value_95 = value_91;
-                int32_t value_96 = value_92;
-                uint8_t* value_97 = &(value_95->text[0]);
-                size_t value_98 = (size_t)(value_96) * 4096;
-                uint8_t* value_99 = (void *)0;
+                SimdBuffers* value_97 = value_93;
+                int32_t value_98 = value_94;
+                uint8_t* value_99 = &(value_97->text[0]);
+                size_t value_100 = (size_t)(value_98) * 4096;
+                uint8_t* value_101 = (void *)0;
                 {
-                    uint8_t* value_101 = value_97;
-                    size_t value_102 = value_98;
-                    value_99 = (uint8_t*)(((size_t)(value_101) + value_102));
+                    uint8_t* value_103 = value_99;
+                    size_t value_104 = value_100;
+                    value_101 = (uint8_t*)(((size_t)(value_103) + value_104));
                 }
-                value_93 = value_99;
+                value_95 = value_101;
             }
-            zir_foreign_compiler_c_emit_simd__emit_expr(value_88, value_89, value_90, value_93, 4096);
+            zir_foreign_compiler_c_emit_simd__emit_expr(value_90, value_91, value_92, value_95, 4096);
             pure = (int32_t)((uint32_t)pure & (uint32_t)(e->pure));
             if (i == range_last_62) {
                 break;
@@ -1338,202 +1343,212 @@ compiler_c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    bool value_103 = ((SimdShape)(op->shape)) == ((SimdShape)(28));
-    if (value_103 && zir_foreign_compiler_c_emit_simd__strcmp(first, result) == 0) {
-        uint8_t* value_104 = out;
-        size_t value_105 = size;
-        SimdBuffers* value_106 = buffers;
-        uint8_t* value_107 = (void *)0;
+    bool value_105 = ((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET;
+    if (value_105 && zir_foreign_compiler_c_emit_simd__strcmp(first, result) == 0) {
+        uint8_t* value_106 = out;
+        size_t value_107 = size;
+        SimdBuffers* value_108 = buffers;
+        uint8_t* value_109 = (void *)0;
         {
-            SimdBuffers* value_109 = value_106;
-            int32_t value_110 = 0;
-            uint8_t* value_111 = &(value_109->text[0]);
-            size_t value_112 = (size_t)(value_110) * 4096;
-            uint8_t* value_113 = (void *)0;
+            SimdBuffers* value_111 = value_108;
+            int32_t value_112 = 0;
+            uint8_t* value_113 = &(value_111->text[0]);
+            size_t value_114 = (size_t)(value_112) * 4096;
+            uint8_t* value_115 = (void *)0;
             {
-                uint8_t* value_115 = value_111;
-                size_t value_116 = value_112;
-                value_113 = (uint8_t*)(((size_t)(value_115) + value_116));
+                uint8_t* value_117 = value_113;
+                size_t value_118 = value_114;
+                value_115 = (uint8_t*)(((size_t)(value_117) + value_118));
             }
-            value_107 = value_113;
+            value_109 = value_115;
         }
-        zir_foreign_compiler_c_emit_simd__copy_text(value_104, value_105, value_107);
-        int32_t* value_117 = &(e->pure);
-        (*value_117) = pure;
+        zir_foreign_compiler_c_emit_simd__copy_text(value_106, value_107, value_109);
+        int32_t* value_119 = &(e->pure);
+        (*value_119) = pure;
         return 0;
     }
-    uint8_t* value_118 = (void *)0;
-    if (((SimdShape)(op->shape)) == ((SimdShape)(3)) && count > 1) {
-        uint8_t* value_119 = zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[(children)[1]]).type);
-        uint8_t* value_120 = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(value_119, (ZirTarget)(e->target));
-        value_118 = value_120;
+    uint8_t* value_120 = (void *)0;
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT && count > 1) {
+        uint8_t* value_121 = zir_foreign_compiler_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[(children)[1]]).type);
+        uint8_t* value_122 = zir_foreign_compiler_c_emit_simd__CVectorTypeHere(value_121, (ZirTarget)(e->target));
+        value_120 = value_122;
     } else {
-        value_118 = first;
+        value_120 = first;
     }
-    uint8_t* op_first = value_118;
+    uint8_t* op_first = value_120;
     compiler_c_emit_simd_HelperName(e, op, op_first, result, native, name, 128 * 2);
     {
         int32_t range_first_74 = 0;
         int32_t range_last_74 = (int32_t)((uint32_t)count - 1u);
         int32_t i = range_first_74;
         if (i <= range_last_74) for (;;) {
-            SimdBuffers* value_121 = buffers;
-            int32_t value_122 = i;
-            uint8_t* value_123 = (void *)0;
+            SimdBuffers* value_123 = buffers;
+            int32_t value_124 = i;
+            uint8_t* value_125 = (void *)0;
             {
-                SimdBuffers* value_125 = value_121;
-                int32_t value_126 = value_122;
-                uint8_t* value_127 = &(value_125->text[0]);
-                size_t value_128 = (size_t)(value_126) * 4096;
-                uint8_t* value_129 = (void *)0;
+                SimdBuffers* value_127 = value_123;
+                int32_t value_128 = value_124;
+                uint8_t* value_129 = &(value_127->text[0]);
+                size_t value_130 = (size_t)(value_128) * 4096;
+                uint8_t* value_131 = (void *)0;
                 {
-                    uint8_t* value_131 = value_127;
-                    size_t value_132 = value_128;
-                    value_129 = (uint8_t*)(((size_t)(value_131) + value_132));
+                    uint8_t* value_133 = value_129;
+                    size_t value_134 = value_130;
+                    value_131 = (uint8_t*)(((size_t)(value_133) + value_134));
                 }
-                value_123 = value_129;
+                value_125 = value_131;
             }
-            uint8_t* value = value_123;
-            if (((SimdShape)(op->shape)) == ((SimdShape)(3)) && i == 0) {
+            uint8_t* value = value_125;
+            if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT && i == 0) {
                 SimdVector mask = {0};
                 zir_foreign_compiler_c_emit_simd__VectorType(first, &(mask));
                 uint8_t lane[8] = {0};
-                String value_133 = StringLiteral("u%d");
-                uint8_t* value_134 = (void *)0;
+                String value_135 = StringLiteral("u%d");
+                uint8_t* value_136 = (void *)0;
                 {
-                    String value_136 = value_133;
-                    value_134 = ((compiler_c_emit_simd_StaticText*)(&(value_136)))->data;
+                    String value_138 = value_135;
+                    value_136 = ((compiler_c_emit_simd_StaticText*)(&(value_138)))->data;
                 }
-                compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(lane[0]), 8, value_134, mask.lane_bits), 8);
-                uint8_t* value_137 = (void *)0;
+                compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(lane[0]), 8, value_136, mask.lane_bits), 8);
+                uint8_t* value_139 = (void *)0;
                 if (mask.is_native != 0) {
-                    uint8_t* value_138 = zir_foreign_compiler_c_emit_simd__NativeVectorName(&(lane[0]));
-                    value_137 = value_138;
+                    uint8_t* value_140 = zir_foreign_compiler_c_emit_simd__NativeVectorName(&(lane[0]));
+                    value_139 = value_140;
                 } else {
-                    uint8_t* value_139 = zir_foreign_compiler_c_emit_simd__VectorTypeName(&(lane[0]), mask.lanes);
-                    value_137 = value_139;
+                    uint8_t* value_141 = zir_foreign_compiler_c_emit_simd__VectorTypeName(&(lane[0]), mask.lanes);
+                    value_139 = value_141;
                 }
-                uint8_t* unsigned_mask = value_137;
+                uint8_t* unsigned_mask = value_139;
                 if (zir_foreign_compiler_c_emit_simd__strcmp(first, unsigned_mask) != 0) {
                     uint8_t prefix[16] = {0};
                     compiler_c_emit_simd_HelperPrefix(e, (void *)0, &(prefix[0]), 16);
-                    String value_140 = StringLiteral("%sreinterpret_%s_%s(%s)");
-                    uint8_t* value_141 = (void *)0;
+                    String value_142 = StringLiteral("%sreinterpret_%s_%s(%s)");
+                    uint8_t* value_143 = (void *)0;
                     {
-                        String value_143 = value_140;
-                        value_141 = ((compiler_c_emit_simd_StaticText*)(&(value_143)))->data;
+                        String value_145 = value_142;
+                        value_143 = ((compiler_c_emit_simd_StaticText*)(&(value_145)))->data;
                     }
-                    int32_t value_144 = zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_141, &(prefix[0]), first, unsigned_mask, value);
-                    compiler_c_emit_simd_CheckFormat(value_144, 4096 + 64);
+                    int32_t value_146 = zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_143, &(prefix[0]), first, unsigned_mask, value);
+                    compiler_c_emit_simd_CheckFormat(value_146, 4096 + 64);
                     value = &(buffers->piece[0]);
                 }
-            } else if (((SimdShape)(op->shape)) == ((SimdShape)(4)) && i == 1) {
+            } else if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT && i == 1) {
                 if (go) {
                     compiler_c_emit_simd_GoCount(&(e->fn->exprs[(children)[i]]), value, &(buffers->piece[0]), 4096 + 64);
                 } else {
-                    String value_145 = StringLiteral("(uint64_t)(%s)");
-                    uint8_t* value_146 = (void *)0;
+                    String value_147 = StringLiteral("(uint64_t)(%s)");
+                    uint8_t* value_148 = (void *)0;
                     {
-                        String value_148 = value_145;
-                        value_146 = ((compiler_c_emit_simd_StaticText*)(&(value_148)))->data;
+                        String value_150 = value_147;
+                        value_148 = ((compiler_c_emit_simd_StaticText*)(&(value_150)))->data;
                     }
-                    compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_146, value), 4096 + 64);
+                    compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_148, value), 4096 + 64);
                 }
                 value = &(buffers->piece[0]);
-            } else if ((((SimdShape)(op->shape)) == ((SimdShape)(11)) || ((SimdShape)(op->shape)) == ((SimdShape)(12))) && i == 1) {
-                uint8_t* value_149 = (void *)0;
-                if (go) {
-                    String value_150 = StringLiteral("int(%s)");
-                    uint8_t* value_151 = (void *)0;
-                    {
-                        String value_153 = value_150;
-                        value_151 = ((compiler_c_emit_simd_StaticText*)(&(value_153)))->data;
+            } else {
+                bool value_151 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
+                if (value_151 && i == 1) {
+                    uint8_t* value_152 = (void *)0;
+                    if (go) {
+                        String value_153 = StringLiteral("int(%s)");
+                        uint8_t* value_154 = (void *)0;
+                        {
+                            String value_156 = value_153;
+                            value_154 = ((compiler_c_emit_simd_StaticText*)(&(value_156)))->data;
+                        }
+                        value_152 = value_154;
+                    } else {
+                        String value_157 = StringLiteral("(int)(%s)");
+                        uint8_t* value_158 = (void *)0;
+                        {
+                            String value_160 = value_157;
+                            value_158 = ((compiler_c_emit_simd_StaticText*)(&(value_160)))->data;
+                        }
+                        value_152 = value_158;
                     }
-                    value_149 = value_151;
+                    compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_152, value), 4096 + 64);
+                    value = &(buffers->piece[0]);
                 } else {
-                    String value_154 = StringLiteral("(int)(%s)");
-                    uint8_t* value_155 = (void *)0;
-                    {
-                        String value_157 = value_154;
-                        value_155 = ((compiler_c_emit_simd_StaticText*)(&(value_157)))->data;
+                    bool value_161 = go;
+                    if (value_161) {
+                        bool value_162 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
+                        value_161 = (value_162 || (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE && i == 2));
                     }
-                    value_149 = value_155;
+                    if (value_161) {
+                        SimdVector vector = {0};
+                        uint8_t* value_163 = (void *)0;
+                        if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
+                            value_163 = first;
+                        } else {
+                            value_163 = result;
+                        }
+                        zir_foreign_compiler_c_emit_simd__VectorType(value_163, &(vector));
+                        String value_164 = StringLiteral("%s(%s)");
+                        uint8_t* value_165 = (void *)0;
+                        {
+                            String value_167 = value_164;
+                            value_165 = ((compiler_c_emit_simd_StaticText*)(&(value_167)))->data;
+                        }
+                        uint8_t* value_168 = zir_foreign_compiler_c_emit_simd__CTargetType(vector.lane, ZirTarget_ZIR_GO);
+                        compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_165, value_168, value), 4096 + 64);
+                        value = &(buffers->piece[0]);
+                    }
                 }
-                compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_149, value), 4096 + 64);
-                value = &(buffers->piece[0]);
-            } else if (go && (((SimdShape)(op->shape)) == ((SimdShape)(8)) || ((SimdShape)(op->shape)) == ((SimdShape)(9)) || (((SimdShape)(op->shape)) == ((SimdShape)(12)) && i == 2))) {
-                SimdVector vector = {0};
-                uint8_t* value_158 = (void *)0;
-                if (((SimdShape)(op->shape)) == ((SimdShape)(12))) {
-                    value_158 = first;
-                } else {
-                    value_158 = result;
-                }
-                zir_foreign_compiler_c_emit_simd__VectorType(value_158, &(vector));
-                String value_159 = StringLiteral("%s(%s)");
-                uint8_t* value_160 = (void *)0;
-                {
-                    String value_162 = value_159;
-                    value_160 = ((compiler_c_emit_simd_StaticText*)(&(value_162)))->data;
-                }
-                uint8_t* value_163 = zir_foreign_compiler_c_emit_simd__CTargetType(vector.lane, (ZirTarget)(1));
-                compiler_c_emit_simd_CheckFormat(zir_foreign_compiler_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_160, value_163, value), 4096 + 64);
-                value = &(buffers->piece[0]);
             }
             size_t used = zir_foreign_compiler_c_emit_simd__strlen(&(buffers->arguments[0]));
-            uint8_t* value_164 = (void *)0;
+            uint8_t* value_169 = (void *)0;
             if (i != 0) {
-                String value_165 = StringLiteral(", ");
-                uint8_t* value_166 = (void *)0;
+                String value_170 = StringLiteral(", ");
+                uint8_t* value_171 = (void *)0;
                 {
-                    String value_168 = value_165;
-                    value_166 = ((compiler_c_emit_simd_StaticText*)(&(value_168)))->data;
+                    String value_173 = value_170;
+                    value_171 = ((compiler_c_emit_simd_StaticText*)(&(value_173)))->data;
                 }
-                value_164 = value_166;
+                value_169 = value_171;
             } else {
-                String value_169 = StringLiteral("");
-                uint8_t* value_170 = (void *)0;
+                String value_174 = StringLiteral("");
+                uint8_t* value_175 = (void *)0;
                 {
-                    String value_172 = value_169;
-                    value_170 = ((compiler_c_emit_simd_StaticText*)(&(value_172)))->data;
+                    String value_177 = value_174;
+                    value_175 = ((compiler_c_emit_simd_StaticText*)(&(value_177)))->data;
                 }
-                value_164 = value_170;
+                value_169 = value_175;
             }
-            uint8_t* sep = value_164;
-            uint8_t* value_173 = &(buffers->arguments[0]);
-            uint8_t* value_174 = (void *)0;
+            uint8_t* sep = value_169;
+            uint8_t* value_178 = &(buffers->arguments[0]);
+            uint8_t* value_179 = (void *)0;
             {
-                uint8_t* value_176 = value_173;
-                size_t value_177 = used;
-                value_174 = (uint8_t*)(((size_t)(value_176) + value_177));
+                uint8_t* value_181 = value_178;
+                size_t value_182 = used;
+                value_179 = (uint8_t*)(((size_t)(value_181) + value_182));
             }
-            size_t value_178 = (4096 * 2) - used;
-            String value_179 = StringLiteral("%s%s");
-            uint8_t* value_180 = (void *)0;
+            size_t value_183 = (4096 * 2) - used;
+            String value_184 = StringLiteral("%s%s");
+            uint8_t* value_185 = (void *)0;
             {
-                String value_182 = value_179;
-                value_180 = ((compiler_c_emit_simd_StaticText*)(&(value_182)))->data;
+                String value_187 = value_184;
+                value_185 = ((compiler_c_emit_simd_StaticText*)(&(value_187)))->data;
             }
-            int32_t value_183 = zir_foreign_compiler_c_emit_simd__snprintf(value_174, value_178, value_180, sep, value);
-            compiler_c_emit_simd_CheckFormat(value_183, (4096 * 2) - used);
+            int32_t value_188 = zir_foreign_compiler_c_emit_simd__snprintf(value_179, value_183, value_185, sep, value);
+            compiler_c_emit_simd_CheckFormat(value_188, (4096 * 2) - used);
             if (i == range_last_74) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t* value_184 = out;
-    size_t value_185 = size;
-    String value_186 = StringLiteral("%s(%s)");
-    uint8_t* value_187 = (void *)0;
+    uint8_t* value_189 = out;
+    size_t value_190 = size;
+    String value_191 = StringLiteral("%s(%s)");
+    uint8_t* value_192 = (void *)0;
     {
-        String value_189 = value_186;
-        value_187 = ((compiler_c_emit_simd_StaticText*)(&(value_189)))->data;
+        String value_194 = value_191;
+        value_192 = ((compiler_c_emit_simd_StaticText*)(&(value_194)))->data;
     }
-    int32_t value_190 = zir_foreign_compiler_c_emit_simd__snprintf(value_184, value_185, value_187, name, &(buffers->arguments[0]));
-    compiler_c_emit_simd_CheckFormat(value_190, size);
-    int32_t* value_191 = &(e->pure);
-    (*value_191) = pure;
+    int32_t value_195 = zir_foreign_compiler_c_emit_simd__snprintf(value_189, value_190, value_192, name, &(buffers->arguments[0]));
+    compiler_c_emit_simd_CheckFormat(value_195, size);
+    int32_t* value_196 = &(e->pure);
+    (*value_196) = pure;
     return 0;
 }
 

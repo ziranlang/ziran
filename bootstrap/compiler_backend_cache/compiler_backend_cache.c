@@ -469,7 +469,7 @@ compiler_backend_cache_Executable(String command)
             {
                 String value_11 = candidate;
                 PathInfo value_12 = file_tree_linux_PathStatus(value_11, true);
-                value_9 = ((PathKind)(value_12.kind)) == ((PathKind)(1)) && ((int32_t)((uint32_t)(value_12.mode) & 73u)) != 0;
+                value_9 = ((PathKind)(value_12.kind)) == PathKind_File && ((int32_t)((uint32_t)(value_12.mode) & 73u)) != 0;
             }
             value_8 = value_9;
         }
@@ -492,7 +492,7 @@ bool
 compiler_backend_cache_Runnable(String path)
 {
     PathInfo info = file_tree_linux_PathStatus(path, true);
-    return ((PathKind)(info.kind)) == ((PathKind)(1)) && ((int32_t)((uint32_t)(info.mode) & 73u)) != 0;
+    return ((PathKind)(info.kind)) == PathKind_File && ((int32_t)((uint32_t)(info.mode) & 73u)) != 0;
 }
 
 String
@@ -1382,7 +1382,7 @@ int64_t
 compiler_backend_cache_FileDigest(BuildCache* cache, String path)
 {
     PathInfo before = file_tree_linux_PathStatus(path, true);
-    if (((PathKind)(before.kind)) != ((PathKind)(1))) {
+    if (((PathKind)(before.kind)) != PathKind_File) {
         return -1LL;
     }
     BuildCache* value_2 = cache;
@@ -1637,11 +1637,11 @@ compiler_backend_cache_SpellingDigest(BuildCache* cache, String spelling, String
                 compiler_backend_cache_Release(candidate);
                 if (info.identity_valid) {
                     int64_t value_24 = 0;
-                    if (((PathKind)(info.kind)) == ((PathKind)(1))) {
+                    if (((PathKind)(info.kind)) == PathKind_File) {
                         value_24 = 32768LL;
                     } else {
                         int64_t value_25 = 0;
-                        if (((PathKind)(info.kind)) == ((PathKind)(2))) {
+                        if (((PathKind)(info.kind)) == PathKind_Directory) {
                             value_25 = 16384LL;
                         } else {
                             value_25 = 0LL;
@@ -3220,7 +3220,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState*
                 ok = false;
             } else {
                 PathInfo value_7 = file_tree_linux_PathStatus(resolved, true);
-                if (((PathKind)(value_7.kind)) != ((PathKind)(1))) {
+                if (((PathKind)(value_7.kind)) != PathKind_File) {
                     ok = false;
                 } else {
                     bool value_8 = compiler_backend_cache_AppendOwned(&(programs), resolved);
@@ -3253,7 +3253,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState*
                 bool value_15 = value_14;
                 if (value_15) {
                     PathInfo value_16 = file_tree_linux_PathStatus(path, true);
-                    value_15 = (((PathKind)(value_16.kind)) != ((PathKind)(2)));
+                    value_15 = (((PathKind)(value_16.kind)) != PathKind_Directory);
                 }
                 if (value_15) {
                     ok = false;
@@ -3375,7 +3375,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState*
                                         ok = false;
                                     } else {
                                         PathInfo value_71 = file_tree_linux_PathStatus(resolved, true);
-                                        if (((PathKind)(value_71.kind)) != ((PathKind)(1))) {
+                                        if (((PathKind)(value_71.kind)) != PathKind_File) {
                                             ok = false;
                                         } else if (compiler_backend_cache_AppendOwned(&(programs), resolved)) {
                                             tools = (int64_t)((uint64_t)tools + UINT64_C(1));
@@ -3508,7 +3508,7 @@ compiler_backend_cache_ParseProbe(BuildCache* cache, HashState* hash, HashState*
         if (index <= range_last_112) for (;;) {
             String path = (programs).data[index];
             PathInfo info = file_tree_linux_PathStatus(path, true);
-            if (((PathKind)(info.kind)) != ((PathKind)(1))) {
+            if (((PathKind)(info.kind)) != PathKind_File) {
                 compiler_backend_cache_ClearNames(&(programs));
                 bool value_105 = false;
                 free((*value_1).data);
@@ -5518,7 +5518,7 @@ compiler_backend_cache_StoreSweep(BuildCache* cache)
     String lock = compiler_backend_cache_JoinPath(cache->store, StringLiteral(".lock"));
     int64_t now = cache->started_seconds;
     PathInfo swept = file_tree_linux_PathStatus(marker, false);
-    if (((PathKind)(swept.kind)) == ((PathKind)(1)) && swept.modified <= now && swept.modified > (int64_t)((uint64_t)now - UINT64_C(300))) {
+    if (((PathKind)(swept.kind)) == PathKind_File && swept.modified <= now && swept.modified > (int64_t)((uint64_t)now - UINT64_C(300))) {
         {
             compiler_backend_cache_Release(marker);
             compiler_backend_cache_Release(lock);
@@ -5591,7 +5591,7 @@ compiler_backend_cache_StoreSweep(BuildCache* cache)
             value_7 = text_tools_TextHasPrefix(value_9, value_10);
         }
         if (value_7) {
-            if (((PathKind)(info.kind)) == ((PathKind)(1)) && info.modified < (int64_t)((uint64_t)now - UINT64_C(3600))) {
+            if (((PathKind)(info.kind)) == PathKind_File && info.modified < (int64_t)((uint64_t)now - UINT64_C(3600))) {
                 RemoveFile(full);
             }
         } else {
@@ -5602,7 +5602,7 @@ compiler_backend_cache_StoreSweep(BuildCache* cache)
                 String value_15 = value_11;
                 value_12 = text_tools_TextHasSuffix(value_14, value_15);
             }
-            if (value_12 && ((PathKind)(info.kind)) == ((PathKind)(1)) && items.count < 1048575LL) {
+            if (value_12 && ((PathKind)(info.kind)) == PathKind_File && items.count < 1048575LL) {
                 StoreItem value_16 = (StoreItem){.name = full, .size = info.size, .used = info.modified};
                 bool value_17 = false;
                 void *value_18 = ZirVecGrow((void *)(items).data, &(items).capacity, (items).count, sizeof(*(items).data));

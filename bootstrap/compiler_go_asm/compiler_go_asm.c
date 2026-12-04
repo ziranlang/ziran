@@ -299,7 +299,7 @@ compiler_go_asm_FunctionArgs(ZirFunction* fn)
 static int32_t
 compiler_go_asm_StatementHasAssembly(ZirStmt* st)
 {
-    bool value_0 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)st->names.assembly_text) != ((void *)0);
+    bool value_0 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)st->names.assembly_text) != ((void *)0);
     int32_t value_1 = 0;
     if (value_0 && st->names.assembly_text[0] != 0) {
         value_1 = 1;
@@ -443,7 +443,7 @@ compiler_go_asm_c_type(uint8_t* type, uint8_t* out, size_t size)
         value_0 = value_2;
     } else {
         uint8_t* value_5 = zir_foreign_compiler_go_asm__ScalarType(type);
-        void* value_6 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_44((void*)(value_5), (int32_t)(((ZirTarget)(0))));
+        void* value_6 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_44((void*)(value_5), (int32_t)(ZirTarget_ZIR_C));
         value_0 = (uint8_t*)(value_6);
     }
     uint8_t* native = value_0;
@@ -516,7 +516,7 @@ compiler_go_asm_name_used(ZirProgram** programs, int32_t count, uint8_t* name)
                             if (!(g < module->global_count)) {
                                 break;
                             }
-                            zir_foreign_compiler_go_asm__TargetGlobalName(module, (int32_t)(((ZirTarget)(1))), &(((module->globals[g]).name)[0]), &(native[0]), (512) * (sizeof(uint8_t)));
+                            zir_foreign_compiler_go_asm__TargetGlobalName(module, (int32_t)(ZirTarget_ZIR_GO), &(((module->globals[g]).name)[0]), &(native[0]), (512) * (sizeof(uint8_t)));
                             uint8_t* value_5 = name;
                             bool value_6 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_48(&(native[0]), value_5, zir_encoded_foreign_39652e4564301f9f____ziran_foreign_47(name)) != 0;
                             if (!value_6) {
@@ -550,7 +550,7 @@ compiler_go_asm_name_used(ZirProgram** programs, int32_t count, uint8_t* name)
                             if (!(d < module->define_count)) {
                                 break;
                             }
-                            zir_foreign_compiler_go_asm__TargetDefineName(module, (int32_t)(((ZirTarget)(1))), &(((module->defines[d]).name)[0]), &(native[0]), (512) * (sizeof(uint8_t)));
+                            zir_foreign_compiler_go_asm__TargetDefineName(module, (int32_t)(ZirTarget_ZIR_GO), &(((module->defines[d]).name)[0]), &(native[0]), (512) * (sizeof(uint8_t)));
                             uint8_t* value_9 = name;
                             bool value_10 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_48(&(native[0]), value_9, zir_encoded_foreign_39652e4564301f9f____ziran_foreign_47(name)) != 0;
                             if (!value_10) {
@@ -601,7 +601,7 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
             if (!(i < parameters->count)) {
                 break;
             }
-            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (parameters->items[i]).name, &(native[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (parameters->items[i]).name, &(native[0]), (512) * (sizeof(uint8_t)));
             bool value_9 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
             if (!value_9) {
                 return 1;
@@ -615,8 +615,8 @@ compiler_go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
             if (!(i < fn->stmt_count)) {
                 break;
             }
-            if (((ZirStmtKind)((fn->stmts[i]).kind)) == ((ZirStmtKind)(3))) {
-                zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (uint8_t*)((fn->stmts[i]).names).name, &(native[0]), (512) * (sizeof(uint8_t)));
+            if (((ZirStmtKind)((fn->stmts[i]).kind)) == ZIR_STMT_DECL) {
+                zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (uint8_t*)((fn->stmts[i]).names).name, &(native[0]), (512) * (sizeof(uint8_t)));
                 bool value_10 = zir_foreign_compiler_go_asm__strcmp(&(native[0]), name) != 0;
                 if (!value_10) {
                     return 1;
@@ -683,7 +683,7 @@ GoAssemblyOpen(ZirProgram** programs, int32_t count, ZirModule* module)
                                         int32_t value_4 = 0;
                                         {
                                             ZirStmt* value_6 = value_3;
-                                            bool value_7 = ((ZirStmtKind)(value_6->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)value_6->names.assembly_text) != ((void *)0);
+                                            bool value_7 = ((ZirStmtKind)(value_6->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)value_6->names.assembly_text) != ((void *)0);
                                             int32_t value_8 = 0;
                                             if (value_7 && value_6->names.assembly_text[0] != 0) {
                                                 value_8 = 1;
@@ -932,7 +932,7 @@ compiler_go_asm_bridge_go_type(uint8_t* type, uint8_t* out, size_t size)
         value_0 = value_2;
     } else {
         uint8_t* value_5 = zir_foreign_compiler_go_asm__ScalarType(type);
-        void* value_6 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_44((void*)(value_5), (int32_t)(((ZirTarget)(1))));
+        void* value_6 = zir_encoded_foreign_39652e4564301f9f____ziran_foreign_44((void*)(value_5), (int32_t)(ZirTarget_ZIR_GO));
         value_0 = (uint8_t*)(value_6);
     }
     uint8_t* native = value_0;
@@ -1154,7 +1154,7 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
                 break;
             }
             uint8_t name[512] = {0};
-            zir_foreign_compiler_go_asm__TargetBindingName(function, (int32_t)(((ZirTarget)(1))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_compiler_go_asm__TargetBindingName(function, (int32_t)(ZirTarget_ZIR_GO), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             void* value_23 = out;
             String value_24 = StringLiteral("%s%s%s%s");
             uint8_t* value_25 = (void *)0;
@@ -1386,7 +1386,7 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
                 break;
             }
             uint8_t name[512] = {0};
-            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
             void* value_16 = out;
             String value_17 = StringLiteral("%s%s%s%s");
             uint8_t* value_18 = (void *)0;
@@ -1484,7 +1484,7 @@ GoAssemblyBlock(void* out, ZirModule* module, ZirFunction* fn, int32_t statement
                 uint8_t value[128] = {0};
                 uint8_t name[512] = {0};
                 zir_foreign_compiler_go_asm__ArrayAbiName(fn, (int32_t)((uint32_t)(700002u + ((uint32_t)statement * 32u)) + (uint32_t)i), &(value[0]), (128) * (sizeof(uint8_t)));
-                zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(1))), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
+                zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (v->operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
                 void* value_60 = out;
                 String value_61 = StringLiteral("                %s = %s\n");
                 uint8_t* value_62 = (void *)0;
@@ -1542,7 +1542,7 @@ compiler_go_asm_native_record(void* out, ZirModule* module, GoAssemblySite* site
         uint8_t scalar[128] = {0};
         uint8_t name[512] = {0};
         compiler_go_asm_c_type(&(field.type[0]), &(scalar[0]), (128) * (sizeof(uint8_t)));
-        zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(((ZirTarget)(0))), &(field.name[0]), &(name[0]), (512) * (sizeof(uint8_t)));
+        zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(ZirTarget_ZIR_C), &(field.name[0]), &(name[0]), (512) * (sizeof(uint8_t)));
         void* value_7 = out;
         String value_8 = StringLiteral("    %s %s;\n");
         uint8_t* value_9 = (void *)0;
@@ -1604,7 +1604,7 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             uint8_t type[128] = {0};
             uint8_t name[512] = {0};
             compiler_go_asm_c_type((parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
-            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(0))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             uint8_t* value_11 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
             size_t value_12 = capacity - used;
             String value_13 = StringLiteral("%s%s %s");
@@ -1666,7 +1666,7 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
         value_32 = value_38;
     }
     zir_encoded_foreign_39652e4564301f9f____ziran_foreign_46(value_26, value_27, value_29, value_32, &(available[0]));
-    zir_foreign_compiler_go_asm__EmitAssemblyTryHelpers(out, module, fn, (int32_t)(((ZirTarget)(0))), &(result_type[0]), args, &(available[0]));
+    zir_foreign_compiler_go_asm__EmitAssemblyTryHelpers(out, module, fn, (int32_t)(ZirTarget_ZIR_C), &(result_type[0]), args, &(available[0]));
     void* value_41 = out;
     String value_42 = StringLiteral("static %s %sAsm(%s) {\n    *%s = 0;\n");
     uint8_t* value_43 = (void *)0;
@@ -1682,7 +1682,7 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
                 break;
             }
             uint8_t name[512] = {0};
-            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(((ZirTarget)(0))), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_compiler_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             void* value_46 = out;
             String value_47 = StringLiteral("    (void)%s;\n");
             uint8_t* value_48 = (void *)0;
@@ -1694,7 +1694,7 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    zir_foreign_compiler_go_asm__EmitAssemblyTry(out, module, fn, (int32_t)(((ZirTarget)(0))), &(result_type[0]), &(available[0]));
+    zir_foreign_compiler_go_asm__EmitAssemblyTry(out, module, fn, (int32_t)(ZirTarget_ZIR_C), &(result_type[0]), &(available[0]));
     String value_51 = StringLiteral("void");
     uint8_t* value_52 = (void *)0;
     {
@@ -1868,7 +1868,7 @@ compiler_go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             if (site->variant.record != 0) {
                 ZirType* record = zir_foreign_compiler_go_asm__CFindType(module, &(fn->return_type[0]), (ZirModule**)(((void *)0)));
                 uint8_t name[512] = {0};
-                zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(((ZirTarget)(0))), (site->variant.operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
+                zir_foreign_compiler_go_asm__TargetFieldName(record, (int32_t)(ZirTarget_ZIR_C), (site->variant.operands[i]).binding, &(name[0]), (512) * (sizeof(uint8_t)));
                 void* value_127 = out;
                 String value_128 = StringLiteral(".%s");
                 uint8_t* value_129 = (void *)0;

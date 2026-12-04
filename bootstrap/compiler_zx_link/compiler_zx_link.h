@@ -773,9 +773,9 @@ compiler_zx_link_StatementClose_ziran_inline(ZirFunction* fn, int32_t begin, int
             }
             ZirStmt* statement = value_1;
             ZirStmtKind kind = (ZirStmtKind)(statement->kind);
-            if (kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(1))) {
+            if (kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_BLOCK_OPEN) {
                 depth = (int32_t)((uint32_t)depth + 1u);
-            } else if (kind == ((ZirStmtKind)(2))) {
+            } else if (kind == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
                 if (depth == 0) {
                     return i;
@@ -814,7 +814,7 @@ compiler_zx_link_AppendStatement_ziran_inline(ZirFunction* to, ZirStmt* statemen
 static inline bool
 compiler_zx_link_StopsControl_ziran_inline(ZirStmtKind kind)
 {
-    return kind == ((ZirStmtKind)(10)) || kind == ((ZirStmtKind)(15)) || kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(12));
+    return kind == ZIR_STMT_RETURN || kind == ZIR_STMT_UNREACHABLE || kind == ZIR_STMT_BREAK || kind == ZIR_STMT_CONTINUE;
 }
 
 static inline FieldUse*
@@ -897,8 +897,8 @@ compiler_zx_link_SafeDiscard_ziran_inline(ZirFunction* function, int32_t root, i
     }
     ZirExpr* expression = value_0;
     ZirExprKind kind = (ZirExprKind)(expression->kind);
-    bool value_4 = kind != ((ZirExprKind)(1)) && kind != ((ZirExprKind)(2)) && kind != ((ZirExprKind)(3)) && kind != ((ZirExprKind)(4));
-    if (value_4 && kind != ((ZirExprKind)(8)) && kind != ((ZirExprKind)(12)) && kind != ((ZirExprKind)(15))) {
+    bool value_4 = kind != ZIR_EXPR_IDENT && kind != ZIR_EXPR_INT && kind != ZIR_EXPR_FLOAT && kind != ZIR_EXPR_STRING;
+    if (value_4 && kind != ZIR_EXPR_MEMBER && kind != ZIR_EXPR_COMPOUND && kind != ZIR_EXPR_FIELD_INIT) {
         return false;
     }
     bool value_5 = compiler_zx_link_SafeDiscard(function, expression->left, (int32_t)((uint32_t)depth + 1u));
@@ -1692,8 +1692,8 @@ compiler_zx_link_MarkFunctionTypes_ziran_inline(LinkState* state, ZirModule* mod
             if (!value_14) {
                 return false;
             }
-            bool value_15 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-            bool value_16 = value_15 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13));
+            bool value_15 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_COMPOUND;
+            bool value_16 = value_15 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SIZE_OF;
             bool value_17 = value_16;
             if (value_17) {
                 bool value_18 = compiler_zx_link_MarkType(program, module, (uint8_t*)expression->name, keep_types, changed);
@@ -2031,7 +2031,7 @@ compiler_zx_link_ExprAt_ziran_inline(ZirFunction* fn, int32_t index)
 static inline bool
 compiler_zx_link_IsHostCapability_ziran_inline(ZirImport* imported)
 {
-    return ((ZirImportKind)(imported->kind)) == ((ZirImportKind)(3)) && ((ZirExternKind)(imported->extern_kind)) == ((ZirExternKind)(1));
+    return ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_EXTERN && ((ZirExternKind)(imported->extern_kind)) == ZIR_EXTERN_HOST;
 }
 
 static inline bool

@@ -2023,7 +2023,7 @@ compiler_parse_discover_discover_body_statement(ZirFunction* function, uint8_t* 
     }
     ZirStmtKind kind = (ZirStmtKind)(zir_foreign_compiler_parse_discover__classify_stmt(part));
     if (block_header != 0) {
-        if (kind != ((ZirStmtKind)(6)) && kind != ((ZirStmtKind)(7)) && kind != ((ZirStmtKind)(8)) && kind != ((ZirStmtKind)(1))) {
+        if (kind != ZIR_STMT_IF && kind != ZIR_STMT_WHILE && kind != ZIR_STMT_FOR && kind != ZIR_STMT_BLOCK_OPEN) {
             return 0;
         }
     } else {
@@ -2134,7 +2134,7 @@ compiler_parse_discover_discover_compile_body(ZirFunction* function, uint8_t* bo
                                                     (*value_3) = 0;
                                                     uint8_t* header = zir_foreign_compiler_parse_discover__trim(statement);
                                                     ZirStmtKind kind = (ZirStmtKind)(zir_foreign_compiler_parse_discover__classify_stmt(header));
-                                                    bool value_4 = kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(8)) || kind == ((ZirStmtKind)(1));
+                                                    bool value_4 = kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_FOR || kind == ZIR_STMT_BLOCK_OPEN;
                                                     int32_t value_5 = 0;
                                                     if (value_4) {
                                                         value_5 = 1;
@@ -4229,7 +4229,7 @@ compiler_parse_discover_record_substitute(uint8_t* source, ParserArray128_u8* pa
         String word = StringRangeAt(text, (int64_t)token.begin, (int64_t)token.end);
         uint8_t* replacement = (void *)0;
         Scan next = compiler_scan_NextToken(text, token.end, token.after_line, token.after_column);
-        bool value_0 = ((TokenKind)(token.kind)) != ((TokenKind)(4)) && ((TokenKind)(token.kind)) != ((TokenKind)(0)) && !StringEqual(previous, StringLiteral("."));
+        bool value_0 = ((TokenKind)(token.kind)) != TokenKind_String && ((TokenKind)(token.kind)) != TokenKind_Eof && !StringEqual(previous, StringLiteral("."));
         if (value_0 && !StringEqual(StringRangeAt(text, (int64_t)next.begin, (int64_t)next.end), StringLiteral(":"))) {
             {
                 int32_t range_first_11 = 0;

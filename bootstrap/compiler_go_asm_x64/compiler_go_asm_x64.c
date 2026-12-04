@@ -3302,7 +3302,7 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
             }
             uint8_t* value_29 = value_20;
             uint8_t* value_30 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
-            void* value_31 = zir_encoded_foreign_2738118201f5dc0a____ziran_foreign_36((void*)(value_30), (int32_t)(((ZirTarget)(1))));
+            void* value_31 = zir_encoded_foreign_2738118201f5dc0a____ziran_foreign_36((void*)(value_30), (int32_t)(ZirTarget_ZIR_GO));
             zir_foreign_compiler_go_asm_x64__fprintf(value_4, value_6, value_18, value_19, value_29, (uint8_t*)(value_31));
             i = (int32_t)((uint32_t)i + 1u);
         }
@@ -3329,7 +3329,7 @@ GoAmd64Write(void* go, void* assembly, GoAmd64Plan* plan, uint8_t* name)
             }
             int32_t value_41 = i;
             uint8_t* value_42 = zir_foreign_compiler_go_asm_x64__ScalarType((source->operands[i]).type);
-            void* value_43 = zir_encoded_foreign_2738118201f5dc0a____ziran_foreign_36((void*)(value_42), (int32_t)(((ZirTarget)(1))));
+            void* value_43 = zir_encoded_foreign_2738118201f5dc0a____ziran_foreign_36((void*)(value_42), (int32_t)(ZirTarget_ZIR_GO));
             zir_foreign_compiler_go_asm_x64__fprintf(value_36, value_38, value_41, (uint8_t*)(value_43));
             i = (int32_t)((uint32_t)i + 1u);
         }

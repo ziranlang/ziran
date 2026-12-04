@@ -1026,8 +1026,7 @@ compiler_check_link_rewrite_function_type_applications_with_buffers(ZirModule* m
             int32_t s = range_first_28;
             while (s <= range_last_28) {
                 ZirStmt* statement = &(fn->stmts[s]);
-                bool value_26 = ((ZirStmtKind)(statement->kind)) != ((ZirStmtKind)(3)) || ((uint8_t*)statement->type) == ((void *)0);
-                if (value_26 || statement->type[0] == 0) {
+                if (((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || ((uint8_t*)statement->type) == ((void *)0) || statement->type[0] == 0) {
                     if (s == range_last_28) {
                         break;
                     }
@@ -1037,9 +1036,9 @@ compiler_check_link_rewrite_function_type_applications_with_buffers(ZirModule* m
                 if (private_check_rewrite_type_applications(module, (uint8_t*)statement->type, expanded, sizeof(S12Array8192_u8), statement->span, 0) == 0) {
                     return 0;
                 }
-                const char ** value_27 = &((fn->stmts[s]).type);
-                uint8_t* value_28 = zir_foreign_compiler_check_link__KeepName(expanded);
-                (*value_27) = (const char *)(value_28);
+                const char ** value_26 = &((fn->stmts[s]).type);
+                uint8_t* value_27 = zir_foreign_compiler_check_link__KeepName(expanded);
+                (*value_26) = (const char *)(value_27);
                 if (s == range_last_28) {
                     break;
                 }
@@ -1056,20 +1055,20 @@ compiler_check_link_rewrite_function_type_applications_with_buffers(ZirModule* m
                     if (private_check_rewrite_type_applications(module, (uint8_t*)expression->type, expanded, sizeof(S12Array8192_u8), expression->span, 0) == 0) {
                         return 0;
                     }
-                    const char ** value_29 = &((fn->exprs[e]).type);
-                    uint8_t* value_30 = zir_foreign_compiler_check_link__KeepName(expanded);
-                    (*value_29) = (const char *)(value_30);
+                    const char ** value_28 = &((fn->exprs[e]).type);
+                    uint8_t* value_29 = zir_foreign_compiler_check_link__KeepName(expanded);
+                    (*value_28) = (const char *)(value_29);
                 }
                 if (((uint8_t*)expression->slot_type) != ((void *)0) && expression->slot_type[0] != 0) {
                     if (private_check_rewrite_type_applications(module, (uint8_t*)expression->slot_type, expanded, sizeof(S12Array8192_u8), expression->span, 0) == 0) {
                         return 0;
                     }
-                    const char ** value_31 = &((fn->exprs[e]).slot_type);
-                    uint8_t* value_32 = zir_foreign_compiler_check_link__KeepName(expanded);
-                    (*value_31) = (const char *)(value_32);
+                    const char ** value_30 = &((fn->exprs[e]).slot_type);
+                    uint8_t* value_31 = zir_foreign_compiler_check_link__KeepName(expanded);
+                    (*value_30) = (const char *)(value_31);
                 }
-                bool value_33 = ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(11)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(12));
-                if (value_33 && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(13)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(23))) {
+                bool value_32 = ((ZirExprKind)(expression->kind)) != ZIR_EXPR_CAST && ((ZirExprKind)(expression->kind)) != ZIR_EXPR_COMPOUND;
+                if (value_32 && ((ZirExprKind)(expression->kind)) != ZIR_EXPR_SIZE_OF && ((ZirExprKind)(expression->kind)) != ZIR_EXPR_TYPE_INFO) {
                     if (e == range_last_38) {
                         break;
                     }
@@ -1086,9 +1085,9 @@ compiler_check_link_rewrite_function_type_applications_with_buffers(ZirModule* m
                 if (private_check_rewrite_type_applications(module, (uint8_t*)expression->name, expanded, sizeof(S12Array8192_u8), expression->span, 0) == 0) {
                     return 0;
                 }
-                const char ** value_34 = &((fn->exprs[e]).name);
-                uint8_t* value_35 = zir_foreign_compiler_check_link__KeepName(expanded);
-                (*value_34) = (const char *)(value_35);
+                const char ** value_33 = &((fn->exprs[e]).name);
+                uint8_t* value_34 = zir_foreign_compiler_check_link__KeepName(expanded);
+                (*value_33) = (const char *)(value_34);
                 if (e == range_last_38) {
                     break;
                 }
@@ -1106,28 +1105,28 @@ compiler_check_link_rewrite_function_type_applications_with_buffers(ZirModule* m
                     break;
                 }
                 ZirStmt* statement = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                uint8_t* value_36 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_43((uint8_t*)statement->text, 40);
-                if (value_36 == (uint8_t*)(((void *)0))) {
+                uint8_t* value_35 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_43((uint8_t*)statement->text, 40);
+                if (value_35 == (uint8_t*)(((void *)0))) {
                     compiler_check_s12_types_S12Post2(&(s));
                     goto zir_loop_continue_3;
                 }
-                size_t value_37 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_47((uint8_t*)statement->text);
-                size_t length = (size_t)((uint64_t)(value_37));
+                size_t value_36 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_47((uint8_t*)statement->text);
+                size_t length = (size_t)((uint64_t)(value_36));
                 size_t capacity = (size_t)((uint64_t)(sizeof(S12Array8192_u8)));
                 uint8_t* expanded = (uint8_t*)(&(buffers->expanded.items));
                 if ((length * (size_t)(2LL)) + (size_t)(256LL) > capacity) {
                     capacity = (length * (size_t)(2LL)) + (size_t)(256LL);
-                    void* value_38 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_50(capacity);
-                    expanded = (uint8_t*)(value_38);
+                    void* value_37 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_50(capacity);
+                    expanded = (uint8_t*)(value_37);
                     if (expanded == (uint8_t*)(((void *)0))) {
                         return 0;
                     }
                 }
                 int32_t ok = private_check_rewrite_type_applications(module, (uint8_t*)statement->text, expanded, capacity, statement->span, 0);
                 if (ok != 0) {
-                    const char ** value_39 = &(statement->text);
-                    uint8_t* value_40 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_51(expanded);
-                    (*value_39) = (const char *)(value_40);
+                    const char ** value_38 = &(statement->text);
+                    uint8_t* value_39 = zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_51(expanded);
+                    (*value_38) = (const char *)(value_39);
                 }
                 if (expanded != (uint8_t*)(&(buffers->expanded.items))) {
                     zir_encoded_foreign_4dd49c3deb4b30c4____ziran_foreign_48((void*)(expanded));
@@ -2261,9 +2260,9 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
                     const char ** value_70 = &(expression->slot_type);
                     uint8_t* value_71 = zir_foreign_compiler_check_link__KeepName((uint8_t*)(&((slot_type_storage_2[0]).items)));
                     (*value_70) = (const char *)(value_71);
-                    bool value_72 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(12));
-                    bool value_73 = value_72 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(13)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(23));
-                    if (value_73 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5))) {
+                    bool value_72 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_COMPOUND;
+                    bool value_73 = value_72 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SIZE_OF || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO;
+                    if (value_73 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL) {
                         S12Array128_u8 name_storage_3_value = {0};
                         S12Array128_u8* name_storage_3 = &(name_storage_3_value);
                         zir_foreign_compiler_check_link__copy_text((uint8_t*)(&((name_storage_3[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (uint8_t*)expression->name);
@@ -2301,7 +2300,7 @@ compiler_check_link_instantiate_specializations_with_buffers(Checker* checker, I
                         uint8_t* value_88 = zir_foreign_compiler_check_link__KeepName((uint8_t*)(&((name_storage_3[0]).items)));
                         (*value_87) = (const char *)(value_88);
                     }
-                    if (owner != template_owner && ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5))) {
+                    if (owner != template_owner && ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL) {
                         uint8_t lexical_target[128] = {0};
                         ZirModule* callee_owner = (void *)0;
                         ZirFunction* callee = (void *)0;

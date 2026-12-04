@@ -296,16 +296,16 @@ compiler_ts_backend_Procedure(Emitter* out, int64_t id)
 static String
 compiler_ts_backend_TypeName(LirType type)
 {
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(1))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Void) {
         return StringLiteral("void");
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         return StringLiteral("boolean");
     }
-    if ((((LirTypeKind)(type.kind)) == ((LirTypeKind)(3)) && type.bits < 64) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(4))) {
+    if ((((LirTypeKind)(type.kind)) == LirTypeKind_Integer && type.bits < 64) || ((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
         return StringLiteral("number");
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array || ((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         return StringLiteral("Uint8Array");
     }
     return StringLiteral("bigint");
@@ -423,7 +423,7 @@ compiler_ts_backend_CloseInt(Emitter* out, LirType type)
 static void
 compiler_ts_backend_ScalarAccessor(Emitter* out, LirType type)
 {
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Float) {
         Emitter* value_0 = out;
         String value_1 = StringLiteral("Float");
         int64_t value_2 = (int64_t)(type.bits);
@@ -434,7 +434,7 @@ compiler_ts_backend_ScalarAccessor(Emitter* out, LirType type)
             compiler_ts_backend_Put(value_4, value_5);
             compiler_ts_backend_Number(value_4, value_6);
         }
-    } else if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         compiler_ts_backend_Put(out, StringLiteral("Uint8"));
     } else {
         int32_t value_7 = 0;
@@ -447,7 +447,7 @@ compiler_ts_backend_ScalarAccessor(Emitter* out, LirType type)
         if (width == 64) {
             compiler_ts_backend_Put(out, StringLiteral("Big"));
         }
-        bool ziran_keyword_signed_0 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(3)) && type.is_signed;
+        bool ziran_keyword_signed_0 = ((LirTypeKind)(type.kind)) == LirTypeKind_Integer && type.is_signed;
         Emitter* value_8 = out;
         String value_9 = StringView(NULL, 0);
         if (ziran_keyword_signed_0) {
@@ -470,20 +470,20 @@ static void
 compiler_ts_backend_PutRead(Emitter* out, LirType type)
 {
     compiler_ts_backend_Put(out, StringLiteral(")"));
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array || ((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral(".slice()"));
         return;
     }
     compiler_ts_backend_Put(out, StringLiteral(").get"));
     compiler_ts_backend_ScalarAccessor(out, type);
     String value_0 = StringView(NULL, 0);
-    if (type.bits == 8 || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    if (type.bits == 8 || ((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         value_0 = StringLiteral("(0)");
     } else {
         value_0 = StringLiteral("(0, true)");
     }
     compiler_ts_backend_Put(out, value_0);
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         compiler_ts_backend_Put(out, StringLiteral(" !== 0"));
     }
 }
@@ -491,7 +491,7 @@ compiler_ts_backend_PutRead(Emitter* out, LirType type)
 static void
 compiler_ts_backend_OpenRead(Emitter* out, LirType type)
 {
-    if (((LirTypeKind)(type.kind)) != ((LirTypeKind)(6)) && ((LirTypeKind)(type.kind)) != ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Array && ((LirTypeKind)(type.kind)) != LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral("ziView("));
     }
 }
@@ -499,7 +499,7 @@ compiler_ts_backend_OpenRead(Emitter* out, LirType type)
 static void
 compiler_ts_backend_OpenStore(Emitter* out, LirType type)
 {
-    if (((LirTypeKind)(type.kind)) != ((LirTypeKind)(6)) && ((LirTypeKind)(type.kind)) != ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Array && ((LirTypeKind)(type.kind)) != LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral("ziView("));
     }
 }
@@ -508,13 +508,13 @@ static void
 compiler_ts_backend_StorePrefix(Emitter* out, LirType type)
 {
     compiler_ts_backend_Put(out, StringLiteral(")"));
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array || ((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral(".set("));
     } else {
         compiler_ts_backend_Put(out, StringLiteral(").set"));
         compiler_ts_backend_ScalarAccessor(out, type);
         compiler_ts_backend_Put(out, StringLiteral("(0, "));
-        if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+        if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
             compiler_ts_backend_Put(out, StringLiteral("Number("));
         }
     }
@@ -523,11 +523,11 @@ compiler_ts_backend_StorePrefix(Emitter* out, LirType type)
 static void
 compiler_ts_backend_StoreSuffix(Emitter* out, LirType type)
 {
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         compiler_ts_backend_Put(out, StringLiteral(")"));
     }
-    bool value_0 = ((LirTypeKind)(type.kind)) != ((LirTypeKind)(6)) && ((LirTypeKind)(type.kind)) != ((LirTypeKind)(7));
-    if (value_0 && type.bits != 8 && ((LirTypeKind)(type.kind)) != ((LirTypeKind)(2))) {
+    bool value_0 = ((LirTypeKind)(type.kind)) != LirTypeKind_Array && ((LirTypeKind)(type.kind)) != LirTypeKind_Record;
+    if (value_0 && type.bits != 8 && ((LirTypeKind)(type.kind)) != LirTypeKind_Bool) {
         compiler_ts_backend_Put(out, StringLiteral(", true"));
     }
     compiler_ts_backend_Put(out, StringLiteral(");\n"));
@@ -603,11 +603,11 @@ compiler_ts_backend_Constant(Emitter* out, int32_t id)
 {
     LirConstant constant = ((LirConstant *)(out->program->constants).data)[id];
     LirType type = ((LirType *)(out->program->types).data)[constant.type];
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
         compiler_ts_backend_OpenInt(out, type);
         compiler_ts_backend_Big(out, constant.bits);
         compiler_ts_backend_CloseInt(out, type);
-    } else if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(2))) {
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Bool) {
         String value_0 = StringView(NULL, 0);
         if (constant.bits != 0ULL) {
             value_0 = StringLiteral("true");
@@ -615,10 +615,10 @@ compiler_ts_backend_Constant(Emitter* out, int32_t id)
             value_0 = StringLiteral("false");
         }
         compiler_ts_backend_Put(out, value_0);
-    } else if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(5)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(9))) {
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Pointer || ((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
         compiler_ts_backend_Big(out, constant.bits);
     } else {
-        bool value_1 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 64;
+        bool value_1 = ((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 64;
         if (value_1) {
             uint64_t value_2 = constant.bits;
             bool value_3 = false;
@@ -656,46 +656,46 @@ compiler_ts_backend_Constant(Emitter* out, int32_t id)
 static String
 compiler_ts_backend_BinaryOperator(LirOp op)
 {
-    if (op == ((LirOp)(5))) {
+    if (op == LirOp_Add) {
         return StringLiteral(" + ");
     }
-    if (op == ((LirOp)(6))) {
+    if (op == LirOp_Subtract) {
         return StringLiteral(" - ");
     }
-    if (op == ((LirOp)(7))) {
+    if (op == LirOp_Multiply) {
         return StringLiteral(" * ");
     }
-    if (op == ((LirOp)(8))) {
+    if (op == LirOp_Divide) {
         return StringLiteral(" / ");
     }
-    if (op == ((LirOp)(9))) {
+    if (op == LirOp_Remainder) {
         return StringLiteral(" % ");
     }
-    if (op == ((LirOp)(11))) {
+    if (op == LirOp_BitAnd) {
         return StringLiteral(" & ");
     }
-    if (op == ((LirOp)(12))) {
+    if (op == LirOp_BitOr) {
         return StringLiteral(" | ");
     }
-    if (op == ((LirOp)(13))) {
+    if (op == LirOp_BitXor) {
         return StringLiteral(" ^ ");
     }
-    if (op == ((LirOp)(17))) {
+    if (op == LirOp_Equal) {
         return StringLiteral(" === ");
     }
-    if (op == ((LirOp)(18))) {
+    if (op == LirOp_NotEqual) {
         return StringLiteral(" !== ");
     }
-    if (op == ((LirOp)(19))) {
+    if (op == LirOp_Less) {
         return StringLiteral(" < ");
     }
-    if (op == ((LirOp)(20))) {
+    if (op == LirOp_LessEqual) {
         return StringLiteral(" <= ");
     }
-    if (op == ((LirOp)(21))) {
+    if (op == LirOp_Greater) {
         return StringLiteral(" > ");
     }
-    if (op == ((LirOp)(22))) {
+    if (op == LirOp_GreaterEqual) {
         return StringLiteral(" >= ");
     }
     return StringLiteral("");
@@ -707,7 +707,7 @@ compiler_ts_backend_Binary(Emitter* out, LirFunction* function, LirInstruction* 
     LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction->result]];
     int32_t first = ((int32_t *)(instruction->operands).data)[0];
     int32_t second = ((int32_t *)(instruction->operands).data)[1];
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
         compiler_ts_backend_OpenInt(out, type);
         Emitter* value_0 = out;
         LirFunction* value_1 = function;
@@ -766,11 +766,11 @@ compiler_ts_backend_Binary(Emitter* out, LirFunction* function, LirInstruction* 
         }
         compiler_ts_backend_CloseInt(out, type);
     } else {
-        bool round = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 32;
+        bool round = ((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 32;
         if (round) {
             compiler_ts_backend_Put(out, StringLiteral("Math.fround("));
         }
-        if (!out->direct && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[first]]).kind)) == ((LirTypeKind)(2))) {
+        if (!out->direct && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[first]]).kind)) == LirTypeKind_Bool) {
             compiler_ts_backend_Put(out, StringLiteral("Boolean("));
             Emitter* value_26 = out;
             {
@@ -869,9 +869,9 @@ static void
 compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, LirType result, bool bits)
 {
     LirType source = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[id]];
-    if (((LirTypeKind)(result.kind)) == ((LirTypeKind)(3))) {
+    if (((LirTypeKind)(result.kind)) == LirTypeKind_Integer) {
         compiler_ts_backend_OpenInt(out, result);
-        if (((LirTypeKind)(source.kind)) == ((LirTypeKind)(4))) {
+        if (((LirTypeKind)(source.kind)) == LirTypeKind_Float) {
             String value_0 = StringView(NULL, 0);
             if (bits) {
                 value_0 = StringLiteral("ziFloatBits(");
@@ -950,7 +950,7 @@ compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, Lir
             }
         }
         compiler_ts_backend_CloseInt(out, result);
-    } else if (((LirTypeKind)(result.kind)) == ((LirTypeKind)(2))) {
+    } else if (((LirTypeKind)(result.kind)) == LirTypeKind_Bool) {
         compiler_ts_backend_Put(out, StringLiteral("Boolean("));
         Emitter* value_29 = out;
         int32_t value_30 = id;
@@ -974,8 +974,8 @@ compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, Lir
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
-    } else if (((LirTypeKind)(result.kind)) == ((LirTypeKind)(4))) {
-        if (bits && ((LirTypeKind)(source.kind)) == ((LirTypeKind)(3))) {
+    } else if (((LirTypeKind)(result.kind)) == LirTypeKind_Float) {
+        if (bits && ((LirTypeKind)(source.kind)) == LirTypeKind_Integer) {
             compiler_ts_backend_Put(out, StringLiteral("ziFloatFromBits("));
             Emitter* value_41 = out;
             LirFunction* value_42 = function;
@@ -1012,7 +1012,7 @@ compiler_ts_backend_Convert(Emitter* out, LirFunction* function, int32_t id, Lir
                 value_55 = StringLiteral(", false)");
             }
             compiler_ts_backend_Put(out, value_55);
-        } else if (result.bits == 32 && ((LirTypeKind)(source.kind)) == ((LirTypeKind)(3)) && source.bits == 64) {
+        } else if (result.bits == 32 && ((LirTypeKind)(source.kind)) == LirTypeKind_Integer && source.bits == 64) {
             compiler_ts_backend_Put(out, StringLiteral("ziIntToF32("));
             Emitter* value_56 = out;
             int32_t value_57 = id;
@@ -1284,7 +1284,7 @@ compiler_ts_backend_Edge(Emitter* out, LirFunction* function, LirEdge edge, Slic
 static void
 compiler_ts_backend_Call(Emitter* out, LirFunction* function, LirInstruction* instruction)
 {
-    bool indirect = ((LirOp)(instruction->op)) == ((LirOp)(37));
+    bool indirect = ((LirOp)(instruction->op)) == LirOp_CallIndirect;
     bool value_0 = false;
     if (indirect) {
         bool value_1 = ((bool *)(out->task_dispatch).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction->operands).data)[0]]];
@@ -1404,7 +1404,7 @@ static void
 compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruction* instruction, Slice positions, int64_t at)
 {
     LirOp op = (LirOp)(instruction->op);
-    if (op == ((LirOp)(39))) {
+    if (op == LirOp_Fuel) {
         return;
     }
     int32_t first = -1;
@@ -1418,12 +1418,12 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     if (instruction->result >= 0) {
         result = ((int32_t *)(function->values).data)[instruction->result];
     }
-    if (op == ((LirOp)(41))) {
+    if (op == LirOp_Jump) {
         compiler_ts_backend_Edge(out, function, ((LirEdge *)(instruction->edges).data)[0], positions, at);
         return;
     }
     compiler_ts_backend_Indent(out);
-    if (op == ((LirOp)(42))) {
+    if (op == LirOp_Branch) {
         compiler_ts_backend_Put(out, StringLiteral("if ("));
         Emitter* value_1 = out;
         {
@@ -1462,7 +1462,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_Put(out, StringLiteral("}\n"));
         return;
     }
-    if (result >= 0 && op != ((LirOp)(25)) && op != ((LirOp)(27)) && op != ((LirOp)(26)) && op != ((LirOp)(28))) {
+    if (result >= 0 && op != LirOp_Aggregate && op != LirOp_Insert && op != LirOp_Extract && op != LirOp_Allocate) {
         if (out->linear) {
             compiler_ts_backend_Put(out, StringLiteral("const "));
         }
@@ -1496,11 +1496,11 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
     String operator = compiler_ts_backend_BinaryOperator(op);
     if (!StringEqual(operator, StringLiteral(""))) {
         compiler_ts_backend_Binary(out, function, instruction, operator);
-    } else if (op == ((LirOp)(1))) {
+    } else if (op == LirOp_Constant) {
         compiler_ts_backend_Constant(out, instruction->symbol);
-    } else if (op == ((LirOp)(2))) {
+    } else if (op == LirOp_Null) {
         compiler_ts_backend_Put(out, StringLiteral("0n"));
-    } else if (op == ((LirOp)(3))) {
+    } else if (op == LirOp_GlobalAddress) {
         Emitter* value_28 = out;
         String value_29 = StringLiteral("ziGlobal");
         int64_t value_30 = (int64_t)(instruction->symbol);
@@ -1511,14 +1511,14 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_Put(value_32, value_33);
             compiler_ts_backend_Number(value_32, value_34);
         }
-    } else if (op == ((LirOp)(4))) {
+    } else if (op == LirOp_FunctionAddress) {
         compiler_ts_backend_Big(out, (uint64_t)((uint64_t)(instruction->symbol) + UINT64_C(1)));
-    } else if (op == ((LirOp)(10)) || op == ((LirOp)(14))) {
+    } else if (op == LirOp_Negate || op == LirOp_BitNot) {
         LirType type = ((LirType *)(out->program->types).data)[result];
-        if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+        if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
             compiler_ts_backend_OpenInt(out, type);
             String value_35 = StringView(NULL, 0);
-            if (op == ((LirOp)(10))) {
+            if (op == LirOp_Negate) {
                 value_35 = StringLiteral("-");
             } else {
                 value_35 = StringLiteral("~");
@@ -1575,7 +1575,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
                 }
             }
         }
-    } else if (op == ((LirOp)(15)) || op == ((LirOp)(16))) {
+    } else if (op == LirOp_ShiftLeft || op == LirOp_ShiftRight) {
         LirType type = ((LirType *)(out->program->types).data)[result];
         compiler_ts_backend_OpenInt(out, type);
         compiler_ts_backend_Put(out, StringLiteral("ziShift("));
@@ -1638,14 +1638,14 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_Put(out, StringLiteral(", "));
         compiler_ts_backend_Big(out, (uint64_t)(type.bits));
         String value_87 = StringView(NULL, 0);
-        if (op == ((LirOp)(16))) {
+        if (op == LirOp_ShiftRight) {
             value_87 = StringLiteral(", true)");
         } else {
             value_87 = StringLiteral(", false)");
         }
         compiler_ts_backend_Put(out, value_87);
         compiler_ts_backend_CloseInt(out, type);
-    } else if (op == ((LirOp)(46))) {
+    } else if (op == LirOp_SquareRoot) {
         compiler_ts_backend_Put(out, StringLiteral("Math.sqrt("));
         Emitter* value_88 = out;
         {
@@ -1668,9 +1668,9 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
-    } else if (op == ((LirOp)(23)) || op == ((LirOp)(24))) {
-        compiler_ts_backend_Convert(out, function, first, ((LirType *)(out->program->types).data)[result], op == ((LirOp)(24)));
-    } else if (op == ((LirOp)(25))) {
+    } else if (op == LirOp_Convert || op == LirOp_Bitcast) {
+        compiler_ts_backend_Convert(out, function, first, ((LirType *)(out->program->types).data)[result], op == LirOp_Bitcast);
+    } else if (op == LirOp_Aggregate) {
         int32_t id = instruction->result;
         Emitter* value_99 = out;
         int32_t value_100 = id;
@@ -1739,9 +1739,9 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             }
         }
         return;
-    } else if (op == ((LirOp)(26)) || op == ((LirOp)(27))) {
+    } else if (op == LirOp_Extract || op == LirOp_Insert) {
         int64_t value_133 = 0;
-        if (op == ((LirOp)(26))) {
+        if (op == LirOp_Extract) {
             value_133 = 1LL;
         } else {
             value_133 = 2LL;
@@ -1749,7 +1749,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         int64_t expected = value_133;
         int32_t source = instruction->result;
         int32_t type_id = result;
-        if (op == ((LirOp)(27))) {
+        if (op == LirOp_Insert) {
             type_id = ((int32_t *)(function->values).data)[((int32_t *)(instruction->operands).data)[1]];
             Emitter* value_134 = out;
             {
@@ -1800,7 +1800,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
         compiler_ts_backend_Put(out, StringLiteral("{ const offset = "));
         compiler_ts_backend_AggregateMember(out, function, instruction, first_type, expected);
         compiler_ts_backend_Put(out, StringLiteral("; "));
-        if (op == ((LirOp)(26))) {
+        if (op == LirOp_Extract) {
             Emitter* value_156 = out;
             int32_t value_157 = instruction->result;
             {
@@ -1857,7 +1857,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             value_181 = compiler_lowered_ir_LirTypeSize(*(value_183->program), value_184, 0LL);
         }
         compiler_ts_backend_Number(value_179, value_181);
-        if (op == ((LirOp)(26))) {
+        if (op == LirOp_Extract) {
             compiler_ts_backend_PutRead(out, ((LirType *)(out->program->types).data)[type_id]);
             compiler_ts_backend_Put(out, StringLiteral("; }\n"));
         } else {
@@ -1866,7 +1866,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_Put(out, StringLiteral("}\n"));
         }
         return;
-    } else if (op == ((LirOp)(28))) {
+    } else if (op == LirOp_Allocate) {
         int32_t id = instruction->result;
         int32_t type = (((LirType *)(out->program->types).data)[result]).element;
         Emitter* value_185 = out;
@@ -1935,9 +1935,9 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_StoreValue(out, ((LirType *)(out->program->types).data)[type], first);
         }
         return;
-    } else if (op == ((LirOp)(29)) || op == ((LirOp)(30))) {
+    } else if (op == LirOp_Load || op == LirOp_Store) {
         int32_t type = (((LirType *)(out->program->types).data)[first_type]).element;
-        if (op == ((LirOp)(29))) {
+        if (op == LirOp_Load) {
             compiler_ts_backend_OpenRead(out, ((LirType *)(out->program->types).data)[type]);
         } else {
             compiler_ts_backend_OpenStore(out, ((LirType *)(out->program->types).data)[type]);
@@ -1974,13 +1974,13 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             value_229 = compiler_lowered_ir_LirTypeSize(*(value_231->program), value_232, 0LL);
         }
         compiler_ts_backend_Number(value_226, value_229);
-        if (op == ((LirOp)(30))) {
+        if (op == LirOp_Store) {
             compiler_ts_backend_Put(out, StringLiteral(", true"));
             compiler_ts_backend_StoreValue(out, ((LirType *)(out->program->types).data)[type], ((int32_t *)(instruction->operands).data)[1]);
             return;
         }
         compiler_ts_backend_PutRead(out, ((LirType *)(out->program->types).data)[type]);
-    } else if (op == ((LirOp)(33)) || op == ((LirOp)(34))) {
+    } else if (op == LirOp_FieldAddress || op == LirOp_ElementAddress) {
         int32_t type = (((LirType *)(out->program->types).data)[first_type]).element;
         int64_t count = (int64_t)(instruction->operands).length;
         String value_233 = StringView(NULL, 0);
@@ -2136,9 +2136,9 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             }
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
-    } else if (op == ((LirOp)(45)) || op == ((LirOp)(35))) {
+    } else if (op == LirOp_Resize || op == LirOp_BytesEqual) {
         String value_303 = StringView(NULL, 0);
-        if (op == ((LirOp)(45))) {
+        if (op == LirOp_Resize) {
             value_303 = StringLiteral("ziResize(");
         } else {
             value_303 = StringLiteral("ziEqualBytes(");
@@ -2187,7 +2187,7 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
                 loop_cursor_224 = (int64_t)((uint64_t)loop_cursor_224 + UINT64_C(1));
             }
         }
-        if (op == ((LirOp)(45))) {
+        if (op == LirOp_Resize) {
             compiler_ts_backend_Put(out, StringLiteral(", "));
             Emitter* value_319 = out;
             Emitter* value_320 = out;
@@ -2201,9 +2201,9 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
             compiler_ts_backend_Number(value_319, value_322);
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
-    } else if (op == ((LirOp)(36)) || op == ((LirOp)(37)) || op == ((LirOp)(38))) {
+    } else if (op == LirOp_Call || op == LirOp_CallIndirect || op == LirOp_HostCall) {
         compiler_ts_backend_Call(out, function, instruction);
-    } else if (op == ((LirOp)(43))) {
+    } else if (op == LirOp_Return) {
         compiler_ts_backend_Put(out, StringLiteral("return"));
         if (first >= 0) {
             compiler_ts_backend_Put(out, StringLiteral(" "));
@@ -2228,11 +2228,11 @@ compiler_ts_backend_Instruction(Emitter* out, LirFunction* function, LirInstruct
                 }
             }
         }
-    } else if (op == ((LirOp)(40))) {
+    } else if (op == LirOp_Trap) {
         compiler_ts_backend_Put(out, StringLiteral("return ziTrap(\"checked trap "));
         compiler_ts_backend_Number(out, (int64_t)(instruction->immediate));
         compiler_ts_backend_Put(out, StringLiteral("\")"));
-    } else if (op == ((LirOp)(44))) {
+    } else if (op == LirOp_Unreachable) {
         compiler_ts_backend_Put(out, StringLiteral("return ziTrap(\"unreachable instruction\")"));
     } else {
         ZirSourceSpan value_337 = compiler_ts_backend_SpanOf(out, instruction->origin);
@@ -2284,7 +2284,7 @@ static String
 compiler_ts_backend_HostBody(Emitter* out, LirFunction* function)
 {
     String module = ((String *)(out->program->modules).data)[function->module];
-    if (((LirCalling)(function->calling)) != ((LirCalling)(3)) || !function->external) {
+    if (((LirCalling)(function->calling)) != LirCalling_Host || !function->external) {
         return StringLiteral("");
     }
     if (StringEqual(module, StringLiteral("ziran.platform"))) {
@@ -2319,32 +2319,32 @@ static bool
 compiler_ts_backend_NativeSize(Emitter* out, int32_t index)
 {
     LirType type = ((LirType *)(out->program->types).data)[index];
-    return ((LirTypeKind)(type.kind)) == ((LirTypeKind)(3)) && type.bits == 64 && !type.is_signed;
+    return ((LirTypeKind)(type.kind)) == LirTypeKind_Integer && type.bits == 64 && !type.is_signed;
 }
 
 static String
 compiler_ts_backend_NativeBody(Emitter* out, LirFunction* function)
 {
-    bool value_0 = !function->external || ((LirCalling)(function->calling)) != ((LirCalling)(1)) || !StringEqual(function->foreign_library, StringLiteral("c"));
+    bool value_0 = !function->external || ((LirCalling)(function->calling)) != LirCalling_C || !StringEqual(function->foreign_library, StringLiteral("c"));
     if (value_0 || function->variadic) {
         return StringLiteral("");
     }
     Slice params = function->parameters;
     LirTypeKind result = (LirTypeKind)((((LirType *)(out->program->types).data)[function->result]).kind);
     bool value_1 = StringEqual(function->foreign_symbol, StringLiteral("calloc")) && (int64_t)(params).length == 2LL;
-    bool value_2 = value_1 && result == ((LirTypeKind)(5));
+    bool value_2 = value_1 && result == LirTypeKind_Pointer;
     bool value_3 = value_2 && compiler_ts_backend_NativeSize(out, ((int32_t *)(params).data)[0]);
     bool value_4 = value_3;
     if (value_4 && compiler_ts_backend_NativeSize(out, ((int32_t *)(params).data)[1])) {
         return StringLiteral("return ziCalloc(a0, a1);");
     }
-    bool value_5 = StringEqual(function->foreign_symbol, StringLiteral("free")) && (int64_t)(params).length == 1LL && result == ((LirTypeKind)(1));
-    if (value_5 && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[0]]).kind)) == ((LirTypeKind)(5))) {
+    bool value_5 = StringEqual(function->foreign_symbol, StringLiteral("free")) && (int64_t)(params).length == 1LL && result == LirTypeKind_Void;
+    if (value_5 && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[0]]).kind)) == LirTypeKind_Pointer) {
         return StringLiteral("ziFree(a0);");
     }
     bool value_6 = StringEqual(function->foreign_symbol, StringLiteral("memcpy")) && (int64_t)(params).length == 3LL;
-    bool value_7 = value_6 && result == ((LirTypeKind)(5)) && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[0]]).kind)) == ((LirTypeKind)(5));
-    bool value_8 = value_7 && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[1]]).kind)) == ((LirTypeKind)(5));
+    bool value_7 = value_6 && result == LirTypeKind_Pointer && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[0]]).kind)) == LirTypeKind_Pointer;
+    bool value_8 = value_7 && ((LirTypeKind)((((LirType *)(out->program->types).data)[((int32_t *)(params).data)[1]]).kind)) == LirTypeKind_Pointer;
     bool value_9 = value_8;
     if (value_9 && compiler_ts_backend_NativeSize(out, ((int32_t *)(params).data)[2])) {
         return StringLiteral("ziBytes(a0, Number(a2), true).set(ziBytes(a1, Number(a2))); return a0;");
@@ -2355,7 +2355,7 @@ compiler_ts_backend_NativeBody(Emitter* out, LirFunction* function)
 static bool
 compiler_ts_backend_CustomHost(Emitter* out, LirFunction* function)
 {
-    bool value_0 = function->external && ((LirCalling)(function->calling)) == ((LirCalling)(3));
+    bool value_0 = function->external && ((LirCalling)(function->calling)) == LirCalling_Host;
     return value_0 && StringEqual(compiler_ts_backend_HostBody(out, function), StringLiteral(""));
 }
 
@@ -2415,7 +2415,7 @@ compiler_ts_backend_MarkHostViews(Emitter* out, int32_t type, Slice shapes)
     LirType value = ((LirType *)(out->program->types).data)[type];
     if (compiler_lowered_verify_LirHostView(*(out->program), type)) {
         compiler_ts_backend_MarkHostViews(out, (((LirType *)(out->program->types).data)[((int32_t *)(value.fields).data)[0]]).element, shapes);
-    } else if (((LirTypeKind)(value.kind)) == ((LirTypeKind)(6))) {
+    } else if (((LirTypeKind)(value.kind)) == LirTypeKind_Array) {
         compiler_ts_backend_MarkHostViews(out, value.element, shapes);
     } else {
         {
@@ -2469,7 +2469,7 @@ compiler_ts_backend_HostViewShapes(Emitter* out)
                 {
                     Emitter* value_14 = value_10;
                     LirFunction* value_15 = value_11;
-                    bool value_16 = value_15->external && ((LirCalling)(value_15->calling)) == ((LirCalling)(3));
+                    bool value_16 = value_15->external && ((LirCalling)(value_15->calling)) == LirCalling_Host;
                     value_12 = value_16 && StringEqual(compiler_ts_backend_HostBody(value_14, value_15), StringLiteral(""));
                 }
                 value_9 = value_12;
@@ -2561,7 +2561,7 @@ compiler_ts_backend_HostViewShapes(Emitter* out)
                     compiler_ts_backend_Put(value_45, value_46);
                     compiler_ts_backend_Number(value_45, value_47);
                 }
-            } else if (((LirTypeKind)(value.kind)) == ((LirTypeKind)(6))) {
+            } else if (((LirTypeKind)(value.kind)) == LirTypeKind_Array) {
                 Emitter* value_48 = out;
                 String value_49 = StringLiteral(", { kind: \"array\", element: ");
                 int64_t value_50 = (int64_t)(value.element);
@@ -2690,7 +2690,7 @@ compiler_ts_backend_HostDeclaration(Emitter* out)
                 {
                     Emitter* value_12 = value_8;
                     LirFunction* value_13 = value_9;
-                    bool value_14 = value_13->external && ((LirCalling)(value_13->calling)) == ((LirCalling)(3));
+                    bool value_14 = value_13->external && ((LirCalling)(value_13->calling)) == LirCalling_Host;
                     value_10 = value_14 && StringEqual(compiler_ts_backend_HostBody(value_12, value_13), StringLiteral(""));
                 }
                 value_7 = !value_10;
@@ -2745,10 +2745,10 @@ static void
 compiler_ts_backend_HostBridge(Emitter* out, LirFunction* function)
 {
     LirType type = ((LirType *)(out->program->types).data)[function->result];
-    bool aggregate = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7));
+    bool aggregate = ((LirTypeKind)(type.kind)) == LirTypeKind_Array || ((LirTypeKind)(type.kind)) == LirTypeKind_Record;
     bool views = ((bool *)(out->host_result_views).data)[function->result];
     compiler_ts_backend_Put(out, StringLiteral("    const host = ziActiveHost;\n    if (host === undefined) return ziTrap(\"capabilities are unbound\");\n    "));
-    if (((LirTypeKind)(type.kind)) != ((LirTypeKind)(1))) {
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Void) {
         compiler_ts_backend_Put(out, StringLiteral("return "));
     }
     if (aggregate) {
@@ -2760,13 +2760,13 @@ compiler_ts_backend_HostBridge(Emitter* out, LirFunction* function)
         }
         compiler_ts_backend_Put(out, value_0);
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
         compiler_ts_backend_OpenInt(out, type);
         if (type.bits < 64) {
             compiler_ts_backend_Put(out, StringLiteral("BigInt("));
         }
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 32) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 32) {
         compiler_ts_backend_Put(out, StringLiteral("Math.fround("));
     }
     compiler_ts_backend_Put(out, StringLiteral("host["));
@@ -2801,7 +2801,7 @@ compiler_ts_backend_HostBridge(Emitter* out, LirFunction* function)
                 compiler_ts_backend_Number(value_10, value_12);
             }
             LirType arg = ((LirType *)(out->program->types).data)[argument];
-            if (((LirTypeKind)(arg.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(arg.kind)) == ((LirTypeKind)(7))) {
+            if (((LirTypeKind)(arg.kind)) == LirTypeKind_Array || ((LirTypeKind)(arg.kind)) == LirTypeKind_Record) {
                 compiler_ts_backend_Put(out, StringLiteral(".slice()"));
             }
             loop_cursor_22 = (int64_t)((uint64_t)loop_cursor_22 + UINT64_C(1));
@@ -2840,13 +2840,13 @@ compiler_ts_backend_HostBridge(Emitter* out, LirFunction* function)
         }
         compiler_ts_backend_Put(out, StringLiteral(")"));
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
         if (type.bits < 64) {
             compiler_ts_backend_Put(out, StringLiteral(")"));
         }
         compiler_ts_backend_CloseInt(out, type);
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 32) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 32) {
         compiler_ts_backend_Put(out, StringLiteral(")"));
     }
     compiler_ts_backend_Put(out, StringLiteral(";\n"));
@@ -3088,7 +3088,7 @@ compiler_ts_backend_ScalarFunction(Emitter* out, LirFunction* function)
             int64_t loop_index_3 = loop_cursor_3;
             int32_t type = ((int32_t *)(loop_view_3).data)[loop_index_3];
             LirType item = ((LirType *)(out->program->types).data)[type];
-            if (((LirTypeKind)(item.kind)) != ((LirTypeKind)(2)) && !(((LirTypeKind)(item.kind)) == ((LirTypeKind)(4)) && item.bits == 64)) {
+            if (((LirTypeKind)(item.kind)) != LirTypeKind_Bool && !(((LirTypeKind)(item.kind)) == LirTypeKind_Float && item.bits == 64)) {
                 return false;
             }
             loop_cursor_3 = (int64_t)((uint64_t)loop_cursor_3 + UINT64_C(1));
@@ -3103,35 +3103,34 @@ compiler_ts_backend_ScalarFunction(Emitter* out, LirFunction* function)
             int64_t loop_index_9 = loop_cursor_9;
             LirInstruction instruction = ((LirInstruction *)(loop_view_9).data)[loop_index_9];
             LirOp op = (LirOp)(instruction.op);
-            if (op == ((LirOp)(39)) || op == ((LirOp)(43)) || op == ((LirOp)(36)) || op == ((LirOp)(10)) || (op >= ((LirOp)(5)) && op <= ((LirOp)(9)))) {
+            if (op == LirOp_Fuel || op == LirOp_Return || op == LirOp_Call || op == LirOp_Negate || (op >= LirOp_Add && op <= LirOp_Remainder)) {
                 loop_cursor_9 = (int64_t)((uint64_t)loop_cursor_9 + UINT64_C(1));
                 continue;
             }
-            if (op == ((LirOp)(1))) {
+            if (op == LirOp_Constant) {
                 LirConstant value = ((LirConstant *)(out->program->constants).data)[instruction.symbol];
-                bool value_4 = ((LirTypeKind)((((LirType *)(out->program->types).data)[value.type]).kind)) == ((LirTypeKind)(2));
+                bool value_4 = ((LirTypeKind)((((LirType *)(out->program->types).data)[value.type]).kind)) == LirTypeKind_Bool;
                 bool value_5 = value_4;
-                bool value_6 = value_5;
-                if (!value_6) {
-                    uint64_t value_7 = value.bits;
-                    bool value_8 = false;
+                if (!value_5) {
+                    uint64_t value_6 = value.bits;
+                    bool value_7 = false;
                     {
-                        uint64_t value_10 = value_7;
-                        value_8 = ((uint64_t)((uint64_t)value_10 & UINT64_C(9218868437227405312))) != 9218868437227405312ULL;
+                        uint64_t value_9 = value_6;
+                        value_7 = ((uint64_t)((uint64_t)value_9 & UINT64_C(9218868437227405312))) != 9218868437227405312ULL;
                     }
-                    value_6 = value_8;
+                    value_5 = value_7;
                 }
-                if (value_6) {
+                if (value_5) {
                     loop_cursor_9 = (int64_t)((uint64_t)loop_cursor_9 + UINT64_C(1));
                     continue;
                 }
             }
-            bool value_11 = op >= ((LirOp)(17)) && op <= ((LirOp)(22));
-            if (value_11) {
-                LirType value_12 = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]];
-                value_11 = (((LirTypeKind)(value_12.kind)) == ((LirTypeKind)(4)));
+            bool value_10 = op >= LirOp_Equal && op <= LirOp_GreaterEqual;
+            if (value_10) {
+                LirType value_11 = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]];
+                value_10 = (((LirTypeKind)(value_11.kind)) == LirTypeKind_Float);
             }
-            if (value_11) {
+            if (value_10) {
                 loop_cursor_9 = (int64_t)((uint64_t)loop_cursor_9 + UINT64_C(1));
                 continue;
             }
@@ -3144,10 +3143,10 @@ compiler_ts_backend_ScalarFunction(Emitter* out, LirFunction* function)
 static int64_t
 compiler_ts_backend_DirectArity(LirType type)
 {
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
         return type.count;
     }
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         return (int64_t)(type.fields).length;
     }
     return 0LL;
@@ -3156,7 +3155,7 @@ compiler_ts_backend_DirectArity(LirType type)
 static bool
 compiler_ts_backend_RoundtripInteger(Emitter* out, LirType type)
 {
-    return out->roundtrip && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(3)) && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64);
+    return out->roundtrip && ((LirTypeKind)(type.kind)) == LirTypeKind_Integer && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64);
 }
 
 static int64_t
@@ -3175,8 +3174,8 @@ static bool
 compiler_ts_backend_DirectType(Emitter* out, int32_t id, int64_t depth)
 {
     LirType type = ((LirType *)(out->program->types).data)[id];
-    bool value_0 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(2)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(1));
-    bool value_1 = value_0 || (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 64);
+    bool value_0 = ((LirTypeKind)(type.kind)) == LirTypeKind_Bool || ((LirTypeKind)(type.kind)) == LirTypeKind_Void || (((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 64);
+    bool value_1 = value_0;
     if (value_1 || compiler_ts_backend_RoundtripInteger(out, type)) {
         return true;
     }
@@ -3189,7 +3188,7 @@ compiler_ts_backend_DirectType(Emitter* out, int32_t id, int64_t depth)
         return (int64_t)((uint64_t)depth + (uint64_t)known) <= 64LL;
     }
     int64_t height = 0;
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
         bool value_2 = count >= 10000LL;
         if (!value_2) {
             bool value_3 = compiler_ts_backend_DirectType(out, type.element, (int64_t)((uint64_t)depth + UINT64_C(1)));
@@ -3229,7 +3228,7 @@ static void
 compiler_ts_backend_EmitType(Emitter* out, int32_t id)
 {
     LirType type = ((LirType *)(out->program->types).data)[id];
-    if (out->direct && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (out->direct && ((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         Emitter* value_0 = out;
         String value_1 = StringLiteral("ZiRecord");
         int64_t value_2 = (int64_t)(id);
@@ -3240,7 +3239,7 @@ compiler_ts_backend_EmitType(Emitter* out, int32_t id)
             compiler_ts_backend_Put(value_4, value_5);
             compiler_ts_backend_Number(value_4, value_6);
         }
-    } else if (out->direct && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+    } else if (out->direct && ((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
         compiler_ts_backend_Put(out, StringLiteral("["));
         {
             int64_t range_first_6 = 0LL;
@@ -3365,7 +3364,7 @@ compiler_ts_backend_DirectTypes(Emitter* out)
             LirType type = ((LirType *)(loop_view_0).data)[loop_index_0];
             int64_t id = loop_index_0;
             int64_t value_1 = ((int64_t *)(out->direct_types).data)[id];
-            if (value_1 == 0LL || ((LirTypeKind)(type.kind)) != ((LirTypeKind)(7))) {
+            if (value_1 == 0LL || ((LirTypeKind)(type.kind)) != LirTypeKind_Record) {
                 loop_cursor_0 = (int64_t)((uint64_t)loop_cursor_0 + UINT64_C(1));
                 continue;
             }
@@ -3445,7 +3444,7 @@ static int64_t
 compiler_ts_backend_DirectMember(Emitter* out, DirectPlan* plan, LirFunction* function, LirInstruction* instruction)
 {
     int64_t value_0 = 0;
-    if (((LirOp)(instruction->op)) == ((LirOp)(27))) {
+    if (((LirOp)(instruction->op)) == LirOp_Insert) {
         value_0 = 2LL;
     } else {
         value_0 = 1LL;
@@ -3456,7 +3455,7 @@ compiler_ts_backend_DirectMember(Emitter* out, DirectPlan* plan, LirFunction* fu
         return (int64_t)(instruction->immediate);
     }
     LirInstruction* definition = (plan->definitions).data[((int32_t *)(instruction->operands).data)[count]];
-    if (definition == ((void *)0) || ((LirOp)(definition->op)) != ((LirOp)(1))) {
+    if (definition == ((void *)0) || ((LirOp)(definition->op)) != LirOp_Constant) {
         return -1LL;
     }
     int64_t index = (int64_t)((((LirConstant *)(out->program->constants).data)[definition->symbol]).bits);
@@ -3558,13 +3557,13 @@ compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                     int32_t operand = ((int32_t *)(loop_view_22).data)[loop_index_22];
                     int64_t at = loop_index_22;
                     LirType operand_type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[operand]];
-                    bool value_18 = ((LirTypeKind)(operand_type.kind)) == ((LirTypeKind)(3));
+                    bool value_18 = ((LirTypeKind)(operand_type.kind)) == LirTypeKind_Integer;
                     bool value_19 = value_18;
                     if (value_19) {
                         bool value_20 = compiler_ts_backend_RoundtripInteger(out, operand_type);
                         value_19 = !value_20;
                     }
-                    if (value_19 && !((op == ((LirOp)(26)) && at == 1LL) || (op == ((LirOp)(27)) && at == 2LL))) {
+                    if (value_19 && !((op == LirOp_Extract && at == 1LL) || (op == LirOp_Insert && at == 2LL))) {
                         String value_21 = StringLiteral("integer_value");
                         free((plan).definitions.data);
                         (plan).definitions.data = NULL;
@@ -3583,7 +3582,7 @@ compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                     loop_cursor_22 = (int64_t)((uint64_t)loop_cursor_22 + UINT64_C(1));
                 }
             }
-            if (op == ((LirOp)(39)) || op == ((LirOp)(43)) || op == ((LirOp)(36))) {
+            if (op == LirOp_Fuel || op == LirOp_Return || op == LirOp_Call) {
                 loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                 continue;
             }
@@ -3604,11 +3603,11 @@ compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                 return value_22;
             }
             LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction.result]];
-            if (op == ((LirOp)(1))) {
-                bool value_23 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(2));
+            if (op == LirOp_Constant) {
+                bool value_23 = ((LirTypeKind)(type.kind)) == LirTypeKind_Bool;
                 bool value_24 = value_23;
                 if (!value_24) {
-                    bool value_25 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 64;
+                    bool value_25 = ((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 64;
                     bool value_26 = value_25;
                     if (value_26) {
                         uint64_t value_27 = (((LirConstant *)(out->program->constants).data)[instruction.symbol]).bits;
@@ -3625,7 +3624,7 @@ compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
-                if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+                if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
@@ -3661,30 +3660,30 @@ compiler_ts_backend_DirectFunction(Emitter* out, LirFunction* function)
                 (plan).names.count = 0;
                 return value_33;
             }
-            if (op == ((LirOp)(25)) || op == ((LirOp)(10)) || (op >= ((LirOp)(5)) && op <= ((LirOp)(9)))) {
+            if (op == LirOp_Aggregate || op == LirOp_Negate || (op >= LirOp_Add && op <= LirOp_Remainder)) {
                 loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                 continue;
             }
             if (compiler_ts_backend_RoundtripInteger(out, type)) {
-                if (op == ((LirOp)(11)) || op == ((LirOp)(12)) || op == ((LirOp)(13)) || op == ((LirOp)(14))) {
+                if (op == LirOp_BitAnd || op == LirOp_BitOr || op == LirOp_BitXor || op == LirOp_BitNot) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
-                bool value_34 = op == ((LirOp)(23));
+                bool value_34 = op == LirOp_Convert;
                 if (value_34 && compiler_ts_backend_RoundtripInteger(out, ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]])) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
             }
-            if (op >= ((LirOp)(17)) && op <= ((LirOp)(22))) {
+            if (op >= LirOp_Equal && op <= LirOp_GreaterEqual) {
                 LirType operand = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[((int32_t *)(instruction.operands).data)[0]]];
                 bool value_35 = compiler_ts_backend_RoundtripInteger(out, operand);
-                if (value_35 || ((LirTypeKind)(operand.kind)) == ((LirTypeKind)(4)) || (((LirTypeKind)(operand.kind)) == ((LirTypeKind)(2)) && (op == ((LirOp)(17)) || op == ((LirOp)(18))))) {
+                if (value_35 || ((LirTypeKind)(operand.kind)) == LirTypeKind_Float || (((LirTypeKind)(operand.kind)) == LirTypeKind_Bool && (op == LirOp_Equal || op == LirOp_NotEqual))) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
                     continue;
                 }
             }
-            if (op == ((LirOp)(26)) || op == ((LirOp)(27))) {
+            if (op == LirOp_Extract || op == LirOp_Insert) {
                 int64_t value_36 = compiler_ts_backend_DirectMember(out, &(plan), function, &(((LirInstruction *)((((LirBlock *)(function->blocks).data)[0]).instructions).data)[index]));
                 if (value_36 >= 0LL) {
                     loop_cursor_20 = (int64_t)((uint64_t)loop_cursor_20 + UINT64_C(1));
@@ -3745,10 +3744,10 @@ compiler_ts_backend_DirectField(Emitter* out, DirectPlan* plan, LirFunction* fun
         if (definition == ((void *)0)) {
             break;
         }
-        if (((LirOp)(definition->op)) == ((LirOp)(25))) {
+        if (((LirOp)(definition->op)) == LirOp_Aggregate) {
             return (DirectFieldValue){.value = ((int32_t *)(definition->operands).data)[index], .access = false};
         }
-        if (((LirOp)(definition->op)) != ((LirOp)(27))) {
+        if (((LirOp)(definition->op)) != LirOp_Insert) {
             break;
         }
         int64_t value_0 = compiler_ts_backend_DirectMember(out, plan, function, definition);
@@ -3763,7 +3762,7 @@ compiler_ts_backend_DirectField(Emitter* out, DirectPlan* plan, LirFunction* fun
 static int32_t
 compiler_ts_backend_DirectAccess(Emitter* out, LirType type, int64_t index)
 {
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral("."));
         compiler_ts_backend_DirectFieldName(out, index);
         return ((int32_t *)(type.fields).data)[index];
@@ -3780,7 +3779,7 @@ static void
 compiler_ts_backend_DirectAggregate(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value)
 {
     LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[value]];
-    bool record = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7));
+    bool record = ((LirTypeKind)(type.kind)) == LirTypeKind_Record;
     String value_0 = StringView(NULL, 0);
     if (record) {
         value_0 = StringLiteral("{");
@@ -3844,7 +3843,7 @@ static void
 compiler_ts_backend_DirectLeaf(Emitter* out, DirectPlan* plan, LirFunction* function, int32_t value, Slice path, DirectPath* prefix, bool emit)
 {
     LirInstruction* definition = (plan->definitions).data[value];
-    if (definition != ((void *)0) && ((LirOp)(definition->op)) == ((LirOp)(26))) {
+    if (definition != ((void *)0) && ((LirOp)(definition->op)) == LirOp_Extract) {
         DirectPath value_0 = {0};
         int64_t value_1 = compiler_ts_backend_DirectMember(out, plan, function, definition);
         value_0.index = value_1;
@@ -3919,7 +3918,7 @@ compiler_ts_backend_DirectReturn(Emitter* out, DirectPlan* plan, LirFunction* fu
         compiler_ts_backend_DirectLeaf(out, plan, function, value, SliceRangeAt(value_0, (int64_t)0, (int64_t)depth, sizeof(int64_t)), (void *)0, false);
         return -1LL;
     }
-    bool record = ((LirTypeKind)(shape.kind)) == ((LirTypeKind)(7));
+    bool record = ((LirTypeKind)(shape.kind)) == LirTypeKind_Record;
     __type_03c9bb6e22816916 copies = {0};
     __type_03c9bb6e22816916* value_1 = &copies;
     bool value_2 = next != ((void *)0);
@@ -4089,15 +4088,15 @@ compiler_ts_backend_DirectReturn(Emitter* out, DirectPlan* plan, LirFunction* fu
 static LirConstant*
 compiler_ts_backend_NegatedIntegerConstant(Emitter* out, DirectPlan* plan, LirFunction* function, LirInstruction* instruction)
 {
-    if (!out->roundtrip || ((LirOp)(instruction->op)) != ((LirOp)(10))) {
+    if (!out->roundtrip || ((LirOp)(instruction->op)) != LirOp_Negate) {
         return (void *)0;
     }
     LirType type = ((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[instruction->result]];
-    if (((LirTypeKind)(type.kind)) != ((LirTypeKind)(3)) || type.bits != 64 || !type.is_signed) {
+    if (((LirTypeKind)(type.kind)) != LirTypeKind_Integer || type.bits != 64 || !type.is_signed) {
         return (void *)0;
     }
     LirInstruction* source = (plan->definitions).data[((int32_t *)(instruction->operands).data)[0]];
-    if (source == ((void *)0) || ((LirOp)(source->op)) != ((LirOp)(1))) {
+    if (source == ((void *)0) || ((LirOp)(source->op)) != LirOp_Constant) {
         return (void *)0;
     }
     return &(((LirConstant *)(out->program->constants).data)[source->symbol]);
@@ -4117,10 +4116,10 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
         if (reverse <= range_last_3) for (;;) {
             int64_t index = (int64_t)(((uint64_t)((int64_t)(instructions).length) - UINT64_C(1)) - (uint64_t)reverse);
             LirInstruction instruction = ((LirInstruction *)(instructions).data)[index];
-            if (((LirOp)(instruction.op)) == ((LirOp)(43)) && aggregate_result) {
+            if (((LirOp)(instruction.op)) == LirOp_Return && aggregate_result) {
                 Slice value_1 = {path, 64};
                 compiler_ts_backend_DirectReturn(out, plan, function, ((int32_t *)(instruction.operands).data)[0], function->result, value_1, 0LL, (void *)0);
-            } else if (((LirOp)(instruction.op)) == ((LirOp)(43)) || ((LirOp)(instruction.op)) == ((LirOp)(36))) {
+            } else if (((LirOp)(instruction.op)) == LirOp_Return || ((LirOp)(instruction.op)) == LirOp_Call) {
                 {
                     Slice value_2 = instruction.operands;
                     Slice loop_view_10 = value_2;
@@ -4153,7 +4152,7 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
                 reverse = (int64_t)((uint64_t)reverse + UINT64_C(1));
                 continue;
             }
-            if (((LirOp)(instruction.op)) == ((LirOp)(25)) || ((LirOp)(instruction.op)) == ((LirOp)(27))) {
+            if (((LirOp)(instruction.op)) == LirOp_Aggregate || ((LirOp)(instruction.op)) == LirOp_Insert) {
                 {
                     int64_t range_first_22 = 0LL;
                     int64_t range_last_22 = (int64_t)((uint64_t)(compiler_ts_backend_DirectArity(((LirType *)(out->program->types).data)[((int32_t *)(function->values).data)[id]])) - UINT64_C(1));
@@ -4168,7 +4167,7 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
                         field = (int64_t)((uint64_t)field + UINT64_C(1));
                     }
                 }
-            } else if (((LirOp)(instruction.op)) == ((LirOp)(26))) {
+            } else if (((LirOp)(instruction.op)) == LirOp_Extract) {
                 bool* value_9 = &(ZIRAN_VEC_INDEX((plan->needed).data, (plan->needed).count, ((int32_t *)(instruction.operands).data)[0]));
                 (*value_9) = true;
             } else {
@@ -4269,7 +4268,7 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
                 compiler_ts_backend_Big(out, (uint64_t)(UINT64_C(0) - (uint64_t)(constant->bits)));
                 compiler_ts_backend_CloseInt(out, type);
                 compiler_ts_backend_Put(out, StringLiteral(";\n"));
-            } else if (op == ((LirOp)(43)) && aggregate_result) {
+            } else if (op == LirOp_Return && aggregate_result) {
                 Slice value_30 = {path, 64};
                 int64_t returned = compiler_ts_backend_DirectReturn(out, plan, function, ((int32_t *)(instruction.operands).data)[0], function->result, value_30, 0LL, &(next));
                 if (out->failed) {
@@ -4286,7 +4285,7 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
                     compiler_ts_backend_Number(value_34, value_36);
                 }
                 compiler_ts_backend_Put(out, StringLiteral(";\n"));
-            } else if (op == ((LirOp)(25)) || op == ((LirOp)(27)) || op == ((LirOp)(26))) {
+            } else if (op == LirOp_Aggregate || op == LirOp_Insert || op == LirOp_Extract) {
                 compiler_ts_backend_Indent(out);
                 compiler_ts_backend_Put(out, StringLiteral("const "));
                 Emitter* value_37 = out;
@@ -4313,7 +4312,7 @@ compiler_ts_backend_DirectBody(Emitter* out, DirectPlan* plan, LirFunction* func
                 compiler_ts_backend_Put(out, StringLiteral(": "));
                 compiler_ts_backend_EmitType(out, ((int32_t *)(function->values).data)[id]);
                 compiler_ts_backend_Put(out, StringLiteral(" = "));
-                if (op == ((LirOp)(26))) {
+                if (op == LirOp_Extract) {
                     int64_t member = compiler_ts_backend_DirectMember(out, plan, function, &(((LirInstruction *)(instructions).data)[index]));
                     int32_t value = ((int32_t *)(instruction.operands).data)[0];
                     Emitter* value_49 = out;
@@ -4490,7 +4489,7 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
         {
             Emitter* value_54 = value_50;
             LirFunction* value_55 = value_51;
-            bool value_56 = value_55->external && ((LirCalling)(value_55->calling)) == ((LirCalling)(3));
+            bool value_56 = value_55->external && ((LirCalling)(value_55->calling)) == LirCalling_Host;
             value_52 = value_56 && StringEqual(compiler_ts_backend_HostBody(value_54, value_55), StringLiteral(""));
         }
         if (value_52) {
@@ -4499,7 +4498,7 @@ compiler_ts_backend_Function(Emitter* out, LirFunction* function, int64_t id)
             compiler_ts_backend_Put(out, StringLiteral("    "));
             Emitter* value_57 = out;
             String value_58 = StringView(NULL, 0);
-            if (((LirCalling)(function->calling)) == ((LirCalling)(3))) {
+            if (((LirCalling)(function->calling)) == LirCalling_Host) {
                 String value_59 = compiler_ts_backend_HostBody(out, function);
                 value_58 = value_59;
             } else {
@@ -4888,7 +4887,7 @@ compiler_ts_backend_CallTargets(LirProgram* program, Slice starts, __type_03c9bb
                         while (loop_cursor_3 < loop_count_3) {
                             int64_t loop_index_3 = loop_cursor_3;
                             LirInstruction instruction = ((LirInstruction *)(loop_view_3).data)[loop_index_3];
-                            if (((LirOp)(instruction.op)) == ((LirOp)(36))) {
+                            if (((LirOp)(instruction.op)) == LirOp_Call) {
                                 int64_t value_4 = (int64_t)(instruction.symbol);
                                 bool value_5 = false;
                                 void *value_6 = ZirVecGrow((void *)((*(targets))).data, &((*(targets))).capacity, ((*(targets))).count, sizeof(*((*(targets))).data));
@@ -4900,7 +4899,7 @@ compiler_ts_backend_CallTargets(LirProgram* program, Slice starts, __type_03c9bb
                                 if (!value_5) {
                                     return false;
                                 }
-                            } else if (((LirOp)(instruction.op)) == ((LirOp)(37))) {
+                            } else if (((LirOp)(instruction.op)) == LirOp_CallIndirect) {
                                 LirType type = ((LirType *)(program->types).data)[((int32_t *)(function.values).data)[((int32_t *)(instruction.operands).data)[0]]];
                                 {
                                     int64_t range_first_11 = 0LL;
@@ -5386,7 +5385,7 @@ compiler_ts_backend_Global(Emitter* out, LirGlobal global, int64_t id)
         compiler_ts_backend_Number(value_3, value_5);
     }
     compiler_ts_backend_Put(out, StringLiteral(" = ziAllocate("));
-    if (global.constant >= 0 && ((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+    if (global.constant >= 0 && ((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
         compiler_ts_backend_Put(out, StringLiteral("new Uint8Array(["));
         {
             Slice value_6 = (((LirConstant *)(out->program->constants).data)[global.constant]).bytes;
@@ -5423,7 +5422,7 @@ compiler_ts_backend_Global(Emitter* out, LirGlobal global, int64_t id)
         value_14 = StringLiteral(", false, null);\n");
     }
     compiler_ts_backend_Put(out, value_14);
-    if (global.constant < 0 || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(6))) {
+    if (global.constant < 0 || ((LirTypeKind)(type.kind)) == LirTypeKind_Array) {
         return;
     }
     compiler_ts_backend_OpenStore(out, type);
@@ -5487,7 +5486,7 @@ compiler_ts_backend_Preflight(Emitter* out)
                 zir_foreign_compiler_ts_backend__Diagnostic(value_0, value_2, value_6, value_9, value_11);
                 valid = false;
             }
-            bool value_14 = function->external && ((LirCalling)(function->calling)) != ((LirCalling)(3));
+            bool value_14 = function->external && ((LirCalling)(function->calling)) != LirCalling_Host;
             if (value_14 && StringEqual(compiler_ts_backend_NativeBody(out, function), StringLiteral(""))) {
                 ZirSourceSpan value_15 = compiler_ts_backend_SpanOf(out, function->origin);
                 String value_16 = StringLiteral("zir_ts.foreign");
@@ -5534,7 +5533,7 @@ compiler_ts_backend_Preflight(Emitter* out)
             int64_t loop_index_12 = loop_cursor_12;
             LirType type = ((LirType *)(loop_view_12).data)[loop_index_12];
             int64_t id = loop_index_12;
-            if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(1)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(10))) {
+            if (((LirTypeKind)(type.kind)) == LirTypeKind_Void || ((LirTypeKind)(type.kind)) == LirTypeKind_Capability) {
                 loop_cursor_12 = (int64_t)((uint64_t)loop_cursor_12 + UINT64_C(1));
                 continue;
             }
@@ -5574,7 +5573,7 @@ compiler_ts_backend_Preflight(Emitter* out)
     }
     LirFunction entry = ((LirFunction *)(out->program->functions).data)[out->program->entry];
     LirTypeKind kind = (LirTypeKind)((((LirType *)(out->program->types).data)[entry.result]).kind);
-    if ((int64_t)(entry.parameters).length != 0LL || (kind != ((LirTypeKind)(1)) && kind != ((LirTypeKind)(2)) && kind != ((LirTypeKind)(3)))) {
+    if ((int64_t)(entry.parameters).length != 0LL || (kind != LirTypeKind_Void && kind != LirTypeKind_Bool && kind != LirTypeKind_Integer)) {
         ZirSourceSpan value_50 = compiler_ts_backend_SpanOf(out, entry.origin);
         String value_51 = StringLiteral("zir_ts.entry");
         uint8_t* value_52 = (void *)0;
@@ -5682,7 +5681,7 @@ compiler_ts_backend_CheckBindings(Emitter* out)
                 {
                     Emitter* value_11 = value_7;
                     LirFunction* value_12 = value_8;
-                    bool value_13 = value_12->external && ((LirCalling)(value_12->calling)) == ((LirCalling)(3));
+                    bool value_13 = value_12->external && ((LirCalling)(value_12->calling)) == LirCalling_Host;
                     value_9 = value_13 && StringEqual(compiler_ts_backend_HostBody(value_11, value_12), StringLiteral(""));
                 }
                 value_6 = !value_9;
@@ -5731,7 +5730,7 @@ static void
 compiler_ts_backend_PublicArgument(Emitter* out, int32_t type_id, int64_t index)
 {
     LirType type = ((LirType *)(out->program->types).data)[type_id];
-    if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(6)) || ((LirTypeKind)(type.kind)) == ((LirTypeKind)(7))) {
+    if (((LirTypeKind)(type.kind)) == LirTypeKind_Array || ((LirTypeKind)(type.kind)) == LirTypeKind_Record) {
         compiler_ts_backend_Put(out, StringLiteral("ziRecordValue("));
         Emitter* value_0 = out;
         String value_1 = StringLiteral("a");
@@ -5752,7 +5751,7 @@ compiler_ts_backend_PublicArgument(Emitter* out, int32_t type_id, int64_t index)
         }
         compiler_ts_backend_Number(out, value_7);
         compiler_ts_backend_Put(out, StringLiteral(")"));
-    } else if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(3))) {
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Integer) {
         compiler_ts_backend_OpenInt(out, type);
         if (type.bits < 64) {
             compiler_ts_backend_Put(out, StringLiteral("BigInt("));
@@ -5770,7 +5769,7 @@ compiler_ts_backend_PublicArgument(Emitter* out, int32_t type_id, int64_t index)
             compiler_ts_backend_Put(out, StringLiteral(")"));
         }
         compiler_ts_backend_CloseInt(out, type);
-    } else if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(4)) && type.bits == 32) {
+    } else if (((LirTypeKind)(type.kind)) == LirTypeKind_Float && type.bits == 32) {
         Emitter* value_17 = out;
         String value_18 = StringLiteral("Math.fround(a");
         {
@@ -6016,7 +6015,7 @@ compiler_ts_backend_Entry(Emitter* out, bool host)
     LirType value_6 = ((LirType *)(program->types).data)[(((LirFunction *)(program->functions).data)[program->entry]).result];
     LirTypeKind kind = (LirTypeKind)(value_6.kind);
     compiler_ts_backend_Indent(out);
-    if (kind != ((LirTypeKind)(1))) {
+    if (kind != LirTypeKind_Void) {
         String value_7 = StringView(NULL, 0);
         if (host) {
             value_7 = StringLiteral("return Number(BigInt(");
@@ -6071,12 +6070,12 @@ compiler_ts_backend_Entry(Emitter* out, bool host)
         value_27 = StringLiteral("()");
     }
     compiler_ts_backend_Put(out, value_27);
-    if (kind != ((LirTypeKind)(1))) {
+    if (kind != LirTypeKind_Void) {
         compiler_ts_backend_Put(out, StringLiteral(") & 255n)"));
     }
     compiler_ts_backend_Put(out, StringLiteral(";\n"));
     if (host) {
-        if (kind == ((LirTypeKind)(1))) {
+        if (kind == LirTypeKind_Void) {
             compiler_ts_backend_Put(out, StringLiteral("        return 0;\n"));
         }
         compiler_ts_backend_Put(out, StringLiteral("    } finally {\n        ziActiveHost = previousHost;\n    }\n}\n"));
@@ -6321,7 +6320,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
                     int64_t loop_index_29 = loop_cursor_29;
                     LirType type = ((LirType *)(loop_view_29).data)[loop_index_29];
                     int64_t type_id = loop_index_29;
-                    bool value_54 = ((LirTypeKind)(type.kind)) == ((LirTypeKind)(9));
+                    bool value_54 = ((LirTypeKind)(type.kind)) == LirTypeKind_Function;
                     if (value_54 && compiler_ts_backend_SignatureMatches(type, &(((LirFunction *)(program->functions).data)[index]))) {
                         bool* value_55 = &(ZIRAN_VEC_INDEX((task_dispatch).data, (task_dispatch).count, type_id));
                         (*value_55) = true;
@@ -6433,7 +6432,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
             {
                 Emitter* value_88 = value_84;
                 LirFunction* value_89 = value_85;
-                bool value_90 = value_89->external && ((LirCalling)(value_89->calling)) == ((LirCalling)(3));
+                bool value_90 = value_89->external && ((LirCalling)(value_89->calling)) == LirCalling_Host;
                 value_86 = value_90 && StringEqual(compiler_ts_backend_HostBody(value_88, value_89), StringLiteral(""));
             }
             if (value_86) {
@@ -7112,7 +7111,7 @@ compiler_ts_backend_EmitTypeScript(void* file, LirProgram* program, Slice export
                 int64_t loop_index_128 = loop_cursor_128;
                 LirType type = ((LirType *)(loop_view_128).data)[loop_index_128];
                 int64_t index = loop_index_128;
-                if (((LirTypeKind)(type.kind)) == ((LirTypeKind)(9))) {
+                if (((LirTypeKind)(type.kind)) == LirTypeKind_Function) {
                     compiler_ts_backend_Dispatch(&(out), type, index);
                 }
                 loop_cursor_128 = (int64_t)((uint64_t)loop_cursor_128 + UINT64_C(1));

@@ -1442,7 +1442,7 @@ RequireTypeScriptStorageType(ZirModule* module, uint8_t* type_name)
                 continue;
             }
             if (alias_end > 0LL) {
-                bool value_8 = ((ZirImportKind)(item->kind)) != ((ZirImportKind)(2));
+                bool value_8 = ((ZirImportKind)(item->kind)) != ZIR_IMPORT_MODULE;
                 bool value_9 = value_8;
                 if (!value_9) {
                     String value_10 = compiler_ir_CText(&(item->name[0]));
@@ -1455,7 +1455,7 @@ RequireTypeScriptStorageType(ZirModule* module, uint8_t* type_name)
                     index = (int32_t)((uint32_t)index + 1u);
                     continue;
                 }
-            } else if (((ZirImportKind)(item->kind)) != ((ZirImportKind)(1)) && (((ZirImportKind)(item->kind)) != ((ZirImportKind)(2)) || item->is_using == 0)) {
+            } else if (((ZirImportKind)(item->kind)) != ZIR_IMPORT_OPEN && (((ZirImportKind)(item->kind)) != ZIR_IMPORT_MODULE || item->is_using == 0)) {
                 if (index == range_last_27) {
                     break;
                 }
@@ -1557,7 +1557,7 @@ RequireTypeScriptStorageType(ZirModule* module, uint8_t* type_name)
                     bool value_35 = compiler_ir_PackageVisible(module, scope, item->is_public, item->is_package_private, item->is_file_private);
                     value_34 = !value_35;
                 }
-                if (value_34 || (((ZirImportKind)(item->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(item->kind)) != ((ZirImportKind)(2)))) {
+                if (value_34 || (((ZirImportKind)(item->kind)) != ZIR_IMPORT_OPEN && ((ZirImportKind)(item->kind)) != ZIR_IMPORT_MODULE)) {
                     if (index == range_last_62) {
                         break;
                     }
@@ -5203,7 +5203,7 @@ ProgramsLoadConverted(ProgramSet* set, uint8_t* root, uint8_t** module_paths, in
 static int32_t
 compiler_load_LoadProgramGraph(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count, bool declaration_graph, uint8_t* source_map, uint8_t* request)
 {
-    zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(0), 0, input_count);
+    zir_foreign_compiler_load__CompilerEmitPhase(CompilerMessageKind_LoadStarted, 0, input_count);
     uint8_t* previous = zir_foreign_compiler_load__CompilerContextCurrent();
     uint8_t* value_0 = (void *)0;
     if (previous != ((void *)0)) {
@@ -5215,7 +5215,7 @@ compiler_load_LoadProgramGraph(ProgramSet* set, uint8_t* root, uint8_t** module_
     uint8_t* owner = value_0;
     if (!(owner != ((void *)0))) {
         zir_foreign_compiler_load__DiagnosticOutOfMemory();
-        zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(1), 0, 0);
+        zir_foreign_compiler_load__CompilerEmitPhase(CompilerMessageKind_LoadFinished, 0, 0);
         return 0;
     }
     zir_foreign_compiler_load__CompilerContextSelect(owner);
@@ -5243,7 +5243,7 @@ compiler_load_LoadProgramGraph(ProgramSet* set, uint8_t* root, uint8_t** module_
     } else {
         value_5 = 0;
     }
-    zir_foreign_compiler_load__CompilerEmitPhase((CompilerMessageKind)(1), result, value_5);
+    zir_foreign_compiler_load__CompilerEmitPhase(CompilerMessageKind_LoadFinished, result, value_5);
     return result;
 }
 
@@ -7421,7 +7421,7 @@ compiler_load_authored_module(ProgramSet* native, ZirAuthoredLoadGraph* graph, i
     }
     ZirAuthoredModuleInstance instance = graph->instances[instance_index];
     ProgramSet* value_0 = (void *)0;
-    if (((ZirAuthoredModuleKind)(instance.kind)) == ((ZirAuthoredModuleKind)(0))) {
+    if (((ZirAuthoredModuleKind)(instance.kind)) == ZIR_AUTHORED_MODULE_NATIVE) {
         value_0 = native;
     } else {
         value_0 = &(graph->sources);
@@ -7537,7 +7537,7 @@ compiler_load_authored_find_instance(LoadContext* context, uint8_t* path, ZirImp
         if (index <= range_last_1) for (;;) {
             ZirAuthoredModuleInstance instance = graph->instances[index];
             ProgramSet* value_0 = (void *)0;
-            if (((ZirAuthoredModuleKind)(instance.kind)) == ((ZirAuthoredModuleKind)(0))) {
+            if (((ZirAuthoredModuleKind)(instance.kind)) == ZIR_AUTHORED_MODULE_NATIVE) {
                 value_0 = context->authored_native;
             } else {
                 value_0 = &(graph->sources);
@@ -7619,7 +7619,7 @@ compiler_load_authored_record_program(LoadContext* context, int32_t program_inde
         int32_t range_last_3 = (int32_t)((uint32_t)(program->module_count) - 1u);
         int32_t index = range_first_3;
         if (index <= range_last_3) for (;;) {
-            int32_t ordinal = compiler_load_authored_add_instance(graph, (ZirAuthoredModuleKind)(1), program_index, index, context->site);
+            int32_t ordinal = compiler_load_authored_add_instance(graph, ZIR_AUTHORED_MODULE_SOURCE, program_index, index, context->site);
             if (ordinal < 0) {
                 return 0;
             }
@@ -7820,7 +7820,7 @@ compiler_load_authored_early_imports(LoadContext* context, ZirModule* module, ui
         int32_t index = range_first_2;
         if (index <= range_last_2) for (;;) {
             ZirImport* item = &(module->imports[index]);
-            if (((ZirImportKind)(item->kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(item->kind)) != ((ZirImportKind)(2))) {
+            if (((ZirImportKind)(item->kind)) != ZIR_IMPORT_OPEN && ((ZirImportKind)(item->kind)) != ZIR_IMPORT_MODULE) {
                 if (index == range_last_2) {
                     break;
                 }
@@ -7865,7 +7865,7 @@ compiler_load_authored_load_all(LoadContext* context)
         ZirAuthoredModuleInstance instance = graph->instances[owner];
         cursor = (int32_t)((uint32_t)cursor + 1u);
         ProgramSet* value_0 = (void *)0;
-        if (((ZirAuthoredModuleKind)(instance.kind)) == ((ZirAuthoredModuleKind)(0))) {
+        if (((ZirAuthoredModuleKind)(instance.kind)) == ZIR_AUTHORED_MODULE_NATIVE) {
             value_0 = context->authored_native;
         } else {
             value_0 = &(graph->sources);
@@ -7885,7 +7885,7 @@ compiler_load_authored_load_all(LoadContext* context)
             int32_t index = range_first_15;
             if (index <= range_last_15) for (;;) {
                 ZirAuthoredImport* item = &(source->imports[index]);
-                if (((ZirImportKind)(item->declaration.kind)) != ((ZirImportKind)(1)) && ((ZirImportKind)(item->declaration.kind)) != ((ZirImportKind)(2))) {
+                if (((ZirImportKind)(item->declaration.kind)) != ZIR_IMPORT_OPEN && ((ZirImportKind)(item->declaration.kind)) != ZIR_IMPORT_MODULE) {
                     if (index == range_last_15) {
                         break;
                     }
@@ -8323,7 +8323,7 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
                 int32_t range_last_166 = (int32_t)((uint32_t)((native->programs[p])->module_count) - 1u);
                 int32_t m = range_first_166;
                 if (m <= range_last_166) for (;;) {
-                    if (compiler_load_authored_add_instance(graph, (ZirAuthoredModuleKind)(0), p, m, (void *)0) < 0) {
+                    if (compiler_load_authored_add_instance(graph, ZIR_AUTHORED_MODULE_NATIVE, p, m, (void *)0) < 0) {
                         ProgramsFreeAuthored(graph);
                         int32_t cleanup_return_6 = 0;
                         {

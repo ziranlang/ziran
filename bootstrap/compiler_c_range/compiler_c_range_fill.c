@@ -347,24 +347,24 @@ compiler_c_range_fill_FillEval(Fill* w, int32_t index, int64_t* out, int32_t dep
     }
     ZirExpr* expr = &(f->fn->exprs[index]);
     ZirExprKind kind = (ZirExprKind)(expr->kind);
-    if (kind == ((ZirExprKind)(2))) {
+    if (kind == ZIR_EXPR_INT) {
         bool value_0 = compiler_c_range_facts_LiteralValue((uint8_t*)expr->text, out);
         if (!value_0) {
             return false;
         }
-    } else if (kind == ((ZirExprKind)(1))) {
+    } else if (kind == ZIR_EXPR_IDENT) {
         int32_t binding = f->binding_of[index];
         if (binding < 0 || f->unknown[binding] != 0 || w->known[binding] == 0) {
             return false;
         }
         int64_t* value_1 = &((*(out)));
         (*value_1) = w->value[binding];
-    } else if (kind == ((ZirExprKind)(11))) {
+    } else if (kind == ZIR_EXPR_CAST) {
         bool value_2 = compiler_c_range_fill_FillEval(w, expr->right, out, (int32_t)((uint32_t)depth + 1u));
         if (!value_2) {
             return false;
         }
-    } else if (kind == ((ZirExprKind)(7))) {
+    } else if (kind == ZIR_EXPR_UNARY) {
         bool value_3 = compiler_c_range_fill_FillEval(w, expr->right, &(a), (int32_t)((uint32_t)depth + 1u));
         if (!value_3) {
             return false;
@@ -387,7 +387,7 @@ compiler_c_range_fill_FillEval(Fill* w, int32_t index, int64_t* out, int32_t dep
                 return false;
             }
         }
-    } else if (kind == ((ZirExprKind)(6))) {
+    } else if (kind == ZIR_EXPR_BINARY) {
         bool value_8 = compiler_c_range_fill_FillEval(w, expr->left, &(a), (int32_t)((uint32_t)depth + 1u));
         if (!value_8) {
             return false;
@@ -426,7 +426,7 @@ compiler_c_range_fill_FillPath(Fill* w, int32_t index, int32_t* first, int32_t* 
         return false;
     }
     ZirExpr* expr = &(w->f->fn->exprs[index]);
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
         if (w->f->binding_of[index] != w->binding) {
             return false;
         }
@@ -436,7 +436,7 @@ compiler_c_range_fill_FillPath(Fill* w, int32_t index, int32_t* first, int32_t* 
         (*value_1) = w->slots;
         return true;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) && ((uint8_t*)expr->name) != ((void *)0)) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER && ((uint8_t*)expr->name) != ((void *)0)) {
         bool value_2 = compiler_c_range_fill_FillPath(w, expr->left, first, count, (int32_t)((uint32_t)depth + 1u));
         if (!value_2 || ((uint8_t*)(w->f->fn->exprs[expr->left]).type) == ((void *)0)) {
             return false;
@@ -467,7 +467,7 @@ compiler_c_range_fill_FillPath(Fill* w, int32_t index, int32_t* first, int32_t* 
         }
         return false;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(10))) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_INDEX) {
         int32_t capacity = 0;
         int64_t at = 0;
         bool value_8 = compiler_c_range_fill_FillPath(w, expr->left, first, count, (int32_t)((uint32_t)depth + 1u));
@@ -506,7 +506,7 @@ compiler_c_range_fill_FillStore(Fill* w, int32_t root, int32_t* first, int32_t* 
     int32_t capacity = 0;
     int64_t at = 0;
     RangeVector vector = {0};
-    if (((ZirExprKind)(call->kind)) != ((ZirExprKind)(5)) || ((uint8_t*)call->name) == ((void *)0)) {
+    if (((ZirExprKind)(call->kind)) != ZIR_EXPR_CALL || ((uint8_t*)call->name) == ((void *)0)) {
         return false;
     }
     RangeSimdOp* op = zir_foreign_compiler_c_range_fill__CSimdOpChecked((uint8_t*)call->name);
@@ -530,7 +530,7 @@ compiler_c_range_fill_FillStore(Fill* w, int32_t root, int32_t* first, int32_t* 
         return false;
     }
     int32_t memory = (children)[0];
-    if (((ZirExprKind)((fn->exprs[memory]).kind)) == ((ZirExprKind)(16))) {
+    if (((ZirExprKind)((fn->exprs[memory]).kind)) == ZIR_EXPR_SLICE) {
         if ((fn->exprs[memory]).right >= 0 || (fn->exprs[memory]).third >= 0) {
             return false;
         }
@@ -621,22 +621,21 @@ compiler_c_range_fill_FillSkip(Fill* w, int32_t from, int32_t to)
             ZirStmt* st = &(f->fn->stmts[s]);
             int32_t lhs = st->lhs_root;
             ZirStmtKind kind = (ZirStmtKind)(st->kind);
-            bool value_0 = kind != ((ZirStmtKind)(1)) && kind != ((ZirStmtKind)(2)) && kind != ((ZirStmtKind)(3)) && kind != ((ZirStmtKind)(4));
-            bool value_1 = value_0 && kind != ((ZirStmtKind)(5)) && kind != ((ZirStmtKind)(6)) && kind != ((ZirStmtKind)(7));
-            if (value_1 && kind != ((ZirStmtKind)(14))) {
+            bool value_0 = kind != ZIR_STMT_BLOCK_OPEN && kind != ZIR_STMT_BLOCK_CLOSE && kind != ZIR_STMT_DECL && kind != ZIR_STMT_ASSIGN;
+            if (value_0 && kind != ZIR_STMT_EXPR && kind != ZIR_STMT_IF && kind != ZIR_STMT_WHILE && kind != ZIR_STMT_UNUSED) {
                 return false;
             }
-            bool value_2 = compiler_c_range_fill_FillMentions(w, st->expr_root);
-            if (value_2 || compiler_c_range_fill_FillMentions(w, lhs)) {
+            bool value_1 = compiler_c_range_fill_FillMentions(w, st->expr_root);
+            if (value_1 || compiler_c_range_fill_FillMentions(w, lhs)) {
                 return false;
             }
-            if (kind == ((ZirStmtKind)(3))) {
-                uint8_t* value_3 = &(w->known[s]);
+            if (kind == ZIR_STMT_DECL) {
+                uint8_t* value_2 = &(w->known[s]);
+                (*value_2) = 0;
+            }
+            if (lhs >= 0 && ((ZirExprKind)((f->fn->exprs[lhs]).kind)) == ZIR_EXPR_IDENT && f->binding_of[lhs] >= 0) {
+                uint8_t* value_3 = &(w->known[f->binding_of[lhs]]);
                 (*value_3) = 0;
-            }
-            if (lhs >= 0 && ((ZirExprKind)((f->fn->exprs[lhs]).kind)) == ((ZirExprKind)(1)) && f->binding_of[lhs] >= 0) {
-                uint8_t* value_4 = &(w->known[f->binding_of[lhs]]);
-                (*value_4) = 0;
             }
             if (s == range_last_1) {
                 break;
@@ -677,7 +676,7 @@ compiler_c_range_fill_FillAssign(Fill* w, ZirStmt* st)
     if (compiler_c_range_fill_FillMentions(w, lhs)) {
         return 0;
     }
-    if (((ZirExprKind)((f->fn->exprs[lhs]).kind)) == ((ZirExprKind)(1)) && f->binding_of[lhs] >= 0) {
+    if (((ZirExprKind)((f->fn->exprs[lhs]).kind)) == ZIR_EXPR_IDENT && f->binding_of[lhs] >= 0) {
         int32_t binding = f->binding_of[lhs];
         bool known = compiler_c_range_fill_FillEval(w, st->expr_root, &(value), 0);
         if (known && !StringEqual(operator, StringLiteral("="))) {
@@ -726,9 +725,9 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
             return 0;
         }
         ZirStmtKind kind = (ZirStmtKind)(st->kind);
-        if (kind == ((ZirStmtKind)(1)) || kind == ((ZirStmtKind)(2))) {
+        if (kind == ZIR_STMT_BLOCK_OPEN || kind == ZIR_STMT_BLOCK_CLOSE) {
             s = (int32_t)((uint32_t)s + 1u);
-        } else if (kind == ((ZirStmtKind)(3))) {
+        } else if (kind == ZIR_STMT_DECL) {
             if (compiler_c_range_fill_FillMentions(w, st->expr_root)) {
                 return 0;
             }
@@ -750,13 +749,13 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
             }
             (*value_2) = value_7;
             s = (int32_t)((uint32_t)s + 1u);
-        } else if (kind == ((ZirStmtKind)(4))) {
+        } else if (kind == ZIR_STMT_ASSIGN) {
             int32_t result = compiler_c_range_fill_FillAssign(w, st);
             if (result != 1) {
                 return result;
             }
             s = (int32_t)((uint32_t)s + 1u);
-        } else if (kind == ((ZirStmtKind)(5))) {
+        } else if (kind == ZIR_STMT_EXPR) {
             bool value_8 = st->expr_root >= 0;
             if (value_8 && compiler_c_range_fill_FillStore(w, st->expr_root, &(first), &(count))) {
                 if (compiler_c_range_fill_FillMark(w, first, count) == 2) {
@@ -766,12 +765,12 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
                 return 0;
             }
             s = (int32_t)((uint32_t)s + 1u);
-        } else if (kind == ((ZirStmtKind)(14))) {
+        } else if (kind == ZIR_STMT_UNUSED) {
             if (compiler_c_range_fill_FillMentions(w, st->expr_root)) {
                 return 0;
             }
             s = (int32_t)((uint32_t)s + 1u);
-        } else if (kind == ((ZirStmtKind)(6))) {
+        } else if (kind == ZIR_STMT_IF) {
             int32_t close = f->block_end[s];
             bool value_9 = close <= s || close >= to;
             if (value_9 || compiler_c_range_fill_FillMentions(w, st->expr_root)) {
@@ -796,7 +795,7 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
                         return 0;
                     }
                     s = (int32_t)((uint32_t)(f->block_end[s]) + 1u);
-                    pass = s < to && ((ZirStmtKind)((fn->stmts[s]).kind)) == ((ZirStmtKind)(6)) && (fn->stmts[s]).is_else != 0;
+                    pass = s < to && ((ZirStmtKind)((fn->stmts[s]).kind)) == ZIR_STMT_IF && (fn->stmts[s]).is_else != 0;
                 }
             } else if (st->expr_root >= 0 && value == 0LL) {
                 s = (int32_t)((uint32_t)close + 1u);
@@ -806,11 +805,11 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
                     return result;
                 }
                 s = (int32_t)((uint32_t)close + 1u);
-                while (s < to && ((ZirStmtKind)((fn->stmts[s]).kind)) == ((ZirStmtKind)(6)) && (fn->stmts[s]).is_else != 0) {
+                while (s < to && ((ZirStmtKind)((fn->stmts[s]).kind)) == ZIR_STMT_IF && (fn->stmts[s]).is_else != 0) {
                     s = (int32_t)((uint32_t)(f->block_end[s]) + 1u);
                 }
             }
-        } else if (kind == ((ZirStmtKind)(7))) {
+        } else if (kind == ZIR_STMT_WHILE) {
             int32_t close = f->block_end[s];
             bool value_16 = close <= s || close >= to;
             if (value_16 || compiler_c_range_fill_FillMentions(w, st->expr_root)) {
@@ -846,11 +845,11 @@ compiler_c_range_fill_FillRun(Fill* w, int32_t from, int32_t to)
                 round = (int32_t)((uint32_t)round + 1u);
             }
             s = (int32_t)((uint32_t)close + 1u);
-        } else if (kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(12))) {
+        } else if (kind == ZIR_STMT_BREAK || kind == ZIR_STMT_CONTINUE) {
             int32_t* value_21 = &(w->jump);
             (*value_21) = st->target_id;
             int32_t value_22 = 0;
-            if (kind == ((ZirStmtKind)(11))) {
+            if (kind == ZIR_STMT_BREAK) {
                 value_22 = 3;
             } else {
                 value_22 = 4;
@@ -871,7 +870,7 @@ compiler_c_range_fill_WrittenBeforeRead(RangeFacts* f, ZirModule* module, int32_
     }
     ZirStmt* st = &(f->fn->stmts[declaration]);
     int32_t capacity = 0;
-    bool value_0 = ((ZirStmtKind)(st->kind)) != ((ZirStmtKind)(3)) || st->expr_root >= 0 || ((uint8_t*)st->type) == ((void *)0);
+    bool value_0 = ((ZirStmtKind)(st->kind)) != ZIR_STMT_DECL || st->expr_root >= 0 || ((uint8_t*)st->type) == ((void *)0);
     bool value_1 = value_0;
     bool value_2 = value_1;
     if (!value_2) {

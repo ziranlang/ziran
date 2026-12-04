@@ -94,7 +94,7 @@ compiler_expression_StatementParts(String source, StatementKind kind)
 {
     StatementExpression result = {0};
     bool* value_0 = &(result.is_else);
-    bool value_1 = kind == ((StatementKind)(6));
+    bool value_1 = kind == StatementKind_If;
     if (value_1) {
         String value_2 = source;
         String value_3 = StringLiteral("else");
@@ -117,7 +117,7 @@ compiler_expression_StatementParts(String source, StatementKind kind)
         value_1 = value_4;
     }
     (*value_0) = value_1;
-    if (kind == ((StatementKind)(3))) {
+    if (kind == StatementKind_Declaration) {
         int64_t colon = compiler_expression_FindByte(source, 58);
         if (colon >= 0LL) {
             bool* value_15 = &(result.has_declaration);
@@ -168,11 +168,11 @@ compiler_expression_StatementParts(String source, StatementKind kind)
                 return result;
             }
         }
-    } else if (kind == ((StatementKind)(4))) {
+    } else if (kind == StatementKind_Assignment) {
         int64_t at = 0LL;
         while (at < (int64_t)(source).length) {
             Scan token = compiler_scan_NextToken(source, at, 1, 1);
-            if (((TokenKind)(token.kind)) == ((TokenKind)(0))) {
+            if (((TokenKind)(token.kind)) == TokenKind_Eof) {
                 break;
             }
             String operator = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
@@ -199,9 +199,9 @@ compiler_expression_StatementParts(String source, StatementKind kind)
             }
             at = token.end;
         }
-    } else if (kind == ((StatementKind)(10)) || kind == ((StatementKind)(14))) {
+    } else if (kind == StatementKind_Return || kind == StatementKind_Unused) {
         String keyword = StringLiteral("return");
-        if (kind == ((StatementKind)(14))) {
+        if (kind == StatementKind_Unused) {
             keyword = StringLiteral("unused");
         }
         if ((int64_t)(source).length >= (int64_t)(keyword).length) {
@@ -210,12 +210,12 @@ compiler_expression_StatementParts(String source, StatementKind kind)
             bool* value_49 = &(result.has_value);
             (*value_49) = true;
         }
-    } else if (kind == ((StatementKind)(5))) {
+    } else if (kind == StatementKind_Expression) {
         String* value_50 = &(result.value);
         (*value_50) = source;
         bool* value_51 = &(result.has_value);
         (*value_51) = true;
-    } else if (kind == ((StatementKind)(16))) {
+    } else if (kind == StatementKind_IfCase) {
         if ((int64_t)(source).length >= 2LL) {
             String value_52 = StringRangeAt(source, (int64_t)2LL, (int64_t)source.length);
             String value_53 = StringView(NULL, 0);
@@ -255,7 +255,7 @@ compiler_expression_StatementParts(String source, StatementKind kind)
             bool* value_72 = &(result.has_value);
             (*value_72) = true;
         }
-    } else if (kind == ((StatementKind)(7)) || kind == ((StatementKind)(6))) {
+    } else if (kind == StatementKind_While || kind == StatementKind_If) {
         String value_73 = source;
         int64_t value_74 = compiler_text_BlockHeaderEnd(source);
         String condition = StringRangeAt(value_73, (int64_t)0LL, (int64_t)value_74);
@@ -301,7 +301,7 @@ compiler_expression_StatementParts(String source, StatementKind kind)
         bool* value_92 = &(result.has_value);
         (*value_92) = false;
     }
-    if (result.has_value && kind == ((StatementKind)(3)) && (int64_t)(result.type).length > 0LL && (uint8_t)result.type.data[0] == 91) {
+    if (result.has_value && kind == StatementKind_Declaration && (int64_t)(result.type).length > 0LL && (uint8_t)result.type.data[0] == 91) {
         String value_93 = result.value;
         String value_94 = StringView(NULL, 0);
         {

@@ -647,7 +647,7 @@ compiler_cli_SplitEntry(uint8_t* text, uint8_t* module, uint8_t* function)
 bool
 compiler_cli_CommandProcessFailureImport(ZirModule* module, ZirImport* imported)
 {
-    bool value_0 = ((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3)) || ((ZirExternKind)(imported->extern_kind)) != ((ZirExternKind)(1));
+    bool value_0 = ((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN || ((ZirExternKind)(imported->extern_kind)) != ZIR_EXTERN_HOST;
     if (value_0 || imported->is_data != 0) {
         return false;
     }

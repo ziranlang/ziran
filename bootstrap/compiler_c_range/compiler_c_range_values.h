@@ -284,7 +284,7 @@ compiler_c_range_values_LeavesBefore_ziran_inline(RangeFacts* f, int32_t s, int3
             if (s < at && at <= c) {
                 return false;
             }
-            if (f->parent_of[c] == block && (kind == ((ZirStmtKind)(12)) || kind == ((ZirStmtKind)(11)) || kind == ((ZirStmtKind)(10)) || kind == ((ZirStmtKind)(15)))) {
+            if (f->parent_of[c] == block && (kind == ZIR_STMT_CONTINUE || kind == ZIR_STMT_BREAK || kind == ZIR_STMT_RETURN || kind == ZIR_STMT_UNREACHABLE)) {
                 return true;
             }
             if (c == range_last_2) {
@@ -398,7 +398,7 @@ compiler_c_range_values_FieldEpoch_ziran_inline(RangeFacts* f, int32_t s)
         value_0 = 0;
     }
     int32_t epoch = value_0;
-    if (f->clobber[s] != 0 || (((ZirStmtKind)((f->fn->stmts[s]).kind)) == ((ZirStmtKind)(7)) && f->dirty[s] != 0)) {
+    if (f->clobber[s] != 0 || (((ZirStmtKind)((f->fn->stmts[s]).kind)) == ZIR_STMT_WHILE && f->dirty[s] != 0)) {
         return -1;
     }
     int32_t loop = f->loop_of[s];

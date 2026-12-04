@@ -1544,10 +1544,10 @@ compiler_borrow_loan_close(ZirFunction* fn, int32_t begin, int32_t end)
         int32_t at = range_first_1;
         if (at <= range_last_1) for (;;) {
             ZirStmtKind kind = (ZirStmtKind)((fn->stmts[at]).kind);
-            if (kind == ((ZirStmtKind)(6)) || kind == ((ZirStmtKind)(7)) || kind == ((ZirStmtKind)(1))) {
+            if (kind == ZIR_STMT_IF || kind == ZIR_STMT_WHILE || kind == ZIR_STMT_BLOCK_OPEN) {
                 depth = (int32_t)((uint32_t)depth + 1u);
             }
-            if (kind == ((ZirStmtKind)(2))) {
+            if (kind == ZIR_STMT_BLOCK_CLOSE) {
                 depth = (int32_t)((uint32_t)depth - 1u);
                 if (depth == 0) {
                     return at;
@@ -1569,11 +1569,11 @@ compiler_borrow_loan_static(ZirFunction* fn, int32_t index)
         return true;
     }
     ZirExpr* expression = &(fn->exprs[index]);
-    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(4)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(2));
-    if (value_0 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(3))) {
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_STRING || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_INT;
+    if (value_0 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_FLOAT) {
         return true;
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT) {
         uint8_t* value_1 = (uint8_t*)expression->name;
         bool value_2 = compiler_borrow_text_is(value_1, compiler_check_types_CheckCString(StringLiteral("null")));
         bool value_3 = value_2;
@@ -1590,7 +1590,7 @@ compiler_borrow_loan_static(ZirFunction* fn, int32_t index)
         }
         return value_6;
     }
-    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(12)) && ((ZirExprKind)(expression->kind)) != ((ZirExprKind)(15))) {
+    if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_COMPOUND && ((ZirExprKind)(expression->kind)) != ZIR_EXPR_FIELD_INIT) {
         return false;
     }
     bool value_9 = compiler_borrow_loan_static(fn, expression->left);
@@ -1635,21 +1635,21 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
         return 0;
     }
     ZirExpr* expression = &(fn->exprs[index]);
-    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9));
-    if (value_0 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(16))) {
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_POINTER_MEMBER;
+    if (value_0 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_INDEX || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SLICE) {
         return compiler_borrow_loan_roots(check, frame, expression->left, statement);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY) {
         return compiler_borrow_loan_roots(check, frame, expression->right, statement);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST) {
         return compiler_borrow_loan_roots(check, frame, expression->first_child, statement);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CONDITIONAL) {
         int32_t value_1 = compiler_borrow_loan_roots(check, frame, expression->right, statement);
         return (int32_t)((uint32_t)value_1 | (uint32_t)(compiler_borrow_loan_roots(check, frame, expression->third, statement)));
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL) {
         if (compiler_borrow_readonly_builtin((uint8_t*)expression->name)) {
             String name = compiler_ir_CText((uint8_t*)expression->name);
             if (StringEqual(name, StringLiteral("TextView")) || StringEqual(name, StringLiteral("VecSlice")) || StringEqual(name, StringLiteral("VecGet"))) {
@@ -1762,7 +1762,7 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
         }
         return roots;
     }
-    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_IDENT) {
         return 0;
     }
     int32_t skipped = 0;
@@ -1770,11 +1770,11 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
     int32_t at = (int32_t)((uint32_t)statement - 1u);
     while (at >= 0) {
         ZirStmt* previous = &(fn->stmts[at]);
-        if (((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(2))) {
+        if (((ZirStmtKind)(previous->kind)) == ZIR_STMT_BLOCK_CLOSE) {
             skipped = (int32_t)((uint32_t)skipped + 1u);
         }
-        bool value_38 = ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(7));
-        if (value_38 || ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(1))) {
+        bool value_38 = ((ZirStmtKind)(previous->kind)) == ZIR_STMT_IF || ((ZirStmtKind)(previous->kind)) == ZIR_STMT_WHILE;
+        if (value_38 || ((ZirStmtKind)(previous->kind)) == ZIR_STMT_BLOCK_OPEN) {
             if (skipped > 0) {
                 skipped = (int32_t)((uint32_t)skipped - 1u);
                 at = (int32_t)((uint32_t)at - 1u);
@@ -1782,9 +1782,9 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
             }
         }
         if (skipped == 0) {
-            if (((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(4)) && previous->lhs_root >= 0) {
+            if (((ZirStmtKind)(previous->kind)) == ZIR_STMT_ASSIGN && previous->lhs_root >= 0) {
                 ZirExpr* lhs = &(fn->exprs[previous->lhs_root]);
-                bool value_39 = ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(1));
+                bool value_39 = ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_IDENT;
                 bool value_40 = value_39 && zir_foreign_compiler_borrow__strcmp((uint8_t*)lhs->name, (uint8_t*)expression->name) == 0;
                 bool value_41 = value_40;
                 bool value_42 = value_41;
@@ -1799,7 +1799,7 @@ compiler_borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t in
                     aliases = (int32_t)((uint32_t)value_45 | (uint32_t)value_46);
                 }
             }
-            bool value_47 = ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(3));
+            bool value_47 = ((ZirStmtKind)(previous->kind)) == ZIR_STMT_DECL;
             if (value_47 && zir_foreign_compiler_borrow__strcmp((uint8_t*)previous->names.name, (uint8_t*)expression->name) == 0) {
                 bool value_48 = previous->type[0] != 42;
                 if (value_48 && zir_foreign_compiler_borrow__SliceElementType((uint8_t*)previous->type, (void *)0, 0) == 0) {
@@ -1908,7 +1908,7 @@ static int32_t
 compiler_borrow_loan_whole_global(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int32_t statement)
 {
     ZirFunction* fn = frame.function->fn;
-    if (index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ((ZirExprKind)(1))) {
+    if (index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ZIR_EXPR_IDENT) {
         return -1;
     }
     uint8_t* name = (uint8_t*)(fn->exprs[index]).name;
@@ -1916,18 +1916,18 @@ compiler_borrow_loan_whole_global(BorrowCheck* check, BorrowLoanFrame frame, int
     int32_t at = (int32_t)((uint32_t)statement - 1u);
     while (at >= 0) {
         ZirStmt* previous = &(fn->stmts[at]);
-        if (((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(2))) {
+        if (((ZirStmtKind)(previous->kind)) == ZIR_STMT_BLOCK_CLOSE) {
             skipped = (int32_t)((uint32_t)skipped + 1u);
         }
-        bool value_0 = ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(7));
-        if (value_0 || ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(1))) {
+        bool value_0 = ((ZirStmtKind)(previous->kind)) == ZIR_STMT_IF || ((ZirStmtKind)(previous->kind)) == ZIR_STMT_WHILE;
+        if (value_0 || ((ZirStmtKind)(previous->kind)) == ZIR_STMT_BLOCK_OPEN) {
             if (skipped > 0) {
                 skipped = (int32_t)((uint32_t)skipped - 1u);
                 at = (int32_t)((uint32_t)at - 1u);
                 continue;
             }
         }
-        bool value_1 = skipped == 0 && ((ZirStmtKind)(previous->kind)) == ((ZirStmtKind)(3));
+        bool value_1 = skipped == 0 && ((ZirStmtKind)(previous->kind)) == ZIR_STMT_DECL;
         if (value_1 && zir_foreign_compiler_borrow__strcmp((uint8_t*)previous->names.name, name) == 0) {
             return -1;
         }
@@ -2075,13 +2075,13 @@ compiler_borrow_loan_stable_parameter(ZirFunction* fn, uint8_t* name)
         int32_t at = range_first_0;
         if (at <= range_last_0) for (;;) {
             ZirStmt* statement = &(fn->stmts[at]);
-            bool value_0 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(3));
+            bool value_0 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_DECL;
             if (value_0 && zir_foreign_compiler_borrow__strcmp((uint8_t*)statement->names.name, name) == 0) {
                 return false;
             }
-            if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(4)) && statement->lhs_root >= 0) {
+            if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_ASSIGN && statement->lhs_root >= 0) {
                 ZirExpr* lhs = &(fn->exprs[statement->lhs_root]);
-                bool value_1 = ((ZirExprKind)(lhs->kind)) == ((ZirExprKind)(1));
+                bool value_1 = ((ZirExprKind)(lhs->kind)) == ZIR_EXPR_IDENT;
                 if (value_1 && zir_foreign_compiler_borrow__strcmp((uint8_t*)lhs->name, name) == 0) {
                     return false;
                 }
@@ -2098,7 +2098,7 @@ compiler_borrow_loan_stable_parameter(ZirFunction* fn, uint8_t* name)
         int32_t index = range_first_12;
         if (index <= range_last_12) for (;;) {
             ZirExpr* expression = &(fn->exprs[index]);
-            bool value_2 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7)) && expression->right >= 0;
+            bool value_2 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY && expression->right >= 0;
             bool value_3 = value_2;
             if (value_3) {
                 bool value_4 = compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("*")));
@@ -2107,7 +2107,7 @@ compiler_borrow_loan_stable_parameter(ZirFunction* fn, uint8_t* name)
             }
             if (value_3) {
                 ZirExpr* operand = &(fn->exprs[expression->right]);
-                bool value_6 = ((ZirExprKind)(operand->kind)) == ((ZirExprKind)(1));
+                bool value_6 = ((ZirExprKind)(operand->kind)) == ZIR_EXPR_IDENT;
                 if (value_6 && zir_foreign_compiler_borrow__strcmp((uint8_t*)operand->name, name) == 0) {
                     return false;
                 }
@@ -2128,14 +2128,14 @@ compiler_borrow_loan_global_place(BorrowCheck* check, BorrowLoanFrame frame, int
         return (BorrowPlace){0};
     }
     ZirExpr* expression = &(frame.function->fn->exprs[index]);
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_POINTER_MEMBER) {
         BorrowPlace owner = compiler_borrow_loan_global_place(check, frame, expression->left, statement);
         if (owner.path != ((void *)0) && ((uint8_t*)(frame.function->fn->exprs[expression->left]).type)[0] == 42) {
             return (BorrowPlace){0};
         }
         return compiler_borrow_append_place(check, owner, (uint8_t*)expression->name, 0);
     }
-    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
     bool value_1 = value_0;
     if (value_1) {
         bool value_2 = compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("*")));
@@ -2145,7 +2145,7 @@ compiler_borrow_loan_global_place(BorrowCheck* check, BorrowLoanFrame frame, int
     if (value_1) {
         return compiler_borrow_loan_global_place(check, frame, expression->right, statement);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT) {
         ZirParameters* parameters = zir_foreign_compiler_borrow__ParametersOf(compiler_borrow_FunctionArgs(frame.function->fn));
         {
             int32_t range_first_16 = 0;
@@ -2409,7 +2409,7 @@ compiler_borrow_loan_expression(BorrowCheck* check, BorrowLoanFrame frame, int32
         }
     }
     result = compiler_borrow_loan_expression(check, frame, expression->left, statement, result);
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CONDITIONAL) {
         BorrowLoanFlow yes = compiler_borrow_loan_expression(check, frame, expression->right, statement, result);
         BorrowLoanFlow no = compiler_borrow_loan_expression(check, frame, expression->third, statement, result);
         if (yes.stopped) {
@@ -2439,7 +2439,7 @@ compiler_borrow_loan_expression(BorrowCheck* check, BorrowLoanFrame frame, int32
         }
         result = value_4;
     } else {
-        bool value_15 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(6));
+        bool value_15 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_BINARY;
         bool value_16 = value_15;
         if (value_16) {
             bool value_17 = compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("&&")));
@@ -2489,7 +2489,7 @@ compiler_borrow_loan_expression(BorrowCheck* check, BorrowLoanFrame frame, int32
         (*value_30) = true;
         return result;
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL) {
         result = compiler_borrow_loan_apply_call(check, frame, index, statement, result);
     }
     return result;
@@ -2503,7 +2503,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
     int32_t at = begin;
     while (at < end && result.live && !result.stopped) {
         ZirStmt* statement = &(fn->stmts[at]);
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(13))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_DEFER) {
             BorrowLoanFlow value_0 = (BorrowLoanFlow){.clear = false, .safe = true, .live = true, .returned = false, .return_clear = true, .touched = false, .stopped = false};
             BorrowLoanFlow no_clear = compiler_borrow_loan_expression(check, frame, statement->expr_root, at, value_0);
             BorrowLoanFlow value_1 = (BorrowLoanFlow){.clear = true, .safe = true, .live = true, .returned = false, .return_clear = true, .touched = false, .stopped = false};
@@ -2517,7 +2517,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             at = (int32_t)((uint32_t)at + 1u);
             continue;
         }
-        bool value_4 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(7));
+        bool value_4 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_WHILE;
         if (value_4 && compiler_borrow_loan_relevant(frame.function, frame, 1)) {
             bool* value_5 = &(result.clear);
             (*value_5) = false;
@@ -2532,7 +2532,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             (*value_6) = true;
             return result;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(6))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF) {
             int32_t close = compiler_borrow_loan_close(fn, at, end);
             int32_t alternative = (int32_t)((uint32_t)close + 1u);
             BorrowLoanFlow yes = compiler_borrow_loan_sequence(check, frame, (int32_t)((uint32_t)at + 1u), close, result);
@@ -2545,7 +2545,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
                 return yes;
             }
             BorrowLoanFlow no = result;
-            if (alternative < end && ((ZirStmtKind)((fn->stmts[alternative]).kind)) == ((ZirStmtKind)(6)) && (fn->stmts[alternative]).is_else != 0) {
+            if (alternative < end && ((ZirStmtKind)((fn->stmts[alternative]).kind)) == ZIR_STMT_IF && (fn->stmts[alternative]).is_else != 0) {
                 int32_t last = compiler_borrow_loan_branch_end(fn, alternative, end);
                 no = compiler_borrow_loan_sequence(check, frame, alternative, (int32_t)((uint32_t)last + 1u), result);
                 alternative = (int32_t)((uint32_t)last + 1u);
@@ -2576,7 +2576,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             at = alternative;
             continue;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(7))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_WHILE) {
             int32_t close = compiler_borrow_loan_close(fn, at, end);
             BorrowLoanFlow iteration = result;
             iteration = compiler_borrow_loan_sequence(check, frame, (int32_t)((uint32_t)at + 1u), close, iteration);
@@ -2596,13 +2596,13 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             at = (int32_t)((uint32_t)close + 1u);
             continue;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN) {
             int32_t close = compiler_borrow_loan_close(fn, at, end);
             result = compiler_borrow_loan_sequence(check, frame, (int32_t)((uint32_t)at + 1u), close, result);
             at = (int32_t)((uint32_t)close + 1u);
             continue;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(4))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_ASSIGN) {
             int32_t roots = compiler_borrow_loan_roots(check, frame, statement->lhs_root, at);
             if (((int32_t)((uint32_t)roots & 2u)) != 0) {
                 bool* value_23 = &(result.safe);
@@ -2650,7 +2650,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
                 (*value_40) = false;
             }
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(10))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_RETURN) {
             bool* value_41 = &(result.return_clear);
             (*value_41) = (!result.returned || result.return_clear) && result.clear;
             bool* value_42 = &(result.returned);
@@ -2658,7 +2658,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             bool* value_43 = &(result.live);
             (*value_43) = false;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(11)) || ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(12))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BREAK || ((ZirStmtKind)(statement->kind)) == ZIR_STMT_CONTINUE) {
             bool* value_44 = &(result.clear);
             (*value_44) = false;
             bool* value_45 = &(result.live);
@@ -2668,7 +2668,7 @@ compiler_borrow_loan_sequence(BorrowCheck* check, BorrowLoanFrame frame, int32_t
             bool* value_47 = &(result.return_clear);
             (*value_47) = false;
         }
-        if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(9)) || ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(16))) {
+        if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_CASE || ((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF_CASE) {
             bool* value_48 = &(result.clear);
             (*value_48) = false;
             bool* value_49 = &(result.safe);
@@ -2684,7 +2684,7 @@ compiler_borrow_loan_branch_end(ZirFunction* fn, int32_t begin, int32_t end)
 {
     int32_t close = compiler_borrow_loan_close(fn, begin, end);
     int32_t next = (int32_t)((uint32_t)close + 1u);
-    if (next < end && ((ZirStmtKind)((fn->stmts[next]).kind)) == ((ZirStmtKind)(6)) && (fn->stmts[next]).is_else != 0) {
+    if (next < end && ((ZirStmtKind)((fn->stmts[next]).kind)) == ZIR_STMT_IF && (fn->stmts[next]).is_else != 0) {
         return compiler_borrow_loan_branch_end(fn, next, end);
     }
     return close;
@@ -3631,7 +3631,7 @@ compiler_borrow_storage_place(BorrowCheck* check, int32_t index, int32_t follow_
     if ((int32_t)(((ZirExprKind)(expression->kind))) == 16) {
         return compiler_borrow_storage_place(check, expression->left, 1);
     }
-    bool value_21 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && ((uint8_t*)expression->type) != ((void *)0);
+    bool value_21 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST && ((uint8_t*)expression->type) != ((void *)0);
     if (value_21 && expression->type[0] == 42 && expression->right >= 0 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
         return compiler_borrow_storage_place(check, expression->right, follow_address);
     }
@@ -3656,7 +3656,7 @@ compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t fol
         return (BorrowAddresses){0};
     }
     ZirExpr* expression = &(check->current->fn->exprs[index]);
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(1)) && follow_address != 0 && expression->type[0] == 42) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT && follow_address != 0 && expression->type[0] == 42) {
         BorrowCheck* value_0 = check;
         uint8_t* value_1 = (uint8_t*)expression->name;
         BorrowBinding* value_2 = (void *)0;
@@ -3680,15 +3680,15 @@ compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t fol
             return source->addresses;
         }
     }
-    bool value_9 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9));
-    if (value_9 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10))) {
+    bool value_9 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_POINTER_MEMBER;
+    if (value_9 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_INDEX) {
         BorrowAddresses base = compiler_borrow_tracked_addresses(check, expression->left, 1);
         if (base.global_dependency) {
             ZirExpr* container = &(check->current->fn->exprs[expression->left]);
             bool value_10 = container->type[0] == 42;
             if (value_10) {
-                bool value_11 = ((ZirExprKind)(container->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(container->kind)) == ((ZirExprKind)(9));
-                value_10 = (value_11 || ((ZirExprKind)(container->kind)) == ((ZirExprKind)(10)));
+                bool value_11 = ((ZirExprKind)(container->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(container->kind)) == ZIR_EXPR_POINTER_MEMBER;
+                value_10 = (value_11 || ((ZirExprKind)(container->kind)) == ZIR_EXPR_INDEX);
             }
             if (value_10) {
                 return (BorrowAddresses){.global_dependency = true, .opaque = true};
@@ -3697,7 +3697,7 @@ compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t fol
             BorrowSource** value_12 = &(base.places);
             (*value_12) = (void *)0;
             int32_t value_13 = 0;
-            if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10))) {
+            if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_INDEX) {
                 value_13 = 1;
             }
             int32_t indexed = value_13;
@@ -3720,7 +3720,7 @@ compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t fol
             return base;
         }
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY) {
         String op = compiler_ir_CText(&(expression->op[0]));
         if (StringEqual(op, StringLiteral("&"))) {
             return compiler_borrow_tracked_addresses(check, expression->right, 0);
@@ -3729,14 +3729,14 @@ compiler_borrow_tracked_addresses(BorrowCheck* check, int32_t index, int32_t fol
             return compiler_borrow_tracked_addresses(check, expression->right, 1);
         }
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(16))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_SLICE) {
         return compiler_borrow_tracked_addresses(check, expression->left, 1);
     }
-    bool value_20 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && expression->type[0] == 42 && expression->right >= 0;
+    bool value_20 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST && expression->type[0] == 42 && expression->right >= 0;
     if (value_20 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
         return compiler_borrow_tracked_addresses(check, expression->right, follow_address);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14)) && expression->type[0] == 42 && follow_address != 0) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CONDITIONAL && expression->type[0] == 42 && follow_address != 0) {
         BorrowCheck* value_21 = check;
         BorrowAddresses value_22 = compiler_borrow_pointer_addresses(check, expression->right);
         BorrowAddresses value_23 = value_22;
@@ -3780,10 +3780,10 @@ compiler_borrow_pointer_addresses(BorrowCheck* check, int32_t index)
         return (BorrowAddresses){.opaque = true};
     }
     ZirExpr* expression = &(check->current->fn->exprs[index]);
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && expression->right >= 0 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST && expression->right >= 0 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
         return compiler_borrow_pointer_addresses(check, expression->right);
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(14))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CONDITIONAL) {
         BorrowCheck* value_0 = check;
         BorrowAddresses value_1 = compiler_borrow_pointer_addresses(check, expression->right);
         BorrowAddresses value_2 = value_1;
@@ -3802,7 +3802,7 @@ compiler_borrow_pointer_addresses(BorrowCheck* check, int32_t index)
         }
         return value_4;
     }
-    bool value_11 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_11 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
     if (value_11 && compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("&")))) {
         BorrowCheck* value_12 = check;
         int32_t value_13 = expression->right;
@@ -3826,7 +3826,7 @@ compiler_borrow_pointer_addresses(BorrowCheck* check, int32_t index)
         }
         return value_14;
     }
-    if (((ZirExprKind)(expression->kind)) != ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression->kind)) != ZIR_EXPR_IDENT) {
         return (BorrowAddresses){.opaque = true};
     }
     BorrowCheck* value_23 = check;
@@ -4914,7 +4914,7 @@ compiler_borrow_address_backing(BorrowCheck* check, int32_t index, int32_t* know
         return (BorrowPlace){0};
     }
     ZirExpr* expression = (ZirExpr*)(((size_t)(check->current->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11)) && ((uint8_t*)expression->type) != ((void *)0);
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST && ((uint8_t*)expression->type) != ((void *)0);
     if (value_0 && expression->type[0] == 42 && expression->right >= 0 && ((uint8_t*)(check->current->fn->exprs[expression->right]).type)[0] == 42) {
         return compiler_borrow_address_backing(check, expression->right, known);
     }
@@ -5213,7 +5213,7 @@ compiler_borrow_pointee_view_origin(BorrowCheck* check, int32_t index)
         return value_26;
     }
     ZirExpr expression = check->current->fn->exprs[index];
-    bool value_27 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_27 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_27 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("&")))) {
         return compiler_borrow_expression_origin(check, expression.right);
     }
@@ -5228,10 +5228,10 @@ compiler_borrow_pointer_address_backings(BorrowCheck* check, int32_t index)
     }
     ZirFunction* fn = check->current->fn;
     ZirExpr expression = fn->exprs[index];
-    bool value_0 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(9));
-    if (value_0 || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10))) {
+    bool value_0 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_POINTER_MEMBER;
+    if (value_0 || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX) {
         ZirExpr base = fn->exprs[expression.left];
-        bool value_1 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10));
+        bool value_1 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX;
         bool value_2 = value_1;
         if (value_2) {
             bool value_3 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)base.type, (void *)0, 0) != 0;
@@ -5253,13 +5253,13 @@ compiler_borrow_pointer_address_backings(BorrowCheck* check, int32_t index)
         BorrowSource* result = (void *)0;
         while (sources != ((void *)0)) {
             uint8_t* value_8 = (void *)0;
-            if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10))) {
+            if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX) {
                 value_8 = (void *)0;
             } else {
                 value_8 = (uint8_t*)expression.name;
             }
             int32_t value_9 = 0;
-            if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10))) {
+            if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX) {
                 value_9 = 1;
             }
             BorrowPlace value_10 = compiler_borrow_append_place(check, sources->place, value_8, value_9);
@@ -5268,7 +5268,7 @@ compiler_borrow_pointer_address_backings(BorrowCheck* check, int32_t index)
         }
         return result;
     }
-    bool value_11 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_11 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_11 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("*")))) {
         return compiler_borrow_text_view_backings(check, expression.right);
     }
@@ -5292,11 +5292,11 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
         return (void *)0;
     }
     if (expression->type[0] == 42) {
-        bool value_1 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(9));
-        if (value_1 || ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(10))) {
+        bool value_1 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_POINTER_MEMBER;
+        if (value_1 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_INDEX) {
             return (void *)0;
         }
-        if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(11))) {
+        if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_CAST) {
             return compiler_borrow_text_view_backings(check, expression->right);
         }
     }
@@ -5475,7 +5475,7 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
         }
         return result;
     }
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(22))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_SCOPED_CLOSURE) {
         BorrowSource* result = (void *)0;
         if (expression->left < 0) {
             return result;
@@ -5483,7 +5483,7 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
         int32_t child = (fn->exprs[expression->left]).first_child;
         while (child >= 0) {
             int32_t address = (fn->exprs[child]).right;
-            if (address >= 0 && ((ZirExprKind)((fn->exprs[address]).kind)) == ((ZirExprKind)(7))) {
+            if (address >= 0 && ((ZirExprKind)((fn->exprs[address]).kind)) == ZIR_EXPR_UNARY) {
                 int32_t place = (fn->exprs[address]).right;
                 BorrowCheck* value_58 = check;
                 BorrowSource* value_59 = result;
@@ -5730,7 +5730,7 @@ compiler_borrow_text_view_backings(BorrowCheck* check, int32_t index)
                     if (((uint8_t*)(fn->exprs[argument]).type)[0] == 42) {
                         ZirExpr actual = fn->exprs[argument];
                         BorrowSource* sources = (void *)0;
-                        bool value_156 = ((ZirExprKind)(actual.kind)) == ((ZirExprKind)(7));
+                        bool value_156 = ((ZirExprKind)(actual.kind)) == ZIR_EXPR_UNARY;
                         if (value_156 && compiler_borrow_text_is(&(actual.op[0]), compiler_check_types_CheckCString(StringLiteral("&")))) {
                             sources = compiler_borrow_pointer_address_backings(check, actual.right);
                         } else {
@@ -6121,13 +6121,13 @@ compiler_borrow_pointer_address_origin(BorrowCheck* check, int32_t index)
         return (Origin){0};
     }
     ZirExpr expression = check->current->fn->exprs[index];
-    bool value_0 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8));
-    if (value_0 || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(9))) {
+    bool value_0 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_MEMBER;
+    if (value_0 || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_POINTER_MEMBER) {
         ZirExpr base = check->current->fn->exprs[expression.left];
         if (base.type[0] == 42) {
             return compiler_borrow_pointer_view_origin(check, expression.left);
         }
-        bool value_1 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10));
+        bool value_1 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX;
         bool value_2 = value_1;
         if (value_2) {
             bool value_3 = zir_foreign_compiler_borrow__SliceElementType((uint8_t*)base.type, (void *)0, 0) != 0;
@@ -6144,7 +6144,7 @@ compiler_borrow_pointer_address_origin(BorrowCheck* check, int32_t index)
         }
         return compiler_borrow_pointer_address_origin(check, expression.left);
     }
-    bool value_6 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_6 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_6 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("*")))) {
         return compiler_borrow_pointer_view_origin(check, expression.right);
     }
@@ -6159,7 +6159,7 @@ compiler_borrow_pointer_view_origin(BorrowCheck* check, int32_t index)
     }
     ZirFunction* fn = check->current->fn;
     ZirExpr expression = fn->exprs[index];
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_IDENT) {
         BorrowCheck* value_0 = check;
         uint8_t* value_1 = (uint8_t*)expression.name;
         BorrowBinding* value_2 = (void *)0;
@@ -6199,18 +6199,18 @@ compiler_borrow_pointer_view_origin(BorrowCheck* check, int32_t index)
         }
         return source->origin;
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(11))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CAST) {
         return compiler_borrow_pointer_view_origin(check, expression.right);
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(14))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CONDITIONAL) {
         Origin value_16 = compiler_borrow_pointer_view_origin(check, expression.right);
         return compiler_borrow_merge(check, value_16, compiler_borrow_pointer_view_origin(check, expression.third));
     }
-    bool value_17 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_17 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_17 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("&")))) {
         return compiler_borrow_pointer_address_origin(check, expression.right);
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(5))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CALL) {
         ZirModule* owner = (void *)0;
         ZirFunction* callee = (void *)0;
         bool value_18 = zir_foreign_compiler_borrow__ResolveFunction(check->current->module, (uint8_t*)expression.name, &(owner), &(callee)) > 0;
@@ -6231,12 +6231,12 @@ compiler_borrow_readonly_pointer_destination(BorrowCheck* check, int32_t index)
         return false;
     }
     ZirExpr expression = check->current->fn->exprs[index];
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(9))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_POINTER_MEMBER) {
         Origin value_0 = compiler_borrow_pointer_view_origin(check, expression.left);
         if (value_0.readonly_bytes != 0) {
             return true;
         }
-        bool value_1 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10));
+        bool value_1 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX;
         bool value_2 = value_1;
         if (value_2) {
             Origin value_3 = compiler_borrow_expression_origin(check, expression.left);
@@ -6247,12 +6247,12 @@ compiler_borrow_readonly_pointer_destination(BorrowCheck* check, int32_t index)
         }
         return compiler_borrow_readonly_pointer_destination(check, expression.left);
     }
-    bool value_4 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7));
+    bool value_4 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY;
     if (value_4 && compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("*")))) {
         Origin value_5 = compiler_borrow_pointer_view_origin(check, expression.right);
         return value_5.readonly_bytes != 0;
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8))) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_MEMBER) {
         return compiler_borrow_readonly_pointer_destination(check, expression.left);
     }
     return false;
@@ -6382,7 +6382,7 @@ compiler_borrow_expression_origin(BorrowCheck* check, int32_t index)
     }
     ZirFunction* fn = check->current->fn;
     ZirExpr* expression = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    if (((ZirExprKind)(expression->kind)) == ((ZirExprKind)(22))) {
+    if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_SCOPED_CLOSURE) {
         return (Origin){.depth = check->depth};
     }
     bool value_0 = compiler_borrow_borrowed_capture_place(fn, index, 0);
@@ -6837,7 +6837,7 @@ compiler_borrow_expression_origin(BorrowCheck* check, int32_t index)
         } else if (check_choice_241 == ((ZirExprKind)(4))) {
             return (Origin){0};
         } else {
-            bool value_179 = check_choice_241 == ((ZirExprKind)(7));
+            bool value_179 = check_choice_241 == ZIR_EXPR_UNARY;
             if (value_179 && compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("*")))) {
                 int32_t value_180 = 0;
                 if (expression->right >= 0) {
@@ -6866,7 +6866,7 @@ compiler_borrow_borrowed_capture_place(ZirFunction* fn, int32_t index, int32_t d
         return false;
     }
     ZirExpr expression = fn->exprs[index];
-    bool value_0 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(7)) && expression.right >= 0;
+    bool value_0 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_UNARY && expression.right >= 0;
     bool value_1 = value_0;
     if (value_1) {
         bool value_2 = compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("*")));
@@ -6876,31 +6876,30 @@ compiler_borrow_borrowed_capture_place(ZirFunction* fn, int32_t index, int32_t d
     if (value_1) {
         ZirExpr field = fn->exprs[expression.right];
         bool value_4 = compiler_borrow_text_is(&(expression.op[0]), compiler_check_types_CheckCString(StringLiteral("*")));
-        bool value_5 = value_4 && (((ZirExprKind)(field.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(field.kind)) == ((ZirExprKind)(9)));
-        bool value_6 = value_5 && field.left >= 0 && ((ZirExprKind)((fn->exprs[field.left]).kind)) == ((ZirExprKind)(1));
+        bool value_5 = value_4 && (((ZirExprKind)(field.kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(field.kind)) == ZIR_EXPR_POINTER_MEMBER);
+        bool value_6 = value_5 && field.left >= 0 && ((ZirExprKind)((fn->exprs[field.left]).kind)) == ZIR_EXPR_IDENT;
         bool value_7 = value_6;
-        bool value_8 = value_7;
-        if (value_8) {
-            uint8_t* value_9 = (uint8_t*)(fn->exprs[field.left]).name;
-            bool value_10 = compiler_borrow_text_is(value_9, compiler_check_types_CheckCString(StringLiteral("__tsx_environment")));
-            value_8 = value_10;
+        if (value_7) {
+            uint8_t* value_8 = (uint8_t*)(fn->exprs[field.left]).name;
+            bool value_9 = compiler_borrow_text_is(value_8, compiler_check_types_CheckCString(StringLiteral("__tsx_environment")));
+            value_7 = value_9;
         }
-        if (value_8) {
+        if (value_7) {
             return true;
         }
         return compiler_borrow_borrowed_capture_place(fn, expression.right, (int32_t)((uint32_t)depth + 1u));
     }
-    bool value_11 = ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(8)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(9));
-    if (value_11 || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(10)) || ((ZirExprKind)(expression.kind)) == ((ZirExprKind)(16))) {
+    bool value_10 = ((ZirExprKind)(expression.kind)) == ZIR_EXPR_MEMBER || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_POINTER_MEMBER;
+    if (value_10 || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_INDEX || ((ZirExprKind)(expression.kind)) == ZIR_EXPR_SLICE) {
         return compiler_borrow_borrowed_capture_place(fn, expression.left, (int32_t)((uint32_t)depth + 1u));
     }
-    if (((ZirExprKind)(expression.kind)) == ((ZirExprKind)(14)) && expression.right >= 0 && expression.third >= 0) {
+    if (((ZirExprKind)(expression.kind)) == ZIR_EXPR_CONDITIONAL && expression.right >= 0 && expression.third >= 0) {
         ZirExpr yes = fn->exprs[expression.right];
         ZirExpr no = fn->exprs[expression.third];
         bool yes_borrowed = compiler_borrow_borrowed_capture_place(fn, expression.right, (int32_t)((uint32_t)depth + 1u));
         bool no_borrowed = compiler_borrow_borrowed_capture_place(fn, expression.third, (int32_t)((uint32_t)depth + 1u));
-        bool yes_null = ((ZirExprKind)(yes.kind)) == ((ZirExprKind)(1)) && compiler_borrow_text_is((uint8_t*)yes.name, compiler_check_types_CheckCString(StringLiteral("null")));
-        bool no_null = ((ZirExprKind)(no.kind)) == ((ZirExprKind)(1)) && compiler_borrow_text_is((uint8_t*)no.name, compiler_check_types_CheckCString(StringLiteral("null")));
+        bool yes_null = ((ZirExprKind)(yes.kind)) == ZIR_EXPR_IDENT && compiler_borrow_text_is((uint8_t*)yes.name, compiler_check_types_CheckCString(StringLiteral("null")));
+        bool no_null = ((ZirExprKind)(no.kind)) == ZIR_EXPR_IDENT && compiler_borrow_text_is((uint8_t*)no.name, compiler_check_types_CheckCString(StringLiteral("null")));
         return (yes_borrowed || no_borrowed) && (yes_borrowed || yes_null) && (no_borrowed || no_null);
     }
     return false;
@@ -6913,11 +6912,11 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
         return;
     }
     ZirExpr* expression = (ZirExpr*)(((size_t)(check->current->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
-    bool value_0 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_0 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
     bool value_1 = value_0 && compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("&")));
     if (value_1 && expression->right >= 0) {
         ZirExpr* cell = &(check->current->fn->exprs[expression->right]);
-        if (((ZirExprKind)(cell->kind)) == ((ZirExprKind)(1)) && cell->type[0] == 42) {
+        if (((ZirExprKind)(cell->kind)) == ZIR_EXPR_IDENT && cell->type[0] == 42) {
             BorrowCheck* value_2 = check;
             uint8_t* value_3 = (uint8_t*)cell->name;
             BorrowBinding* value_4 = (void *)0;
@@ -6967,7 +6966,7 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
         uint8_t* value_24 = compiler_check_types_CheckCString(StringLiteral("text view backing lifetime cannot be proved through an opaque pointer; copy bytes into owned storage first"));
         compiler_borrow_reject(value_22, value_23, value_24);
     }
-    bool value_25 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+    bool value_25 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL;
     bool value_26 = value_25;
     if (value_26) {
         uint8_t* value_27 = (uint8_t*)expression->name;
@@ -7000,7 +6999,7 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
         ZirSourceSpan value_39 = expression->span;
         compiler_borrow_reject(value_38, value_39, compiler_check_types_CheckCString(StringLiteral("slice range requires live owned backing storage")));
     }
-    bool value_40 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(7));
+    bool value_40 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
     bool value_41 = value_40 && compiler_borrow_text_is(&(expression->op[0]), compiler_check_types_CheckCString(StringLiteral("&")));
     bool value_42 = value_41 && expression->right >= 0;
     bool value_43 = value_42;
@@ -7026,7 +7025,7 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
             int32_t i = range_first_30;
             if (i <= range_last_30) for (;;) {
                 ZirExpr candidate = fn->exprs[i];
-                if (((ZirExprKind)(candidate.kind)) != ((ZirExprKind)(22)) || candidate.left < 0) {
+                if (((ZirExprKind)(candidate.kind)) != ZIR_EXPR_SCOPED_CLOSURE || candidate.left < 0) {
                     if (i == range_last_30) {
                         break;
                     }
@@ -7052,7 +7051,7 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
             compiler_borrow_reject(value_52, value_53, compiler_check_types_CheckCString(StringLiteral("cannot take the address of Scoped callable storage")));
         }
     }
-    bool value_54 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(8));
+    bool value_54 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER;
     bool value_55 = value_54;
     if (value_55) {
         uint8_t* value_56 = (uint8_t*)expression->name;
@@ -7216,7 +7215,7 @@ compiler_borrow_check_ranges(BorrowCheck* check, int32_t index)
             child = (check->current->fn->exprs[child]).next_sibling;
         }
     }
-    bool value_130 = ((ZirExprKind)(expression->kind)) == ((ZirExprKind)(5));
+    bool value_130 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_CALL;
     bool value_131 = value_130;
     if (value_131) {
         uint8_t* value_132 = (uint8_t*)expression->name;
@@ -7538,7 +7537,7 @@ compiler_borrow_has_reference_owned_fields(BorrowCheck* check)
         int32_t at = range_first_2;
         if (at <= range_last_2) for (;;) {
             ZirStmt* statement = &(fn->stmts[at]);
-            bool value_0 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(4));
+            bool value_0 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_ASSIGN;
             if (value_0 && zir_foreign_compiler_borrow__reference_owned_field(module, fn, statement->lhs_root) != 0) {
                 return true;
             }
@@ -7557,7 +7556,7 @@ compiler_borrow_has_reference_owned_fields(BorrowCheck* check)
             if (value_1 && zir_foreign_compiler_borrow__reference_owned_field(module, fn, at) != 0) {
                 return true;
             }
-            if (((ZirExprKind)((fn->exprs[at]).kind)) == ((ZirExprKind)(5))) {
+            if (((ZirExprKind)((fn->exprs[at]).kind)) == ZIR_EXPR_CALL) {
                 ZirModule* owner = (void *)0;
                 ZirFunction* callee = (void *)0;
                 zir_foreign_compiler_borrow__ResolveFunction(module, (uint8_t*)(fn->exprs[at]).name, &(owner), &(callee));
@@ -7630,7 +7629,7 @@ compiler_borrow_borrow_branches(ZirFunction* fn)
         int32_t at = range_first_6;
         if (at <= range_last_6) for (;;) {
             ZirStmt* statement = &(fn->stmts[at]);
-            if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(2))) {
+            if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_CLOSE) {
                 previous = parent;
                 parent = (branches[parent]).parent;
                 int32_t* value_1 = &((branches[((int32_t)((uint32_t)at + 1u))]).parent);
@@ -7643,16 +7642,16 @@ compiler_borrow_borrow_branches(ZirFunction* fn)
             }
             int32_t* value_2 = &((branches[((int32_t)((uint32_t)at + 1u))]).parent);
             (*value_2) = parent;
-            if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(6))) {
+            if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF) {
                 int32_t* value_3 = &((branches[((int32_t)((uint32_t)at + 1u))]).group);
                 (*value_3) = (int32_t)((uint32_t)at + 1u);
-                if (statement->is_else != 0 && previous > 0 && ((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)previous - 1u))]).kind)) == ((ZirStmtKind)(6))) {
+                if (statement->is_else != 0 && previous > 0 && ((ZirStmtKind)((fn->stmts[((int32_t)((uint32_t)previous - 1u))]).kind)) == ZIR_STMT_IF) {
                     int32_t* value_4 = &((branches[((int32_t)((uint32_t)at + 1u))]).group);
                     (*value_4) = (branches[previous]).group;
                 }
             }
-            bool value_5 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(6)) || ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(7));
-            if (value_5 || ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(1))) {
+            bool value_5 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_IF || ((ZirStmtKind)(statement->kind)) == ZIR_STMT_WHILE;
+            if (value_5 || ((ZirStmtKind)(statement->kind)) == ZIR_STMT_BLOCK_OPEN) {
                 parent = (int32_t)((uint32_t)at + 1u);
             }
             previous = 0;
@@ -7865,7 +7864,7 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                     compiler_check_s12_types_S12Post2(&(i));
                     goto zir_loop_continue_2;
                 }
-                bool value_56 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(10));
+                bool value_56 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_RETURN;
                 bool value_57 = value_56;
                 if (value_57) {
                     BorrowCheck* value_58 = check;
@@ -7887,7 +7886,7 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                 }
                 compiler_borrow_check_ranges(check, statement->lhs_root);
                 compiler_borrow_check_ranges(check, statement->expr_root);
-                if (((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(10)) && (fn->return_type)[0] == 42) {
+                if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_RETURN && (fn->return_type)[0] == 42) {
                     BorrowCheck* value_68 = check;
                     if (compiler_borrow_accumulate(value_68, &(function->returned), compiler_borrow_pointer_view_origin(check, statement->expr_root)) != 0) {
                         compiler_borrow_summary_changed(check);
@@ -7928,7 +7927,7 @@ compiler_borrow_check_function(BorrowCheck* check, BorrowFunction* function)
                         compiler_borrow_check_storage_mutation(check, statement->lhs_root, 1, statement->span, 1);
                     } else {
                         ZirExpr* left = &(fn->exprs[statement->lhs_root]);
-                        bool value_85 = ((ZirExprKind)(left->kind)) != ((ZirExprKind)(1));
+                        bool value_85 = ((ZirExprKind)(left->kind)) != ZIR_EXPR_IDENT;
                         bool value_86 = value_85;
                         if (!value_86) {
                             bool value_87 = left->type[0] != 42;
@@ -8995,7 +8994,7 @@ compiler_borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                         int32_t i = range_first_78;
                         while (i <= range_last_78) {
                             ZirImport* foreign = &(module->imports[i]);
-                            if (((ZirImportKind)(foreign->kind)) != ((ZirImportKind)(3))) {
+                            if (((ZirImportKind)(foreign->kind)) != ZIR_IMPORT_EXTERN) {
                                 if (i == range_last_78) {
                                     break;
                                 }

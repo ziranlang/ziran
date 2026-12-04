@@ -647,7 +647,7 @@ compiler_package_resolve_PackageRemapSaved(ZirPackageMap* map, uint8_t* path, Zi
         int32_t index = range_first_4;
         if (index <= range_last_4) for (;;) {
             ZirImport* imported = &(module->imports[index]);
-            if (((ZirImportKind)(imported->kind)) != ((ZirImportKind)(3))) {
+            if (((ZirImportKind)(imported->kind)) != ZIR_IMPORT_EXTERN) {
                 bool value_3 = compiler_package_resolve_RemapSavedName(map, owner, &(imported->target[0]), 1024);
                 if (!value_3) {
                     return false;

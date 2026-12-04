@@ -1107,7 +1107,7 @@ compiler_ir_cleanup_retain_authored_body(ZirFunction* fn)
             (*value_7) = -1;
             int32_t* value_8 = &((authored[index]).declared_type_root);
             (*value_8) = -1;
-            bool value_9 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(0));
+            bool value_9 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_UNKNOWN;
             bool value_10 = value_9;
             if (value_10) {
                 bool value_11 = StringEqual(compiler_ir_cleanup_statement_text((uint8_t*)statement->text), StringLiteral("#through"));
@@ -1116,14 +1116,14 @@ compiler_ir_cleanup_retain_authored_body(ZirFunction* fn)
             }
             if (value_10) {
                 ZirStmtKind* value_13 = &((authored[index]).kind);
-                (*value_13) = (ZirStmtKind)(17);
+                (*value_13) = ZIR_STMT_CASE_THROUGH;
             }
-            bool value_14 = ((ZirStmtKind)(statement->kind)) == ((ZirStmtKind)(13));
+            bool value_14 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_DEFER;
             if (value_14 && compiler_ir_cleanup_defer_block(statement) == 0) {
                 uint8_t* body = zir_foreign_compiler_ir_cleanup__skip_ws((uint8_t*)(((size_t)(((uint8_t*)statement->text)) + 5)));
                 if (body[0] == 123) {
                     ZirStmtKind* value_15 = &((authored[index]).cleanup_kind);
-                    (*value_15) = (ZirStmtKind)(14);
+                    (*value_15) = ZIR_STMT_UNUSED;
                     if (index == range_last_9) {
                         break;
                     }

@@ -764,7 +764,7 @@ compiler_check_generic_ContextualEnum_ziran_inline(ZirExpr node)
         value_1 = compiler_ir_CText(value_3);
     }
     String name = value_1;
-    return (((ZirExprKind)(node.kind)) == ((ZirExprKind)(8)) && node.left < 0) || (((ZirExprKind)(node.kind)) == ((ZirExprKind)(1)) && (int64_t)(name).length > 1LL && (uint8_t)name.data[0] == 46);
+    return (((ZirExprKind)(node.kind)) == ZIR_EXPR_MEMBER && node.left < 0) || (((ZirExprKind)(node.kind)) == ZIR_EXPR_IDENT && (int64_t)(name).length > 1LL && (uint8_t)name.data[0] == 46);
 }
 
 static inline bool

@@ -94,13 +94,13 @@ static int32_t
 compiler_c_range_CountOf(RangeFacts* f, int32_t limit)
 {
     ZirExpr* expr = &(f->fn->exprs[limit]);
-    bool value_0 = ((ZirExprKind)(expr->kind)) != ((ZirExprKind)(8));
+    bool value_0 = ((ZirExprKind)(expr->kind)) != ZIR_EXPR_MEMBER;
     bool value_1 = value_0;
     if (!value_1) {
         bool value_2 = compiler_c_range_facts_Is((uint8_t*)expr->name, StringLiteral("count"));
         value_1 = !value_2;
     }
-    if (value_1 || ((ZirExprKind)((f->fn->exprs[expr->left]).kind)) != ((ZirExprKind)(1))) {
+    if (value_1 || ((ZirExprKind)((f->fn->exprs[expr->left]).kind)) != ZIR_EXPR_IDENT) {
         return -1;
     }
     return f->binding_of[expr->left];
@@ -114,7 +114,7 @@ compiler_c_range_CountMinusOne(RangeFacts* f, int32_t limit, int32_t view, int32
     if (depth > 8) {
         return false;
     }
-    bool value_0 = ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(6));
+    bool value_0 = ((ZirExprKind)(expr->kind)) == ZIR_EXPR_BINARY;
     bool value_1 = value_0 && compiler_c_range_facts_IsOp(expr, StringLiteral("-"));
     bool value_2 = value_1;
     bool value_3 = value_2;
@@ -122,12 +122,12 @@ compiler_c_range_CountMinusOne(RangeFacts* f, int32_t limit, int32_t view, int32
         int32_t value_4 = compiler_c_range_CountOf(f, expr->left);
         value_3 = (value_4 == view);
     }
-    bool value_5 = value_3 && ((ZirExprKind)((f->fn->exprs[expr->right]).kind)) == ((ZirExprKind)(2));
+    bool value_5 = value_3 && ((ZirExprKind)((f->fn->exprs[expr->right]).kind)) == ZIR_EXPR_INT;
     bool value_6 = value_5 && compiler_c_range_facts_LiteralValue((uint8_t*)(f->fn->exprs[expr->right]).text, &(one));
     if (value_6 && one == 1LL) {
         return true;
     }
-    if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1)) && f->binding_of[limit] >= 0 && f->binding_of[limit] < f->statements) {
+    if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT && f->binding_of[limit] >= 0 && f->binding_of[limit] < f->statements) {
         int32_t binding = f->binding_of[limit];
         bool value_7 = f->unknown[binding] == 0 && f->first_write[binding] < 0 && (f->fn->stmts[binding]).expr_root >= 0;
         bool value_8 = value_7;
@@ -143,7 +143,7 @@ compiler_c_range_ConditionBelowCount(RangeFacts* f, int32_t condition, int32_t c
         return false;
     }
     ZirExpr* expr = &(f->fn->exprs[condition]);
-    if (((ZirExprKind)(expr->kind)) != ((ZirExprKind)(6))) {
+    if (((ZirExprKind)(expr->kind)) != ZIR_EXPR_BINARY) {
         return false;
     }
     if (compiler_c_range_facts_IsOp(expr, StringLiteral("&&"))) {
@@ -152,7 +152,7 @@ compiler_c_range_ConditionBelowCount(RangeFacts* f, int32_t condition, int32_t c
     }
     ZirExpr* left = &(f->fn->exprs[expr->left]);
     ZirExpr* right = &(f->fn->exprs[expr->right]);
-    bool value_1 = ((ZirExprKind)(left->kind)) != ((ZirExprKind)(1)) || f->binding_of[expr->left] != counter || ((uint8_t*)left->type) == ((void *)0);
+    bool value_1 = ((ZirExprKind)(left->kind)) != ZIR_EXPR_IDENT || f->binding_of[expr->left] != counter || ((uint8_t*)left->type) == ((void *)0);
     bool value_2 = value_1 || ((uint8_t*)right->type) == ((void *)0);
     bool value_3 = value_2;
     if (!value_3) {
@@ -182,8 +182,8 @@ static bool
 compiler_c_range_CounterBelowCount(RangeFacts* f, ZirFunction* fn, int32_t index, int32_t base)
 {
     Range range = {0};
-    bool value_0 = f == ((void *)0) || f->fn != fn || index < 0 || base < 0 || ((ZirExprKind)((fn->exprs[base]).kind)) != ((ZirExprKind)(1));
-    if (value_0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ((ZirExprKind)(1))) {
+    bool value_0 = f == ((void *)0) || f->fn != fn || index < 0 || base < 0 || ((ZirExprKind)((fn->exprs[base]).kind)) != ZIR_EXPR_IDENT;
+    if (value_0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ZIR_EXPR_IDENT) {
         return false;
     }
     int32_t* value_1 = &(f->budget);
@@ -237,7 +237,7 @@ compiler_c_range_RunBelowHere(RangeFacts* facts, ZirFunction* fn, ZirModule* mod
         return true;
     }
     int32_t value_8 = 0;
-    if (((ZirExprKind)((f->fn->exprs[base]).kind)) == ((ZirExprKind)(1))) {
+    if (((ZirExprKind)((f->fn->exprs[base]).kind)) == ZIR_EXPR_IDENT) {
         value_8 = f->binding_of[base];
     } else {
         value_8 = -1;
@@ -261,13 +261,13 @@ static bool
 compiler_c_range_PlusRun(RangeFacts* f, int32_t high, int32_t low, int64_t* run)
 {
     ZirExpr* sum = &(f->fn->exprs[high]);
-    bool value_0 = ((ZirExprKind)(sum->kind)) != ((ZirExprKind)(6));
+    bool value_0 = ((ZirExprKind)(sum->kind)) != ZIR_EXPR_BINARY;
     bool value_1 = value_0;
     if (!value_1) {
         bool value_2 = compiler_c_range_facts_IsOp(sum, StringLiteral("+"));
         value_1 = !value_2;
     }
-    bool value_3 = value_1 || sum->left < 0 || sum->right < 0 || ((ZirExprKind)((f->fn->exprs[sum->right]).kind)) != ((ZirExprKind)(2));
+    bool value_3 = value_1 || sum->left < 0 || sum->right < 0 || ((ZirExprKind)((f->fn->exprs[sum->right]).kind)) != ZIR_EXPR_INT;
     bool value_4 = value_3;
     bool value_5 = value_4;
     if (!value_5) {
@@ -287,7 +287,7 @@ compiler_c_range_PlusRun(RangeFacts* f, int32_t high, int32_t low, int64_t* run)
     if (value_9) {
         return false;
     }
-    bool value_11 = ((ZirExprKind)((f->fn->exprs[sum->left]).kind)) == ((ZirExprKind)(1)) && ((ZirExprKind)((f->fn->exprs[low]).kind)) == ((ZirExprKind)(1));
+    bool value_11 = ((ZirExprKind)((f->fn->exprs[sum->left]).kind)) == ZIR_EXPR_IDENT && ((ZirExprKind)((f->fn->exprs[low]).kind)) == ZIR_EXPR_IDENT;
     return value_11 && f->binding_of[sum->left] >= 0 && f->binding_of[sum->left] == f->binding_of[low];
 }
 
@@ -376,7 +376,7 @@ compiler_c_range_SliceRangeInRange(RangeFacts* facts, ZirFunction* fn, ZirModule
     if (!value_10) {
         return true;
     }
-    if (f == ((void *)0) || f->fn != fn || !c_target || index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ((ZirExprKind)(16))) {
+    if (f == ((void *)0) || f->fn != fn || !c_target || index < 0 || ((ZirExprKind)((fn->exprs[index]).kind)) != ZIR_EXPR_SLICE) {
         return false;
     }
     ZirExpr* expr = &(fn->exprs[index]);

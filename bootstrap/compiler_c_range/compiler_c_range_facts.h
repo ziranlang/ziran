@@ -563,10 +563,10 @@ compiler_c_range_facts_RootBinding_ziran_inline(RangeFacts* f, int32_t index, bo
     int32_t at = index;
     while (at >= 0) {
         ZirExpr* expr = &(f->fn->exprs[at]);
-        if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(1))) {
+        if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_IDENT) {
             return f->binding_of[at];
         }
-        if (((ZirExprKind)(expr->kind)) == ((ZirExprKind)(8)) || (through_index && ((ZirExprKind)(expr->kind)) == ((ZirExprKind)(10)))) {
+        if (((ZirExprKind)(expr->kind)) == ZIR_EXPR_MEMBER || (through_index && ((ZirExprKind)(expr->kind)) == ZIR_EXPR_INDEX)) {
             at = expr->left;
         } else {
             return -1;
@@ -578,7 +578,7 @@ compiler_c_range_facts_RootBinding_ziran_inline(RangeFacts* f, int32_t index, bo
 static inline bool
 compiler_c_range_facts_StatementHasAssembly_ziran_inline(ZirStmt* st)
 {
-    bool value_0 = ((ZirStmtKind)(st->kind)) == ((ZirStmtKind)(1)) && ((uint8_t*)st->names.assembly_text) != ((void *)0);
+    bool value_0 = ((ZirStmtKind)(st->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)st->names.assembly_text) != ((void *)0);
     return value_0 && st->names.assembly_text[0] != 0;
 }
 

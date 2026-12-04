@@ -411,7 +411,7 @@ static uint8_t ScratchKey_check_type_declarations = {0};
 static uint8_t ScratchKey_normalize_record_arrays = {0};
 static uint8_t ScratchKey_lower_if_case = {0};
 static ZirFunction* reported_call_slice_function = {0};
-static int32_t reported_call_slice = -1;
+static int32_t reported_call_slice = (-1);
 
 static int32_t
 check_statement_record_declaration_error(ZirType* record, uint8_t* message, uint8_t* field)

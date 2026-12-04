@@ -1504,7 +1504,7 @@ JaiTypeSpelling(ZirSourceSpan span, uint8_t* type)
                                         uint8_t* previous = p;
                                         while (true) {
                                             bool value_14 = previous > start;
-                                            bool check_loop_167 = value_14 && zir_encoded_foreign_232fe562b6aebbb8____ziran_foreign_44((int32_t)(previous[-1])) != 0;
+                                            bool check_loop_167 = value_14 && zir_encoded_foreign_232fe562b6aebbb8____ziran_foreign_44((int32_t)(previous[(-1)])) != 0;
                                             if (!check_loop_167) {
                                                 break;
                                             }
@@ -1513,12 +1513,13 @@ JaiTypeSpelling(ZirSourceSpan span, uint8_t* type)
                                         bool value_15 = previous > start;
                                         bool value_16 = value_15;
                                         if (value_16) {
-                                            bool value_17 = zir_encoded_foreign_232fe562b6aebbb8____ziran_foreign_45((int32_t)(previous[-1])) != 0;
-                                            value_16 = (value_17 || (int32_t)((int8_t)(previous[-1])) == 95 || (int32_t)((int8_t)(previous[-1])) == 41);
+                                            bool value_17 = zir_encoded_foreign_232fe562b6aebbb8____ziran_foreign_45((int32_t)(previous[(-1)])) != 0;
+                                            bool value_18 = value_17 || (int32_t)((int8_t)(previous[(-1)])) == 95 || (int32_t)((int8_t)(previous[(-1)])) == 41;
+                                            value_16 = value_18;
                                         }
                                         if (value_16) {
-                                            uint8_t* value_18 = check_types_CheckCString(StringLiteral("check.jai_syntax"));
-                                            zir_foreign_check_link__Diagnostic(span, value_18, check_types_CheckCString(StringLiteral("C-style pointer type is not Jai syntax; use *Type: %s")), type);
+                                            uint8_t* value_19 = check_types_CheckCString(StringLiteral("check.jai_syntax"));
+                                            zir_foreign_check_link__Diagnostic(span, value_19, check_types_CheckCString(StringLiteral("C-style pointer type is not Jai syntax; use *Type: %s")), type);
                                             int32_t cleanup_return_3 = 0;
                                             zir_encoded_foreign_232fe562b6aebbb8____ziran_foreign_48((void*)(operand_storage_0));
                                             return cleanup_return_3;

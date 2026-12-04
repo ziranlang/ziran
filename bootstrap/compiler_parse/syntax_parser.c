@@ -177,7 +177,7 @@ static String syntax_parser_Trim(String source) ZIRAN_MAYBE_UNUSED;
 static int64_t syntax_parser_FindByte(String source, uint8_t wanted) ZIRAN_MAYBE_UNUSED;
 static int64_t syntax_parser_AuthoredLiteralOpening(String text) ZIRAN_MAYBE_UNUSED;
 static uint8_t location_cache_directory[1024] = {0};
-static int64_t location_cache_directory_count = -1LL;
+static int64_t location_cache_directory_count = (-1LL);
 static uint8_t location_cache_package[128] = {0};
 static int64_t location_cache_package_end = 0LL;
 

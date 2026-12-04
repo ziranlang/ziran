@@ -552,7 +552,7 @@ cli_CommandReadBounded(uint8_t* path, int64_t limit, size_t* size)
                 zir_foreign_cli__DiagnosticOutOfMemory();
             } else {
                 size_t count = zir_foreign_cli__fread((void*)(bytes), 1, (size_t)(length), stream);
-                bool value_7 = count == (size_t)(length) && zir_encoded_foreign_f6080e190d03cb49____ziran_foreign_37(stream) == -1;
+                bool value_7 = count == (size_t)(length) && zir_encoded_foreign_f6080e190d03cb49____ziran_foreign_37(stream) == (-1);
                 bool value_8 = value_7 && zir_foreign_cli__ferror(stream) == 0;
                 if (value_8 && zir_encoded_foreign_f6080e190d03cb49____ziran_foreign_38(stream) == 0) {
                     stream = (void *)0;

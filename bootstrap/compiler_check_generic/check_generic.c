@@ -5185,7 +5185,7 @@ check_generic_Call(Graph* graph, int32_t expression, int32_t expected)
         return check_generic_DeclaredCall(value_11, value_12, value_13, value_14, value_15, value_17, value_21, ResolutionKind_Function, expected);
     }
     int32_t overloaded = check_generic_OverloadedCall(graph, expression, name, expected);
-    if (overloaded != -2) {
+    if (overloaded != (-2)) {
         return overloaded;
     }
     if (resolved < 0) {
@@ -6429,7 +6429,7 @@ check_generic_Infer(Graph* graph, int32_t expression, int32_t expected, int32_t 
     int32_t* value_0 = &(graph->expression_depth);
     (*value_0) = (int32_t)((uint32_t)((*value_0)) + 1u);
     Resolution prior = (graph->expressions).data[expression];
-    if (prior.type == -2) {
+    if (prior.type == (-2)) {
         int32_t cleanup_return_0 = check_generic_Unsupported(graph, StringLiteral("cyclic symbolic expression graph"), expression);
         int32_t* value_1 = &(graph->expression_depth);
         (*value_1) = (int32_t)((uint32_t)((*value_1)) - 1u);

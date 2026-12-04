@@ -293,7 +293,7 @@ parse_eval_expand_compile_text_depth(CompileText* out, ZirConsts* consts, uint8_
                     bool value_6 = directive != 0 || p == src;
                     bool value_7 = value_6;
                     if (!value_7) {
-                        bool value_8 = zir_foreign_parse_eval__is_ident_char((int32_t)(p[-1])) != 0;
+                        bool value_8 = zir_foreign_parse_eval__is_ident_char((int32_t)(p[(-1)])) != 0;
                         value_7 = !value_8;
                     }
                     value_5 = value_7;
@@ -415,7 +415,7 @@ parse_eval_expand_compile_text_depth(CompileText* out, ZirConsts* consts, uint8_
                                     bool value_27 = law_evaluation[0] != 0;
                                     bool value_28 = value_27;
                                     if (value_28) {
-                                        bool value_29 = parse_eval_ScalarWidth((uint8_t*)(&(constant->type.items))) != 0;
+                                        bool value_29 = parse_eval_ScalarWidth((uint8_t*)(&(constant->type.items))) != 0U;
                                         bool value_30 = value_29;
                                         if (!value_30) {
                                             bool value_31 = zir_foreign_parse_eval__strcmp((uint8_t*)(&(constant->type.items)), parse_types_ParserCString(StringLiteral("bool"))) != 0;
@@ -863,7 +863,7 @@ int32_t
 private_parse_compile_value_literal(CompileValue* value)
 {
     (void)sizeof("ziran.c.export-root");
-    if ((uint32_t)(value->kind) == 1) {
+    if ((uint32_t)(value->kind) == 1U) {
         bool value_0 = zir_foreign_parse_eval__strcmp((uint8_t*)(&(value->type.items)), parse_types_ParserCString(StringLiteral("u64"))) != 0;
         bool value_1 = value_0;
         if (value_1) {
@@ -923,7 +923,7 @@ private_parse_compile_value_literal(CompileValue* value)
         (*value_10) = (void *)0;
         return 1;
     }
-    if ((uint32_t)(value->kind) == 2) {
+    if ((uint32_t)(value->kind) == 2U) {
         uint8_t* value_11 = parse_types_ParserCString(StringLiteral("%.17g"));
         int32_t written = zir_foreign_parse_eval__snprintf((uint8_t*)(&(value->spelling.items)), (size_t)(sizeof(ParserArray64_u8)), value_11, value->real);
         if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray64_u8))) {
@@ -941,7 +941,7 @@ private_parse_compile_value_literal(CompileValue* value)
         }
     }
     int32_t value_14 = 0;
-    if ((uint32_t)(value->kind) != 0) {
+    if ((uint32_t)(value->kind) != 0U) {
         value_14 = 1;
     }
     return value_14;
@@ -951,7 +951,7 @@ int32_t
 private_parse_compile_truth(CompileValue* value, int32_t* truth)
 {
     (void)sizeof("ziran.c.export-root");
-    if ((uint32_t)(value->kind) == 1) {
+    if ((uint32_t)(value->kind) == 1U) {
         int64_t value_0 = value->integer;
         int32_t value_1 = 0;
         if (value_0 != 0LL) {
@@ -959,7 +959,7 @@ private_parse_compile_truth(CompileValue* value, int32_t* truth)
         }
         parse_s14_types_S14ParserSet9(truth, value_1);
     } else {
-        if ((uint32_t)(value->kind) == 2) {
+        if ((uint32_t)(value->kind) == 2U) {
             int32_t value_2 = 0;
             if (value->real != 0) {
                 value_2 = 1;
@@ -976,7 +976,7 @@ int32_t
 private_parse_compile_type_value(uint8_t* type, CompileValue* value)
 {
     (void)sizeof("ziran.c.export-root");
-    if ((uint32_t)(value->kind) == 5) {
+    if ((uint32_t)(value->kind) == 5U) {
         uint8_t* value_0 = type;
         bool value_1 = zir_foreign_parse_eval__strcmp(value_0, parse_types_ParserCString(StringLiteral("Vec(u8)"))) != 0;
         bool value_2 = !value_1;
@@ -991,7 +991,7 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
         }
         return value_5;
     }
-    if ((uint32_t)(value->kind) == 6) {
+    if ((uint32_t)(value->kind) == 6U) {
         bool value_6 = (int32_t)((int8_t)(type[0])) == 42;
         bool value_7 = value_6;
         if (!value_7) {
@@ -1008,7 +1008,7 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
     uint8_t* value_11 = type;
     bool value_12 = zir_foreign_parse_eval__strcmp(value_11, parse_types_ParserCString(StringLiteral("u64"))) != 0;
     if (!value_12) {
-        bool value_13 = (uint32_t)(value->kind) != 1;
+        bool value_13 = (uint32_t)(value->kind) != 1U;
         bool value_14 = value_13;
         if (!value_14) {
             int64_t value_15 = value->integer;
@@ -1023,7 +1023,7 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
         return private_parse_compile_value_literal(value);
     }
     if (private_parse_eval_integer_type(type, 0LL) != 0) {
-        bool value_18 = (uint32_t)(value->kind) != 1;
+        bool value_18 = (uint32_t)(value->kind) != 1U;
         bool value_19 = value_18;
         if (!value_19) {
             bool value_20 = private_parse_eval_integer_type(type, value->integer) != 0;
@@ -1044,13 +1044,13 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
         value_23 = !value_25;
     }
     if (value_23) {
-        if ((uint32_t)(value->kind) == 1) {
+        if ((uint32_t)(value->kind) == 1U) {
             double* value_26 = &(value->real);
             (*value_26) = (double)(value->integer);
             int32_t* value_27 = &(value->kind);
             (*value_27) = 2;
         }
-        if ((uint32_t)(value->kind) != 2) {
+        if ((uint32_t)(value->kind) != 2U) {
             return 0;
         }
         uint8_t* value_28 = type;
@@ -1072,7 +1072,7 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
     bool value_35 = zir_foreign_parse_eval__strcmp(value_34, parse_types_ParserCString(StringLiteral("string"))) != 0;
     if (!value_35) {
         int32_t value_36 = 0;
-        if ((uint32_t)(value->kind) == 3) {
+        if ((uint32_t)(value->kind) == 3U) {
             value_36 = 1;
         }
         return value_36;
@@ -1080,16 +1080,16 @@ private_parse_compile_type_value(uint8_t* type, CompileValue* value)
     uint8_t* value_37 = type;
     bool value_38 = zir_foreign_parse_eval__strcmp(value_37, parse_types_ParserCString(StringLiteral("bool"))) != 0;
     if (!value_38) {
-        if ((uint32_t)(value->kind) != 1) {
+        if ((uint32_t)(value->kind) != 1U) {
             return 0;
         }
         zir_foreign_parse_eval__copy_text((uint8_t*)(&(value->type.items)), (size_t)(sizeof(ParserArray128_u8)), parse_types_ParserCString(StringLiteral("bool")));
         return 1;
     }
-    if ((uint32_t)(value->kind) == 1) {
+    if ((uint32_t)(value->kind) == 1U) {
         return 1;
     }
-    bool value_39 = (uint32_t)(value->kind) == 4;
+    bool value_39 = (uint32_t)(value->kind) == 4U;
     bool value_40 = value_39;
     if (value_40) {
         bool value_41 = zir_foreign_parse_eval__strcmp((uint8_t*)(&(value->type.items)), type) != 0;
@@ -1105,7 +1105,7 @@ int32_t
 private_parse_wrap_compile_integer(uint8_t* type, int64_t* value)
 {
     (void)sizeof("ziran.c.export-root");
-    bool value_0 = parse_eval_ScalarWidth(type) != 0;
+    bool value_0 = parse_eval_ScalarWidth(type) != 0U;
     if (!value_0) {
         return 0;
     }
@@ -1173,7 +1173,7 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
 {
     (void)sizeof("ziran.c.export-root");
     int32_t* law_evaluation = zir_foreign_parse_eval__ZirLawEvaluationAddress();
-    if ((uint32_t)(left->kind) == 3 && (uint32_t)(right->kind) == 3) {
+    if ((uint32_t)(left->kind) == 3U && (uint32_t)(right->kind) == 3U) {
         size_t an = (size_t)(0LL);
         size_t bn = (size_t)(0LL);
         uint8_t* a = compile_string_bytes(left, &(an));
@@ -1203,7 +1203,7 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
         }
         return value_6;
     }
-    if ((uint32_t)(left->kind) == 1 && (uint32_t)(right->kind) == 1) {
+    if ((uint32_t)(left->kind) == 1U && (uint32_t)(right->kind) == 1U) {
         int64_t value_7 = left->integer;
         int64_t value_8 = right->integer;
         int32_t value_9 = 0;
@@ -1213,7 +1213,7 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
         parse_s14_types_S14ParserSet9(equal, value_9);
         return 1;
     }
-    bool value_10 = (uint32_t)(left->kind) == 4 && (uint32_t)(right->kind) == 4;
+    bool value_10 = (uint32_t)(left->kind) == 4U && (uint32_t)(right->kind) == 4U;
     bool value_11 = value_10;
     if (value_11) {
         bool value_12 = zir_foreign_parse_eval__strcmp((uint8_t*)(&(left->type.items)), (uint8_t*)(&(right->type.items))) != 0;
@@ -1230,7 +1230,7 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
         parse_s14_types_S14ParserSet9(value_13, value_16);
         return 1;
     }
-    if (((uint32_t)(left->kind) == 2 || (uint32_t)(left->kind) == 1) && ((uint32_t)(right->kind) == 2 || (uint32_t)(right->kind) == 1)) {
+    if (((uint32_t)(left->kind) == 2U || (uint32_t)(left->kind) == 1U) && ((uint32_t)(right->kind) == 2U || (uint32_t)(right->kind) == 1U)) {
         bool value_17 = law_evaluation[0] != 0;
         bool value_18 = value_17;
         if (value_18) {
@@ -1246,14 +1246,14 @@ private_parse_compile_values_equal(CompileValue* left, CompileValue* right, int3
             return 0;
         }
         double value_22 = 0;
-        if ((uint32_t)(left->kind) == 2) {
+        if ((uint32_t)(left->kind) == 2U) {
             value_22 = left->real;
         } else {
             value_22 = (double)(left->integer);
         }
         double a = value_22;
         double value_23 = 0;
-        if ((uint32_t)(right->kind) == 2) {
+        if ((uint32_t)(right->kind) == 2U) {
             value_23 = right->real;
         } else {
             value_23 = (double)(right->integer);

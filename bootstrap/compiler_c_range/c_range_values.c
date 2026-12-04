@@ -1890,7 +1890,7 @@ c_range_values_MemoStore(RangeFacts* f, int64_t key, Range range)
     if (f->memo == ((void *)0) || (uint32_t)(((uint32_t)(f->memo_count) + 1u) * 2u) > (uint32_t)((uint32_t)(f->memo_mask) + 1u)) {
         uint32_t value_0 = 0;
         if (f->memo == ((void *)0)) {
-            value_0 = 1024;
+            value_0 = 1024U;
         } else {
             value_0 = (uint32_t)(((uint32_t)(f->memo_mask) + 1u) * 2u);
         }
@@ -1898,7 +1898,7 @@ c_range_values_MemoStore(RangeFacts* f, int64_t key, Range range)
         RangeMemo* old = f->memo;
         uint32_t value_1 = 0;
         if (old == ((void *)0)) {
-            value_1 = 0;
+            value_1 = 0U;
         } else {
             value_1 = (uint32_t)((uint32_t)(f->memo_mask) + 1u);
         }
@@ -1913,7 +1913,7 @@ c_range_values_MemoStore(RangeFacts* f, int64_t key, Range range)
         uint32_t* value_4 = &(f->memo_mask);
         (*value_4) = (uint32_t)((uint32_t)size - 1u);
         uint32_t* value_5 = &(f->memo_count);
-        (*value_5) = 0;
+        (*value_5) = 0U;
         {
             int64_t range_first_11 = 0LL;
             int64_t range_last_11 = (int64_t)((uint64_t)(old_size) - UINT64_C(1));
@@ -2014,7 +2014,7 @@ c_range_values_InitializerRange(RangeFacts* f, int32_t binding, int32_t at, int3
     if (!value_0) {
         return false;
     }
-    if (at <= binding || f->read_at >= 0 || f->first_write[binding] >= 0 || f->increment_loop[binding] != -1) {
+    if (at <= binding || f->read_at >= 0 || f->first_write[binding] >= 0 || f->increment_loop[binding] != (-1)) {
         return true;
     }
     int32_t* value_1 = &(f->read_at);
@@ -2158,7 +2158,7 @@ c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t at, int3
                 value_22 = false;
                 goto value_23;
             }
-            if (value_26 <= value_25 || value_24->read_at >= 0 || value_24->first_write[value_25] >= 0 || value_24->increment_loop[value_25] != -1) {
+            if (value_26 <= value_25 || value_24->read_at >= 0 || value_24->first_write[value_25] >= 0 || value_24->increment_loop[value_25] != (-1)) {
                 value_22 = true;
                 goto value_23;
             }
@@ -2306,7 +2306,7 @@ c_range_values_BindingBaseRange(RangeFacts* f, int32_t binding, int32_t at, int3
         }
         s = f->next_write[s];
     }
-    if (f->increment_loop[binding] != -1) {
+    if (f->increment_loop[binding] != (-1)) {
         int32_t loop = f->increment_loop[binding];
         int64_t bound = 0;
         bool value_90 = loop < 0;

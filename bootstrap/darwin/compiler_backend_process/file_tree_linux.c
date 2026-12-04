@@ -217,7 +217,7 @@ file_tree_linux_ReadPathInfo(uint8_t* name, int32_t flags, PathInfo* info)
     uint64_t* value_9 = &(info->inode);
     (*value_9) = record.inode;
     uint32_t* value_10 = &(info->metadata_mask);
-    (*value_10) = 2047;
+    (*value_10) = 2047U;
     bool value_11 = record.modified_nanoseconds >= 0LL && record.modified_nanoseconds < 1000000000LL && record.changed_nanoseconds >= 0LL;
     bool valid_times = value_11 && record.changed_nanoseconds < 1000000000LL;
     if (valid_times) {
@@ -1513,7 +1513,7 @@ file_tree_linux_CopyTreeNewContents(String source, String target, int32_t mode)
     uint8_t name[4096] = {0};
     Slice value_0 = {name, 4096};
     bool value_1 = CopyCString(target, value_0);
-    if (!value_1 || zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), 448) != 0) {
+    if (!value_1 || zir_foreign_file_tree_linux__MakeDirectoryRaw(&(name[0]), 448U) != 0) {
         return false;
     }
     __type_9f828aa1372cb21a names = {0};

@@ -1028,7 +1028,7 @@ c_range_facts_RecordWrite(RangeFacts* f, int32_t statement)
             (*value_12) = 1;
             return;
         }
-        if (f->increment_loop[binding] == -1) {
+        if (f->increment_loop[binding] == (-1)) {
             int32_t* value_13 = &(f->increment_loop[binding]);
             (*value_13) = loop;
         } else if (f->increment_loop[binding] != loop) {
@@ -1096,7 +1096,7 @@ c_range_facts_WritesOwnStorage(RangeFacts* f, int32_t index)
 static uint32_t
 c_range_facts_NameHash(uint8_t* name, uint32_t mask)
 {
-    uint32_t hash = 2166136261;
+    uint32_t hash = 2166136261U;
     int64_t i = 0LL;
     while (name[i] != 0) {
         hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(name[i])) * 16777619u);
@@ -1784,8 +1784,8 @@ c_range_facts_RangeFactsBuild(ZirFunction* fn)
         value_122 = (int32_t*)(value_125);
     }
     int32_t* guards = value_122;
-    uint32_t mask = 1;
-    while (mask < (uint32_t)((uint32_t)(bindings) * 2u) && mask < 1073741824) {
+    uint32_t mask = 1U;
+    while (mask < (uint32_t)((uint32_t)(bindings) * 2u) && mask < 1073741824U) {
         mask = (uint32_t)((uint32_t)mask << 1);
     }
     Scope value_126 = {0};

@@ -2452,7 +2452,7 @@ c_emit_statement_GoBindingReadLater(Emitter* e, int32_t declaration)
 static uint32_t
 c_emit_statement_CBindingNameHash(uint8_t* name)
 {
-    uint32_t hash = 2166136261;
+    uint32_t hash = 2166136261U;
     int64_t i = 0LL;
     while (name[i] != 0) {
         hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(name[i])) * 16777619u);

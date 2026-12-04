@@ -480,13 +480,13 @@ source_text_DecodeString(String source, Slice output)
     }
     int64_t used = 0LL;
     int32_t remaining = 0;
-    uint32_t scalar = 0;
-    uint32_t minimum = 0;
+    uint32_t scalar = 0U;
+    uint32_t minimum = 0U;
     int64_t at = 1LL;
     while ((int64_t)((uint64_t)at + UINT64_C(1)) < (int64_t)(source).length) {
         uint32_t value = (uint32_t)((uint8_t)source.data[at]);
         bool unicode_escape = false;
-        if (value == 92) {
+        if (value == 92U) {
             at = (int64_t)((uint64_t)at + UINT64_C(1));
             if ((int64_t)((uint64_t)at + UINT64_C(1)) >= (int64_t)(source).length) {
                 return (DecodedLiteral){.valid = false, .count = 0LL};
@@ -512,17 +512,17 @@ source_text_DecodeString(String source, Slice output)
                 }
             }
             if (!found) {
-                if (value != 120 && value != 117 && value != 85) {
+                if (value != 120U && value != 117U && value != 85U) {
                     return (DecodedLiteral){.valid = false, .count = 0LL};
                 }
-                unicode_escape = value != 120;
+                unicode_escape = value != 120U;
                 int32_t digits = 2;
-                if (value == 117) {
+                if (value == 117U) {
                     digits = 4;
-                } else if (value == 85) {
+                } else if (value == 85U) {
                     digits = 8;
                 }
-                value = 0;
+                value = 0U;
                 {
                     int32_t range_first_40 = 0;
                     int32_t range_last_40 = (int32_t)((uint32_t)digits - 1u);
@@ -562,25 +562,25 @@ source_text_DecodeString(String source, Slice output)
                         index = (int32_t)((uint32_t)index + 1u);
                     }
                 }
-                if (value > 1114111 || (value >= 55296 && value <= 57343)) {
+                if (value > 1114111U || (value >= 55296U && value <= 57343U)) {
                     return (DecodedLiteral){.valid = false, .count = 0LL};
                 }
             }
-        } else if (value == 34) {
+        } else if (value == 34U) {
             return (DecodedLiteral){.valid = false, .count = 0LL};
         }
         uint8_t bytes[4] = {0};
         uint8_t* value_4 = &(bytes[0]);
         (*value_4) = (uint8_t)(value);
         int32_t count = 1;
-        if (unicode_escape && value >= 128) {
-            if (value < 2048) {
+        if (unicode_escape && value >= 128U) {
+            if (value < 2048U) {
                 uint8_t* value_5 = &(bytes[0]);
                 (*value_5) = (uint8_t)(((uint32_t)(192u | (uint32_t)((value >> 6)))));
                 uint8_t* value_6 = &(bytes[1]);
                 (*value_6) = (uint8_t)(((uint32_t)(128u | ((uint32_t)value & 63u))));
                 count = 2;
-            } else if (value < 65536) {
+            } else if (value < 65536U) {
                 uint8_t* value_7 = &(bytes[0]);
                 (*value_7) = (uint8_t)(((uint32_t)(224u | (uint32_t)((value >> 12)))));
                 uint8_t* value_8 = &(bytes[1]);
@@ -612,22 +612,22 @@ source_text_DecodeString(String source, Slice output)
                     }
                     scalar = (uint32_t)(((uint32_t)scalar << 6) | (uint32_t)(((uint8_t)((uint32_t)byte & 63u))));
                     remaining = (int32_t)((uint32_t)remaining - 1u);
-                    if (remaining == 0 && (scalar < minimum || scalar > 1114111 || (scalar >= 55296 && scalar <= 57343))) {
+                    if (remaining == 0 && (scalar < minimum || scalar > 1114111U || (scalar >= 55296U && scalar <= 57343U))) {
                         return (DecodedLiteral){.valid = false, .count = 0LL};
                     }
                 } else if (byte >= 128) {
                     if (byte >= 194 && byte <= 223) {
                         remaining = 1;
                         scalar = (uint32_t)(((uint8_t)((uint32_t)byte & 31u)));
-                        minimum = 128;
+                        minimum = 128U;
                     } else if (byte >= 224 && byte <= 239) {
                         remaining = 2;
                         scalar = (uint32_t)(((uint8_t)((uint32_t)byte & 15u)));
-                        minimum = 2048;
+                        minimum = 2048U;
                     } else if (byte >= 240 && byte <= 244) {
                         remaining = 3;
                         scalar = (uint32_t)(((uint8_t)((uint32_t)byte & 7u)));
-                        minimum = 65536;
+                        minimum = 65536U;
                     } else {
                         return (DecodedLiteral){.valid = false, .count = 0LL};
                     }

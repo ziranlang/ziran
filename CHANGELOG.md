@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native C integer literals retain their checked widths, including unsigned
+  32-bit values and signed minima. C recovery folds private scalar captures
+  through complete conditional values without moving effects or
+  short-circuited reads.
 - C recovery lowers enum members as typed integer values and evaluates constant
   casts at each checked width, preserving signed limits, unsigned wraparound
   and value-changing intermediate conversions through repeated C conversion.

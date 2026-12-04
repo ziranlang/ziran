@@ -3770,7 +3770,7 @@ check_program_holds_number_token(uint8_t* text, uint8_t* number)
             }
             bool value_1 = at == text;
             if (!value_1) {
-                bool value_2 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_115((int32_t)(at[-1])) != 0;
+                bool value_2 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_115((int32_t)(at[(-1)])) != 0;
                 value_1 = !value_2;
             }
             bool value_3 = value_1;
@@ -4399,7 +4399,7 @@ check_program_lint_names(uint8_t* text, uint8_t* name, size_t length)
     while (at != ((void *)0)) {
         bool value_0 = at == text;
         if (!value_0) {
-            bool value_1 = check_program_lint_identifier_byte((int32_t)(at[-1]));
+            bool value_1 = check_program_lint_identifier_byte((int32_t)(at[(-1)]));
             value_0 = !value_1;
         }
         bool before = value_0;

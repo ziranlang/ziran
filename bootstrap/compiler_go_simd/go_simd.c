@@ -365,7 +365,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
                 bool value_15 = (size_t)(underscore) > (size_t)(base3);
                 bool value_16 = value_15;
                 if (value_16) {
-                    size_t value_17 = (size_t)(-1LL);
+                    size_t value_17 = (size_t)((-1LL));
                     uint8_t* value_18 = (void *)0;
                     {
                         uint8_t* value_20 = underscore;
@@ -375,7 +375,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
                     value_16 = (value_18[0] != 95);
                 }
                 if (!value_16) { break; }
-                size_t value_22 = (size_t)(-1LL);
+                size_t value_22 = (size_t)((-1LL));
                 uint8_t* value_23 = (void *)0;
                 {
                     uint8_t* value_25 = underscore;
@@ -401,7 +401,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
             }
             int32_t* value_30 = &(helper->types);
             (*value_30) = (int32_t)((uint32_t)types + 1u);
-            size_t value_31 = (size_t)(-1LL);
+            size_t value_31 = (size_t)((-1LL));
             uint8_t* value_32 = (void *)0;
             {
                 uint8_t* value_34 = underscore;
@@ -555,7 +555,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
     }
     uint32_t value_101 = helper->op->lanes;
     int32_t value_102 = SimdLaneKind(&(helper->first));
-    bool value_103 = ((uint32_t)((uint32_t)value_101 & (uint32_t)((ZiShl32(1, (uint64_t)((uint32_t)(value_102)), 32))))) == 0;
+    bool value_103 = ((uint32_t)((uint32_t)value_101 & (uint32_t)((ZiShl32(1U, (uint64_t)((uint32_t)(value_102)), 32))))) == 0U;
     bool value_104 = value_103 && ((SimdShape)(helper->op->shape)) != SimdShape_SIMD_REINTERPRET && ((SimdShape)(helper->op->shape)) != SimdShape_SIMD_CONVERT;
     if (value_104 && ((SimdShape)(helper->op->shape)) != SimdShape_SIMD_NARROW && ((SimdShape)(helper->op->shape)) != SimdShape_SIMD_GATHER) {
         return false;
@@ -577,7 +577,7 @@ GoSimdCollect(uint8_t* text)
         if (!value_1) {
             bool value_2 = (size_t)(p) > (size_t)(text);
             if (value_2) {
-                size_t value_3 = (size_t)(-1LL);
+                size_t value_3 = (size_t)((-1LL));
                 uint8_t* value_4 = (void *)0;
                 {
                     uint8_t* value_6 = p;
@@ -592,7 +592,7 @@ GoSimdCollect(uint8_t* text)
                 }
                 bool value_12 = value_9;
                 if (!value_12) {
-                    size_t value_13 = (size_t)(-1LL);
+                    size_t value_13 = (size_t)((-1LL));
                     uint8_t* value_14 = (void *)0;
                     {
                         uint8_t* value_16 = p;
@@ -2075,7 +2075,7 @@ go_simd_Calls(uint8_t* text, uint8_t* name)
         if (value_1) {
             bool value_2 = p == text;
             if (!value_2) {
-                size_t value_3 = (size_t)(-1LL);
+                size_t value_3 = (size_t)((-1LL));
                 uint8_t* value_4 = (void *)0;
                 {
                     uint8_t* value_6 = p;
@@ -2090,7 +2090,7 @@ go_simd_Calls(uint8_t* text, uint8_t* name)
                 }
                 bool value_12 = value_9;
                 if (!value_12) {
-                    size_t value_13 = (size_t)(-1LL);
+                    size_t value_13 = (size_t)((-1LL));
                     uint8_t* value_14 = (void *)0;
                     {
                         uint8_t* value_16 = p;

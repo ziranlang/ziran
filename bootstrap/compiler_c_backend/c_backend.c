@@ -975,7 +975,7 @@ c_backend_MkdirParent(uint8_t* path)
         if ((tmp)[i] == 47) {
             uint8_t* value_4 = &(tmp[i]);
             (*value_4) = 0;
-            zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_105(&(tmp[0]), 493);
+            zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_105(&(tmp[0]), 493U);
             uint8_t* value_5 = &(tmp[i]);
             (*value_5) = 47;
         }
@@ -2070,7 +2070,7 @@ c_backend_RewriteBody2(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_coun
         bool value_16 = (size_t)(p) > (size_t)(src);
         bool value_17 = value_16;
         if (value_17) {
-            size_t value_18 = (size_t)(-1LL);
+            size_t value_18 = (size_t)((-1LL));
             uint8_t* value_19 = (void *)0;
             {
                 uint8_t* value_21 = p;
@@ -2565,7 +2565,7 @@ c_backend_RewriteBody2(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_coun
             bool value_224 = (size_t)(p) > (size_t)(src);
             bool value_225 = value_224;
             if (value_225) {
-                size_t value_226 = (size_t)(-1LL);
+                size_t value_226 = (size_t)((-1LL));
                 uint8_t* value_227 = (void *)0;
                 {
                     uint8_t* value_229 = p;
@@ -2580,7 +2580,7 @@ c_backend_RewriteBody2(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_coun
                 bool value_233 = (size_t)(p) > (size_t)(src) + 1;
                 bool value_234 = value_233;
                 if (value_234) {
-                    size_t value_235 = (size_t)(-1LL);
+                    size_t value_235 = (size_t)((-1LL));
                     uint8_t* value_236 = (void *)0;
                     {
                         uint8_t* value_238 = p;
@@ -2592,7 +2592,7 @@ c_backend_RewriteBody2(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_coun
                 bool value_240 = value_234;
                 bool value_241 = value_240;
                 if (value_241) {
-                    size_t value_242 = (size_t)(-2LL);
+                    size_t value_242 = (size_t)((-2LL));
                     uint8_t* value_243 = (void *)0;
                     {
                         uint8_t* value_245 = p;
@@ -2607,7 +2607,7 @@ c_backend_RewriteBody2(ZirModule* m, ZirCModuleSyms* restab, int32_t restab_coun
             bool value_247 = !after_member && e[0] == 40;
             bool value_248 = value_247;
             if (value_248) {
-                size_t value_249 = (size_t)(-1LL);
+                size_t value_249 = (size_t)((-1LL));
                 uint8_t* value_250 = (void *)0;
                 {
                     uint8_t* value_252 = e;
@@ -4975,7 +4975,7 @@ c_backend_HasWord(uint8_t* text, uint8_t* word)
     while (p != ((void *)0)) {
         bool value_0 = (size_t)(p) > (size_t)(text);
         if (value_0) {
-            size_t value_1 = (size_t)(-1LL);
+            size_t value_1 = (size_t)((-1LL));
             uint8_t* value_2 = (void *)0;
             {
                 uint8_t* value_4 = p;
@@ -5004,7 +5004,7 @@ c_backend_HasWord(uint8_t* text, uint8_t* word)
             }
             bool value_17 = value_7;
             if (!value_17) {
-                size_t value_18 = (size_t)(-1LL);
+                size_t value_18 = (size_t)((-1LL));
                 uint8_t* value_19 = (void *)0;
                 {
                     uint8_t* value_21 = p;
@@ -5807,7 +5807,7 @@ c_backend_InlineTypeOk(ZirModule* m, uint8_t* type)
             bool value_1 = (size_t)(start) > (size_t)(type);
             bool value_2 = value_1;
             if (value_2) {
-                size_t value_3 = (size_t)(-1LL);
+                size_t value_3 = (size_t)((-1LL));
                 uint8_t* value_4 = (void *)0;
                 {
                     uint8_t* value_6 = start;
@@ -5836,7 +5836,7 @@ c_backend_InlineTypeOk(ZirModule* m, uint8_t* type)
                 }
                 bool value_19 = value_9;
                 if (!value_19) {
-                    size_t value_20 = (size_t)(-1LL);
+                    size_t value_20 = (size_t)((-1LL));
                     uint8_t* value_21 = (void *)0;
                     {
                         uint8_t* value_23 = start;
@@ -5848,7 +5848,7 @@ c_backend_InlineTypeOk(ZirModule* m, uint8_t* type)
                 value_2 = value_19;
             }
             if (!value_2) { break; }
-            size_t value_25 = (size_t)(-1LL);
+            size_t value_25 = (size_t)((-1LL));
             uint8_t* value_26 = (void *)0;
             {
                 uint8_t* value_28 = start;

@@ -385,7 +385,7 @@ RenameNoReplace(String source, String destination)
     if (value_2) {
         return false;
     }
-    return zir_foreign_file_linux__RenameAt2Raw(-2, &(old_name[0]), -2, &(new_name[0]), 4) == 0;
+    return zir_foreign_file_linux__RenameAt2Raw(-2, &(old_name[0]), -2, &(new_name[0]), 4U) == 0;
 }
 
 bool

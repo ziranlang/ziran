@@ -2068,7 +2068,7 @@ private_check_nearest_parameter_name(CheckArray4096_u8* parts, int32_t count, ui
                 uint8_t* end = colon;
                 while (true) {
                     bool value_4 = end > start;
-                    bool check_loop_10 = value_4 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[-1])) != 0;
+                    bool check_loop_10 = value_4 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[(-1)])) != 0;
                     if (!check_loop_10) {
                         break;
                     }
@@ -2211,7 +2211,7 @@ private_check_bind_varargs_call(Checker* c, ZirExpr* call, CheckArray4096_u8* pa
                             uint8_t* end = colon;
                             while (true) {
                                 bool value_2 = end > start;
-                                bool check_loop_32 = value_2 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[-1])) != 0;
+                                bool check_loop_32 = value_2 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[(-1)])) != 0;
                                 if (!check_loop_32) {
                                     break;
                                 }
@@ -2389,7 +2389,7 @@ private_check_bind_call_arguments(Checker* c, ZirExpr* call, CheckArray4096_u8* 
                             uint8_t* end = colon;
                             while (true) {
                                 bool value_2 = end > start;
-                                bool check_loop_36 = value_2 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[-1])) != 0;
+                                bool check_loop_36 = value_2 && zir_encoded_foreign_830cf17637260a67____ziran_foreign_63((int32_t)(end[(-1)])) != 0;
                                 if (!check_loop_36) {
                                     break;
                                 }

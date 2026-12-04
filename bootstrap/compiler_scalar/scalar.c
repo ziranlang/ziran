@@ -18,31 +18,31 @@ uint32_t
 scalar_Width(String type)
 {
     if (StringEqual(type, StringLiteral("int")) || StringEqual(type, StringLiteral("integer"))) {
-        return 64;
+        return 64U;
     }
     if ((int64_t)(type).length < 2LL || ((uint8_t)type.data[0] != 115 && (uint8_t)type.data[0] != 117)) {
-        return 0;
+        return 0U;
     }
     String rest = StringRangeAt(type, (int64_t)1LL, (int64_t)type.length);
     if (StringEqual(rest, StringLiteral("8"))) {
-        return 8;
+        return 8U;
     }
     if (StringEqual(rest, StringLiteral("16"))) {
-        return 16;
+        return 16U;
     }
     if (StringEqual(rest, StringLiteral("32"))) {
-        return 32;
+        return 32U;
     }
     if (StringEqual(rest, StringLiteral("64"))) {
-        return 64;
+        return 64U;
     }
-    return 0;
+    return 0U;
 }
 
 uint64_t
 scalar_Mask(uint32_t width)
 {
-    if (width == 64) {
+    if (width == 64U) {
         return 18446744073709551615ULL;
     }
     return (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(width)), 64))) - UINT64_C(1));
@@ -55,7 +55,7 @@ scalar_Signed(uint64_t bits, uint32_t width)
     uint64_t value_1 = 0;
     {
         uint32_t value_3 = value_0;
-        if (value_3 == 64) {
+        if (value_3 == 64U) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
@@ -71,14 +71,14 @@ scalar_Signed(uint64_t bits, uint32_t width)
     uint64_t value_5 = 0;
     {
         uint32_t value_7 = value_4;
-        if (value_7 == 64) {
+        if (value_7 == 64U) {
             value_5 = 18446744073709551615ULL;
             goto value_6;
         }
         value_5 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_7)), 64))) - UINT64_C(1));
     value_6: ;
     }
-    return (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_5))));
+    return (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)masked)) & (uint64_t)value_5))));
 }
 
 int64_t
@@ -89,42 +89,42 @@ scalar_Stored(uint64_t bits, String type)
     {
         String value_3 = value_0;
         if (StringEqual(value_3, StringLiteral("int")) || StringEqual(value_3, StringLiteral("integer"))) {
-            value_1 = 64;
+            value_1 = 64U;
             goto value_2;
         }
         if ((int64_t)(value_3).length < 2LL || ((uint8_t)value_3.data[0] != 115 && (uint8_t)value_3.data[0] != 117)) {
-            value_1 = 0;
+            value_1 = 0U;
             goto value_2;
         }
         String value_4 = StringRangeAt(value_3, (int64_t)1LL, (int64_t)value_3.length);
         if (StringEqual(value_4, StringLiteral("8"))) {
-            value_1 = 8;
+            value_1 = 8U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("16"))) {
-            value_1 = 16;
+            value_1 = 16U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("32"))) {
-            value_1 = 32;
+            value_1 = 32U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("64"))) {
-            value_1 = 64;
+            value_1 = 64U;
             goto value_2;
         }
-        value_1 = 0;
+        value_1 = 0U;
     value_2: ;
     }
     uint32_t width = value_1;
-    if (width == 0) {
-        width = 64;
+    if (width == 0U) {
+        width = 64U;
     }
     uint32_t value_5 = width;
     uint64_t value_6 = 0;
     {
         uint32_t value_8 = value_5;
-        if (value_8 == 64) {
+        if (value_8 == 64U) {
             value_6 = 18446744073709551615ULL;
             goto value_7;
         }
@@ -133,17 +133,17 @@ scalar_Stored(uint64_t bits, String type)
     }
     uint64_t masked = (uint64_t)((uint64_t)bits & (uint64_t)value_6);
     if ((int64_t)(type).length > 0LL && (uint8_t)type.data[0] == 117) {
-        if (width < 64) {
+        if (width < 64U) {
             return (int64_t)(masked);
         }
         int64_t value_9 = 0;
         {
             uint64_t value_11 = masked;
-            uint32_t value_12 = 64;
+            uint32_t value_12 = 64U;
             uint64_t value_13 = 0;
             {
                 uint32_t value_15 = value_12;
-                if (value_15 == 64) {
+                if (value_15 == 64U) {
                     value_13 = 18446744073709551615ULL;
                     goto value_14;
                 }
@@ -159,14 +159,14 @@ scalar_Stored(uint64_t bits, String type)
             uint64_t value_18 = 0;
             {
                 uint32_t value_20 = value_12;
-                if (value_20 == 64) {
+                if (value_20 == 64U) {
                     value_18 = 18446744073709551615ULL;
                     goto value_19;
                 }
                 value_18 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_20)), 64))) - UINT64_C(1));
             value_19: ;
             }
-            value_9 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_16)) & (uint64_t)value_18))));
+            value_9 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_16)) & (uint64_t)value_18))));
         value_10: ;
         }
         return value_9;
@@ -179,7 +179,7 @@ scalar_Stored(uint64_t bits, String type)
         uint64_t value_26 = 0;
         {
             uint32_t value_28 = value_25;
-            if (value_28 == 64) {
+            if (value_28 == 64U) {
                 value_26 = 18446744073709551615ULL;
                 goto value_27;
             }
@@ -195,14 +195,14 @@ scalar_Stored(uint64_t bits, String type)
         uint64_t value_31 = 0;
         {
             uint32_t value_33 = value_25;
-            if (value_33 == 64) {
+            if (value_33 == 64U) {
                 value_31 = 18446744073709551615ULL;
                 goto value_32;
             }
             value_31 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_33)), 64))) - UINT64_C(1));
         value_32: ;
         }
-        value_22 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_29)) & (uint64_t)value_31))));
+        value_22 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_29)) & (uint64_t)value_31))));
     value_23: ;
     }
     return value_22;
@@ -215,7 +215,7 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
     uint64_t value_1 = 0;
     {
         uint32_t value_3 = value_0;
-        if (value_3 == 64) {
+        if (value_3 == 64U) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
@@ -227,7 +227,7 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
     uint64_t value_5 = 0;
     {
         uint32_t value_7 = value_4;
-        if (value_7 == 64) {
+        if (value_7 == 64U) {
             value_5 = 18446744073709551615ULL;
             goto value_6;
         }
@@ -255,7 +255,7 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_14 = 0;
         {
             uint32_t value_16 = value_13;
-            if (value_16 == 64) {
+            if (value_16 == 64U) {
                 value_14 = 18446744073709551615ULL;
                 goto value_15;
             }
@@ -271,14 +271,14 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_19 = 0;
         {
             uint32_t value_21 = value_13;
-            if (value_21 == 64) {
+            if (value_21 == 64U) {
                 value_19 = 18446744073709551615ULL;
                 goto value_20;
             }
             value_19 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_21)), 64))) - UINT64_C(1));
         value_20: ;
         }
-        value_10 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_17)) & (uint64_t)value_19))));
+        value_10 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_17)) & (uint64_t)value_19))));
     value_11: ;
     }
     int64_t x = value_10;
@@ -290,7 +290,7 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_27 = 0;
         {
             uint32_t value_29 = value_26;
-            if (value_29 == 64) {
+            if (value_29 == 64U) {
                 value_27 = 18446744073709551615ULL;
                 goto value_28;
             }
@@ -306,14 +306,14 @@ scalar_Compare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_32 = 0;
         {
             uint32_t value_34 = value_26;
-            if (value_34 == 64) {
+            if (value_34 == 64U) {
                 value_32 = 18446744073709551615ULL;
                 goto value_33;
             }
             value_32 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_34)), 64))) - UINT64_C(1));
         value_33: ;
         }
-        value_23 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_30)) & (uint64_t)value_32))));
+        value_23 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_30)) & (uint64_t)value_32))));
     value_24: ;
     }
     int64_t y = value_23;
@@ -338,31 +338,31 @@ ScalarWidthZiran(void* type)
     {
         String value_3 = value_0;
         if (StringEqual(value_3, StringLiteral("int")) || StringEqual(value_3, StringLiteral("integer"))) {
-            value_1 = 64;
+            value_1 = 64U;
             goto value_2;
         }
         if ((int64_t)(value_3).length < 2LL || ((uint8_t)value_3.data[0] != 115 && (uint8_t)value_3.data[0] != 117)) {
-            value_1 = 0;
+            value_1 = 0U;
             goto value_2;
         }
         String value_4 = StringRangeAt(value_3, (int64_t)1LL, (int64_t)value_3.length);
         if (StringEqual(value_4, StringLiteral("8"))) {
-            value_1 = 8;
+            value_1 = 8U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("16"))) {
-            value_1 = 16;
+            value_1 = 16U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("32"))) {
-            value_1 = 32;
+            value_1 = 32U;
             goto value_2;
         }
         if (StringEqual(value_4, StringLiteral("64"))) {
-            value_1 = 64;
+            value_1 = 64U;
             goto value_2;
         }
-        value_1 = 0;
+        value_1 = 0U;
     value_2: ;
     }
     return value_1;
@@ -376,7 +376,7 @@ ScalarMask(uint32_t width)
     uint64_t value_1 = 0;
     {
         uint32_t value_3 = value_0;
-        if (value_3 == 64) {
+        if (value_3 == 64U) {
             value_1 = 18446744073709551615ULL;
             goto value_2;
         }
@@ -399,7 +399,7 @@ ScalarSigned(uint64_t bits, uint32_t width)
         uint64_t value_6 = 0;
         {
             uint32_t value_8 = value_5;
-            if (value_8 == 64) {
+            if (value_8 == 64U) {
                 value_6 = 18446744073709551615ULL;
                 goto value_7;
             }
@@ -415,14 +415,14 @@ ScalarSigned(uint64_t bits, uint32_t width)
         uint64_t value_11 = 0;
         {
             uint32_t value_13 = value_5;
-            if (value_13 == 64) {
+            if (value_13 == 64U) {
                 value_11 = 18446744073709551615ULL;
                 goto value_12;
             }
             value_11 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_13)), 64))) - UINT64_C(1));
         value_12: ;
         }
-        value_2 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_9)) & (uint64_t)value_11))));
+        value_2 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(((uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_9)) & (uint64_t)value_11))));
     value_3: ;
     }
     return value_2;
@@ -442,41 +442,41 @@ ScalarStoredZiran(uint64_t bits, void* type)
         {
             String value_8 = value_5;
             if (StringEqual(value_8, StringLiteral("int")) || StringEqual(value_8, StringLiteral("integer"))) {
-                value_6 = 64;
+                value_6 = 64U;
                 goto value_7;
             }
             if ((int64_t)(value_8).length < 2LL || ((uint8_t)value_8.data[0] != 115 && (uint8_t)value_8.data[0] != 117)) {
-                value_6 = 0;
+                value_6 = 0U;
                 goto value_7;
             }
             String value_9 = StringRangeAt(value_8, (int64_t)1LL, (int64_t)value_8.length);
             if (StringEqual(value_9, StringLiteral("8"))) {
-                value_6 = 8;
+                value_6 = 8U;
                 goto value_7;
             }
             if (StringEqual(value_9, StringLiteral("16"))) {
-                value_6 = 16;
+                value_6 = 16U;
                 goto value_7;
             }
             if (StringEqual(value_9, StringLiteral("32"))) {
-                value_6 = 32;
+                value_6 = 32U;
                 goto value_7;
             }
             if (StringEqual(value_9, StringLiteral("64"))) {
-                value_6 = 64;
+                value_6 = 64U;
                 goto value_7;
             }
-            value_6 = 0;
+            value_6 = 0U;
         value_7: ;
         }
         uint32_t value_10 = value_6;
-        if (value_10 == 0) {
-            value_10 = 64;
+        if (value_10 == 0U) {
+            value_10 = 64U;
         }
         uint64_t value_11 = 0;
         {
             uint32_t value_13 = value_10;
-            if (value_13 == 64) {
+            if (value_13 == 64U) {
                 value_11 = 18446744073709551615ULL;
                 goto value_12;
             }
@@ -485,14 +485,14 @@ ScalarStoredZiran(uint64_t bits, void* type)
         }
         uint64_t value_14 = (uint64_t)((uint64_t)value_4 & (uint64_t)value_11);
         if ((int64_t)(value_5).length > 0LL && (uint8_t)value_5.data[0] == 117) {
-            if (value_10 < 64) {
+            if (value_10 < 64U) {
                 value_2 = (int64_t)(value_14);
                 goto value_3;
             }
             int64_t value_15 = 0;
             {
                 uint64_t value_17 = value_14;
-                uint32_t value_18 = 64;
+                uint32_t value_18 = 64U;
                 uint64_t value_19 = (uint64_t)((uint64_t)value_17 & (uint64_t)(scalar_Mask(value_18)));
                 uint64_t value_20 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((uint32_t)((uint32_t)value_18 - 1u)))), 64);
                 if (((uint64_t)((uint64_t)value_19 & (uint64_t)value_20)) == 0ULL) {
@@ -500,7 +500,7 @@ ScalarStoredZiran(uint64_t bits, void* type)
                     goto value_16;
                 }
                 uint64_t value_21 = (uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_19)) & (uint64_t)(scalar_Mask(value_18)));
-                value_15 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(value_21));
+                value_15 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(value_21));
             value_16: ;
             }
             value_2 = value_15;
@@ -517,7 +517,7 @@ ScalarStoredZiran(uint64_t bits, void* type)
                 goto value_23;
             }
             uint64_t value_28 = (uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_26)) & (uint64_t)(scalar_Mask(value_25)));
-            value_22 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(value_28));
+            value_22 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(value_28));
         value_23: ;
         }
         value_2 = value_22;
@@ -543,7 +543,7 @@ ScalarCompare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_10 = 0;
         {
             uint32_t value_12 = value_8;
-            if (value_12 == 64) {
+            if (value_12 == 64U) {
                 value_10 = 18446744073709551615ULL;
                 goto value_11;
             }
@@ -554,7 +554,7 @@ ScalarCompare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
         uint64_t value_14 = 0;
         {
             uint32_t value_16 = value_8;
-            if (value_16 == 64) {
+            if (value_16 == 64U) {
                 value_14 = 18446744073709551615ULL;
                 goto value_15;
             }
@@ -587,7 +587,7 @@ ScalarCompare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
                 goto value_20;
             }
             uint64_t value_25 = (uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_23)) & (uint64_t)(scalar_Mask(value_22)));
-            value_19 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(value_25));
+            value_19 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(value_25));
         value_20: ;
         }
         int64_t value_26 = value_19;
@@ -602,7 +602,7 @@ ScalarCompare(uint64_t a, uint64_t b, uint32_t width, int32_t is_unsigned)
                 goto value_28;
             }
             uint64_t value_33 = (uint64_t)((uint64_t)(((uint64_t)~(uint64_t)value_31)) & (uint64_t)(scalar_Mask(value_30)));
-            value_27 = (int64_t)((uint64_t)(-1LL) - (uint64_t)(value_33));
+            value_27 = (int64_t)((uint64_t)((-1LL)) - (uint64_t)(value_33));
         value_28: ;
         }
         int64_t value_34 = value_27;

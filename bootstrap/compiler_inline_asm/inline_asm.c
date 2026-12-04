@@ -2253,7 +2253,7 @@ inline_asm_CheckBlock(ZirFunction* fn, int32_t statement, AssemblyBinding bindin
         }
         return inline_asm_AssemblyError(value_16, value_18);
     }
-    bool value_21 = st->expr_root != -1 || st->lhs_root != -1 || st->type[0] != 0 || (st->assignment_op)[0] != 0 || st->is_using != 0;
+    bool value_21 = st->expr_root != (-1) || st->lhs_root != (-1) || st->type[0] != 0 || (st->assignment_op)[0] != 0 || st->is_using != 0;
     if (value_21 || st->is_else != 0 || st->is_parallel != 0 || st->is_gpu != 0) {
         ZirSourceSpan value_22 = st->span;
         String value_23 = StringLiteral("invalid #asm block statement metadata");

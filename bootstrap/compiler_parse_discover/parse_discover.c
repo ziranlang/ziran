@@ -3195,7 +3195,7 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
                     }
                     bool value_26 = zir_foreign_parse_discover__evaluate_typed_expression(&(scope), &(visible_storage_0[0]), expanded, span, 1, &(fuel), &(value_storage_1[0])) != 0;
                     int32_t value_27 = 0;
-                    if (value_26 && (uint32_t)((value_storage_1[0]).kind) != 0) {
+                    if (value_26 && (uint32_t)((value_storage_1[0]).kind) != 0U) {
                         value_27 = 1;
                     }
                     folded = value_27;
@@ -3207,7 +3207,7 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
             zir_foreign_parse_discover__CompilerFree((void*)((visible_storage_0[0]).items));
             size_t length = (size_t)(0LL);
             uint8_t* value_28 = (void *)0;
-            if (folded != 0 && (uint32_t)((value_storage_1[0]).kind) == 3) {
+            if (folded != 0 && (uint32_t)((value_storage_1[0]).kind) == 3U) {
                 uint8_t* value_29 = zir_foreign_parse_discover__compile_string_bytes(&(value_storage_1[0]), &(length));
                 value_28 = value_29;
             } else {
@@ -3785,7 +3785,7 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
         bool value_13 = value_12;
         if (value_13) {
             bool value_14 = c_spelling == (uint8_t*)(&((backing_storage_0[0]).items));
-            bool value_15 = value_14 || zir_foreign_parse_discover__isspace((int32_t)(c_spelling[-1])) != 0;
+            bool value_15 = value_14 || zir_foreign_parse_discover__isspace((int32_t)(c_spelling[(-1)])) != 0;
             value_13 = value_15;
         }
         int32_t value_16 = 0;
@@ -3831,7 +3831,7 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
             bool value_26 = directive > (uint8_t*)(&((backing_storage_0[0]).items));
             bool value_27 = value_26;
             if (value_27) {
-                bool value_28 = zir_foreign_parse_discover__isspace((int32_t)(directive[-1])) != 0;
+                bool value_28 = zir_foreign_parse_discover__isspace((int32_t)(directive[(-1)])) != 0;
                 value_27 = !value_28;
             }
             value_25 = value_27;

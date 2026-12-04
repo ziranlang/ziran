@@ -188,7 +188,7 @@ CompilerContextRelease(CompilerContext* context_local)
 {
     (void)sizeof("ziran.c.export-root");
     bool value_0 = context_local != ((void *)0);
-    if (value_0 && zir_encoded_foreign_dc1130c6135d7e38____ziran_foreign_13((void*)(&(context_local->references)), (size_t)(-1LL)) == (size_t)(1LL)) {
+    if (value_0 && zir_encoded_foreign_dc1130c6135d7e38____ziran_foreign_13((void*)(&(context_local->references)), (size_t)((-1LL))) == (size_t)(1LL)) {
         compilation_context_destroy_context(context_local);
     }
 }

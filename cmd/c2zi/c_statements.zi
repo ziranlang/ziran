@@ -1120,7 +1120,7 @@ CGeneratedConditionalValue :: (c: *CTranslation, declaration: s32, branch: s32, 
     return true
 }
 
-CGeneratedScalarValue :: (c: *CTranslation, declaration: s32, next: s32, values: s64) -> bool {
+CGeneratedScalarValue :: (c: *CTranslation, declaration: s32, next: s32, stop: s32, values: s64) -> bool {
     if !c.generated || CNodeKind(c, declaration) != "DeclStmt" { return false }
     local := CChild(c, declaration)
     initializer := CChild(c, local)
@@ -1133,6 +1133,16 @@ CGeneratedScalarValue :: (c: *CTranslation, declaration: s32, next: s32, values:
     target := CGeneratedValueTarget(c, next)
     id := CField(c, local, "id")
     use := CFirstGeneratedValueUse(c, target, id, true, CEffect(c, initializer))
+    if use < 0 && CGeneratedZeroScalarLocal(c, next) >= 0 {
+        // A proven private conditional result contributes only its zero
+        // declaration before the condition. The initializer still runs once,
+        // before every effect and short-circuited operand in that condition.
+        nested := CReadGeneratedConditionalValue(c, next, CNext(c, next), stop)
+        if nested.local >= 0 {
+            target = nested.condition
+            use = CFirstGeneratedValueUse(c, target, id, true, CEffect(c, initializer))
+        }
+    }
     if target < 0 || use < 0 || id == "" ||
         CVariableReferences(c, c.declaration, id, true) != 1 { return false }
     start := c.output.count
@@ -1239,7 +1249,7 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
         if recovered_capture { child = CNext(c, captured_end); continue }
         next := CNext(c, child)
         if next >= 0 && next != stop && CGeneratedConditionalValue(c, child, next, stop, values) { child = CNext(c, next); continue }
-        if next >= 0 && next != stop && CGeneratedScalarValue(c, child, next, values) { child = next; continue }
+        if next >= 0 && next != stop && CGeneratedScalarValue(c, child, next, stop, values) { child = next; continue }
         if next >= 0 && next != stop && CNodeKind(c, next) == "LabelStmt" && CGeneratedRange(c, child, loop_context, next) {
             child = CNext(c, next)
             continue

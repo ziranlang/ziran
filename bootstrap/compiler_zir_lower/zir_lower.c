@@ -5612,7 +5612,7 @@ zir_lower_Member(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* 
             }
             constant = zir_lower_Define(value_20, value_21, &(qualified[0]), value_26, root, expression->span);
         }
-        if (constant != -2) {
+        if (constant != (-2)) {
             return constant;
         }
     }
@@ -7448,7 +7448,7 @@ zir_lower_FloatBits(double value, int32_t bits)
     uint64_t representation = 0ULL;
     if (bits == 32) {
         float narrowed = (float)(value);
-        uint32_t word = 0;
+        uint32_t word = 0U;
         zir_foreign_zir_lower__memcpy((void*)(&(word)), (void*)(&(narrowed)), 4);
         representation = (uint64_t)(word);
     } else {
@@ -8362,7 +8362,7 @@ static int32_t
 zir_lower_Compound(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* expression, int32_t identity, int32_t depth)
 {
     int32_t constant = zir_lower_ConstantArray(program, function, expression, identity);
-    if (constant != -2) {
+    if (constant != (-2)) {
         return constant;
     }
     int32_t value = zir_lower_Zero(program, function, identity, expression->span, (int32_t)((uint32_t)depth + 1u));
@@ -32730,7 +32730,7 @@ zir_lower_ExpressionValue(AssemblyProgram* program, AssemblyFunction* function, 
             return zir_lower_Emit(program, function, LirOp_HostCall, type, (void *)0, 0, symbol, expression->span);
         }
         int32_t named = zir_lower_Define(program, function, (uint8_t*)expression->name, type, root, expression->span);
-        if (named != -2) {
+        if (named != (-2)) {
             return named;
         }
         AssemblyProgram* value_184 = program;

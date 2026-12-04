@@ -1,0 +1,64 @@
+// Loaded by authored_semantic. Typed invocation facts do not execute a call
+// or discharge its body, conversion, effect or compile-time obligations.
+#scope_export
+SameSite :: (a: Site, b: Site) -> bool {
+    return a.instance == b.instance && a.function == b.function && a.owner == b.owner &&
+        a.statement == b.statement && a.depth == b.depth && a.declaration == b.declaration &&
+        a.record_type == b.record_type && a.compile_time_condition == b.compile_time_condition &&
+        a.module_scope == b.module_scope && a.law == b.law && a.law_instance == b.law_instance &&
+        a.caller_instance == b.caller_instance && a.caller_span.context == b.caller_span.context &&
+        a.caller_span.file == b.caller_span.file && a.caller_span.line == b.caller_span.line &&
+        a.caller_span.column == b.caller_span.column && a.caller_span.end_line == b.caller_span.end_line &&
+        a.caller_span.end_column == b.caller_span.end_column
+}
+
+#scope_file
+SameInvocationValue :: (a: Bound, b: Bound) -> bool {
+    return a.guard == b.guard && a.type == b.type && a.term == b.term && a.category == b.category &&
+        a.target == b.target && a.symbol == b.symbol && a.writable == b.writable
+}
+SameInvocationArgument :: (a: InvocationArgument, b: InvocationArgument) -> bool {
+    return SameSite(a.site, b.site) && a.site.guard == b.site.guard && a.expression == b.expression &&
+        a.ordinal == b.ordinal && a.parameter == b.parameter && a.type == b.type && SameInvocationValue(a.binding, b.binding) &&
+        a.span.context == b.span.context && a.span.file == b.span.file && a.span.line == b.span.line &&
+        a.span.column == b.span.column && a.span.end_line == b.span.end_line && a.span.end_column == b.span.end_column
+}
+
+#scope_export
+RecordInvocation :: (graph: *Graph, site: Site, expression: s32, callee: Bound,
+    signature: s32, type: s32, guard: s32, arguments: []InvocationArgument, span: IR.ZirSourceSpan, instantiated: s32 = -1) -> bool {
+    if !Healthy(graph, span) { return false }
+    if guard == 0 { return true }
+    checked := ifx instantiated >= 0 then instantiated else signature
+    if !Types.Valid(*graph.types, signature) || !Types.Valid(*graph.types, checked) ||
+        !Types.Valid(*graph.types, type) || arguments.count > 2147483647 {
+        return Fail(graph, span, "source invocation types or arguments are missing")
+    }
+    // All inputs may borrow graph storage. Copy before extending either pool.
+    selected: Vec(InvocationArgument)
+    defer VecFree(selected)
+    for argument: arguments {
+        argument.binding.guard = Decisions.All(*graph.environment.boolean, guard, argument.binding.guard)
+        if argument.binding.guard == 0 { continue }
+        argument.site.guard = Decisions.All(*graph.environment.boolean, guard, argument.site.guard)
+        if !VecPush(selected, argument) { return Fail(graph, span, "cannot retain typed source call arguments") }
+    }
+    callee.guard = guard
+    for known: graph.invocations[:] {
+        if !SameSite(known.site, site) || known.site.guard != site.guard || known.expression != expression ||
+            known.signature != checked || known.declared_signature != signature || known.type != type || known.guard != guard ||
+            !SameInvocationValue(known.callee, callee) || cast(s64)known.argument_count != selected.count { continue }
+        same := true
+        for argument, ordinal: selected[:] {
+            if !SameInvocationArgument(graph.invocation_arguments[known.first_argument + ordinal], argument) { same = false; break }
+        }
+        if same { return true }
+    }
+    if graph.invocations.count >= 2147483647 { return Fail(graph, span, "source invocation identity exceeds the index domain") }
+    first := graph.invocation_arguments.count
+    for argument: selected[:] {
+        if !VecPush(graph.invocation_arguments, argument) { return Fail(graph, span, "cannot record typed source call arguments") }
+    }
+    return VecPush(graph.invocations, Invocation.{site, expression, callee, checked, signature, type, guard, first, cast(s32)selected.count}) ||
+        Fail(graph, span, "cannot record a typed source invocation")
+}

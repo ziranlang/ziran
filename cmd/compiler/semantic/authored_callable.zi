@@ -76,7 +76,8 @@ AbstractCall :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         return Fail(graph, node.span, "cannot begin abstract source call arguments")
     }
     names: Vec(string)
-    defer VecFree(names)
+    checked_arguments: Vec(InvocationArgument)
+    defer VecFree(names); defer VecFree(checked_arguments)
     argument := node.first_child
     visits: s32 = 0
     while argument >= 0 {
@@ -99,7 +100,9 @@ AbstractCall :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
                 child: [1]s32 = .{type}
                 type = Types.Add(*graph.types, .ValueArgument, child[:], value = value.term)
             }
-            if !PutType(graph, *encoded, value.guard, type, expression.span) { return false }
+            use := next; use.guard = value.guard
+            if !VecPush(checked_arguments, InvocationArgument.{use, argument, visits, -1, -1, value, expression.span}) ||
+                !PutType(graph, *encoded, value.guard, type, expression.span) { return Fail(graph, expression.span, "cannot retain abstract source call argument") }
         }
         if !ExtendProducts(graph, *products, *encoded, expression.span) { return false }
         argument = expression.next_sibling; visits += 1
@@ -112,7 +115,8 @@ AbstractCall :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
         target := callee; target.guard = product.guard
         if projection < 0 || !Constrain(graph, .Invocation, active, signature, projection, index, node.span) { return false }
         if !VecPush(graph.calls, CallTarget.{active, index, target}) { return Fail(graph, node.span, "cannot record abstract source call target") }
-        if !Value(graph, result, product.guard, projection, -1, node.span) { return false }
+        if !RecordInvocation(graph, site, index, target, signature, projection, product.guard, checked_arguments[:], node.span) ||
+            !Value(graph, result, product.guard, projection, -1, node.span) { return false }
     }
     return Healthy(graph, node.span)
 }

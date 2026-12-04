@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- The provisional source checker retains typed invocation arguments in
+  evaluation order, with named parameter slots, declaring-module defaults,
+  caller locations and build conditions. Generic calls retain their own
+  instantiated signatures; abstract calls keep unresolved mapping constraints.
+  Repeated queries reuse identical invocation facts without treating a typed
+  call as executed or discharging its semantic and proof obligations.
 - Parser caches retain authored syntax in a private payload, preserving source
   graphs of imported modules across cold and warm builds.
 - Register allocation uses sorted position lookups for required uses and

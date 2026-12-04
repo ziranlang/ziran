@@ -453,7 +453,9 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
             if result.pending { return true }
             continue
         }
-        for argument: arguments.items[:] {
+        checked_arguments: Vec(InvocationArgument)
+        defer VecFree(checked_arguments)
+        for argument, ordinal: arguments.items[:] {
             parameter_type := Types.Child(*graph.types, signature_type, argument.parameter)
             values: Result
             defer DisposeResult(*values)
@@ -465,13 +467,17 @@ CallExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr,
                 use := argument.site; use.guard = value.guard
                 converted: Bound
                 if !Coerce(graph, *converted, use, value, parameter_type, argument.span, argument.expression) { return false }
+                if !VecPush(checked_arguments, InvocationArgument.{use, argument.expression, cast(s32)ordinal, argument.parameter, parameter_type, converted, argument.span}) {
+                    return Fail(graph, argument.span, "cannot retain typed source call argument")
+                }
             }
         }
         tuple := Types.Child(*graph.types, signature_type, signature.value)
         results := graph.types.nodes[tuple]
         type := ifx results.count == 0 then Types.Scalar(*graph.types, .Void) else ifx results.count == 1 then Types.Child(*graph.types, tuple, 0) else tuple
         if !VecPush(graph.calls, CallTarget.{site, index, callee}) { return Fail(graph, node.span, "cannot record source call target") }
-        if !Value(graph, result, callee.guard, type, -1, node.span) { return false }
+        if !RecordInvocation(graph, site, index, callee, signature_type, type, callee.guard, checked_arguments[:], node.span) ||
+            !Value(graph, result, callee.guard, type, -1, node.span) { return false }
     }
     return Healthy(graph, node.span)
 }

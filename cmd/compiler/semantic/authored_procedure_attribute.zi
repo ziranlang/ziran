@@ -16,13 +16,7 @@ Dispose :: (report: *Report) { VecFree(report.checked); report.pending = false; 
 #scope_file
 Defer :: (report: *Report) -> bool { report.pending = true; report.deferred += 1; return true }
 SameContext :: (a: Semantic.Site, b: Semantic.Site) -> bool {
-    return a.instance == b.instance && a.function == b.function && a.owner == b.owner &&
-        a.statement == b.statement && a.depth == b.depth && a.declaration == b.declaration &&
-        a.record_type == b.record_type && a.compile_time_condition == b.compile_time_condition &&
-        a.module_scope == b.module_scope && a.law == b.law && a.law_instance == b.law_instance && a.caller_instance == b.caller_instance &&
-        a.caller_span.context == b.caller_span.context && a.caller_span.file == b.caller_span.file &&
-        a.caller_span.line == b.caller_span.line && a.caller_span.column == b.caller_span.column &&
-        a.caller_span.end_line == b.caller_span.end_line && a.caller_span.end_column == b.caller_span.end_column
+    return Semantic.SameSite(a, b)
 }
 
 Concrete :: (graph: *Semantic.Graph, identity: s32, concrete: *bool, span: IR.ZirSourceSpan) -> bool {

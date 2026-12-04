@@ -582,23 +582,50 @@ compiler_link_SetName(ZirModule* module, Kind kind, int32_t index, String name)
 {
     if (kind == Kind_Function) {
         ZirFunction* function = &(module->functions[index]);
-        if (function->is_template != 0 && (function->template_original_name)[0] == 0) {
-            Slice value_0 = {function->template_original_name, 128};
-            Slice value_1 = value_0;
-            Slice value_2 = {function->name, 128};
-            compiler_ir_CopyText(value_1, compiler_ir_BufferText(value_2));
+        if (((uint8_t*)function->authored_name) == ((void *)0) || function->authored_name[0] == 0) {
+            const char ** value_0 = &(function->authored_name);
+            Slice value_1 = {function->name, 128};
+            uint8_t* value_2 = compiler_services_KeepName(compiler_ir_BufferText(value_1));
+            (*value_0) = (const char *)(value_2);
         }
-        Slice value_3 = {function->name, 128};
-        compiler_ir_CopyText(value_3, name);
-    } else if (kind == Kind_Constant) {
-        Slice value_4 = {(module->defines[index]).name, 128};
-        compiler_ir_CopyText(value_4, name);
-    } else if (kind == Kind_Global) {
-        Slice value_5 = {(module->globals[index]).name, 128};
-        compiler_ir_CopyText(value_5, name);
-    } else {
-        Slice value_6 = {(module->types[index]).name, 128};
+        if (function->is_template != 0 && (function->template_original_name)[0] == 0) {
+            Slice value_3 = {function->template_original_name, 128};
+            Slice value_4 = value_3;
+            Slice value_5 = {function->name, 128};
+            compiler_ir_CopyText(value_4, compiler_ir_BufferText(value_5));
+        }
+        Slice value_6 = {function->name, 128};
         compiler_ir_CopyText(value_6, name);
+    } else if (kind == Kind_Constant) {
+        ZirDefine* declaration = &(module->defines[index]);
+        if (((uint8_t*)declaration->authored_name) == ((void *)0) || declaration->authored_name[0] == 0) {
+            const char ** value_7 = &(declaration->authored_name);
+            Slice value_8 = {declaration->name, 128};
+            uint8_t* value_9 = compiler_services_KeepName(compiler_ir_BufferText(value_8));
+            (*value_7) = (const char *)(value_9);
+        }
+        Slice value_10 = {declaration->name, 128};
+        compiler_ir_CopyText(value_10, name);
+    } else if (kind == Kind_Global) {
+        ZirGlobal* declaration = &(module->globals[index]);
+        if (((uint8_t*)declaration->authored_name) == ((void *)0) || declaration->authored_name[0] == 0) {
+            const char ** value_11 = &(declaration->authored_name);
+            Slice value_12 = {declaration->name, 128};
+            uint8_t* value_13 = compiler_services_KeepName(compiler_ir_BufferText(value_12));
+            (*value_11) = (const char *)(value_13);
+        }
+        Slice value_14 = {declaration->name, 128};
+        compiler_ir_CopyText(value_14, name);
+    } else {
+        ZirType* declaration = &(module->types[index]);
+        if (((uint8_t*)declaration->authored_name) == ((void *)0) || declaration->authored_name[0] == 0) {
+            const char ** value_15 = &(declaration->authored_name);
+            Slice value_16 = {declaration->name, 128};
+            uint8_t* value_17 = compiler_services_KeepName(compiler_ir_BufferText(value_16));
+            (*value_15) = (const char *)(value_17);
+        }
+        Slice value_18 = {declaration->name, 128};
+        compiler_ir_CopyText(value_18, name);
     }
 }
 
@@ -914,37 +941,9 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
     }
     for (int64_t it_index = 0LL; it_index < renames.count; it_index++) {
         Rename rename = (renames).data[it_index];
-        ZirModule* value_42 = module;
-        Kind value_43 = (Kind)(kind);
-        int32_t value_44 = rename.index;
-        Slice value_45 = {rename.internal, 32};
-        String value_46 = compiler_ir_BufferText(value_45);
-        {
-            ZirModule* value_48 = value_42;
-            Kind value_49 = (Kind)(value_43);
-            int32_t value_50 = value_44;
-            String value_51 = value_46;
-            if (value_49 == Kind_Function) {
-                ZirFunction* value_52 = &(value_48->functions[value_50]);
-                if (value_52->is_template != 0 && (value_52->template_original_name)[0] == 0) {
-                    Slice value_53 = {value_52->template_original_name, 128};
-                    Slice value_54 = value_53;
-                    Slice value_55 = {value_52->name, 128};
-                    compiler_ir_CopyText(value_54, compiler_ir_BufferText(value_55));
-                }
-                Slice value_56 = {value_52->name, 128};
-                compiler_ir_CopyText(value_56, value_51);
-            } else if (value_49 == Kind_Constant) {
-                Slice value_57 = {(value_48->defines[value_50]).name, 128};
-                compiler_ir_CopyText(value_57, value_51);
-            } else if (value_49 == Kind_Global) {
-                Slice value_58 = {(value_48->globals[value_50]).name, 128};
-                compiler_ir_CopyText(value_58, value_51);
-            } else {
-                Slice value_59 = {(value_48->types[value_50]).name, 128};
-                compiler_ir_CopyText(value_59, value_51);
-            }
-        }
+        int32_t value_42 = rename.index;
+        Slice value_43 = {rename.internal, 32};
+        compiler_link_SetName(module, kind, value_42, compiler_ir_BufferText(value_43));
     }
     if (kind != Kind_Constant) {
         {
@@ -952,8 +951,8 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
             int32_t range_last_54 = (int32_t)((uint32_t)(module->function_count) - 1u);
             int32_t f = range_first_54;
             if (f <= range_last_54) for (;;) {
-                int32_t* value_60 = &((module->functions[f]).from_ir);
-                (*value_60) = 1;
+                int32_t* value_44 = &((module->functions[f]).from_ir);
+                (*value_44) = 1;
                 if (f == range_last_54) {
                     break;
                 }
@@ -962,12 +961,12 @@ compiler_link_NameKind(ZirModule* module, Kind kind)
         }
     }
     compiler_services_LookupsChanged();
-    bool value_61 = true;
+    bool value_45 = true;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_61;
+    return value_45;
 }
 
 static void

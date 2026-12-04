@@ -71,6 +71,7 @@ struct Emitter {
     ZirTarget target;
     ZirResolveTarget resolve;
     void* context;
+    uint8_t** source_path_slot;
     ZirAssemblyBlockEmitter assembly;
     void* assembly_context;
     int32_t indent;

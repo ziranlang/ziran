@@ -121,11 +121,11 @@ struct ParallelRegion {
 };
 #endif
 int32_t FunctionHasParallelRegions(ZirFunction* fn);
-void EmitParallelWorkers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolve, void* context);
+void EmitParallelWorkers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolve, void* context, uint8_t** source_path_slot);
 void zir_emit_zero_record(Emitter* e, uint8_t* type, uint8_t* out, size_t size);
 int32_t zir_emit_emit_inline_call(Emitter* e, ZirExpr* call, uint8_t* out, size_t size);
 void EmitStatusReturns(ZirFunction* fn);
-int32_t EmitBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolver, void* context, ZirAssemblyBlockEmitter assembly, void* assembly_context);
+int32_t EmitBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, ZirResolveTarget resolver, void* context, uint8_t** source_path_slot, ZirAssemblyBlockEmitter assembly, void* assembly_context);
 
 #ifdef __cplusplus
 }

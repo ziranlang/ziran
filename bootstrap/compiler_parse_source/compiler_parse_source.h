@@ -81,6 +81,7 @@ struct ParseSourceTables {
     ParserArray128_u8 program_export_symbol;
     ParserArray32_s32 foreign_library_file_private;
     ZirInserts inserts;
+    int32_t authored_loads[32];
 };
 #endif
 #ifdef ZIRAN_COMPILER_PARSE_SOURCE_H_PRIVATE

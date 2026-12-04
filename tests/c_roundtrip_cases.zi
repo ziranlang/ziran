@@ -1538,7 +1538,7 @@ C
         .{name = "loops", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "conditions", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "fizzbuzz", pipeline = true, fixpoint = true, directory = "examples", exact = true},
-        .{name = "enums", pipeline = true, directory = "examples"},
+        .{name = "enums", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "primes", pipeline = true, fixpoint = true, directory = "examples"},
         .{name = "defer", pipeline = true, fixpoint = true, directory = "examples", exact = true},
         .{name = "greet", pipeline = true, fixpoint = true, directory = "examples", exact = true},
@@ -1554,7 +1554,7 @@ main :: () {
 ZIRAN
         },
         .{name = "arrays", pipeline = true, fixpoint = true, directory = "examples"},
-        .{name = "byte_text_view", code = 42, expected_stdout = "hi\n", ziran_source = #string ZIRAN
+        .{name = "byte_text_view", fixpoint = true, code = 42, expected_stdout = "hi\n", ziran_source = #string ZIRAN
 main :: () -> s32 {
     bytes: [4]u8 = u8.[104, 105, 10, 0]
     view := bytes[0:3]
@@ -1564,7 +1564,7 @@ main :: () -> s32 {
 }
 ZIRAN
         },
-        .{name = "array_slice", code = 42, ziran_source = #string ZIRAN
+        .{name = "array_slice", fixpoint = true, code = 42, ziran_source = #string ZIRAN
 Select :: (calls: *s32) -> s32 { <<calls += 1; return -1 }
 DefaultReturn :: () -> s32 {
     if cast(s32)(0) == { case; return 2 }
@@ -1583,7 +1583,7 @@ main :: () -> s32 {
 }
 ZIRAN
         },
-        .{name = "array_result", pipeline = true, code = 42, public_symbol = "Values", ziran_source = #string ZIRAN
+        .{name = "array_result", pipeline = true, fixpoint = true, code = 42, public_symbol = "Values", ziran_source = #string ZIRAN
 #program_export "Values"
 Values :: (first: s32, second: s32) -> [2]s32 {
     return s32.[first, second]
@@ -1595,7 +1595,7 @@ main :: () -> s32 {
 }
 ZIRAN
         },
-        .{name = "array_units", pipeline = true, code = 42, public_symbol = "Update", companion = #string ZIRAN
+        .{name = "array_units", pipeline = true, fixpoint = true, code = 42, public_symbol = "Update", companion = #string ZIRAN
 #program_export "Update"
 Update :: (increment: s32, values: [2]s32) -> [2]s32 {
     if increment < 0 { return s32.[values[0], values[1]] }
@@ -1618,10 +1618,10 @@ main :: () -> s32 {
 }
 ZIRAN
         },
-        .{name = "score", pipeline = true, directory = "examples", entry = "Answer", code = 42},
+        .{name = "score", pipeline = true, fixpoint = true, directory = "examples", entry = "Answer", code = 42},
         .{name = "text_demo", pipeline = true, fixpoint = true, directory = "examples", entry = "Answer", code = 1, exact = true},
-        .{name = "native_float_branches", pipeline = true, directory = "tests/spec", returns_value = true},
-        .{name = "floating_conversions", pipeline = true, code = 42, ziran_source = #string ZIRAN
+        .{name = "native_float_branches", pipeline = true, directory = "tests/spec", returns_value = true, fixpoint = true},
+        .{name = "floating_conversions", pipeline = true, fixpoint = true, code = 42, ziran_source = #string ZIRAN
 Signed :: (value: float32) -> s8 { return cast(s8)value }
 Unsigned :: (value: float64) -> u64 { return cast(u64)value }
 
@@ -1634,11 +1634,11 @@ ZIRAN
         },
         .{name = "native_range_latch", pipeline = true, directory = "tests/spec", returns_value = true},
         .{name = "wide_compare_test", pipeline = true, directory = "tests/spec", returns_value = true, expected_stdout = "wide-compare-test-ok\n"},
-        .{name = "compact_branches", pipeline = true, directory = "tests/spec"},
-        .{name = "native_constant_shifts", pipeline = true, directory = "tests/spec", returns_value = true},
+        .{name = "compact_branches", pipeline = true, fixpoint = true, directory = "tests/spec"},
+        .{name = "native_constant_shifts", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "native_constant_division", pipeline = true, directory = "tests/spec", returns_value = true},
         .{name = "native_operand_order_test", pipeline = true, directory = "tests/spec", returns_value = true},
-        .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true},
+        .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true, fixpoint = true},
         .{name = "char_array", pipeline = true, code = 42, handwritten = #string C
 signed char narrowed[2] = {(signed char)255, (signed char)128};
 unsigned char wrapped[1] = {(unsigned char)256};
@@ -1667,7 +1667,7 @@ _Bool is_ready(void);
 int main(void) { return is_ready() ? 42 : 1; }
 C
         },
-        .{name = "multi_unit", code = 42, companion = #string C
+        .{name = "multi_unit", code = 42, fixpoint = true, companion = #string C
 int adjustment = 15;
 int plus(int left, int right) { return left + right + adjustment - 17; }
 C

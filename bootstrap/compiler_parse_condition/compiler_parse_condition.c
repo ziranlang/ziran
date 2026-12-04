@@ -1216,6 +1216,31 @@ AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration)
     return index;
 }
 
+int32_t
+AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted)
+{
+    (void)sizeof("ziran.c.export-root");
+    ZirSourceLoad** value_0 = &(module->source_loads);
+    void* value_1 = compiler_parse_condition_Grow((void*)(module->source_loads), module->source_load_count, &(module->source_load_cap), sizeof(ZirSourceLoad));
+    (*value_0) = (ZirSourceLoad*)(value_1);
+    ZirSourceLoad* value_2 = &(module->source_loads[module->source_load_count]);
+    ZirSourceLoad value_3 = {0};
+    value_3.site = site;
+    value_3.child = child;
+    uint8_t* value_4 = compiler_services_Keep(requested);
+    value_3.requested = (const char *)(value_4);
+    value_3.parent = parent;
+    int32_t value_5 = 0;
+    if (conditional_or_inserted) {
+        value_5 = 1;
+    }
+    value_3.conditional_or_inserted = value_5;
+    (*value_2) = value_3;
+    int32_t* value_6 = &(module->source_load_count);
+    (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+    return module->source_load_count;
+}
+
 void
 AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span)
 {

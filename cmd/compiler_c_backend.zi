@@ -69,7 +69,7 @@ BitBuiltin :: (name: *u8) -> s32 #foreign compiler "BitBuiltin";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 EnumMemberValue :: (enumeration: *IR.ZirType, member: *u8, out: *s64) -> s32 #foreign compiler "EnumMemberValue";
-CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 DefineIsAggregate :: (module: *IR.ZirModule, d: *IR.ZirDefine) -> s32 #foreign compiler "CompilerDefineIsAggregate";
@@ -110,7 +110,7 @@ TargetGlobalName :: (module: *IR.ZirModule, target: Native.ZirTarget, name: *u8,
 TargetDefineName :: (module: *IR.ZirModule, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) #foreign compiler "TargetDefineName";
 ArrayAbiArgs :: (fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "ArrayAbiArgs";
 EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Native.ZirTarget,
-                        resolve: CEmit.ZirResolveTarget, context: *void) #foreign compiler "EmitParallelWorkers";
+                        resolve: CEmit.ZirResolveTarget, context: *void, source_path_slot: **u8) #foreign compiler "EmitParallelWorkers";
 EmitNumbers :: (out: *void, module: *IR.ZirModule, target: Native.ZirTarget) #foreign compiler "EmitNumbers";
 EmitConstantTablesBegin :: (prefix: *u8, target: Native.ZirTarget) #foreign compiler "EmitConstantTablesBegin";
 EmitConstantTablesEnd :: () -> *u8 #foreign compiler "EmitConstantTablesEnd";
@@ -129,7 +129,7 @@ EmitSlotWrappers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, tar
 EmitSlotType :: (out: *void, slot: *IR.ZirType, target: Native.ZirTarget,
                  resolve_type: CEmit.ZirResolveTarget, context: *void) #foreign compiler "EmitSlotType";
 EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: Native.ZirTarget,
-             resolve: CEmit.ZirResolveTarget, context: *void,
+             resolve: CEmit.ZirResolveTarget, context: *void, source_path_slot: **u8,
              assembly: *void, assembly_context: *void) -> s32 #foreign compiler "EmitBody";
 EmitUseSimdTier :: (tier: *u8, native_blocks: s32) #foreign compiler "EmitUseSimdTier";
 SimdTierCopied :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "SimdTierCopied";
@@ -472,7 +472,7 @@ HostCName :: (imp: *IR.ZirImport, dst: *u8, dst_size: usize) -> bool {
     return true
 }
 
-ResolveModuleFn :: (m: *IR.ZirModule, ident: *u8, len: usize, dst: *u8, dst_size: usize) -> usize {
+ResolveModuleFn :: (m: *IR.ZirModule, ident: *u8, len: usize, dst: *u8, dst_size: usize, path: *u8) -> usize {
     name: [IR.ZIR_NAME_MAX]u8
     owner: *IR.ZirModule = null
     fn: *IR.ZirFunction = null
@@ -487,7 +487,7 @@ ResolveModuleFn :: (m: *IR.ZirModule, ident: *u8, len: usize, dst: *u8, dst_size
             return strlen(dst)
         }
     }
-    if CResolveFunction(m, *name[0], *owner, *fn) == 1 {
+    if CResolveFunctionAt(m, *name[0], path, *owner, *fn) == 1 {
         NativeCFunctionName(owner, fn, dst, dst_size)
         return strlen(dst)
     }
@@ -502,11 +502,11 @@ ResolveModuleFn :: (m: *IR.ZirModule, ident: *u8, len: usize, dst: *u8, dst_size
 }
 
 ResolveAliasedFn :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
-                     alias: *u8, alen: usize, fn_name: *u8, flen: usize, dst: *u8, dst_size: usize) -> usize {
+                     alias: *u8, alen: usize, fn_name: *u8, flen: usize, dst: *u8, dst_size: usize, path: *u8) -> usize {
     if restab == null { return 0 }
     for i: cast(s32)0..m.import_count - 1 {
         imp := *m.imports[i]
-        if imp.kind != .MODULE { continue }
+        if imp.kind != .MODULE || (imp.is_file_private != 0 && path[0] != 0 && strcmp(SpanPath(imp.span), path) != 0) { continue }
         if strlen(*imp.name[0]) != alen || strncmp(*imp.name[0], alias, alen) != 0 { continue }
         for j: cast(s32)0..restab_count - 1 {
             if strcmp(*restab[j].module_slash[0], *imp.target[0]) != 0 &&
@@ -527,7 +527,7 @@ ResolveAliasedFn :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s3
     function: *IR.ZirFunction = null
     length := snprintf(*qualified[0], IR.ZIR_NAME_MAX, CStr("%.*s.%.*s"), cast(s32)alen, alias, cast(s32)flen, fn_name)
     if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX &&
-       CResolveFunction(m, *qualified[0], *owner, *function) == 1 {
+       CResolveFunctionAt(m, *qualified[0], path, *owner, *function) == 1 {
         NativeCFunctionName(owner, function, dst, dst_size)
         return strlen(dst)
     }
@@ -611,7 +611,8 @@ IsModuleAlias :: (m: *IR.ZirModule, alias: *u8, alias_len: usize) -> bool {
 }
 
 RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
-                 src: *u8, dst: *u8, dst_size: usize) -> bool {
+                 src: *u8, dst: *u8, dst_size: usize, source_path: *u8 = null) -> bool {
+    path := ifx source_path != null then source_path else *m.lookup_path[0]
     n: usize = 0
     p := src
     while p[0] != 0 && n + 6 < dst_size {
@@ -684,7 +685,7 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                 callee: *IR.ZirFunction = null
                 length := snprintf(*dotted[0], IR.ZIR_NAME_MAX, CStr("%.*s"), cast(s32)(cast(usize)me - cast(usize)p), p)
                 if me[0] == #char "(" && length > 0 && cast(usize)length < IR.ZIR_NAME_MAX &&
-                   CResolveFunction(m, *dotted[0], *owner, *callee) == 1 {
+                   CResolveFunctionAt(m, *dotted[0], path, *owner, *callee) == 1 {
                     cname: [LOWER_NAME_MAX * 3]u8
                     NativeCFunctionName(owner, callee, *cname[0], LOWER_NAME_MAX * 3)
                     clen := strlen(*cname[0])
@@ -706,11 +707,11 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                     while IsAlnum(path_end[0]) || path_end[0] == #char "_" { path_end = PtrAdd(path_end, 1) }
                 }
                 if path_end != me && path_end[0] == #char "(" {
-                    path: [IR.ZIR_NAME_MAX]u8
+                    qualified: [IR.ZIR_NAME_MAX]u8
                     owner: *IR.ZirModule = null
                     callee: *IR.ZirFunction = null
-                    length := snprintf(*path[0], IR.ZIR_NAME_MAX, CStr("%.*s"), cast(s32)(cast(usize)path_end - cast(usize)p), p)
-                    if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX && CResolveFunction(m, *path[0], *owner, *callee) == 1 {
+                    length := snprintf(*qualified[0], IR.ZIR_NAME_MAX, CStr("%.*s"), cast(s32)(cast(usize)path_end - cast(usize)p), p)
+                    if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX && CResolveFunctionAt(m, *qualified[0], path, *owner, *callee) == 1 {
                         cname: [LOWER_NAME_MAX * 3]u8
                         NativeCFunctionName(owner, callee, *cname[0], LOWER_NAME_MAX * 3)
                         clen := strlen(*cname[0])
@@ -723,7 +724,7 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                 }
                 if me[0] == #char "(" && restab != null {
                     cname: [LOWER_NAME_MAX * 3]u8
-                    clen := ResolveAliasedFn(m, restab, restab_count, p, ident_len, m0, cast(usize)me - cast(usize)m0, *cname[0], LOWER_NAME_MAX * 3)
+                    clen := ResolveAliasedFn(m, restab, restab_count, p, ident_len, m0, cast(usize)me - cast(usize)m0, *cname[0], LOWER_NAME_MAX * 3, path)
                     if clen > 0 {
                         if n + clen < dst_size {
                             memcpy(cast(*void)PtrAdd(dst, n), cast(*void)*cname[0], clen)
@@ -752,7 +753,7 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                             (cast(usize)p > cast(usize)src + 1 && PtrAdd(p, cast(usize)-1)[0] == #char ">" && PtrAdd(p, cast(usize)-2)[0] == #char "-")
             if !after_member && e[0] == #char "(" && PtrAdd(e, cast(usize)-1)[0] != #char " " {
                 cname: [LOWER_NAME_MAX * 2]u8
-                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2)
+                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2, path)
                 if clen > 0 {
                     if n + clen < dst_size {
                         memcpy(cast(*void)PtrAdd(dst, n), cast(*void)*cname[0], clen)
@@ -766,7 +767,7 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
                e[0] != #char "(" && n >= 2 && dst[n - 1] == #char " " && dst[n - 2] == #char "=" &&
                (n < 3 || (dst[n - 3] != #char "=" && dst[n - 3] != #char "!")) {
                 cname: [LOWER_NAME_MAX * 2]u8
-                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2)
+                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2, path)
                 if clen > 0 {
                     if n + clen < dst_size {
                         memcpy(cast(*void)PtrAdd(dst, n), cast(*void)*cname[0], clen)
@@ -779,7 +780,7 @@ RewriteBody2 :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s32,
             if !after_member && e[0] != #char "(" && (e[0] == #char ")" || e[0] == #char ",") &&
                n >= 1 && (dst[n - 1] == #char "(" || (n >= 2 && dst[n - 1] == #char " " && dst[n - 2] == #char ",")) {
                 cname: [LOWER_NAME_MAX * 2]u8
-                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2)
+                clen := ResolveModuleFn(m, p, ident_len, *cname[0], LOWER_NAME_MAX * 2, path)
                 if clen > 0 {
                     if n + clen < dst_size {
                         memcpy(cast(*void)PtrAdd(dst, n), cast(*void)*cname[0], clen)
@@ -1001,7 +1002,7 @@ ResolveBodySymbol :: (context: *void, text: *u8, out: *u8, size: usize) {
         NativeCForeignName(data_owner, data, out, size)
         return
     }
-    RewriteBody2(symbols.module, symbols.symbols, symbols.count, text, out, size)
+    RewriteBody2(symbols.module, symbols.symbols, symbols.count, text, out, size, symbols.source_path)
 }
 
 CTextReads :: (text: *u8, name: *u8) -> bool {
@@ -1045,7 +1046,7 @@ BodyText :: (module: *IR.ZirModule, symbols: *ZirCModuleSyms, symbol_count: s32,
     size: usize = 0
     body := ZirTextStreamOpen(*stream, *text, *size)
     if body == null { perror(CStr("procedure body text")); exit(1) }
-    emitted := EmitBody(body, module, function, .ZIR_C, ResolveBodySymbol, cast(*void)*ctx, null, null)
+    emitted := EmitBody(body, module, function, .ZIR_C, ResolveBodySymbol, cast(*void)*ctx, *ctx.source_path, null, null)
     if ZirTextStreamClose(*stream) != 0 { perror(CStr("procedure body text")); exit(1) }
     if emitted == 0 {
         Diagnostic(function.span, CStr("zir_c.body"), CStr("function has no checked typed body: %s"), *function.name[0])
@@ -1413,7 +1414,7 @@ HeaderDeclarationClose :: (h: *void, hidden: bool) {
 }
 
 RewriteGlobalScalar :: (module: *IR.ZirModule, source: *u8, out: *u8, size: usize, context: *void) -> s32 {
-    return ifx RewriteBody2(module, null, 0, source, out, size) then 1 else 0
+    return ifx RewriteBody2(module, null, 0, source, out, size, cast(*u8)context) then 1 else 0
 }
 
 HasWord :: (text: *u8, word: *u8) -> bool {
@@ -2132,8 +2133,9 @@ EmitHeaderInlines :: (h: *void, m: *IR.ZirModule, restab: *ZirCModuleSyms, resta
         symbols.module = m
         symbols.symbols = restab
         symbols.count = restab_count
+        symbols.source_path = SpanPath(fn.span)
         EmitAssemblyBlockHelpers(out, m, fn, .ZIR_C)
-        EmitParallelWorkers(out, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols)
+        EmitParallelWorkers(out, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols, *symbols.source_path)
         EmitSlotWrappers(out, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols)
         EmitAssemblyHelpers(out, m, fn, .ZIR_C, *cret[0], *buffers.cargs[0])
         alone := InlineStreamClose(*scratch, *scratch_text)[0] == 0
@@ -2801,12 +2803,13 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         ginit := cast(*u8)cast(*void)g.init
         if ScalarLiteral(*g.type[0], ginit, .ZIR_C, g.span, *buffers.initw[0], LOWER_GLOBAL_MAX) == 0 {
             compound: s32 = 0
-            compound_text = EmitGlobalInitializerText(m, g, .ZIR_C, RewriteGlobalScalar, null, null, null, *compound)
+            path := SpanPath(g.span)
+            compound_text = EmitGlobalInitializerText(m, g, .ZIR_C, RewriteGlobalScalar, null, null, cast(*void)path, *compound)
             if compound < 0 {
                 Diagnostic(g.span, CStr("zir_c.global"), CStr("cannot lower compound global initializer: %s"), *g.name[0])
                 exit(1)
             }
-            if compound == 0 && !RewriteBody2(m, null, 0, ginit, *buffers.initw[0], LOWER_GLOBAL_MAX) {
+            if compound == 0 && !RewriteBody2(m, null, 0, ginit, *buffers.initw[0], LOWER_GLOBAL_MAX, path) {
                 CRewriteOverflow(*m.source_path[0], g.span.line)
             }
         }
@@ -2857,7 +2860,8 @@ LowerModuleWithBuffers :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_cou
         symbols.module = m
         symbols.symbols = restab
         symbols.count = restab_count
-        EmitParallelWorkers(c, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols)
+        symbols.source_path = SpanPath(fn.span)
+        EmitParallelWorkers(c, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols, *symbols.source_path)
         EmitSlotWrappers(c, m, fn, .ZIR_C, ResolveBodySymbol, cast(*void)*symbols)
         EmitAssemblyHelpers(c, m, fn, .ZIR_C, *cret[0], *buffers.cargs[0])
         if fn.simd_target != 0 {

@@ -126,11 +126,18 @@ runs natively.
 - **zi2ts and pair completion.** The pair covers scalars, native-width integers,
   value records, fixed arrays, native pointer storage, and checked generic
   callbacks, mutable field constraints and checked generic scalar arithmetic.
-  Overload groups beyond single-argument, non-generic scalar members remain
-  open, including symbolic groups spanning declaration modules or crossing
-  package boundaries with package-scoped members. Preserve authored build
-  conditions and their branches through source export and re-import; a single
-  configured checked graph cannot recover its discarded branches. The general `zi2ts` runtime
+  Required scalar overloads cover multiple arguments and direct symbolic calls,
+  including open imports, package visibility and selected nested and interleaved
+  `#load` sections with file-private declarations.
+  Generic forwarding carries these constraints through loaded procedures,
+  multiple calls and recursive dependencies. Native checker declarations retain
+  the selected member of a scalar overload through a file-private bare import.
+  Native C and Go preserve ordinary file-private bare-import calls and procedure
+  values from source and saved IR, including the callee scope during C inlining.
+  Preserve
+  authored build conditions and their branches through source export and
+  re-import; a single configured checked graph cannot recover its discarded
+  branches. The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete
   TypeScript semantics. Publish compiler and website status at the coverage
   the gates verify.
@@ -157,6 +164,13 @@ runs natively.
      (2–4+ weeks).
   Test: the full retained checks and the 151-program sweep stay green at
   every milestone.
+- Generated Go runtime round trips: the 21-file switch/runtime corpus now
+  imports and checks after recovering indexed vector operations and complete
+  recursive cleanup. Native pointer integers recover as `usize` rather than
+  opaque foreign aliases, so the repeated Go export compiles. Source fixpoints
+  still need enum member references, address materializations, mutable binding
+  forms, data-string declarations and range binder normalization. Preserve
+  checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,
   in unblocking order: `unicode/utf8`, `strconv`, `math`, `sort`, `slices`,
   `maps`; `bytes`, `strings`; `encoding/*`, `hash/*`; `compress/*`,
@@ -175,9 +189,16 @@ runs natively.
   `work/c2zi/next-corpus/README.md`. Test: `make check CHECK_FILTER=c_roundtrip`.
 - C converter fixpoint: extend the second-conversion source, checked IR and
   optimized LIR gate in `tests/roundtrip_ir.zi` to the remaining supported
-  fixtures. Staged pointer writes (`T* v = &(*p)`) and array decay across
-  translation units remain open. Enable `fixpoint = true` only after all three
-  comparisons pass in `tests/c_roundtrip_cases.zi`; test with
+  fixtures. Twelve more existing fixtures cover enum values, byte text views,
+  arrays, cross-unit data, float conversions, compact branches and constant
+  shifts. Exact literal cast chains preserve value-changing intermediate
+  conversions. Complete generated scalar conditional chains recover without
+  moving effects or short-circuited reads. Integer zero negations, float32
+  underflow with signed zero and generated unused-local discards recover
+  stably. Handwritten enum identity and inlined call recovery still drift on
+  the second conversion;
+  further pointer, record and library cases remain open. Enable `fixpoint = true`
+  only after all three comparisons pass in `tests/c_roundtrip_cases.zi`; test with
   `make check CHECK_FILTER=c_roundtrip`.
 
 ## Rejected research (do not adopt)

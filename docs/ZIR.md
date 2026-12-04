@@ -73,6 +73,15 @@ Format 82 retains filters on pending local `using` declarations in generic
 procedures. Specialization applies those filters before lowering promoted field
 references.
 
+Format 83 retains selected `#load` expansions with their parent expansion,
+source identities, relative request and insertion position. Source export can
+restore nested and interleaved companion files, including empty files, after
+saving and loading a module. Renamed private procedures, constants, types and
+globals retain their original declaration names, so source projection can
+distinguish equal names in different files. The reader validates the load tree
+and nesting limit. This metadata describes selected expansions; it does not
+recover discarded build-condition branches. Checked-module caches use revision 2.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).
@@ -88,7 +97,7 @@ Builds recheck saved modules. Use the same toolchain to write and consume a
 module; ZIR is a compiler interchange format. Linked [ZX](ZX.md) executables
 are the portable distribution format.
 
-Private compiler snapshots use the separate `ZIRC` version 1 schema. They retain
+Private compiler snapshots use the separate `ZIRC` version 2 schema. They retain
 the checked expression flags for moves, global bindings and owned text results.
 Restoring a checked graph also requires its current import links, checking
 options and graph-wide native symbol names before emission. Public `.zir`

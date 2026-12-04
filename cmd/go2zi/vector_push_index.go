@@ -39,36 +39,52 @@ func (c *converter) vectorPushScalar(exp ast.Expr) bool {
 	return false
 }
 
+// vectorIndexedOwnerPlace reports whether exp is a stable, addressable
+// owner place that may traverse dynamic indexing, and whether it
+// actually does. Exported templates spell the place verbatim at every
+// use, every dynamic index must be a staged scalar read, and pointer
+// hops stay on the pointer-variable bases the plain owner path already
+// trusts, so repeated reads observe the same storage and panics stay
+// positioned like Ziran single evaluation.
+func (c *converter) vectorIndexedOwnerPlace(exp ast.Expr) (stable bool, indexed bool) {
+	switch e := ast.Unparen(exp).(type) {
+	case *ast.Ident:
+		return token.IsIdentifier(c.bindings[c.object(e)].name) && c.addressableVectorOwner(e), false
+	case *ast.SelectorExpr:
+		selection := c.info.Selections[e]
+		if selection == nil || selection.Kind() != types.FieldVal {
+			return false, false
+		}
+		if !selection.Indirect() {
+			return c.vectorIndexedOwnerPlace(e.X)
+		}
+		// A pointer-variable base chain has the same trust as the plain
+		// push receiver path; the exported template re-reads the receiver
+		// verbatim and the full template text stays an exact match.
+		return len(selection.Index()) == 1 && c.vectorPointerVariable(e.X), false
+	case *ast.IndexExpr:
+		if !c.vectorPushScalar(e.Index) {
+			return false, false
+		}
+		if vector := c.vectorData(e.X); vector != nil {
+			stable, _ = c.vectorIndexedOwnerPlace(vector)
+			return stable, true
+		}
+		switch c.info.TypeOf(e.X).Underlying().(type) {
+		case *types.Array, *types.Slice:
+			stable, _ = c.vectorIndexedOwnerPlace(e.X)
+			return stable, true
+		}
+	}
+	return false, false
+}
+
 func (c *converter) vectorIndexedPushOwner(owner ast.Expr, value ast.Expr) bool {
 	if !c.vectorPushScalar(value) {
 		return false
 	}
-	indexed := false
-	var place func(ast.Expr) bool
-	place = func(exp ast.Expr) bool {
-		switch e := ast.Unparen(exp).(type) {
-		case *ast.Ident:
-			return token.IsIdentifier(c.bindings[c.object(e)].name) && c.addressableVectorOwner(e)
-		case *ast.SelectorExpr:
-			selection := c.info.Selections[e]
-			return selection != nil && selection.Kind() == types.FieldVal && !selection.Indirect() && place(e.X)
-		case *ast.IndexExpr:
-			if !c.vectorPushScalar(e.Index) {
-				return false
-			}
-			if vector := c.vectorData(e.X); vector != nil {
-				indexed = true
-				return place(vector)
-			}
-			switch c.info.TypeOf(e.X).Underlying().(type) {
-			case *types.Array, *types.Slice:
-				indexed = true
-				return place(e.X)
-			}
-		}
-		return false
-	}
-	return place(owner) && indexed
+	stable, indexed := c.vectorIndexedOwnerPlace(owner)
+	return stable && indexed
 }
 
 // Native New accepts scalars and non-owning records of the active module, and

@@ -70,10 +70,14 @@ func (c *converter) vectorReserveTemporary(stmts []ast.Stmt) int {
 		return 0
 	}
 	capacityField, ok := ast.Unparen(condition.Y).(*ast.SelectorExpr)
-	if !ok || capacityField.Sel.Name != "Capacity" || !c.vectorType(c.info.TypeOf(capacityField.X)) || !c.vectorPushOwner(capacityField.X) {
+	if !ok || capacityField.Sel.Name != "Capacity" || !c.vectorType(c.info.TypeOf(capacityField.X)) {
 		return 0
 	}
 	owner := capacityField.X
+	stable, _ := c.vectorIndexedOwnerPlace(owner)
+	if !c.vectorPushOwner(owner) && !stable {
+		return 0
+	}
 	vector := c.vectors[types.Unalias(c.info.TypeOf(owner)).(*types.Named).Obj()]
 	declaration, ok := growth.Body.List[0].(*ast.DeclStmt)
 	if !ok {

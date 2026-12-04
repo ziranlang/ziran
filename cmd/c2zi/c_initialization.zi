@@ -322,9 +322,14 @@ CLoopAtLeastOnce :: (c: *CTranslation, node: s32) -> (counter: string, first: s6
     } else { return "", 0, 0, false }
     if !constant || CNodeKind(c, CChild(c, node, 1)) != "" { return "", 0, 0, false }
     condition := CTransparent(c, CChild(c, node, 2))
-    if CNodeKind(c, condition) != "BinaryOperator" || CField(c, condition, "opcode") != "<" ||
+    comparison := CField(c, condition, "opcode")
+    if CNodeKind(c, condition) != "BinaryOperator" || (comparison != "<" && comparison != "<=") ||
         CReferenceId(c, CChild(c, condition)) != counter { return "", 0, 0, false }
     limit, bounded := CIntegerValue(c, CChild(c, condition, 1))
+    if comparison == "<=" {
+        if !bounded || limit == 9223372036854775807 { return "", 0, 0, false }
+        limit += 1
+    }
     if !bounded || limit <= start { return "", 0, 0, false }
     step := CTransparent(c, CChild(c, node, 3))
     if CNodeKind(c, step) != "UnaryOperator" || CField(c, step, "opcode") != "++" || CReferenceId(c, CChild(c, step)) != counter { return "", 0, 0, false }
@@ -896,8 +901,11 @@ CRecordLoopFill :: (c: *CTranslation, body: s32, id: string, fields: []CRecordIn
     if CNodeKind(c, body) == "CompoundStmt" { statement = CChild(c, body) }
     while statement >= 0 {
         value := CTransparent(c, statement)
-        if CNodeKind(c, value) == "BinaryOperator" && CField(c, value, "opcode") == "=" {
-            subscript := CTransparent(c, CChild(c, value))
+        captured, assignment := CRecordCapturedWrite(c, statement, id)
+        if CNodeKind(c, value) == "CompoundStmt" {
+            CRecordLoopFill(c, value, id, fields, counter, first, limit)
+        } else if captured >= 0 || CNodeKind(c, value) == "BinaryOperator" && CField(c, value, "opcode") == "=" {
+            subscript := ifx captured >= 0 then captured else CTransparent(c, CChild(c, value))
             index := CTransparent(c, CChild(c, subscript, 1))
             if CNodeKind(c, subscript) == "ArraySubscriptExpr" && CNodeKind(c, index) == "DeclRefExpr" && CReferenceId(c, index) == counter {
                 base := CChild(c, subscript)
@@ -909,6 +917,7 @@ CRecordLoopFill :: (c: *CTranslation, body: s32, id: string, fields: []CRecordIn
                     CRecordExtend(fields, leaf, offset + first * width, offset + limit * width)
                 }
             }
+            if captured >= 0 { statement = assignment }
         }
         if statement == body { break }
         statement = CNext(c, statement)
@@ -937,9 +946,15 @@ CRecordCapturedWrite :: (c: *CTranslation, declaration: s32, id: string) -> (mem
     address := CTransparent(c, CChild(c, local))
     if CNodeKind(c, address) != "UnaryOperator" || CField(c, address, "opcode") != "&" { return -1, -1 }
     member := CTransparent(c, CChild(c, address))
-    if CNodeKind(c, member) != "MemberExpr" || CFlag(c, member, "isArrow") { return -1, -1 }
+    kind := CNodeKind(c, member)
+    if (kind != "MemberExpr" && kind != "ArraySubscriptExpr") || CFlag(c, member, "isArrow") { return -1, -1 }
+    base := member
+    if kind == "ArraySubscriptExpr" {
+        base = CChild(c, member)
+        while CNodeKind(c, base) == "ImplicitCastExpr" || CNodeKind(c, base) == "ParenExpr" { base = CChild(c, base) }
+    }
     found: bool = false
-    unused CRecordMemberPath(c, member, id, *found)
+    unused CRecordMemberPath(c, base, id, *found)
     if !found { return -1, -1 }
     assignment := CNext(c, declaration)
     if assignment < 0 || CNodeKind(c, assignment) != "BinaryOperator" || CField(c, assignment, "opcode") != "=" { return -1, -1 }
@@ -957,6 +972,12 @@ CRecordCapturedWrite :: (c: *CTranslation, declaration: s32, id: string) -> (mem
     return member, assignment
 }
 
+CRecordCapturedStore :: (c: *CTranslation, member: s32, assignment: s32, id: string, fields: []CRecordInitializationField) -> bool {
+    if !CRecordInitializationReads(c, CChild(c, assignment, 1), id, fields) { return false }
+    if CNodeKind(c, member) == "ArraySubscriptExpr" { return CRecordElementStore(c, member, id, fields) }
+    return CRecordMarkWritten(c, member, id, fields)
+}
+
 CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: []CRecordInitializationField) -> bool {
     if node < 0 || CRecordInitializationComplete(fields) { return true }
     value := CTransparent(c, node)
@@ -966,7 +987,7 @@ CRecordInitializationFlow :: (c: *CTranslation, node: s32, id: string, fields: [
         while child >= 0 {
             member, assigned := CRecordCapturedWrite(c, child, id)
             if member >= 0 {
-                if !CRecordInitializationReads(c, CChild(c, assigned, 1), id, fields) || !CRecordMarkWritten(c, member, id, fields) { return false }
+                if !CRecordCapturedStore(c, member, assigned, id, fields) { return false }
                 child = CNext(c, CNext(c, child))
                 continue
             }
@@ -1271,7 +1292,7 @@ CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) 
     while statement >= 0 {
         member, assigned := CRecordCapturedWrite(c, statement, id)
         if member >= 0 {
-            if !CRecordInitializationReads(c, CChild(c, assigned, 1), id, fields[:]) || !CRecordMarkWritten(c, member, id, fields[:]) { return false }
+            if !CRecordCapturedStore(c, member, assigned, id, fields[:]) { return false }
             statement = assigned
         } else if !CRecordInitializationFlow(c, statement, id, fields[:]) { return false }
         if CRecordInitializationComplete(fields[:]) { return true }

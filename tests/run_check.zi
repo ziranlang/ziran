@@ -102,7 +102,13 @@ CheckEnvironment :: (options: CheckOptions, self: string) -> Vec(string) {
             if code == 0 && cache != "" && cache != "off" { VecPush(environment, CheckConcat("GOCACHE=", cache)) }
         }
     }
-    cache := CheckPath(PathParent(options.bin), "tests/cache")
+    // Keep caches private while allowing a larger filesystem than the build.
+    cache := EnvironmentText("ZIRAN_TEST_CACHE_DIR")
+    if cache == "" { cache = CheckPath(PathParent(options.bin), "tests/cache") }
+    if cache[0] != #char "/" {
+        print("ZIRAN_TEST_CACHE_DIR must be an absolute path\n")
+        return .{}
+    }
     if !CreateDirectories(cache) { return .{} }
     VecPush(environment, CheckConcat("XDG_CACHE_HOME=", cache))
     budget := CheckNumber(CheckCacheBytes)

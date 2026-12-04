@@ -201,6 +201,8 @@ struct Resolution {
     ZirModule* owner;
     int32_t declaration;
     int32_t requirement;
+    int64_t first_call_binder;
+    int64_t call_binder_count;
 };
 #ifndef ZIRAN_CONCRETE___type_28f4d283828c999f
 #define ZIRAN_CONCRETE___type_28f4d283828c999f
@@ -278,6 +280,8 @@ struct Graph {
     __type_64897d51e301f51e requirements;
     __type_745a95e419076e99 expressions;
     __type_03dabf6e228fe315 parameters;
+    __type_03dabf6e228fe315 call_binders;
+    bool project_overloads;
     int32_t result;
     int32_t depth;
     int32_t expression_depth;
@@ -440,7 +444,7 @@ Lookup compiler_check_generic_EnterLookup(ZirModule* module, ZirSourceSpan span)
 void compiler_check_generic_LeaveLookup(Lookup* lookup);
 uint8_t* compiler_check_generic_Contract(Graph* graph);
 bool compiler_check_generic_MatchesContract(Graph* graph, uint8_t* stored);
-ResolutionKind compiler_check_generic_zi_default_7c40c3baa23c55b1(void);
+ResolutionKind compiler_check_generic_zi_default_4d5882c203adb1c2(void);
 
 /* Small procedures other modules inline; compiler_check_generic.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_COMPILER_CHECK_GENERIC_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
@@ -483,8 +487,8 @@ static inline bool compiler_check_generic_CompleteType_ziran_inline(Graph* graph
 #define compiler_check_generic_CompleteType(...) compiler_check_generic_CompleteType_ziran_inline(__VA_ARGS__)
 static inline bool compiler_check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored);
 #define compiler_check_generic_MatchesContract(...) compiler_check_generic_MatchesContract_ziran_inline(__VA_ARGS__)
-static inline ResolutionKind compiler_check_generic_zi_default_7c40c3baa23c55b1_ziran_inline(void);
-#define compiler_check_generic_zi_default_7c40c3baa23c55b1(...) compiler_check_generic_zi_default_7c40c3baa23c55b1_ziran_inline(__VA_ARGS__)
+static inline ResolutionKind compiler_check_generic_zi_default_4d5882c203adb1c2_ziran_inline(void);
+#define compiler_check_generic_zi_default_4d5882c203adb1c2(...) compiler_check_generic_zi_default_4d5882c203adb1c2_ziran_inline(__VA_ARGS__)
 
 static inline bool
 compiler_check_generic_Fail_ziran_inline(Graph* graph, String detail, int32_t expression)
@@ -818,7 +822,7 @@ compiler_check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* store
 }
 
 static inline ResolutionKind
-compiler_check_generic_zi_default_7c40c3baa23c55b1_ziran_inline(void)
+compiler_check_generic_zi_default_4d5882c203adb1c2_ziran_inline(void)
 {
     return ResolutionKind_Value;
 }

@@ -499,13 +499,25 @@ main :: (argc: s32, argv: **u8) -> s32 {
     }
     // This run's own prefix and persistent wineserver, stopped on every exit;
     // no display, Mono or Gecko.
-    prefix := CheckPath(test.work, "wine")
-    if !NativeAssert(*test, CreateDirectories(prefix), "cannot create the Wine prefix") { return 1 }
+    cache := EnvironmentText("ZIRAN_TEST_CACHE_DIR")
+    prefix: string
+    if cache == "" {
+        prefix = CheckPath(test.work, "wine")
+        if !NativeAssert(*test, CreateDirectories(prefix), "cannot create the Wine prefix") { return 1 }
+    } else {
+        if !NativeAssert(*test, cache[0] == #char "/", "ZIRAN_TEST_CACHE_DIR must be an absolute path") ||
+           !NativeAssert(*test, CreateDirectories(cache), "cannot create ZIRAN_TEST_CACHE_DIR") { return 1 }
+        prefix = TextDetach(CreateTemporaryDirectory(cache, "zx-windows-wine-"))
+        if !NativeAssert(*test, prefix != "", "cannot create a private Wine prefix in ZIRAN_TEST_CACHE_DIR") { return 1 }
+    }
     NativeSet(*test, "WINEPREFIX", prefix)
     NativeSet(*test, "WINESERVER", server)
     NativeSet(*test, "WINEDEBUG", "-all")
     NativeSet(*test, "WINEDLLOVERRIDES", "mscoree,mshtml=")
-    defer WineStop(*test, server)
+    defer {
+        WineStop(*test, server)
+        if cache != "" && !RemoveTree(prefix) { print("cannot remove private Wine prefix %\n", prefix) }
+    }
     start := string.["env", "-u", "TMPDIR", server, "-p"]
     unused NativeRun(*test, start[:])
     boot := string.["env", "-u", "TMPDIR", wine, "wineboot.exe", "--init"]

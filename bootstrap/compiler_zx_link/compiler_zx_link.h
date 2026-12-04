@@ -395,6 +395,11 @@ int32_t zir_foreign_compiler_zx_link__ResolveFunction(ZirModule* module, uint8_t
 int32_t zir_foreign_compiler_zx_link__ResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunction");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_zx_link__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunctionAt");
+#else
+int32_t zir_foreign_compiler_zx_link__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunctionAt");
+#endif
+#ifdef __APPLE__
 int32_t zir_foreign_compiler_zx_link__ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirGlobal** global) __asm__("_ResolveGlobalAt");
 #else
 int32_t zir_foreign_compiler_zx_link__ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirGlobal** global) __asm__("ResolveGlobalAt");

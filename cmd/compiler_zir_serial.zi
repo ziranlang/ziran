@@ -9,8 +9,8 @@ Generic :: #import "compiler_check_generic"
 Messages :: #import "compiler_context_types"
 
 #scope_file
-ZIR_FORMAT_VERSION :: 82
-ZIR_CHECKED_FORMAT_VERSION :: 1
+ZIR_FORMAT_VERSION :: 83
+ZIR_CHECKED_FORMAT_VERSION :: 2
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -464,7 +464,8 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[39] = serial_field(input, cast(*void)*record.template_original_name, size_of(type_of(record.template_original_name)), .String)
     output[40] = serial_field(input, cast(*void)*record.template_original_module, size_of(type_of(record.template_original_module)), .String)
     output[41] = serial_field(input, cast(*void)*record.pointer_storage_views, 0, .Text)
-    return 42
+    output[42] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
+    return 43
 }
 
 
@@ -477,7 +478,8 @@ describe_global_fields :: (input: *void, output: *Field) -> usize {
     output[3] = serial_field(input, cast(*void)*record.is_static, size_of(type_of(record.is_static)), .Integer)
     output[4] = serial_field(input, cast(*void)*record.is_file_private, size_of(type_of(record.is_file_private)), .Integer)
     output[5] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
-    return 6
+    output[6] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
+    return 7
 }
 
 
@@ -490,7 +492,8 @@ describe_define_fields :: (input: *void, output: *Field) -> usize {
     output[3] = serial_field(input, cast(*void)*record.is_file_private, size_of(type_of(record.is_file_private)), .Integer)
     output[4] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
     output[5] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
-    return 6
+    output[6] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
+    return 7
 }
 
 
@@ -597,7 +600,8 @@ describe_type_fields :: (input: *void, output: *Field) -> usize {
     output[28] = serial_field(input, cast(*void)*record.is_scoped_callable, size_of(type_of(record.is_scoped_callable)), .Integer)
     output[29] = serial_field(input, cast(*void)*record.requires_all_fields, size_of(type_of(record.requires_all_fields)), .Integer)
     output[30] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
-    return 31
+    output[31] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
+    return 32
 }
 
 
@@ -1852,7 +1856,55 @@ read_law_graphs :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
 
 
 #scope_file
+describe_source_load_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirSourceLoad)input
+    output[0] = serial_field(input, cast(*void)*record.site, size_of(IR.ZirSourceSpan), .Span)
+    output[1] = serial_field(input, cast(*void)*record.child, size_of(IR.ZirSourceSpan), .Span)
+    output[2] = serial_field(input, cast(*void)*record.requested, 0, .Text)
+    output[3] = serial_field(input, cast(*void)*record.parent, size_of(s32), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.conditional_or_inserted, size_of(s32), .Integer)
+    return 5
+}
+
+source_loads_valid :: (module: *IR.ZirModule) -> bool {
+    if !authored_table_valid(cast(*void)module.source_loads, module.source_load_count) { return false }
+    ancestor := cast(s32)0
+    for index: 0..module.source_load_count - 1 {
+        item := *module.source_loads[index]
+        if item.parent < 0 || item.parent > index || cast(u32)item.conditional_or_inserted > 1 ||
+            item.site.file <= 0 || item.site.line <= 0 || item.site.column <= 0 ||
+            item.child.file <= 0 || item.child.line != 1 || item.child.column != 1 ||
+            item.requested == null { return false }
+        requested := IR.CText(item.requested)
+        if requested.count < 4 || requested.count >= IR.ZIR_PATH_MAX || requested[0] == #char "/" ||
+            requested[requested.count - 3:] != ".zi" { return false }
+        for byte: requested { if byte == 92 { return false } }
+        // Follow only still-open ancestors to validate depth-first expansion
+        // order. The same physical file may appear in separate expansions.
+        while ancestor > item.parent { ancestor = module.source_loads[ancestor - 1].parent }
+        if ancestor != item.parent { return false }
+        parent := ifx ancestor == 0 then module.span else module.source_loads[ancestor - 1].child
+        if item.site.context != parent.context || item.site.file != parent.file ||
+            item.child.context != parent.context { return false }
+        depth := cast(s32)0
+        while true {
+            if parent.file == item.child.file || depth >= 32 { return false }
+            if ancestor == 0 { break }
+            ancestor = module.source_loads[ancestor - 1].parent
+            parent = ifx ancestor == 0 then module.span else module.source_loads[ancestor - 1].child
+            depth += 1
+        }
+        ancestor = index + 1
+    }
+    return true
+}
+
+#scope_file
 write_module :: (out: *Writer, module: *IR.ZirModule) -> s32 {
+    if out.interface_hash == null && !source_loads_valid(module) {
+        out.problem = ParserCString("invalid source load graph")
+        return 0
+    }
     if ((((((((((((!(write_fields(out, cast(*void)(module), describe_module_fields) != 0) || !(write_records((out), cast(*void)(((module)).globals), ((module)).global_count, cast(usize)size_of(IR.ZirGlobal), describe_global_fields) != 0)) || !(write_records((out), cast(*void)(((module)).defines), ((module)).define_count, cast(usize)size_of(IR.ZirDefine), describe_define_fields) != 0)) || !(write_records((out), cast(*void)(((module)).asserts), ((module)).assert_count, cast(usize)size_of(IR.ZirAssert), describe_assert_fields) != 0)) || !(write_records((out), cast(*void)(((module)).laws), ((module)).law_count, cast(usize)size_of(IR.ZirLaw), describe_law_fields) != 0)) || !(write_law_graphs(out, module) != 0)) || !(write_records((out), cast(*void)(((module)).law_waivers), ((module)).law_waiver_count, cast(usize)size_of(IR.ZirLawWaiver), describe_law_waiver_fields) != 0)) || !(write_records((out), cast(*void)(((module)).types), ((module)).type_count, cast(usize)size_of(IR.ZirType), describe_type_fields) != 0)) || !(write_records((out), cast(*void)(((module)).imports), ((module)).import_count, cast(usize)size_of(IR.ZirImport), describe_import_fields) != 0)) || !(write_records((out), cast(*void)(((module)).parameters), ((module)).parameter_count, cast(usize)size_of(IR.ZirModuleParameter), describe_parameter_fields) != 0)) || ((module).function_count < 0)) || !(writer_charge(out, cast(usize)((module).function_count), cast(usize)size_of(IR.ZirFunction)) != 0)) || !(write_u32(out, cast(u32)((module).function_count)) != 0)) {
         return 0
     }
@@ -1864,6 +1916,10 @@ write_module :: (out: *Writer, module: *IR.ZirModule) -> s32 {
             }
             PersistencePost3(*(i))
         }
+    }
+    if out.interface_hash == null {
+        return write_records(out, cast(*void)module.source_loads, module.source_load_count,
+            size_of(IR.ZirSourceLoad), describe_source_load_fields)
     }
     return 1
 }
@@ -1965,6 +2021,14 @@ read_module :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
     (module).type_cap = (module).type_count
     (module).import_cap = (module).import_count
     (module).parameter_cap = (module).parameter_count
+    module.source_loads = cast(*IR.ZirSourceLoad)read_records(reader, *module.source_load_count,
+        size_of(IR.ZirSourceLoad), describe_source_load_fields)
+    module.source_load_cap = module.source_load_count
+    if reader.problem != null { return 0 }
+    if !source_loads_valid(module) {
+        reader.problem = ParserCString("invalid source load graph")
+        return 0
+    }
     return 1
 }
 

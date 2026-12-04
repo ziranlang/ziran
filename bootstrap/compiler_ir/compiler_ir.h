@@ -197,6 +197,10 @@ typedef struct ZirAuthoredCapture ZirAuthoredCapture;
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredSource
 typedef struct ZirAuthoredSource ZirAuthoredSource;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirSourceLoad
+#define ZIRAN_TYPE_FORWARD_ZirSourceLoad
+typedef struct ZirSourceLoad ZirSourceLoad;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirModule
 #define ZIRAN_TYPE_FORWARD_ZirModule
 typedef struct ZirModule ZirModule;
@@ -492,6 +496,7 @@ struct ZirFunction {
     ZirExpr* exprs;
     int32_t expr_count;
     int32_t expr_cap;
+    const char * authored_name;
 };
 
 struct ZirExprWalk {
@@ -508,6 +513,7 @@ struct ZirGlobal {
     int32_t is_file_private;
     int32_t native_name_collision;
     ZirSourceSpan span;
+    const char * authored_name;
 };
 
 struct ZirDefine {
@@ -519,6 +525,7 @@ struct ZirDefine {
     int32_t requires_open_enum;
     int32_t native_name_collision;
     ZirSourceSpan span;
+    const char * authored_name;
 };
 
 struct ZirModuleParameter {
@@ -631,6 +638,7 @@ struct ZirType {
     int32_t is_results;
     int32_t native_name_mangled;
     ZirSourceSpan span;
+    const char * authored_name;
 };
 
 struct ZirTypeField {
@@ -921,12 +929,23 @@ struct ZirAuthoredSource {
     int32_t attribute_cap;
 };
 
+struct ZirSourceLoad {
+    ZirSourceSpan site;
+    ZirSourceSpan child;
+    const char * requested;
+    int32_t parent;
+    int32_t conditional_or_inserted;
+};
+
 struct ZirModule {
     struct CompilerContext * context;
     char name[128];
     char source_path[1024];
     const struct ZirDocument * document;
     ZirAuthoredSource* authored_source;
+    ZirSourceLoad* source_loads;
+    int32_t source_load_count;
+    int32_t source_load_cap;
     char source_root[1024];
     char lookup_path[1024];
     char standard_name[128];

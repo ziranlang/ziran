@@ -43,6 +43,11 @@ int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddImport(ZirModul
 int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration) __asm__("AuthoredSourceAddImport");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted) __asm__("_AuthoredSourceAddLoad");
+#else
+int32_t zir_foreign_compiler_parse_declaration__AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted) __asm__("AuthoredSourceAddLoad");
+#endif
+#ifdef __APPLE__
 void zir_foreign_compiler_parse_declaration__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("_AuthoredSourceSetVisibility");
 #else
 void zir_foreign_compiler_parse_declaration__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("AuthoredSourceSetVisibility");

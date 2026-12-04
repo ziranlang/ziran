@@ -14,6 +14,7 @@ type vectorOption struct {
 	owner *module
 	elem  types.Type
 	node  *ast.TypeSpec
+	arg   string
 }
 
 func (c *converter) indexVectorOptions() {
@@ -54,16 +55,22 @@ func (c *converter) indexVectorOptions() {
 				if !ok || record.NumFields() != 2 || record.Field(0).Name() != "HasValue" || record.Field(0).Type() != types.Typ[types.Bool] || record.Field(1).Name() != "Value" || record.Field(0).Embedded() || record.Field(1).Embedded() || record.Tag(0) != "" || record.Tag(1) != "" {
 					continue
 				}
-				argument, ok := c.resultArgument(record.Field(1).Type())
-				if !ok {
+				// Ziran void exports as the Go byte type, so a byte argument may
+				// recover either the u8 or the void spelling; the record name
+				// disambiguates the original instantiation.
+				argument := ""
+				for _, candidate := range c.resultArguments(record.Field(1).Type()) {
+					hash := fnv.New64a()
+					fmt.Fprintf(hash, "option\x00\x00Option(%s", candidate)
+					if obj.Name() == fmt.Sprintf("__type_%016x", hash.Sum64()) {
+						argument = candidate
+						break
+					}
+				}
+				if argument == "" {
 					continue
 				}
-				hash := fnv.New64a()
-				fmt.Fprintf(hash, "option\x00\x00Option(%s", argument)
-				if obj.Name() != fmt.Sprintf("__type_%016x", hash.Sum64()) {
-					continue
-				}
-				c.vectorOptions[obj] = vectorOption{owner, record.Field(1).Type(), node}
+				c.vectorOptions[obj] = vectorOption{owner, record.Field(1).Type(), node, argument}
 				c.fields[record.Field(0)] = "has_value"
 				c.fields[record.Field(1)] = "value"
 			}
@@ -80,7 +87,7 @@ func (c *converter) vectorOptionName(option vectorOption) string {
 		}
 		name = alias + "." + name
 	}
-	return name + "(" + c.typename(option.elem, option.node) + ")"
+	return name + "(" + c.argumentSpelling(option.elem, option.arg, option.node) + ")"
 }
 func (c *converter) vectorLookup(stmts []ast.Stmt) int {
 	if len(stmts) < 3 {

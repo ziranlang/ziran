@@ -479,6 +479,8 @@ static int32_t compiler_zir_serial_write_function(Writer* out, ZirFunction* func
 static int32_t compiler_zir_serial_read_function(Reader* reader, ZirFunction* function) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_write_law_graphs(Writer* out, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_read_law_graphs(Reader* reader, ZirModule* module) ZIRAN_MAYBE_UNUSED;
+static size_t compiler_zir_serial_describe_source_load_fields(void* input, Field* output) ZIRAN_MAYBE_UNUSED;
+static bool compiler_zir_serial_source_loads_valid(ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_write_module(Writer* out, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_read_module(Reader* reader, ZirModule* module) ZIRAN_MAYBE_UNUSED;
 static int32_t compiler_zir_serial_reference_valid(int32_t index, int32_t count) ZIRAN_MAYBE_UNUSED;
@@ -2127,7 +2129,18 @@ compiler_zir_serial_describe_function_fields(void* input, Field* output)
         value_366 = (Field){.offset = (size_t)(value_369) - (size_t)(value_368), .size = value_370, .kind = value_371};
     }
     (*value_364) = value_366;
-    return 42;
+    Field* value_372 = &(output[42]);
+    void* value_373 = (void*)(&(record->authored_name));
+    Field value_374 = {0};
+    {
+        void* value_376 = input;
+        void* value_377 = value_373;
+        size_t value_378 = 128;
+        FieldKind value_379 = (FieldKind)(FieldKind_Name);
+        value_374 = (Field){.offset = (size_t)(value_377) - (size_t)(value_376), .size = value_378, .kind = value_379};
+    }
+    (*value_372) = value_374;
+    return 43;
 }
 
 static size_t
@@ -2205,7 +2218,18 @@ compiler_zir_serial_describe_global_fields(void* input, Field* output)
         value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
     }
     (*value_44) = value_47;
-    return 6;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->authored_name));
+    Field value_55 = {0};
+    {
+        void* value_57 = input;
+        void* value_58 = value_54;
+        size_t value_59 = 128;
+        FieldKind value_60 = (FieldKind)(FieldKind_Name);
+        value_55 = (Field){.offset = (size_t)(value_58) - (size_t)(value_57), .size = value_59, .kind = value_60};
+    }
+    (*value_53) = value_55;
+    return 7;
 }
 
 static size_t
@@ -2283,7 +2307,18 @@ compiler_zir_serial_describe_define_fields(void* input, Field* output)
         value_47 = (Field){.offset = (size_t)(value_50) - (size_t)(value_49), .size = value_51, .kind = value_52};
     }
     (*value_44) = value_47;
-    return 6;
+    Field* value_53 = &(output[6]);
+    void* value_54 = (void*)(&(record->authored_name));
+    Field value_55 = {0};
+    {
+        void* value_57 = input;
+        void* value_58 = value_54;
+        size_t value_59 = 128;
+        FieldKind value_60 = (FieldKind)(FieldKind_Name);
+        value_55 = (Field){.offset = (size_t)(value_58) - (size_t)(value_57), .size = value_59, .kind = value_60};
+    }
+    (*value_53) = value_55;
+    return 7;
 }
 
 static size_t
@@ -3026,7 +3061,18 @@ compiler_zir_serial_describe_type_fields(void* input, Field* output)
         value_273 = (Field){.offset = (size_t)(value_276) - (size_t)(value_275), .size = value_277, .kind = value_278};
     }
     (*value_270) = value_273;
-    return 31;
+    Field* value_279 = &(output[31]);
+    void* value_280 = (void*)(&(record->authored_name));
+    Field value_281 = {0};
+    {
+        void* value_283 = input;
+        void* value_284 = value_280;
+        size_t value_285 = 128;
+        FieldKind value_286 = (FieldKind)(FieldKind_Name);
+        value_281 = (Field){.offset = (size_t)(value_284) - (size_t)(value_283), .size = value_285, .kind = value_286};
+    }
+    (*value_279) = value_281;
+    return 32;
 }
 
 static int32_t
@@ -6494,75 +6540,234 @@ compiler_zir_serial_read_law_graphs(Reader* reader, ZirModule* module)
     return 1;
 }
 
+static size_t
+compiler_zir_serial_describe_source_load_fields(void* input, Field* output)
+{
+    ZirSourceLoad* record = (ZirSourceLoad*)(input);
+    Field* value_0 = &(output[0]);
+    void* value_1 = (void*)(&(record->site));
+    size_t value_2 = sizeof(ZirSourceSpan);
+    Field value_3 = {0};
+    {
+        void* value_5 = input;
+        void* value_6 = value_1;
+        size_t value_7 = value_2;
+        FieldKind value_8 = (FieldKind)(FieldKind_Span);
+        value_3 = (Field){.offset = (size_t)(value_6) - (size_t)(value_5), .size = value_7, .kind = value_8};
+    }
+    (*value_0) = value_3;
+    Field* value_9 = &(output[1]);
+    void* value_10 = (void*)(&(record->child));
+    size_t value_11 = sizeof(ZirSourceSpan);
+    Field value_12 = {0};
+    {
+        void* value_14 = input;
+        void* value_15 = value_10;
+        size_t value_16 = value_11;
+        FieldKind value_17 = (FieldKind)(FieldKind_Span);
+        value_12 = (Field){.offset = (size_t)(value_15) - (size_t)(value_14), .size = value_16, .kind = value_17};
+    }
+    (*value_9) = value_12;
+    Field* value_18 = &(output[2]);
+    void* value_19 = (void*)(&(record->requested));
+    Field value_20 = {0};
+    {
+        void* value_22 = input;
+        void* value_23 = value_19;
+        size_t value_24 = 0;
+        FieldKind value_25 = (FieldKind)(FieldKind_Text);
+        value_20 = (Field){.offset = (size_t)(value_23) - (size_t)(value_22), .size = value_24, .kind = value_25};
+    }
+    (*value_18) = value_20;
+    Field* value_26 = &(output[3]);
+    void* value_27 = (void*)(&(record->parent));
+    size_t value_28 = sizeof(int32_t);
+    Field value_29 = {0};
+    {
+        void* value_31 = input;
+        void* value_32 = value_27;
+        size_t value_33 = value_28;
+        FieldKind value_34 = (FieldKind)(FieldKind_Integer);
+        value_29 = (Field){.offset = (size_t)(value_32) - (size_t)(value_31), .size = value_33, .kind = value_34};
+    }
+    (*value_26) = value_29;
+    Field* value_35 = &(output[4]);
+    void* value_36 = (void*)(&(record->conditional_or_inserted));
+    size_t value_37 = sizeof(int32_t);
+    Field value_38 = {0};
+    {
+        void* value_40 = input;
+        void* value_41 = value_36;
+        size_t value_42 = value_37;
+        FieldKind value_43 = (FieldKind)(FieldKind_Integer);
+        value_38 = (Field){.offset = (size_t)(value_41) - (size_t)(value_40), .size = value_42, .kind = value_43};
+    }
+    (*value_35) = value_38;
+    return 5;
+}
+
+static bool
+compiler_zir_serial_source_loads_valid(ZirModule* module)
+{
+    void* value_0 = (void*)(module->source_loads);
+    int32_t value_1 = module->source_load_count;
+    bool value_2 = false;
+    {
+        void* value_4 = value_0;
+        int32_t value_5 = value_1;
+        value_2 = value_5 >= 0 && (value_5 == 0 || value_4 != ((void *)0));
+    }
+    if (!value_2) {
+        return false;
+    }
+    int32_t ancestor = 0;
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(module->source_load_count) - 1u);
+        int32_t index = range_first_4;
+        if (index <= range_last_4) for (;;) {
+            ZirSourceLoad* item = &(module->source_loads[index]);
+            bool value_6 = item->parent < 0 || item->parent > index || (uint32_t)(item->conditional_or_inserted) > 1 || item->site.file <= 0;
+            bool value_7 = value_6 || item->site.line <= 0 || item->site.column <= 0 || item->child.file <= 0 || item->child.line != 1;
+            if (value_7 || item->child.column != 1 || ((uint8_t*)item->requested) == ((void *)0)) {
+                return false;
+            }
+            String requested = compiler_ir_CText((uint8_t*)item->requested);
+            bool value_8 = (int64_t)(requested).length < 4LL || (int64_t)(requested).length >= 1024LL || (uint8_t)requested.data[0] == 47;
+            if (value_8 || !StringEqual(StringRangeAt(requested, (int64_t)((int64_t)((uint64_t)((int64_t)(requested).length) - UINT64_C(3))), (int64_t)requested.length), StringLiteral(".zi"))) {
+                return false;
+            }
+            for (int64_t it_index = 0LL; it_index < (int64_t)(requested).length; it_index++) {
+                uint8_t byte = (uint8_t)requested.data[it_index];
+                if (byte == 92) {
+                    return false;
+                }
+            }
+            while (ancestor > item->parent) {
+                ancestor = (module->source_loads[((int32_t)((uint32_t)ancestor - 1u))]).parent;
+            }
+            if (ancestor != item->parent) {
+                return false;
+            }
+            ZirSourceSpan value_9 = {0};
+            if (ancestor == 0) {
+                value_9 = module->span;
+            } else {
+                value_9 = (module->source_loads[((int32_t)((uint32_t)ancestor - 1u))]).child;
+            }
+            ZirSourceSpan parent = value_9;
+            if (((uint8_t*)item->site.context) != ((uint8_t*)parent.context) || item->site.file != parent.file || ((uint8_t*)item->child.context) != ((uint8_t*)parent.context)) {
+                return false;
+            }
+            int32_t depth = 0;
+            while (true) {
+                if (parent.file == item->child.file || depth >= 32) {
+                    return false;
+                }
+                if (ancestor == 0) {
+                    break;
+                }
+                ancestor = (module->source_loads[((int32_t)((uint32_t)ancestor - 1u))]).parent;
+                ZirSourceSpan value_10 = {0};
+                if (ancestor == 0) {
+                    value_10 = module->span;
+                } else {
+                    value_10 = (module->source_loads[((int32_t)((uint32_t)ancestor - 1u))]).child;
+                }
+                parent = value_10;
+                depth = (int32_t)((uint32_t)depth + 1u);
+            }
+            ancestor = (int32_t)((uint32_t)index + 1u);
+            if (index == range_last_4) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    return true;
+}
+
 static int32_t
 compiler_zir_serial_write_module(Writer* out, ZirModule* module)
 {
-    bool value_0 = compiler_zir_serial_write_fields(out, (void*)(module), compiler_zir_serial_describe_module_fields) != 0;
-    bool value_1 = !value_0;
-    if (!value_1) {
-        bool value_2 = compiler_zir_serial_write_records(out, (void*)(module->globals), module->global_count, (size_t)(sizeof(ZirGlobal)), compiler_zir_serial_describe_global_fields) != 0;
+    bool value_0 = out->interface_hash == ((void *)0);
+    bool value_1 = value_0;
+    if (value_1) {
+        bool value_2 = compiler_zir_serial_source_loads_valid(module);
         value_1 = !value_2;
     }
-    bool value_3 = value_1;
-    if (!value_3) {
-        bool value_4 = compiler_zir_serial_write_records(out, (void*)(module->defines), module->define_count, (size_t)(sizeof(ZirDefine)), compiler_zir_serial_describe_define_fields) != 0;
-        value_3 = !value_4;
+    if (value_1) {
+        uint8_t** value_3 = &(out->problem);
+        uint8_t* value_4 = compiler_parse_types_ParserCString(StringLiteral("invalid source load graph"));
+        (*value_3) = value_4;
+        return 0;
     }
-    bool value_5 = value_3;
-    if (!value_5) {
-        bool value_6 = compiler_zir_serial_write_records(out, (void*)(module->asserts), module->assert_count, (size_t)(sizeof(ZirAssert)), compiler_zir_serial_describe_assert_fields) != 0;
-        value_5 = !value_6;
+    bool value_5 = compiler_zir_serial_write_fields(out, (void*)(module), compiler_zir_serial_describe_module_fields) != 0;
+    bool value_6 = !value_5;
+    if (!value_6) {
+        bool value_7 = compiler_zir_serial_write_records(out, (void*)(module->globals), module->global_count, (size_t)(sizeof(ZirGlobal)), compiler_zir_serial_describe_global_fields) != 0;
+        value_6 = !value_7;
     }
-    bool value_7 = value_5;
-    if (!value_7) {
-        bool value_8 = compiler_zir_serial_write_records(out, (void*)(module->laws), module->law_count, (size_t)(sizeof(ZirLaw)), compiler_zir_serial_describe_law_fields) != 0;
-        value_7 = !value_8;
+    bool value_8 = value_6;
+    if (!value_8) {
+        bool value_9 = compiler_zir_serial_write_records(out, (void*)(module->defines), module->define_count, (size_t)(sizeof(ZirDefine)), compiler_zir_serial_describe_define_fields) != 0;
+        value_8 = !value_9;
     }
-    bool value_9 = value_7;
-    if (!value_9) {
-        bool value_10 = compiler_zir_serial_write_law_graphs(out, module) != 0;
-        value_9 = !value_10;
+    bool value_10 = value_8;
+    if (!value_10) {
+        bool value_11 = compiler_zir_serial_write_records(out, (void*)(module->asserts), module->assert_count, (size_t)(sizeof(ZirAssert)), compiler_zir_serial_describe_assert_fields) != 0;
+        value_10 = !value_11;
     }
-    bool value_11 = value_9;
-    if (!value_11) {
-        bool value_12 = compiler_zir_serial_write_records(out, (void*)(module->law_waivers), module->law_waiver_count, (size_t)(sizeof(ZirLawWaiver)), compiler_zir_serial_describe_law_waiver_fields) != 0;
-        value_11 = !value_12;
+    bool value_12 = value_10;
+    if (!value_12) {
+        bool value_13 = compiler_zir_serial_write_records(out, (void*)(module->laws), module->law_count, (size_t)(sizeof(ZirLaw)), compiler_zir_serial_describe_law_fields) != 0;
+        value_12 = !value_13;
     }
-    bool value_13 = value_11;
-    if (!value_13) {
-        bool value_14 = compiler_zir_serial_write_records(out, (void*)(module->types), module->type_count, (size_t)(sizeof(ZirType)), compiler_zir_serial_describe_type_fields) != 0;
-        value_13 = !value_14;
+    bool value_14 = value_12;
+    if (!value_14) {
+        bool value_15 = compiler_zir_serial_write_law_graphs(out, module) != 0;
+        value_14 = !value_15;
     }
-    bool value_15 = value_13;
-    if (!value_15) {
-        bool value_16 = compiler_zir_serial_write_records(out, (void*)(module->imports), module->import_count, (size_t)(sizeof(ZirImport)), compiler_zir_serial_describe_import_fields) != 0;
-        value_15 = !value_16;
+    bool value_16 = value_14;
+    if (!value_16) {
+        bool value_17 = compiler_zir_serial_write_records(out, (void*)(module->law_waivers), module->law_waiver_count, (size_t)(sizeof(ZirLawWaiver)), compiler_zir_serial_describe_law_waiver_fields) != 0;
+        value_16 = !value_17;
     }
-    bool value_17 = value_15;
-    if (!value_17) {
-        bool value_18 = compiler_zir_serial_write_records(out, (void*)(module->parameters), module->parameter_count, (size_t)(sizeof(ZirModuleParameter)), compiler_zir_serial_describe_parameter_fields) != 0;
-        value_17 = !value_18;
+    bool value_18 = value_16;
+    if (!value_18) {
+        bool value_19 = compiler_zir_serial_write_records(out, (void*)(module->types), module->type_count, (size_t)(sizeof(ZirType)), compiler_zir_serial_describe_type_fields) != 0;
+        value_18 = !value_19;
     }
-    bool value_19 = value_17 || module->function_count < 0;
-    bool value_20 = value_19;
+    bool value_20 = value_18;
     if (!value_20) {
-        bool value_21 = compiler_zir_serial_writer_charge(out, (size_t)(module->function_count), (size_t)(sizeof(ZirFunction))) != 0;
+        bool value_21 = compiler_zir_serial_write_records(out, (void*)(module->imports), module->import_count, (size_t)(sizeof(ZirImport)), compiler_zir_serial_describe_import_fields) != 0;
         value_20 = !value_21;
     }
     bool value_22 = value_20;
-    bool value_23 = value_22;
-    if (!value_23) {
-        Writer* value_24 = out;
-        uint32_t value_25 = (uint32_t)(module->function_count);
-        int32_t value_26 = 0;
-        {
-            Writer* value_28 = value_24;
-            uint32_t value_29 = value_25;
-            value_26 = compiler_zir_serial_write_u64(value_28, (uint64_t)(value_29));
-        }
-        value_23 = !(value_26 != 0);
+    if (!value_22) {
+        bool value_23 = compiler_zir_serial_write_records(out, (void*)(module->parameters), module->parameter_count, (size_t)(sizeof(ZirModuleParameter)), compiler_zir_serial_describe_parameter_fields) != 0;
+        value_22 = !value_23;
     }
-    if (value_23) {
+    bool value_24 = value_22 || module->function_count < 0;
+    bool value_25 = value_24;
+    if (!value_25) {
+        bool value_26 = compiler_zir_serial_writer_charge(out, (size_t)(module->function_count), (size_t)(sizeof(ZirFunction))) != 0;
+        value_25 = !value_26;
+    }
+    bool value_27 = value_25;
+    bool value_28 = value_27;
+    if (!value_28) {
+        Writer* value_29 = out;
+        uint32_t value_30 = (uint32_t)(module->function_count);
+        int32_t value_31 = 0;
+        {
+            Writer* value_33 = value_29;
+            uint32_t value_34 = value_30;
+            value_31 = compiler_zir_serial_write_u64(value_33, (uint64_t)(value_34));
+        }
+        value_28 = !(value_31 != 0);
+    }
+    if (value_28) {
         return 0;
     }
     {
@@ -6572,21 +6777,24 @@ compiler_zir_serial_write_module(Writer* out, ZirModule* module)
             if (!check_loop_34) {
                 break;
             }
-            bool value_30 = compiler_zir_serial_write_function(out, (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction)))), out->interface_hash != ((void *)0)) != 0;
-            if (!value_30) {
+            bool value_35 = compiler_zir_serial_write_function(out, (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction)))), out->interface_hash != ((void *)0)) != 0;
+            if (!value_35) {
                 return 0;
             }
-            int32_t* value_31 = &(i);
-            int32_t value_32 = 0;
+            int32_t* value_36 = &(i);
+            int32_t value_37 = 0;
             {
-                int32_t* value_34 = value_31;
-                int32_t value_35 = value_34[0];
-                int32_t* value_36 = &(value_34[0]);
-                (*value_36) = (int32_t)((uint32_t)(value_34[0]) + 1u);
-                value_32 = value_35;
+                int32_t* value_39 = value_36;
+                int32_t value_40 = value_39[0];
+                int32_t* value_41 = &(value_39[0]);
+                (*value_41) = (int32_t)((uint32_t)(value_39[0]) + 1u);
+                value_37 = value_40;
             }
-            (void)value_32;
+            (void)value_37;
         }
+    }
+    if (out->interface_hash == ((void *)0)) {
+        return compiler_zir_serial_write_records(out, (void*)(module->source_loads), module->source_load_count, sizeof(ZirSourceLoad), compiler_zir_serial_describe_source_load_fields);
     }
     return 1;
 }
@@ -6865,6 +7073,21 @@ compiler_zir_serial_read_module(Reader* reader, ZirModule* module)
     (*value_64) = module->import_count;
     int32_t* value_65 = &(module->parameter_cap);
     (*value_65) = module->parameter_count;
+    ZirSourceLoad** value_66 = &(module->source_loads);
+    void* value_67 = compiler_zir_serial_read_records(reader, &(module->source_load_count), sizeof(ZirSourceLoad), compiler_zir_serial_describe_source_load_fields);
+    (*value_66) = (ZirSourceLoad*)(value_67);
+    int32_t* value_68 = &(module->source_load_cap);
+    (*value_68) = module->source_load_count;
+    if (reader->problem != ((void *)0)) {
+        return 0;
+    }
+    bool value_69 = compiler_zir_serial_source_loads_valid(module);
+    if (!value_69) {
+        uint8_t** value_70 = &(reader->problem);
+        uint8_t* value_71 = compiler_parse_types_ParserCString(StringLiteral("invalid source load graph"));
+        (*value_70) = value_71;
+        return 0;
+    }
     return 1;
 }
 
@@ -8300,9 +8523,9 @@ compiler_zir_serial_write_program(ZirProgram* program, Writer* out, int32_t vali
     if (!value_6) {
         int64_t value_7 = 0;
         if (out->checked_payload) {
-            value_7 = 1LL;
+            value_7 = 2LL;
         } else {
-            value_7 = 82LL;
+            value_7 = 83LL;
         }
         bool value_8 = compiler_zir_serial_write_version(out, (uint32_t)(value_7)) != 0;
         value_6 = !value_8;
@@ -8396,7 +8619,7 @@ CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_onl
         int32_t* value_1 = &(projection.function_count);
         (*value_1) = 0;
     }
-    bool value_2 = compiler_zir_serial_write_version(&(writer), 1) != 0;
+    bool value_2 = compiler_zir_serial_write_version(&(writer), 2) != 0;
     bool result = value_2 && compiler_zir_serial_write_module(&(writer), &(projection)) != 0;
     compiler_zir_serial_writer_free_strings(&(writer));
     if (result) {
@@ -8444,7 +8667,7 @@ compiler_zir_serial_ProgramWriteCacheQuiet(ZirProgram* program, void* out, bool 
 int32_t
 compiler_zir_serial_ZirFormatVersion(void)
 {
-    return 82;
+    return 83;
 }
 
 static ZirProgram*
@@ -8505,13 +8728,13 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
             if (!value_15) {
                 goto zir_loop_break_1;
             }
-            if (checked_payload && version != 1) {
+            if (checked_payload && version != 2) {
                 uint8_t** value_16 = &(reader.problem);
                 uint8_t* value_17 = compiler_parse_types_ParserCString(StringLiteral("unsupported private checked IR version"));
                 (*value_16) = value_17;
                 goto zir_loop_break_1;
             }
-            if (!checked_payload && version != 82) {
+            if (!checked_payload && version != 83) {
                 compiler_zir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_18 = zir_foreign_compiler_zir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(compiler_zir_serial_ParserArray1024_u8))) != 0;
                 if (!value_18) {
@@ -8537,7 +8760,7 @@ compiler_zir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t vali
                     uint8_t* value_27 = compiler_parse_types_ParserCString(StringLiteral(""));
                     value_26 = value_27;
                 }
-                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 82, value_25, value_26);
+                zir_encoded_foreign_c77841aafefe0917____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_20, value_21, (uint8_t*)(&(reader_path.items)), 83, value_25, value_26);
                 uint8_t** value_28 = &(reader.problem);
                 (*value_28) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

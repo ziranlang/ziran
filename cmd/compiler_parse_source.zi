@@ -418,6 +418,7 @@ ParseSourceTables :: struct {
     program_export_symbol: ParserArray128_u8
     foreign_library_file_private: ParserArray32_s32
     inserts: ZirInserts
+    authored_loads: [32]s32
 }
 
 #scope_file
@@ -528,6 +529,63 @@ finish_source_using :: (statement: *IR.ZirStmt, kind: IR.ZirStmtKind, text: *u8,
     }
     statement.names.name = KeepName(name)
     statement.type = KeepName(filter)
+}
+
+parse_procedure_type_declaration :: (module: *IR.ZirModule, t: *u8, line_no: s32, program_export: s32, program_export_line: s32, scope_public: s32, scope_file: s32, scope_package: s32, buffers: *ParseSourceBuffers) {
+    name_storage_32 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
+    defer CompilerFree(cast(*void)name_storage_32)
+    memset(cast(*void)name_storage_32, 0, size_of(ParserArray128_u8))
+    return_text := cast(*u8)AllocateOrExit(size_of(ParserArray128_u8))
+    defer CompilerFree(cast(*void)return_text)
+    memset(cast(*void)return_text, 0, size_of(ParserArray128_u8))
+    declaration: *u8 = skip_ws(cast(*u8)(cast(usize)(code_colons(t)) + cast(usize)(2) * size_of(u8)))
+    parameters: *u8 = skip_ws(cast(*u8)(cast(usize)(declaration) + cast(usize)(strlen(ParserCString("#type"))) * size_of(u8)))
+    if (((!(parse_symbol_before_colons(t, cast(*u8)(*((name_storage_32[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) || (cast(s32)(cast(s8)((parameters)[0])) != 40)) || (strchr(t, 123) != cast(*u8)((null)))) || (cast(s32)(cast(s8)((t)[(strlen(t) - cast(usize)(1))])) != 59)) {
+        die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type requires Name :: #type (Types) -> Result;"))
+        unreachable
+    }
+    parse_function_header(cast(*u8)(*((name_storage_32[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*(((buffers).args).items)), cast(usize)size_of(ParserArray4096_u8), return_text, cast(usize)size_of(ParserArray128_u8), t)
+    return_length: usize = strlen(return_text)
+    c_call: *u8 = strstr(t, ParserCString("#c_call"))
+    is_c_call: s32 = cast(s32)(c_call != cast(*u8)((null)))
+    reads: *u8 = strstr(t, ParserCString("#reads"))
+    reads_arguments: s32 = cast(s32)(reads != cast(*u8)((null)))
+    if reads_arguments != 0 || is_c_call != 0 {
+        modifier := ifx reads != null && (c_call == null || cast(usize)reads < cast(usize)c_call) then reads else c_call
+        if return_length == 0 || !procedure_type_modifiers(modifier) {
+            die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type modifiers are #reads and #c_call, once each after the result"))
+            unreachable
+        }
+    } else {
+        if ((return_length == cast(usize)(0)) || (cast(s32)(cast(s8)(return_text[(return_length - cast(usize)(1))])) != 59)) {
+            die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type requires a result type and ';'"))
+            unreachable
+        }
+        return_text[ParserPre15(*(return_length))] = cast(u8)(0)
+        while loop_115 := ((return_length > cast(usize)(0)) && (isspace(cast(s32)(((cast(u8)(return_text[(return_length - cast(usize)(1))]))))) != 0)) {
+            return_text[ParserPre15(*(return_length))] = cast(u8)(0)
+        }
+    }
+    if (strcmp(return_text, ParserCString("()")) == 0) {
+        copy_text(return_text, cast(usize)size_of(ParserArray128_u8), ParserCString("void"))
+    }
+    if (program_export != 0) {
+        die_at(Span(cast(*u8)(*(((buffers).rel).items)), program_export_line, 1), ParserCString("#program_export requires a function"))
+        unreachable
+    }
+    slot: *IR.ZirType = ModuleAddType(module, cast(*u8)(*((name_storage_32[0]).items)), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
+    if (slot == cast(*IR.ZirType)((null))) {
+        die(ParserCString("out of memory declaring procedure type"))
+        unreachable
+    }
+    (slot).is_procedure_type = 1
+    (slot).is_c_call = is_c_call
+    (slot).reads_arguments = reads_arguments
+    (slot).is_public = scope_public
+    (slot).is_file_private = scope_file
+    (slot).is_package_private = scope_package
+    copy_text(cast(*u8)(*((slot).procedure_return_type)), cast(usize)size_of(ParserArray128_u8), return_text)
+    parse_procedure_type_parameters(cast(*u8)(*(((buffers).args).items)), cast(*u8)(*((slot).body)), cast(usize)size_of(ParserArray8192_u8), (slot).span)
 }
 
 parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
@@ -1350,6 +1408,9 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                         (frame).scope_file = scope_file
                                         (frame).scope_package = scope_package
                                         frame.authored_visibility = module.authored_source.visibility_head
+                                        load_site := Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column)
+                                        parent_load := ifx load_depth > 1 then tables.authored_loads[load_depth - 2] else 0
+                                        conditional_or_inserted := tframe_count > 0 || inserting != 0 || deferred_next != 0
                                         (frame).in_block_comment = in_block_comment
                                         (frame).conditional_depth = tframe_count
                                         (frame).inserting = inserting
@@ -1359,6 +1420,9 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                         owned_source = read_lowered_source(path)
                                         source = owned_source
                                         copy_text(cast(*u8)(*(((buffers).rel).items)), cast(usize)size_of(ParserArray1024_u8), relative_path(root, path))
+                                        child_span := Span(cast(*u8)*buffers.rel.items[0], 1, 1)
+                                        tables.authored_loads[load_depth - 1] = AuthoredSourceAddLoad(module, parent_load,
+                                            load_site, child_span, IR.CText(cast(*u8)*buffers.requested.items[0]), conditional_or_inserted)
                                         line_no = 0
                                         physical_line_no = 0
                                         have_look = 0
@@ -1503,6 +1567,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                 (frame).in_block_comment = in_block_comment
                                                 (frame).conditional_depth = tframe_count
                                                 (frame).inserting = inserting
+                                                tables.authored_loads[load_depth - 1] = ifx load_depth > 1 then tables.authored_loads[load_depth - 2] else 0
                                                 canonical = next_canonical
                                                 owned_source = text
                                                 source = owned_source
@@ -1547,60 +1612,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                     unreachable
                                                                 } else {
                                                                     if (((cast(u32)(mode) == cast(u32)(0)) && (code_colons(t) != cast(*u8)((null)))) && (starts_word(skip_ws(cast(*u8)(cast(usize)(code_colons(t)) + cast(usize)(2) * size_of(u8))), ParserCString("#type")) != 0)) {
-                                                                        name_storage_32 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                                                                        defer CompilerFree(cast(*void)name_storage_32)
-                                                                        memset(cast(*void)name_storage_32, 0, size_of(ParserArray128_u8))
-                                                                        ret_storage_33 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
-                                                                        defer CompilerFree(cast(*void)ret_storage_33)
-                                                                        memset(cast(*void)ret_storage_33, 0, size_of(ParserArray128_u8))
-                                                                        declaration: *u8 = skip_ws(cast(*u8)(cast(usize)(code_colons(t)) + cast(usize)(2) * size_of(u8)))
-                                                                        parameters: *u8 = skip_ws(cast(*u8)(cast(usize)(declaration) + cast(usize)(strlen(ParserCString("#type"))) * size_of(u8)))
-                                                                        if (((!(parse_symbol_before_colons(t, cast(*u8)(*((name_storage_32[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) || (cast(s32)(cast(s8)((parameters)[0])) != 40)) || (strchr(t, 123) != cast(*u8)((null)))) || (cast(s32)(cast(s8)((t)[(strlen(t) - cast(usize)(1))])) != 59)) {
-                                                                            die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type requires Name :: #type (Types) -> Result;"))
-                                                                            unreachable
-                                                                        }
-                                                                        parse_function_header(cast(*u8)(*((name_storage_32[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*(((buffers).args).items)), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*((ret_storage_33[0]).items)), cast(usize)size_of(ParserArray128_u8), t)
-                                                                        return_length: usize = strlen(cast(*u8)(*((ret_storage_33[0]).items)))
-                                                                        c_call: *u8 = strstr(t, ParserCString("#c_call"))
-                                                                        is_c_call: s32 = cast(s32)(c_call != cast(*u8)((null)))
-                                                                        reads: *u8 = strstr(t, ParserCString("#reads"))
-                                                                        reads_arguments: s32 = cast(s32)(reads != cast(*u8)((null)))
-                                                                        if reads_arguments != 0 || is_c_call != 0 {
-                                                                            modifier := ifx reads != null && (c_call == null || cast(usize)reads < cast(usize)c_call) then reads else c_call
-                                                                            if return_length == 0 || !procedure_type_modifiers(modifier) {
-                                                                                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type modifiers are #reads and #c_call, once each after the result"))
-                                                                                unreachable
-                                                                            }
-                                                                        } else {
-                                                                            if ((return_length == cast(usize)(0)) || (cast(s32)(cast(s8)((ret_storage_33[0]).items[(return_length - cast(usize)(1))])) != 59)) {
-                                                                                die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("procedure type requires a result type and ';'"))
-                                                                                unreachable
-                                                                            }
-                                                                            (ret_storage_33[0]).items[ParserPre15(*(return_length))] = cast(u8)(0)
-                                                                            while loop_115 := ((return_length > cast(usize)(0)) && (isspace(cast(s32)(((cast(u8)((ret_storage_33[0]).items[(return_length - cast(usize)(1))]))))) != 0)) {
-                                                                                (ret_storage_33[0]).items[ParserPre15(*(return_length))] = cast(u8)(0)
-                                                                            }
-                                                                        }
-                                                                        if (strcmp(cast(*u8)(*((ret_storage_33[0]).items)), ParserCString("()")) == 0) {
-                                                                            copy_text(cast(*u8)(*((ret_storage_33[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("void"))
-                                                                        }
-                                                                        if (program_export != 0) {
-                                                                            die_at(Span(cast(*u8)(*(((buffers).rel).items)), program_export_line, 1), ParserCString("#program_export requires a function"))
-                                                                            unreachable
-                                                                        }
-                                                                        slot: *IR.ZirType = ModuleAddType(module, cast(*u8)(*((name_storage_32[0]).items)), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
-                                                                        if (slot == cast(*IR.ZirType)((null))) {
-                                                                            die(ParserCString("out of memory declaring procedure type"))
-                                                                            unreachable
-                                                                        }
-                                                                        (slot).is_procedure_type = 1
-                                                                        (slot).is_c_call = is_c_call
-                                                                        (slot).reads_arguments = reads_arguments
-                                                                        (slot).is_public = scope_public
-                                                                        (slot).is_file_private = scope_file
-                                                                        (slot).is_package_private = scope_package
-                                                                        copy_text(cast(*u8)(*((slot).procedure_return_type)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((ret_storage_33[0]).items)))
-                                                                        parse_procedure_type_parameters(cast(*u8)(*(((buffers).args).items)), cast(*u8)(*((slot).body)), cast(usize)size_of(ParserArray8192_u8), (slot).span)
+                                                                        parse_procedure_type_declaration(module, t, line_no, program_export, program_export_line, scope_public, scope_file, scope_package, buffers)
                                                                         continue loop_96
                                                                     } else {
                                                                         if ((cast(u32)(mode) == cast(u32)(0)) && (looks_like_function_header(t) != 0)) {

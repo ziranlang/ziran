@@ -91,6 +91,8 @@ Resolution :: struct {
     owner: *IR.ZirModule
     declaration: s32
     requirement: s32
+    first_call_binder: s64
+    call_binder_count: s64
 }
 
 Graph :: struct {
@@ -105,6 +107,10 @@ Graph :: struct {
     requirements: Vec(Requirement)
     expressions: Vec(Resolution)
     parameters: Vec(s32)
+    // The TypeScript projection uses call substitutions after the canonical
+    // symbolic graph has been checked. They are derived and never serialized.
+    call_binders: Vec(s32)
+    project_overloads: bool
     result: s32
     depth: s32
     expression_depth: s32
@@ -139,6 +145,7 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.requirements)
     VecFree(graph.expressions)
     VecFree(graph.parameters)
+    VecFree(graph.call_binders)
 }
 
 Add :: (graph: *Graph, kind: Kind, owner: *IR.ZirModule = null,
@@ -732,7 +739,18 @@ DeclaredCall :: (graph: *Graph, expression: s32, owner: *IR.ZirModule,
     }
     for value: bound[:] { if !value { return Unsupported(graph, "symbolic call is missing an argument", expression) } }
     if expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
-    return RecordExpression(graph, expression, returns, owner = owner, declaration = declaration, kind = kind)
+    type := RecordExpression(graph, expression, returns, owner = owner, declaration = declaration, kind = kind)
+    if type >= 0 && graph.project_overloads && kind == .Function && substitutions.count > 0 {
+        first := graph.call_binders.count
+        for substitution: substitutions[:] {
+            if !VecPush(graph.call_binders, substitution.type) {
+                return Unsupported(graph, "out of memory projecting symbolic overload forwarding", expression)
+            }
+        }
+        graph.expressions[expression].first_call_binder = first
+        graph.expressions[expression].call_binder_count = substitutions.count
+    }
+    return type
 }
 
 VectorElement :: (graph: *Graph, receiver: s32, expression: s32) -> s32 {
@@ -863,42 +881,54 @@ OverloadMembers :: (graph: *Graph, expression: s32, name: string, members: *Vec(
     return true
 }
 
-// A symbolic argument cannot choose one scalar overload yet. Preserve the
-// checked set of accepted argument types when every overload has one argument
-// and the same result. Other overload relationships need a richer contract.
+// A symbolic call retains complete signatures so its argument constraints
+// cannot combine parameter types from different overloads.
 OverloadedCall :: (graph: *Graph, expression: s32, name: string, expected: s32) -> s32 {
     members: Vec(OverloadMember)
     defer VecFree(members)
     if !OverloadMembers(graph, expression, name, *members) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+    if members.count == 0 { return -2 }
+    children: Vec(s32)
+    defer VecFree(children)
+    if !Arguments(graph, expression, *children) { return -1 }
     alternatives: Vec(s32)
     defer VecFree(alternatives)
     returns: s32 = -1
     for member: members[:] {
         function := *member.owner.functions[member.declaration]
         parameters := ParametersOf(function.args_text)
-        if function.is_template != 0 || parameters == null || parameters.count != 1 {
-            return Unsupported(graph, "symbolic overload requires a single non-generic argument", expression)
+        if function.is_template != 0 || parameters == null || parameters.count == 0 {
+            return Unsupported(graph, "symbolic overload requires non-generic members with required arguments", expression)
         }
+        if parameters.count != children.count { continue }
         lookup := EnterLookup(member.owner, function.span)
         empty: []Substitution
-        argument := ParseType(graph, member.owner, ParameterType(ParameterAt(parameters, 0)), empty)
-        result := ParseType(graph, member.owner, View(*function.return_type[0]), empty)
+        signature := ProcedureType(graph, member.owner, function.args_text, View(*function.return_type[0]), empty, 0)
         LeaveLookup(*lookup)
-        if argument < 0 || result < 0 { return -1 }
+        if signature < 0 { return -1 }
+        result := Child(graph, signature, children.count)
         if returns < 0 { returns = result }
         else if !Unify(graph, returns, result, expression) { return -1 }
-        if !VecPush(alternatives, argument) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
+        if !VecPush(alternatives, signature) { return Unsupported(graph, "out of memory recording symbolic overload", expression) }
     }
-    if alternatives.count == 0 { return -2 }
-    children: Vec(s32)
-    defer VecFree(children)
-    if !Arguments(graph, expression, *children) { return -1 }
-    if children.count != 1 { return Unsupported(graph, "symbolic overload argument count mismatch", expression) }
-    actual := Infer(graph, children[0])
+    if alternatives.count == 0 { return Unsupported(graph, "symbolic overload argument count mismatch", expression) }
+    arguments: Vec(s32)
+    defer VecFree(arguments)
+    for child, position: children[:] {
+        if View(graph.function.exprs[child].argument_name) != "" {
+            return Unsupported(graph, "symbolic overload requires positional arguments", expression)
+        }
+        type := Infer(graph, child)
+        if type < 0 { return -1 }
+        if !VecPush(arguments, type) { return Unsupported(graph, "out of memory recording symbolic overload arguments", expression) }
+        graph.expressions[child].argument = cast(s32)position
+    }
+    if !VecPush(arguments, returns) { return Unsupported(graph, "out of memory recording symbolic overload result", expression) }
+    actual := AddChildren(graph, .Procedure, arguments[:])
     accepted := AddChildren(graph, .Alternatives, alternatives[:])
+    if actual < 0 || accepted < 0 { return -1 }
     requirement := AddRequirement(graph, .OneOf, actual, "", accepted, expression)
     if requirement < 0 || expected >= 0 && !Unify(graph, returns, expected, expression) { return -1 }
-    graph.expressions[children[0]].argument = 0
     return RecordExpression(graph, expression, returns, owner = members[0].owner, declaration = members[0].declaration,
         requirement = requirement, kind = .Overload)
 }
@@ -1268,18 +1298,33 @@ ResolveRequirements :: (graph: *Graph) -> bool {
                 if node.kind != .Procedure || !Unify(graph, receiver, value.type, value.expression) { return Fail(graph, "symbolic callable requirement is inconsistent", value.expression) }
                 graph.requirements[index].resolved = true
             } else if value.kind == .OneOf {
-                if node.kind == .Binder || node.kind == .Variable { continue }
                 accepted := Root(graph, value.type)
-                if accepted < 0 || graph.types[accepted].kind != .Alternatives { return Fail(graph, "symbolic overload has no accepted types", value.expression) }
+                if node.kind != .Procedure || accepted < 0 || graph.types[accepted].kind != .Alternatives {
+                    return Fail(graph, "symbolic overload has no accepted signatures", value.expression)
+                }
+                deferred := false
                 matches := false
                 for alternative: 0..graph.types[accepted].count - 1 {
-                    candidate := Child(graph, accepted, alternative)
-                    item := graph.types[candidate]
-                    if node.kind == item.kind && node.owner == item.owner && node.symbol == item.symbol && node.parameter == item.parameter && node.count == 0 && item.count == 0 { matches = true }
-                    if Integral(graph, receiver) && Integral(graph, candidate) && WidensLosslessly(Services.Keep(item.symbol), Services.Keep(node.symbol)) != 0 { matches = true }
+                    signature := Child(graph, accepted, alternative)
+                    if graph.types[signature].count != node.count { continue }
+                    fits := true
+                    for position: 0..node.count - 2 {
+                        actual := Root(graph, Child(graph, receiver, position))
+                        candidate := Root(graph, Child(graph, signature, position))
+                        found := graph.types[actual]; wanted := graph.types[candidate]
+                        if found.kind == .Binder || found.kind == .Variable { deferred = true; continue }
+                        if found.kind == wanted.kind && found.owner == wanted.owner && found.symbol == wanted.symbol &&
+                            found.parameter == wanted.parameter && found.count == 0 && wanted.count == 0 { continue }
+                        if found.kind == .IntegerLiteral && Numeric(graph, candidate) ||
+                            found.kind == .RealLiteral && wanted.owner == null && (wanted.symbol == "float32" || wanted.symbol == "float64") { continue }
+                        if Numeric(graph, actual) && Numeric(graph, candidate) &&
+                            WidensLosslessly(Services.Keep(wanted.symbol), Services.Keep(found.symbol)) != 0 { continue }
+                        fits = false; break
+                    }
+                    if fits { matches = true; break }
                 }
-                if !matches { return Fail(graph, "symbolic argument matches no checked overload", value.expression) }
-                graph.requirements[index].resolved = true
+                if !matches { return Fail(graph, "symbolic arguments match no checked overload", value.expression) }
+                graph.requirements[index].resolved = !deferred
             } else if value.kind == .Numeric || value.kind == .Integral {
                 if node.kind == .Binder || node.kind == .Variable { continue }
                 valid := ifx value.kind == .Integral then Integral(graph, receiver) else Numeric(graph, receiver)
@@ -1327,7 +1372,11 @@ Complete :: (graph: *Graph) -> bool {
     for requirement: graph.requirements[:] {
         if !CompleteType(graph, requirement.type, graph.types.count) { return Fail(graph, "symbolic requirement type is incomplete", requirement.expression) }
         receiver := Root(graph, requirement.receiver)
-        if receiver < 0 || !requirement.resolved && graph.types[receiver].kind != .Binder {
+        if requirement.kind == .OneOf {
+            if !CompleteType(graph, receiver, graph.types.count) {
+                return Fail(graph, "symbolic overload arguments remain unresolved", requirement.expression)
+            }
+        } else if receiver < 0 || !requirement.resolved && graph.types[receiver].kind != .Binder {
             return Fail(graph, "symbolic requirement receiver remains unresolved", requirement.expression)
         }
     }

@@ -26,7 +26,6 @@ ZirGoLocalName :: struct {
 ZirGoGlobalFunction :: struct {
     source: [256]u8
     go: [512]u8
-    guard: [256]u8
     module: *IR.ZirModule
     declaration: *IR.ZirFunction
     callback_module: *IR.ZirModule
@@ -106,7 +105,6 @@ TxExprBuffers :: struct {
     mapped: [512]u8
     raw: [8192]u8
     arg: [8192]u8
-    fname: [512]u8
 }
 
 GoBodySymbols :: struct {
@@ -169,7 +167,7 @@ compiler :: #system_library "ziran";
 strtod :: (source: *u8, end: **u8) -> float64 #foreign libc "strtod";
 VisitGlobalSlots :: (module: *IR.ZirModule, global: *IR.ZirGlobal,
                      visitor: GoGlobalSlotVisitor, context: *void) #foreign compiler "VisitGlobalSlots";
-GoCallbackName :: (module: *IR.ZirModule, name: *u8, out: *u8, size: usize) #foreign compiler "GoCallbackName";
+GoCallbackName :: (module: *IR.ZirModule, name: *u8, source_path: *u8, out: *u8, size: usize) #foreign compiler "GoCallbackName";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
@@ -183,7 +181,7 @@ DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) 
 DefineIsAggregate :: (module: *IR.ZirModule, define: *IR.ZirDefine) -> s32 #foreign compiler "CompilerDefineIsAggregate";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
 DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
-EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: s32, resolve: GoResolveTarget, context: *void, assembly: GoAssemblyBlockEmitter, assembly_context: *void) -> s32 #foreign compiler "EmitBody";
+EmitBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target: s32, resolve: GoResolveTarget, context: *void, source_path_slot: **u8, assembly: GoAssemblyBlockEmitter, assembly_context: *void) -> s32 #foreign compiler "EmitBody";
 EmitConstantTablesBegin :: (prefix: *u8, target: s32) #foreign compiler "EmitConstantTablesBegin";
 EmitConstantTablesEnd :: () -> *u8 #foreign compiler "EmitConstantTablesEnd";
 EmitGlobalInitializerText :: (module: *IR.ZirModule, global: *IR.ZirGlobal, target: s32, scalar: GoGlobalRewrite, type_name: GoGlobalRewrite, field_name: GoGlobalFieldRewrite, context: *void, status: *s32) -> *u8 #foreign compiler "EmitGlobalInitializerText";
@@ -220,7 +218,7 @@ NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usiz
 ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
-CResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
+CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
 CResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
@@ -391,21 +389,7 @@ require_go_type :: (ctx: *GoLowerState, type: *u8, dst: *u8, size: usize, span: 
     exit(1)
 }
 
-module_fn_index :: (ctx: *GoLowerState, m: *IR.ZirModule, name: *u8, len: usize) -> s32 {
-    {
-        i: s32 = 0
-        while true {
-            if !((i < (m).function_count)) { break }
-            if ((strlen(*((((m).functions)[i]).name)[0]) == len) && (strncmp(*((((m).functions)[i]).name)[0], name, len) == 0)) {
-                return i
-            }
-            i += 1
-        }
-    }
-    return -(1)
-}
-
-go_global_function_index :: (ctx: *GoLowerState, module: *IR.ZirModule, name: *u8, len: usize) -> s32 {
+go_global_function_index :: (ctx: *GoLowerState, module: *IR.ZirModule, name: *u8, len: usize, source_path: *u8) -> s32 {
     ident: [128]u8
     owner: *IR.ZirModule = cast(*IR.ZirModule)(null)
     function: *IR.ZirFunction = cast(*IR.ZirFunction)(null)
@@ -414,14 +398,15 @@ go_global_function_index :: (ctx: *GoLowerState, module: *IR.ZirModule, name: *u
     }
     memcpy(cast(*void)(*(ident)[0]), cast(*void)(name), len)
     (ident)[len] = 0
-    if (CResolveFunction(module, *(ident)[0], *(owner), *(function)) != 1) {
+    path := ifx source_path != null then source_path else *module.lookup_path[0]
+    if CResolveFunctionAt(module, *ident[0], path, *owner, *function) != 1 {
         return -(1)
     }
     {
         i: s32 = 0
         while true {
             if !((i < ctx.g_function_count)) { break }
-            if ((((ctx.g_functions)[i]).module == owner) && (strcmp(*(((ctx.g_functions)[i]).source)[0], *((function).name)[0]) == 0)) {
+            if ctx.g_functions[i].module == owner && ctx.g_functions[i].declaration == function {
                 return i
             }
             i += 1
@@ -465,21 +450,16 @@ go_build_global_functions :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_c
                 while true {
                     if !((mi < (prog).module_count)) { break }
                     m: *IR.ZirModule = *(((prog).modules)[mi])
-                    stem: [1024]u8
-                    guard: [256]u8
-                    NativeGoModuleIdentity(progs, prog_count, m, *(stem)[0], size_of([1024]u8), *(guard)[0], size_of([256]u8))
                     {
                         fi: s32 = 0
                         while true {
                             if !((fi < (m).function_count)) { break }
                             fn: *IR.ZirFunction = *(((m).functions)[fi])
-                            fname: [256]u8
                             if ((fn).is_extern != 0) || ((fn).is_template != 0) {
                                 fi += 1
                                 continue
                             }
                             snprintf(*(((ctx.g_functions)[ctx.g_function_count]).source)[0], size_of([256]u8), CStr("%s"), *((fn).name)[0])
-                            snprintf(*(((ctx.g_functions)[ctx.g_function_count]).guard)[0], size_of([256]u8), CStr("%s"), *(guard)[0])
                             NativeGoFunctionName(progs, prog_count, m, fn, *ctx.g_functions[ctx.g_function_count].go[0], 512)
                             ((ctx.g_functions)[ctx.g_function_count]).module = m
                             ((ctx.g_functions)[ctx.g_function_count]).declaration = fn
@@ -1404,7 +1384,7 @@ conv_arg :: (ctx: *GoLowerState, source_type: *u8, expr: *u8) -> *u8 {
     return *(ctx.conv_arg_buffer)[0]
 }
 
-tx_group_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dn: *usize, open: u8, close: u8, buffers: *TxGroupBuffers) -> *u8 {
+tx_group_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dn: *usize, open: u8, close: u8, buffers: *TxGroupBuffers, source_path: *u8) -> *u8 {
     depth: s32 = 1
     mn: usize = cast(usize)(0)
     p: *u8 = src
@@ -1453,7 +1433,7 @@ tx_group_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *
     }
     ((buffers).mid)[mn] = 0
     {
-        tx_expr(ctx, m, *((buffers).mid)[0], *((buffers).out)[0], size_of([8192]u8))
+        tx_expr(ctx, m, *((buffers).mid)[0], *((buffers).out)[0], size_of([8192]u8), source_path)
         if ((((dn)[0] + strlen(*((buffers).out)[0])) + cast(usize)(1)) < cast(usize)(8192)) {
             memcpy(cast(*void)(cast(*u8)(cast(usize)(dst) + cast(usize)((dn)[0]) * size_of(u8))), cast(*void)(*((buffers).out)[0]), strlen(*((buffers).out)[0]))
             (dn)[0] = ((dn)[0] + strlen(*((buffers).out)[0]))
@@ -1462,13 +1442,13 @@ tx_group_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *
     return (ifx (((p)[0] == close) && (depth == 0)) then cast(*u8)(cast(usize)(p) + cast(usize)(1) * size_of(u8)) else p)
 }
 
-tx_group :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dn: *usize, open: u8, close: u8) -> *u8 {
+tx_group :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dn: *usize, open: u8, close: u8, source_path: *u8) -> *u8 {
     scratch_hint: *void = CompilerContextScratch(cast(*void)(*tx_group_scratch_key), FreeBuffer)
     buffers: *TxGroupBuffers = cast(*TxGroupBuffers)(CompilerScratchTake(scratch_hint))
     if !((buffers != null)) {
         buffers = cast(*TxGroupBuffers)(AllocateOrExit(size_of(TxGroupBuffers)))
     }
-    returned: *u8 = tx_group_with_buffers(ctx, m, src, dst, dn, open, close, buffers)
+    returned: *u8 = tx_group_with_buffers(ctx, m, src, dst, dn, open, close, buffers, source_path)
     if !((CompilerScratchPut(scratch_hint, cast(*void)(buffers)) != 0)) {
         free(cast(*void)(buffers))
     }
@@ -1489,7 +1469,7 @@ module_global_owner :: (ctx: *GoLowerState, module: *IR.ZirModule, name: *u8) ->
     return (ifx (ResolveGlobal(module, name, *(owner), *(global)) == 1) then owner else cast(*IR.ZirModule)(null))
 }
 
-tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dst_size: usize, buffers: *TxExprBuffers) {
+tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dst_size: usize, buffers: *TxExprBuffers, source_path: *u8) {
     dn: usize = cast(usize)(0)
     p: *u8 = src
     if (dst_size > cast(usize)(8192)) {
@@ -1537,7 +1517,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
             post32: *u8 = p
             p = cast(*u8)(cast(usize)(p) + size_of(u8))
             (dst)[post31] = (post32)[0]
-            p = tx_group(ctx, m, p, dst, *(dn), #char "(", #char ")")
+            p = tx_group(ctx, m, p, dst, *(dn), #char "(", #char ")", source_path)
             if ((dn + cast(usize)(1)) < dst_size) {
                 post33: usize = dn
                 dn += 1
@@ -1551,7 +1531,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
             post35: *u8 = p
             p = cast(*u8)(cast(usize)(p) + size_of(u8))
             (dst)[post34] = (post35)[0]
-            p = tx_group(ctx, m, p, dst, *(dn), #char "{", #char "}")
+            p = tx_group(ctx, m, p, dst, *(dn), #char "{", #char "}", source_path)
             if ((dn + cast(usize)(1)) < dst_size) {
                 post36: usize = dn
                 dn += 1
@@ -1600,7 +1580,6 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
             q: *u8 = p
             ident: [256]u8
             il: usize = cast(usize)(0)
-            fni: s32
             while true {
                 if !(((is_ident_char(cast(s32)((q)[0])) != 0) && ((il + cast(usize)(1)) < size_of([256]u8)))) { break }
                 post39: usize = il
@@ -1782,7 +1761,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                             i: s32 = 0
                             while true {
                                 if !((i < (arguments).count)) { break }
-                                tx_expr(ctx, m, (((arguments).items)[i]).text, *((buffers).arg)[0], size_of([8192]u8))
+                                tx_expr(ctx, m, (((arguments).items)[i]).text, *((buffers).arg)[0], size_of([8192]u8), source_path)
                                 if (i > 0) {
                                     dn = (dn + cast(usize)(snprintf(cast(*u8)(cast(usize)(dst) + cast(usize)(dn) * size_of(u8)), (cast(usize)(8192) - dn), CStr(", "))))
                                 }
@@ -1833,7 +1812,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                 }
                 path_length := cast(usize)path_end - cast(usize)p
                 if end > member && path_end != end && skip_ws(path_end)[0] == #char "(" && path_length < 128 {
-                    gfi := go_global_function_index(ctx, m, p, path_length)
+                    gfi := go_global_function_index(ctx, m, p, path_length, source_path)
                     if gfi >= 0 {
                         length := strlen(*ctx.g_functions[gfi].go[0])
                         if dn + length + 2 >= dst_size { break }
@@ -1846,7 +1825,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                     }
                 }
                 if (((end > member) && ((skip_ws(end))[0] == #char "(")) && (cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)) < cast(usize)(128))) {
-                    gfi: s32 = go_global_function_index(ctx, m, p, cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))
+                    gfi: s32 = go_global_function_index(ctx, m, p, cast(usize)(cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)), source_path)
                     if (gfi >= 0) {
                         length: usize = strlen(*(((ctx.g_functions)[gfi]).go)[0])
                         if (((dn + length) + cast(usize)(2)) < dst_size) {
@@ -1861,26 +1840,9 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                     }
                 }
             }
-            fni = module_fn_index(ctx, m, *(ident)[0], il)
-            if ((fni >= 0) && ((skip_ws(q))[0] == #char "(")) {
-                fl: usize
-                {
-                    copy_text(*buffers.fname[0], 512, go_function_name(ctx, m, *m.functions[fni]))
-                }
-                fl = strlen(*((buffers).fname)[0])
-                if (((dn + fl) + cast(usize)(16)) < dst_size) {
-                    memcpy(cast(*void)(cast(*u8)(cast(usize)(dst) + cast(usize)(dn) * size_of(u8))), cast(*void)(*((buffers).fname)[0]), fl)
-                    dn = (dn + fl)
-                    post53: usize = dn
-                    dn += 1
-                    (dst)[post53] = #char "("
-                }
-                p = cast(*u8)(cast(usize)(skip_ws(q)) + cast(usize)(1) * size_of(u8))
-                continue
-            }
-            if ((skip_ws(q))[0] == #char "(") {
-                gfi: s32 = go_global_function_index(ctx, m, *(ident)[0], il)
-                if ((gfi >= 0) && (strcmp(*(((ctx.g_functions)[gfi]).guard)[0], *(ctx.g_guard)[0]) != 0)) {
+            if (skip_ws(q))[0] == #char "(" && go_local_name_for(ctx, *ident[0]) == null {
+                gfi := go_global_function_index(ctx, m, *ident[0], il, source_path)
+                if gfi >= 0 {
                     fl: usize = strlen(*(((ctx.g_functions)[gfi]).go)[0])
                     if (((dn + fl) + cast(usize)(16)) < dst_size) {
                         memcpy(cast(*void)(cast(*u8)(cast(usize)(dst) + cast(usize)(dn) * size_of(u8))), cast(*void)(*(((ctx.g_functions)[gfi]).go)[0]), fl)
@@ -1971,13 +1933,13 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
     (dst)[dn] = 0
 }
 
-tx_expr :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dst_size: usize) {
+tx_expr :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u8, dst_size: usize, source_path: *u8 = null) {
     scratch_hint: *void = CompilerContextScratch(cast(*void)(*tx_expr_scratch_key), FreeBuffer)
     buffers: *TxExprBuffers = cast(*TxExprBuffers)(CompilerScratchTake(scratch_hint))
     if !((buffers != null)) {
         buffers = cast(*TxExprBuffers)(AllocateOrExit(size_of(TxExprBuffers)))
     }
-    tx_expr_with_buffers(ctx, m, src, dst, dst_size, buffers)
+    tx_expr_with_buffers(ctx, m, src, dst, dst_size, buffers, source_path)
     if !((CompilerScratchPut(scratch_hint, cast(*void)(buffers)) != 0)) {
         free(cast(*void)(buffers))
     }
@@ -2001,10 +1963,10 @@ resolve_body_symbol :: (context: *void, text: *u8, out: *u8, size: usize) {
     if CResolveForeignImportAt(module, text, symbols.source_path, *data_owner, *data) == 1 && data.is_data != 0 {
         call: [256]u8
         snprintf(*call[0], 256, CStr("%s()"), text)
-        tx_expr(ctx, module, *call[0], out, size)
+        tx_expr(ctx, module, *call[0], out, size, symbols.source_path)
         return
     }
-    tx_expr(ctx, module, text, out, size)
+    tx_expr(ctx, module, text, out, size, symbols.source_path)
 }
 
 lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, fn: *IR.ZirFunction, guard: *u8, assembly: *Asm.GoAssembly, buffers: *LowerFunctionBuffers) {
@@ -2047,7 +2009,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
     }
     GoAssemblyFunction(f, assembly, fn)
     symbols: GoBodySymbols = .{module = m, source_path = SpanPath((fn).span), state = ctx}
-    if !((EmitBody(f, m, fn, cast(s32)(Native.ZirTarget.ZIR_GO), resolve_body_symbol, cast(*void)(*(symbols)), EmitGoAssemblyBlock, cast(*void)(assembly)) != 0)) {
+    if !((EmitBody(f, m, fn, cast(s32)(Native.ZirTarget.ZIR_GO), resolve_body_symbol, cast(*void)(*(symbols)), *symbols.source_path, EmitGoAssemblyBlock, cast(*void)(assembly)) != 0)) {
         Diagnostic((fn).span, CStr("zir_go.body"), CStr("function has no checked typed body: %s"), *((fn).name)[0])
         exit(1)
     }
@@ -2185,8 +2147,8 @@ emit_go_method :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, fn: *I
 }
 
 rewrite_global_scalar :: (module: *IR.ZirModule, source: *u8, out: *u8, size: usize, context: *void) -> s32 {
-    ctx := (cast(*GlobalRewrite)context).state
-    tx_expr(ctx, module, source, out, size)
+    rewrite := cast(*GlobalRewrite)context
+    tx_expr(rewrite.state, module, source, out, size, SpanPath(rewrite.global.span))
     return cast(s32)(((out)[0] != 0))
 }
 
@@ -2465,10 +2427,10 @@ go_callback_typedefs :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) 
 
 go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
                             owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8,
-                            wrapper: *u8, enabled: s32, declarations: bool) {
+                            wrapper: *u8, enabled: s32, declarations: bool, source_path: *u8) {
     // One native entry per target preserves function-address identity across
     // assignments, modules and differently named compatible callback types.
-    target_index := go_global_function_index(ctx, module, name, strlen(name))
+    target_index := go_global_function_index(ctx, module, name, strlen(name), source_path)
     if target_index < 0 {
         Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
         exit(1)
@@ -2489,32 +2451,20 @@ go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule
         fprintf(out, CStr(");\nstatic inline void *%s_get(void) { return (void *)&%s_export; }\n"), wrapper, wrapper)
         return
     }
-    call: [1024]u8
-    resolved: [1024]u8
-    snprintf(*call[0], 1024, CStr("%s()"), name)
-    ctx.type_scope = module
-    tx_expr(ctx, module, *call[0], *resolved[0], 1024)
-    resolved_length := strlen(*resolved[0])
-    if resolved_length < 2 || strcmp(cast(*u8)(cast(usize)*resolved[0] + resolved_length - 2), CStr("()")) != 0 {
-        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target"))
-        exit(1)
-    }
-    resolved[resolved_length - 2] = 0
-    ctx.type_scope = owner
     fprintf(out, CStr("func %s_address() unsafe.Pointer {\n"), wrapper)
     if enabled == 0 {
         fputs(CStr("\tpanic(\"C callbacks require cgo\")\n}\n\n"), out)
         return
     }
     fprintf(out, CStr("\treturn zirCRegisterCallback(C.%s_get(), %s)\n}\n\n//export %s_export\nfunc %s_export("),
-            wrapper, *resolved[0], wrapper, wrapper)
+            wrapper, *target.go[0], wrapper, wrapper)
     parameters := ParametersOf(*slot.body[0])
     go_callback_go_parameters(ctx, out, slot, parameters, true, false)
     result: [256]u8
     go_c_type(ctx, *slot.procedure_return_type[0], 1, *result[0], 256, slot.span)
     fprintf(out, CStr(") %s {\n\t"), ifx strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 then *result[0] else CStr(""))
     if strcmp(*slot.procedure_return_type[0], CStr("void")) != 0 { fputs(CStr("result := "), out) }
-    fprintf(out, CStr("%s("), *resolved[0])
+    fprintf(out, CStr("%s("), *target.go[0])
     ctx.type_scope = owner
     for argument: 0..parameters.count - 1 {
         if argument > 0 { fputs(CStr(", "), out) }
@@ -2541,9 +2491,10 @@ go_emit_global_callback :: (module: *IR.ZirModule, global: *IR.ZirGlobal, index:
         return
     }
     wrapper: [512]u8
-    GoCallbackName(module, name, *wrapper[0], 512)
+    source_path := SpanPath(global.span)
+    GoCallbackName(module, name, source_path, *wrapper[0], 512)
     go_callback_trampoline(output.state, output.out, module, owner, slot, name, *wrapper[0],
-                           output.enabled, output.stage == 0)
+                           output.enabled, output.stage == 0, source_path)
 }
 
 go_global_callbacks :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, enabled: s32, stage: s32) {
@@ -2671,8 +2622,9 @@ emit_go_callbacks :: (ctx: *GoLowerState, module: *IR.ZirModule, path: *u8, pack
                     if slot == null { continue }
                     ctx.type_scope = owner
                     wrapper: [512]u8
-                    GoCallbackName(module, value.name, *wrapper[0], 512)
-                    go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, true)
+                    source_path := SpanPath(value.span)
+                    GoCallbackName(module, value.name, source_path, *wrapper[0], 512)
+                    go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, true, source_path)
                 }
             }
             go_global_callbacks(ctx, out, module, enabled, 0)
@@ -2744,8 +2696,9 @@ emit_go_callbacks :: (ctx: *GoLowerState, module: *IR.ZirModule, path: *u8, pack
                 if slot == null { continue }
                 ctx.type_scope = owner
                 wrapper: [512]u8
-                GoCallbackName(module, value.name, *wrapper[0], 512)
-                go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, false)
+                source_path := SpanPath(value.span)
+                GoCallbackName(module, value.name, source_path, *wrapper[0], 512)
+                go_callback_trampoline(ctx, out, module, owner, slot, value.name, *wrapper[0], enabled, false, source_path)
             }
         }
         go_global_callbacks(ctx, out, module, enabled, 1)
@@ -3813,7 +3766,7 @@ go_startup_calls_host :: (ctx: *GoLowerState, module: *IR.ZirModule, start: *IR.
                     x += 1
                     continue
                 }
-                if (CResolveFunction(owner, (e).name, *(callee_owner), *(callee)) != 1) {
+                if (CResolveFunctionAt(owner, e.name, SpanPath(e.span), *callee_owner, *callee) != 1) {
                     {
                         i: s32 = 0
                         while true {
@@ -4701,7 +4654,7 @@ go_lower_with_buffers :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count
                                     exit(1)
                                 }
                                 if (compound == 0) {
-                                    tx_expr(ctx, m, value, *((buffers).ginit)[0], size_of([8192]u8))
+                                    tx_expr(ctx, m, value, *((buffers).ginit)[0], size_of([8192]u8), SpanPath(g.span))
                                 }
                             }
                             ginit: *u8 = (ifx (compound_text != cast(*u8)(null)) then compound_text else *((buffers).ginit)[0])

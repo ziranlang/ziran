@@ -102,8 +102,10 @@ func browserConvert(this js.Value, args []js.Value) any {
 		return map[string]any{"error": err.Error()}
 	}
 	for _, module := range modules {
-		if !filesystem.Call("writeFile", filepath.Join(request.Output, module.Path), module.text).Bool() {
-			return map[string]any{"error": fmt.Sprintf("ts2zi.output: cannot write %s", module.Path)}
+		for _, source := range append([]moduleOutput{module}, module.companions...) {
+			if !filesystem.Call("writeFile", filepath.Join(request.Output, source.Path), source.text).Bool() {
+				return map[string]any{"error": fmt.Sprintf("ts2zi.output: cannot write %s", source.Path)}
+			}
 		}
 	}
 	if !filesystem.Call("writeFile", filepath.Join(request.Output, "sources.map"), encodeSourceMap(modules)).Bool() {

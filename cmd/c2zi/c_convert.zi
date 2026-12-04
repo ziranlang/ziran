@@ -3,6 +3,7 @@
 #import "c_expr"
 #import "c_slices"
 #import "c_statements"
+#import "c_inline"
 #import "c_foreign"
 #import "c_roots"
 #import "c_linkage"
@@ -668,6 +669,7 @@ CFunctionReferenced :: (c: *CTranslation, node: s32, name: string) -> bool {
 
 CUnusedGeneratedFunction :: (c: *CTranslation, declaration: s32, body: s32) -> bool {
     name := CField(c, declaration, "name")
+    for index: 0..c.inline_calls.count - 1 { if c.inline_calls[index].callee == declaration { return false } }
     if !COwnDeclaration(c, declaration) || CFunctionName(c, name) == name ||
         CExportRootMarker(c, CChild(c, body)) || CFlag(c, declaration, "isUsed") { return false }
     child := CChild(c, declaration)
@@ -715,6 +717,8 @@ CConvert :: (c: *CTranslation, single_unit: bool) {
     }
     CInferSlices(c, root)
     CReadGeneratedStartup(c)
+    CInlinePrepare(c)
+    defer CInlineRelease(c)
     // In a generated standalone executable, unreferenced private definitions can be left over from inlining.
     closed := c.generated && single_unit && CGlobalName(c, "main") != ""
     // Native C places declarations before storage and procedures. Keep that

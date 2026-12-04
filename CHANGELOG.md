@@ -2,11 +2,21 @@
 
 ## [Unreleased]
 
+- Register allocation propagates liveness through predecessor queues, reusing
+  queue storage across functions. The independent allocated-code verifier
+  visits pending blocks through an ordered queue that preserves diagnostic
+  order, avoiding repeated whole-function scans on backward edges. Successful
+  indirect-call fuel proofs are reused across calls without changing the
+  first failing diagnostic.
 - Native encoders measure compact function records directly and share layout
   preparation, offset agreement and owner lifecycle helpers. x86-64 stores
   inline-assembly unwind metadata only for functions that use it, preserving
   deterministic machine code and Windows unwind records.
 
+- C recovery restores private calls only after matching the typed inlined
+  body, local declarations, return paths and complete result uses. Argument
+  effects and volatile reads retain their order; staged pointer stores and
+  default-only switches remain stable through source and IR round trips.
 - C recovery keeps storage before procedures, preserves typed pointer offsets,
   and uses stable scalar update forms. Binary32 constants retain rounding at
   each cast and signed zero across repeated conversion.

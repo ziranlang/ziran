@@ -27,6 +27,21 @@ CCallEffectFree :: (c: *CTranslation, node: s32) -> bool {
 CEffect :: (c: *CTranslation, node: s32) -> bool {
     kind := CNodeKind(c, node)
     if kind == "UnaryExprOrTypeTraitExpr" { return false }
+    if kind == "StmtExpr" {
+        operation: CCheckedOperation
+        if CReadCheckedOperator(c, node, *operation) && operation.shift {
+            body := CChild(c, node)
+            guard := CChild(c, CChild(c, body, 2))
+            width, known_width := CExactIntegerLiteral(c, CChild(c, CChild(c, guard, 1)))
+            amount, known_amount := CExactIntegerLiteral(c, operation.right)
+            // Exact emitter macros have no observable work beyond their
+            // operands when a constant count proves the trap unreachable.
+            if known_width && known_amount && amount >= 0 && amount < width &&
+                (width == operation.width || operation.width == 32 && (width == 8 || width == 16)) {
+                return CEffect(c, operation.left) || CEffect(c, operation.right)
+            }
+        }
+    }
     if kind == "CallExpr" && !CCallEffectFree(c, node) && CGeneratedStringOperation(c, node) == "" && !CSliceRange(c, node) {
         return !CGeneratedEmptyString(c, node) && CGeneratedLiteral(c, node) < 0
     }
@@ -1615,7 +1630,19 @@ CCheckCallFormat :: (c: *CTranslation, node: s32) -> bool {
     return c.diagnostic.code == "" && CFormatCheck(c, node, bytes[:], CNext(c, format))
 }
 
-CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool {
+CCheckedOperation :: struct {
+    name: string
+    type_name: string
+    op: string
+    left: s32
+    right: s32
+    width: s64
+    shift: bool
+    divide: bool
+    signed: bool
+}
+
+CReadCheckedOperator :: (c: *CTranslation, node: s32, operation: *CCheckedOperation) -> bool {
     if !c.generated || CNodeKind(c, node) != "StmtExpr" { return false }
     type_name := CType(c, CTypeName(c, node))
     if type_name != "s32" && type_name != "u32" && type_name != "s64" && type_name != "u64" { return false }
@@ -1634,7 +1661,6 @@ CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool
     shift := family == "ZiShr" || family == "ZiShl"
     divide := family == "ZiDiv"
     if !shift && !divide && family != "ZiRem" { return false }
-    if !shift && narrowed != "" { return false }
     if family == "ZiShl" {
         if signed || macro[5:] != type_name[1:] { return false }
     } else if length != 8 || macro[6:] != type_name[1:] || macro[5] != (ifx signed then #char "S" else #char "U") { return false }
@@ -1671,6 +1697,33 @@ CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool
     left := CChild(c, CChild(c, declaration))
     right_decl := ifx shift then CChild(c, CChild(c, body, 1)) else CChild(c, declaration, 1)
     right := CChild(c, right_decl)
+    if left < 0 || right < 0 { return false }
+    operation.name = macro
+    operation.type_name = type_name
+    operation.op = op
+    operation.left = left
+    operation.right = right
+    operation.width = width
+    operation.shift = shift
+    operation.divide = divide
+    operation.signed = signed
+    return true
+}
+
+CCheckedOperator :: (c: *CTranslation, node: s32, narrowed: string = "") -> bool {
+    operation: CCheckedOperation
+    if !CReadCheckedOperator(c, node, *operation) { return false }
+    type_name := operation.type_name
+    width := operation.width
+    signed := operation.signed
+    shift := operation.shift
+    divide := operation.divide
+    op := operation.op
+    macro := operation.name
+    if !shift && narrowed != "" { return false }
+    body := CChild(c, node)
+    left := operation.left
+    right := operation.right
     result_type := type_name
     if shift {
         guard := CChild(c, CChild(c, body, 2))

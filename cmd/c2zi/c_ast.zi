@@ -24,6 +24,7 @@ CTranslation :: struct {
     float_builtins: Vec(CFloatBuiltin)
     locals: Vec(CLocal)
     expression_values: Vec(CExpressionValue)
+    inline_calls: Vec(CInlineCall)
     integer_constants: Vec(CIntegerConstant)
     address_taken: Vec(string)
     record_aliases: Vec(CRecordAlias)
@@ -89,6 +90,15 @@ CHoistedStatic :: struct { id: string; name: string; node: s32 }
 CStartupInit :: struct { global: string; value: s32; first_store: s32; count: s64 }
 CForeignImport :: struct { symbol: string; library: string; name: string; declaration: string }
 CFloatBuiltin :: struct { operation: string; type_name: string; name: string }
+
+CInlineCall :: struct {
+    first: s32
+    block: s32
+    result: s32
+    callee: s32
+    use: s32
+    arguments: Vec(s32)
+}
 
 CExpressionValue :: struct { node: s32; name: string; type_name: string }
 CIntegerConstant :: struct { bits: u64; state: u8 }

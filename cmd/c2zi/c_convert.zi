@@ -470,7 +470,7 @@ CRecord :: (c: *CTranslation, node: s32) {
     CPut(c, "}\n\n")
 }
 
-CEnumConstants :: (c: *CTranslation, node: s32) {
+CValidateEnumConstants :: (c: *CTranslation, node: s32) {
     member := CChild(c, node)
     number: s64 = 0
     while member >= 0 {
@@ -489,15 +489,12 @@ CEnumConstants :: (c: *CTranslation, node: s32) {
             number = exact
         }
         if number < -2147483648 || number > 2147483647 { CFail(c, member, "c2zi.enum.constant-width", name); return }
-        if !c.generated {
-            formatted: Vec(u8)
-            BuilderPrint(*formatted, "% :: cast(s32)(%)\n", CSourceName(c, name), number)
-            CPut(c, TextView(formatted[:]))
-        }
+        // C enumerators have no storage or linkage. Their uses lower to typed
+        // values, just as they do when reading generated C. The enum's integer
+        // representation is retained separately for variables and casts.
         number += 1
         member = CNext(c, member)
     }
-    if !c.generated { CPut(c, "\n") }
 }
 
 CArrayParameterLocal :: (c: *CTranslation, parameter: s32, type_name: string, statement: s32) -> s32 {
@@ -786,7 +783,7 @@ CConvert :: (c: *CTranslation, single_unit: bool) {
                 CRecord(c, declaration)
                 emitted = true
             } else if kind == "EnumDecl" && CChild(c, declaration) >= 0 {
-                CEnumConstants(c, declaration)
+                CValidateEnumConstants(c, declaration)
                 emitted = true
             } else if kind == "EmptyDecl" || kind == "TypedefDecl" || kind == "RecordDecl" { unused kind }
             else { CUnsupported(c, declaration, "c2zi.declaration") }

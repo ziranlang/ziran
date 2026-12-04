@@ -46,6 +46,7 @@ type importPosition struct {
 type lowerer struct {
 	aliases              []emittedAlias
 	recordAliases        map[string]int
+	procedureAliases     map[string]int
 	activeRecords        map[*ast.Symbol]bool
 	projectRecords       map[*ast.Node]string
 	bodies               [][]emittedLine
@@ -1069,6 +1070,14 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 		return l.typeNode(node.Type())
 	case ast.KindFunctionType:
 		signature := l.procedureType(node)
+		if index, ok := l.procedureAliases[signature]; ok {
+			l.aliases[index].public = l.aliases[index].public || publicSignature(node)
+			return fmt.Sprintf("__ts_signature_%d", index)
+		}
+		if l.procedureAliases == nil {
+			l.procedureAliases = make(map[string]int)
+		}
+		l.procedureAliases[signature] = len(l.aliases)
 		alias := fmt.Sprintf("__ts_signature_%d", len(l.aliases))
 		l.aliases = append(l.aliases, emittedAlias{[]emittedLine{{l.span(node), alias + " :: " + signature + ";"}}, publicSignature(node)})
 		return alias
@@ -1082,8 +1091,10 @@ func (l *lowerer) typeNode(node *ast.Node) string {
 			return l.unsupported(node, "tuple_type")
 		}
 		typeName := l.typeNode(elems[0])
+		first := l.check.GetTypeAtLocation(elems[0])
 		for _, elem := range elems[1:] {
-			if l.typeNode(elem) != typeName || l.check.GetTypeAtLocation(elem) != l.check.GetTypeAtLocation(elems[0]) {
+			typ := l.check.GetTypeAtLocation(elem)
+			if l.typeNode(elem) != typeName || !l.check.IsTypeAssignableTo(typ, first) || !l.check.IsTypeAssignableTo(first, typ) {
 				return l.unsupported(elem, "heterogeneous_tuple_type")
 			}
 		}

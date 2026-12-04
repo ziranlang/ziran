@@ -98,6 +98,7 @@ struct Emitter {
     bool integer_types[16];
     Slice direct_types;
     Slice direct_values;
+    Slice direct_functions;
     Slice managed;
     Slice task_dispatch;
     Slice host_result_views;

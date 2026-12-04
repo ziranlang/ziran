@@ -616,6 +616,38 @@ console.log(Calculate(-9223372036854775808n, 0n).toString(), Calculate(-1n, 63n)
     Calculate(9223372036854775807n, 31n).toString(), Calculate(-123456789n, 15n).toString(), Calculate(255n, 7n).toString());
 JS
 
+TypeScriptCallbacksSource :: #string ZIRAN
+#scope_export
+Binary :: #type (value: s64, count: s64) -> s64;
+Higher :: #type (fn: Binary, value: s64, count: s64) -> s64;
+Factory :: #type () -> Binary;
+VoidCallback :: #type (value: s64, count: s64) -> void;
+Callbacks :: struct { left: Binary; right: Binary }
+Left :: (value: s64, count: s64) -> s64 { return value << count }
+Right :: (value: s64, count: s64) -> s64 { return value >> count }
+Apply :: (fn: Binary, value: s64, count: s64) -> s64 { return fn(value, count) }
+Forward :: (fn: Binary) -> Binary { return fn }
+Table :: () -> Callbacks { return .{Left, Right} }
+ArrayTable :: () -> [2]Binary { return Binary.[Left, Right] }
+MakeLeft :: () -> Binary { return Left }
+FactoryCall :: (fn: Factory) -> Binary { return fn() }
+HigherCall :: (fn: Higher, step: Binary, value: s64, count: s64) -> s64 { return fn(step, value, count) }
+Discard :: (fn: Binary, value: s64, count: s64) { unused fn(value, count) }
+VoidCall :: (fn: VoidCallback, value: s64, count: s64) { fn(value, count) }
+Check :: (value: s64, count: s64) { unused Left(value, count) }
+Calculate :: (value: s64, count: s64) -> s64 {
+    callbacks := Table()
+    first := Apply(callbacks.left, value, count)
+    second := Forward(callbacks.right)(value, count)
+    Discard(callbacks.left, value, count)
+    VoidCall(Check, value, count)
+    third := ArrayTable()[0](value, count)
+    fourth := HigherCall(Apply, Right, value, count)
+    fifth := FactoryCall(MakeLeft)(value, count)
+    return first ^ second ^ third ^ fourth ^ fifth
+}
+ZIRAN
+
 TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: string) -> s32 {
     scalar := TypeScriptPairCase.{
         "scalar", "#scope_export\nCalculate :: (a: float64, b: float64) -> float64 { return a * 2.5 + b / 2.0 }\n",
@@ -631,8 +663,12 @@ TypeScriptPairGate :: (test: *NativeTest, tools: string, tsgo: string, ts2zi: st
     shifts := TypeScriptPairCase.{
         "checked integer shifts", TypeScriptShiftsSource, TypeScriptShiftsDriver, TypeScriptShiftsDriver, TypeScriptShiftsNode
     }
+    callbacks := TypeScriptPairCase.{
+        "native callbacks", TypeScriptCallbacksSource, TypeScriptShiftsDriver, TypeScriptShiftsDriver, TypeScriptShiftsNode
+    }
     if TypeScriptPair(test, tools, tsgo, ts2zi, scalar) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, aggregate) != 0 ||
-        TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, shifts) != 0 { return 1 }
+        TypeScriptPair(test, tools, tsgo, ts2zi, integers) != 0 || TypeScriptPair(test, tools, tsgo, ts2zi, shifts) != 0 ||
+        TypeScriptPair(test, tools, tsgo, ts2zi, callbacks) != 0 { return 1 }
     if TypeScriptSourcePair(test, tools, ts2zi) != 0 { return 1 }
     source := CheckPath(test.work, "branch.zi")
     output := CheckPath(test.work, "branch.ts")

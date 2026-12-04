@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Go recovery removes dependent captures only after checking every use and
+  preserving calls, branch boundaries, bounds checks and nil-pointer failures.
+  Recovered pointer views group casts before their slice bounds.
 - Go recovery handles both forms of generated temporary declarations through
   the same checked recovery rules, preserving captured reads before calls that
   can change their values.

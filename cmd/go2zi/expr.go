@@ -196,7 +196,7 @@ func (c *converter) expr(exp ast.Expr) string {
 	case *ast.SliceExpr:
 		if c.active.generated {
 			if pointer, ok := c.unsafeSliceView(e); ok {
-				return c.expr(pointer) + "[" + c.expr(e.Low) + ":" + c.expr(e.High) + "]"
+				return "(" + c.expr(pointer) + ")[" + c.expr(e.Low) + ":" + c.expr(e.High) + "]"
 			}
 		}
 		if c.managed != nil && !c.active.generated {

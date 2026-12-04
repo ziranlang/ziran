@@ -174,7 +174,9 @@ runs natively.
   qualified type lookup. Automatic vector cleanup no longer grows across
   generated unused-local guards; explicit resets observed by return expressions
   retain their order. Typed and inferred generated temporary declarations use
-  the same recovery rules. Source fixpoints still need address materializations,
+  the same recovery rules. Dependent captures require complete use and ordered
+  evaluation proofs, including address checks and repeated bounds. Source
+  fixpoints still need address materializations and generated temporary naming,
   mutable binding forms, data-string declarations and range binder normalization. Preserve
   checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,

@@ -1,0 +1,195 @@
+// Loaded by authored_scalar_proof. Dependencies are proved universally with
+// no caller hypotheses before their formal parameters are substituted.
+#scope_module
+Substitution :: struct { parameter: u64; value: s32 }
+
+QualifiedName :: (context: *Context, syntax: *IR.ZirFunction, root: s32, name: *Vec(u8), depth: s32) -> bool {
+    if !Tick(context, depth) || root < 0 || root >= syntax.expr_count { return false }
+    node := syntax.exprs[root]
+    if node.kind == .MEMBER {
+        if !QualifiedName(context, syntax, node.left, name, depth + 1) || !VecPush(name.*, #char ".") { return false }
+    } else if node.kind != .IDENT { return false }
+    for byte: IR.CText(node.name) {
+        if !Tick(context, depth) || !VecPush(name.*, byte) { return false }
+    }
+    return true
+}
+
+Substitute :: (context: *Context, value: s32, arguments: []Substitution, depth: s32) -> s32 {
+    if !Tick(context, depth) || value < 0 { return -1 }
+    node := context.kernel.terms[value]
+    if node.op == .Var {
+        for argument: arguments { if node.value == argument.parameter { return argument.value } }
+        return value
+    }
+    if node.op == .Const { return value }
+    a := Substitute(context, node.a, arguments, depth + 1)
+    b := ifx a >= 0 && node.b >= 0 then Substitute(context, node.b, arguments, depth + 1) else node.b
+    c := ifx a >= 0 && (node.b < 0 || b >= 0) && node.c >= 0 then Substitute(context, node.c, arguments, depth + 1) else node.c
+    if a < 0 || node.b >= 0 && b < 0 || node.c >= 0 && c < 0 { return -1 }
+    return Kernel.Node(*context.kernel, node.op, node.type, a, b, c, node.value)
+}
+
+SelectedValue :: (context: *Context, values: *Semantic.Result) -> s32 {
+    if values.pending { return Unsupported(context, "source theorem expression remains pending") }
+    selected: s32 = -1
+    for value, index: values.values[:] {
+        active := Decision(context, value.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        if selected >= 0 { return Reject(context, "source proof values overlap under their build condition") }
+        selected = cast(s32)index
+    }
+    if selected < 0 { return Reject(context, "source proof value is unavailable under its build condition") }
+    return selected
+}
+
+Theorem :: (context: *Context, law: s32, guard: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    for active: context.active[:] { if active == law { return Reject(context, "circular source theorem dependency") } }
+    graph := context.graph
+    identity := graph.environment.laws[law]
+    source := Semantic.Source(graph, identity.instance)
+    if source.laws[identity.index].kind != .THEOREM { return Reject(context, "source proof step requires a theorem target") }
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Semantic.BindTheorem(graph, *values, identity.instance, identity.index, guard) { return -1 }
+    selected := SelectedValue(context, *values)
+    if selected < 0 { return -1 }
+    goal := Project(context, values.values[selected].term, depth + 1)
+    if goal < 0 { return -1 }
+    certificate: s32 = -1
+    for binding, index: context.certificates.bound[:] {
+        if binding.law != law { continue }
+        active := Decision(context, binding.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        if certificate >= 0 { return Reject(context, "source theorem has overlapping proof certificates") }
+        certificate = cast(s32)index
+    }
+    if certificate < 0 { return Unsupported(context, "source dependency theorem has no proof certificate") }
+    return CheckCertificate(context, law, certificate, goal, guard, depth + 1)
+}
+
+Application :: (context: *Context, caller: s32, certificate: s32, step: IR.ZirAuthoredLawStep, guard: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    graph := context.graph
+    proof := context.certificates.bound[certificate]
+    source := Semantic.Source(graph, proof.instance)
+    syntax := *source.declaration_expressions
+    call := syntax.exprs[step.value_root]
+    name: Vec(u8)
+    defer VecFree(name)
+    if call.left == -1 {
+        for byte: IR.CText(call.name) { if !Tick(context, depth) || !VecPush(name, byte) { return -1 } }
+    } else if !QualifiedName(context, syntax, call.left, *name, depth + 1) { return Unsupported(context, "source proof target is not a qualified law name") }
+    if !VecPush(name, 0) { return Unsupported(context, "cannot record source proof target") }
+    query: Environment.LawQuery
+    defer Environment.DisposeLawQuery(*query)
+    if !Environment.TryLawName(graph.environment, *query, proof.instance, proof.instance,
+        IR.BufferText(name[:]), guard, step.span) { return -1 }
+    if query.pending { return Unsupported(context, "source proof target binding remains pending") }
+    target: s32 = -1
+    for candidate: query.candidates[:] {
+        active := Decision(context, candidate.guard)
+        if active < 0 { return -1 }
+        if active == 0 { continue }
+        if target >= 0 { return Reject(context, "source proof target is ambiguous under its build condition") }
+        target = candidate.law
+    }
+    if target < 0 { return Reject(context, "source proof step names no visible theorem") }
+    // The dependency checks its own universal variables. Caller case splits
+    // and a convenient argument value cannot establish an unproved lemma.
+    saved := context.kernel.facts
+    count := context.kernel.fact_count
+    context.kernel.fact_count = 0
+    proposition := Theorem(context, target, guard, depth + 1)
+    context.kernel.facts = saved
+    context.kernel.fact_count = count
+    if proposition < 0 { return -1 }
+    identity := graph.environment.laws[target]
+    declaration := Semantic.Source(graph, identity.instance).laws[identity.index]
+    caller_identity := graph.environment.laws[caller]
+    site := Semantic.Site.{instance = proof.instance, owner = 0, statement = -1, depth = -1,
+        guard = guard, module_scope = true, law = caller_identity.index + 1, law_instance = caller_identity.instance + 1}
+    substitutions: Vec(Substitution)
+    defer VecFree(substitutions)
+    argument := call.first_child
+    for domain: declaration.first_domain..declaration.first_domain + declaration.domain_count - 1 {
+        if !Tick(context, depth) { return -1 }
+        if argument < 0 || argument >= syntax.expr_count { return Reject(context, "source proof application has too few arguments") }
+        node := syntax.exprs[argument]
+        if IR.CText(node.argument_name) != "" { return Reject(context, "source proof applications require positional arguments") }
+        parameter: s32 = -1
+        for item, index: graph.law_parameters[:] {
+            if item.instance != identity.instance || item.law != identity.index + 1 || item.domain != domain { continue }
+            active := Decision(context, item.guard)
+            if active < 0 { return -1 }
+            if active == 0 { continue }
+            if parameter >= 0 { return Reject(context, "source proof parameter types overlap") }
+            parameter = cast(s32)index
+        }
+        if parameter < 0 { return Unsupported(context, "source proof parameter type remains pending") }
+        binding := graph.law_parameters[parameter]
+        values: Semantic.Result
+        defer Semantic.DisposeResult(*values)
+        if !Semantic.Visit(graph, *values, site, argument, binding.type) { return -1 }
+        selected := SelectedValue(context, *values)
+        if selected < 0 { return -1 }
+        value := values.values[selected]
+        converted: Semantic.Bound
+        if value.category != .Value { return Reject(context, "source proof argument requires a value") }
+        if !Semantic.Coerce(graph, *converted, site, value, binding.type, node.span, argument) { return -1 }
+        if converted.term < 0 { return Unsupported(context, "source proof argument requires further value checking") }
+        projected := Project(context, converted.term, depth + 1)
+        if projected < 0 { return -1 }
+        if !VecPush(substitutions, Substitution.{cast(u64)parameter, projected}) { return Unsupported(context, "cannot record source proof arguments") }
+        argument = node.next_sibling
+    }
+    if argument != -1 { return Reject(context, "source proof application has too many arguments") }
+    return Substitute(context, proposition, substitutions[:], depth + 1)
+}
+
+CheckCertificate :: (context: *Context, law: s32, certificate: s32, original: s32, guard: s32, depth: s32) -> s32 {
+    if !Tick(context, depth) { return -1 }
+    for active: context.active[:] { if active == law { return Reject(context, "circular source theorem dependency") } }
+    count := context.active.count
+    if !VecPush(context.active, law) { return Unsupported(context, "cannot record source proof dependencies") }
+    defer { unused VecResize(context.active, count) }
+    binding := context.certificates.bound[certificate]
+    source := Semantic.Source(context.graph, binding.instance)
+    proof := source.laws[binding.declaration]
+    goal := original
+    cases := false; started := false
+    for index: proof.first_step..proof.first_step + proof.step_count - 1 {
+        if !Tick(context, depth) { return -1 }
+        step := source.law_steps[index]
+        if step.kind == .UNFOLD {
+            if started { return Reject(context, "source unfold must precede other proof steps") }
+            if IR.CText(step.target) != "" { return Unsupported(context, "source procedure projection remains pending") }
+            continue
+        }
+        started = true
+        if step.kind == .CASES { cases = true; continue }
+        if step.kind == .REWRITE || step.kind == .USE {
+            lemma := Application(context, law, certificate, step, guard, depth + 1)
+            if lemma < 0 { return -1 }
+            if step.kind == .USE {
+                claim := Kernel.FoldConstants(*context.kernel, goal, 0)
+                established := ifx claim >= 0 then Kernel.FoldConstants(*context.kernel, lemma, 0) else -1
+                if claim >= 0 && established >= 0 && Kernel.Equal(*context.kernel, claim, established, false) { return original }
+                if context.kernel.exhausted { return -1 }
+                return Reject(context, "source use step does not establish the typed proposition")
+            }
+            equation := context.kernel.terms[lemma]
+            if equation.op != .Eq { return Reject(context, "source rewrite requires an equality theorem") }
+            goal = Kernel.Rewrite(*context.kernel, goal, equation.a, equation.b, 0)
+            if goal < 0 { return -1 }
+            continue
+        }
+        if Kernel.Close(*context.kernel, goal, step.kind != .REFL, step.kind == .ORDER, cases) { return original }
+        if context.kernel.exhausted { return -1 }
+        return Reject(context, "certificate closing step did not establish the typed proposition")
+    }
+    return Unsupported(context, "source certificate has no closing step")
+}

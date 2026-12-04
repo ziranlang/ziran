@@ -350,6 +350,44 @@ Node :: (k: *ProofKernel, op: ProofOp, type: s32, a: s32, b: s32, c: s32, value:
     k.count += 1
     return k.count - 1
 }
+// Canonicalizes constant expressions without erasing the symbolic equation
+// stored by Node: rewrite steps still need its two typed sides.
+FoldConstants :: (k: *ProofKernel, id: s32, depth: s32) -> s32 {
+    if depth > ProofDepth { k.exhausted = true; return -1 }
+    if id < 0 || id >= k.count || !Spend(k) { return -1 }
+    term := k.terms[id]
+    if term.op == .Const || term.op == .Var { return id }
+    a := FoldConstants(k, term.a, depth + 1)
+    b := ifx a >= 0 && term.b >= 0 then FoldConstants(k, term.b, depth + 1) else term.b
+    c := ifx a >= 0 && (term.b < 0 || b >= 0) && term.c >= 0 then FoldConstants(k, term.c, depth + 1) else term.c
+    if a < 0 || term.b >= 0 && b < 0 || term.c >= 0 && c < 0 { return -1 }
+    op := term.op; type := term.type
+    first := a >= 0 && a < k.count && k.terms[a].op == .Const
+    second := b >= 0 && b < k.count && k.terms[b].op == .Const
+    if op == .Ite && first && k.terms[a].type == 0 { return ifx k.terms[a].value != 0 then b else c }
+    if op == .Not && type == 0 && first && k.terms[a].type == 0 {
+        return Node(k, .Const, 0, -1, -1, -1, cast(u64)(k.terms[a].value == 0))
+    }
+    if first && second && k.terms[a].type == k.terms[b].type {
+        x := k.terms[a].value; y := k.terms[b].value
+        operand := k.terms[a].type
+        if type != 0 && operand == type {
+            if op == .Add { return Node(k, .Const, type, -1, -1, -1, x + y) }
+            if op == .Sub { return Node(k, .Const, type, -1, -1, -1, x - y) }
+            if op == .Mul { return Node(k, .Const, type, -1, -1, -1, x * y) }
+        }
+        if type == 0 {
+            if op == .Eq { return Node(k, .Const, 0, -1, -1, -1, cast(u64)(x == y)) }
+            if operand != 0 && (op == .Lt || op == .Le) {
+                order := Compare(x, y, k.types[operand])
+                return Node(k, .Const, 0, -1, -1, -1, cast(u64)(ifx op == .Lt then order < 0 else order <= 0))
+            }
+            if operand == 0 && op == .And { return Node(k, .Const, 0, -1, -1, -1, cast(u64)(x != 0 && y != 0)) }
+            if operand == 0 && op == .Or { return Node(k, .Const, 0, -1, -1, -1, cast(u64)(x != 0 || y != 0)) }
+        }
+    }
+    return Node(k, op, type, a, b, c, term.value)
+}
 // With ring, terms are equal when their polynomials modulo 2^w agree.
 Equal :: (k: *ProofKernel, a: s32, b: s32, ring: bool) -> bool {
     if a < 0 || b < 0 || a >= k.count || b >= k.count || !Spend(k) { return false }

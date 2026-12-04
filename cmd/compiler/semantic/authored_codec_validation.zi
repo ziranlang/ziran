@@ -1,12 +1,13 @@
 IR :: #import, file "../ir/ir.zi";
 Names :: #import, file "../frontend/source.zi";
+#load "../frontend/parse_authored_law_shape.zi";
 using Vectors :: #import "std/vec"
 using Options :: #import "std/option"
 
 // Validate owned source syntax storage before traversing it. This does not
 // check types, configurations, effects, borrows or executable lowering, and
 // never changes the source graph or its selected native counterpart.
-Pool :: enum { None; Storage; Guard; Arm; Visibility; Import; Type; Parameter; Declaration; Using; Attribute; Function; Statement; Expression }
+Pool :: enum { None; Storage; Guard; Arm; Visibility; Import; Type; Parameter; Declaration; Law; Using; Attribute; Function; Statement; Expression }
 Report :: struct { pool: Pool; index: s32; function: s32; detail: string }
 
 #scope_file
@@ -508,6 +509,7 @@ Cycles :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
 Validate :: (source: *IR.ZirAuthoredSource, report: *Report = null) -> bool {
     if report != null { <<report = .{} }
     return SourceStorage(source, report) && Guards(source, report) && TypesAndParameters(source, report) &&
-        Declarations(source, report) && ExpressionLinks(source, -1, report) && ExpressionLinks(source, 0, report) &&
+        Declarations(source, report) &&
+        (AuthoredLawShapeValidate(source) || Fail(report, .Law, -1, 0, "source law ownership or syntax is invalid")) && ExpressionLinks(source, -1, report) && ExpressionLinks(source, 0, report) &&
         Functions(source, report) && Cycles(source, report)
 }

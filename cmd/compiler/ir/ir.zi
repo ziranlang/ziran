@@ -634,6 +634,48 @@ ZirAuthoredDeclaration :: struct {
     span: ZirSourceSpan
 }
 
+// Laws have their own namespace. Their expressions and domain bounds borrow
+// declaration_expressions; no selected native law payload is replayed here.
+ZirAuthoredLawKind :: enum s32 { UNKNOWN; TYPE; EFFECT; BOUNDS; ABI; SIZE; CUSTOM; FORALL; THEOREM; WAIVER; PROOF }
+ZirAuthoredLawComparison :: enum s32 { NONE; EQUAL; AT_LEAST; AT_MOST }
+ZirAuthoredLawEffect :: enum s32 { UNSPECIFIED; PURE; OBSERVING; MUTATING; EXTERNAL }
+ZirAuthoredDomainKind :: enum s32 { UNKNOWN; TYPED; RANGE; SEQUENCE }
+
+ZirAuthoredLaw :: struct {
+    kind: ZirAuthoredLawKind
+    name: *u8 #c "const char *"
+    arm: s32
+    guard: s32
+    visibility: s32
+    type_root: s32
+    value_root: s32
+    comparison: ZirAuthoredLawComparison
+    effect: ZirAuthoredLawEffect
+    first_domain: s32
+    domain_count: s32
+    first_step: s32
+    step_count: s32
+    closed: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredLawDomain :: struct {
+    kind: ZirAuthoredDomainKind
+    name: *u8 #c "const char *"
+    type_root: s32
+    lower_root: s32
+    upper_root: s32
+    length_root: s32
+    span: ZirSourceSpan
+}
+
+ZirAuthoredLawStep :: struct {
+    kind: ZirProofStepKind
+    target: *u8 #c "const char *"
+    value_root: s32
+    span: ZirSourceSpan
+}
+
 ZirAuthoredProblem :: struct {
     span: ZirSourceSpan
     detail: *u8 #c "const char *"
@@ -711,6 +753,15 @@ ZirAuthoredSource :: struct {
     declaration_count: s32
     declaration_cap: s32
     declaration_expressions: ZirFunction
+    laws: *ZirAuthoredLaw
+    law_count: s32
+    law_cap: s32
+    law_domains: *ZirAuthoredLawDomain
+    law_domain_count: s32
+    law_domain_cap: s32
+    law_steps: *ZirAuthoredLawStep
+    law_step_count: s32
+    law_step_cap: s32
     using_entries: *ZirAuthoredUsingEntry
     using_entry_count: s32
     using_entry_cap: s32

@@ -3104,6 +3104,47 @@ describe_authored_declaration_fields :: (input: *void, output: *Field) -> usize 
     return 23
 }
 
+describe_authored_law_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredLaw)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[2] = serial_field(input, cast(*void)*record.arm, size_of(type_of(record.arm)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.visibility, size_of(type_of(record.visibility)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.type_root, size_of(type_of(record.type_root)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.value_root, size_of(type_of(record.value_root)), .Integer)
+    output[7] = serial_field(input, cast(*void)*record.comparison, size_of(type_of(record.comparison)), .Integer)
+    output[8] = serial_field(input, cast(*void)*record.effect, size_of(type_of(record.effect)), .Integer)
+    output[9] = serial_field(input, cast(*void)*record.first_domain, size_of(type_of(record.first_domain)), .Integer)
+    output[10] = serial_field(input, cast(*void)*record.domain_count, size_of(type_of(record.domain_count)), .Integer)
+    output[11] = serial_field(input, cast(*void)*record.first_step, size_of(type_of(record.first_step)), .Integer)
+    output[12] = serial_field(input, cast(*void)*record.step_count, size_of(type_of(record.step_count)), .Integer)
+    output[13] = serial_field(input, cast(*void)*record.closed, size_of(type_of(record.closed)), .Integer)
+    output[14] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 15
+}
+
+describe_authored_law_domain_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredLawDomain)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.name, 0, .Text)
+    output[2] = serial_field(input, cast(*void)*record.type_root, size_of(type_of(record.type_root)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.lower_root, size_of(type_of(record.lower_root)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.upper_root, size_of(type_of(record.upper_root)), .Integer)
+    output[5] = serial_field(input, cast(*void)*record.length_root, size_of(type_of(record.length_root)), .Integer)
+    output[6] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 7
+}
+
+describe_authored_law_step_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredLawStep)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.target, 0, .Text)
+    output[2] = serial_field(input, cast(*void)*record.value_root, size_of(type_of(record.value_root)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 4
+}
+
 describe_authored_problem_fields :: (input: *void, output: *Field) -> usize {
     record := cast(*IR.ZirAuthoredProblem)input
     output[0] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
@@ -3276,6 +3317,15 @@ write_authored_source :: (out: *Writer, module: *IR.ZirModule) -> s32 {
     if write_records(out, cast(*void)source.declarations, source.declaration_count,
         size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
 
+    if write_records(out, cast(*void)source.laws, source.law_count,
+        size_of(IR.ZirAuthoredLaw), describe_authored_law_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.law_domains, source.law_domain_count,
+        size_of(IR.ZirAuthoredLawDomain), describe_authored_law_domain_fields) == 0 { return 0 }
+
+    if write_records(out, cast(*void)source.law_steps, source.law_step_count,
+        size_of(IR.ZirAuthoredLawStep), describe_authored_law_step_fields) == 0 { return 0 }
+
     if write_records(out, cast(*void)source.using_entries, source.using_entry_count,
         size_of(IR.ZirAuthoredUsingEntry), describe_authored_using_entry_fields) == 0 { return 0 }
 
@@ -3335,6 +3385,15 @@ read_authored_source :: (reader: *Reader, module: *IR.ZirModule) -> s32 {
     if read_authored_records(reader, cast(**void)*source.declarations, *source.declaration_count,
         *source.declaration_cap, size_of(IR.ZirAuthoredDeclaration), describe_authored_declaration_fields) == 0 { return 0 }
 
+    if read_authored_records(reader, cast(**void)*source.laws, *source.law_count,
+        *source.law_cap, size_of(IR.ZirAuthoredLaw), describe_authored_law_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.law_domains, *source.law_domain_count,
+        *source.law_domain_cap, size_of(IR.ZirAuthoredLawDomain), describe_authored_law_domain_fields) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.law_steps, *source.law_step_count,
+        *source.law_step_cap, size_of(IR.ZirAuthoredLawStep), describe_authored_law_step_fields) == 0 { return 0 }
+
     if read_authored_records(reader, cast(**void)*source.using_entries, *source.using_entry_count,
         *source.using_entry_cap, size_of(IR.ZirAuthoredUsingEntry), describe_authored_using_entry_fields) == 0 { return 0 }
 
@@ -3390,6 +3449,9 @@ authored_source_links_valid :: (source: *IR.ZirAuthoredSource) -> bool {
     if !authored_table_valid(cast(*void)source.types, source.type_count) { return false }
     if !authored_table_valid(cast(*void)source.parameters, source.parameter_count) { return false }
     if !authored_table_valid(cast(*void)source.declarations, source.declaration_count) { return false }
+    if !authored_table_valid(cast(*void)source.laws, source.law_count) { return false }
+    if !authored_table_valid(cast(*void)source.law_domains, source.law_domain_count) { return false }
+    if !authored_table_valid(cast(*void)source.law_steps, source.law_step_count) { return false }
     if !authored_table_valid(cast(*void)source.using_entries, source.using_entry_count) { return false }
     if !authored_table_valid(cast(*void)source.problems, source.problem_count) { return false }
     if !authored_table_valid(cast(*void)source.attributes, source.attribute_count) { return false }

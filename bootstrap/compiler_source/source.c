@@ -1603,7 +1603,7 @@ source_RewriteRawStrings(String source, Slice output, int64_t marker_limit)
 }
 
 CommentScan
-source_StripComments(String source, Slice output, int32_t depth)
+source_StripComments(String source, Slice output, int32_t depth, bool preserve_columns)
 {
     int64_t at = 0LL;
     int64_t used = 0LL;
@@ -1623,6 +1623,10 @@ source_StripComments(String source, Slice output, int32_t depth)
                 value_3 = value_8 && StringEqual(StringRangeAt(value_5, (int64_t)value_6, (int64_t)((int64_t)((uint64_t)value_6 + (uint64_t)((int64_t)(value_7).length)))), value_7);
             }
             if (value_3) {
+                if (preserve_columns) {
+                    source_Put(output, &(used), 32);
+                    source_Put(output, &(used), 32);
+                }
                 depth = (int32_t)((uint32_t)depth + 1u);
                 at = (int64_t)((uint64_t)at + UINT64_C(2));
             } else {
@@ -1638,14 +1642,20 @@ source_StripComments(String source, Slice output, int32_t depth)
                     value_12 = value_17 && StringEqual(StringRangeAt(value_14, (int64_t)value_15, (int64_t)((int64_t)((uint64_t)value_15 + (uint64_t)((int64_t)(value_16).length)))), value_16);
                 }
                 if (value_12) {
+                    if (preserve_columns) {
+                        source_Put(output, &(used), 32);
+                        source_Put(output, &(used), 32);
+                    }
                     depth = (int32_t)((uint32_t)depth - 1u);
                     at = (int64_t)((uint64_t)at + UINT64_C(2));
-                    if (depth == 0) {
+                    if (depth == 0 && !preserve_columns) {
                         source_Put(output, &(used), 32);
                     }
                 } else {
                     if (byte == 10) {
                         source_Put(output, &(used), byte);
+                    } else if (preserve_columns) {
+                        source_Put(output, &(used), 32);
                     }
                     at = (int64_t)((uint64_t)at + UINT64_C(1));
                 }
@@ -1677,6 +1687,9 @@ source_StripComments(String source, Slice output, int32_t depth)
             }
             if (value_21) {
                 while (at < (int64_t)(source).length && (uint8_t)source.data[at] != 10) {
+                    if (preserve_columns) {
+                        source_Put(output, &(used), 32);
+                    }
                     at = (int64_t)((uint64_t)at + UINT64_C(1));
                 }
             } else {
@@ -1692,6 +1705,10 @@ source_StripComments(String source, Slice output, int32_t depth)
                     value_30 = value_35 && StringEqual(StringRangeAt(value_32, (int64_t)value_33, (int64_t)((int64_t)((uint64_t)value_33 + (uint64_t)((int64_t)(value_34).length)))), value_34);
                 }
                 if (value_30) {
+                    if (preserve_columns) {
+                        source_Put(output, &(used), 32);
+                        source_Put(output, &(used), 32);
+                    }
                     depth = 1;
                     at = (int64_t)((uint64_t)at + UINT64_C(2));
                 } else {

@@ -325,6 +325,22 @@ coalesced boundary queries, including empty slices, duplicate positions, lists
 with thousands of uses and extreme position values.
 These are algorithm and behavior checks, with no whole-compiler timing claim.
 
+## Relocation-owner lookups
+
+The x86 image measurer validates ordered, disjoint function ranges, and the
+relocation resolver already advances through those ranges in field order.
+Prologue checks now reuse that owner instead of scanning every function for
+each field. This removes the repeated function search without adding storage
+or changing stack, arena, fuel or cold-trap checks. Range lookup work follows
+the existing linear pass over functions and relocations.
+
+Temporary comparison with the original scan covers more than 5.68 million
+queries, including empty functions, alignment gaps and fields near the image
+size limit. Executable comparisons also cover checked and unchecked chains
+of up to 257 functions, with finite and unbounded fuel on Linux and Windows.
+These checks establish behavior and range-search reductions, with no
+whole-compiler timing claim.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |

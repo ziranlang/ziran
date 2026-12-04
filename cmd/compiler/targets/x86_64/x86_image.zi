@@ -379,13 +379,12 @@ PrologueChecks :: (program: MachineProgram, function: s64) -> bool {
 }
 
 // Whether a field at OFFSET lies inside the prologue of a function that
-// checks its stack or keeps checked frame storage.
-InPrologue :: (program: MachineProgram, image: MachineX64Image, offset: s64) -> bool {
-    for function_id: cast(s64)0..image.functions.count - 1 {
-        function := image.functions[function_id]
-        if offset >= function.begin && offset + 4 <= function.body { return PrologueChecks(program, function_id) }
-    }
-    return false
+// checks its stack or keeps checked frame storage. Resolve already advances
+// OWNER through the measured, ordered function ranges for each field.
+InPrologue :: (program: MachineProgram, image: MachineX64Image, owner: s64, offset: s64) -> bool {
+    if owner >= image.functions.count { return false }
+    function := image.functions[owner]
+    return offset >= function.begin && offset + 4 <= function.body && PrologueChecks(program, owner)
 }
 
 // Whether RELOCATION's field lies in the traps after OWNER's blocks, where
@@ -972,7 +971,7 @@ MachineX64ImageResolve :: (program: MachineProgram, image: MachineX64Image,
                 (relocation.kind != .StackLimit && relocation.kind != .TrapHandler &&
                  relocation.kind != .PointerRuntime && relocation.kind != .FuelCounter) ||
                 relocation.symbol != 0 || relocation.addend != -4 ||
-                !InPrologue(program, image, relocation.offset) &&
+                !InPrologue(program, image, owner, relocation.offset) &&
                     !(InColdTraps(image, owner, relocation) && PrologueChecks(program, owner)) {
                 return Problem(.Relocation)
             }

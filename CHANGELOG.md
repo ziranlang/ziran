@@ -8,6 +8,8 @@
   order, avoiding repeated whole-function scans on backward edges. Successful
   indirect-call fuel proofs are reused across calls without changing the
   first failing diagnostic.
+  Functions without virtual values skip liveness construction; functions
+  with a validated fuel check in every block avoid cycle-search scratch.
 - Native encoders measure compact function records directly and share layout
   preparation, offset agreement and owner lifecycle helpers. x86-64 stores
   inline-assembly unwind metadata only for functions that use it, preserving

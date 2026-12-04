@@ -1046,6 +1046,7 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
     for function_id: cast(s64)0..program.functions.count - 1 {
         function := program.functions[function_id]
         if function.calling != .Internal { continue }
+        all_fueled := true
         entry := program.blocks[function.entry]
         for instruction_id: entry.instruction_begin..entry.instruction_begin + entry.instruction_count - 1 {
             opcode := program.instructions[instruction_id].opcode
@@ -1054,13 +1055,16 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
         }
         for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
             block := program.blocks[block_id]
+            block_fueled := false
             for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
                 if !Spend(state, 1) { return false }
                 instruction := program.instructions[instruction_id]
-                if instruction.opcode == .Fuel && !FuelForm(program, instruction_id, counters[:]) {
-                    return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
-                }
-                if instruction.opcode != .Fuel && counters[instruction_id] != 0 {
+                if instruction.opcode == .Fuel {
+                    if !FuelForm(program, instruction_id, counters[:]) {
+                        return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
+                    }
+                    block_fueled = true
+                } else if counters[instruction_id] != 0 {
                     return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
                 }
                 if instruction.opcode == .FunctionAddress {
@@ -1072,8 +1076,10 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
                     }
                 }
             }
+            if !block_fueled { all_fueled = false }
         }
-        if !FuelCycles(state, program, limits, cast(s32)function_id) { return false }
+        // A cycle through already-fueled blocks needs no additional search.
+        if !all_fueled && !FuelCycles(state, program, limits, cast(s32)function_id) { return false }
     }
     // Address-taken and entry-fuel facts are complete and immutable here.
     // Prove the common indirect-call obligation once, at its first use,

@@ -268,6 +268,30 @@ For 257 targets and 257 indirect calls, the minimum public fuel-verification
 work budget changes from 69,395 to 3,347. This is a work-limit comparison,
 not a timing measurement or a percentage for the whole compiler.
 
+## Trivial dataflow cases
+
+A function with no virtual values has empty live sets, so liveness construction
+now returns before scanning items or building its predecessor queue. Fuel
+validation records which blocks contain a valid fuel check during the existing
+form-validation scan. When every block has one, every cycle is already covered:
+the verifier avoids a second instruction scan and cycle-search storage. Mixed
+CFGs retain the independent cycle search and its diagnostics.
+
+The latter path removes five nonempty scratch vectors, plus the successor
+vector when edges exist, from each qualifying fuel-validation call. Their
+logical payload was `14B + 4E + 4` bytes for `B` blocks and `E` edges; this
+excludes backing-capacity slack and allocator overhead. The no-virtual path
+avoids constructing `8B + 8E` bytes of liveness queue records; capacity reused
+from earlier functions is released with allocator scratch.
+
+Temporary comparisons preserve all 72 allocation tables for empty-valued
+functions across the three CPUs, 1/17 functions, 1/17/257 blocks, both block
+orders and full/entry-only fuel coverage. The earlier 36 allocation tables,
+465 allocated diagnostics and 144 fuel diagnostics also match. The 257-target,
+257-indirect-call fuel work threshold falls again, from 3,347 to 2,060; the
+initial threshold was 69,395. These are structural work and storage reductions,
+with no whole-compiler timing claim.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |

@@ -707,6 +707,8 @@ LiveEdge :: struct { block: s32; next: s32 }
 Liveness :: (state: *Alloc) -> bool {
     program := state.input
     function := state.function
+    // With no virtual values there are no live sets to construct.
+    if state.words == 0 { return true }
     for index: cast(s64)0..state.items.count - 1 {
         if !Spend(state, 1) { return false }
         item := state.items[index]

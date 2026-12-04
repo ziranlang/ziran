@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Native TypeScript checker views include scalar overload descriptors for
+  symbolic calls into Ziran modules, including renamed and open imports.
+  Package members remain visible only to callers in the same package;
+  incomplete groups and declarations without native implementations are rejected.
+- Go recovery recognizes automatic vector cleanup across generated unused-local
+  guards, preventing extra cleanup calls on repeated conversions. Explicit
+  cleanup remains before return expressions that can observe the reset.
 - Native C and Go exports resolve imported enum members through their full
   qualified type identity, including public re-exports. Unique enum values
   retain named constants when exported and recovered again instead of

@@ -563,6 +563,11 @@ func (l *lowerer) scalarOverloadDeclarations(file *ast.Node) map[*ast.Node]scala
 	return overloads
 }
 
+func (l *lowerer) nativeOverloadModule(node *ast.Node) bool {
+	file := ast.GetSourceFileOfNode(node)
+	return file != nil && file.IsDeclarationFile && l.nativeModules[file.FileName().AsString()] != ""
+}
+
 func (l *lowerer) readScalarOverload(decl *ast.Node) (scalarOverload, bool) {
 	invalid := func(node *ast.Node, message string) (scalarOverload, bool) {
 		l.fail(node, "contract.scalar_overload", message)
@@ -591,7 +596,8 @@ func (l *lowerer) readScalarOverload(decl *ast.Node) (scalarOverload, bool) {
 	}
 	query := args[0].AsTypeQueryNode().ExprName
 	procedure := l.declarationForName(query)
-	if procedure == nil || procedure.Kind != ast.KindFunctionDeclaration || procedure.Body() == nil || procedure.Parent != statement.Parent || len(procedure.TypeParameters()) != 0 || len(procedure.Parameters()) == 0 || procedure.AsFunctionDeclaration().AsteriskToken != nil || procedure.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
+	native := l.nativeOverloadModule(statement.Parent)
+	if procedure == nil || procedure.Kind != ast.KindFunctionDeclaration || procedure.Body() == nil && !native || procedure.Parent != statement.Parent || len(procedure.TypeParameters()) != 0 || len(procedure.Parameters()) == 0 || procedure.AsFunctionDeclaration().AsteriskToken != nil || procedure.ModifierFlags()&ast.ModifierFlagsAsync != 0 {
 		return invalid(query, "the overload member must be a local non-generic procedure with scalar parameters")
 	}
 	for _, node := range procedure.Parameters() {
@@ -767,12 +773,16 @@ func (l *lowerer) completeScalarOverload(owner *ast.Node, group string, file int
 			if member.scope != "package" {
 				continue
 			}
-			viewer, declaring := l.overloadPackage(l.file.AsNode()), l.overloadPackage(owner)
-			if l.err != nil {
-				return false
-			}
-			if viewer != declaring {
-				continue
+			// Native declarations are already projected for this requester.
+			// The common checker still checks the original native visibility.
+			if !l.nativeOverloadModule(owner) {
+				viewer, declaring := l.overloadPackage(l.file.AsNode()), l.overloadPackage(owner)
+				if l.err != nil {
+					return false
+				}
+				if viewer != declaring {
+					continue
+				}
 			}
 		}
 		if len(*procedures) == 0 || (*procedures)[0] != procedure {

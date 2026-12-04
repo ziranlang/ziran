@@ -132,6 +132,8 @@ runs natively.
   Generic forwarding carries these constraints through loaded procedures,
   multiple calls and recursive dependencies. Native checker declarations retain
   the selected member of a scalar overload through a file-private bare import.
+  Symbolic calls also retain overload descriptors when the imported module stays
+  native, including renamed and open imports with requester-specific package access.
   Native C and Go preserve ordinary file-private bare-import calls and procedure
   values from source and saved IR, including the callee scope during C inlining.
   Preserve
@@ -169,7 +171,9 @@ runs natively.
   recursive cleanup. Native pointer integers recover as `usize` rather than
   opaque foreign aliases, so the repeated Go export compiles. Imported enum member
   references now survive the repeated export and recovery through full
-  qualified type lookup. Source fixpoints still need address materializations,
+  qualified type lookup. Automatic vector cleanup no longer grows across
+  generated unused-local guards; explicit resets observed by return expressions
+  retain their order. Source fixpoints still need address materializations,
   mutable binding forms, data-string declarations and range binder normalization. Preserve
   checked widths, nominal identities and evaluation order in each recovery.
 - Go standard library as Ziran std, after the language features tsgo needs,

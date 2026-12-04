@@ -57,6 +57,7 @@ type lowerer struct {
 	check                *checker.Checker
 	program              *compiler.Program
 	outputs              map[tspath.RootedFilePath]string
+	nativeModules        map[string]string
 	imports              map[*ast.Symbol]string
 	bindings             map[*ast.Symbol]string
 	programExports       map[*ast.Node]programExport
@@ -314,7 +315,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 	c, done := program.GetTypeCheckerForFile(ctx, file)
 	defer done()
 	l := lowerer{
-		rewrites: rewrites, file: file, check: c, program: program, outputs: paths,
+		rewrites: rewrites, file: file, check: c, program: program, outputs: paths, nativeModules: nativeModules,
 		imports: make(map[*ast.Symbol]string), bindings: make(map[*ast.Symbol]string), used: make(map[string]bool),
 		recordAliases: make(map[string]int), activeRecords: make(map[*ast.Symbol]bool), projectRecords: projectRecords,
 		globals: globals, nativeText: nativeText, roundTrip: slices.ContainsFunc(file.Statements.Nodes, roundTripDeclaration), stringUnits: stringUnits, managed: managed, exceptions: exceptionsFor(program), output: &output,

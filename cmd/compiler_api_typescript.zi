@@ -807,6 +807,7 @@ Reexports :: (state: *State, module: *IR.ZirModule) -> string {
 }
 Module :: (state: *State, module: *IR.ZirModule) -> string {
     out: Vec(u8); Append(*out, "// Generated from checked Ziran declarations.\n"); index: s32 = 0
+    names: Vec(ExportName); scalar_contract := ""
     while index < module.import_count {
         item := *module.imports[index]; index += 1
         if !IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) { continue }
@@ -895,6 +896,24 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         if result.count == 0 { result = "void" }
         if result == "bool" { result = "boolean" }
         Append(*out, Join("): ", result, ";\n"))
+        if scalar_contract == "" {
+            scalar_contract = "__nativeScalarOverload"
+            visited: Vec(*IR.ZirModule); ExportNames(state, module, *names, *visited)
+            while true {
+                collision := false
+                for item: names { if item.name == scalar_contract { collision = true; break } }
+                if !collision { break }; scalar_contract = Join(scalar_contract, "_")
+            }
+            Append(*out, Join("import type { ScalarOverload as ", scalar_contract, " } from \"ziran:contracts\";\n"))
+        }
+        descriptor := Join(member, "Contract")
+        for item: names {
+            if item.name == descriptor { return Fail(state, "overload descriptor collides with a native declaration:", descriptor) }
+        }
+        scope := ifx fn.is_package_private != 0 then "package" else "export"
+        Append(*out, Join(Join("export declare const ", descriptor, ": "), scalar_contract, "<typeof "))
+        Append(*out, Join(member, ", ", JsonQuote(IR.CText(*fn.overload_name[0]))))
+        Append(*out, Join(", ", JsonQuote(scope), ">;\n"))
     }
     Append(*out, "export {};\n"); return BuilderFinish(out)
 }

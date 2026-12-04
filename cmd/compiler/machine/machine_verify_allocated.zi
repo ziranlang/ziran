@@ -1043,7 +1043,6 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
             counters[relocation.instruction] += 1
         }
     }
-    any_indirect := false
     for function_id: cast(s64)0..program.functions.count - 1 {
         function := program.functions[function_id]
         if function.calling != .Internal { continue }
@@ -1064,7 +1063,6 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
                 if instruction.opcode != .Fuel && counters[instruction_id] != 0 {
                     return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
                 }
-                if instruction.opcode == .CallIndirect { any_indirect = true }
                 if instruction.opcode == .FunctionAddress {
                     for local: 0..instruction.operand_count - 1 {
                         operand := program.operands[instruction.operand_begin + local]
@@ -1077,6 +1075,10 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
         }
         if !FuelCycles(state, program, limits, cast(s32)function_id) { return false }
     }
+    // Address-taken and entry-fuel facts are complete and immutable here.
+    // Prove the common indirect-call obligation once, at its first use,
+    // preserving the first failing call and earlier direct-call diagnostics.
+    indirect_checked := false
     for function_id: cast(s64)0..program.functions.count - 1 {
         function := program.functions[function_id]
         if function.calling != .Internal { continue }
@@ -1097,13 +1099,14 @@ FuelPlacement :: (state: *State, program: MachineProgram, limits: MachineLimits)
                     if callee < 0 || callee >= program.functions.count || entry_fuel[callee] == 0 {
                         return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
                     }
-                } else if instruction.opcode == .CallIndirect && any_indirect {
+                } else if instruction.opcode == .CallIndirect && !indirect_checked {
                     for candidate: cast(s64)0..program.functions.count - 1 {
                         if !Spend(state, 1) { return false }
                         if address_taken[candidate] != 0 && entry_fuel[candidate] == 0 {
                             return Fail(state, .Fuel, cast(s32)function_id, block_id, instruction_id)
                         }
                     }
+                    indirect_checked = true
                 }
             }
         }
@@ -1329,6 +1332,48 @@ Transfer :: (state: *State, program: MachineProgram, function_id: s32, block_id:
     return true
 }
 
+// Pending blocks retain the verifier's ascending scan order. Keys below
+// BLOCKS belong to this scan; larger keys belong to the next. Once only
+// next-scan keys remain, subtracting BLOCKS preserves the heap ordering.
+ValueQueuePush :: (state: *State, queue: *Vec(s64), key: s64, blocks: s64) -> bool {
+    count := (<<queue).count
+    if !VecResizeBounded(<<queue, count + 1, blocks) { return Fail(state, .Allocation) }
+    at := count
+    while at > 0 {
+        if !Spend(state, 1) { return false }
+        parent := (at - 1) / 2
+        if (<<queue)[parent] <= key { break }
+        (<<queue)[at] = (<<queue)[parent]
+        at = parent
+    }
+    (<<queue)[at] = key
+    return true
+}
+
+ValueQueuePop :: (state: *State, queue: *Vec(s64), blocks: s64) -> s64 {
+    if (<<queue).count < 1 { unused Fail(state, .Block); return -1 }
+    if !Spend(state, 1) { return -1 }
+    if (<<queue)[0] >= blocks {
+        if !Spend(state, (<<queue).count) { return -1 }
+        for index: cast(s64)0..(<<queue).count - 1 { (<<queue)[index] -= blocks }
+    }
+    top := (<<queue)[0]
+    count := (<<queue).count - 1
+    key := (<<queue)[count]
+    unused VecResize(<<queue, count)
+    at: s64 = 0
+    while at * 2 + 1 < count {
+        if !Spend(state, 1) { return -1 }
+        child := at * 2 + 1
+        if child + 1 < count && (<<queue)[child + 1] < (<<queue)[child] { child += 1 }
+        if key <= (<<queue)[child] { break }
+        (<<queue)[at] = (<<queue)[child]
+        at = child
+    }
+    if count > 0 { (<<queue)[at] = key }
+    return top
+}
+
 Values :: (state: *State, program: MachineProgram, limits: MachineLimits, function_id: s32) -> bool {
     function := program.functions[function_id]
     width := FirstStackSlot + cast(s64)function.stack_count
@@ -1338,6 +1383,8 @@ Values :: (state: *State, program: MachineProgram, limits: MachineLimits, functi
     defer VecFree(states)
     current: Vec(s32)
     defer VecFree(current)
+    queue: Vec(s64)
+    defer VecFree(queue)
     pending: Vec(u8)
     defer VecFree(pending)
     marks: Vec(u8)
@@ -1364,41 +1411,38 @@ Values :: (state: *State, program: MachineProgram, limits: MachineLimits, functi
             states[base + FirstStackSlot + cast(s64)(value.stack_object - function.stack_begin)] = value_id
         }
     }
-    // Recheck a block only when its input lattice changes. Updates to a
-    // later block in this scan will be consumed in this scan. An unseen
-    // successor starts at StateTop, which changes on its first incoming edge.
-    another_pass := true
-    while another_pass {
-        another_pass = false
-        for local: cast(s64)0..blocks - 1 {
-            if pending[local] == 0 { continue }
-            pending[local] = 0
+    // An unseen successor starts at StateTop and changes on its first edge.
+    // The queue schedules only pending blocks, preserving scan/wave order
+    // without visiting every unmodified block again on backward edges.
+    if !ValueQueuePush(state, *queue, entry, blocks) { return false }
+    while queue.count > 0 {
+        local := ValueQueuePop(state, *queue, blocks)
+        if local < 0 { return false }
+        pending[local] = 0
+        if !Spend(state, width) { return false }
+        for slot: cast(s64)0..width - 1 { current[slot] = states[local * width + slot] }
+        block_id := function.block_begin + cast(s32)local
+        // A failed check on these inputs also fails at the fixed point.
+        if !Transfer(state, program, function_id, block_id, current[:], marks[:], true) { return false }
+        block := program.blocks[block_id]
+        terminator := program.instructions[block.instruction_begin + block.instruction_count - 1]
+        for edge_id: terminator.edge_begin..terminator.edge_begin + terminator.edge_count - 1 {
+            successor := cast(s64)(program.edges[edge_id].target - function.block_begin)
             if !Spend(state, width) { return false }
-            for slot: cast(s64)0..width - 1 { current[slot] = states[local * width + slot] }
-            block_id := function.block_begin + cast(s32)local
-            // A failed check on these inputs also fails at the fixed point.
-            if !Transfer(state, program, function_id, block_id, current[:], marks[:], true) { return false }
-            block := program.blocks[block_id]
-            terminator := program.instructions[block.instruction_begin + block.instruction_count - 1]
-            for edge_id: terminator.edge_begin..terminator.edge_begin + terminator.edge_count - 1 {
-                successor := cast(s64)(program.edges[edge_id].target - function.block_begin)
-                if !Spend(state, width) { return false }
-                changed := false
-                for slot: cast(s64)0..width - 1 {
-                    old := states[successor * width + slot]
-                    met := Meet(old, current[slot])
-                    if met == old { continue }
-                    states[successor * width + slot] = met
-                    changed = true
-                }
-                if changed {
-                    pending[successor] = 1
-                    if successor <= local { another_pass = true }
-                }
+            changed := false
+            for slot: cast(s64)0..width - 1 {
+                old := states[successor * width + slot]
+                met := Meet(old, current[slot])
+                if met == old { continue }
+                states[successor * width + slot] = met
+                changed = true
+            }
+            if changed && pending[successor] == 0 {
+                pending[successor] = 1
+                key := successor + (ifx successor <= local then blocks else 0)
+                if !ValueQueuePush(state, *queue, key, blocks) { return false }
             }
         }
-        // Even a sparse scan spends time on every block in the function.
-        if another_pass && !Spend(state, blocks) { return false }
     }
     return true
 }

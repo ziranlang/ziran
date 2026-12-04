@@ -121,6 +121,8 @@ Alloc :: struct {
     param_list: Vec(s32)
     def_item: Vec(s32)
     used: Vec(u8)
+    live_work: Vec(LiveBlock)
+    live_predecessors: Vec(LiveEdge)
     live_in: Vec(u64)
     live_out: Vec(u64)
     gen: Vec(u64)
@@ -697,6 +699,11 @@ DefineValue :: (state: *Alloc, block: s32, value: s32) {
     state.kill[at] = state.kill[at] | BitMask(local)
 }
 
+// -1 terminates a queued chain; -2 means the block is absent from it.
+LiveNotPending :: -2
+LiveBlock :: struct { predecessor: s32; next_pending: s32 }
+LiveEdge :: struct { block: s32; next: s32 }
+
 Liveness :: (state: *Alloc) -> bool {
     program := state.input
     function := state.function
@@ -737,30 +744,78 @@ Liveness :: (state: *Alloc) -> bool {
             }
         }
     }
+    // Build inverse CFG edges once. The intrusive queue keeps each block at
+    // most once, in descending order initially, then schedules only readers
+    // of a changed live-in set. A live-out change killed locally cannot
+    // affect a predecessor and needs no further propagation.
     blocks := function.block_count
-    changed := true
-    while changed {
-        changed = false
-        local_block := blocks - 1
-        while local_block >= 0 {
-            if !Spend(state, state.words + 1) { return false }
-            terminator := program.instructions[program.blocks[function.block_begin + local_block].instruction_begin +
-                program.blocks[function.block_begin + local_block].instruction_count - 1]
-            for word: cast(s64)0..state.words - 1 {
-                out: u64 = 0
-                for edge_id: terminator.edge_begin..terminator.edge_begin + terminator.edge_count - 1 {
-                    successor := program.edges[edge_id].target - function.block_begin
-                    out = out | state.live_in[cast(s64)successor * state.words + word]
-                }
-                at := cast(s64)local_block * state.words + word
-                live := state.gen[at] | (out & ~state.kill[at])
-                if out != state.live_out[at] || live != state.live_in[at] {
-                    state.live_out[at] = out
-                    state.live_in[at] = live
-                    changed = true
-                }
+    edge_count: s64 = 0
+    for local: cast(s32)0..blocks - 1 {
+        if !Spend(state, 1) { return false }
+        block := program.blocks[function.block_begin + local]
+        edge_count += program.instructions[block.instruction_begin + block.instruction_count - 1].edge_count
+    }
+    if cast(s64)blocks > state.limits.bytes / size_of(LiveBlock) ||
+        edge_count > (state.limits.bytes - cast(s64)blocks * size_of(LiveBlock)) / size_of(LiveEdge) {
+        return Fail(state, .Limit)
+    }
+    if !VecResizeBounded(state.live_work, cast(s64)blocks, state.limits.bytes / size_of(LiveBlock)) ||
+        !VecResizeBounded(state.live_predecessors, edge_count, state.limits.bytes / size_of(LiveEdge)) {
+        return Fail(state, .Allocation)
+    }
+    for local: cast(s32)0..blocks - 1 {
+        state.live_work[local] = .{predecessor = MachineNoId, next_pending = local - 1}
+    }
+    next_edge: s32 = 0
+    for local: cast(s32)0..blocks - 1 {
+        if !Spend(state, 1) { return false }
+        block := program.blocks[function.block_begin + local]
+        terminator := program.instructions[block.instruction_begin + block.instruction_count - 1]
+        for edge_id: terminator.edge_begin..terminator.edge_begin + terminator.edge_count - 1 {
+            if !Spend(state, 1) { return false }
+            successor := program.edges[edge_id].target - function.block_begin
+            state.live_predecessors[next_edge] = .{block = local, next = state.live_work[successor].predecessor}
+            state.live_work[successor].predecessor = next_edge
+            next_edge += 1
+        }
+    }
+    first := blocks - 1
+    last: s32 = 0
+    while first != MachineNoId {
+        local_block := first
+        first = state.live_work[local_block].next_pending
+        if first == MachineNoId { last = MachineNoId }
+        state.live_work[local_block].next_pending = LiveNotPending
+        if !Spend(state, state.words + 1) { return false }
+        block := program.blocks[function.block_begin + local_block]
+        terminator := program.instructions[block.instruction_begin + block.instruction_count - 1]
+        changed := false
+        for word: cast(s64)0..state.words - 1 {
+            out: u64 = 0
+            for edge_id: terminator.edge_begin..terminator.edge_begin + terminator.edge_count - 1 {
+                successor := program.edges[edge_id].target - function.block_begin
+                out = out | state.live_in[cast(s64)successor * state.words + word]
             }
-            local_block -= 1
+            at := cast(s64)local_block * state.words + word
+            live := state.gen[at] | (out & ~state.kill[at])
+            state.live_out[at] = out
+            if live != state.live_in[at] {
+                state.live_in[at] = live
+                changed = true
+            }
+        }
+        if !changed { continue }
+        edge := state.live_work[local_block].predecessor
+        while edge != MachineNoId {
+            if !Spend(state, 1) { return false }
+            predecessor := state.live_predecessors[edge].block
+            if state.live_work[predecessor].next_pending == LiveNotPending {
+                if last == MachineNoId { first = predecessor }
+                else { state.live_work[last].next_pending = predecessor }
+                last = predecessor
+                state.live_work[predecessor].next_pending = MachineNoId
+            }
+            edge = state.live_predecessors[edge].next
         }
     }
     entry := function.entry - function.block_begin
@@ -2513,6 +2568,8 @@ FreeScratch :: (state: *Alloc) {
     VecFree(state.param_list)
     VecFree(state.def_item)
     VecFree(state.used)
+    VecFree(state.live_work)
+    VecFree(state.live_predecessors)
     VecFree(state.live_in)
     VecFree(state.live_out)
     VecFree(state.gen)

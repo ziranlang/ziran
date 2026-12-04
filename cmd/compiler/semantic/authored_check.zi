@@ -49,6 +49,16 @@ NameQuery :: struct {
     coverage: s32  // Boolean decision, not a native configuration
     pending: bool  // relevant declaration/visibility guards still need binding
 }
+Law :: struct {
+    instance: s32
+    index: s32  // source law pool, never an ordinary declaration
+    name: string
+    guard: s32
+    visibility: s32
+    span: IR.ZirSourceSpan
+}
+LawCandidate :: struct { law: s32; guard: s32 }
+LawQuery :: struct { candidates: Vec(LawCandidate); coverage: s32; pending: bool }
 Graph :: struct {
     native: *IR.ProgramSet
     loaded: *IR.ZirAuthoredLoadGraph
@@ -60,6 +70,9 @@ Graph :: struct {
     statements: Vec(s32)
     name_reachability: Vec(NameReachability)
     reachable_modules: Vec(u8)
+    laws: Vec(Law)
+    law_reachability: Vec(NameReachability)
+    law_reachable_modules: Vec(u8)
     boolean: Decisions.Graph
     failed: bool
     detail: string
@@ -69,6 +82,7 @@ Graph :: struct {
 compiler :: #system_library "ziran";
 RequireComplete :: (module: *IR.ZirModule) -> s32 #foreign compiler "AuthoredSourceRequireComplete";
 
+#scope_module
 Fail :: (graph: *Graph, span: IR.ZirSourceSpan, detail: string) -> bool {
     if !graph.failed {
         graph.detail = detail
@@ -78,6 +92,7 @@ Fail :: (graph: *Graph, span: IR.ZirSourceSpan, detail: string) -> bool {
     return false
 }
 
+#scope_file
 Earlier :: (edge: s32, before: s32) -> bool { return edge >= 0 && edge < before }
 
 GuardShape :: (graph: *Graph, module: *IR.ZirModule) -> bool {
@@ -155,6 +170,9 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.statements)
     VecFree(graph.name_reachability)
     VecFree(graph.reachable_modules)
+    VecFree(graph.laws)
+    VecFree(graph.law_reachability)
+    VecFree(graph.law_reachable_modules)
     Decisions.Dispose(*graph.boolean)
     graph.native = null
     graph.loaded = null
@@ -167,7 +185,9 @@ Dispose :: (graph: *Graph) {
 // visitor checks all conditions, declarations, defaults and lexical bodies.
 Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoadGraph) -> bool {
     empty: IR.ZirSourceSpan
-    if graph.failed || graph.modules.count != 0 || graph.guards.count != 0 || graph.symbols.count != 0 || graph.native != null || graph.loaded != null {
+    if graph.failed || graph.modules.count != 0 || graph.guards.count != 0 || graph.symbols.count != 0 ||
+        graph.laws.count != 0 || graph.law_reachability.count != 0 || graph.law_reachable_modules.count != 0 ||
+        graph.native != null || graph.loaded != null {
         return Fail(graph, empty, "source checker storage is already initialized")
     }
     if native == null || loaded == null || loaded.instance_count <= 0 ||
@@ -206,7 +226,7 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
         }
         if !Refresh(graph, instance) { return false }
     }
-    return BuildSymbols(graph) && BuildScopes(graph)
+    return BuildSymbols(graph) && BuildLaws(graph) && BuildScopes(graph)
 }
 
 // Return an unbound condition whose evaluation environment is already bound.
@@ -398,6 +418,7 @@ ScopeAllows :: (graph: *Graph, owner: s32, user: s32, scope: IR.ZirVisibilityKin
     return false
 }
 
+#scope_module
 Visible :: (graph: *Graph, symbol: Symbol, user: s32, use: IR.ZirSourceSpan, under: s32) -> s32 {
     source := graph.modules[symbol.instance].module.authored_source
     remaining := MaskGuard(graph, symbol.instance, symbol.guard, under)
@@ -454,6 +475,7 @@ Visible :: (graph: *Graph, symbol: Symbol, user: s32, use: IR.ZirSourceSpan, und
     return result
 }
 
+#scope_file
 AddCandidate :: (graph: *Graph, query: *NameQuery, symbol: s32, guard: s32) -> bool {
     if guard == 0 { return true }
     for index: cast(s64)0..query.candidates.count - 1 {
@@ -827,3 +849,5 @@ UsingGuard :: (graph: *Graph, instance: s32, declaration: s32, guard: s32,
         guard = node.guard, visibility = node.visibility, span = node.span}
     return Visible(graph, symbol, instance, use, guard)
 }
+
+#load "authored_law.zi";

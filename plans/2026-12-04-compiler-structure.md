@@ -220,6 +220,54 @@ match byte for byte, including inline-assembly saves of RBX, R12 and XMM6;
 the inline Linux executable returns 42 before and after. These are correctness
 comparisons, not performance benchmarks.
 
+## Dataflow scheduling
+
+Register allocation builds inverse CFG edges once and propagates changed
+live-in sets through a unique pending-block queue. Changes killed within a
+block do not schedule its predecessors. The live-in/live-out equations and
+allocation decisions stay the same. Queue records and predecessor edges use
+`8B + 8E` bytes of logical payload for `B` blocks and `E` edges; their vectors
+are reused across functions and released with allocator scratch storage.
+
+The allocated-program verifier remains independent. Its value-state lattice
+and transfer checks use their own pending queue, ordered to reproduce the
+previous ascending-block scans and waves. This preserves the first diagnostic
+when several blocks are malformed. The heap adds up to `8B` bytes of logical
+payload alongside the verifier's existing states and pending flags. Queue
+construction and operations remain charged to the explicit work limit.
+
+Temporary comparisons cover forward/reverse chains with 1/2/17/65/257 blocks
+on all three CPUs, plus six pressure, spill, merge and loop fixtures. All 36
+complete allocation tables match. Another 465 comparisons, including 453
+malformed cases, preserve every diagnostic field and first-error location.
+For the 257-block x86-64 chain, the minimum
+public allocation work budget changes from 255,994 to 256,251 in forward
+order and from 432,533 to 256,505 in reverse order. The difficult ordering
+needs 40.7% less budget; the straightforward ordering adds 0.10% bookkeeping.
+These are deterministic work-limit comparisons, not elapsed-time or total
+compiler performance measurements. The queues add maintained source while
+removing repeated dataflow work; this optimization does not shrink features.
+
+## Indirect-call fuel validation
+
+The allocated verifier computes address-taken and entry-fuel facts before
+checking calls. All indirect calls have the same fuel obligation, so the
+first indirect call now proves that obligation once; later indirect calls
+reuse the successful proof. Direct-call checks stay in their original order.
+An unfueled address-taken function still rejects the first indirect call,
+and an earlier invalid direct call keeps its diagnostic. No new state is
+shared with allocation, and no checks are omitted from the common proof.
+
+For `F` functions and `C` indirect calls, target checks change from `F*C`
+visits to at most `F`. Temporary comparisons cover 144 graphs across the three
+CPUs, 2/17/65/257 candidate targets, 1/17/257 calls and four fuel/addressing
+forms. Every complete diagnostic tuple matches, including an unfueled target
+whose address is never taken and a direct failure before an indirect call.
+
+For 257 targets and 257 indirect calls, the minimum public fuel-verification
+work budget changes from 69,395 to 3,347. This is a work-limit comparison,
+not a timing measurement or a percentage for the whole compiler.
+
 ## Remaining feature-preserving work, in priority order
 
 | Area | Evidence and proposed boundary | Acceptance |

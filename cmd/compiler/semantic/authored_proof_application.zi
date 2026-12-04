@@ -30,8 +30,8 @@ Substitute :: (context: *Context, value: s32, arguments: []Substitution, depth: 
     return Kernel.Node(*context.kernel, node.op, node.type, a, b, c, node.value)
 }
 
-SelectedValue :: (context: *Context, values: *Semantic.Result) -> s32 {
-    if values.pending { return Unsupported(context, "source theorem expression remains pending") }
+SelectedValue :: (context: *Context, values: *Semantic.Result, typed_proposition: bool = false) -> s32 {
+    if values.pending && !typed_proposition { return Unsupported(context, "source theorem expression remains pending") }
     selected: s32 = -1
     for value, index: values.values[:] {
         active := Decision(context, value.guard)
@@ -40,7 +40,7 @@ SelectedValue :: (context: *Context, values: *Semantic.Result) -> s32 {
         if selected >= 0 { return Reject(context, "source proof values overlap under their build condition") }
         selected = cast(s32)index
     }
-    if selected < 0 { return Reject(context, "source proof value is unavailable under its build condition") }
+    if selected < 0 { return ifx values.pending then Unsupported(context, "source proof value binding remains pending") else Reject(context, "source proof value is unavailable under its build condition") }
     return selected
 }
 
@@ -54,10 +54,8 @@ Theorem :: (context: *Context, law: s32, guard: s32, depth: s32) -> s32 {
     values: Semantic.Result
     defer Semantic.DisposeResult(*values)
     if !Semantic.BindTheorem(graph, *values, identity.instance, identity.index, guard) { return -1 }
-    selected := SelectedValue(context, *values)
+    selected := SelectedValue(context, *values, true)
     if selected < 0 { return -1 }
-    goal := Project(context, values.values[selected].term, depth + 1)
-    if goal < 0 { return -1 }
     certificate: s32 = -1
     for binding, index: context.certificates.bound[:] {
         if binding.law != law { continue }
@@ -68,6 +66,18 @@ Theorem :: (context: *Context, law: s32, guard: s32, depth: s32) -> s32 {
         certificate = cast(s32)index
     }
     if certificate < 0 { return Unsupported(context, "source dependency theorem has no proof certificate") }
+    opened: Vec(s32)
+    VecSwap(opened, context.opened)
+    saved_all := context.open_all
+    context.open_all = false
+    defer { VecFree(context.opened); VecSwap(opened, context.opened); context.open_all = saved_all }
+    if !SourceUnfolds(context, law, certificate, guard, depth + 1) { return -1 }
+    scope: SourceScope
+    defer VecFree(scope.locals)
+    site := Semantic.Site.{instance = identity.instance, owner = 0, statement = -1, depth = -1,
+        guard = guard, module_scope = true, law = identity.index + 1}
+    goal := SourceExpression(context, *scope, site, source.laws[identity.index].value_root, Types.Scalar(*graph.types, .Bool), depth + 1)
+    if goal < 0 { return -1 }
     return CheckCertificate(context, law, certificate, goal, guard, depth + 1)
 }
 
@@ -140,8 +150,9 @@ Application :: (context: *Context, caller: s32, certificate: s32, step: IR.ZirAu
         converted: Semantic.Bound
         if value.category != .Value { return Reject(context, "source proof argument requires a value") }
         if !Semantic.Coerce(graph, *converted, site, value, binding.type, node.span, argument) { return -1 }
-        if converted.term < 0 { return Unsupported(context, "source proof argument requires further value checking") }
-        projected := Project(context, converted.term, depth + 1)
+        scope: SourceScope
+        defer VecFree(scope.locals)
+        projected := SourceExpression(context, *scope, site, argument, binding.type, depth + 1)
         if projected < 0 { return -1 }
         if !VecPush(substitutions, Substitution.{cast(u64)parameter, projected}) { return Unsupported(context, "cannot record source proof arguments") }
         argument = node.next_sibling
@@ -166,7 +177,6 @@ CheckCertificate :: (context: *Context, law: s32, certificate: s32, original: s3
         step := source.law_steps[index]
         if step.kind == .UNFOLD {
             if started { return Reject(context, "source unfold must precede other proof steps") }
-            if IR.CText(step.target) != "" { return Unsupported(context, "source procedure projection remains pending") }
             continue
         }
         started = true

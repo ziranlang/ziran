@@ -3,6 +3,7 @@
 #import "c_foreign"
 #import "c_expr"
 #import "c_initialization"
+#import "c_inline"
 #import "c_array_initialization"
 #import "std/text_tools"
 
@@ -566,9 +567,10 @@ CAssignmentValue :: (c: *CTranslation, node: s32) -> string {
     if nested || !CZeroInitializer(c, ifx assign then child else node) {
         CPut(c, " = ")
         if nested {
-            CCastOpen(c, CNodeType(c, node))
+            changed := CNodeType(c, node) != CNodeType(c, child)
+            if changed { CCastOpen(c, CNodeType(c, node)) }
             CPut(c, source)
-            CPut(c, ")")
+            if changed { CPut(c, ")") }
         } else if assign { CExpr(c, child) }
         else { CExpr(c, node) }
     }
@@ -631,7 +633,7 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
         // step. The target is evaluated once and the operand keeps its type.
         if (type_name == "s32" || type_name == "s64" || type_name == "u32" || type_name == "u64" ||
             type_name == "float32" || type_name == "float64") &&
-            CNodeKind(c, CTransparent(c, target)) == "DeclRefExpr" {
+            CStableScalarPlace(c, target) {
             CIndent(c)
             CExpr(c, target)
             CPut(c, " = (")
@@ -709,7 +711,7 @@ CAssignment :: (c: *CTranslation, node: s32) -> bool {
         computed := CType(c, CField(c, CMember(c, node, "computeResultType"), "qualType"))
         if (left_type == "s32" || left_type == "s64" || left_type == "u32" || left_type == "u64" ||
             left_type == "float32" || left_type == "float64") && left_type == computed && right_type == computed &&
-            (op == "+=" || op == "-=" || op == "*=") && CNodeKind(c, CTransparent(c, left)) == "DeclRefExpr" && !CEffect(c, right) {
+            (op == "+=" || op == "-=" || op == "*=") && CStableScalarPlace(c, left) && !CEffect(c, right) && !CInlineVolatile(c, right) {
             CIndent(c)
             CExpr(c, left)
             CPut(c, " = (")
@@ -1005,41 +1007,6 @@ CGeneratedArrayLiteral :: (c: *CTranslation, declaration: s32, stop: s32) -> (la
     return copy, true
 }
 
-// Only the first evaluated operand can absorb an adjacent materialization:
-// it must still run once even when later operands short circuit.
-CFirstGeneratedValueUse :: (c: *CTranslation, node: s32, id: string, before_effects: bool = false, sequenced_only: bool = false) -> s32 {
-    value := CTransparent(c, node)
-    kind := CNodeKind(c, value)
-    if kind == "DeclRefExpr" { return ifx CReferenceId(c, value) == id then value else -1 }
-    if CNumericHelperCall(c, value, c.float_to_int_helper) || CNumericHelperCall(c, value, c.signed_bits_helper) {
-        if sequenced_only || before_effects && CEffect(c, value) { return -1 }
-        return CFirstGeneratedValueUse(c, CChild(c, value, 1), id, before_effects, sequenced_only)
-    }
-    op := CField(c, value, "opcode")
-    if kind == "ImplicitCastExpr" || kind == "CStyleCastExpr" || kind == "BinaryOperator" ||
-        kind == "ConditionalOperator" || kind == "UnaryOperator" && (op == "+" || op == "-" || op == "~" || op == "!") {
-        // C only sequences a logical/comma left operand or a conditional's
-        // condition before the remaining operands. An ordinary binary
-        // expression cannot absorb a capture ahead of effects on its right.
-        // An effectful initializer also has to precede otherwise pure reads.
-        if kind == "BinaryOperator" && !CLogical(op) && op != "," &&
-            (sequenced_only || before_effects && CEffect(c, value)) { return -1 }
-        return CFirstGeneratedValueUse(c, CChild(c, value), id, before_effects, sequenced_only)
-    }
-    return -1
-}
-
-CGeneratedValueTarget :: (c: *CTranslation, statement: s32) -> s32 {
-    kind := CNodeKind(c, statement)
-    if kind == "ReturnStmt" || kind == "SwitchStmt" || kind == "IfStmt" { return CChild(c, statement) }
-    if kind != "DeclStmt" { return -1 }
-    destination := CChild(c, statement)
-    if CNodeKind(c, destination) != "VarDecl" || CNext(c, destination) >= 0 ||
-        CField(c, destination, "storageClass") != "" || CMember(c, destination, "tls") >= 0 ||
-        CFlag(c, destination, "isEscapingByref") || CNext(c, CChild(c, destination)) >= 0 { return -1 }
-    return CChild(c, destination)
-}
-
 CGeneratedZeroScalarLocal :: (c: *CTranslation, declaration: s32) -> s32 {
     if !c.generated || CNodeKind(c, declaration) != "DeclStmt" { return -1 }
     local := CChild(c, declaration)
@@ -1156,24 +1123,62 @@ CGeneratedScalarValue :: (c: *CTranslation, declaration: s32, next: s32, stop: s
     return true
 }
 
-CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
-    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" ||
-        CNodeKind(c, statement) != "BinaryOperator" || CField(c, statement, "opcode") != "=" { return false }
-    local := CChild(c, declaration)
+CStableScalarPlace :: (c: *CTranslation, node: s32) -> bool {
+    value := CTransparent(c, node)
+    if CInlineVolatile(c, value) || CEffect(c, value) { return false }
+    if CNodeKind(c, value) == "DeclRefExpr" { return true }
+    return CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "*" &&
+        CNodeKind(c, CTransparent(c, CChild(c, value))) == "DeclRefExpr"
+}
+
+CStagedStoreUses :: (c: *CTranslation, node: s32, id: string, uses: *Vec(s32)) -> bool {
+    value := CTransparent(c, node)
+    if CNodeKind(c, value) == "UnaryOperator" && CField(c, value, "opcode") == "*" &&
+        CReferenceId(c, CChild(c, value)) == id { return VecPush(<<uses, value) }
+    if CNodeKind(c, value) == "DeclRefExpr" && CReferenceId(c, value) == id { return false }
+    child := CChild(c, value)
+    while child >= 0 {
+        if !CStagedStoreUses(c, child, id, uses) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32, staged: s32 = -1) -> bool {
+    if !c.generated || CNodeKind(c, statement) != "BinaryOperator" || CField(c, statement, "opcode") != "=" { return false }
+    local := CInlineLocal(c, declaration)
+    if local < 0 || !TextHasPrefix(CType(c, CTypeName(c, local)), "*") { return false }
     initializer := CChild(c, local)
-    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || CNext(c, initializer) >= 0 || initializer < 0 ||
-        CField(c, local, "storageClass") != "" || !TextHasPrefix(CField(c, local, "name"), "value_") ||
-        !TextHasPrefix(CType(c, CTypeName(c, local)), "*") || CEffect(c, initializer) { return false }
     id := CField(c, local, "id")
     left := CTransparent(c, CChild(c, statement))
     right := CChild(c, statement, 1)
+    if staged >= 0 {
+        value := CInlineLocal(c, staged)
+        if value < 0 || CNodeKind(c, CTransparent(c, right)) != "DeclRefExpr" ||
+            CReferenceId(c, right) != CField(c, value, "id") ||
+            CVariableReferences(c, c.declaration, CField(c, value, "id")) != 1 { return false }
+        // Complex stores may materialize the value after the address. Both
+        // private captures are removed only after proving their complete uses.
+        right = CChild(c, value)
+    }
     if CNodeKind(c, left) != "UnaryOperator" || CField(c, left, "opcode") != "*" ||
-        CReferenceId(c, CChild(c, left)) != id || CEffect(c, right) ||
-        CVariableReferences(c, c.declaration, id) != 1 { return false }
-    CIndent(c)
+        CReferenceId(c, CChild(c, left)) != id || CEffect(c, initializer) || CEffect(c, right) ||
+        CInlineVolatile(c, initializer) || CInlineVolatile(c, right) { return false }
+    uses: Vec(s32)
+    if !CStagedStoreUses(c, statement, id, *uses) ||
+        (staged >= 0 && !CStagedStoreUses(c, right, id, *uses)) ||
+        CVariableReferences(c, c.declaration, id) != uses.count { return false }
+    start := c.output.count
     address := CTransparent(c, initializer)
     if CNodeKind(c, address) == "UnaryOperator" && CField(c, address, "opcode") == "&" { CExpr(c, CChild(c, address)) }
     else { CPut(c, "(<<("); CExpr(c, initializer); CPut(c, "))") }
+    place := TextDetach(TextCopy(TextView(c.output[start:])))
+    unused VecResize(c.output, start)
+    values := c.expression_values.count
+    defer { unused VecResize(c.expression_values, values) }
+    for use: uses { unused VecPush(c.expression_values, .{node = use, name = place, type_name = CNodeType(c, left)}) }
+    CIndent(c)
+    CPut(c, place)
     CPut(c, " = ")
     CExpr(c, right)
     CPut(c, "\n")
@@ -1181,8 +1186,9 @@ CStagedStore :: (c: *CTranslation, declaration: s32, statement: s32) -> bool {
 }
 
 // The C emitter uses a temporary and equality chain when switch arms contain loop transfers.
-CGeneratedCaseChain :: (c: *CTranslation, declaration: s32, first: s32, context: *CLoop) -> bool {
-    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" || CNodeKind(c, first) != "IfStmt" { return false }
+CGeneratedCaseChain :: (c: *CTranslation, declaration: s32, first: s32, context: *CLoop, discard: s32 = -1) -> bool {
+    if !c.generated || CNodeKind(c, declaration) != "DeclStmt" { return false }
+    if CNodeKind(c, first) != "IfStmt" && (CNodeKind(c, first) != "CompoundStmt" || CBodyJumps(c, first)) { return false }
     local := CChild(c, declaration)
     name := CField(c, local, "name")
     id := CField(c, local, "id")
@@ -1193,7 +1199,10 @@ CGeneratedCaseChain :: (c: *CTranslation, declaration: s32, first: s32, context:
         CField(c, local, "storageClass") != "" || type == "" || !TextHasPrefix(name, prefix) ||
         initializer < 0 || CNext(c, initializer) >= 0 || CNodeType(c, initializer) != type { return false }
     serial, numbered := TextInteger(name[prefix.count:])
-    if !numbered || serial < 0 { return false }
+    if !numbered || serial < 0 || CInlineVolatile(c, local) { return false }
+    if discard >= 0 && (CNodeKind(c, discard) != "CStyleCastExpr" || CField(c, discard, "castKind") != "ToVoid" ||
+        CNodeKind(c, CTransparent(c, CChild(c, discard))) != "DeclRefExpr" ||
+        CReferenceId(c, CChild(c, discard)) != id || CNext(c, CChild(c, discard)) >= 0) { return false }
     labels: [64]s64
     count: s64 = 0
     arm := first
@@ -1215,7 +1224,7 @@ CGeneratedCaseChain :: (c: *CTranslation, declaration: s32, first: s32, context:
         count += 1
         arm = CChild(c, arm, 2)
     }
-    if (arm >= 0 && CNodeKind(c, arm) != "CompoundStmt") || CVariableReferences(c, c.declaration, id) != count { return false }
+    if (arm >= 0 && CNodeKind(c, arm) != "CompoundStmt") || CVariableReferences(c, c.declaration, id) != count + cast(s32)(discard >= 0) { return false }
 
     CIndent(c)
     CPut(c, "if ")
@@ -1245,6 +1254,8 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
     defer { unused VecResize(c.expression_values, values) }
     child := first
     while child >= 0 && child != stop && c.diagnostic.code == "" {
+        inline_end := CGeneratedInlineValue(c, child, stop, values)
+        if inline_end >= 0 { child = CNext(c, inline_end); continue }
         literal_end, recovered_literal := CGeneratedArrayLiteral(c, child, stop)
         if recovered_literal { child = CNext(c, literal_end); continue }
         captured_end, recovered_capture := CGeneratedCapturedArrayCopy(c, child, stop)
@@ -1261,7 +1272,9 @@ CStatementSequence :: (c: *CTranslation, first: s32, stop: s32, loop_context: *C
             returned = CArrayReturnValue(c, child, c.array_return_parameter, c.array_return_type)
         }
         after := CNext(c, next)
-        if next != stop && after != stop && CGeneratedArrayCopy(c, child, next, after) { child = after }
+        if next != stop && after != stop && CGeneratedCaseChain(c, child, after, loop_context, next) { child = after }
+        else if next != stop && after != stop && CStagedStore(c, child, after, next) { child = after }
+        else if next != stop && after != stop && CGeneratedArrayCopy(c, child, next, after) { child = after }
         else if returned >= 0 {
             CIndent(c)
             CPut(c, "return ")
@@ -1778,46 +1791,6 @@ CSwitch :: (c: *CTranslation, node: s32, outer: *CLoop) {
     }
     c.depth -= 1
     CLine(c, "}")
-}
-
-CInitializationContainsLabel :: (c: *CTranslation, node: s32, target: string) -> bool {
-    if CNodeKind(c, node) == "LabelStmt" && CField(c, node, "declId") == target { return true }
-    child := CChild(c, node)
-    while child >= 0 {
-        if CInitializationContainsLabel(c, child, target) { return true }
-        child = CNext(c, child)
-    }
-    return false
-}
-
-CInitializationEntersBlock :: (c: *CTranslation, node: s32, block: s32) -> bool {
-    if CNodeKind(c, node) == "GotoStmt" &&
-        CInitializationContainsLabel(c, block, CField(c, node, "targetLabelDeclId")) &&
-        !CPointerContains(c, block, node) { return true }
-    child := CChild(c, node)
-    while child >= 0 {
-        if CInitializationEntersBlock(c, child, block) { return true }
-        child = CNext(c, child)
-    }
-    return false
-}
-
-// A generated inlined initializer may have its own loop and return label.
-// Skip it only when every jump stays inside that block and the array has not
-// been mentioned. Its writes still have to initialize every element below.
-CInitializationClosedBlock :: (c: *CTranslation, node: s32, root: s32) -> bool {
-    kind := CNodeKind(c, node)
-    if kind == "ReturnStmt" || kind == "BreakStmt" || kind == "ContinueStmt" || kind == "IndirectGotoStmt" { return false }
-    if kind == "GotoStmt" {
-        target := CField(c, node, "targetLabelDeclId")
-        return target != "" && CInitializationContainsLabel(c, root, target)
-    }
-    child := CChild(c, node)
-    while child >= 0 {
-        if !CInitializationClosedBlock(c, child, root) { return false }
-        child = CNext(c, child)
-    }
-    return true
 }
 
 CInitializationValue :: (c: *CTranslation, node: s32, initialized: []string) -> bool {

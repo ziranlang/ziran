@@ -797,7 +797,7 @@ int main(void) {
 }
 C
         },
-        .{name = "pointer_offsets", code = 42, pipeline = true, handwritten = #string C
+        .{name = "pointer_offsets", code = 42, pipeline = true, fixpoint = true, handwritten = #string C
 static float *next_pointer(float *v) {
     long l = 1;
     long p = 2;
@@ -1224,7 +1224,7 @@ __attribute__((gnu_inline)) inline int gnu(void) { return 19; }
 int main(void) { int a = first(); int b = before(); int c = after(); int d = gnu(); return a + b + c + d; }
 C
         },
-        .{name = "initialized_writes", code = 42, pipeline = true, handwritten = #string C
+        .{name = "initialized_writes", code = 42, pipeline = true, fixpoint = true, handwritten = #string C
 typedef struct Pair { int x, y; } Pair;
 static int total(Pair *pair) { return pair->x + pair->y; }
 static int selector(int *value) { *value += 1; return -1; }
@@ -1636,7 +1636,7 @@ ZIRAN
         .{name = "wide_compare_test", pipeline = true, directory = "tests/spec", returns_value = true, expected_stdout = "wide-compare-test-ok\n"},
         .{name = "compact_branches", pipeline = true, fixpoint = true, directory = "tests/spec"},
         .{name = "native_constant_shifts", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
-        .{name = "native_constant_division", pipeline = true, directory = "tests/spec", returns_value = true},
+        .{name = "native_constant_division", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "native_operand_order_test", pipeline = true, fixpoint = true, directory = "tests/spec", returns_value = true},
         .{name = "native_large_global_fields", directory = "tests/spec", returns_value = true, fixpoint = true},
         .{name = "char_array", pipeline = true, code = 42, handwritten = #string C

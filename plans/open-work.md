@@ -49,8 +49,10 @@ line when the work lands. Keep detail in the referenced plan.
 - Compiler sharing: finish target-specific measure/write orchestration and
   container segment/text planning, then extend checked source-body sharing;
   compact function layout, encoder owner lifecycle, global offset lookup,
-  initialization and static ARM data planning are shared. Preserve target
-  semantics and diagnostics. Baseline, candidate boundaries and acceptance gates:
+  initialization and static ARM data planning are shared. Allocator liveness
+  and independent allocated verification now schedule affected blocks instead
+  of repeated full scans. Preserve target semantics and diagnostics.
+  Baseline, candidate boundaries and acceptance gates:
   [compiler structure and efficiency](2026-12-04-compiler-structure.md).
 - Compiler turnaround: the measured warm `cmd/zi2c.zi` check improved by
   1.53 times and unchanged engine regeneration by 5.97 times. Neither result
@@ -211,11 +213,9 @@ runs natively.
   `work/c2zi/next-corpus/README.md`. Test: `make check CHECK_FILTER=c_roundtrip`.
 - C converter fixpoint: extend the second-conversion source, checked IR and
   optimized LIR gate in `tests/roundtrip_ir.zi` to the remaining supported
-  fixtures. Inlined calls still change the recovered source on the second
-  conversion in `pointer_offsets`, `initialized_writes` and
-  `native_constant_division`, although their native behavior matches.
-  Recover call structure and staged stores without changing inlining limits.
-  Further pointer, record and library cases remain open. Enable
+  pointer, record and library fixtures. Recover complete typed call and
+  storage structure while preserving effects, widths and declaration identity,
+  without changing inlining limits. Enable
   `fixpoint = true` only after all three comparisons pass in
   `tests/c_roundtrip_cases.zi`; test with `make check CHECK_FILTER=c_roundtrip`.
 

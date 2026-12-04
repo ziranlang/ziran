@@ -1300,3 +1300,43 @@ CRecordInitializedBeforeUse :: (c: *CTranslation, declaration: s32, local: s32) 
     }
     return true
 }
+
+CInitializationContainsLabel :: (c: *CTranslation, node: s32, target: string) -> bool {
+    if CNodeKind(c, node) == "LabelStmt" && CField(c, node, "declId") == target { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CInitializationContainsLabel(c, child, target) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+CInitializationEntersBlock :: (c: *CTranslation, node: s32, block: s32) -> bool {
+    if CNodeKind(c, node) == "GotoStmt" &&
+        CInitializationContainsLabel(c, block, CField(c, node, "targetLabelDeclId")) &&
+        !CPointerContains(c, block, node) { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CInitializationEntersBlock(c, child, block) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+// A generated inlined initializer may have its own loop and return label.
+// Skip it only when every jump stays inside that block and the array has not
+// been mentioned. Its writes still have to initialize every element below.
+CInitializationClosedBlock :: (c: *CTranslation, node: s32, root: s32) -> bool {
+    kind := CNodeKind(c, node)
+    if kind == "ReturnStmt" || kind == "BreakStmt" || kind == "ContinueStmt" || kind == "IndirectGotoStmt" { return false }
+    if kind == "GotoStmt" {
+        target := CField(c, node, "targetLabelDeclId")
+        return target != "" && CInitializationContainsLabel(c, root, target)
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CInitializationClosedBlock(c, child, root) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}

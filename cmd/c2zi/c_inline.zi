@@ -1,0 +1,382 @@
+#import "c_ast"
+#import "c_expr"
+#import "c_initialization"
+#import "c_types"
+#import "std/text_tools"
+
+CInlineBinding :: struct { source: string; copy: string }
+CInlineMatch :: struct {
+    bindings: Vec(CInlineBinding)
+    result: string
+    label: string
+    returns: s32
+}
+
+// Preserve casts and reads during comparison; parentheses alone carry no
+// semantics. In particular, a parameter copy is not an arbitrary substitution.
+CInlineUnwrap :: (c: *CTranslation, node: s32) -> s32 {
+    while CNodeKind(c, node) == "ParenExpr" { node = CChild(c, node) }
+    return node
+}
+
+CInlineBind :: (match: *CInlineMatch, source: string, copy: string) -> bool {
+    if source == "" || copy == "" { return false }
+    for binding: match.bindings {
+        if binding.source == source || binding.copy == copy { return false }
+    }
+    return VecPush(match.bindings, .{source = source, copy = copy})
+}
+
+CInlineSequence :: (c: *CTranslation, match: *CInlineMatch, source: s32, copy: s32,
+    stop: s32 = -1, tail: bool = false) -> bool {
+    while source >= 0 {
+        if copy < 0 || copy == stop { return false }
+        if CNodeKind(c, source) == "ReturnStmt" {
+            assignment := CInlineUnwrap(c, copy)
+            left := CInlineUnwrap(c, CChild(c, assignment))
+            if CNodeKind(c, assignment) != "BinaryOperator" || CField(c, assignment, "opcode") != "=" ||
+                CNodeKind(c, left) != "DeclRefExpr" || CReferenceId(c, left) != match.result ||
+                CNext(c, CChild(c, source)) >= 0 || CChild(c, source) < 0 ||
+                !CInlineNode(c, match, CChild(c, source), CChild(c, assignment, 1)) { return false }
+            copy = CNext(c, copy)
+            match.returns += 1
+            if !tail || CNext(c, source) >= 0 {
+                if copy < 0 || copy == stop || CNodeKind(c, copy) != "GotoStmt" ||
+                    match.label == "" || CField(c, copy, "targetLabelDeclId") != match.label { return false }
+                copy = CNext(c, copy)
+            }
+        } else {
+            if !CInlineNode(c, match, source, copy) { return false }
+            copy = CNext(c, copy)
+        }
+        source = CNext(c, source)
+    }
+    return copy == stop
+}
+
+CInlineNode :: (c: *CTranslation, match: *CInlineMatch, source: s32, copy: s32) -> bool {
+    source = CInlineUnwrap(c, source)
+    copy = CInlineUnwrap(c, copy)
+    kind := CNodeKind(c, source)
+    if kind != CNodeKind(c, copy) || CTypeName(c, source) != CTypeName(c, copy) ||
+        CField(c, source, "valueCategory") != CField(c, copy, "valueCategory") { return false }
+    if kind != "CompoundStmt" && kind != "DeclStmt" && kind != "VarDecl" && kind != "IfStmt" &&
+        kind != "BinaryOperator" && kind != "CompoundAssignOperator" && kind != "UnaryOperator" &&
+        kind != "ImplicitCastExpr" && kind != "CStyleCastExpr" && kind != "ArraySubscriptExpr" &&
+        kind != "MemberExpr" && kind != "DeclRefExpr" && kind != "IntegerLiteral" &&
+        kind != "CharacterLiteral" && kind != "FloatingLiteral" && kind != "StringLiteral" &&
+        kind != "InitListExpr" && kind != "ImplicitValueInitExpr" && kind != "CompoundLiteralExpr" &&
+        kind != "ConditionalOperator" && kind != "UnaryExprOrTypeTraitExpr" && kind != "CallExpr" { return false }
+    if CField(c, source, "opcode") != CField(c, copy, "opcode") ||
+        CField(c, source, "castKind") != CField(c, copy, "castKind") ||
+        CField(c, source, "value") != CField(c, copy, "value") ||
+        CFlag(c, source, "isPostfix") != CFlag(c, copy, "isPostfix") ||
+        CFlag(c, source, "isArrow") != CFlag(c, copy, "isArrow") ||
+        CMember(c, source, "array_filler") >= 0 || CMember(c, copy, "array_filler") >= 0 { return false }
+    if kind == "DeclRefExpr" {
+        original := CRef(c, source)
+        actual := CRef(c, copy)
+        id := CField(c, original, "id")
+        for binding: match.bindings {
+            if binding.source == id { return binding.copy == CField(c, actual, "id") }
+        }
+        return CNodeKind(c, original) == CNodeKind(c, actual) && id == CField(c, actual, "id")
+    }
+    if kind == "MemberExpr" && CField(c, source, "referencedMemberDecl") != CField(c, copy, "referencedMemberDecl") { return false }
+    if kind == "UnaryExprOrTypeTraitExpr" &&
+        (CField(c, source, "name") != CField(c, copy, "name") ||
+        CTypeSpelling(c, CMember(c, source, "argType")) != CTypeSpelling(c, CMember(c, copy, "argType"))) { return false }
+    if kind == "VarDecl" {
+        if CField(c, source, "storageClass") != "" || CField(c, copy, "storageClass") != "" ||
+            CMember(c, source, "tls") >= 0 || CMember(c, copy, "tls") >= 0 ||
+            CFlag(c, source, "isEscapingByref") || CFlag(c, copy, "isEscapingByref") ||
+            !CInlineBind(match, CField(c, source, "id"), CField(c, copy, "id")) { return false }
+    }
+    if kind == "CompoundStmt" { return CInlineSequence(c, match, CChild(c, source), CChild(c, copy)) }
+    first := CChild(c, source)
+    second := CChild(c, copy)
+    while first >= 0 && second >= 0 {
+        if !CInlineNode(c, match, first, second) { return false }
+        first = CNext(c, first)
+        second = CNext(c, second)
+    }
+    return first == second
+}
+
+CInlineBody :: (c: *CTranslation, function: s32) -> s32 {
+    node := CChild(c, function)
+    while node >= 0 {
+        if CNodeKind(c, node) == "CompoundStmt" { return node }
+        node = CNext(c, node)
+    }
+    return -1
+}
+
+CInlineLocal :: (c: *CTranslation, statement: s32) -> s32 {
+    if CNodeKind(c, statement) != "DeclStmt" { return -1 }
+    local := CChild(c, statement)
+    initializer := CChild(c, local)
+    if CNodeKind(c, local) != "VarDecl" || CNext(c, local) >= 0 || initializer < 0 || CNext(c, initializer) >= 0 ||
+        CField(c, local, "storageClass") != "" || CMember(c, local, "tls") >= 0 ||
+        CFlag(c, local, "isEscapingByref") || TextFind(CTypeName(c, local), "volatile") >= 0 { return -1 }
+    name := CField(c, local, "name")
+    if !TextHasPrefix(name, "value_") { return -1 }
+    serial, numbered := TextInteger(name[6:])
+    return ifx numbered && serial >= 0 then local else -1
+}
+
+CInlineCandidate :: (c: *CTranslation, function: s32, block: s32, result: s32,
+    arguments: *Vec(s32)) -> bool {
+    body := CInlineBody(c, function)
+    name := CField(c, function, "name")
+    private := CField(c, function, "storageClass") == "static" || CGlobalName(c, name) != name
+    if body < 0 || function == c.declaration || !private || CGlobalName(c, name) == "" ||
+        !COwnDeclaration(c, function) { return false }
+    last := CChild(c, block)
+    if last < 0 { return false }
+    while CNext(c, last) >= 0 { last = CNext(c, last) }
+    stop: s32 = -1
+    match: CInlineMatch = .{result = CField(c, result, "id")}
+    if CNodeKind(c, last) == "LabelStmt" && CNodeKind(c, CChild(c, last)) == "NullStmt" &&
+        CNext(c, CChild(c, last)) < 0 {
+        stop = last
+        match.label = CField(c, last, "declId")
+    }
+    copied := CChild(c, block)
+    parameter := CChild(c, function)
+    while CNodeKind(c, parameter) == "ParmVarDecl" {
+        local := CInlineLocal(c, copied)
+        if local < 0 || CTypeName(c, parameter) != CTypeName(c, local) ||
+            !CInlineBind(*match, CField(c, parameter, "id"), CField(c, local, "id")) { return false }
+        if !VecPush(<<arguments, CChild(c, local)) { return false }
+        copied = CNext(c, copied)
+        parameter = CNext(c, parameter)
+    }
+    if parameter != body { return false }
+    for index: 0..arguments.count - 1 {
+        argument := (<<arguments)[index]
+        if CReferencesVariable(c, argument, match.result) { return false }
+        for binding: match.bindings {
+            if CReferencesVariable(c, argument, binding.copy) { return false }
+        }
+    }
+    return CInlineSequence(c, *match, CChild(c, body), copied, stop, true) && match.returns > 0 &&
+        CVariableReferences(c, c.declaration, match.result) == match.returns + 1
+}
+
+CInlineVolatile :: (c: *CTranslation, node: s32) -> bool {
+    if TextFind(CTypeName(c, node), "volatile") >= 0 { return true }
+    child := CChild(c, node)
+    while child >= 0 {
+        if CInlineVolatile(c, child) { return true }
+        child = CNext(c, child)
+    }
+    return false
+}
+
+// A single-use capture can move into its positional argument only when no
+// write or volatile read moves with it. Captures retain their original order.
+CInlineCaptures :: (c: *CTranslation, call: *CInlineCall, siblings: []s32, index: s64) {
+    ordinal := call.arguments.count
+    previous := index - 1
+    while previous >= 0 {
+        local := CInlineLocal(c, siblings[previous])
+        if local < 0 { return }
+        initializer := CChild(c, local)
+        id := CField(c, local, "id")
+        if CEffect(c, initializer) || CInlineVolatile(c, initializer) ||
+            CVariableReferences(c, c.declaration, id) != 1 { return }
+        found: s64 = -1
+        for argument: 0..ordinal - 1 {
+            value := CTransparent(c, call.arguments[argument])
+            if CNodeKind(c, value) == "DeclRefExpr" && CReferenceId(c, value) == id { found = argument; break }
+        }
+        if found < 0 { return }
+        // The capture preceded every parameter copy. Moving a read after an
+        // earlier argument must not let that argument change what it reads.
+        for argument: 0..found - 1 {
+            if CEffect(c, call.arguments[argument]) || CInlineVolatile(c, call.arguments[argument]) { return }
+        }
+        call.arguments[found] = initializer
+        call.first = siblings[previous]
+        ordinal = found
+        previous -= 1
+    }
+}
+
+CInlineScan :: (c: *CTranslation, node: s32, candidates: []s32) {
+    if CNodeKind(c, node) == "CompoundStmt" {
+        siblings: Vec(s32)
+        child := CChild(c, node)
+        while child >= 0 { unused VecPush(siblings, child); child = CNext(c, child) }
+        for index: 0..siblings.count - 2 {
+            declaration := siblings[index]
+            block := siblings[index + 1]
+            result := CInlineLocal(c, declaration)
+            next := CNext(c, block)
+            if result < 0 || CNodeKind(c, block) != "CompoundStmt" || next < 0 ||
+                !CInlineZero(c, CChild(c, result)) || !CInitializationClosedBlock(c, block, block) ||
+                CInitializationEntersBlock(c, c.declaration, block) { continue }
+            target := CGeneratedValueTarget(c, next)
+            use := CFirstGeneratedValueUse(c, target, CField(c, result, "id"), true, true)
+            requires_pure := use < 0
+            if requires_pure && !CStateEffect(c, target) && !CInlineVolatile(c, target) {
+                use = CFirstGeneratedValueUse(c, target, CField(c, result, "id"))
+            }
+            if use < 0 { continue }
+            recovered: CInlineCall = .{first = declaration, block = block, result = result, callee = -1, use = use}
+            ambiguous := false
+            for candidate: candidates {
+                arguments: Vec(s32)
+                matched := CInlineCandidate(c, candidate, block, result, *arguments)
+                if matched && requires_pure {
+                    if !CInlinePureFunction(c, candidate) { matched = false }
+                    for argument: arguments {
+                        if CEffect(c, argument) || CInlineVolatile(c, argument) { matched = false }
+                    }
+                }
+                if matched && recovered.callee >= 0 { ambiguous = true }
+                else if matched {
+                    recovered.callee = candidate
+                    for argument: arguments { unused VecPush(recovered.arguments, argument) }
+                }
+                VecFree(arguments)
+            }
+            if recovered.callee < 0 || ambiguous { continue }
+            CInlineCaptures(c, *recovered, siblings[:], index)
+            unused VecPush(c.inline_calls, recovered)
+        }
+    }
+    child := CChild(c, node)
+    while child >= 0 { CInlineScan(c, child, candidates); child = CNext(c, child) }
+}
+
+// Zero initialization is private to the recovered result. No result address
+// escapes, and the comparison accounts for every write plus its one use.
+CInlineZero :: (c: *CTranslation, node: s32) -> bool {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind == "ImplicitValueInitExpr" { return true }
+    number, exact := CIntegerValue(c, value)
+    if exact { return number == 0 }
+    if kind == "ImplicitCastExpr" && CField(c, value, "castKind") == "NullToPointer" { return true }
+    return false
+}
+
+CInlinePrepare :: (c: *CTranslation) {
+    if !c.generated { return }
+    saved := c.declaration
+    candidates: Vec(s32)
+    function := CChild(c, c.tree.root)
+    while function >= 0 {
+        name := CField(c, function, "name")
+        private := CField(c, function, "storageClass") == "static" || CGlobalName(c, name) != name
+        if CNodeKind(c, function) == "FunctionDecl" && COwnDeclaration(c, function) &&
+            private && CGlobalName(c, name) != "" && CInlineBody(c, function) >= 0 {
+            unused VecPush(candidates, function)
+        }
+        function = CNext(c, function)
+    }
+    function = CChild(c, c.tree.root)
+    while function >= 0 {
+        if CNodeKind(c, function) == "FunctionDecl" && COwnDeclaration(c, function) {
+            c.declaration = function
+            body := CInlineBody(c, function)
+            if body >= 0 { CInlineScan(c, body, candidates[:]) }
+        }
+        function = CNext(c, function)
+    }
+    c.declaration = saved
+}
+
+CInlineRelease :: (c: *CTranslation) {
+    VecFree(c.inline_calls)
+}
+
+CGeneratedInlineValue :: (c: *CTranslation, declaration: s32, stop: s32, values: s64) -> s32 {
+    for ordinal: 0..c.inline_calls.count - 1 {
+        call := *c.inline_calls[ordinal]
+        if call.first != declaration || call.block == stop { continue }
+        start := c.output.count
+        CPut(c, CGlobalName(c, CField(c, call.callee, "name")))
+        CPut(c, "(")
+        for index: 0..call.arguments.count - 1 {
+            if index > 0 { CPut(c, ", ") }
+            CExpr(c, call.arguments[index])
+        }
+        CPut(c, ")")
+        expression := TextDetach(TextCopy(TextView(c.output[start:])))
+        unused VecResize(c.output, start)
+        unused VecResize(c.expression_values, values)
+        unused VecPush(c.expression_values, .{node = call.use, name = expression, type_name = CNodeType(c, call.result)})
+        return call.block
+    }
+    return -1
+}
+
+// Only the first evaluated operand can absorb an adjacent materialization:
+// it must still run once even when later operands short circuit.
+CFirstGeneratedValueUse :: (c: *CTranslation, node: s32, id: string, before_effects: bool = false, sequenced_only: bool = false) -> s32 {
+    value := CTransparent(c, node)
+    kind := CNodeKind(c, value)
+    if kind == "DeclRefExpr" { return ifx CReferenceId(c, value) == id then value else -1 }
+    if CNumericHelperCall(c, value, c.float_to_int_helper) || CNumericHelperCall(c, value, c.signed_bits_helper) {
+        if sequenced_only || before_effects && CEffect(c, value) { return -1 }
+        return CFirstGeneratedValueUse(c, CChild(c, value, 1), id, before_effects, sequenced_only)
+    }
+    op := CField(c, value, "opcode")
+    if kind == "ImplicitCastExpr" || kind == "CStyleCastExpr" || kind == "BinaryOperator" ||
+        kind == "ConditionalOperator" || kind == "UnaryOperator" && (op == "+" || op == "-" || op == "~" || op == "!" || op == "*") {
+        // C only sequences a logical/comma left operand or a conditional's
+        // condition before the remaining operands. An ordinary binary
+        // expression cannot absorb a capture ahead of effects on its right.
+        // An effectful initializer also has to precede otherwise pure reads.
+        if kind == "BinaryOperator" && !CLogical(op) && op != "," &&
+            (sequenced_only || before_effects && CEffect(c, value)) { return -1 }
+        return CFirstGeneratedValueUse(c, CChild(c, value), id, before_effects, sequenced_only)
+    }
+    return -1
+}
+
+CGeneratedValueTarget :: (c: *CTranslation, statement: s32) -> s32 {
+    kind := CNodeKind(c, statement)
+    if kind == "ReturnStmt" || kind == "SwitchStmt" || kind == "IfStmt" { return CChild(c, statement) }
+    if kind == "BinaryOperator" && CField(c, statement, "opcode") == "=" &&
+        CNodeKind(c, CTransparent(c, CChild(c, statement))) == "DeclRefExpr" { return CChild(c, statement, 1) }
+    if kind != "DeclStmt" { return -1 }
+    destination := CChild(c, statement)
+    if CNodeKind(c, destination) != "VarDecl" || CNext(c, destination) >= 0 ||
+        CField(c, destination, "storageClass") != "" || CMember(c, destination, "tls") >= 0 ||
+        CFlag(c, destination, "isEscapingByref") || CNext(c, CChild(c, destination)) >= 0 { return -1 }
+    return CChild(c, destination)
+}
+
+// Local writes remain private to a call. A call used within another operand
+// may be restored there only when it cannot mutate state that operand reads.
+CInlinePureBody :: (c: *CTranslation, node: s32, locals: []string) -> bool {
+    if TextFind(CTypeName(c, node), "volatile") >= 0 { return false }
+    kind := CNodeKind(c, node)
+    if kind == "CallExpr" && !CNumericHelperCall(c, node, c.float_to_int_helper) &&
+        !CNumericHelperCall(c, node, c.signed_bits_helper) { return false }
+    op := CField(c, node, "opcode")
+    if kind == "CompoundAssignOperator" || op == "=" || op == "++" || op == "--" {
+        if !CLocalPlace(c, CChild(c, node), locals) { return false }
+    }
+    child := CChild(c, node)
+    while child >= 0 {
+        if !CInlinePureBody(c, child, locals) { return false }
+        child = CNext(c, child)
+    }
+    return true
+}
+
+CInlinePureFunction :: (c: *CTranslation, function: s32) -> bool {
+    locals: Vec(string)
+    CLocalIds(c, function, *locals)
+    parameter := CChild(c, function)
+    while CNodeKind(c, parameter) == "ParmVarDecl" {
+        unused VecPush(locals, CField(c, parameter, "id"))
+        parameter = CNext(c, parameter)
+    }
+    return CInlinePureBody(c, CInlineBody(c, function), locals[:])
+}

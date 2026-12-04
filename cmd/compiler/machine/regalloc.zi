@@ -1317,12 +1317,29 @@ HeapPop :: (state: *Alloc) -> s32 {
     return top
 }
 
+// Occurrences writes uses in position order; block and split intervals keep
+// contiguous slices. Keep endpoint queries constant-time and skip a spent
+// prefix with binary search, without another index or per-interval cursor.
+UseAtOrAfter :: (uses: []UsePos, begin: s32, end: s32, position: s32) -> s32 {
+    if begin >= end || uses[begin].position >= position { return begin }
+    if uses[end - 1].position < position { return end }
+    begin += 1
+    end -= 1
+    while begin < end {
+        middle := begin + (end - begin) / 2
+        if uses[middle].position < position { begin = middle + 1 }
+        else { end = middle }
+    }
+    return begin
+}
+
 // First use at or after `from` that requires a register, or Infinity.
 FirstRequired :: (state: *Alloc, interval: s32, from: s32) -> s32 {
     it := state.intervals[interval]
-    for at: it.use_begin..it.use_begin + it.use_count - 1 {
+    begin := UseAtOrAfter(state.uses[:], it.use_begin, it.use_begin + it.use_count, from)
+    for at: begin..it.use_begin + it.use_count - 1 {
         use := state.uses[at]
-        if use.position >= from && use.required { return use.position }
+        if use.required { return use.position }
     }
     return Infinity
 }
@@ -1363,8 +1380,7 @@ SplitAt :: (state: *Alloc, interval: s32, position: s32, reason: MachineSpillRea
     if position <= it.start || position > it.end {
         unused Fail(state, .Pressure, virtual = it.value); return MachineNoId
     }
-    split := it.use_begin
-    while split < it.use_begin + it.use_count && state.uses[split].position < position { split += 1 }
+    split := UseAtOrAfter(state.uses[:], it.use_begin, it.use_begin + it.use_count, position)
     child := NewInterval(state, it.value, it.bank, it.class, position, it.end)
     if child == MachineNoId { return MachineNoId }
     old_next := state.intervals[interval].next
@@ -1704,10 +1720,13 @@ LiveAtGap :: (state: *Alloc, interval: s32, item: s32) -> s32 {
             state.def_item[local] < item
         if defined {
             if LiveOut(state, block, value) { return value }
-            for at: root.root_use_begin..root.root_use_begin + root.root_use_count - 1 {
-                if !Spend(state, 1) { return MachineNoId }
+            begin := UseAtOrAfter(state.uses[:], root.root_use_begin,
+                root.root_use_begin + root.root_use_count, item * 2)
+            for at: begin..root.root_use_begin + root.root_use_count - 1 {
                 use := state.uses[at]
-                if use.value == value && use.position >= item * 2 && use.position <= limit { return value }
+                if use.position > limit { break }
+                if !Spend(state, 1) { return MachineNoId }
+                if use.value == value { return value }
             }
         }
         value = state.value_storage[local].next_member

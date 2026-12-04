@@ -2,6 +2,7 @@ JS :: #import "typescript_values";
 Objects :: #import "typescript_objects";
 Closures :: #import "typescript_closures";
 Exceptions :: #import "typescript_exceptions";
+Classes :: #import "typescript_classes";
 Process :: #import "guest_process";
 #import "text_tools"
 using Vectors :: #import "vec"
@@ -21,6 +22,7 @@ RunTurn :: #type (realm: u64) -> s32;
 
 PromiseState :: enum u8 {
     Pending;
+    Following;
     Fulfilled;
     Rejected;
 }
@@ -30,6 +32,7 @@ PromiseData :: struct {
     reactions: *Reaction;
     last: *Reaction;
     value: JS.Value;
+    typeErrorPrototype: *JS.ObjectHeader;
     site: JS.Site;
     state: PromiseState;
     handled: bool;
@@ -69,6 +72,7 @@ Layouts :: struct {
     ready: bool;
     promise: s32;
     reaction: s32;
+    adoption: s32;
     job: s32;
     rejection: s32;
     roots: s32;
@@ -86,13 +90,14 @@ Prepare :: (context: *JS.Context) {
     if layouts.ready { return }
     promise: PromiseData
     base := cast(*void)*promise
-    promisePointers: [6]s64 = .[
+    promisePointers: [7]s64 = .[
         Offset(cast(*void)*promise.object.shape, base),
         Offset(cast(*void)*promise.object.prototype, base),
         Offset(cast(*void)*promise.object.properties, base),
         Offset(cast(*void)*promise.reactions, base),
         Offset(cast(*void)*promise.last, base),
         Offset(cast(*void)*promise.value.reference, base),
+        Offset(cast(*void)*promise.typeErrorPrototype, base),
     ]
     layouts.promise = Closures.LayoutForPointers(context, cast(s64)type_info(PromiseData).size, cast(s64)type_info(PromiseData).align, promisePointers[:])
     promiseShape.layout = layouts.promise
@@ -102,6 +107,12 @@ Prepare :: (context: *JS.Context) {
         Offset(cast(*void)*reaction.environment, cast(*void)*reaction),
     ]
     layouts.reaction = Closures.LayoutForPointers(context, cast(s64)type_info(Reaction).size, cast(s64)type_info(Reaction).align, reactionPointers[:])
+    adoption: ActivationHeader
+    adoptionPointers: [2]s64 = .[
+        Offset(cast(*void)*adoption.promise, cast(*void)*adoption),
+        Offset(cast(*void)*adoption.environment, cast(*void)*adoption),
+    ]
+    layouts.adoption = Closures.LayoutForPointers(context, cast(s64)type_info(ActivationHeader).size, cast(s64)type_info(ActivationHeader).align, adoptionPointers[:])
     node: JobNode
     jobPointers: [3]s64 = .[
         Offset(cast(*void)*node.next, cast(*void)*node),
@@ -143,7 +154,7 @@ Outcome :: (promise: *PromiseData) -> JS.Completion {
 }
 
 Settle :: (context: *JS.Context, promise: *PromiseData, state: PromiseState, value: JS.Value, site: JS.Site) {
-    if promise.state != .Pending { return }
+    if promise.state != .Pending && promise.state != .Following { return }
     promise.state = state
     promise.value = value
     promise.site = site
@@ -171,26 +182,41 @@ PromiseValue :: (promise: *PromiseData) -> JS.Value {
     return .{tag = .Object, reference = cast(*void)promise}
 }
 
-NewPromise :: (context: *JS.Context, keep: *void) -> *PromiseData {
+NewPromise :: (context: *JS.Context, keep: *void, typeErrorPrototype: *JS.ObjectHeader) -> *PromiseData {
     Prepare(context)
-    promise := cast(*PromiseData)Closures.AllocRooted(context, layouts.promise, keep, null, null)
+    promise := cast(*PromiseData)Closures.AllocRooted(context, layouts.promise, keep, cast(*void)typeErrorPrototype, null)
     promise.object.shape = *promiseShape
+    promise.typeErrorPrototype = typeErrorPrototype
     return promise
 }
 
 Resolve :: (context: *JS.Context, promise: *PromiseData, value: JS.Value) {
+    if promise.state != .Pending { return }
     if IsPromise(value) {
         inner := cast(*PromiseData)value.reference
-        inner.handled = true
-        if inner.state != .Pending {
-            Settle(context, promise, inner.state, inner.value, inner.site)
+        if inner == promise {
+            frame := Objects.OpenProcedureFrame(context, 1)
+            defer Objects.CloseValueFrame(context, frame)
+            Closures.RootPointer(context, frame, 0, cast(*void)promise)
+            error: JS.Completion
+            Classes.ThrowError(context, promise.typeErrorPrototype, .{}, "Chaining cycle detected for promise", *error)
+            Settle(context, promise, .Rejected, error.value, error.site)
             return
         }
+        // Lock resolution now. The queued thenable job attaches the reaction;
+        // the reaction itself is a later job, including for a settled input.
+        adoption := cast(*ActivationHeader)Closures.AllocRooted(context, layouts.adoption, cast(*void)promise, value.reference, null)
+        adoption.promise = promise
+        adoption.environment = value.reference
+        promise.state = .Following
+        Enqueue(context, AdoptPromise, cast(*void)adoption, .{})
+        return
     }
     Settle(context, promise, .Fulfilled, value, .{})
 }
 
 Reject :: (context: *JS.Context, promise: *PromiseData, value: JS.Value, site: JS.Site) {
+    if promise.state != .Pending { return }
     Settle(context, promise, .Rejected, value, site)
 }
 
@@ -202,7 +228,7 @@ Await :: (context: *JS.Context, value: JS.Value, resume: JobTarget, activation: 
     }
     promise := cast(*PromiseData)value.reference
     promise.handled = true
-    if promise.state != .Pending {
+    if promise.state != .Pending && promise.state != .Following {
         Enqueue(context, resume, cast(*void)activation, Outcome(promise))
         return
     }
@@ -234,12 +260,6 @@ Drive :: (context: *JS.Context, activation: *ActivationHeader, step: JobTarget, 
     }
 }
 
-Start :: (context: *JS.Context, activation: *ActivationHeader, step: JobTarget) -> JS.Value {
-    activation.promise = NewPromise(context, cast(*void)activation)
-    Drive(context, activation, step, .{})
-    return PromiseValue(activation.promise)
-}
-
 RunJobs :: (context: *JS.Context) {
     Prepare(context)
     while queue.head != null {
@@ -249,6 +269,21 @@ RunJobs :: (context: *JS.Context) {
         Drive(context, cast(*ActivationHeader)node.job.environment, node.job.resume, node.job.input)
     }
 }
+
+#scope_file
+AdoptPromise :: (context: *JS.Context, job: *Job, output: *JS.Completion) {
+    adoption := cast(*ActivationHeader)job.environment
+    unused output
+    if adoption.state == 0 {
+        adoption.state = 1
+        Await(context, PromiseValue(cast(*PromiseData)adoption.environment), AdoptPromise, adoption)
+        return
+    }
+    Settle(context, adoption.promise, ifx job.input.kind == .Throw then PromiseState.Rejected else PromiseState.Fulfilled,
+           job.input.value, job.input.site)
+}
+
+#scope_export
 
 ReportUnhandled :: (context: *JS.Context) {
     node := queue.rejections

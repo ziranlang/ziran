@@ -293,7 +293,7 @@ func (l *lowerer) expressionWithTag(node *ast.Node, keepTag bool) string {
 		return l.binary(node, keepTag)
 	case ast.KindConditionalExpression:
 		ternary := node.AsConditionalExpression()
-		if l.closureValues && l.closureConditionalNeedsStatements(node) {
+		if l.closureValues && l.closureExpressionNeedsStatements(node) {
 			return l.closureConditional(node, keepTag)
 		}
 		condition := l.condition(ternary.Condition)
@@ -460,7 +460,8 @@ func (l *lowerer) binary(node *ast.Node, keepTag bool) string {
 		operator = operator[:2]
 	case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
 		if l.classNeedsStatements(binary.Left) || l.classNeedsStatements(binary.Right) ||
-			(scalarKinds(leftType) == scalarBoolean && scalarKinds(rightType) == scalarBoolean && l.arrayNeedsStatements(node)) {
+			(scalarKinds(leftType) == scalarBoolean && scalarKinds(rightType) == scalarBoolean &&
+				(l.arrayNeedsStatements(node) || l.closureValues && l.closureExpressionNeedsStatements(node))) {
 			if scalarKinds(leftType) != scalarBoolean || scalarKinds(rightType) != scalarBoolean {
 				return l.fail(node, "class.logical_value", "short-circuit class expressions require boolean operands")
 			}

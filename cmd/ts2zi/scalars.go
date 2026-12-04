@@ -188,12 +188,12 @@ func (l *lowerer) scalarLogicalOperands(left, right *ast.Node) bool {
 }
 
 func (l *lowerer) checkedValueType(typ *checker.Type) bool {
-	return scalarKinds(typ) != 0 || l.managedValueType(typ)
+	return scalarKinds(typ) != 0 || l.managedValueType(typ) || l.promiseValueType(typ)
 }
 
 func (l *lowerer) scalarShortCircuit(node, left, right *ast.Node, name string, keepTag bool) string {
 	value := l.scalarValue(left)
-	if l.arrayNeedsStatements(right) {
+	if l.arrayNeedsStatements(right) || l.closureValues && l.closureExpressionNeedsStatements(right) {
 		result := l.arrayStage(left, l.closureFrameValue(left, value))
 		test := l.scalarOperation("ScalarTruthy") + "(" + result + ")"
 		if name == "Or" {
@@ -304,7 +304,7 @@ func (l *lowerer) assignment(left, right *ast.Node) string {
 		if l.managedValueType(l.declaredType(symbol)) {
 			return l.assignmentTarget(left) + " = " + l.rootBinding(left, symbol, l.scalarValue(right))
 		}
-		if l.closureArrayElements(l.declaredType(symbol)) != nil {
+		if l.promiseValueType(l.declaredType(symbol)) || l.closureArrayElements(l.declaredType(symbol)) != nil {
 			return l.assignmentTarget(left) + " = " + l.closureFrameValue(left, l.scalarValue(right))
 		}
 		if l.closureValues {

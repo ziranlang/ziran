@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Authored assignment checking retains guarded mutation obligations for plain,
+  compound and deferred writes, including each checked destination and span.
+  These obligations remain pending until effects and ownership are proved.
+- Managed TypeScript retains native Promise handles in locals, captures,
+  parameters and returns, including nullable handles. Returning a Promise from
+  an async function adopts its fulfillment or rejection through queued jobs;
+  self-resolution rejects with a TypeError object.
+- Generated TypeScript helpers share ordinary body rendering and source maps.
+  Checked calls and captured reads stay inside selected conditional operands
+  and repeat when loop conditions are evaluated.
 - Managed TypeScript binds supplied callbacks and scalar parameters correctly,
   applies defaults lazily for missing or undefined arguments, and initializes
   captured parameter cells in order. Class and async parameters share this

@@ -348,7 +348,7 @@ func (l *lowerer) classIdentityComparison(left, right *ast.Node, negate bool) st
 }
 
 func (l *lowerer) needsClassRealm() bool {
-	return len(l.classes) > 0 || l.numericArrays || l.moduleLexicalCells
+	return len(l.classes) > 0 || l.numericArrays || l.moduleLexicalCells || l.asyncValues
 }
 
 func (l *lowerer) emitClassEntries() {

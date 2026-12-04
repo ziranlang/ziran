@@ -85,6 +85,9 @@ BodyAssignment :: (graph: *Graph, report: *BodyExpressionReport, site: Site, sta
             for value: values.values[:] {
                 converted: Bound
                 if !Coerce(graph, *converted, next, value, destination.type, statement.span, statement.expr_root) { return false }
+                // A checked assignment still owes mutation/effect validation.
+                write := next; write.guard = converted.guard
+                if !Oblige(graph, .Mutation, write, statement.lhs_root, statement.span) { return false }
             }
         } else {
             if operation.count < 2 || operation[operation.count - 1] != #char "=" { return Fail(graph, statement.span, "source assignment operator is malformed") }
@@ -96,6 +99,9 @@ BodyAssignment :: (graph: *Graph, report: *BodyExpressionReport, site: Site, sta
             for value: combined.values[:] {
                 converted: Bound
                 if !Coerce(graph, *converted, next, value, destination.type, statement.span, statement.expr_root) { return false }
+                // A checked assignment still owes mutation/effect validation.
+                write := next; write.guard = converted.guard
+                if !Oblige(graph, .Mutation, write, statement.lhs_root, statement.span) { return false }
             }
         }
     }

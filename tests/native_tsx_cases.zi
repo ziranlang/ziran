@@ -1240,6 +1240,7 @@ TsxAwaitConditions :: (test: *NativeTest) -> bool {
     root := CheckPath(test.work, "await_conditions")
     source := CheckPath(root, "conditions.ts")
     if !NativeWrite(test, source, #string TS
+import { PromiseImportedValue, PromiseForward, PromiseCalls, PromiseBranches } from "./promises.ts";
 async function Yes(): Promise<boolean> { return true; }
 async function No(): Promise<boolean> { return false; }
 async function Bad(): Promise<boolean> { throw 7; }
@@ -1363,7 +1364,78 @@ async function AsyncRestCallbacks(...values: (() => number)[]): Promise<number> 
     await 0;
     return values[0]() + values[1]();
 }
+async function PromiseValue(): Promise<number> { await 0; return 42; }
+function PromiseIdentity(value: Promise<number>): Promise<number> { return value; }
+function PromiseHold(): Promise<number> { const value: Promise<number> = PromiseValue(); return value; }
+function PromiseChoose(value: Promise<number> | null | undefined, backup: Promise<number>): Promise<number> { return value ?? backup; }
+async function PromiseOptional(value?: Promise<number>): Promise<boolean> { await 0; return value === undefined; }
+async function PromiseDefault(value: Promise<number> = PromiseValue()): Promise<number> { await 0; return await value; }
+async function PromiseLocals(): Promise<void> {
+    const first: Promise<number> = PromiseValue();
+    const read = (): Promise<number> => first;
+    await 0;
+    if (first !== PromiseIdentity(first) || await PromiseIdentity(read()) !== 42) { throw 91; }
+    let other = PromiseValue();
+    other = PromiseIdentity(other);
+    await 0;
+    if (await other !== 42 || await PromiseHold() !== 42) { throw 92; }
+    if (await PromiseChoose(null, PromiseHold()) !== 42 || await PromiseChoose(undefined, PromiseHold()) !== 42 || await PromiseChoose(first, PromiseHold()) !== 42) { throw 93; }
+    if (!(await PromiseOptional()) || await PromiseOptional(first) || await PromiseDefault() !== 42) { throw 94; }
+    return;
+}
+
+async function PromiseImmediate(): Promise<number> { return 42; }
+async function PromiseRejected(): Promise<number> { await 0; throw 7; }
+async function PromiseImmediateRejected(): Promise<number> { throw 8; }
+async function PromiseAdopt(): Promise<number> { return PromiseValue(); }
+async function PromiseAdoptImmediate(): Promise<number> { return PromiseImmediate(); }
+async function PromiseNested(): Promise<number> { return PromiseAdopt(); }
+async function PromiseAdoptRejected(): Promise<number> { return PromiseRejected(); }
+async function PromiseAdoptImmediateRejected(): Promise<number> { return PromiseImmediateRejected(); }
+async function PromiseAdoption(): Promise<void> {
+    if (await PromiseAdopt() !== 42 || await PromiseAdoptImmediate() !== 42 || await PromiseNested() !== 42) { throw 91; }
+    let caught = 0;
+    try { await PromiseAdoptRejected(); } catch (error) { if (error === 7) { caught += 1; } }
+    try { await PromiseAdoptImmediateRejected(); } catch (error) { if (error === 8) { caught += 1; } }
+    if (caught !== 2) { throw 92; }
+    return;
+}
+
+let promiseOrder = 0;
+function ReadPromiseOrder(): number { return promiseOrder; }
+async function PromiseOrderedImmediate(): Promise<number> { promiseOrder = promiseOrder * 10 + 1; return 42; }
+async function PromiseWrapped(): Promise<number> { promiseOrder = promiseOrder * 10 + 2; return PromiseOrderedImmediate(); }
+async function PromiseObserver(): Promise<void> { await 0; promiseOrder = promiseOrder * 10 + 3; await 0; promiseOrder = promiseOrder * 10 + 4; }
+async function PromiseJobs(): Promise<void> {
+    const pending = PromiseWrapped();
+    PromiseObserver();
+    if (await pending !== 42) { throw 91; }
+    promiseOrder = promiseOrder * 10 + 5;
+    if (ReadPromiseOrder() !== 21345) { throw ReadPromiseOrder(); }
+    return;
+}
+
+function PromiseSelf(): Promise<number> {
+    let pending: Promise<number>;
+    const resolve = async (): Promise<number> => { await 0; return pending; };
+    pending = resolve();
+    return pending;
+}
+async function PromiseSelfCheck(): Promise<void> {
+    let caught = false;
+    try { await PromiseSelf(); } catch (error) { caught = typeof error === "object" && error !== null; }
+    if (!caught) { throw 91; }
+    return;
+}
 async function Expressions(): Promise<void> {
+    if (!PromiseBranches()) { throw 79; }
+    const imported = PromiseImportedValue();
+    if (await PromiseForward(imported) !== 42 || PromiseCalls() !== 1 ||
+        await PromiseForward(null) !== 42 || PromiseCalls() !== 2) { throw 80; }
+    await PromiseLocals();
+    await PromiseAdoption();
+    await PromiseJobs();
+    await PromiseSelfCheck();
     if (await AsyncDefaults() !== 42 || await AsyncDefaults(undefined, undefined, undefined, undefined) !== 42 ||
         await AsyncDefaults(false) !== 0 || await AsyncDefaults(true, "ok", 1, () => 13) !== 13) { throw 81; }
     if (!(await AsyncOptional()) || !(await AsyncOptional(undefined)) || await AsyncOptional(0) ||
@@ -1405,6 +1477,33 @@ async function Expressions(): Promise<void> {
     if (dispatched !== 14 || transform(4) !== 24) { throw 98; }
     const array = [mark(7), , await Value(), mark(8)];
     if (array.length !== 4 || 1 in array || array[2] !== 4 || getOrder() !== 12345678) { throw 99; }
+}
+TS
+    ) || !NativeWrite(test, CheckPath(root, "promises.ts"), #string TS
+let calls = 0;
+let evaluations = 0;
+function Predicate(value: boolean): boolean { evaluations += 1; return value; }
+function Never(): boolean { throw 78; }
+export function PromiseBranches(): boolean {
+    if (Predicate(false) && Never()) { return false; }
+    if (!(Predicate(true) || Never())) { return false; }
+    let i = 0;
+    while (Predicate(i < 2)) { i += 1; }
+    for (let j = 0; Predicate(j < 2); j += 1) { i += 1; }
+    const chosen = Predicate(true) ? 42 : (Never() ? 0 : 1);
+    const skipped = (): boolean => false && later;
+    if (skipped()) { return false; }
+    let later = true;
+    return evaluations === 9 && i === 4 && chosen === 42 && later;
+}
+export function PromiseCalls(): number { return calls; }
+export async function PromiseImportedValue(): Promise<number> {
+    calls += 1;
+    await 0;
+    return 42;
+}
+export async function PromiseForward(value: Promise<number> | null): Promise<number> {
+    return value ?? PromiseImportedValue();
 }
 TS
     ) { return false }

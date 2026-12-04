@@ -487,8 +487,7 @@ func lowerModule(ctx context.Context, program *compiler.Program, file *ast.Sourc
 			prefix.WriteString(scope + "\n")
 			lines = append(lines, alias.lines[0].span)
 			for _, line := range alias.lines {
-				prefix.WriteString(line.text + "\n")
-				lines = append(lines, line.span)
+				l.writeLineTo(&prefix, &lines, line)
 			}
 		}
 		for index := range output.imports {
@@ -539,13 +538,17 @@ func (l *lowerer) writeLine(line emittedLine) {
 	if l.companionText != nil {
 		text = l.companionText
 	}
-	l.output.Lines = append(l.output.Lines, line.span)
+	l.writeLineTo(text, &l.output.Lines, line)
+}
+
+func (l *lowerer) writeLineTo(text *strings.Builder, lines *[]sourceSpan, line emittedLine) {
+	*lines = append(*lines, line.span)
 	for {
 		open := strings.IndexByte(line.text, 0)
 		if open < 0 {
 			for index, chunk := range wrapLongLine(line.text) {
 				if index > 0 {
-					l.output.Lines = append(l.output.Lines, line.span)
+					*lines = append(*lines, line.span)
 				}
 				text.WriteString(chunk)
 				text.WriteByte('\n')
@@ -557,9 +560,9 @@ func (l *lowerer) writeLine(line emittedLine) {
 		index, _ := strconv.Atoi(id)
 		text.WriteByte('\n')
 		for _, inner := range l.bodies[index] {
-			l.writeLine(inner)
+			l.writeLineTo(text, lines, inner)
 		}
-		l.output.Lines = append(l.output.Lines, line.span)
+		*lines = append(*lines, line.span)
 		line.text = tail
 	}
 }
@@ -965,7 +968,7 @@ func (l *lowerer) resolvedType(node *ast.Node, t *checker.Type) string {
 
 func (l *lowerer) typeNode(node *ast.Node) string {
 	typ := l.check.GetTypeAtLocation(node)
-	if l.functionValueType(typ) || l.classValueType(typ) {
+	if l.functionValueType(typ) || l.classValueType(typ) || l.promiseValueType(typ) {
 		return l.closureValueType()
 	}
 	if l.closureValues && l.closureArrayElements(typ) != nil {

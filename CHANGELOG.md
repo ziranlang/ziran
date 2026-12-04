@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The guarded source checker resolves law identities separately from ordinary
+  declarations, preserving import visibility, conditional shadowing and
+  ambiguity through cyclic re-exports and qualified import chains.
 - Source graph capture preserves all eight law kinds, waiver reasons,
   quantified domains and proof steps across build branches. Copy and private
   codec validation enforce their storage ownership and expression shapes.

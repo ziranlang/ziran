@@ -1,0 +1,196 @@
+// Loaded by authored_check. Law identities never enter the ordinary symbol
+// table. Lookup shares import and visibility rules, retaining every guard.
+#scope_module
+BuildLaws :: (graph: *Graph) -> bool {
+    for instance: cast(s32)0..cast(s32)graph.modules.count - 1 {
+        source := graph.modules[instance].module.authored_source
+        for index: 0..source.law_count - 1 {
+            node := source.laws[index]
+            if node.kind == .WAIVER || node.kind == .PROOF { continue }
+            law := Law.{instance, index, IR.CText(node.name), node.guard, node.visibility, node.span}
+            if graph.laws.count >= 2147483647 || !VecPush(graph.laws, law) {
+                return Fail(graph, node.span, "cannot record guarded law identity")
+            }
+        }
+    }
+    return true
+}
+
+#scope_file
+LawVisible :: (graph: *Graph, law: Law, user: s32, use: IR.ZirSourceSpan, guard: s32) -> s32 {
+    view := Symbol.{instance = law.instance, guard = law.guard, visibility = law.visibility, span = law.span}
+    return Visible(graph, view, user, use, guard)
+}
+
+AddLawCandidate :: (graph: *Graph, query: *LawQuery, law: s32, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if guard == 0 { return true }
+    for index: cast(s64)0..query.candidates.count - 1 {
+        if query.candidates[index].law != law { continue }
+        query.candidates[index].guard = Decisions.Any(*graph.boolean, query.candidates[index].guard, guard)
+        query.coverage = Decisions.Any(*graph.boolean, query.coverage, guard)
+        return !graph.boolean.failed || Fail(graph, use, graph.boolean.detail)
+    }
+    if !VecPush(query.candidates, LawCandidate.{law, guard}) { return Fail(graph, use, "cannot record guarded law candidates") }
+    query.coverage = Decisions.Any(*graph.boolean, query.coverage, guard)
+    return !graph.boolean.failed || Fail(graph, use, graph.boolean.detail)
+}
+
+// This reachability ignores conditions only to rule out impossible providers.
+// A condition on any potentially supplying path still makes lookup pending.
+LawReachableModules :: (graph: *Graph, name: string, use: IR.ZirSourceSpan) -> s64 {
+    for entry: graph.law_reachability[:] { if entry.name == name { return entry.first } }
+    canonical: string
+    for law: graph.laws[:] { if law.name == name { canonical = law.name; break } }
+    if canonical == "" { return -2 }
+    reachable: Vec(u8)
+    defer VecFree(reachable)
+    if !VecResize(reachable, graph.modules.count) { unused Fail(graph, use, "cannot record possible law providers"); return -1 }
+    for law: graph.laws[:] { if law.name == name { reachable[law.instance] = 1 } }
+    changed := true
+    while changed {
+        changed = false
+        for symbol: graph.symbols[:] {
+            if symbol.kind != .Import || reachable[symbol.instance] != 0 || reachable[symbol.target_instance] == 0 { continue }
+            imported := graph.modules[symbol.instance].module.authored_source.imports[symbol.index].declaration
+            if imported.kind != .OPEN && imported.is_using == 0 { continue }
+            reachable[symbol.instance] = 1
+            changed = true
+        }
+    }
+    first := graph.law_reachable_modules.count
+    for value: reachable[:] {
+        if !VecPush(graph.law_reachable_modules, value) { unused Fail(graph, use, "cannot record possible law providers"); return -1 }
+    }
+    if !VecPush(graph.law_reachability, NameReachability.{canonical, first}) {
+        unused Fail(graph, use, "cannot record possible law providers"); return -1
+    }
+    return first
+}
+
+LawModuleName :: (graph: *Graph, query: *LawQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan, reachable: s64, include_open: bool) -> bool {
+    // Work is indexed by module and Boolean coverage, not import depth. A
+    // cycle can add only previously unseen guard regions to a module.
+    pending: Vec(s32)
+    visited: Vec(s32)
+    defer VecFree(pending); defer VecFree(visited)
+    if !VecResize(pending, graph.modules.count) || !VecResize(visited, graph.modules.count) {
+        return Fail(graph, use, "cannot record guarded law lookup paths")
+    }
+    pending[instance] = guard
+    while true {
+        at: s32 = -1
+        for index: cast(s32)0..cast(s32)pending.count - 1 {
+            if pending[index] != 0 { at = index; break }
+        }
+        if at < 0 { return !graph.boolean.failed || Fail(graph, use, graph.boolean.detail) }
+        remaining := Decisions.All(*graph.boolean, pending[at], Decisions.Not(*graph.boolean, visited[at]))
+        pending[at] = 0
+        if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
+        if remaining == 0 { continue }
+        visited[at] = Decisions.Any(*graph.boolean, visited[at], remaining)
+        direct: s32 = 0
+        for index: cast(s32)0..cast(s32)graph.laws.count - 1 {
+            law := graph.laws[index]
+            if law.instance != at || law.name != name { continue }
+            active := LawVisible(graph, law, user, use, remaining)
+            if active == -2 { query.pending = true; continue }
+            if active < 0 || !AddLawCandidate(graph, query, index, active, use) { return false }
+            direct = Decisions.Any(*graph.boolean, direct, active)
+        }
+        remaining = Decisions.All(*graph.boolean, remaining, Decisions.Not(*graph.boolean, direct))
+        if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
+        for symbol: graph.symbols[:] {
+            if symbol.kind != .Import || symbol.instance != at { continue }
+            imported := graph.modules[at].module.authored_source.imports[symbol.index].declaration
+            if imported.is_using == 0 && (at != instance || !include_open || imported.kind != .OPEN) { continue }
+            if graph.law_reachable_modules[reachable + symbol.target_instance] == 0 { continue }
+            active := Visible(graph, symbol, user, use, remaining)
+            if active == -2 { query.pending = true; continue }
+            if active < 0 { return false }
+            pending[symbol.target_instance] = Decisions.Any(*graph.boolean, pending[symbol.target_instance], active)
+            if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
+        }
+    }
+}
+
+LawModule :: struct { instance: s32; guard: s32 }
+AddLawModule :: (graph: *Graph, modules: *Vec(LawModule), instance: s32, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if guard == 0 { return true }
+    for index: cast(s64)0..modules.count - 1 {
+        if modules.*[index].instance != instance { continue }
+        modules.*[index].guard = Decisions.Any(*graph.boolean, modules.*[index].guard, guard)
+        return !graph.boolean.failed || Fail(graph, use, graph.boolean.detail)
+    }
+    return VecPush(modules.*, LawModule.{instance, guard}) || Fail(graph, use, "cannot record qualified law import paths")
+}
+
+#scope_export
+DisposeLawQuery :: (query: *LawQuery) { VecFree(query.candidates); query.coverage = 0; query.pending = false }
+
+// A successful query is a set of guarded candidates. Its caller must require
+// complete coverage and disjoint identities before binding a proof or waiver.
+TryLawName :: (graph: *Graph, query: *LawQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if instance < 0 || cast(s64)instance >= graph.modules.count || user < 0 || cast(s64)user >= graph.modules.count ||
+        guard < 0 || cast(s64)guard >= graph.boolean.decisions.count ||
+        !Names.IdentifierText(name, true) || query.candidates.count != 0 {
+        return Fail(graph, use, "invalid guarded law name query")
+    }
+    query.coverage = 0; query.pending = false
+    modules: Vec(LawModule)
+    next: Vec(LawModule)
+    defer VecFree(modules); defer VecFree(next)
+    if !AddLawModule(graph, *modules, instance, guard, use) { return false }
+    begin: s64 = 0
+    while true {
+        end := begin
+        while end < name.count && name[end] != #char "." { end += 1 }
+        part := name[begin:end]
+        if end == name.count {
+            reachable := LawReachableModules(graph, part, use)
+            if reachable == -2 { return true }
+            if reachable < 0 { return false }
+            for item: modules[:] {
+                if graph.law_reachable_modules[reachable + item.instance] == 0 { continue }
+                if !LawModuleName(graph, query, item.instance, user, part, item.guard, use, reachable, begin == 0) { return false }
+            }
+            return !graph.boolean.failed || Fail(graph, use, graph.boolean.detail)
+        }
+        unused VecResize(next, 0)
+        for item: modules[:] {
+            aliases: NameQuery
+            defer DisposeQuery(*aliases)
+            if !TryModuleName(graph, *aliases, item.instance, user, part, item.guard, use, begin != 0) { return false }
+            if aliases.pending { query.pending = true }
+            for candidate: aliases.candidates[:] {
+                symbol := graph.symbols[candidate.symbol]
+                if symbol.kind == .Import && !AddLawModule(graph, *next, symbol.target_instance, candidate.guard, use) { return false }
+            }
+        }
+        VecSwap(modules, next)
+        begin = end + 1
+    }
+}
+
+ResolveLawName :: (graph: *Graph, query: *LawQuery, instance: s32, user: s32,
+    name: string, guard: s32, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if !ConditionsComplete(graph) { return Fail(graph, use, "law lookup requires bound source conditions") }
+    return TryLawName(graph, query, instance, user, name, guard, use)
+}
+
+LawQueryCovers :: (graph: *Graph, query: *LawQuery, guard: s32) -> bool {
+    return !graph.failed && !query.pending && Decisions.Implies(*graph.boolean, guard, query.coverage)
+}
+
+LawQueryUnique :: (graph: *Graph, query: *LawQuery) -> bool {
+    if graph.failed || query.pending { return false }
+    for left: cast(s64)0..query.candidates.count - 1 {
+        for right: left + 1..query.candidates.count - 1 {
+            if !Decisions.Disjoint(*graph.boolean, query.candidates[left].guard, query.candidates[right].guard) { return false }
+        }
+    }
+    return !graph.boolean.failed
+}

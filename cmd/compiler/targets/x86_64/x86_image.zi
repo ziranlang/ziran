@@ -834,7 +834,7 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
     layout.needs = ImageNeeds(program, image)
     if layout.c_exit { layout.needs.runtime.exit = true }
     layout.needs.process = Host.MachineX64HostBuiltinProcess(program, layout.builtins)
-    if program.checks && Host.MachineX64HostBuiltinProcess(program, layout.builtins, true) { layout.needs.pointer = true }
+    if Host.MachineX64HostBuiltinPointer(program, layout.builtins) { layout.needs.pointer = true }
     // A built-in service that reads grows its block through the runtime's
     // resize entry, which needs the heap; a growth the runtime refuses goes
     // to the service's own failure path, but a trapped one needs the stub.
@@ -902,7 +902,7 @@ MachineX64ImageText :: (program: MachineProgram, image: MachineX64Image,
         layout.builtins[index].veneer = end
         measure := X86Writer.{at = end, limit = 2147483647 - Page}
         if !Host.MachineX64HostProcessVeneer(*measure, program, layout.builtins[index], layout.routines.resize, layout.imports,
-            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header) {
+            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header, layout.routines.flush) {
             return Problem(.Limit)
         }
         end = measure.at
@@ -1122,7 +1122,7 @@ MachineX64ImageWrite :: (program: MachineProgram, image: MachineX64Image, layout
         host := layout.builtins[index]
         writer := X86Writer.{output = output, at = host.veneer, limit = layout.text_end}
         if !Host.MachineX64HostProcessVeneer(*writer, program, host, layout.routines.resize, layout.imports,
-            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header) ||
+            layout.data + layout.data_layout.process, layout.data + layout.data_layout.pointer_header, layout.routines.flush) ||
             index + 1 < layout.builtins.count && writer.at != layout.builtins[index + 1].veneer ||
             index + 1 == layout.builtins.count && writer.at != layout.builtins_end { return false }
     }

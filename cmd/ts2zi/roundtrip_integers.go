@@ -20,6 +20,9 @@ func roundTripIntegerAlias(node *ast.Node) bool {
 }
 
 func (l *lowerer) roundTripIntegerCall(node *ast.Node, call *ast.CallExpression) (string, bool) {
+	if l.exceptions.nativeDivisions[node] {
+		return l.fail(node, "lower.exceptions.call_position", "a division that may throw requires a statement-level evaluation point"), true
+	}
 	callee := unwrapParens(call.Expression)
 	if callee.Kind != ast.KindPropertyAccessExpression || !l.standardValue(callee.Expression(), "BigInt") {
 		return "", false
@@ -91,6 +94,68 @@ func (l *lowerer) roundTripIntegerCall(node *ast.Node, call *ast.CallExpression)
 		}
 	}
 	return l.fail(value, "roundtrip.integer_expression", "expected a fixed-width operand or a single integer operation"), true
+}
+
+// Only a proved fixed-width operation can use the native arithmetic path.
+// A surrounding try may observe BigInt's zero-divisor RangeError instead of
+// the native trap, so exception analysis selects those operations separately.
+func (l *lowerer) roundTripDivision(node *ast.Node) (*ast.BinaryExpression, string) {
+	if !l.roundTrip || node.Kind != ast.KindCallExpression || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+		return nil, ""
+	}
+	callee := unwrapParens(node.Expression())
+	if callee.Kind != ast.KindPropertyAccessExpression || !l.standardValue(callee.Expression(), "BigInt") {
+		return nil, ""
+	}
+	method := callee.Name().Text()
+	args := node.Arguments()
+	if (method != "asIntN" && method != "asUintN") || len(args) != 2 || args[0].Kind != ast.KindNumericLiteral {
+		return nil, ""
+	}
+	bits, _ := strconv.Atoi(args[0].Text())
+	if bits != 8 && bits != 16 && bits != 32 && bits != 64 {
+		return nil, ""
+	}
+	name := "u" + strconv.Itoa(bits)
+	if method == "asIntN" {
+		name = "s" + strconv.Itoa(bits)
+	}
+	value := unwrapParens(args[1])
+	if value.Kind != ast.KindBinaryExpression {
+		return nil, ""
+	}
+	binary := value.AsBinaryExpression()
+	if (binary.OperatorToken.Kind != ast.KindSlashToken && binary.OperatorToken.Kind != ast.KindPercentToken) ||
+		l.roundTripIntegerType(binary.Left) != name || l.roundTripIntegerType(binary.Right) != name {
+		return nil, ""
+	}
+	return binary, name
+}
+
+func (l *lowerer) stageDivision(node *ast.Node) {
+	binary, name := l.roundTripDivision(node)
+	if binary == nil || l.handler == nil {
+		l.fail(node, "lower.exceptions.analysis", "exception analysis selected an unproved integer division")
+		return
+	}
+	h := l.handler
+	h.values++
+	value := "__ts_division_" + strconv.Itoa(h.values)
+	left, right := value+"_left", value+"_right"
+	l.line(node, left+": "+name+" = "+l.expression(binary.Left))
+	l.line(node, right+": "+name+" = "+l.expression(binary.Right))
+	l.line(node, value+": "+name)
+	l.line(node, "if "+right+" == 0 {")
+	h.status = true
+	l.line(node, "__ts_division_context := __ts_closures.ModuleRealm()")
+	l.line(node, "__ts_division_realm := __ts_classes.ModuleClassRealm()")
+	l.line(node, "if __ts_division_context == null || __ts_division_realm == null { __ts_closures.AbortUncaught(__ts_division_context, *__ts_status) }")
+	l.line(node, "__ts_classes.ThrowError(__ts_division_context, __ts_division_realm.intrinsics.rangeErrorPrototype, "+l.site(node)+", \"Division by zero\", *__ts_status)")
+	l.routeThrow(node, "__ts_status.value", "__ts_status.site")
+	l.line(node, "} else {")
+	l.line(node, value+" = "+left+" "+scanner.TokenToString(binary.OperatorToken.Kind)+" "+right)
+	l.line(node, "}")
+	h.staged[node] = value
 }
 
 func bigIntLiteral(node *ast.Node, value string) bool {

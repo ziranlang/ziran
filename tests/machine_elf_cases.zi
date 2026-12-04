@@ -516,7 +516,39 @@ ForeignExecution :: (argc: s32, argv: **u8) -> bool {
             if test.failed || !NativeAssert(*test, result.output == "0 4 8 30\n", "qsort calls back into the executable") { return false }
         }
     }
-    return true
+    failure := CheckPath(test.work, "process_failure.zi")
+    failure_wire := CheckPath(test.work, "process_failure.zx")
+    failure_executable := CheckPath(test.work, "process_failure")
+    failure_text := #string ZI
+Process :: #import "guest_process"
+main :: () -> s32 {
+    print("before ")
+    print("failure")
+    Process.Fail("native failure \x00終", 42)
+    print("failure returned\n")
+    return 1
+}
+ZI
+    if !NativeWrite(*test, failure, failure_text) { return false }
+    for checked: 0..1 {
+        arguments: Vec(string)
+        defer VecFree(arguments)
+        unused VecPush(arguments, zi2zx)
+        if checked != 0 { unused VecPush(arguments, "--checks") }
+        options := string.["--root", test.work, "--module-path", CheckPath(test.repo, "std"),
+            "--entry", "process_failure:main", "-o", failure_wire, failure]
+        for option: options { unused VecPush(arguments, option) }
+        unused NativeRun(*test, arguments[:])
+        build := string.[zx2native, "-o", failure_executable, failure_wire]
+        unused NativeRun(*test, build[:])
+        run := string.[failure_executable]
+        result := NativeRun(*test, run[:], expected = 42)
+        if test.failed || !NativeAssert(*test, result.output == "before failure" && result.error == "native failure \x00終\n",
+            "native process failure must write the full message and terminate") { return false }
+        windows := string.[zx2native, "--platform", "windows", "-o", CheckPath(test.work, "process_failure.exe"), failure_wire]
+        unused NativeRun(*test, windows[:])
+    }
+    return !test.failed
 }
 
 #program_export

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- TypeScript native-width division and remainder preserve caught zero-divisor
+  `RangeError` completions across modules and callbacks, including `finally`
+  overrides and pending errors that survive collection.
+- Native x86-64 Linux ELF and Windows PE implement `guest_process.Fail`
+  directly, validating checked strings, preserving buffered stdout, writing
+  the complete message to stderr and terminating with the requested status.
 - Native encoders share image section construction and reuse measured layout
   storage. The x86-64, AArch64 and ARMv7 paths publish one code buffer, transfer
   instruction and block offsets, and reuse their source-relocation lookup,

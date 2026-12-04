@@ -1887,6 +1887,12 @@ helpers, escaping helper references and caught native traps are not recovered
 as shifts. This also applies to traps reached through callback arguments,
 results and aggregate fields. General control flow and the general TypeScript
 runtime remain outside this executable library round-trip subset.</p>
+<p>For native-width division and remainder, <code>ts2zi</code> preserves a zero divisor's
+<code>RangeError</code> when an authored <code>try</code> can observe it. This follows direct calls
+and native callback arguments, results and record fields across modules;
+<code>catch</code> and <code>finally</code> keep their completion order. Pending errors remain
+rooted while <code>finally</code> allocates. Operations without an interception path
+keep their native form so ordinary source and IR round trips remain stable.</p>
 <h2 id="publish-converted-sources">Publish converted sources</h2>
 <p><code>go2zi</code>, <code>ts2zi</code> and <code>c2zi</code> publish through one checker step. Each stages its
 <code>.zi</code> modules beside the output directory with a <code>receipt.json</code> that records

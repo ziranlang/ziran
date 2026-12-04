@@ -119,6 +119,9 @@ func (l *lowerer) scalarNeedsTag(node *ast.Node) bool {
 	if l.asyncPlannedValue(node) != "" {
 		return true
 	}
+	if node.Kind == ast.KindIdentifier && l.exceptions != nil && l.exceptions.catches[l.check.GetSymbolAtLocation(node)] {
+		return true
+	}
 	if l.nativeText {
 		return false
 	}

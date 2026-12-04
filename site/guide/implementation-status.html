@@ -32,6 +32,9 @@ ZX retains <code>#asm</code> templates alongside portable bodies. In-process nat
 loading selects by usable CPU features. AOT uses the target's baseline ISA and
 also supports Windows x86-64 PE. The engine and Wasm use portable bodies and
 reject target-only programs before initialization.
+Native x86-64 Linux ELF and Windows PE provide <code>guest_process.Fail</code> without
+a host library: it writes the exact message bytes and a newline to stderr,
+then terminates with the requested status.
 See <a href="zx.html">ZX</a>, <a href="zir.html">ZIR</a> and <a href="architecture.html">architecture</a>.</p>
 <h2 id="source-languages">Source languages</h2>
 <ul>
@@ -358,7 +361,10 @@ sections above remain the current contract.</p>
   The <code>zi2ts</code>/<code>ts2zi</code> pair covers scalars, value records, fixed arrays and
   native-width integers with checked shifts, and native callback arguments,
   results and aggregate fields, including nested signatures. The remaining C
-  fixtures and general TypeScript runtime still need the full gate.</li>
+  fixtures and general TypeScript runtime still need the full gate.
+  Authored <code>try</code> statements also preserve division and remainder zero-divisor
+  <code>RangeError</code> completions across modules and native callbacks, including
+  <code>finally</code> overrides and error roots that survive collection.</li>
 </ul>
 <h2 id="language-and-library-reference">Language and library reference</h2>
 <p>The checker supports procedures, records, enums, generic specialization,

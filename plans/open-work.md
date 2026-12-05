@@ -194,8 +194,11 @@ runs natively.
   Condition coverage and import reachability grow together: known true/false
   regions admit a condition only where its module and evaluation context are
   available, and additional paths revisit only newly admitted regions. Module
-  arguments still bind before admission, and source-only imports still pass
-  through configured parsing. The report is not a checked export certificate.
+  arguments still bind before admission. Source-only imports capture their
+  declarations, bodies, records and loaded files without configured condition
+  selection or assertion execution. Independent expansion of inline modules
+  and file-scope inserts remains open on that path, with explicit diagnostics.
+  The report is not a checked export certificate.
   Quantified record
   declarations, enum attributes, overload-set validity, laws
   and resource-bearing globals still require proofs independent of an empty

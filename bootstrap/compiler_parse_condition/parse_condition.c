@@ -9883,119 +9883,120 @@ private_parse_cond_top_step(uint8_t* line, ZirCondFrame* frames, int32_t* count,
         int32_t value_2 = parse_types_ParserPost0(count);
         fr = (ZirCondFrame*)(((size_t)(frames) + ((size_t)(value_2) * sizeof(ZirCondFrame))));
         int32_t* value_3 = &(fr->parent_active);
-        int32_t value_4 = 0;
-        if (count[0] == 1 || (frames[((int32_t)((uint32_t)(count[0]) - 2u))]).active != 0) {
-            value_4 = 1;
+        bool value_4 = (context == ((void *)0) || context->authored_only == 0) && (count[0] == 1 || (frames[((int32_t)((uint32_t)(count[0]) - 2u))]).active != 0);
+        int32_t value_5 = 0;
+        if (value_4) {
+            value_5 = 1;
         }
-        (*value_3) = value_4;
-        int32_t* value_5 = &(fr->selected);
-        bool value_6 = fr->parent_active != 0;
-        bool value_7 = value_6;
-        if (value_7) {
-            uint8_t* value_8 = cnd;
-            bool value_9 = private_parse_select_compile_condition(module, consts, value_8, zir_foreign_parse_condition__Span(path, line_no, 1), context, source_path, deferred) != 0;
-            value_7 = value_9;
+        (*value_3) = value_5;
+        int32_t* value_6 = &(fr->selected);
+        bool value_7 = fr->parent_active != 0;
+        bool value_8 = value_7;
+        if (value_8) {
+            uint8_t* value_9 = cnd;
+            bool value_10 = private_parse_select_compile_condition(module, consts, value_9, zir_foreign_parse_condition__Span(path, line_no, 1), context, source_path, deferred) != 0;
+            value_8 = value_10;
         }
-        int32_t value_10 = 0;
-        if (value_7) {
-            value_10 = 1;
+        int32_t value_11 = 0;
+        if (value_8) {
+            value_11 = 1;
         }
-        (*value_5) = value_10;
-        int32_t* value_11 = &(fr->active);
-        int32_t value_12 = 0;
+        (*value_6) = value_11;
+        int32_t* value_12 = &(fr->active);
+        int32_t value_13 = 0;
         if (fr->parent_active != 0 && fr->selected != 0) {
-            value_12 = 1;
+            value_13 = 1;
         }
-        (*value_11) = value_12;
-        int32_t* value_13 = &(fr->braces);
-        (*value_13) = 1;
-        int32_t* value_14 = &(fr->authored_arm);
-        (*value_14) = 0;
+        (*value_12) = value_13;
+        int32_t* value_14 = &(fr->braces);
+        (*value_14) = 1;
+        int32_t* value_15 = &(fr->authored_arm);
+        (*value_15) = 0;
         if (context != ((void *)0) && context->capture_authored_conditions != 0 && (*(count) == 1 || ((frames[((int32_t)((uint32_t)(*(count)) - 2u))]).authored_arm > 0 && (frames[((int32_t)((uint32_t)(*(count)) - 2u))]).braces == 1))) {
-            int32_t value_15 = 0;
+            int32_t value_16 = 0;
             if (*(count) > 1) {
-                value_15 = (frames[((int32_t)((uint32_t)(*(count)) - 2u))]).authored_arm;
+                value_16 = (frames[((int32_t)((uint32_t)(*(count)) - 2u))]).authored_arm;
             } else {
-                value_15 = 0;
+                value_16 = 0;
             }
-            int32_t parent_arm = value_15;
-            int32_t* value_16 = &(fr->authored_arm);
-            String value_17 = ir_CText(cnd);
-            ZirSourceSpan value_18 = zir_foreign_parse_condition__Span(path, line_no, 1);
-            int32_t value_19 = AuthoredSourceBeginArm(module, parent_arm, value_17, value_18, -1, -1, 0, fr->active);
-            (*value_16) = value_19;
+            int32_t parent_arm = value_16;
+            int32_t* value_17 = &(fr->authored_arm);
+            String value_18 = ir_CText(cnd);
+            ZirSourceSpan value_19 = zir_foreign_parse_condition__Span(path, line_no, 1);
+            int32_t value_20 = AuthoredSourceBeginArm(module, parent_arm, value_18, value_19, -1, -1, 0, fr->active);
+            (*value_17) = value_20;
         }
         return 1;
     }
     if (count[0] <= 0) {
         if (ck == 2 || zir_foreign_parse_condition__line_is_compile_else(line) != 0) {
-            ZirSourceSpan value_20 = zir_foreign_parse_condition__Span(path, line_no, 1);
-            zir_foreign_parse_condition__die_at(value_20, parse_types_ParserCString(StringLiteral("else without a matching #if")));
+            ZirSourceSpan value_21 = zir_foreign_parse_condition__Span(path, line_no, 1);
+            zir_foreign_parse_condition__die_at(value_21, parse_types_ParserCString(StringLiteral("else without a matching #if")));
             abort();
         }
         return 0;
     }
     fr = (ZirCondFrame*)(((size_t)(frames) + ((size_t)(((int32_t)((uint32_t)(count[0]) - 1u))) * sizeof(ZirCondFrame))));
     if (ck == 2) {
-        bool value_21 = fr->parent_active != 0 && !(fr->selected != 0);
-        bool value_22 = value_21;
-        if (value_22) {
-            uint8_t* value_23 = cnd;
-            bool value_24 = private_parse_select_compile_condition(module, consts, value_23, zir_foreign_parse_condition__Span(path, line_no, 1), context, source_path, deferred) != 0;
-            value_22 = value_24;
+        bool value_22 = fr->parent_active != 0 && !(fr->selected != 0);
+        bool value_23 = value_22;
+        if (value_23) {
+            uint8_t* value_24 = cnd;
+            bool value_25 = private_parse_select_compile_condition(module, consts, value_24, zir_foreign_parse_condition__Span(path, line_no, 1), context, source_path, deferred) != 0;
+            value_23 = value_25;
         }
-        int32_t value_25 = 0;
-        if (value_22) {
-            value_25 = 1;
+        int32_t value_26 = 0;
+        if (value_23) {
+            value_26 = 1;
         }
-        int32_t chosen = value_25;
-        int32_t* value_26 = &(fr->active);
-        int32_t value_27 = 0;
+        int32_t chosen = value_26;
+        int32_t* value_27 = &(fr->active);
+        int32_t value_28 = 0;
         if (fr->parent_active != 0 && !(fr->selected != 0) && chosen != 0) {
-            value_27 = 1;
+            value_28 = 1;
         }
-        (*value_26) = value_27;
-        int32_t* value_28 = &(fr->selected);
-        (*value_28) = (int32_t)((uint32_t)((*value_28)) | (uint32_t)chosen);
-        int32_t* value_29 = &(fr->braces);
-        (*value_29) = 1;
+        (*value_27) = value_28;
+        int32_t* value_29 = &(fr->selected);
+        (*value_29) = (int32_t)((uint32_t)((*value_29)) | (uint32_t)chosen);
+        int32_t* value_30 = &(fr->braces);
+        (*value_30) = 1;
         if (context != ((void *)0) && context->capture_authored_conditions != 0 && fr->authored_arm > 0) {
-            int32_t* value_30 = &(fr->authored_arm);
-            int32_t value_31 = fr->authored_arm;
-            String value_32 = ir_CText(cnd);
-            bool value_33 = false;
-            ZirSourceSpan value_34 = zir_foreign_parse_condition__Span(path, line_no, 1);
-            int32_t value_35 = AuthoredSourceNextArm(module, value_31, value_32, value_33, value_34, -1, fr->active);
-            (*value_30) = value_35;
+            int32_t* value_31 = &(fr->authored_arm);
+            int32_t value_32 = fr->authored_arm;
+            String value_33 = ir_CText(cnd);
+            bool value_34 = false;
+            ZirSourceSpan value_35 = zir_foreign_parse_condition__Span(path, line_no, 1);
+            int32_t value_36 = AuthoredSourceNextArm(module, value_32, value_33, value_34, value_35, -1, fr->active);
+            (*value_31) = value_36;
         }
         return 1;
     }
-    bool value_36 = fr->braces == 1;
-    if (value_36 && zir_foreign_parse_condition__line_is_compile_else(line) != 0) {
-        int32_t* value_37 = &(fr->active);
-        int32_t value_38 = 0;
+    bool value_37 = fr->braces == 1;
+    if (value_37 && zir_foreign_parse_condition__line_is_compile_else(line) != 0) {
+        int32_t* value_38 = &(fr->active);
+        int32_t value_39 = 0;
         if (fr->parent_active != 0 && !(fr->selected != 0)) {
-            value_38 = 1;
+            value_39 = 1;
         }
-        (*value_37) = value_38;
-        int32_t* value_39 = &(fr->selected);
-        (*value_39) = 1;
-        int32_t* value_40 = &(fr->braces);
+        (*value_38) = value_39;
+        int32_t* value_40 = &(fr->selected);
         (*value_40) = 1;
+        int32_t* value_41 = &(fr->braces);
+        (*value_41) = 1;
         if (context != ((void *)0) && context->capture_authored_conditions != 0 && fr->authored_arm > 0) {
-            int32_t* value_41 = &(fr->authored_arm);
-            int32_t value_42 = fr->authored_arm;
-            bool value_43 = true;
-            ZirSourceSpan value_44 = zir_foreign_parse_condition__Span(path, line_no, 1);
-            int32_t value_45 = AuthoredSourceNextArm(module, value_42, StringLiteral(""), value_43, value_44, -1, fr->active);
-            (*value_41) = value_45;
+            int32_t* value_42 = &(fr->authored_arm);
+            int32_t value_43 = fr->authored_arm;
+            bool value_44 = true;
+            ZirSourceSpan value_45 = zir_foreign_parse_condition__Span(path, line_no, 1);
+            int32_t value_46 = AuthoredSourceNextArm(module, value_43, StringLiteral(""), value_44, value_45, -1, fr->active);
+            (*value_42) = value_46;
         }
         return 1;
     }
-    int32_t* value_46 = &(fr->braces);
-    int32_t value_47 = *value_46;
-    int32_t value_48 = zir_foreign_parse_condition__net_block_braces(line);
-    (*value_46) = (int32_t)((uint32_t)value_47 + (uint32_t)value_48);
+    int32_t* value_47 = &(fr->braces);
+    int32_t value_48 = *value_47;
+    int32_t value_49 = zir_foreign_parse_condition__net_block_braces(line);
+    (*value_47) = (int32_t)((uint32_t)value_48 + (uint32_t)value_49);
     if (fr->braces <= 0) {
         if (fr->authored_arm > 0) {
             AuthoredSourceCloseArm(module, fr->authored_arm, -1);

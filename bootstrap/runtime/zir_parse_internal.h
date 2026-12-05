@@ -14,9 +14,10 @@ void ParseRememberSource(const char *text);
 ZirProgram *ParserWithRecovery(const char *path, const char *root, const char *source,
                                ZirCompileImportResolver resolver, void *context,
                                const char *const *defines, int define_count, const ZirImport *site);
+ZirProgram *ParserAuthoredWithRecovery(const char *path, const char *root, const ZirImport *site);
 ZirProgram *ParserParseOperationBody(const char *path, const char *root, const char *source,
                                     ZirCompileImportResolver resolver, void *context,
-                                    const char *const *defines, int define_count, const ZirImport *site);
+                                    const char *const *defines, int define_count, const ZirImport *site, int authored_only);
 void die(const char *fmt, ...);
 void die_at(ZirSourceSpan span, const char *fmt, ...);
 void parse_stop(void);

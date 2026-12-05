@@ -116,9 +116,10 @@ struct BakeGeneric {
 ZirProgram* parse_file_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context);
 ZirProgram* parse_file_with_imports_defined(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count);
 ZirProgram* parse_module_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site);
+ZirProgram* parse_authored_module(uint8_t* path, uint8_t* root, ZirImport* site);
 ZirProgram* parse_file(uint8_t* path, uint8_t* root);
 ZirProgram* parse_source_text(uint8_t* path, uint8_t* source);
-ZirProgram* private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* source, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site);
+ZirProgram* private_parse_ParserParseOperationBody(uint8_t* path, uint8_t* root, uint8_t* source, ZirCompileImportResolver resolver, void* context, uint8_t** defines, int32_t define_count, ZirImport* site, int32_t authored_only);
 ZirProgram* ParseProcedureSource(uint8_t* source);
 int32_t FinishProcedureBody(ZirFunction* fn, ZirModule* module);
 

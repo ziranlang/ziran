@@ -1514,11 +1514,9 @@ KeepModules :: (state: *LinkState) {
     }
 }
 
-// Checked statement text may still use imported constants in array bounds.
-// Carries constants-only modules through the same import closure, then the
-// public module entries that only re-export: their own declarations can be
-// empty while retained callers need their import graph to resolve types
-// during saved-IR code generation.
+// Every copied import must still resolve in the closed graph. Use the same
+// predicate as CopyKeptModule, including qualified alias paths through modules
+// with no retained declarations of their own.
 KeepModuleClosure :: (state: *LinkState) {
     program := state.program
     changed: s32 = 1
@@ -1529,29 +1527,8 @@ KeepModuleClosure :: (state: *LinkState) {
             module := ModuleAt(program, m)
             for i: 0..module.import_count - 1 {
                 imported := ImportAt(module, i)
-                dependency := imported.resolved_module
-                d := ModuleIndex(program, dependency)
-                if (imported.kind == .OPEN || imported.kind == .MODULE) && d >= 0 &&
-                   (module.law_count != 0 || module.proof_count != 0 ||
-                    UsesImportedConstant(*state.uses, module, state.keep[m], state.keep_types[m], state.keep_defines[m], state.keep_defines[d], dependency)) {
-                    Mark(*state.keep_modules[d], *changed)
-                }
-            }
-        }
-    }
-    changed = 1
-    while changed != 0 {
-        changed = 0
-        for m: 0..program.module_count - 1 {
-            if state.keep_modules[m] == 0 { continue }
-            module := ModuleAt(program, m)
-            for i: 0..module.import_count - 1 {
-                imported := ImportAt(module, i)
                 d := ModuleIndex(program, imported.resolved_module)
-                // A plain import keeps a re-exporting module only while it
-                // still leads to something retained.
-                if d >= 0 && (imported.is_using != 0 || ((imported.kind == .OPEN || imported.kind == .MODULE) &&
-                    ReexportsKept(*state.uses, imported.resolved_module, state.keep, state.keep_types))) {
+                if d >= 0 && KeepsImport(state, module, m, imported) {
                     Mark(*state.keep_modules[d], *changed)
                 }
             }

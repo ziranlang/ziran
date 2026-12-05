@@ -706,6 +706,8 @@ static inline bool zx_link_ResolveReachability_ziran_inline(LinkState* state);
 #define zx_link_ResolveReachability(...) zx_link_ResolveReachability_ziran_inline(__VA_ARGS__)
 static inline void zx_link_KeepModules_ziran_inline(LinkState* state);
 #define zx_link_KeepModules(...) zx_link_KeepModules_ziran_inline(__VA_ARGS__)
+static inline void zx_link_KeepModuleClosure_ziran_inline(LinkState* state);
+#define zx_link_KeepModuleClosure(...) zx_link_KeepModuleClosure_ziran_inline(__VA_ARGS__)
 static inline int32_t zx_link_CountSet_ziran_inline(uint8_t* flags, int32_t count);
 #define zx_link_CountSet(...) zx_link_CountSet_ziran_inline(__VA_ARGS__)
 static inline Parameter* zx_link_ParameterAt_ziran_inline(Parameters* parameters, int32_t index);
@@ -1861,6 +1863,98 @@ zx_link_KeepModules_ziran_inline(LinkState* state)
                 break;
             }
             m = (int32_t)((uint32_t)m + 1u);
+        }
+    }
+}
+
+static inline void
+zx_link_KeepModuleClosure_ziran_inline(LinkState* state)
+{
+    ZirProgram* program = state->program;
+    int32_t changed = 1;
+    while (changed != 0) {
+        changed = 0;
+        {
+            int32_t range_first_4 = 0;
+            int32_t range_last_4 = (int32_t)((uint32_t)(program->module_count) - 1u);
+            int32_t m = range_first_4;
+            if (m <= range_last_4) for (;;) {
+                if (state->keep_modules[m] == 0) {
+                    if (m == range_last_4) {
+                        break;
+                    }
+                    m = (int32_t)((uint32_t)m + 1u);
+                    continue;
+                }
+                ZirProgram* value_0 = program;
+                ZirModule* value_1 = (void *)0;
+                {
+                    ZirProgram* value_3 = value_0;
+                    int32_t value_4 = m;
+                    value_1 = &(value_3->modules[value_4]);
+                }
+                ZirModule* module = value_1;
+                {
+                    int32_t range_first_9 = 0;
+                    int32_t range_last_9 = (int32_t)((uint32_t)(module->import_count) - 1u);
+                    int32_t i = range_first_9;
+                    if (i <= range_last_9) for (;;) {
+                        ZirModule* value_5 = module;
+                        ZirImport* value_6 = (void *)0;
+                        {
+                            ZirModule* value_8 = value_5;
+                            int32_t value_9 = i;
+                            value_6 = &(value_8->imports[value_9]);
+                        }
+                        ZirImport* imported = value_6;
+                        int32_t d = zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
+                        bool value_10 = d >= 0;
+                        bool value_11 = value_10;
+                        if (value_11) {
+                            LinkState* value_12 = state;
+                            ZirModule* value_13 = module;
+                            int32_t value_14 = m;
+                            ZirImport* value_15 = imported;
+                            bool value_16 = false;
+                            {
+                                LinkState* value_18 = value_12;
+                                ZirModule* value_19 = value_13;
+                                int32_t value_20 = value_14;
+                                ZirImport* value_21 = value_15;
+                                bool value_22 = value_19->law_count != 0 || value_19->proof_count != 0 || value_21->is_using != 0;
+                                bool value_23 = value_22 || zx_link_ImportIsUsed(value_18->program, value_19, value_18->keep[value_20], value_18->keep, &(value_18->uses), value_18->keep_types, value_18->keep_defines, value_21);
+                                bool value_24 = value_23;
+                                bool value_25 = value_24 || zx_link_LawNamesImport(value_19, value_21);
+                                bool value_26 = value_25;
+                                value_16 = value_26 || zx_link_AliasPathKept(value_18, value_19, value_21);
+                            }
+                            value_11 = value_16;
+                        }
+                        if (value_11) {
+                            uint8_t* value_27 = &(state->keep_modules[d]);
+                            int32_t* value_28 = &(changed);
+                            {
+                                uint8_t* value_30 = value_27;
+                                int32_t* value_31 = value_28;
+                                if (value_30[0] == 0) {
+                                    uint8_t* value_32 = &(value_30[0]);
+                                    (*value_32) = 1;
+                                    int32_t* value_33 = &((*(value_31)));
+                                    (*value_33) = 1;
+                                }
+                            }
+                        }
+                        if (i == range_last_9) {
+                            break;
+                        }
+                        i = (int32_t)((uint32_t)i + 1u);
+                    }
+                }
+                if (m == range_last_4) {
+                    break;
+                }
+                m = (int32_t)((uint32_t)m + 1u);
+            }
         }
     }
 }

@@ -77,6 +77,13 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
+- Imported record field identity: an exported record containing a file-private
+  record can pass through native calls, but selecting its nested field from
+  another module fails with `type.identity`. Preserve the declaring record's
+  identity through field typing without making its private name visible.
+  Location: `compound_type_at_use` in `cmd/compiler/check/check_value.zi`.
+  Check the same nested access in native and TypeScript source and saved IR
+  on C, Go, engine, native and Wasm.
 - Procedure literals in file-scope initializers, record field defaults and
   polymorphic procedure bodies (each rejected today). Test: add those
   positions to the `.zi` closure module in `tests/native_tsx_cases.zi` on C,
@@ -106,16 +113,6 @@ runs natively.
   checker uses go2zi's precise tracing GC within the converted Go heap.
   Require equivalent resolution, diagnostics and generated artifacts from both
   builds before shipping the native build with no Go dependency.
-- **Per-symbol native projection.** Project native APIs from requested
-  TypeScript symbols and their checked signature dependencies. Named imports
-  request their bindings; namespace member uses request resolved members,
-  while namespace reflection or escape requests the visible namespace. Carry
-  requester package identity through re-exports and deduplicate declarations
-  by native symbol and view. Keep a precise authored diagnostic when a
-  requested dependency cannot be represented. Fixture: a desktop TypeScript
-  import of a module with an unrelated public `#program_export` taking
-  `*JniEnv` does not project that callback, while explicitly requesting a
-  signature that reaches an unsupported native union still reports it.
 - **Complete TypeScript semantics.** Keep full upstream TypeScript semantics
   in ordinary TypeScript modules and explicit ownership and borrow checks at
   typed native boundaries. Represent optional members and `T | null |

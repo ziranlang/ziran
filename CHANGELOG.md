@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native TypeScript imports project the requested bindings and checked
+  signature dependencies. Namespace member paths retain requester visibility
+  through native re-exports; namespace escape and reflection request the full
+  visible API. Unrelated unsupported declarations no longer block an import,
+  while requested unsupported dependencies still report an error.
+- Entry linking retains the modules on used namespace alias paths, including
+  modules that contain only imports, so the copied imports remain resolvable
+  in C, Go and portable output.
 - Native generic defaults retain their declaration's type bindings through
   specialization and saved IR, including casts, size queries and record
   initializers. Every instantiated default is checked even when callers supply

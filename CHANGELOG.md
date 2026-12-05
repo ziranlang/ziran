@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native `#reads` callback checking follows local definitions through branch
+  joins and loop backedges. Complete overwrites and iteration-local resets
+  remove old aliases; surviving copies, returned aliases and byte writes
+  still reject the read-only contract.
+
 - Internal guarded-source callback analysis tracks protected inputs through
   branches and loops, including alias updates and iteration-local resets.
 

@@ -3,12 +3,27 @@
 #define ZIRAN_CHECK_TEXT_H
 
 #include <stdint.h>
+#ifdef ZIRAN_CHECK_TEXT_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_LocalReachNode
+#define ZIRAN_TYPE_FORWARD_LocalReachNode
+typedef struct LocalReachNode LocalReachNode;
+#endif
+#endif
 #include "ir.h"
 #include "check_types.h"
 #include "foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_CHECK_TEXT_H_PRIVATE
+
+struct LocalReachNode {
+    int32_t first;
+    int32_t second;
+    int32_t close;
+    int32_t parent;
+};
 #endif
 int32_t private_check_ScopeTextArguments(ZirProgram** programs, int32_t count);
 

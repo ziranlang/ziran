@@ -158,10 +158,10 @@ runs natively.
   cleanup obligations still prevent publishing a complete guarded graph.
   Read-only raw callback evidence follows protected inputs through guarded
   control-flow joins and loop backedges; general call effects and deferred
-  cleanup remain unresolved. Native callback eligibility in
-  `cmd/compiler/check/check_text.zi` still conservatively retains aliases
-  overwritten in every arm or reset at a loop-local declaration; align its
-  `parameter_flow` proof with those guarded storage updates.
+  cleanup remain unresolved. Native callback eligibility follows individual
+  string and byte-view definitions through checked control flow, including
+  overwrites, alias copies and loop-local resets; general record-field storage
+  updates still use the existing conservative proof.
   The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete
   TypeScript semantics. Publish compiler and website status at the coverage

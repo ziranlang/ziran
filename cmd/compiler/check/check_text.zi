@@ -183,7 +183,11 @@ byte_value_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunctio
         if statement.kind == .EXPR || statement.kind == .UNUSED { return 1 }
         if statement.kind == .DECL && statement.lhs_root < 0 &&
             statement.is_using == 0 && byte_view_type(statement.type) {
-            return local_flow(scope, module, fn, parents, -2 - parent)
+            return local_flow(scope, module, fn, parents, -2 - parent, -2 - parent)
+        }
+        if statement.kind == .ASSIGN && scope.borrowed != 0 &&
+            IR.CText(*statement.assignment_op[0]) == "=" {
+            return assigned_local_flow(scope, module, fn, parents, -2 - parent)
         }
         return 0
     }
@@ -278,23 +282,10 @@ value_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, pa
             return 2
         }
         if (((((((cast(s32)((st).kind) == 3) && !((st).is_using != 0)) && ((st).lhs_root < 0)) && (((st).names).name != cast(*u8)((null)))) && ((((st).names).name)[0] != 0)) && ((st).type != cast(*u8)((null)))) && !(strcmp((st).type, CheckCString("string")) != 0)) {
-            return local_flow(scope, module, fn, parents, s)
+            return local_flow(scope, module, fn, parents, s, s)
         }
         if ((((scope).borrowed != 0) && (cast(s32)((st).kind) == 4)) && !(strcmp(cast(*u8)(*((st).assignment_op)), CheckCString("=")) != 0)) {
-            local: s32 = string_local(fn, (st).lhs_root)
-            if (local < 0) {
-                return 0
-            }
-            {
-                i: s32 = 0
-                while check_loop_270 := (i < (scope).walking_count) {
-                    if ((((((scope).walking).items[i]).fn == fn) && ((((scope).walking).items[i]).s == local)) && ((((scope).walking).items[i]).path == cast(*u8)((null)))) {
-                        return 1
-                    }
-                    CheckPost0(*(i))
-                }
-            }
-            return local_flow(scope, module, fn, parents, local)
+            return assigned_local_flow(scope, module, fn, parents, s)
         }
         return 0
     }
@@ -334,7 +325,7 @@ value_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, pa
                 if (((((((cast(s32)((st).kind) != 3) || ((st).expr_root != record)) || ((st).is_using != 0)) || ((st).lhs_root >= 0)) || (((st).names).name == cast(*u8)((null)))) || !((((st).names).name)[0] != 0)) || !(string_array_type((st).type) != 0)) {
                     return 0
                 }
-                return local_flow(scope, module, fn, parents, s)
+                return local_flow(scope, module, fn, parents, s, s)
             }
             if (!((e).name != null) || !(((e).name)[0] != 0)) {
                 return 0
@@ -1424,8 +1415,138 @@ string_array_type :: (type: *u8) -> s32 {
     return cast(s32)(!(strcmp(type, CheckCString("]string")) != 0))
 }
 
+// Local values are definitions, not permanently tainted names. Follow a
+// definition through checked statement edges until another definition replaces
+// it. Alias copies and returned calls continue through value_flow separately.
 #scope_file
-local_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, parents: *Parents, s: s32) -> s32 {
+LocalReachNode :: struct {
+    first: s32
+    second: s32
+    close: s32
+    parent: s32
+}
+
+#scope_file
+local_reaching :: (scope: *TextScope, fn: *IR.ZirFunction, parents: *Parents,
+    declaration: s32, from: s32) -> *u8 {
+    count := fn.stmt_count
+    nodes := cast(*LocalReachNode)CompilerCalloc(cast(usize)(count + 1), size_of(LocalReachNode))
+    pending := cast(*s32)CompilerMalloc(cast(usize)(count + 1) * size_of(s32))
+    reached := cast(*u8)CompilerCalloc(cast(usize)(count + 1), size_of(u8))
+    defer CompilerFree(cast(*void)nodes)
+    defer CompilerFree(cast(*void)pending)
+    if nodes == null || pending == null || reached == null {
+        CompilerFree(cast(*void)reached)
+        scope.failed = 1
+        return null
+    }
+    valid := false
+    defer { if !valid { CompilerFree(cast(*void)reached) } }
+    depth: s32 = 0
+    for at: cast(s32)0..count - 1 {
+        statement := fn.stmts[at]
+        nodes[at].first = at + 1
+        nodes[at].second = -1
+        nodes[at].close = -1
+        nodes[at].parent = ifx depth > 0 then pending[depth - 1] else -1
+        if statement.kind == .BLOCK_CLOSE {
+            if depth == 0 { return null }
+            depth -= 1
+            open := pending[depth]
+            nodes[at].parent = open
+            nodes[open].close = at
+        } else if statement.kind == .IF || statement.kind == .WHILE || statement.kind == .BLOCK_OPEN {
+            pending[depth] = at
+            depth += 1
+        } else if statement.kind != .DECL && statement.kind != .ASSIGN &&
+            statement.kind != .EXPR && statement.kind != .UNUSED &&
+            statement.kind != .RETURN && statement.kind != .BREAK &&
+            statement.kind != .CONTINUE && statement.kind != .UNREACHABLE {
+            // Unlowered control flow and deferred cleanup require their own
+            // storage proof; they cannot establish this read-only contract.
+            return null
+        }
+    }
+    if depth != 0 { return null }
+    // Reverse order gives each arm the join after the entire else-if chain.
+    at := count - 1
+    while at >= 0 {
+        statement := fn.stmts[at]
+        if statement.kind == .IF || statement.kind == .WHILE {
+            close := nodes[at].close
+            if close < 0 { return null }
+            next := close + 1
+            nodes[at].second = next
+            if statement.kind == .IF {
+                join := next
+                if next < count && fn.stmts[next].kind == .IF && fn.stmts[next].is_else != 0 {
+                    join = nodes[nodes[next].close].first
+                }
+                nodes[close].first = join
+                if statement.expr_root < 0 { nodes[at].second = -1 }
+            } else {
+                nodes[close].first = at
+            }
+        } else if statement.kind == .RETURN || statement.kind == .UNREACHABLE {
+            nodes[at].first = -1
+        } else if statement.kind == .BREAK || statement.kind == .CONTINUE {
+            target := nodes[at].parent
+            while target >= 0 {
+                header := fn.stmts[target]
+                if header.kind == .WHILE && (statement.target_id == 0 || statement.target_id == header.loop_id) { break }
+                target = nodes[target].parent
+            }
+            if target < 0 { return null }
+            nodes[at].first = ifx statement.kind == .CONTINUE then target else nodes[target].close + 1
+        }
+        at -= 1
+    }
+    // Each statement enters the worklist once. Loop edges reach the next
+    // iteration's declaration before its uses, so that declaration kills the
+    // previous iteration's value even when both share a lexical name.
+    queued: s32 = 0
+    start := from + 1
+    if start < count { reached[start] = 1; pending[queued] = start; queued += 1 }
+    while queued > 0 {
+        queued -= 1
+        here := pending[queued]
+        statement := fn.stmts[here]
+        if here == declaration { continue }
+        if statement.kind == .ASSIGN && IR.CText(*statement.assignment_op[0]) == "=" {
+            lhs := statement.lhs_root
+            if lhs >= 0 && fn.exprs[lhs].kind == .IDENT &&
+                fn.exprs[lhs].is_global_value == 0 && fn.exprs[lhs].is_this == 0 &&
+                declaration_of(fn, parents, lhs) == declaration { continue }
+        }
+        first := nodes[here].first
+        second := nodes[here].second
+        if first >= 0 && first < count && reached[first] == 0 {
+            reached[first] = 1; pending[queued] = first; queued += 1
+        }
+        if second >= 0 && second < count && reached[second] == 0 {
+            reached[second] = 1; pending[queued] = second; queued += 1
+        }
+    }
+    valid = true
+    return reached
+}
+
+#scope_file
+assigned_local_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction,
+    parents: *Parents, from: s32) -> s32 {
+    lhs := fn.stmts[from].lhs_root
+    if lhs < 0 || fn.exprs[lhs].kind != .IDENT || fn.exprs[lhs].is_global_value != 0 ||
+        fn.exprs[lhs].is_this != 0 { return 0 }
+    declaration := declaration_of(fn, parents, lhs)
+    if declaration < 0 { return 0 }
+    target := fn.stmts[declaration]
+    if target.is_using != 0 || target.lhs_root >= 0 ||
+        (IR.CText(target.type) != "string" && !byte_view_type(target.type)) { return 0 }
+    return local_flow(scope, module, fn, parents, declaration, from)
+}
+
+#scope_file
+local_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, parents: *Parents, s: s32, from: s32) -> s32 {
     name: *u8 = ((((fn).stmts)[s]).names).name
     array: s32 = string_array_type((((fn).stmts)[s]).type)
     end: s32 = block_end(fn, s)
@@ -1438,12 +1559,24 @@ local_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, pa
             CheckPost0(*(t))
         }
     }
+    // A cycle between definitions has no additional effect. Every use reached
+    // from the active definition is still checked by its original invocation.
+    for i: cast(s32)0..scope.walking_count - 1 {
+        active := scope.walking.items[i]
+        if active.fn == fn && active.s == from && active.path == null { return 1 }
+    }
     if ((scope).walking_count == cast(s32)(((cast(u64)size_of(CheckArray16_TextWalking) / cast(u64)size_of(TextWalking))))) {
         return 0
     }
+    reaching: *u8 = null
+    if scope.borrowed != 0 && array == 0 {
+        reaching = local_reaching(scope, fn, parents, s, from)
+        if reaching == null { return 0 }
+    }
+    defer CompilerFree(cast(*void)reaching)
     walking: s32 = CheckPost0(*((scope).walking_count))
     (((scope).walking).items[walking]).fn = fn
-    (((scope).walking).items[walking]).s = s
+    (((scope).walking).items[walking]).s = from
     (((scope).walking).items[walking]).path = null
     result: s32 = 1
     {
@@ -1458,6 +1591,10 @@ local_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, pa
             if ((at <= s) || (at >= end)) {
                 result = 0
                 break check_loop_318
+            }
+            if reaching != null && reaching[at] == 0 {
+                CheckPost0(*x)
+                continue check_loop_318
             }
             if (((((((scope).borrowed != 0) && !(array != 0)) && (((parents).of)[x] == ((-2) - at))) && (cast(s32)((((fn).stmts)[at]).kind) == 4)) && ((((fn).stmts)[at]).lhs_root == x)) && !(strcmp(cast(*u8)(*((((fn).stmts)[at]).assignment_op)), CheckCString("=")) != 0)) {
                 CheckPost0(*(x))
@@ -1809,7 +1946,7 @@ record_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, p
 
 #scope_file
 local_read_only :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction, parents: *Parents, s: s32) -> s32 {
-    return cast(s32)(local_flow(scope, module, fn, parents, s) == 1)
+    return cast(s32)(local_flow(scope, module, fn, parents, s, s) == 1)
 }
 
 #scope_file
